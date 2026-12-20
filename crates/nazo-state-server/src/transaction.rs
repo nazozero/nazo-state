@@ -81,6 +81,143 @@ struct KeyPlan<'a> {
     blocking: Vec<(usize, u64, Result<Operation, &'static str>)>,
 }
 
+struct LockedAttempt<'a> {
+    selected: u64,
+    reply: Vec<u8>,
+    replies: crate::client::ReplyState,
+    pause: crate::client::pause::Pending,
+    delayed: Vec<(usize, Args<'a>, bool)>,
+}
+
+impl<'a> LockedAttempt<'a> {
+    fn new(
+        selected: u64,
+        replies: crate::client::ReplyState,
+        waiters: &crate::session::Waiters,
+        count: usize,
+    ) -> Self {
+        let mut reply = Vec::new();
+        let pause = waiters.clients.pause_snapshot();
+        if replies.enabled() {
+            reply.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', count as i64));
+        }
+        Self {
+            selected,
+            reply,
+            replies,
+            pause,
+            delayed: Vec::new(),
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn execute_locked(
+        &mut self,
+        transaction: &'a Transaction,
+        db: &impl Engine,
+        waiters: &crate::session::Waiters,
+        ver: RespVersion,
+        qualified: &[(u64, &[u8])],
+        keys: &[&[u8]],
+        blocking: &[(usize, u64, Result<Operation, &'static str>)],
+        mut rows: AtomicRows<'_>,
+    ) -> io::Result<(Vec<TransactionEdit>, Vec<usize>)> {
+        let at = rows.at;
+        let mut blocking = blocking.iter().map(|(_, _, op)| op);
+        let mut current = self.selected;
+        let mut range = rows.select_database(qualified, current);
+        let mut reply_start = self.reply.len();
+        for command in &transaction.commands {
+            self.replies.filter(&mut self.reply, reply_start);
+            reply_start = self.reply.len();
+            let args = command.args();
+            if !crate::acl::current_multi(args, &mut self.reply) {
+                continue;
+            }
+            let monitor = crate::client::monitor::Command::enter(args, current);
+            if self.replies.command(args, &mut self.reply) {
+                continue;
+            }
+            if crate::client::pause::control(args)
+                && self.pause.command(args, db.command_time(), &mut self.reply)
+            {
+                continue;
+            }
+            #[cfg(feature = "replication")]
+            let replica_control = matches!(command.keys, Keys::Replica);
+            #[cfg(not(feature = "replication"))]
+            let replica_control = false;
+            if replica_control || client_control(args) || crate::persistence::deferred(args) {
+                self.delayed
+                    .push((self.reply.len(), args, self.replies.enabled()));
+                continue;
+            }
+            if args.at(0).eq_ignore_ascii_case(b"CONFIG")
+                && waiters
+                    .config
+                    .command(db, waiters, args, ver, &mut self.reply)?
+            {
+                self.replies.filter(&mut self.reply, reply_start);
+                continue;
+            }
+            match command.keys {
+                Keys::Select => {
+                    match selected_database(args, waiters) {
+                        Ok(id) => {
+                            current = id;
+                            monitor.database(id);
+                            range = rows.select_database(qualified, id);
+                            self.reply.extend_from_slice(resp::OK);
+                        }
+                        Err(reason) => error(&mut self.reply, reason),
+                    }
+                    continue;
+                }
+                Keys::Transfer => {
+                    rows.execute_transfer(args, current, waiters, qualified, &mut self.reply)?;
+                    continue;
+                }
+                _ => {}
+            }
+            let keys = &keys[range.clone()];
+            if transaction.execute_session_command(args, waiters, &mut self.reply) {
+                continue;
+            }
+            let close = if matches!(command.keys, Keys::BlockingList) {
+                match blocking.next().expect("planned blocking operation") {
+                    Ok(op) => op.immediate(
+                        args,
+                        keys,
+                        &mut rows,
+                        (at, db.memory_view(), db.lazy_expiry_enabled()),
+                        ver,
+                        &mut self.reply,
+                    )?,
+                    Err(reason) => error(&mut self.reply, reason),
+                }
+                false
+            } else {
+                command.execute_staged(
+                    db,
+                    waiters,
+                    ver,
+                    keys,
+                    &mut rows,
+                    &mut self.reply,
+                    reply_start,
+                )?
+            };
+            self.replies.filter(&mut self.reply, reply_start);
+            if close || self.reply.len() > resp::MAX_FRAME {
+                return Err(io::Error::other("transaction result exceeds service limit"));
+            }
+        }
+        self.replies.filter(&mut self.reply, reply_start);
+        self.selected = current;
+        Ok((rows.finish_edits(), rows.list_pushes))
+    }
+}
+
 struct Command {
     data: Vec<u8>,
     spans: Vec<(usize, usize)>,
@@ -727,11 +864,7 @@ impl Transaction {
             let start = qualified.len();
             match command.keys {
                 Keys::Select => {
-                    let selected_id = if waiters.cluster_mode() {
-                        crate::hash_slot::select_database(args.at(1)).map(|()| 0)
-                    } else {
-                        waiters.databases.select(args.at(1))
-                    };
+                    let selected_id = selected_database(args, waiters);
                     if let Ok(id) = selected_id {
                         selected = id;
                     }
@@ -1164,7 +1297,6 @@ impl Transaction {
         loop {
             #[cfg(feature = "timeseries")]
             let mut missing = None;
-            let mut delayed = Vec::new();
             #[cfg(feature = "timeseries")]
             let qualified = discovered
                 .iter()
@@ -1204,18 +1336,12 @@ impl Transaction {
                         > spare
                 });
             let keys: Vec<_> = qualified.iter().map(|&(_, key)| key).collect();
-            let mut reply = Vec::new();
-            let mut replies = *connection_replies;
-            let mut pause = waiters.clients.pause_snapshot();
-            if replies.enabled() {
-                reply.extend_from_slice(resp::numeric_line(
-                    &mut [0; 24],
-                    b'*',
-                    self.commands.len() as i64,
-                ));
-            }
-            let mut reply_start = reply.len();
-            let mut final_db = *connection_db;
+            let mut attempt = LockedAttempt::new(
+                *connection_db,
+                *connection_replies,
+                waiters,
+                self.commands.len(),
+            );
             let mut needs_scope = false;
             let mut commit = |physical: &[&[u8]]| {
                 let mut locked = Vec::new();
@@ -1274,142 +1400,10 @@ impl Transaction {
                         .with_expired(expired)
                         .with_tracking(&keys);
                     rows.members = set;
-                    let mut blocking = blocking.iter().map(|(_, _, op)| op);
-                    let mut current = *connection_db;
-                    let mut range = db_range(&qualified, current);
-                    rows.offset = range.start;
-                    if let Some(set) = set {
-                        set.select_rows(range.clone());
-                    }
-                    for command in &self.commands {
-                        replies.filter(&mut reply, reply_start);
-                        reply_start = reply.len();
-                        let args = command.args();
-                        if !crate::acl::current_multi(args, &mut reply) {
-                            continue;
-                        }
-                        let monitor = crate::client::monitor::Command::enter(args, current);
-                        if replies.command(args, &mut reply) {
-                            continue;
-                        }
-                        if crate::client::pause::control(args)
-                            && pause.command(args, db.command_time(), &mut reply)
-                        {
-                            continue;
-                        }
-                        #[cfg(feature = "replication")]
-                        let replica_control = matches!(command.keys, Keys::Replica);
-                        #[cfg(not(feature = "replication"))]
-                        let replica_control = false;
-                        if replica_control
-                            || client_control(args)
-                            || crate::persistence::deferred(args)
-                        {
-                            delayed.push((reply.len(), args, replies.enabled()));
-                            continue;
-                        }
-                        if args.at(0).eq_ignore_ascii_case(b"CONFIG")
-                            && waiters.config.command(db, waiters, args, ver, &mut reply)?
-                        {
-                            replies.filter(&mut reply, reply_start);
-                            continue;
-                        }
-                        if matches!(command.keys, Keys::Select) {
-                            let selected_id = if waiters.cluster_mode() {
-                                crate::hash_slot::select_database(args.at(1)).map(|()| 0)
-                            } else {
-                                waiters.databases.select(args.at(1))
-                            };
-                            match selected_id {
-                                Ok(id) => {
-                                    current = id;
-                                    monitor.database(current);
-                                    range = db_range(&qualified, current);
-                                    if let Some(set) = set {
-                                        set.select_rows(range.clone());
-                                    }
-                                    rows.offset = range.start;
-                                    reply.extend_from_slice(resp::OK);
-                                }
-                                Err(reason) => error(&mut reply, reason),
-                            }
-                            continue;
-                        }
-                        if matches!(command.keys, Keys::Transfer) {
-                            match crate::transfer::Transfer::parse(
-                                args,
-                                current,
-                                waiters.databases,
-                                waiters.cluster_mode(),
-                            ) {
-                                Ok(op) => {
-                                    rows.offset = 0;
-                                    op.apply(
-                                        &mut rows,
-                                        qualified.binary_search(&op.source).unwrap(),
-                                        qualified.binary_search(&op.destination).unwrap(),
-                                        &mut reply,
-                                    )?;
-                                    rows.offset = range.start;
-                                }
-                                Err(e) => error(&mut reply, e),
-                            }
-                            continue;
-                        }
-                        let keys = &keys[range.clone()];
-                        if self.execute_session_command(args, waiters, &mut reply) {
-                            continue;
-                        }
-                        let close = if matches!(command.keys, Keys::BlockingList) {
-                            match blocking.next().expect("planned blocking operation") {
-                                Ok(op) => op.immediate(
-                                    args,
-                                    keys,
-                                    &mut rows,
-                                    (at, db.memory_view(), db.lazy_expiry_enabled()),
-                                    ver,
-                                    &mut reply,
-                                )?,
-                                Err(reason) => error(&mut reply, reason),
-                            }
-                            false
-                        } else {
-                            match execute_version(
-                                &Staged::new(keys, &mut rows)
-                                    .with_set(set)
-                                    .with_lazy_expiry(db.lazy_expiry_enabled())
-                                    .with_array_config(db.array_config())
-                                    .with_index_state(db)
-                                    .with_memory_view(db.memory_view())
-                                    .with_stream_config(db.stream_config())
-                                    .with_bitmap_roaring(db.bitmap_roaring())
-                                    .with_bitmap_max_bytes(db.bitmap_max_bytes())
-                                    .with_cluster_mode(waiters.cluster_mode()),
-                                args,
-                                &mut reply,
-                                ver,
-                            ) {
-                                Err(e)
-                                    if matches!(command.keys, Keys::ReadBytes)
-                                        && e.kind() == io::ErrorKind::InvalidInput =>
-                                {
-                                    reply.truncate(reply_start);
-                                    crate::commands::native_error(&mut reply, &e);
-                                    false
-                                }
-                                result => result?,
-                            }
-                        };
-                        replies.filter(&mut reply, reply_start);
-                        if close || reply.len() > resp::MAX_FRAME {
-                            return Err(io::Error::other(
-                                "transaction result exceeds service limit",
-                            ));
-                        }
-                    }
-                    replies.filter(&mut reply, reply_start);
-                    final_db = current;
-                    Ok((rows.finish_edits(), (true, rows.list_pushes)))
+                    let (edits, pushes) = attempt.execute_locked(
+                        &self, db, waiters, ver, &qualified, &keys, &blocking, rows,
+                    )?;
+                    Ok((edits, (true, pushes)))
                 };
                 let mut staged_result = None;
                 if !keys.is_empty()
@@ -1501,10 +1495,10 @@ impl Transaction {
                 continue;
             }
             if committed {
-                waiters.clients.publish_pause(db, pause);
-                self.apply_deferred(db, waiters, ver, delayed, &mut reply)?;
-                *connection_db = final_db;
-                *connection_replies = replies;
+                waiters.clients.publish_pause(db, attempt.pause);
+                self.apply_deferred(db, waiters, ver, attempt.delayed, &mut attempt.reply)?;
+                *connection_db = attempt.selected;
+                *connection_replies = attempt.replies;
                 // Wake only after the one atomic store operation has returned.
                 // A later staged pop/delete may have consumed the list already;
                 // the broker always rechecks availability before serving.
@@ -1515,7 +1509,7 @@ impl Transaction {
                         .lists
                         .pushed(DatabaseId(qualified[index].0), keys[index]);
                 }
-                out.extend_from_slice(&reply);
+                out.extend_from_slice(&attempt.reply);
             } else if connection_replies.enabled() {
                 out.extend_from_slice(match ver {
                     RespVersion::Resp2 => b"*-1\r\n",
@@ -1651,11 +1645,71 @@ fn member_plan(
     roles.iter().any(|&r| r != Bytes).then_some((roles, bound))
 }
 
+fn selected_database(
+    args: Args<'_>,
+    waiters: &crate::session::Waiters,
+) -> Result<u64, &'static str> {
+    if waiters.cluster_mode() {
+        crate::hash_slot::select_database(args.at(1)).map(|()| 0)
+    } else {
+        waiters.databases.select(args.at(1))
+    }
+}
+
 fn db_range(keys: &[(u64, &[u8])], db: u64) -> std::ops::Range<usize> {
     keys.partition_point(|&(id, _)| id < db)..keys.partition_point(|&(id, _)| id <= db)
 }
 
 impl Command {
+    #[allow(clippy::too_many_arguments)]
+    fn execute_staged(
+        &self,
+        db: &impl Engine,
+        waiters: &crate::session::Waiters,
+        ver: RespVersion,
+        keys: &[&[u8]],
+        rows: &mut AtomicRows<'_>,
+        reply: &mut Vec<u8>,
+        reply_start: usize,
+    ) -> io::Result<bool> {
+        let rows_members = rows.members;
+        self.execute_on(
+            &Staged::new(keys, rows)
+                .with_set(rows_members)
+                .with_lazy_expiry(db.lazy_expiry_enabled())
+                .with_array_config(db.array_config())
+                .with_index_state(db)
+                .with_memory_view(db.memory_view())
+                .with_stream_config(db.stream_config())
+                .with_bitmap_roaring(db.bitmap_roaring())
+                .with_bitmap_max_bytes(db.bitmap_max_bytes())
+                .with_cluster_mode(waiters.cluster_mode()),
+            ver,
+            reply,
+            reply_start,
+        )
+    }
+
+    fn execute_on(
+        &self,
+        db: &impl Engine,
+        ver: RespVersion,
+        reply: &mut Vec<u8>,
+        reply_start: usize,
+    ) -> io::Result<bool> {
+        match execute_version(db, self.args(), reply, ver) {
+            Err(e)
+                if matches!(self.keys, Keys::ReadBytes)
+                    && e.kind() == io::ErrorKind::InvalidInput =>
+            {
+                reply.truncate(reply_start);
+                crate::commands::native_error(reply, &e);
+                Ok(false)
+            }
+            result => result,
+        }
+    }
+
     fn args(&self) -> Args<'_> {
         Args::from_spans(&self.data, &self.spans)
     }
@@ -1679,6 +1733,49 @@ pub(super) struct AtomicRows<'a> {
 }
 
 impl<'a> AtomicRows<'a> {
+    fn select_database(
+        &mut self,
+        qualified: &[(u64, &[u8])],
+        selected: u64,
+    ) -> std::ops::Range<usize> {
+        let range = db_range(qualified, selected);
+        if let Some(set) = self.members {
+            set.select_rows(range.clone());
+        }
+        self.offset = range.start;
+        range
+    }
+
+    fn execute_transfer(
+        &mut self,
+        args: Args<'_>,
+        current: u64,
+        waiters: &crate::session::Waiters,
+        qualified: &[(u64, &[u8])],
+        reply: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        match crate::transfer::Transfer::parse(
+            args,
+            current,
+            waiters.databases,
+            waiters.cluster_mode(),
+        ) {
+            Ok(op) => {
+                let offset = std::mem::replace(&mut self.offset, 0);
+                let result = op.apply(
+                    self,
+                    qualified.binary_search(&op.source).unwrap(),
+                    qualified.binary_search(&op.destination).unwrap(),
+                    reply,
+                );
+                self.offset = offset;
+                result?;
+            }
+            Err(e) => error(reply, e),
+        }
+        Ok(())
+    }
+
     pub(super) fn new(original: &'a [Option<EntryRef<'a, [u8]>>], at: Instant) -> Self {
         Self {
             members: None,

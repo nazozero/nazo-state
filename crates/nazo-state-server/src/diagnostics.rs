@@ -581,6 +581,16 @@ impl ThreadShard {
     }
 
     #[inline]
+    fn fast_counter(&self, slot: usize) -> &LocalCounter {
+        let bit = 1_u32 << slot;
+        let mask = self.touched_fast.load(Relaxed);
+        if (mask & bit) == 0 {
+            self.touched_fast.store(mask | bit, Release);
+        }
+        &self.fast[slot]
+    }
+
+    #[inline]
     fn extra_counter(&self, cmd_id: u16) -> Option<&LocalCounter> {
         let index = usize::from(cmd_id);
         let b = index >> EXTRA_SHIFT;
@@ -995,15 +1005,10 @@ impl Stats {
                 cpu_start,
             );
         };
-        let slot = cmd.slot();
-        let bit = 1_u32 << slot;
-        let mask = shard.touched_fast.load(Relaxed);
-        if (mask & bit) == 0 {
-            shard.touched_fast.store(mask | bit, Release);
-        }
+        let c = shard.fast_counter(cmd.slot());
         if reply.first() == Some(&b'-') {
             return self.record_fast_failed(
-                &shard.fast[slot],
+                c,
                 cmd.id(),
                 delta_ticks,
                 true,
@@ -1013,7 +1018,6 @@ impl Stats {
                 cpu_start,
             );
         }
-        let c = &shard.fast[slot];
         LocalCounter::add_relaxed(&c.ticks, delta_ticks);
         if (flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0 && delta_ticks < ticks_2us {
             if (flags & OBS_TRACKING) != 0 {
@@ -1050,17 +1054,10 @@ impl Stats {
         cpu_start: Option<cpu::Sample>,
         cached_shard: Option<&ThreadShard>,
     ) -> Option<cpu::Sample> {
-        let Some(shard) = self.recording_shard(cached_shard) else {
-            return self.record_fallback_ticks(
-                client,
-                args,
-                delta_ticks,
-                reply,
-                extra_reply_bytes,
-                cpu_start,
-            );
-        };
-        let Some(c) = shard.extra_counter(cmd_id) else {
+        let Some(c) = self
+            .recording_shard(cached_shard)
+            .and_then(|shard| shard.extra_counter(cmd_id))
+        else {
             return self.record_fallback_ticks(
                 client,
                 args,
@@ -1115,18 +1112,10 @@ impl Stats {
         client: &Record,
         cpu_start: Option<cpu::Sample>,
     ) -> Option<cpu::Sample> {
-        let Some(shard) = self.recording_shard(None) else {
-            self.record_fallback(
-                client,
-                args,
-                Duration::from_nanos(nanos),
-                reply,
-                extra_reply_bytes,
-                cpu_start,
-            );
-            return CPU.get();
-        };
-        let Some(c) = shard.extra_counter(cmd_id) else {
+        let Some(c) = self
+            .recording_shard(None)
+            .and_then(|shard| shard.extra_counter(cmd_id))
+        else {
             self.record_fallback(
                 client,
                 args,
@@ -1186,15 +1175,10 @@ impl Stats {
             );
             return CPU.get();
         };
-        let slot = cmd.slot();
-        let bit = 1_u32 << slot;
-        let mask = shard.touched_fast.load(Relaxed);
-        if (mask & bit) == 0 {
-            shard.touched_fast.store(mask | bit, Release);
-        }
+        let c = shard.fast_counter(cmd.slot());
         if reply.first() == Some(&b'-') {
             return self.record_fast_failed(
-                &shard.fast[slot],
+                c,
                 cmd.id(),
                 nanos,
                 false,
@@ -1205,7 +1189,6 @@ impl Stats {
             );
         }
         let flags = self.obs_flags.load(Relaxed);
-        let c = &shard.fast[slot];
         LocalCounter::add_relaxed(&c.nanos, nanos);
         if (flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0 && nanos < 2_000 {
             if (flags & OBS_TRACKING) != 0 {

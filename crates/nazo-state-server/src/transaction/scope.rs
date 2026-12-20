@@ -2,7 +2,7 @@ use super::{AtomicRows, Keys, Transaction, Watches, client_control};
 use crate::{
     blocking_list::Operation,
     database::Database,
-    engine::{Engine, execute_version},
+    engine::Engine,
     pipeline::{Rows, Staged},
     resp,
     resp_codec::RespVersion,
@@ -32,6 +32,75 @@ pub(crate) struct ScopeRows<'a> {
 }
 
 impl<'a> ScopeRows<'a> {
+    #[allow(clippy::too_many_arguments)]
+    fn execute_transfer(
+        &mut self,
+        db: &impl Engine,
+        waiters: &Waiters,
+        publications: &dyn crate::pubsub::Source,
+        selected: u64,
+        args: resp::Args<'_>,
+        reply: &mut Vec<u8>,
+        reply_start: usize,
+    ) -> io::Result<()> {
+        #[cfg(all(feature = "search", not(feature = "replication")))]
+        let _ = reply_start;
+        match crate::transfer::Transfer::parse(
+            args,
+            selected,
+            waiters.databases,
+            waiters.cluster_mode(),
+        ) {
+            Ok(operation) => {
+                DatabaseId(operation.source.0).with_key(operation.source.1, |source| {
+                    DatabaseId(operation.destination.0).with_key(
+                        operation.destination.1,
+                        |destination| {
+                            let pair = [source, destination];
+                            let keys = if source == destination {
+                                &pair[..1]
+                            } else {
+                                &pair[..]
+                            };
+                            let staged = Staged::new(&[], self)
+                                .with_publications(publications)
+                                .with_lazy_expiry(db.lazy_expiry_enabled())
+                                .with_array_config(db.array_config())
+                                .with_index_state(db)
+                                .with_memory_view(db.memory_view())
+                                .with_stream_config(db.stream_config())
+                                .with_bitmap_roaring(db.bitmap_roaring())
+                                .with_bitmap_max_bytes(db.bitmap_max_bytes())
+                                .with_cluster_mode(waiters.cluster_mode());
+                            #[cfg(feature = "replication")]
+                            let mut effects = crate::replication::effects::Command::begin(
+                                &staged, selected, args,
+                            );
+                            #[cfg(feature = "replication")]
+                            effects.observe(&staged, destination);
+                            let pushed = operation.commit(&staged, keys, |entries| {
+                                let mut values = AtomicRows::new(entries, staged.command_time());
+                                operation.apply(&mut values, 0, keys.len() - 1, reply)?;
+                                Ok((values.changes, !values.list_pushes.is_empty()))
+                            });
+                            #[cfg(not(feature = "search"))]
+                            let pushed = crate::indexing::reply(pushed, reply, reply_start, false);
+                            let pushed = pushed?;
+                            if pushed {
+                                staged.list_pushed(destination);
+                            }
+                            #[cfg(feature = "replication")]
+                            effects.finish(&staged, selected, args, &reply[reply_start..]);
+                            Ok::<_, io::Error>(())
+                        },
+                    )
+                })?;
+            }
+            Err(error) => resp::error(reply, error),
+        }
+        Ok(())
+    }
+
     pub(crate) fn new(read: &'a dyn TransactionRead) -> Self {
         Self {
             read,
@@ -504,12 +573,7 @@ impl Transaction {
                     continue;
                 }
                 if matches!(command.keys, Keys::Select) {
-                    let selected_id = if waiters.cluster_mode() {
-                        crate::hash_slot::select_database(args.at(1)).map(|()| 0)
-                    } else {
-                        waiters.databases.select(args.at(1))
-                    };
-                    match selected_id {
+                    match super::selected_database(args, waiters) {
                         Ok(id) => {
                             selected = id;
                             monitor.database(selected);
@@ -520,85 +584,15 @@ impl Transaction {
                     continue;
                 }
                 if matches!(command.keys, Keys::Transfer) {
-                    match crate::transfer::Transfer::parse(
-                        args,
+                    rows.execute_transfer(
+                        db,
+                        waiters,
+                        &publications,
                         selected,
-                        waiters.databases,
-                        waiters.cluster_mode(),
-                    ) {
-                        Ok(operation) => {
-                            DatabaseId(operation.source.0).with_key(
-                                operation.source.1,
-                                |source| {
-                                    DatabaseId(operation.destination.0).with_key(
-                                        operation.destination.1,
-                                        |destination| {
-                                            let pair = [source, destination];
-                                            let keys = if source == destination {
-                                                &pair[..1]
-                                            } else {
-                                                &pair[..]
-                                            };
-                                            let staged = Staged::new(&[], &mut rows)
-                                                .with_publications(&publications)
-                                                .with_lazy_expiry(db.lazy_expiry_enabled())
-                                                .with_array_config(db.array_config())
-                                                .with_index_state(db)
-                                                .with_memory_view(db.memory_view())
-                                                .with_stream_config(db.stream_config())
-                                                .with_bitmap_roaring(db.bitmap_roaring())
-                                                .with_bitmap_max_bytes(db.bitmap_max_bytes())
-                                                .with_cluster_mode(waiters.cluster_mode());
-                                            #[cfg(feature = "replication")]
-                                            let mut effects =
-                                                crate::replication::effects::Command::begin(
-                                                    &staged, selected, args,
-                                                );
-                                            #[cfg(feature = "replication")]
-                                            effects.observe(&staged, destination);
-                                            let pushed =
-                                                operation.commit(&staged, keys, |entries| {
-                                                    let mut values = AtomicRows::new(
-                                                        entries,
-                                                        staged.command_time(),
-                                                    );
-                                                    operation.apply(
-                                                        &mut values,
-                                                        0,
-                                                        keys.len() - 1,
-                                                        &mut reply,
-                                                    )?;
-                                                    Ok((
-                                                        values.changes,
-                                                        !values.list_pushes.is_empty(),
-                                                    ))
-                                                });
-                                            #[cfg(not(feature = "search"))]
-                                            let pushed = crate::indexing::reply(
-                                                pushed,
-                                                &mut reply,
-                                                reply_start,
-                                                false,
-                                            );
-                                            let pushed = pushed?;
-                                            if pushed {
-                                                staged.list_pushed(destination);
-                                            }
-                                            #[cfg(feature = "replication")]
-                                            effects.finish(
-                                                &staged,
-                                                selected,
-                                                args,
-                                                &reply[reply_start..],
-                                            );
-                                            Ok::<_, io::Error>(())
-                                        },
-                                    )
-                                },
-                            )?;
-                        }
-                        Err(error) => resp::error(&mut reply, error),
-                    }
+                        args,
+                        &mut reply,
+                        reply_start,
+                    )?;
                     continue;
                 }
                 if self.execute_session_command(args, waiters, &mut reply) {
@@ -697,22 +691,8 @@ impl Transaction {
                         }
                         Err(error) => resp::error(&mut reply, error),
                     }
-                } else {
-                    match execute_version(&database, args, &mut reply, version) {
-                        Err(e)
-                            if matches!(command.keys, Keys::ReadBytes)
-                                && e.kind() == io::ErrorKind::InvalidInput =>
-                        {
-                            reply.truncate(reply_start);
-                            crate::commands::native_error(&mut reply, &e);
-                        }
-                        Ok(true) => {
-                            return Err(io::Error::other("connection control in transaction"));
-                        }
-                        result => {
-                            result?;
-                        }
-                    }
+                } else if command.execute_on(&database, version, &mut reply, reply_start)? {
+                    return Err(io::Error::other("connection control in transaction"));
                 }
                 #[cfg(feature = "search")]
                 sets.project_documents(&crate::commands::Adapter(&staged))?;

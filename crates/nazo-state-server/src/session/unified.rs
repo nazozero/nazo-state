@@ -269,27 +269,27 @@ fn execute_unified_admitted<const IS_TCP: bool, E: Engine>(
 
     // Capability-isolated inline checks: only active features execute, and
     // unrelated commands/connections pay zero slow-path penalty.
-    let mut need_tracking = false;
-    let mut self_tracking = false;
-    if (active & !modes::MONITOR) != 0
-        && !check_inline_modes(
-            record,
-            auth,
-            client_id,
-            db,
-            cmd.is_write(),
-            cmd.deny_oom(),
+    let tracking = if active & !modes::MONITOR == 0 {
+        InlineTracking::Off
+    } else if let Some(tracking) = check_inline_modes(
+        record,
+        auth,
+        client_id,
+        db,
+        InlineCommand {
             args,
-            out,
-            start,
-            waiters,
-            active,
-            &mut need_tracking,
-            &mut self_tracking,
-        )?
-    {
+            is_write: cmd.is_write(),
+            deny_oom: cmd.deny_oom(),
+        },
+        out,
+        start,
+        waiters,
+        active,
+    )? {
+        tracking
+    } else {
         return Ok(true);
-    }
+    };
 
     let named = ctx.database(db, db_id);
     let stats = &waiters.clients.diagnostics;
@@ -304,8 +304,7 @@ fn execute_unified_admitted<const IS_TCP: bool, E: Engine>(
             version,
             waiters,
             record,
-            need_tracking,
-            self_tracking,
+            tracking,
             embedded_sec,
             emit,
         )?;
@@ -339,21 +338,8 @@ fn execute_unified_admitted<const IS_TCP: bool, E: Engine>(
         Ok(true)
     } else {
         execute_unified_instant::<IS_TCP, E>(
-            waiters,
-            record,
-            ctx,
-            &named,
-            db,
-            cmd,
-            args,
-            version,
-            start,
-            out,
-            need_tracking,
-            self_tracking,
-            active,
-            db_id,
-            emit,
+            waiters, record, ctx, &named, db, cmd, args, version, start, out, tracking, active,
+            db_id, emit,
         )?;
         Ok(true)
     }
@@ -387,27 +373,27 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
     }
     *last_client = false;
 
-    let mut need_tracking = false;
-    let mut self_tracking = false;
-    if (active & !modes::MONITOR) != 0
-        && !check_inline_modes(
-            record,
-            auth,
-            client_id,
-            db,
+    let tracking = if active & !modes::MONITOR == 0 {
+        InlineTracking::Off
+    } else if let Some(tracking) = check_inline_modes(
+        record,
+        auth,
+        client_id,
+        db,
+        InlineCommand {
+            args,
             is_write,
             deny_oom,
-            args,
-            out,
-            start,
-            waiters,
-            active,
-            &mut need_tracking,
-            &mut self_tracking,
-        )?
-    {
+        },
+        out,
+        start,
+        waiters,
+        active,
+    )? {
+        tracking
+    } else {
         return Ok(true);
-    }
+    };
 
     let named = ctx.database(db, db_id);
     let stats = &waiters.clients.diagnostics;
@@ -422,8 +408,7 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
             version,
             waiters,
             record,
-            need_tracking,
-            self_tracking,
+            tracking,
             embedded_sec,
             emit,
         )?;
@@ -459,17 +444,7 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
     } else {
         let (now, cpu_start) = ctx.begin_instant::<IS_TCP>(db, record)?;
         execute_native_scoped::<IS_TCP, E>(
-            &named,
-            name,
-            args,
-            out,
-            version,
-            waiters,
-            record,
-            need_tracking,
-            self_tracking,
-            None,
-            emit,
+            &named, name, args, out, version, waiters, record, tracking, None, emit,
         )?;
         let nanos = clock::duration_nanos(now.elapsed());
         if (active & modes::MONITOR) != 0 {
@@ -497,6 +472,18 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
     }
 }
 
+struct InlineCommand<'a> {
+    args: Args<'a>,
+    is_write: bool,
+    deny_oom: bool,
+}
+
+enum InlineTracking {
+    Off,
+    Write,
+    Client,
+}
+
 #[cold]
 #[allow(clippy::too_many_arguments)]
 fn check_inline_modes<E: Engine>(
@@ -504,16 +491,17 @@ fn check_inline_modes<E: Engine>(
     auth: &mut crate::acl::Auth,
     client_id: i64,
     db: &E,
-    is_write: bool,
-    deny_oom: bool,
-    args: Args<'_>,
+    command: InlineCommand<'_>,
     out: &mut Vec<u8>,
     start: usize,
     waiters: &Waiters,
     active: u32,
-    need_tracking: &mut bool,
-    self_tracking: &mut bool,
-) -> io::Result<bool> {
+) -> io::Result<Option<InlineTracking>> {
+    let InlineCommand {
+        args,
+        is_write,
+        deny_oom,
+    } = command;
     let client_tracks = (active & modes::TRACKING) != 0 && record.tracking.load(Ordering::Relaxed);
     let rejected = if (active & modes::ACL_RESTRICTED) != 0 && !auth.unrestricted() {
         auth.set_client_id(client_id);
@@ -542,13 +530,15 @@ fn check_inline_modes<E: Engine>(
         if client_tracks {
             record.complete_tracking(TrackingCompletion::ORDINARY);
         }
-        return Ok(false);
+        return Ok(None);
     }
-    if (active & modes::TRACKING) != 0 {
-        *self_tracking = client_tracks;
-        *need_tracking = client_tracks || is_write;
-    }
-    Ok(true)
+    Ok(Some(if client_tracks {
+        InlineTracking::Client
+    } else if active & modes::TRACKING != 0 && is_write {
+        InlineTracking::Write
+    } else {
+        InlineTracking::Off
+    }))
 }
 
 #[cold]
@@ -575,12 +565,11 @@ fn execute_scoped<const IS_TCP: bool, E: Engine>(
     version: crate::resp_codec::RespVersion,
     waiters: &Waiters,
     record: &std::sync::Arc<crate::client::Record>,
-    need_tracking: bool,
-    self_tracking: bool,
+    tracking: InlineTracking,
     embedded_sec: Option<u32>,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>, crate::resp_codec::RespVersion) -> usize,
 ) -> io::Result<usize> {
-    if !cmd.touches_storage() && !need_tracking {
+    if !cmd.touches_storage() && matches!(tracking, InlineTracking::Off) {
         return engine::execute_core_reply(named, cmd, args, out, version, emit);
     }
     let _clock = cmd
@@ -594,10 +583,10 @@ fn execute_scoped<const IS_TCP: bool, E: Engine>(
     let no_touch = record.no_touch.load(Ordering::Relaxed);
     let _access = (no_touch || (!IS_TCP && nazo_state::AccessNoTouch::is_active()))
         .then(|| nazo_state::AccessNoTouch::client(no_touch));
-    if !need_tracking {
+    if matches!(tracking, InlineTracking::Off) {
         return engine::execute_core_reply(named, cmd, args, out, version, emit);
     }
-    with_tracking::<E, _>(waiters, record, args, self_tracking, || {
+    with_tracking::<E, _>(waiters, record, args, tracking, || {
         engine::execute_core_reply(named, cmd, args, out, version, emit)
     })
 }
@@ -607,11 +596,12 @@ fn with_tracking<E: Engine, T>(
     waiters: &Waiters,
     record: &std::sync::Arc<crate::client::Record>,
     args: Args<'_>,
-    self_tracking: bool,
+    tracking: InlineTracking,
     execute: impl FnOnce() -> io::Result<T>,
 ) -> io::Result<T> {
     let _scope = waiters.tracking.enter(record, false);
-    let read = self_tracking.then(|| crate::client::tracking::read(args, E::STAGED));
+    let read = matches!(tracking, InlineTracking::Client)
+        .then(|| crate::client::tracking::read(args, E::STAGED));
     let result = execute();
     if let Some(read) = read {
         read.finish(result.is_ok());
@@ -629,8 +619,7 @@ fn execute_native_scoped<const IS_TCP: bool, E: Engine>(
     version: crate::resp_codec::RespVersion,
     waiters: &Waiters,
     record: &std::sync::Arc<crate::client::Record>,
-    need_tracking: bool,
-    self_tracking: bool,
+    tracking: InlineTracking,
     embedded_sec: Option<u32>,
     emit: &mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
@@ -643,10 +632,10 @@ fn execute_native_scoped<const IS_TCP: bool, E: Engine>(
     let no_touch = record.no_touch.load(Ordering::Relaxed);
     let _access = (no_touch || (!IS_TCP && nazo_state::AccessNoTouch::is_active()))
         .then(|| nazo_state::AccessNoTouch::client(no_touch));
-    if !need_tracking {
+    if matches!(tracking, InlineTracking::Off) {
         return engine::execute_native_unified(named, name, args, out, version, emit);
     }
-    with_tracking::<E, _>(waiters, record, args, self_tracking, || {
+    with_tracking::<E, _>(waiters, record, args, tracking, || {
         engine::execute_native_unified(named, name, args, out, version, emit)
     })
 }
@@ -793,8 +782,7 @@ fn execute_unified_instant<const IS_TCP: bool, E: Engine>(
     version: crate::resp_codec::RespVersion,
     start: usize,
     out: &mut Vec<u8>,
-    need_tracking: bool,
-    self_tracking: bool,
+    tracking: InlineTracking,
     active: u32,
     db_id: u64,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>, crate::resp_codec::RespVersion) -> usize,
@@ -802,17 +790,7 @@ fn execute_unified_instant<const IS_TCP: bool, E: Engine>(
     let stats = &waiters.clients.diagnostics;
     let (now, cpu_start) = ctx.begin_instant::<IS_TCP>(db, record)?;
     let direct = execute_scoped::<IS_TCP, E>(
-        named,
-        cmd,
-        args,
-        out,
-        version,
-        waiters,
-        record,
-        need_tracking,
-        self_tracking,
-        None,
-        emit,
+        named, cmd, args, out, version, waiters, record, tracking, None, emit,
     )?;
     let nanos = clock::duration_nanos(now.elapsed());
     if (active & modes::MONITOR) != 0 {

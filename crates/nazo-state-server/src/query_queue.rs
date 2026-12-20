@@ -43,6 +43,12 @@ impl<T: Send + 'static> Queue<T> {
     }
 }
 
+pub(crate) fn lock_reply<T>(reply: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    reply
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 pub(crate) fn run_worker(
     run: impl FnOnce(),
     client: std::sync::Weak<crate::client::Record>,
@@ -58,7 +64,7 @@ pub(crate) fn run_worker(
 
 /// Each service owns its pool. Release the receiver lock before executing
 /// a task so all four workers can run concurrently.
-pub(crate) fn start_workers<T: Send + 'static>(
+fn start_workers<T: Send + 'static>(
     name: &str,
     run: impl Fn(T) + Clone + Send + 'static,
 ) -> std::io::Result<std::sync::mpsc::SyncSender<T>> {

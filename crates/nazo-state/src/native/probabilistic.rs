@@ -268,25 +268,23 @@ impl<B: NativeBackend> Native<B> {
         prepare: impl FnOnce() -> io::Result<P>,
         read: impl FnOnce(&Digest<'_>, P) -> io::Result<R>,
     ) -> io::Result<R> {
-        let mut read = Some(read);
-        let ready = self
-            .0
-            .native_read(key, |value| -> io::Result<Result<R, P>> {
-                let Some(raw) = value else {
-                    return Err(invalid("ERR T-Digest: key does not exist"));
-                };
-                let Sketch::Digest(digest) = Sketch::open(raw)? else {
-                    return Err(SketchError::WrongType.invalid());
-                };
-                let args = prepare()?;
-                if digest.unmerged_weight != 0 {
-                    return Ok(Err(args));
-                }
-                read.take().expect("one query")(&digest, args).map(Ok)
-            })??;
-        let args = match ready {
-            Ok(result) => return Ok(result),
-            Err(args) => args,
+        use std::ops::ControlFlow::{Break, Continue};
+        let state = self.0.native_read(key, |value| {
+            let Some(raw) = value else {
+                return Err(invalid("ERR T-Digest: key does not exist"));
+            };
+            let Sketch::Digest(digest) = Sketch::open(raw)? else {
+                return Err(SketchError::WrongType.invalid());
+            };
+            let args = prepare()?;
+            if digest.unmerged_weight != 0 {
+                return Ok(Continue((read, args)));
+            }
+            read(&digest, args).map(Break)
+        })??;
+        let (read, args) = match state {
+            Break(result) => return Ok(result),
+            Continue(query) => query,
         };
         self.0.native_transaction(&[key], |entries| {
             let Some(entry) = entries[0] else {
@@ -297,7 +295,7 @@ impl<B: NativeBackend> Native<B> {
             };
             let changed = digest.unmerged_weight != 0;
             digest.compress();
-            let result = read.take().expect("one query")(&digest, args)?;
+            let result = read(&digest, args)?;
             let change = if changed {
                 crate::TransactionEdit::Representation {
                     value: Sketch::Digest(digest).encode()?,

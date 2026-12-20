@@ -204,6 +204,57 @@ fn filter_dump<E: Engine>(
     Ok(true)
 }
 
+fn topk_increment(raw: &[u8]) -> io::Result<u32> {
+    // The spaces in the wire error are significant.
+    const INVALID_INCREMENT: &str = "TopK: increment must be an integer greater or equal to 0                            and smaller or equal to 100,000";
+    integer::<u32>(raw)
+        .ok()
+        .filter(|n| *n <= 100_000)
+        .ok_or_else(|| invalid(INVALID_INCREMENT))
+}
+type TopKReply = io::Result<Option<Vec<u8>>>;
+fn apply_topk(
+    t: &mut TopK<'_>,
+    a: Args<'_>,
+    first: usize,
+    stride: usize,
+    seed: u64,
+) -> Vec<TopKReply> {
+    t.set_seed(seed);
+    let mut rows = Vec::new();
+    for i in (first..a.len()).step_by(stride) {
+        let amount = if stride == 2 {
+            match topk_increment(a.at(i + 1)) {
+                Ok(amount) => amount,
+                Err(error) => {
+                    rows.push(Err(error));
+                    break;
+                }
+            }
+        } else {
+            1
+        };
+        rows.push(Ok(t.add(a.at(i), amount)));
+    }
+    rows
+}
+#[cfg(feature = "replication")]
+fn replicate_topk_prefix(a: Args<'_>, first: usize, stride: usize, seed: u64, rows: &[TopKReply]) {
+    // Updates stop at the first rejected increment, so only the last row can fail.
+    let accepted = rows.len() - usize::from(rows.last().is_some_and(Result::is_err));
+    if accepted != 0 {
+        let command = if stride == 2 {
+            b"TOPK._INCRBY_SEEDED".as_slice()
+        } else {
+            b"TOPK._ADD_SEEDED".as_slice()
+        };
+        let seed = seed.to_string();
+        let mut args = Vec::with_capacity(3 + accepted * stride);
+        args.extend([command, a.at(1), seed.as_bytes()]);
+        args.extend(a.tail(first).take(accepted * stride));
+        crate::replication::effects::canonical(&args);
+    }
+}
 fn topk<E: Engine>(
     engine: &E,
     verb: &[u8],
@@ -259,35 +310,18 @@ fn topk<E: Engine>(
                     .finish()
                     & i64::MAX as u64
             };
-            let rows = db.sketch_update(key, b'K', || Err(invalid("TopK: key does not exist")), |s| {
-                let Sketch::TopK(t) = s else { unreachable!() };
-                t.set_seed(seed);
-                let mut rows = Vec::new();
-                for i in (first..n).step_by(stride) {
-                    let amount = if incr { integer::<u32>(a.at(i+1)).ok().filter(|n| *n <= 100000) } else { Some(1) };
-                    let Some(amount) = amount else {
-                        rows.push(Err(invalid("TopK: increment must be an integer greater or equal to 0                            and smaller or equal to 100,000")));
-                        break;
-                    };
-                    rows.push(Ok(t.add(a.at(i), amount)));
-                }
-                Ok(rows)
-            })?;
+            let rows = db.sketch_update(
+                key,
+                b'K',
+                || Err(invalid("TopK: key does not exist")),
+                |s| {
+                    let Sketch::TopK(t) = s else { unreachable!() };
+                    Ok(apply_topk(t, a, first, stride, seed))
+                },
+            )?;
             #[cfg(feature = "replication")]
             if engine.replication_active() {
-                let accepted = rows.iter().take_while(|row| row.is_ok()).count();
-                if accepted != 0 {
-                    let command = if incr {
-                        b"TOPK._INCRBY_SEEDED".as_slice()
-                    } else {
-                        b"TOPK._ADD_SEEDED".as_slice()
-                    };
-                    let seed = seed.to_string();
-                    let mut args = Vec::with_capacity(3 + accepted * stride);
-                    args.extend([command, key, seed.as_bytes()]);
-                    args.extend(a.tail(first).take(accepted * stride));
-                    crate::replication::effects::canonical(&args);
-                }
+                replicate_topk_prefix(a, first, stride, seed, &rows);
             }
             count(out, b'*', rows.len());
             for row in rows {
@@ -357,6 +391,31 @@ fn topk<E: Engine>(
     Ok(true)
 }
 
+fn bloom_reserve(a: Args<'_>) -> io::Result<Bloom<'static>> {
+    let error = number(a.at(2))?;
+    let capacity = integer(a.at(3))?;
+    let (mut expansion, mut scalable) = (2, true);
+    let mut explicit_expansion = false;
+    let mut i = 4;
+    while i < a.len() {
+        if is(a.at(i), b"EXPANSION") {
+            explicit_expansion = true;
+            expansion = integer(a.get(i + 1).ok_or_else(|| invalid("ERR bad expansion"))?)
+                .map_err(|_| invalid("ERR expansion must be in the range [0, 32768]"))?;
+            i += 2;
+        } else if is(a.at(i), b"NONSCALING") {
+            scalable = false;
+            i += 1;
+        } else {
+            return Err(invalid("ERR unknown argument received"));
+        }
+    }
+    if !scalable && explicit_expansion && expansion != 0 {
+        return Err(invalid("Nonscaling filters cannot expand"));
+    }
+    Bloom::new(capacity, error, expansion, scalable)
+}
+
 struct BloomInsert {
     capacity: u64,
     error: f64,
@@ -424,39 +483,16 @@ fn bloom<E: Engine>(
     let key = a.at(1);
     match verb {
         b"BF.RESERVE" if n >= 4 => {
-            let error = number(a.at(2))?;
-            let capacity = integer(a.at(3))?;
-            let (mut expansion, mut scalable) = (2, true);
-            let mut explicit_expansion = false;
-            let mut i = 4;
-            while i < n {
-                if is(a.at(i), b"EXPANSION") {
-                    explicit_expansion = true;
-                    expansion = integer(a.get(i + 1).ok_or_else(|| invalid("ERR bad expansion"))?)
-                        .map_err(|_| invalid("ERR expansion must be in the range [0, 32768]"))?;
-                    i += 2;
-                } else if is(a.at(i), b"NONSCALING") {
-                    scalable = false;
-                    i += 1;
-                } else {
-                    return Err(invalid("ERR unknown argument received"));
-                }
-            }
-            if !scalable && explicit_expansion && expansion != 0 {
-                return Err(invalid("Nonscaling filters cannot expand"));
-            }
-            db.sketch_create(
-                key,
-                Sketch::Bloom(Bloom::new(capacity, error, expansion, scalable)?),
-            )?;
+            db.sketch_create(key, Sketch::Bloom(bloom_reserve(a)?))?;
             out.extend_from_slice(resp::OK);
         }
         b"BF.ADD" | b"BF.MADD" | b"BF.INSERT" => {
-            if n < if verb == b"BF.INSERT" { 4 } else { 3 } {
-                resp::wrong_arity(out, a.at(0));
-                return Ok(true);
-            }
-            if verb == b"BF.ADD" && n != 3 {
+            let valid_arity = match verb {
+                b"BF.ADD" => n == 3,
+                b"BF.MADD" => n >= 3,
+                _ => n >= 4,
+            };
+            if !valid_arity {
                 resp::wrong_arity(out, a.at(0));
                 return Ok(true);
             }
@@ -587,6 +623,29 @@ fn bloom<E: Engine>(
     Ok(true)
 }
 
+fn cuckoo_reserve(a: Args<'_>) -> io::Result<Cuckoo<'static>> {
+    let capacity = integer(a.at(2))?;
+    let (mut bucket, mut iterations, mut expansion) = (2, 20, 1);
+    let mut i = 3;
+    while i < a.len() {
+        let val = integer(
+            a.get(i + 1)
+                .ok_or_else(|| invalid("ERR unknown argument"))?,
+        )?;
+        if is(a.at(i), b"BUCKETSIZE") {
+            bucket = val;
+        } else if is(a.at(i), b"MAXITERATIONS") {
+            iterations = val;
+        } else if is(a.at(i), b"EXPANSION") {
+            expansion = val;
+        } else {
+            return Err(invalid("ERR unknown argument"));
+        }
+        i += 2;
+    }
+    Cuckoo::new(capacity, bucket, iterations, expansion)
+}
+
 struct CuckooInsert {
     capacity: u64,
     nocreate: bool,
@@ -643,29 +702,7 @@ fn cuckoo<E: Engine>(
             Ok(())
         })?,
         b"CF.RESERVE" if n >= 3 => {
-            let capacity = integer(a.at(2))?;
-            let (mut bucket, mut iterations, mut expansion) = (2, 20, 1);
-            let mut i = 3;
-            while i < n {
-                let val = integer(
-                    a.get(i + 1)
-                        .ok_or_else(|| invalid("ERR unknown argument"))?,
-                )?;
-                if is(a.at(i), b"BUCKETSIZE") {
-                    bucket = val;
-                } else if is(a.at(i), b"MAXITERATIONS") {
-                    iterations = val;
-                } else if is(a.at(i), b"EXPANSION") {
-                    expansion = val;
-                } else {
-                    return Err(invalid("ERR unknown argument"));
-                }
-                i += 2;
-            }
-            db.sketch_create(
-                key,
-                Sketch::Cuckoo(Cuckoo::new(capacity, bucket, iterations, expansion)?),
-            )?;
+            db.sketch_create(key, Sketch::Cuckoo(cuckoo_reserve(a)?))?;
             out.extend_from_slice(resp::OK);
         }
         b"CF.ADD" | b"CF.ADDNX" | b"CF.INSERT" | b"CF.INSERTNX" => {

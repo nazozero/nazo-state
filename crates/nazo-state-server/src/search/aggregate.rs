@@ -48,14 +48,24 @@ impl<'a> Row<'a> {
     fn get(&self, key: &[u8]) -> Option<&Value<'a>> {
         self.values.iter().find(|(k, _)| k == key).map(|(_, v)| v)
     }
+    fn expose(&mut self, name: &[u8]) {
+        if !self.visible.iter().any(|key| key == name) {
+            self.visible.push(name.to_vec());
+        }
+    }
+    fn expose_existing(&mut self, name: &[u8]) {
+        if self.get(name).is_some() {
+            self.expose(name);
+        }
+    }
     fn insert(&mut self, name: &[u8], value: Value<'a>, visible: bool) {
         if let Some((_, old)) = self.values.iter_mut().find(|(k, _)| k == name) {
             *old = value;
         } else {
             self.values.push((name.to_vec(), value));
         }
-        if visible && !self.visible.iter().any(|k| k == name) {
-            self.visible.push(name.to_vec());
+        if visible {
+            self.expose(name);
         }
     }
 }
@@ -532,6 +542,22 @@ struct PipelineStages<'a, E> {
     charged: usize,
 }
 impl<E: crate::engine::Engine> PipelineStages<'_, E> {
+    fn register_loaded(&mut self, name: &[u8]) {
+        if !self.available.contains(name) {
+            self.available.insert(name.to_vec());
+        }
+        if !self.loaded_names.contains(name) {
+            self.loaded_names.insert(name.to_vec());
+        }
+    }
+    fn expression_properties(&self, expr: &Expr) -> io::Result<Vec<Vec<u8>>> {
+        expr.validate(&self.available)?;
+        Ok(if self.expose_implicit {
+            expr.properties()
+        } else {
+            Vec::new()
+        })
+    }
     fn load_all<'r>(&mut self, rows: Vec<Row<'r>>) -> io::Result<Vec<Row<'r>>> {
         let mut selected = Vec::with_capacity(rows.len());
         for mut row in rows {
@@ -548,14 +574,14 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
                         .unwrap_or_else(|| Value::Bytes(Cow::Owned(raw.to_vec())));
                     charge(&mut self.charged, name.len() * 2 + value.size() + 96)?;
                     row.insert(name, value, true);
-                    self.available.insert(name.to_vec());
-                    self.loaded_names.insert(name.to_vec());
+                    self.register_loaded(name);
                 }
             } else {
                 #[cfg(feature = "cluster")]
                 if matches!(row.source, Source::Remote(_)) {
-                    self.available.extend(row.visible.iter().cloned());
-                    self.loaded_names.extend(row.visible.iter().cloned());
+                    for name in &row.visible {
+                        self.register_loaded(name);
+                    }
                 }
             }
             selected.push(row);
@@ -564,26 +590,17 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
         Ok(selected)
     }
     fn apply(&mut self, rows: &mut [Row<'_>], expr: Expr, name: &[u8]) -> io::Result<()> {
-        expr.validate(&self.available)?;
-        let properties = if self.expose_implicit {
-            expr.properties()
-        } else {
-            Vec::new()
-        };
-        self.available.insert(name.to_vec());
-        self.loaded_names.insert(name.to_vec());
+        let properties = self.expression_properties(&expr)?;
+        self.register_loaded(name);
         for row in rows {
-            // A self.distributed projection is exposed before any implicit
+            // A distributed projection is exposed before any implicit
             // inputs, but explicitly loaded fields retain their slots.
             #[cfg(feature = "cluster")]
-            if matches!(row.source, Source::Remote(_)) && !row.visible.iter().any(|key| key == name)
-            {
-                row.visible.push(name.to_vec());
+            if matches!(row.source, Source::Remote(_)) {
+                row.expose(name);
             }
             for property in &properties {
-                if !row.visible.contains(property) {
-                    row.visible.push(property.clone());
-                }
+                row.expose(property);
             }
             let value = expr
                 .evaluate(&|name| row.get(name).map(Value::borrowed))?
@@ -600,26 +617,17 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
         names: &[&[u8]],
         has_candidates: bool,
     ) -> io::Result<Vec<Row<'r>>> {
-        expr.validate(&self.available)?;
-        let properties = if self.expose_implicit {
-            expr.properties()
-        } else {
-            Vec::new()
-        };
+        let properties = self.expression_properties(&expr)?;
 
         let mut selected = Vec::new();
         for mut row in rows {
             if self.distributed && has_candidates {
                 for field in names {
-                    if row.get(field).is_some() && !row.visible.iter().any(|key| key == field) {
-                        row.visible.push(field.to_vec());
-                    }
+                    row.expose_existing(field);
                 }
             }
             for property in &properties {
-                if !row.visible.contains(property) {
-                    row.visible.push(property.clone());
-                }
+                row.expose(property);
             }
             if expr
                 .evaluate(&|name| row.get(name).map(Value::borrowed))?
@@ -636,8 +644,6 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
         rows: Vec<Row<'r>>,
         fields: &[(&[u8], &[u8])],
     ) -> io::Result<Vec<Row<'r>>> {
-        self.available
-            .extend(fields.iter().map(|(_, alias)| alias.to_vec()));
         let plan: Vec<_> = fields
             .iter()
             .map(|&(source, alias)| {
@@ -651,8 +657,9 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
                 (source, alias, existing)
             })
             .collect();
-        self.loaded_names
-            .extend(fields.iter().map(|(_, alias)| alias.to_vec()));
+        for &(_, alias) in fields {
+            self.register_loaded(alias);
+        }
         let needs_document = plan.iter().any(|(_, _, existing)| existing.is_none());
         let mut selected = Vec::with_capacity(rows.len());
         for mut row in rows {
@@ -667,11 +674,8 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
                 None
             };
             for &(source, alias, existing) in &plan {
-                let value = if let Some(source) = existing {
-                    row.get(source)
-                        .map(|value| loaded(value.borrowed()).into_owned())
-                } else if let (Some(hit), Some(content)) =
-                    (row.source.hit(), current_fields.as_ref())
+                let value = if existing.is_none()
+                    && let (Some(hit), Some(content)) = (row.source.hit(), current_fields.as_ref())
                 {
                     projected(
                         &hit.with_fields(content),
@@ -682,7 +686,7 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
                     )?
                     .map(Value::into_owned)
                 } else {
-                    row.get(source)
+                    row.get(existing.unwrap_or(source))
                         .map(|value| loaded(value.borrowed()).into_owned())
                 };
                 if let Some(value) = value {
@@ -766,14 +770,11 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
                     charge(&mut self.charged, name.len() * 2 + value.size() + 96)?;
                     row.insert(name, value, false);
                 }
-                self.available.insert(name.to_vec());
-                self.loaded_names.insert(name.to_vec());
+                self.register_loaded(name);
             }
             if self.expose_implicit {
                 for row in &mut *rows {
-                    if row.get(name).is_some() && !row.visible.iter().any(|key| key == name) {
-                        row.visible.push(name.to_vec());
-                    }
+                    row.expose_existing(name);
                 }
             }
         }
@@ -782,10 +783,10 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
             keys.iter()
                 .map(|(key, descending)| {
                     let (a, b) = (a.get(key), b.get(key));
-                    if a.is_none() || b.is_none() {
+                    let (Some(a), Some(b)) = (a, b) else {
                         return a.is_none().cmp(&b.is_none());
-                    }
-                    let cmp = a.unwrap().sort_compare(b.unwrap()).unwrap_or_else(|error| {
+                    };
+                    let cmp = a.sort_compare(b).unwrap_or_else(|error| {
                         sort_error.get_or_insert(error);
                         std::cmp::Ordering::Equal
                     });
@@ -861,20 +862,6 @@ fn pipeline(
     // count. Only the global neighbours enter filters, groups and pages.
     let mut total = candidates.unwrap_or(rows.len());
     let mut count_total = None;
-    let mut available = schema
-        .fields
-        .iter()
-        .filter(|f| f.options.sortable)
-        .map(|f| f.name.clone())
-        .collect::<BTreeSet<_>>();
-    available.extend(names.iter().map(|name| name.to_vec()));
-    let mut loaded_names = schema
-        .fields
-        .iter()
-        .filter(|field| query::sortable_value(schema, &field.name))
-        .map(|field| field.name.clone())
-        .collect::<BTreeSet<_>>();
-    loaded_names.extend(names.iter().map(|name| name.to_vec()));
     let mut stages = PipelineStages {
         db,
         id,
@@ -882,10 +869,20 @@ fn pipeline(
         dialect,
         distributed,
         expose_implicit,
-        available,
-        loaded_names,
+        available: BTreeSet::new(),
+        loaded_names: BTreeSet::new(),
         charged,
     };
+    for field in &schema.fields {
+        if query::retains_sortable_value(schema.source, field) {
+            stages.register_loaded(&field.name);
+        } else if field.options.sortable {
+            stages.available.insert(field.name.clone());
+        }
+    }
+    for name in names {
+        stages.register_loaded(name);
+    }
     let mut steps = steps.into_iter().peekable();
     while let Some(step) = steps.next() {
         match step {

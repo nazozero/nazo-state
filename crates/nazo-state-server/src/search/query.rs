@@ -215,6 +215,14 @@ fn slop(c: &mut Cursor<'_>) -> io::Result<Option<usize>> {
     Ok(usize::try_from(value).ok())
 }
 
+fn counted_arguments<'a, T: FromIterator<&'a [u8]>>(c: &mut Cursor<'a>) -> io::Result<T> {
+    let count = c.number()?;
+    let end = c.end(count)?;
+    let arguments = (c.i..end).map(|i| c.a.at(i)).collect();
+    c.i = end;
+    Ok(arguments)
+}
+
 fn options<'a>(c: &mut Cursor<'a>, settings: &super::config::Settings) -> io::Result<Options<'a>> {
     let mut opt = Options {
         dialect: settings.dialect,
@@ -263,16 +271,10 @@ fn options<'a>(c: &mut Cursor<'a>, settings: &super::config::Settings) -> io::Re
                 geo_filter(c, &mut opt)?;
             }
             word if word.eq_ignore_ascii_case(b"INFIELDS") => {
-                let count = c.number()?;
-                let end = c.end(count)?;
-                opt.in_fields = Some((c.i..end).map(|i| c.a.at(i)).collect());
-                c.i = end;
+                opt.in_fields = Some(counted_arguments(c)?);
             }
             word if word.eq_ignore_ascii_case(b"INKEYS") => {
-                let count = c.number()?;
-                let end = c.end(count)?;
-                opt.keys = Some((c.i..end).map(|i| c.a.at(i)).collect());
-                c.i = end;
+                opt.keys = Some(counted_arguments(c)?);
             }
             word if word.eq_ignore_ascii_case(b"PARAMS") => parameters(c, &mut opt.params)?,
             word if word.eq_ignore_ascii_case(b"RETURN") => {
@@ -749,13 +751,20 @@ pub(super) fn field_value<'a>(
 }
 
 pub(super) fn sortable_value(schema: &Schema, name: &[u8]) -> bool {
-    schema.fields.iter().any(|f| {
-        f.name == name
-            && f.options.sortable
-            && (f.options.unnormalized
-                || schema.source == DocumentKind::Json
-                || matches!(f.kind, FieldKind::Numeric | FieldKind::GeoShape(_)))
-    })
+    schema
+        .fields
+        .iter()
+        .any(|field| field.name == name && retains_sortable_value(schema.source, field))
+}
+
+pub(super) fn retains_sortable_value(
+    source: DocumentKind,
+    field: &nazo_state::native::search::Field,
+) -> bool {
+    field.options.sortable
+        && (field.options.unnormalized
+            || source == DocumentKind::Json
+            || matches!(field.kind, FieldKind::Numeric | FieldKind::GeoShape(_)))
 }
 
 #[derive(Clone, Copy)]
@@ -1047,7 +1056,7 @@ impl Scoring {
             b"HAMMING" => ScoreMode::Hamming,
             _ => ScoreMode::Native,
         };
-        Ok(Self { name, base, mode })
+        Ok(Self { base, mode, name })
     }
 }
 pub(super) fn apply_scorer(
@@ -1232,25 +1241,7 @@ fn execute_mode(
     #[cfg(feature = "cluster")]
     let sort_distance = !label.is_empty() && opt.sort.is_some_and(|(by, _)| by == label);
     if let Some(batch) = shard.as_deref_mut() {
-        let page = opt
-            .skip
-            .checked_add(opt.limit.unwrap_or(10))
-            .ok_or_else(|| invalid("SEARCH_LIMIT_OVER LIMIT exceeds service limit"))?;
-        // A shard must not discard a possible global neighbour by applying
-        // the user's score/field page first. A zero page still runs the native
-        // query, including vector validation and range counting.
-        let limit = if page == 0 { 0 } else { k.unwrap_or(page) };
-        opt.skip = 0;
-        opt.limit = Some(limit.min(settings.max_search));
-        if let Some(deadline) = batch.deadline {
-            opt.deadline = Some(opt.deadline.map_or(deadline, |query| query.min(deadline)));
-        }
-        #[cfg(feature = "cluster")]
-        {
-            batch.hits.clear();
-            batch.distances.clear();
-        }
-        batch.total = 0;
+        prepare_shard(batch, &mut opt, k, settings.max_search)?;
     }
     let vector_order = knn.is_some();
     if let Some(trace) = profile.as_deref_mut() {
@@ -1258,8 +1249,7 @@ fn execute_mode(
     }
     let mut timed_out = false;
     let mut query_options = native_options(&opt, settings);
-    // The coordinator ranks un-sorted shard candidates even when the public
-    // response omits scores. Keep local optimizer/order choices unchanged.
+    // The coordinator needs scores to rank shard hits without an explicit SORTBY.
     if clustered && opt.sort.is_none() {
         query_options.scores_requested = true;
     }
@@ -1293,31 +1283,172 @@ fn execute_mode(
     let rank_by_score = report.rank_by_score;
     let text_matches = report.text_matches;
     let mut results = report.matches;
+    filter_and_score(&mut results, &opt, settings);
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Filter and score", results.len());
+    }
+    let SortedHits {
+        results,
+        mut current_sort_values,
+        sort_retained,
+    } = sort_hits(
+        db,
+        id,
+        index,
+        results,
+        &opt,
+        &label,
+        vector_order,
+        rank_by_score,
+        clustered,
+    )?;
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Sort", results.len());
+    }
+    let LoadedPage {
+        hits,
+        mut total,
+        timed_out,
+    } = load_page(
+        db,
+        id,
+        index,
+        results,
+        &opt,
+        &label,
+        v,
+        settings,
+        text_matches.as_ref(),
+        timed_out,
+    )?;
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Load", total);
+    }
+    let count = hits.len();
+    if opt.count == Some(false) || opt.count.is_none() && opt.dialect == 4 {
+        total = count;
+    }
+    if let Some(batch) = shard.as_deref_mut() {
+        // WITHOUTCOUNT contributes the bounded candidate count from each shard.
+        batch.total = total;
+        batch.prefix_limited = prefix_expansions_limited;
+        batch.timed_out = timed_out;
+    }
+    reply_shape(&opt).header(out, v, count, total);
+    for (hit, fields) in hits {
+        #[cfg(feature = "cluster")]
+        let captured = shard.as_deref_mut().map(|batch| {
+            (
+                batch,
+                hit.name.to_vec(),
+                hit.score,
+                if sort_distance {
+                    hit.distance.map(super::expression::Value::Number)
+                } else {
+                    current_sort_values.get(&hit.sequence).cloned().flatten()
+                },
+            )
+        });
+        #[cfg(feature = "cluster")]
+        let row_start = out.len();
+        emit_hit(
+            out,
+            v,
+            &hit,
+            fields,
+            &opt,
+            &label,
+            schema,
+            sort_retained,
+            &mut current_sort_values,
+        )?;
+        #[cfg(feature = "cluster")]
+        if let Some((batch, name, score, sort)) = captured {
+            if k.is_some() && !sort_distance {
+                batch.distances.push(
+                    hit.distance
+                        .ok_or_else(|| invalid("ERR missing Search neighbour distance"))?,
+                );
+            }
+            batch.hits.push(crate::search_cluster::query::Hit {
+                name,
+                score,
+                sort,
+                body: row_start..out.len(),
+            });
+        }
+    }
+    crate::search_cluster::query::Shape::footer(
+        out,
+        v,
+        total,
+        prefix_expansions_limited,
+        timed_out,
+    );
+    if let Some(trace) = profile {
+        trace.mark("Serialize", count);
+    }
+    Ok(())
+}
+
+fn prepare_shard(
+    batch: &mut crate::search_cluster::query::Batch,
+    opt: &mut Options<'_>,
+    k: Option<usize>,
+    max_search: usize,
+) -> io::Result<()> {
+    let page = opt
+        .skip
+        .checked_add(opt.limit.unwrap_or(10))
+        .ok_or_else(|| invalid("SEARCH_LIMIT_OVER LIMIT exceeds service limit"))?;
+    // A shard must not discard a possible global neighbour by applying
+    // the user's score/field page first. A zero page still runs the native
+    // query, including vector validation and range counting.
+    let limit = if page == 0 { 0 } else { k.unwrap_or(page) };
+    opt.skip = 0;
+    opt.limit = Some(limit.min(max_search));
+    if let Some(deadline) = batch.deadline {
+        opt.deadline = Some(opt.deadline.map_or(deadline, |query| query.min(deadline)));
+    }
+    #[cfg(feature = "cluster")]
+    {
+        batch.hits.clear();
+        batch.distances.clear();
+    }
+    batch.total = 0;
+    Ok(())
+}
+
+fn filter_and_score(
+    results: &mut Vec<SearchMatch<'_>>,
+    opt: &Options<'_>,
+    settings: &super::config::Settings,
+) {
     if let Some(keys) = &opt.keys {
         results.retain(|hit| keys.contains(hit.name));
     }
     let scorer = opt.scorer;
-    apply_scorer(&mut results, scorer, settings);
+    apply_scorer(results, scorer, settings);
     if scorer.mode == ScoreMode::Hamming {
-        for hit in &mut results {
+        for hit in results {
             let matching = hit
                 .payload
                 .zip(opt.payload)
                 .filter(|(document, query)| !document.is_empty() && document.len() == query.len());
-            let description;
-            if let Some((document, query)) = matching {
+            let description = if let Some((document, query)) = matching {
                 let bits: usize = document
                     .iter()
                     .zip(query)
                     .map(|(a, b)| (a ^ b).count_ones() as usize)
                     .sum();
                 hit.score = 1. / (bits as f64 + 1.);
-                description = opt.explain_scores.then(||format!("String length is {}. Bit count is {bits}. Result is (1 / count + 1) = {:.2}", document.len(), hit.score));
+                opt.explain_scores.then(|| {
+                    format!("String length is {}. Bit count is {bits}. Result is (1 / count + 1) = {:.2}", document.len(), hit.score)
+                })
             } else {
-                description = opt
-                    .explain_scores
-                    .then(|| "Payloads provided to scorer vary in length".to_owned());
-            }
+                opt.explain_scores
+                    .then(|| "Payloads provided to scorer vary in length".to_owned())
+            };
             hit.explanation =
                 description.map(|description| nazo_state::native::search::ScoreExplanation {
                     description,
@@ -1325,9 +1456,27 @@ fn execute_mode(
                 });
         }
     }
-    if let Some(trace) = profile.as_deref_mut() {
-        trace.mark("Filter and score", results.len());
-    }
+}
+
+struct SortedHits<'a> {
+    results: Vec<SearchMatch<'a>>,
+    current_sort_values: BTreeMap<u64, Option<super::expression::Value<'static>>>,
+    sort_retained: bool,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn sort_hits<'a>(
+    db: &impl Engine,
+    id: nazo_state::DatabaseId,
+    index: &SearchIndex,
+    mut results: Vec<SearchMatch<'a>>,
+    opt: &Options<'_>,
+    label: &[u8],
+    vector_order: bool,
+    rank_by_score: bool,
+    clustered: bool,
+) -> io::Result<SortedHits<'a>> {
+    let schema = index.schema();
     if opt.sort.is_none() {
         if vector_order {
             results.sort_by(|a, b| {
@@ -1339,7 +1488,7 @@ fn execute_mode(
             results.sort_by(|a, b| b.score.total_cmp(&a.score));
         }
     }
-    let mut current_sort_values = std::collections::BTreeMap::new();
+    let mut current_sort_values = BTreeMap::new();
     let mut sort_retained = false;
     if let Some((by, desc)) = opt.sort {
         if by == label && !label.is_empty() {
@@ -1394,9 +1543,33 @@ fn execute_mode(
                 .collect();
         }
     }
-    if let Some(trace) = profile.as_deref_mut() {
-        trace.mark("Sort", results.len());
-    }
+    Ok(SortedHits {
+        results,
+        current_sort_values,
+        sort_retained,
+    })
+}
+
+struct LoadedPage<'a> {
+    hits: Vec<(SearchMatch<'a>, Option<Vec<u8>>)>,
+    total: usize,
+    timed_out: bool,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn load_page<'a>(
+    db: &impl Engine,
+    id: nazo_state::DatabaseId,
+    index: &SearchIndex,
+    results: Vec<SearchMatch<'a>>,
+    opt: &Options<'_>,
+    label: &[u8],
+    v: RespVersion,
+    settings: &super::config::Settings,
+    text_matches: Option<&nazo_state::native::search::TextMatches>,
+    mut timed_out: bool,
+) -> io::Result<LoadedPage<'a>> {
+    let schema = index.schema();
     let limit = opt.limit.unwrap_or(10);
     let mut hits = Vec::with_capacity(
         results
@@ -1436,10 +1609,10 @@ fn execute_mode(
                 &hit.with_fields(&fields),
                 &hit,
                 schema,
-                &label,
-                &opt,
+                label,
+                opt,
                 index,
-                text_matches.as_ref(),
+                text_matches,
             );
             match result {
                 Ok(()) => {
@@ -1464,166 +1637,128 @@ fn execute_mode(
         }
         total += 1;
     }
-    if let Some(trace) = profile.as_deref_mut() {
-        trace.mark("Load", total);
-    }
-    let count = hits.len();
-    if opt.count == Some(false) || opt.count.is_none() && opt.dialect == 4 {
-        total = count;
-    }
-    if let Some(batch) = shard.as_deref_mut() {
-        // A distributed count is the sum of shard counts. WITHOUTCOUNT keeps
-        // each shard's bounded candidate count, not the final merged page size.
-        batch.total = total;
-        batch.prefix_limited = prefix_expansions_limited;
-        batch.timed_out = timed_out;
-    }
+    Ok(LoadedPage {
+        hits,
+        total,
+        timed_out,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn emit_hit(
+    out: &mut Vec<u8>,
+    v: RespVersion,
+    hit: &SearchMatch<'_>,
+    fields: Option<Vec<u8>>,
+    opt: &Options<'_>,
+    label: &[u8],
+    schema: &Schema,
+    sort_retained: bool,
+    current_sort_values: &mut BTreeMap<u64, Option<super::expression::Value<'static>>>,
+) -> io::Result<()> {
     let modern = v == RespVersion::Resp3;
-    reply_shape(&opt).header(out, v, count, total);
-    for (hit, fields) in hits {
-        #[cfg(feature = "cluster")]
-        let captured = shard.as_deref_mut().map(|batch| {
-            (
-                batch,
-                hit.name.to_vec(),
-                hit.score,
-                if sort_distance {
-                    hit.distance.map(super::expression::Value::Number)
-                } else {
-                    current_sort_values.get(&hit.sequence).cloned().flatten()
-                },
-            )
-        });
-        #[cfg(feature = "cluster")]
-        let row_start = out.len();
+    if modern {
+        header(
+            out,
+            b'%',
+            (if opt.no_content { 2 } else { 3 })
+                + usize::from(opt.with_scores)
+                + usize::from(opt.with_payloads)
+                + usize::from(opt.with_sortkeys),
+        );
+        out.extend_from_slice(b"+id\r\n");
+    }
+    if out.len().saturating_add(hit.name.len()) > crate::limits::MAX_FRAME {
+        return Err(invalid("ERR search reply exceeds service limit"));
+    }
+    bulk(out, Some(hit.name));
+    if opt.with_scores {
+        let score = if hit.score.is_nan() {
+            "nan".to_owned()
+        } else {
+            hit.score.to_string()
+        };
         if modern {
-            header(
-                out,
-                b'%',
-                (if opt.no_content { 2 } else { 3 })
-                    + usize::from(opt.with_scores)
-                    + usize::from(opt.with_payloads)
-                    + usize::from(opt.with_sortkeys),
-            );
-            out.extend_from_slice(b"+id\r\n");
+            out.extend_from_slice(b"+score\r\n");
         }
-        if out.len().saturating_add(hit.name.len()) > crate::limits::MAX_FRAME {
+        if opt.explain_scores {
+            header(out, b'*', 2);
+        }
+        if modern {
+            out.push(b',');
+            out.extend_from_slice(score.as_bytes());
+            out.extend_from_slice(b"\r\n");
+        } else {
+            bulk(out, Some(score.as_bytes()));
+        }
+        if opt.explain_scores {
+            if let Some(explanation) = &hit.explanation {
+                emit_score_explanation(out, explanation)?;
+            } else {
+                out.extend_from_slice(b"+Irrelevant token -> score is 0\r\n");
+            }
+        }
+    }
+    if opt.with_payloads {
+        if modern {
+            out.extend_from_slice(b"+payload\r\n");
+        }
+        if hit.payload.is_none() {
+            out.extend_from_slice(crate::resp::nil(v));
+        } else {
+            bulk(out, hit.payload);
+        }
+    }
+    if opt.with_sortkeys {
+        if modern {
+            out.extend_from_slice(b"+sortkey\r\n");
+        }
+        let mut rendered = None;
+        if let Some((by, _)) = opt.sort {
+            if by == label && !label.is_empty() {
+                rendered = hit
+                    .distance
+                    .map(|value| format!("#{}", score(value)).into_bytes());
+            } else if let Some(value) = if let Some(value) = (!sort_retained)
+                .then(|| current_sort_values.remove(&hit.sequence))
+                .flatten()
+            {
+                value.map(|value| {
+                    value
+                        .into_logical()
+                        .output()
+                        .map_or(ReturnedValue::Null, |value| {
+                            ReturnedValue::Bytes(Cow::Owned(value))
+                        })
+                })
+            } else {
+                sorting_value(hit, schema, by)?
+            } && let Some(value) = value.as_bytes()
+            {
+                let numeric = schema
+                    .fields
+                    .iter()
+                    .any(|field| field.name == by && matches!(field.kind, FieldKind::Numeric));
+                let mut key = Vec::with_capacity(value.len() + 1);
+                key.push(if numeric { b'#' } else { b'$' });
+                key.extend_from_slice(value);
+                rendered = Some(key);
+            }
+        }
+        if let Some(rendered) = &rendered {
+            bulk(out, Some(rendered));
+        } else {
+            out.extend_from_slice(crate::resp::nil(v));
+        }
+    }
+    if let Some(fields) = fields {
+        if out.len().saturating_add(fields.len()) > crate::limits::MAX_FRAME {
             return Err(invalid("ERR search reply exceeds service limit"));
         }
-        bulk(out, Some(hit.name));
-        if opt.with_scores {
-            let score = if hit.score.is_nan() {
-                "nan".to_owned()
-            } else {
-                hit.score.to_string()
-            };
-            if modern {
-                out.extend_from_slice(b"+score\r\n");
-            }
-            if opt.explain_scores {
-                header(out, b'*', 2);
-            }
-            if modern {
-                out.push(b',');
-                out.extend_from_slice(score.as_bytes());
-                out.extend_from_slice(b"\r\n");
-            } else {
-                bulk(out, Some(score.as_bytes()));
-            }
-            if opt.explain_scores {
-                if let Some(explanation) = &hit.explanation {
-                    emit_score_explanation(out, explanation)?;
-                } else {
-                    out.extend_from_slice(b"+Irrelevant token -> score is 0\r\n");
-                }
-            }
-        }
-        if opt.with_payloads {
-            if modern {
-                out.extend_from_slice(b"+payload\r\n");
-            }
-            if hit.payload.is_none() {
-                out.extend_from_slice(crate::resp::nil(v));
-            } else {
-                bulk(out, hit.payload);
-            }
-        }
-        if opt.with_sortkeys {
-            if modern {
-                out.extend_from_slice(b"+sortkey\r\n");
-            }
-            let mut rendered = None;
-            if let Some((by, _)) = opt.sort {
-                if by == label && !label.is_empty() {
-                    rendered = hit
-                        .distance
-                        .map(|value| format!("#{}", score(value)).into_bytes());
-                } else if let Some(value) = if let Some(value) = (!sort_retained)
-                    .then(|| current_sort_values.remove(&hit.sequence))
-                    .flatten()
-                {
-                    value.map(|value| {
-                        value
-                            .into_logical()
-                            .output()
-                            .map_or(ReturnedValue::Null, |value| {
-                                ReturnedValue::Bytes(Cow::Owned(value))
-                            })
-                    })
-                } else {
-                    sorting_value(&hit, schema, by)?
-                } && let Some(value) = value.as_bytes()
-                {
-                    let numeric = schema
-                        .fields
-                        .iter()
-                        .any(|field| field.name == by && matches!(field.kind, FieldKind::Numeric));
-                    let mut key = Vec::with_capacity(value.len() + 1);
-                    key.push(if numeric { b'#' } else { b'$' });
-                    key.extend_from_slice(value);
-                    rendered = Some(key);
-                }
-            }
-            if let Some(rendered) = &rendered {
-                bulk(out, Some(rendered));
-            } else {
-                out.extend_from_slice(crate::resp::nil(v));
-            }
-        }
-        if let Some(fields) = fields {
-            if out.len().saturating_add(fields.len()) > crate::limits::MAX_FRAME {
-                return Err(invalid("ERR search reply exceeds service limit"));
-            }
-            out.extend_from_slice(&fields);
-        }
-        if modern {
-            out.extend_from_slice(b"+values\r\n*0\r\n");
-        }
-        #[cfg(feature = "cluster")]
-        if let Some((batch, name, score, sort)) = captured {
-            if k.is_some() && !sort_distance {
-                batch.distances.push(
-                    hit.distance
-                        .ok_or_else(|| invalid("ERR missing Search neighbour distance"))?,
-                );
-            }
-            batch.hits.push(crate::search_cluster::query::Hit {
-                name,
-                score,
-                sort,
-                body: row_start..out.len(),
-            });
-        }
+        out.extend_from_slice(&fields);
     }
-    crate::search_cluster::query::Shape::footer(
-        out,
-        v,
-        total,
-        prefix_expansions_limited,
-        timed_out,
-    );
-    if let Some(trace) = profile {
-        trace.mark("Serialize", count);
+    if modern {
+        out.extend_from_slice(b"+values\r\n*0\r\n");
     }
     Ok(())
 }
@@ -1677,3 +1812,7 @@ fn emit_score_explanation(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/search/query_options.rs"]
+mod query_options_tests;

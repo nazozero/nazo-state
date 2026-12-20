@@ -1,5 +1,7 @@
 //! Optional consumer-group directory. The journal commits the stream and its
 //! groups as one value. Ordinary stream operations do not decode this trailer.
+use std::ops::ControlFlow;
+
 use super::{
     BTreeSet, Change, Id, Native, NativeBackend, Pack, StreamFieldsRef, StreamMeta, append, bad_id,
     bound, corrupt, display, empty_stream, first_id, id_bytes, invalid, io, open, pages, parse,
@@ -1056,53 +1058,81 @@ impl<B: NativeBackend> Native<B> {
                 .get_mut(request.group)
                 .ok_or_else(|| missing(key, request.group, "XREADGROUP"))?;
 
-            #[derive(Clone, Copy)]
-            enum ReadMode {
-                Pending(Id),
-                New,
-                ClaimThenNew(u64),
-            }
-            let mode = match request.after {
-                b">" => min_idle.map_or(ReadMode::New, ReadMode::ClaimThenNew),
-                b"$" | b"+" => {
-                    let sym = char::from(request.after[0]);
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        format!(
-                            concat!(
-                                "ERR The {sym} ID is meaningless in the context of XREADGROUP: ",
-                                "you want to read the history of this consumer by specifying a proper ID, ",
-                                "or use the > ID to get new messages. The {sym} ID would just return an empty result set."
-                            ),
-                            sym = sym
-                        ),
-                    ));
-                }
-                id => ReadMode::Pending(parse(id, 0)?),
-            };
-
+            let mode = ReadMode::parse(request.after, min_idle)?;
             let at = self.0.native_time_millis();
             let created = admit(group, request.consumer, at);
-            let mut delivery = Delivery { group, records, consumer: request.consumer, at, visit: &mut visit };
-            let (remaining, next_delay) = match mode {
-                ReadMode::Pending(after) => (delivery.pending(after, count)?, None),
-                ReadMode::New => (delivery.fresh(last, request.no_ack, false, count)?, None),
+            let mut delivery = Delivery {
+                group,
+                records,
+                consumer: request.consumer,
+                at,
+                visit: &mut visit,
+            };
+            let mut next_delay = None;
+            let remaining = match mode {
+                ReadMode::Pending(after) => delivery.pending(after, count)?,
+                ReadMode::New => delivery.fresh(last, request.no_ack, false, count)?,
                 ReadMode::ClaimThenNew(min_idle) => {
-                    let (flow, delay) = delivery.claim(min_idle, count)?;
-                    let remaining = match flow {
-                        std::ops::ControlFlow::Break(left) => left,
-                        std::ops::ControlFlow::Continue(left) => delivery.fresh(last, request.no_ack, true, left)?,
-                    };
-                    (remaining, delay)
+                    let claim = delivery.claim(min_idle, count)?;
+                    next_delay = claim.next_delay;
+                    match claim.budget {
+                        ControlFlow::Break(left) => left,
+                        ControlFlow::Continue(left) => {
+                            delivery.fresh(last, request.no_ack, true, left)?
+                        }
+                    }
                 }
             };
-            let n = count - remaining;
-            let activity =
-                (n != 0 || record_empty_attempt) && record_activity(group, request.consumer, at, n != 0);
-            if n == 0 && !created && !activity {
-                return Ok((false, (0, next_delay)));
+            let delivered = count - remaining;
+            let active = delivered != 0;
+            let activity_changed = (active || record_empty_attempt)
+                && record_activity(group, request.consumer, at, active);
+            let changed = active || created || activity_changed;
+            let result = (delivered, next_delay);
+            Ok((changed, result))
+        })
+    }
+}
+
+struct IdleClaimResult {
+    budget: ControlFlow<usize, usize>,
+    next_delay: Option<u64>,
+}
+
+struct IdleCandidate<'a> {
+    owned: bool,
+    delivered_at: u64,
+    order: u64,
+    id: Id,
+    fields: StreamFieldsRef<'a>,
+}
+
+#[derive(Clone, Copy)]
+enum ReadMode {
+    Pending(Id),
+    New,
+    ClaimThenNew(u64),
+}
+
+impl ReadMode {
+    fn parse(after: &[u8], min_idle: Option<u64>) -> io::Result<Self> {
+        Ok(match after {
+            b">" => min_idle.map_or(Self::New, Self::ClaimThenNew),
+            b"$" | b"+" => {
+                let sym = char::from(after[0]);
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    format!(
+                        concat!(
+                            "ERR The {sym} ID is meaningless in the context of XREADGROUP: ",
+                            "you want to read the history of this consumer by specifying a proper ID, ",
+                            "or use the > ID to get new messages. The {sym} ID would just return an empty result set."
+                        ),
+                        sym = sym
+                    ),
+                ));
             }
-            Ok((true, (n, next_delay)))
+            id => Self::Pending(parse(id, 0)?),
         })
     }
 }
@@ -1119,11 +1149,7 @@ impl<F> Delivery<'_, '_, F>
 where
     F: FnMut(&[u8], Option<StreamFieldsRef<'_>>, Option<(u64, u64)>) -> io::Result<bool>,
 {
-    fn claim(
-        &mut self,
-        min_idle: u64,
-        mut remaining: usize,
-    ) -> io::Result<(std::ops::ControlFlow<usize, usize>, Option<u64>)> {
+    fn claim(&mut self, min_idle: u64, mut remaining: usize) -> io::Result<IdleClaimResult> {
         let mut next_delay = None;
         // Look up bodies once in physical ID order. Only the candidates
         // returned to the caller are reordered by PEL time and FIFO.
@@ -1135,31 +1161,43 @@ where
             };
             let idle = self.at.saturating_sub(p.at_ms);
             if idle >= min_idle {
-                ready.push((p.consumer.is_some(), p.at_ms, p.order, id, fields));
+                ready.push(IdleCandidate {
+                    owned: p.consumer.is_some(),
+                    delivered_at: p.at_ms,
+                    order: p.order,
+                    id,
+                    fields,
+                });
             } else {
                 let delay = min_idle - idle;
                 next_delay = Some(next_delay.map_or(delay, |old: u64| old.min(delay)));
             }
         }
-        ready.sort_unstable_by_key(|&(owned, time, order, _, _)| (owned, time, order));
-        for (_, time, _, id, fields) in ready.into_iter().take(remaining) {
+        ready.sort_unstable_by_key(|entry| (entry.owned, entry.delivered_at, entry.order));
+        for entry in ready.into_iter().take(remaining) {
             let p = self
                 .group
                 .pending
-                .get_mut(&id)
+                .get_mut(&entry.id)
                 .expect("borrowed PEL candidate");
             if !(self.visit)(
-                id_bytes(id, &mut [0; 41]),
-                Some(fields),
-                Some((self.at.saturating_sub(time), p.deliveries)),
+                id_bytes(entry.id, &mut [0; 41]),
+                Some(entry.fields),
+                Some((self.at.saturating_sub(entry.delivered_at), p.deliveries)),
             )? {
-                return Ok((std::ops::ControlFlow::Break(remaining), next_delay));
+                return Ok(IdleClaimResult {
+                    budget: ControlFlow::Break(remaining),
+                    next_delay,
+                });
             }
             p.claim(self.consumer, self.at, false, self.group.next_order);
             self.group.next_order += 1;
             remaining -= 1;
         }
-        Ok((std::ops::ControlFlow::Continue(remaining), next_delay))
+        Ok(IdleClaimResult {
+            budget: ControlFlow::Continue(remaining),
+            next_delay,
+        })
     }
     fn pending(&mut self, after: Id, mut remaining: usize) -> io::Result<usize> {
         use std::ops::Bound::{Excluded, Unbounded};

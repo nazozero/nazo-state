@@ -224,19 +224,11 @@ impl Pending {
     }
     #[cfg(feature = "replication")]
     pub(crate) fn offset(&self) -> Option<i64> {
-        self.reply
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .own_offset
+        crate::query_queue::lock_reply(&self.reply).own_offset
     }
     pub(crate) fn poll(&mut self, out: &mut Vec<u8>) -> bool {
-        if let Some(result) = self
-            .reply
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .reply
-            .take()
-        {
+        let ready = crate::query_queue::lock_reply(&self.reply).reply.take();
+        if let Some(result) = ready {
             out.extend_from_slice(&result.reply);
             true
         } else if Instant::now() >= self.deadline {
@@ -325,9 +317,7 @@ impl Coordinator {
                         || execute(task),
                         client,
                         || {
-                            reply
-                                .lock()
-                                .unwrap_or_else(|e| e.into_inner())
+                            crate::query_queue::lock_reply(&reply)
                                 .complete(Outcome::error("-ERR Search worker failed"));
                         },
                     );
@@ -370,7 +360,8 @@ impl Coordinator {
                             let raw = self.call(shard, command, deadline)?;
                             let reply = Outcome::decode(&raw)?;
                             if own {
-                                progress.lock().unwrap().record_offset(reply.offset);
+                                crate::query_queue::lock_reply(progress)
+                                    .record_offset(reply.offset);
                             }
                             Ok((raw.len(), reply))
                         })
@@ -560,7 +551,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                     }
                 };
                 observation.finish(args, &result.reply, 0);
-                task.reply.lock().unwrap().complete(result);
+                crate::query_queue::lock_reply(&task.reply).complete(result);
                 client.wake();
             });
         }))

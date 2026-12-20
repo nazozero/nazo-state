@@ -651,38 +651,44 @@ pub(super) fn execute<E: Engine>(
             out.extend_from_slice(resp::OK);
         }
         b"TS.CREATE" | b"TS.ALTER" if n >= 2 => {
-            let o = options(a, OptionMode::Configure)?;
-            db.ts_configure(key(), &o.series, verb == b"TS.CREATE")?;
+            let options = options(a, OptionMode::Configure)?;
+            db.ts_configure(key(), &options.series, verb == b"TS.CREATE")?;
             out.extend_from_slice(resp::OK);
         }
         b"TS.ADD" if n >= 4 => {
-            let o = options(a, OptionMode::Add)?;
+            let options = options(a, OptionMode::Add)?;
             int(
                 out,
                 db.ts_add(
                     key(),
                     (timestamp(a.at(2))?, num(a.at(3))?),
-                    &o.series,
-                    o.policy,
+                    &options.series,
+                    options.policy,
                     SeriesWrite::Add,
                 )? as i64,
             );
         }
         b"TS.INCRBY" | b"TS.DECRBY" if n >= 3 => {
-            let o = options(a, OptionMode::Increment)?;
+            let options = options(a, OptionMode::Increment)?;
             let amount = num(a.at(2))?;
             let delta = if verb == b"TS.DECRBY" {
                 -amount
             } else {
                 amount
             };
-            let ts = match o.time {
-                Some(t) => t,
+            let timestamp_ms = match options.time {
+                Some(timestamp) => timestamp,
                 None => timestamp(b"*")?,
             };
             int(
                 out,
-                db.ts_add(key(), (ts, delta), &o.series, None, SeriesWrite::Increment)? as i64,
+                db.ts_add(
+                    key(),
+                    (timestamp_ms, delta),
+                    &options.series,
+                    None,
+                    SeriesWrite::Increment,
+                )? as i64,
             );
         }
         b"TS.MADD" if n >= 4 && (n - 1).is_multiple_of(3) => {

@@ -98,7 +98,8 @@ impl Pending {
         self.deadline
     }
     pub(crate) fn poll(&mut self, out: &mut Vec<u8>) -> bool {
-        if let Some(reply) = self.reply.lock().unwrap_or_else(|e| e.into_inner()).take() {
+        let ready = crate::query_queue::lock_reply(&self.reply).take();
+        if let Some(reply) = ready {
             out.extend_from_slice(&reply);
             true
         } else if Instant::now() >= self.deadline {
@@ -345,7 +346,7 @@ impl Coordinator {
                         || execute(task),
                         client,
                         || {
-                            *reply.lock().unwrap_or_else(|e| e.into_inner()) =
+                            *crate::query_queue::lock_reply(&reply) =
                                 Some(b"-ERR Time-series query worker failed\r\n".to_vec());
                         },
                     );
@@ -566,7 +567,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                     resp::error(&mut out, &format!("-ERR {error}"));
                 }
                 observation.finish(args, &out, 0);
-                *task.reply.lock().unwrap() = Some(out);
+                *crate::query_queue::lock_reply(&task.reply) = Some(out);
                 client.wake();
             });
         }))

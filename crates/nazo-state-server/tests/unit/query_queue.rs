@@ -79,8 +79,8 @@ fn panicked_worker_publishes_failure_after_client_drops() {
         },
         weak,
         || {
-            *reply.lock().unwrap_or_else(|err| err.into_inner()) = true;
+            *lock_reply(&reply) = true;
         },
     );
-    assert!(*reply.lock().unwrap_or_else(|err| err.into_inner()));
+    assert!(*lock_reply(&reply));
 }

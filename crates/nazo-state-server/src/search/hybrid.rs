@@ -536,7 +536,9 @@ pub(super) fn execute_profile(
     let scorer = opt
         .scorer
         .map_or(Ok(settings.scorer), query::Scoring::parse);
-    query_options.scorer = scorer.as_ref().map(|s| s.base).unwrap_or_default();
+    query_options.scorer = scorer
+        .as_ref()
+        .map_or_else(|_| Default::default(), |s| s.base);
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Parse arguments", 0);
     }
