@@ -720,7 +720,7 @@ impl Push<'_> {
             }
         } else {
             for &v in self.values {
-                p.push(left, v)
+                p.push(left, v);
             }
         }
 

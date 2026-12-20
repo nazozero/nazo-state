@@ -1474,7 +1474,7 @@ impl Compact {
             EntryRef {
                 allocated_bytes: row.allocated_bytes() + bank.access_bytes(),
                 access,
-                access_word: access.map_or(0, |a| a.word()),
+                access_word: access.map_or(0, access::AccessRef::word),
                 value: row.body.value(),
                 expires_at: row.expiry(&self.time),
                 no_evict: row.body.no_evict(),

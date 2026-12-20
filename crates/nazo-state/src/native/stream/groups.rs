@@ -1056,8 +1056,14 @@ impl<B: NativeBackend> Native<B> {
                 .get_mut(request.group)
                 .ok_or_else(|| missing(key, request.group, "XREADGROUP"))?;
 
-            let after = match request.after {
-                b">" => None,
+            #[derive(Clone, Copy)]
+            enum ReadMode {
+                Pending(Id),
+                New,
+                ClaimThenNew(u64),
+            }
+            let mode = match request.after {
+                b">" => min_idle.map_or(ReadMode::New, ReadMode::ClaimThenNew),
                 b"$" | b"+" => {
                     let sym = char::from(request.after[0]);
                     return Err(io::Error::new(
@@ -1072,103 +1078,25 @@ impl<B: NativeBackend> Native<B> {
                         ),
                     ));
                 }
-                id => Some(parse(id, 0)?),
+                id => ReadMode::Pending(parse(id, 0)?),
             };
 
-            let mut n = 0;
             let at = self.0.native_time_millis();
             let created = admit(group, request.consumer, at);
-            let mut next_delay = None;
-            let mut stopped = false;
-            if let Some(min_idle) = min_idle.filter(|_| after.is_none()) {
-                // Look up bodies once in physical ID order. Only the candidates
-                // returned to the caller are reordered by PEL time and FIFO.
-                let mut raw = records;
-                let mut ready = Vec::new();
-                for (&id, p) in &group.pending {
-                    let Some(fields) = raw.fields(id)? else {
-                        continue;
+            let mut delivery = Delivery { group, records, consumer: request.consumer, at, visit: &mut visit };
+            let (remaining, next_delay) = match mode {
+                ReadMode::Pending(after) => (delivery.pending(after, count)?, None),
+                ReadMode::New => (delivery.fresh(last, request.no_ack, false, count)?, None),
+                ReadMode::ClaimThenNew(min_idle) => {
+                    let (flow, delay) = delivery.claim(min_idle, count)?;
+                    let remaining = match flow {
+                        std::ops::ControlFlow::Break(left) => left,
+                        std::ops::ControlFlow::Continue(left) => delivery.fresh(last, request.no_ack, true, left)?,
                     };
-                    let idle = at.saturating_sub(p.at_ms);
-                    if idle >= min_idle {
-                        ready.push((p.consumer.is_some(), p.at_ms, p.order, id, fields));
-                    } else {
-                        let delay = min_idle - idle;
-                        next_delay = Some(next_delay.map_or(delay, |old: u64| old.min(delay)));
-                    }
+                    (remaining, delay)
                 }
-                ready.sort_unstable_by_key(|&(owned, time, order, _, _)| (owned, time, order));
-                for (_, time, _, id, fields) in ready.into_iter().take(count) {
-                    let p = group.pending.get_mut(&id).expect("borrowed PEL candidate");
-                    if !visit(
-                        id_bytes(id, &mut [0; 41]),
-                        Some(fields),
-                        Some((at.saturating_sub(time), p.deliveries)),
-                    )? {
-                        stopped = true;
-                        break;
-                    }
-                    p.claim(request.consumer, at, false, group.next_order);
-                    group.next_order += 1;
-                    n += 1;
-                }
-            }
-            if let Some(after) = after {
-                use std::ops::Bound::{Excluded, Unbounded};
-                let mut raw = records;
-                for (&id, pending) in group.pending.range_mut((Excluded(after), Unbounded)) {
-                    if pending.consumer.as_deref() != Some(request.consumer) {
-                        continue;
-                    }
-                    let fields = raw.fields(id)?;
-                    if !visit(id_bytes(id, &mut [0; 41]), fields, None)? {
-                        break;
-                    }
-                    pending.deliveries = pending.deliveries.saturating_add(1).min(i64::MAX as u64);
-                    pending.order = group.next_order;
-                    group.next_order += 1;
-                    pending.at_ms = at;
-                    n += 1;
-                    if n == count {
-                        break;
-                    }
-                }
-            } else if !stopped && group.last < last.last {
-                let first = records.first()?;
-                let mut raw = records;
-                while n < count {
-                    let Some((id, fields)) = raw.after(group.last)? else {
-                        break;
-                    };
-                    if !visit(
-                        id_bytes(id, &mut [0; 41]),
-                        Some(fields),
-                        min_idle.map(|_| (0, 0)),
-                    )? {
-                        break;
-                    }
-                    if !request.no_ack {
-                        group.pending.insert(
-                            id,
-                            Pending {
-                                consumer: Some(request.consumer.to_vec()),
-                                order: group.next_order,
-                                at_ms: at,
-                                deliveries: 1,
-                            },
-                        );
-                    }
-                    group.next_order += 1;
-                    group.entries_read = match group.entries_read {
-                        Some(read) if group.last >= first && group.last >= last.max_deleted => {
-                            read.checked_add(1)
-                        }
-                        _ => estimate_entries_with_first(last, records.count(), first, id),
-                    };
-                    group.last = id;
-                    n += 1;
-                }
-            }
+            };
+            let n = count - remaining;
             let activity =
                 (n != 0 || record_empty_attempt) && record_activity(group, request.consumer, at, n != 0);
             if n == 0 && !created && !activity {
@@ -1176,6 +1104,130 @@ impl<B: NativeBackend> Native<B> {
             }
             Ok((true, (n, next_delay)))
         })
+    }
+}
+
+struct Delivery<'a, 'r, F> {
+    group: &'a mut Group,
+    records: Records<'r>,
+    consumer: &'a [u8],
+    at: u64,
+    visit: F,
+}
+
+impl<F> Delivery<'_, '_, F>
+where
+    F: FnMut(&[u8], Option<StreamFieldsRef<'_>>, Option<(u64, u64)>) -> io::Result<bool>,
+{
+    fn claim(
+        &mut self,
+        min_idle: u64,
+        mut remaining: usize,
+    ) -> io::Result<(std::ops::ControlFlow<usize, usize>, Option<u64>)> {
+        let mut next_delay = None;
+        // Look up bodies once in physical ID order. Only the candidates
+        // returned to the caller are reordered by PEL time and FIFO.
+        let mut raw = self.records;
+        let mut ready = Vec::new();
+        for (&id, p) in &self.group.pending {
+            let Some(fields) = raw.fields(id)? else {
+                continue;
+            };
+            let idle = self.at.saturating_sub(p.at_ms);
+            if idle >= min_idle {
+                ready.push((p.consumer.is_some(), p.at_ms, p.order, id, fields));
+            } else {
+                let delay = min_idle - idle;
+                next_delay = Some(next_delay.map_or(delay, |old: u64| old.min(delay)));
+            }
+        }
+        ready.sort_unstable_by_key(|&(owned, time, order, _, _)| (owned, time, order));
+        for (_, time, _, id, fields) in ready.into_iter().take(remaining) {
+            let p = self
+                .group
+                .pending
+                .get_mut(&id)
+                .expect("borrowed PEL candidate");
+            if !(self.visit)(
+                id_bytes(id, &mut [0; 41]),
+                Some(fields),
+                Some((self.at.saturating_sub(time), p.deliveries)),
+            )? {
+                return Ok((std::ops::ControlFlow::Break(remaining), next_delay));
+            }
+            p.claim(self.consumer, self.at, false, self.group.next_order);
+            self.group.next_order += 1;
+            remaining -= 1;
+        }
+        Ok((std::ops::ControlFlow::Continue(remaining), next_delay))
+    }
+    fn pending(&mut self, after: Id, mut remaining: usize) -> io::Result<usize> {
+        use std::ops::Bound::{Excluded, Unbounded};
+        let mut raw = self.records;
+        for (&id, pending) in self.group.pending.range_mut((Excluded(after), Unbounded)) {
+            if pending.consumer.as_deref() != Some(self.consumer) {
+                continue;
+            }
+            let fields = raw.fields(id)?;
+            if !(self.visit)(id_bytes(id, &mut [0; 41]), fields, None)? {
+                break;
+            }
+            pending.deliveries = pending.deliveries.saturating_add(1).min(i64::MAX as u64);
+            pending.order = self.group.next_order;
+            self.group.next_order += 1;
+            pending.at_ms = self.at;
+            remaining -= 1;
+            if remaining == 0 {
+                break;
+            }
+        }
+        Ok(remaining)
+    }
+    fn fresh(
+        &mut self,
+        last: StreamMeta,
+        no_ack: bool,
+        claim_metadata: bool,
+        mut remaining: usize,
+    ) -> io::Result<usize> {
+        if remaining == 0 || self.group.last >= last.last {
+            return Ok(remaining);
+        }
+        let first = self.records.first()?;
+        let mut raw = self.records;
+        while remaining != 0 {
+            let Some((id, fields)) = raw.after(self.group.last)? else {
+                break;
+            };
+            if !(self.visit)(
+                id_bytes(id, &mut [0; 41]),
+                Some(fields),
+                claim_metadata.then_some((0, 0)),
+            )? {
+                break;
+            }
+            if !no_ack {
+                self.group.pending.insert(
+                    id,
+                    Pending {
+                        consumer: Some(self.consumer.to_vec()),
+                        order: self.group.next_order,
+                        at_ms: self.at,
+                        deliveries: 1,
+                    },
+                );
+            }
+            self.group.next_order += 1;
+            self.group.entries_read = match self.group.entries_read {
+                Some(read) if self.group.last >= first && self.group.last >= last.max_deleted => {
+                    read.checked_add(1)
+                }
+                _ => estimate_entries_with_first(last, self.records.count(), first, id),
+            };
+            self.group.last = id;
+            remaining -= 1;
+        }
+        Ok(remaining)
     }
 }
 

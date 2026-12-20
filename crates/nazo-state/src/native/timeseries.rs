@@ -623,16 +623,18 @@ impl<B: NativeBackend> Native<B> {
             } else {
                 // Validate the complete series before editing the selected chunk.
                 // upsert owns insertion and preserves the imported chunk geometry.
-                if increment {
-                    view.samples().try_for_each(|sample| sample.map(drop))?;
-                } else {
-                    let samples = view.samples().collect::<io::Result<Vec<_>>>()?;
-                    if let Ok(i) = samples.binary_search_by_key(&ts, |s| s.0) {
-                        let Some(resolved) = policy.resolve(samples[i].1, value)? else {
-                            return Ok((Change::Keep, ts));
-                        };
-                        value = resolved;
+                let mut previous = None;
+                for sample in view.samples() {
+                    let (timestamp, previous_value) = sample?;
+                    if !increment && timestamp == ts {
+                        previous = Some(previous_value);
                     }
+                }
+                if let Some(previous) = previous {
+                    let Some(resolved) = policy.resolve(previous, value)? else {
+                        return Ok((Change::Keep, ts));
+                    };
+                    value = resolved;
                 }
                 view.upsert((ts, value))?;
             }

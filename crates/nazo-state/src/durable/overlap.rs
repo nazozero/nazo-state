@@ -634,7 +634,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             } else {
                 drop(locked.1);
             }
-            self.healthy().and_then(|()| Err(error))
+            self.healthy().and(Err(error))
         } else {
             first.native = false;
             self.commit_overlapping(lane, locked, first, admitted)

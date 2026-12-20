@@ -670,20 +670,19 @@ pub(super) fn execute<E: Engine>(
         }
         b"TS.INCRBY" | b"TS.DECRBY" if n >= 3 => {
             let o = options(a, OptionMode::Increment)?;
-            let val = num(a.at(2))?;
+            let amount = num(a.at(2))?;
+            let delta = if verb == b"TS.DECRBY" {
+                -amount
+            } else {
+                amount
+            };
             let ts = match o.time {
                 Some(t) => t,
                 None => timestamp(b"*")?,
             };
             int(
                 out,
-                db.ts_add(
-                    key(),
-                    (ts, if verb == b"TS.DECRBY" { -val } else { val }),
-                    &o.series,
-                    None,
-                    SeriesWrite::Increment,
-                )? as i64,
+                db.ts_add(key(), (ts, delta), &o.series, None, SeriesWrite::Increment)? as i64,
             );
         }
         b"TS.MADD" if n >= 4 && (n - 1).is_multiple_of(3) => {

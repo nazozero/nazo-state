@@ -879,10 +879,10 @@ macro_rules! store_transactions {
                 bool,
             ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
         ) -> io::Result<R> {
-            observed_position(keys, observed_index)?;
             if keys.len() > crate::MAX_WRITE_KEYS || observed_index >= u64::BITS as usize {
                 return observed_transaction_scope(self, keys, observed_index, edit);
             }
+            observed_position(keys, observed_index)?;
             self.transaction_observed_with_publish(
                 keys,
                 |entries, expired| {
@@ -1270,12 +1270,12 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
             if present || pairs.len() > crate::MAX_WRITE_KEYS {
                 return opaque_replace_many(self, pairs);
             }
-            return self.replace_native_many_owned(
+            self.replace_native_many_owned(
                 pairs
                     .iter()
                     .map(|(k, v)| (k.to_vec(), v.to_vec()))
                     .collect(),
-            );
+            )
         }
         #[cfg(feature = "search")]
         self.replace_many_owned(
@@ -1348,8 +1348,10 @@ pub fn opaque_replace_many<B: NativeBackend + ?Sized>(
 }
 
 fn unique_remove_keys<'a>(keys: &[&'a [u8]]) -> Vec<&'a [u8]> {
-    let unique: std::collections::BTreeSet<_> = keys.iter().copied().collect();
-    unique.into_iter().collect()
+    let mut unique = keys.to_vec();
+    unique.sort_unstable();
+    unique.dedup();
+    unique
 }
 
 fn remove_edits(

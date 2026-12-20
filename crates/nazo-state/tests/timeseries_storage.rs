@@ -291,3 +291,40 @@ fn historical_duplicate_resolution_preserves_errors_and_nan_rules() -> io::Resul
     }
     Ok(())
 }
+#[test]
+fn historical_keep_validates_compressed_tail_before_returning() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    let options = SeriesOptions {
+        compressed: Some(true),
+        ..Default::default()
+    };
+    for ts in [1, 12, 29] {
+        db.ts_add(b"s", (ts, ts as f64), &options, None, SeriesWrite::Add)?;
+    }
+    let original = store.get_owned(b"s").unwrap();
+    let keep = || {
+        db.ts_add(
+            b"s",
+            (1, 9.),
+            &options,
+            Some(Duplicate::First),
+            SeriesWrite::Add,
+        )
+    };
+    assert_eq!(keep()?, 1);
+    assert_eq!(store.get_owned(b"s").unwrap(), original);
+    let mut series = TimeSeries::open(&original)?;
+    let tail = series.chunks.last_mut().unwrap();
+    // The header admits three samples but four bits cannot encode the two deltas.
+    assert_eq!(tail.count(), 3);
+    tail.header[2] = 4;
+    let damaged = series.encode()?;
+    let reopened = TimeSeries::open(&damaged)?;
+    assert_eq!(reopened.samples().next().unwrap()?, (1, 1.));
+    assert!(reopened.samples().any(|row| row.is_err()));
+    store.put(b"s", &damaged, None)?;
+    assert!(keep().is_err());
+    assert_eq!(store.get_owned(b"s").unwrap(), damaged);
+    Ok(())
+}

@@ -137,6 +137,33 @@ fn reply_failure_is_non_mutating_and_groups_preserve_entry_order_and_ttl() {
         .unwrap(),
         2
     );
+    for (after, min_idle) in [(b"0".as_slice(), None), (b">", Some(0))] {
+        let (accepted, _) = db
+            .visit_xreadgroup_bounded(
+                b"s",
+                StreamDelivery { after, ..read() },
+                false,
+                min_idle,
+                |_, _, _| Ok(false),
+            )
+            .unwrap();
+        assert_eq!(accepted, 0);
+        let pending = db
+            .xpending_range(
+                b"s",
+                b"g",
+                PendingRange {
+                    start: b"-",
+                    end: b"+",
+                    count: 2,
+                    consumer: Some(b"one"),
+                    min_idle_ms: 0,
+                },
+            )
+            .unwrap();
+        assert_eq!(pending.len(), 2);
+        assert!(pending.iter().all(|row| row.deliveries == 1));
+    }
     assert_eq!(seen, [b"1-0", b"2-0"]);
     assert_eq!(store.expiration(b"s"), Some(Some(future)));
     let rows = db
@@ -188,4 +215,57 @@ fn reply_failure_is_non_mutating_and_groups_preserve_entry_order_and_ttl() {
     assert_eq!(db.xgroup_consumer(b"s", b"g", b"two", true).unwrap(), 2);
     assert_eq!(db.xpending(b"s", b"g").unwrap().count, 0);
     assert_eq!(db.xlen(b"s").unwrap(), 2);
+}
+#[test]
+fn stopped_idle_claim_preserves_rejected_pending_and_leaves_new_messages_unread() {
+    let store = crate::ByteStore::new(1);
+    let db = Native::new(&store);
+    for id in [b"1-0", b"2-0", b"3-0"] {
+        db.xadd(b"s", id, &[(b"f", b"v")]).unwrap();
+    }
+    db.xgroup_create(b"s", b"g", b"0", false).unwrap();
+    let read = |consumer, count| StreamDelivery {
+        group: b"g",
+        consumer,
+        after: b">",
+        count,
+        no_ack: false,
+    };
+    db.visit_xreadgroup(b"s", read(b"old", 2), |_, _| Ok(()))
+        .unwrap();
+    let mut seen = Vec::new();
+    let (accepted, _) = db
+        .visit_xreadgroup_bounded(b"s", read(b"new", 3), false, Some(0), |id, _, _| {
+            seen.push(id.to_vec());
+            Ok(id == b"1-0")
+        })
+        .unwrap();
+    assert_eq!(accepted, 1);
+    assert_eq!(seen, [b"1-0", b"2-0"]);
+    for (consumer, id, deliveries) in [(b"new", b"1-0", 2), (b"old", b"2-0", 1)] {
+        let rows = db
+            .xpending_range(
+                b"s",
+                b"g",
+                PendingRange {
+                    start: b"-",
+                    end: b"+",
+                    count: 3,
+                    consumer: Some(consumer),
+                    min_idle_ms: 0,
+                },
+            )
+            .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].id, id);
+        assert_eq!(rows[0].deliveries, deliveries);
+    }
+    assert_eq!(
+        db.visit_xreadgroup(b"s", read(b"new", 1), |id, _| {
+            assert_eq!(id, b"3-0");
+            Ok(())
+        })
+        .unwrap(),
+        1
+    );
 }
