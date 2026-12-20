@@ -1,4 +1,4 @@
-//! Standalone Memory function command admission and canonical source catalog.
+//! Standalone function command admission and canonical source catalog.
 use crate::engine::Engine;
 use crate::rdb::function_payload as codec;
 use crate::resp::{self, Args};
@@ -125,9 +125,10 @@ pub(super) fn dispatch(
     a: Args<'_>,
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
-    // Write/Sync, topology changes and replay need their own publication qualification.
-    if db.native_durable() || !db.atomic_commands() {
-        resp::error(out, "-ERR Lua functions require standalone Memory");
+    // The catalog uses the same atomic commit as script data. The caller
+    // has already excluded cluster, replication and replay.
+    if !db.atomic_commands() {
+        resp::error(out, "-ERR Lua functions require standalone atomic commands");
         return Ok(());
     }
     if a.at(0).eq_ignore_ascii_case(b"FUNCTION") {

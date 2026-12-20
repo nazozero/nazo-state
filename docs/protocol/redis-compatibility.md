@@ -37,7 +37,7 @@ SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The
 script cache is bounded and in-memory; it is not replicated or persisted.
 The TimeSeries remote EVAL_RO path is not qualified by this subset.
 
-Standalone Memory supports `FUNCTION LOAD [REPLACE]`, `FUNCTION DUMP`,
+Standalone Memory, Write and Sync support `FUNCTION LOAD [REPLACE]`, `FUNCTION DUMP`,
 `RESTORE [APPEND|REPLACE|FLUSH]`, `DELETE`, `FLUSH [SYNC|ASYNC]`,
 `LIST [LIBRARYNAME pattern] [WITHCODE]`, `FCALL` and `FCALL_RO`.
 Lua registration accepts positional or named arguments. The named form
@@ -47,20 +47,24 @@ to write. Function names are case-insensitive; library names retain case.
 `FUNCTION HELP` lists the available subcommands. `FUNCTION STATS` reports
 library and function counts while idle; it returns BUSY if the Lua owner
 is busy rather than reporting an incorrect idle snapshot. Running-script
-metadata, FUNCTION KILL, other registration flags, Write/Sync, cluster
-and live replication are not supported. The dedicated thread owns library
+metadata, FUNCTION KILL, other registration flags, cluster and live
+replication are not supported. The dedicated thread owns library
 VMs; nested commands run in the caller's transaction and use its ACL.
 Function library sources (not closure heaps) enter the protected catalog
 before the new library is published. Restore validates the complete
 candidate and leaves unaffected closures live. An invalid payload or a
-failed catalog commit leaves the old libraries and their state intact. An RDB snapshot preserves that
-catalog, and a restart initializes new closures from the saved source.
+failed catalog commit does not publish the prepared library or its state.
+The protected catalog is logged in the native WAL in Write and Sync, and
+an RDB snapshot can also preserve it. A restart initializes new closures
+from the recovered source; live closure counters are not persisted.
 The ordinary client keyspace cannot address, evict or flush the catalog.
 
 `tools/redis_compat/function_standalone.py` tests the implemented
 standalone path with two clients and process restart, including RDB
 exchange with Redis 8.12.0. `tools/redis_compat/function_lifecycle.py`
 exercises RESTORE policies, failed mutations and bidirectional DUMP exchange.
+`tools/redis_compat/function_wal.py` verifies both persistent modes with
+forced restart and a write error injected before the new WAL frame is written.
 
 This prototype has no performance qualification and does not promise Redis
 scripting compatibility or suitability for untrusted scripts. Do not enable
