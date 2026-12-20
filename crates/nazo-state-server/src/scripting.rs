@@ -3,6 +3,7 @@ mod bit;
 mod cjson;
 mod function_commands;
 mod function_vm;
+mod msgpack;
 pub(super) use function_commands::Functions;
 pub(crate) use function_vm::validate_catalog;
 mod replies;

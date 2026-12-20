@@ -30,6 +30,14 @@ rescans and output) and 8,192 nodes, with at most 32 levels of nesting. The
 decoder accepts standard UTF-8 JSON only; Lua CJSON configuration functions,
 metatable-marked arrays and nonstandard numbers are not implemented.
 
+`cmsgpack.pack`, `unpack`, `unpack_one` and `unpack_limit` support the
+Redis Lua wire subset during EVAL and function execution. Lua strings use
+the Redis raw/string markers, including binary strings, and cursor variants
+return a zero-based offset or -1 at end. There is a separate cumulative
+256 KiB / 8,192-node budget per invocation and a 32-level decode limit.
+Packing a table at nesting level 16 writes nil, as in Redis. This is not
+a general MessagePack extension-type decoder.
+
 The host bridge admits GET, MGET, STRLEN, TYPE, TTL, PTTL, EXPIRETIME, PEXPIRETIME,
 EXISTS, SET, DEL, GETDEL, GETEX, INCR, DECR, INCRBY, DECRBY, PERSIST, EXPIRE,
 PEXPIRE, EXPIREAT, PEXPIREAT, HGET, HEXISTS, HLEN, HSTRLEN, HDEL, HSET, HSETNX

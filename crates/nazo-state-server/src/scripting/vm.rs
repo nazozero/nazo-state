@@ -12,6 +12,7 @@ pub(super) struct Script {
     lua: Lua,
     function: Function,
     json_budget: super::cjson::JsonBudget,
+    msgpack_budget: super::msgpack::Budget,
 }
 
 pub(super) fn invalid(reason: &str) -> Error {
@@ -60,6 +61,7 @@ impl Script {
         let (lua, _) = bootstrap()?;
         super::bit::install(&lua)?;
         let json_budget = super::cjson::install(&lua)?;
+        let msgpack_budget = super::msgpack::install(&lua)?;
         for (name, values) in [("KEYS", keys), ("ARGV", args)] {
             let table = lua.create_table()?;
             for (index, value) in values.iter().enumerate() {
@@ -72,6 +74,7 @@ impl Script {
             lua,
             function,
             json_budget,
+            msgpack_budget,
         })
     }
 
@@ -81,6 +84,7 @@ impl Script {
         finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
     ) -> omnilua::Result<T> {
         self.json_budget.reset();
+        self.msgpack_budget.reset();
         let redis = self.lua.create_table()?;
         self.lua.globals().raw_set("redis", redis.clone())?;
         run_with_hooks(
