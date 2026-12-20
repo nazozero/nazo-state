@@ -521,3 +521,78 @@ end)";
         b":4102444800123\r\n"
     );
 }
+
+#[test]
+fn variadic_script_delete_validates_all_keys_before_staging() {
+    use crate::{EmbeddedCommands, resp_codec::RespVersion};
+    use nazo_state::ByteStore;
+
+    let store = ByteStore::new(4);
+    let app = EmbeddedCommands::memory(&store);
+    let mut admin = app.connect(RespVersion::Resp2);
+    let mut actor = app.connect(RespVersion::Resp2);
+    let first = b"owned:first".as_slice();
+    let second = b"other:second".as_slice();
+    let script = b"local e=redis.pcall('DEL',KEYS[1],ARGV[1]); return e.err";
+    for key in [first, second] {
+        assert_eq!(admin.command(&[b"SET", key, b"kept"]).unwrap(), b"+OK\r\n");
+    }
+    let undeclared = admin
+        .command(&[b"EVAL", script, b"1", first, second])
+        .unwrap();
+    assert_eq!(undeclared, b"$33\r\nscript accessed an undeclared key\r\n");
+    assert_eq!(
+        admin
+            .command(&[
+                b"ACL",
+                b"SETUSER",
+                b"script-runner",
+                b"on",
+                b">pw",
+                b"+eval",
+                b"+fcall",
+                b"~*",
+                b"(+del ~owned:*)",
+            ])
+            .unwrap(),
+        b"+OK\r\n",
+    );
+    assert_eq!(
+        actor.command(&[b"AUTH", b"script-runner", b"pw"]).unwrap(),
+        b"+OK\r\n",
+    );
+    assert_eq!(
+        actor
+            .command(&[b"EVAL", script, b"2", first, second, second])
+            .unwrap(),
+        b"$25\r\nACL denied script command\r\n",
+    );
+
+    let library = br"#!lua name=deletions
+redis.register_function('remove_pair',function(keys)
+    local reply=redis.pcall('DEL',keys[1],keys[2],keys[1])
+    if type(reply)=='table' then return reply.err end
+    return reply
+end)";
+    assert_eq!(
+        admin.command(&[b"FUNCTION", b"LOAD", library]).unwrap(),
+        b"$9\r\ndeletions\r\n",
+    );
+    assert_eq!(
+        actor
+            .command(&[b"FCALL", b"remove_pair", b"2", first, second])
+            .unwrap(),
+        b"$25\r\nACL denied script command\r\n",
+    );
+    for key in [first, second] {
+        assert_eq!(admin.command(&[b"GET", key]).unwrap(), b"$4\r\nkept\r\n");
+    }
+    assert_eq!(
+        actor
+            .command(&[b"FCALL", b"remove_pair", b"2", first, b"owned:absent"])
+            .unwrap(),
+        b":1\r\n",
+    );
+    assert_eq!(admin.command(&[b"GET", first]).unwrap(), b"$-1\r\n");
+    assert_eq!(admin.command(&[b"GET", second]).unwrap(), b"$4\r\nkept\r\n");
+}

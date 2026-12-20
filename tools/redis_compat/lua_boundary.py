@@ -113,6 +113,21 @@ def exercise(port, version):
                 return {ok,redis.call('GET',KEYS[1])}
             """, 1, key)),
         ])
+        rows.append(("multikey delete and staged visibility", client.request("EVAL", """
+            redis.call('SET',KEYS[1],'first')
+            redis.call('SET',KEYS[2],'second')
+            return {redis.call('DEL',KEYS[1],KEYS[3],KEYS[1],KEYS[2]),
+                    redis.call('EXISTS',KEYS[1],KEYS[2],KEYS[3])}
+        """, 3, "lua:delete-a", "lua:delete-b", "lua:delete-miss")))
+        rows.append(("mixed-type delete and duplicate", client.request("EVAL", """
+            redis.call('SET', KEYS[1], 'text')
+            return {redis.call('DEL', KEYS[1], KEYS[2], KEYS[2]),redis.call('TYPE',KEYS[2]).ok}
+        """, 2, "lua:delete-a", "lua:oracle:list")))
+        rows.append(("prepare readonly delete probe", client.request("SET", "lua:delete-a", "kept")))
+        rows.append(("readonly rejects variadic delete", client.request("EVAL_RO", """
+            local ok=pcall(redis.call,'DEL',KEYS[1],KEYS[2])
+            return {ok,redis.call('GET',KEYS[1])}
+        """, 2, "lua:delete-a", "lua:delete-b")))
         return rows
     finally:
         client.close()

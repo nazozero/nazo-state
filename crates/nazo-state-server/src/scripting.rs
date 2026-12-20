@@ -238,7 +238,9 @@ fn execute_nested(
         (true, 1)
     } else if is(b"EXISTS") && !rest.is_empty() {
         (true, rest.len())
-    } else if ((is(b"DEL") || is(b"INCR")) && rest.len() == 1)
+    } else if is(b"DEL") && !rest.is_empty() {
+        (false, rest.len())
+    } else if (is(b"INCR") && rest.len() == 1)
         || (is(b"SET") && rest.len() >= 2)
         || (is(b"EXPIRE") && rest.len() == 2)
     {
