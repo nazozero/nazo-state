@@ -12,7 +12,7 @@ import tarfile
 from tempfile import TemporaryDirectory
 
 from notices import package
-from train import ROOT, smoke, train, train_layout
+from train import ROOT, StartupTimeout, smoke, train, train_layout
 
 BIN = "nazo-state-server"
 CARGO = ["cargo", "build", "--release", "--locked", "-p", BIN, "--bin", BIN]
@@ -120,10 +120,14 @@ def build(work, target, simple):
     if not simple:
         try:
             train_layout(generator, work)
-            return relink(work, first)
-        except (OSError, ValueError, KeyError, subprocess.CalledProcessError,
-                subprocess.TimeoutExpired, tarfile.TarError) as err:
-            print(f"P2 unavailable, using P1: {err}", file=sys.stderr)
+        except (StartupTimeout, subprocess.TimeoutExpired) as err:
+            print(f"P2 training timed out, using P1: {err}", file=sys.stderr)
+        else:
+            try:
+                return relink(work, first)
+            except (OSError, ValueError, KeyError, subprocess.CalledProcessError,
+                    tarfile.TarError) as err:
+                print(f"P2 unavailable, using P1: {err}", file=sys.stderr)
     print("P1: profile-use")
     return first
 

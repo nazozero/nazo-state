@@ -209,6 +209,10 @@ def smoke(binary, out):
     run(binary, out, sweep, "check")
 
 
+class StartupTimeout(TimeoutError):
+    """The training server did not start listening within the startup budget."""
+
+
 def run(binary, out, workload, phase):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -230,7 +234,7 @@ def run(binary, out, workload, phase):
                 except ConnectionRefusedError:
                     time.sleep(0.01)
             else:
-                raise TimeoutError("Training server did not start")
+                raise StartupTimeout("Training server did not start")
             with closing(client) as c:
                 if c.request("PING")[1] != "PONG":
                     raise RuntimeError("No PONG")

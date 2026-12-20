@@ -2842,20 +2842,20 @@
       "sha256": "4a03b7e1d3e745fdf7455b19fb9974cf1a216306971409bb4fdaab1ddb782996"
     },
     "tools/pgo/release.py": {
-      "bytes": 7327,
-      "sha256": "b8c02015af5cacedf978483c9bc096dd44ea91aaadb2ea3312daa8f87230a531"
+      "bytes": 7508,
+      "sha256": "924c6413c19b9ec6ed9b7dc8db8147c5538785f0ccf5e1e199177cb3c3c92c09"
     },
     "tools/pgo/test_layout.py": {
-      "bytes": 1635,
-      "sha256": "6ee898b28650d7651bbd37f73887bb07059d7cb24631e3f5f6965350aaf0b23a"
+      "bytes": 2192,
+      "sha256": "560e475e2742a9c86c34102a7a389451d28ccd208d621582804b324f352ecede"
     },
     "tools/pgo/test_notices.py": {
       "bytes": 2285,
       "sha256": "4cd307c23dfd540efc02c4b04bdc5512bfca7abc13f267ada8d3b4a4d7bdb1b8"
     },
     "tools/pgo/train.py": {
-      "bytes": 11138,
-      "sha256": "eb8f845860f188a1f11dd4c39b91dbe8592ad6ba93c11a2b7b2ec78565348fb1"
+      "bytes": 11259,
+      "sha256": "97a5557de4595c143dde6b9fa47ac06116ada495491f3fccc99b22e0b41a6cb4"
     },
     "tools/redis_compat/README.md": {
       "bytes": 5384,
