@@ -91,6 +91,7 @@ jobs:
           python3 -B -m unittest discover -s tools/redis_compat -p test_compatibility_scope.py
           python3 -B tools/redis_compat/native_persistence_boundary.py --nazo-server "$N" --output receipts/native-persistence-boundary-observations.jsonl | tee receipts/native-persistence-boundary.jsonl
           python3 -B tools/redis_compat/cluster_asm_boundary.py --nazo-server "$N" --output receipts/cluster-asm-boundary-observations.jsonl | tee receipts/cluster-asm-boundary.jsonl
+          python3 -B tools/redis_compat/cluster_migration.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/cluster-migration-observations.jsonl | tee receipts/cluster-migration.jsonl
       - name: Check array and count-min RDB interoperability and recovery
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/rdb_collections.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/rdb-collection-observations.jsonl | tee receipts/rdb-collections.jsonl

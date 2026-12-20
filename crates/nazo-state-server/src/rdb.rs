@@ -35,6 +35,9 @@ mod topk;
 #[cfg(feature = "vector")]
 mod vector;
 pub(crate) fn crc64(bytes: &[u8]) -> u64 {
+    crc64_update(0, bytes)
+}
+fn crc64_update(mut crc: u64, bytes: &[u8]) -> u64 {
     static TABLE: [[u64; 256]; 8] = {
         let mut table = [[0_u64; 256]; 8];
         let mut index = 0;
@@ -66,7 +69,7 @@ pub(crate) fn crc64(bytes: &[u8]) -> u64 {
         }
         table
     };
-    let mut crc = 0_u64;
+
     let (chunks, remainder) = bytes.as_chunks::<8>();
     for chunk in chunks {
         let word = crc ^ u64::from_le_bytes(*chunk);
@@ -1024,6 +1027,40 @@ pub(crate) fn snapshot_with(
     read: &dyn nazo_state::TransactionRead,
     options: SnapshotOptions,
 ) -> io::Result<Vec<u8>> {
+    let mut out = encode_snapshot(read, options, |_| Ok(()))?;
+    let checksum = if options.no_checksum { 0 } else { crc64(&out) };
+    out.extend_from_slice(&checksum.to_le_bytes());
+    Ok(out)
+}
+
+// The only consistent engine view is scoped. Keep the last chunk (the whole
+// image for small datasets) for checksum and I/O after releasing that view.
+// Larger images spill complete records, never a second full in-memory image.
+pub(crate) fn write_snapshot(
+    db: &impl crate::engine::Engine,
+    writer: &mut impl io::Write,
+) -> io::Result<()> {
+    let mut checksum = 0;
+    let tail = db.command_scope(|read| {
+        let tail = encode_snapshot(read, SnapshotOptions::default(), |out| {
+            if out.len() >= 1024 * 1024 {
+                writer.write_all(out)?;
+                checksum = crc64_update(checksum, out);
+                out.clear();
+            }
+            Ok(())
+        })?;
+        Ok((Vec::new(), tail))
+    })?;
+    writer.write_all(&tail)?;
+    writer.write_all(&crc64_update(checksum, &tail).to_le_bytes())
+}
+
+fn encode_snapshot(
+    read: &dyn nazo_state::TransactionRead,
+    options: SnapshotOptions,
+    mut before_row: impl FnMut(&mut Vec<u8>) -> io::Result<()>,
+) -> io::Result<Vec<u8>> {
     let mut out = b"REDIS0017".to_vec();
     let catalog = if options.exclude_data {
         None
@@ -1054,6 +1091,7 @@ pub(crate) fn snapshot_with(
                     "Search capability required to encode persisted index metadata as RDB",
                 ));
             }
+            before_row(&mut out)?;
             let (database, key) = crate::database::unpack(physical)?;
             if selected != Some(database) {
                 out.push(254);
@@ -1089,7 +1127,5 @@ pub(crate) fn snapshot_with(
     out.push(255);
     // Values are emitted without compression, also satisfying an explicit
     // rdb-no-compress request without an alternate snapshot encoder.
-    let checksum = if options.no_checksum { 0 } else { crc64(&out) };
-    out.extend_from_slice(&checksum.to_le_bytes());
     Ok(out)
 }

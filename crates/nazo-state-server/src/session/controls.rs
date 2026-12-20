@@ -160,32 +160,14 @@ impl Controls<'_> {
             if !crate::commands::validate_family(a, out) {
                 return Ok(true);
             }
-            if a.get(1).is_some_and(|sub| {
-                sub.eq_ignore_ascii_case(b"MIGRATION") || sub.eq_ignore_ascii_case(b"SYNCSLOTS")
-            }) {
+            if a.get(1)
+                .is_some_and(|sub| sub.eq_ignore_ascii_case(b"SYNCSLOTS"))
+            {
                 error(
                     out,
                     "-ERR atomic slot migration is not supported by Nazo-State",
                 );
                 return Ok(true);
-            }
-            if let Some(sub) = a.get(1) {
-                // Removing an identity from the published slot table cannot
-                // retire live bus sessions or detach a replica atomically.
-                if sub.eq_ignore_ascii_case(b"RESET") || sub.eq_ignore_ascii_case(b"FORGET") {
-                    error(
-                        out,
-                        "-ERR cluster identity removal is not supported by Nazo-State",
-                    );
-                    return Ok(true);
-                }
-                if sub.eq_ignore_ascii_case(b"LINKS") {
-                    error(
-                        out,
-                        "-ERR Redis cluster link diagnostics are not supported by Nazo-State",
-                    );
-                    return Ok(true);
-                }
             }
             #[cfg(feature = "cluster")]
             if let Some(cluster) = &waiters.cluster {

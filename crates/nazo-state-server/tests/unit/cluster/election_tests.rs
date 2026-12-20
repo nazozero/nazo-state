@@ -118,6 +118,8 @@ impl Fixture {
         .unwrap();
         assert!(waiters.cluster.is_none());
         let cluster = Arc::new(Cluster {
+            links: Default::default(),
+            migration: Default::default(),
             state: Mutex::new(State {
                 own,
                 internal_secret: [0; 40],
@@ -126,6 +128,8 @@ impl Fixture {
                     .map(|node| (node.id.clone(), node))
                     .collect(),
                 seeds: BTreeSet::new(),
+                released_task: None,
+                forgotten: BTreeMap::new(),
                 importing: BTreeMap::new(),
                 migrating: BTreeMap::new(),
                 owners: vec![None; 16384],

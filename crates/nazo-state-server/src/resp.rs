@@ -1,7 +1,5 @@
 mod inline;
-#[cfg(any(feature = "replication", feature = "timeseries"))]
 mod quoted;
-#[cfg(any(feature = "replication", feature = "timeseries"))]
 pub(crate) fn quoted_args(line: &[u8]) -> std::io::Result<Vec<Vec<u8>>> {
     quoted::fields(line)
 }

@@ -1,8 +1,9 @@
 //! Independent RDB snapshots and native-store shutdown barriers.
 //!
-//! TCP append options select the native WAL policy. Redis AOF files,
-//! rewrite generations and backup manifests are deliberately unsupported and
+//! TCP append options select the native WAL policy. Redis AOF files
+//! and rewrite generations are deliberately unsupported and
 //! never become another recovery root or a sink on the command hot path.
+mod backup;
 mod modules;
 #[cfg(test)]
 #[path = "../tests/unit/persistence/tests.rs"]
@@ -33,6 +34,8 @@ pub(crate) struct Options {
     pub(crate) ack_after_write: Option<bool>,
     pub(crate) directory: PathBuf,
     pub(crate) filename: String,
+    backup_dir: String,
+    backup_ttl: u64,
     pub(crate) module_command: bool,
     pub(crate) shutdown_timeout: u64,
 }
@@ -44,6 +47,8 @@ impl Default for Options {
             ack_after_write: None,
             directory: std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
             filename: "dump.rdb".into(),
+            backup_dir: "backupdir".into(),
+            backup_ttl: 0,
             module_command: false,
             shutdown_timeout: 10,
         }
@@ -160,9 +165,11 @@ impl Options {
             | b"auto-aof-rewrite-percentage"
             | b"auto-aof-rewrite-min-size"
             | b"appendfilename"
-            | b"appenddirname"
-            | b"backupdirname"
-            | b"backup-sealed-ttl" => unsupported(),
+            | b"appenddirname" => unsupported(),
+            b"backupdirname" if runtime => Err("can't set immutable config".into()),
+            b"backupdirname" => filename(value).map(|v| self.backup_dir = v),
+            b"backup-sealed-ttl" => crate::config::integer(value, 0, i64::MAX as u64, false)
+                .map(|v| self.backup_ttl = v),
             b"shutdown-timeout" => crate::config::integer(value, 0, i32::MAX as u64, false)
                 .map(|v| self.shutdown_timeout = v),
             b"dir" => std::str::from_utf8(value)
@@ -251,6 +258,7 @@ impl Default for State {
 pub(crate) struct Persistence {
     options: Mutex<Options>,
     state: Mutex<State>,
+    backup: Mutex<backup::Job>,
     execute: OnceLock<Arc<Execute>>,
     background: Mutex<usize>,
     background_done: Condvar,
@@ -260,6 +268,7 @@ impl Default for Persistence {
         Self {
             options: Mutex::new(INITIAL.get().cloned().unwrap_or_default()),
             state: Mutex::default(),
+            backup: Mutex::default(),
             execute: OnceLock::new(),
             background: Mutex::new(0),
             background_done: Condvar::new(),
@@ -269,18 +278,10 @@ impl Default for Persistence {
 
 #[cfg(feature = "replication")]
 pub(crate) fn unlocked(a: Args<'_>) -> bool {
-    [
-        b"SAVE".as_slice(),
-        b"SHUTDOWN",
-        b"BGSAVE",
-        b"BGREWRITEAOF",
-        b"BACKUP",
-        b"LASTSAVE",
-        b"MODULE",
-        b"CONFIG",
-    ]
-    .iter()
-    .any(|v| a.at(0).eq_ignore_ascii_case(v))
+    let name = a.at(0);
+    is_command(name)
+        || name.eq_ignore_ascii_case(b"SHUTDOWN")
+        || name.eq_ignore_ascii_case(b"CONFIG")
 }
 pub(crate) fn is_command(name: &[u8]) -> bool {
     [
@@ -340,6 +341,8 @@ impl Persistence {
                 o.shutdown_timeout.to_string().into_bytes(),
             ),
             (b"dbfilename", o.filename.into_bytes()),
+            (b"backupdirname", o.backup_dir.into_bytes()),
+            (b"backup-sealed-ttl", o.backup_ttl.to_string().into_bytes()),
             (
                 b"appendonly",
                 if o.appendonly == Some(true) {
@@ -370,8 +373,11 @@ impl Persistence {
         }
         rows
     }
-    pub(crate) fn configure(&self, next: Options) {
-        *self.options.lock().unwrap() = next;
+    pub(crate) fn configure(self: &Arc<Self>, next: Options) {
+        let old = std::mem::replace(&mut *self.options.lock().unwrap(), next);
+        if old.backup_ttl != self.options.lock().unwrap().backup_ttl {
+            self.schedule_cleanup();
+        }
     }
     fn spawn(self: &Arc<Self>) -> io::Result<()> {
         if DEFERRED.with_borrow_mut(|pending| {
@@ -442,7 +448,11 @@ impl Persistence {
         if !valid_arity(a, out) {
             return Ok(true);
         }
-        if name.eq_ignore_ascii_case(b"BGREWRITEAOF") || name.eq_ignore_ascii_case(b"BACKUP") {
+        if name.eq_ignore_ascii_case(b"BACKUP") {
+            self.backup_command(db, a, version, out);
+            return Ok(true);
+        }
+        if name.eq_ignore_ascii_case(b"BGREWRITEAOF") {
             resp::error(out, AOF_UNSUPPORTED);
             return Ok(true);
         }
@@ -652,7 +662,7 @@ pub(crate) fn ensure_directory(path: &Path) -> io::Result<()> {
     }
     Ok(())
 }
-fn atomic_write(path: &Path, contents: &[u8]) -> io::Result<()> {
+pub(crate) fn atomic_write(path: &Path, contents: &[u8]) -> io::Result<()> {
     let mut file = AtomicFile::new(path)?;
     file.write(contents)?;
     file.publish()
@@ -673,10 +683,10 @@ impl AtomicFile {
             std::process::id(),
             crate::identity::new()
         ));
-        let file = OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .open(&temporary)?;
+        let mut options = OpenOptions::new();
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        let file = options.create_new(true).write(true).open(&temporary)?;
         Ok(Self {
             temporary,
             target: path.to_owned(),

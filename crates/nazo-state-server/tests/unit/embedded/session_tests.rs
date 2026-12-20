@@ -284,6 +284,7 @@ fn mixed_native_config_is_visible_to_following_exec_children() {
 #[cfg(feature = "cluster")]
 #[test]
 fn atomic_slot_migration_is_rejected_without_changing_embedded_state() {
+    const DISABLED: &[u8] = b"-ERR This instance has cluster support disabled\r\n";
     const ERROR: &[u8] = b"-ERR atomic slot migration is not supported by Nazo-State\r\n";
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let store = ByteStore::new(1);
@@ -298,11 +299,19 @@ fn atomic_slot_migration_is_rejected_without_changing_embedded_state() {
             &[b"CLUSTER", b"SYNCSLOTS", b"SYNC", b"task", b"0", b"16383"],
             &[b"cluster", b"syncslots", b"RDBCHANNEL", b"task"],
         ] {
-            ask(&mut connection, command, ERROR);
+            ask(
+                &mut connection,
+                command,
+                if command[1] == b"MIGRATION" {
+                    DISABLED
+                } else {
+                    ERROR
+                },
+            );
         }
         ask(&mut connection, &[b"GET", b"counter"], b"$1\r\n1\r\n");
         let mut expected = b"*4\r\n:2\r\n".to_vec();
-        expected.extend_from_slice(ERROR);
+        expected.extend_from_slice(DISABLED);
         expected.extend_from_slice(ERROR);
         expected.extend_from_slice(b":3\r\n");
         assert_eq!(

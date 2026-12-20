@@ -27,7 +27,6 @@ AOF_CONFIG_CASES = (
     ('aof-rewrite-cpulist', '0'), ('aof_rewrite_cpulist', '0'),
     ('auto-aof-rewrite-percentage', 100), ('auto-aof-rewrite-min-size', '64mb'),
     ('appendfilename', 'custom.aof'), ('appenddirname', 'appendonlydir'),
-    ('backupdirname', 'backup'), ('backup-sealed-ttl', 60),
 )
 
 
@@ -36,6 +35,10 @@ def config_error(name, mode):
         return ['-', f"ERR CONFIG SET failed (possibly related to argument '{name}') - native WAL policy is immutable at runtime"]
     return ['-', f"ERR CONFIG SET failed (possibly related to argument '{name}') - {AOF_REASON}"]
 
+
+def fields(client, *command):
+    reply = plain(client.request(*command))
+    return reply if isinstance(reply, dict) else dict(zip(reply[::2], reply[1::2]))
 
 
 def foreign_artifacts(state):
@@ -76,9 +79,10 @@ def run(args, output):
                 check(mode, protocol, 'initial write', client.request('SET', 'counter', 1), ['+', 'OK'])
                 check(mode, protocol, 'history initially inactive', backlog(client), '0')
                 for command in [('BGREWRITEAOF',),
-                                *(('BACKUP', name) for name in ('START', 'STATUS', 'LIST', 'SEAL', 'ABORT', 'CLEANUP', 'HELP')),
                                 ('WAITAOF', 0, 0, 1), ('WAITAOF', 1, 0, 1)]:
                     unsupported(mode, protocol, client, command)
+                unsupported(mode, protocol, client, ('CONFIG', 'REWRITE'),
+                            ['-', 'ERR The server is running without a config file'])
                 for name, value in AOF_CONFIG_CASES:
                     unsupported(mode, protocol, client, ('CONFIG', 'SET', name, value), config_error(name, mode))
                 check(mode, protocol, 'disabled setting', client.request('CONFIG', 'SET', 'appendonly', 'no'),
@@ -103,6 +107,58 @@ def run(args, output):
                     check(mode, protocol, 'native prefix barrier', client.request('NZSYNC'), ['+', 'OK'])
                     check(mode, protocol, 'native checkpoint', client.request('NZCHECKPOINT'), ['+', 'OK'])
                 check(mode, protocol, 'no Redis AOF directory created', (state/'appendonlydir').exists(), False)
+            # Check the native files separately from the AOF rejection controls.
+            config = root/'nazo.conf'
+            config.touch()
+            extra = ['--config', str(config)]
+            source = root/'source'
+            source.mkdir()
+            restore = root/'restore'
+            restore.mkdir()
+            with server(args.nazo_server, source, mode, extra_args=extra) as port, closing(Connection(port, protocol)) as client:
+                def expect(command, expected=['+', 'OK']):
+                    check(mode, protocol, ' '.join(command), client.request(*command), expected)
+
+                def status(expected):
+                    check(mode, protocol, 'backup state', fields(client, 'BACKUP', 'STATUS')['state'], expected)
+
+                expect(('CONFIG', 'SET', 'timeout', '123'))
+                expect(('CONFIG', 'SET', 'backup-sealed-ttl', '60'))
+                expect(('CONFIG', 'SET', 'backupdirname', 'other'),
+                       ['-', "ERR CONFIG SET failed (possibly related to argument 'backupdirname') - can't set immutable config"])
+                expect(('CONFIG', 'REWRITE'))
+                check(mode, protocol, 'timeout written', 'timeout 123' in config.read_text().splitlines(), True)
+                status('idle')
+                help_lines = plain(client.request('BACKUP', 'HELP'))
+                check(mode, protocol, 'backup help', isinstance(help_lines, list) and 'SEAL' in help_lines, True)
+                expect(('BACKUP', 'ABORT'), ['-', 'ERR No backup in progress'])
+                expect(('BACKUP', 'START'))
+                expect(('BACKUP', 'CLEANUP'), ['-', 'ERR Backup is in progress'])
+                expect(('BACKUP', 'ABORT'))
+                status('failed')
+                expect(('BACKUP', 'CLEANUP'))
+                expect(('SET', 'backup-probe', 'before'))
+                expect(('BACKUP', 'START'))
+                status('incrementing')
+                base, = map(Path, plain(client.request('BACKUP', 'LIST')))
+                check(mode, protocol, 'backup base', (base.is_absolute(), base.name, base.is_file()),
+                      (True, 'base.rdb', True))
+                expect(('SET', 'backup-probe', 'after'))
+                expect(('BACKUP', 'SEAL'))
+                status('sealed')
+                paths = list(map(Path, plain(client.request('BACKUP', 'LIST'))))
+                check(mode, protocol, 'sealed files', sorted(str(path) for path in paths if path.is_file()),
+                      sorted(str(base.parent/name) for name in ('base.rdb', 'final.rdb', 'backup.manifest')))
+                shutil.copyfile(base.parent/'final.rdb', restore/'dump.rdb')
+                expect(('BACKUP', 'CLEANUP'))
+                status('idle')
+                check(mode, protocol, 'backup files removed', any(path.exists() for path in paths), False)
+            with server(args.nazo_server, source, mode, extra_args=extra) as port, closing(Connection(port, protocol)) as client:
+                check(mode, protocol, 'rewritten timeout on startup', fields(client, 'CONFIG', 'GET', 'timeout'), {'timeout': '123'})
+                check(mode, protocol, 'rewritten backup ttl', fields(client, 'CONFIG', 'GET', 'backup-sealed-ttl'),
+                      {'backup-sealed-ttl': '60'})
+            with server(args.nazo_server, restore) as port, closing(Connection(port, protocol)) as client:
+                check(mode, protocol, 'restore sealed value', plain(client.request('GET', 'backup-probe')), 'after')
             if mode is None:
                 continue
             # Make a valid but stale RDB independently. A native reopen must ignore it.

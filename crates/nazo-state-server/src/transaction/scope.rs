@@ -727,7 +727,7 @@ impl Transaction {
         if let Some(pending) = cluster_pending.take()
             && result.is_ok()
         {
-            match pending.publish() {
+            match pending.publish(db) {
                 Ok(published) => cluster_published = Some(published),
                 Err(error) => {
                     subscriptions.rollback();

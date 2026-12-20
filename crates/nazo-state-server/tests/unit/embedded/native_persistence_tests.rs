@@ -39,9 +39,6 @@ fn check_controls(runtime: &EmbeddedCommands<'_>, directory: &Path, version: Res
     unsupported.extend_from_slice(b"\r\n");
     for command in [
         &[b"BGREWRITEAOF".as_slice()][..],
-        &[b"BACKUP", b"START"],
-        &[b"BACKUP", b"STATUS"],
-        &[b"BACKUP", b"HELP"],
         &[b"WAITAOF", b"0", b"0", b"0"],
         &[b"WAITAOF", b"1", b"0", b"1"],
     ] {
@@ -65,8 +62,6 @@ fn check_controls(runtime: &EmbeddedCommands<'_>, directory: &Path, version: Res
         (b"auto-aof-rewrite-min-size", b"64mb"),
         (b"appendfilename", b"other.aof"),
         (b"appenddirname", b"other"),
-        (b"backupdirname", b"backup"),
-        (b"backup-sealed-ttl", b"1"),
     ] {
         let reply = client.command(&[b"CONFIG", b"SET", name, value]).unwrap();
         assert!(reply.starts_with(b"-ERR"));
@@ -81,7 +76,7 @@ fn check_controls(runtime: &EmbeddedCommands<'_>, directory: &Path, version: Res
     ask(&mut client, &[b"CONFIG", b"GET", b"appendonly"], expected);
     ask(
         &mut client,
-        &[b"CONFIG", b"GET", b"*aof*", b"*append*", b"backup*"],
+        &[b"CONFIG", b"GET", b"*aof*", b"*append*"],
         expected,
     );
     let before = client.command(&[b"CONFIG", b"GET", b"timeout"]).unwrap();

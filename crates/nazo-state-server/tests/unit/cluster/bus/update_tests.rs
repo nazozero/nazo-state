@@ -125,6 +125,8 @@ impl Fixture {
                 .map(|node| (node.id.clone(), node))
                 .collect(),
             seeds: BTreeSet::new(),
+            released_task: None,
+            forgotten: BTreeMap::new(),
             importing: BTreeMap::new(),
             migrating: BTreeMap::new(),
             owners: vec![None; 16384],
@@ -155,6 +157,8 @@ impl Fixture {
 
     fn view(directory: &Path, name: &str, state: State, shared: &Waiters) -> Cluster {
         Cluster {
+            links: Default::default(),
+            migration: Default::default(),
             state: Mutex::new(state),
             file: directory.join(format!("{name}.conf")),
             timeout: Duration::from_secs(3600),
@@ -515,4 +519,68 @@ fn failed_update_transport_fences_routes_and_retains_the_saved_target() {
         durable, wanted,
         "reopen must resume the saved UPDATE target"
     );
+}
+
+#[test]
+fn forgotten_member_cannot_rejoin_by_heartbeat_meet_or_gossip_after_restart() {
+    let fixture = Fixture::new();
+    let cluster = &fixture.cluster;
+    let sender = fixture.sender(TARGET);
+    let (heartbeat, remote) = fixture.announcement(sender.clone(), 1, 1);
+    let (meet, _) = fixture.announcement(sender.clone(), 2, 1);
+    let reporter = fixture.sender(REPORTER);
+    let (mut gossip, reporter_addr) = fixture.announcement(reporter, 0, 1);
+    let mut row = [0; super::GOSSIP];
+    row[..40].copy_from_slice(sender.id.as_bytes());
+    row[48..57].copy_from_slice(b"127.0.0.1");
+    super::put16(&mut row, 96, remote.port());
+    gossip.splice(HEADER..HEADER, row);
+    super::put16(&mut gossip, 14, 1);
+    let length = gossip.len() as u32;
+    gossip[4..8].copy_from_slice(&length.to_be_bytes());
+    for _ in 0..2 {
+        let mut out = Vec::new();
+        cluster.forget(sender.id.as_bytes(), &mut out).unwrap();
+        assert_eq!(out, crate::resp::OK);
+    }
+    let own = cluster.state.lock().unwrap().own.clone();
+    *cluster.state.lock().unwrap() = State::restore(&cluster.file, own.address, own.bus).unwrap();
+    assert!(accept(cluster, &heartbeat, remote).is_err());
+    assert!(accept(cluster, &meet, remote).is_err());
+    accept(cluster, &gossip, reporter_addr).unwrap();
+    let state = cluster.state.lock().unwrap();
+    assert!(!state.nodes.contains_key(&sender.id));
+    assert!(!state.seeds.contains(&remote));
+}
+
+#[test]
+fn reset_rejects_an_old_reply_but_accepts_a_new_meet() {
+    let fixture = Fixture::new();
+    let cluster = &fixture.cluster;
+    let sender = fixture.sender(REPORTER);
+    let (reply, remote) = fixture.announcement(sender.clone(), 1, 1);
+    let (meet, _) = fixture.announcement(sender, 2, 1);
+    let mut out = Vec::new();
+    cluster.reset(&Memory::new(4), None, &mut out).unwrap();
+    assert_eq!(out, crate::resp::OK);
+    assert!(accept(cluster, &reply, remote).is_err());
+    assert!(cluster.state.lock().unwrap().nodes.is_empty());
+    assert_eq!(accept(cluster, &meet, remote).unwrap(), 2);
+}
+
+#[test]
+fn seed_reply_consumes_the_dialled_alias_before_forget() {
+    let fixture = Fixture::new();
+    let cluster = &fixture.cluster;
+    let sender = fixture.sender(REPORTER);
+    let (reply, mut alias) = fixture.announcement(sender.clone(), 1, 1);
+    alias.set_ip([127, 0, 0, 2].into());
+    let mut out = Vec::new();
+    cluster.reset(&Memory::new(4), None, &mut out).unwrap();
+    cluster.state.lock().unwrap().seeds.insert(alias);
+    assert_eq!(accept(cluster, &reply, alias).unwrap(), 1);
+    cluster.forget(sender.id.as_bytes(), &mut out).unwrap();
+    let state = cluster.state.lock().unwrap();
+    assert!(state.seeds.is_empty());
+    assert!(state.nodes.is_empty());
 }

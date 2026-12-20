@@ -7,6 +7,9 @@ pub(crate) mod failover;
 #[cfg(test)]
 #[path = "../tests/unit/cluster/health_tests.rs"]
 mod health_tests;
+mod links;
+mod membership;
+mod migration;
 mod pending;
 #[cfg(test)]
 #[path = "../tests/unit/cluster/pending_tests.rs"]
@@ -18,6 +21,7 @@ mod promotion_tests;
 #[path = "../tests/unit/cluster/slot_tests.rs"]
 mod slot_tests;
 mod stats;
+mod transfer;
 mod trim;
 #[cfg(any(feature = "search", feature = "timeseries"))]
 use crate::topology;
@@ -154,6 +158,8 @@ struct State {
     internal_secret: [u8; 40],
     nodes: BTreeMap<String, Node>,
     seeds: BTreeSet<SocketAddr>,
+    released_task: Option<String>,
+    forgotten: BTreeMap<String, std::time::SystemTime>,
     importing: BTreeMap<u16, String>,
     migrating: BTreeMap<u16, String>,
     owners: Vec<Option<String>>,
@@ -175,6 +181,8 @@ struct Manual {
     master_offset: Option<i64>,
 }
 pub(crate) struct Cluster {
+    migration: migration::Manager,
+    links: links::Links,
     state: Mutex<State>,
     file: PathBuf,
     timeout: Duration,
@@ -200,9 +208,65 @@ fn fail(out: &mut Vec<u8>, msg: &str) {
     resp::error(out, msg);
 }
 impl State {
-    /// Restore the same durable role and topology used by normal startup.
-    fn restore(path: &std::path::Path, address: SocketAddr, bus_port: u16) -> io::Result<Self> {
-        let mut nodes = BTreeMap::new();
+    fn write_node(
+        &self,
+        text: &mut String,
+        node: &Node,
+        slots: &[(u16, u16, String)],
+        timeout: Duration,
+    ) {
+        use std::fmt::Write;
+        let local = node.id == self.own.id;
+        let connected = local || node.last.elapsed() < timeout;
+        let prefix = if local { "myself," } else { "" };
+        let role = if node.master.is_some() {
+            "slave"
+        } else {
+            "master"
+        };
+        let status = if node.failed {
+            ",fail"
+        } else if connected {
+            ""
+        } else {
+            ",fail?"
+        };
+        let link = if connected {
+            "connected"
+        } else {
+            "disconnected"
+        };
+        write!(
+            text,
+            "{} {}@{} {prefix}{role}{status} {} 0 0 {} {link}",
+            node.id,
+            node.address,
+            node.bus,
+            node.master.as_deref().unwrap_or("-"),
+            node.epoch
+        )
+        .unwrap();
+        if node.master.is_none() {
+            for (first, last, owner) in slots {
+                if owner == &node.id {
+                    write!(text, " {first}").unwrap();
+                    if first != last {
+                        write!(text, "-{last}").unwrap();
+                    }
+                }
+            }
+        }
+        if local {
+            for (slot, id) in &self.migrating {
+                write!(text, " [{slot}->-{id}]").unwrap();
+            }
+            for (slot, id) in &self.importing {
+                write!(text, " [{slot}-<-{id}]").unwrap();
+            }
+        }
+    }
+
+    fn new_secret() -> io::Result<[u8; 40]> {
         let mut entropy = [0; 20];
         getrandom::fill(&mut entropy).map_err(io::Error::other)?;
         let mut internal_secret = [0; 40];
@@ -216,11 +280,25 @@ impl State {
             pair[0] = HEX[usize::from(byte >> 4)];
             pair[1] = HEX[usize::from(byte & 15)];
         }
+        Ok(internal_secret)
+    }
+    /// Restore the same durable role and topology used by normal startup.
+    fn restore(path: &std::path::Path, address: SocketAddr, bus_port: u16) -> io::Result<Self> {
+        let mut nodes = BTreeMap::new();
+        let internal_secret = Self::new_secret()?;
+        let mut released_task = None;
+        let mut forgotten: BTreeMap<String, std::time::SystemTime> = BTreeMap::new();
         let (own, epoch, voted_epoch) = match std::fs::read(path) {
             Ok(data) => {
                 let mut own = None;
                 let value: serde_json::Value =
                     serde_json::from_slice(&data).map_err(io::Error::other)?;
+                released_task = value["released_task"].as_str().map(str::to_owned);
+                if let Some(entries) = value.get("forgotten") {
+                    forgotten =
+                        serde_json::from_value(entries.clone()).map_err(io::Error::other)?;
+                    forgotten.retain(|_, until| *until > std::time::SystemTime::now());
+                }
                 let epoch = value["epoch"]
                     .as_u64()
                     .ok_or_else(|| io::Error::other("invalid cluster epoch"))?;
@@ -315,6 +393,8 @@ impl State {
             internal_secret,
             nodes,
             seeds: BTreeSet::new(),
+            released_task,
+            forgotten,
             importing: BTreeMap::new(),
             migrating: BTreeMap::new(),
             epoch,
@@ -669,6 +749,8 @@ impl Cluster {
             .open(lock_path)?;
         lock.try_lock().map_err(io::Error::other)?;
         let cluster = Arc::new(Self {
+            links: Default::default(),
+            migration: Default::default(),
             state: Mutex::new(State::restore(&config.file, address, bus_port)?),
             file: config.file.clone(),
             timeout: config.timeout,
@@ -722,14 +804,9 @@ impl Cluster {
     fn save(&self, state: &mut State) -> io::Result<()> {
         state.check_persistence()?;
         state.refresh();
-        if self.defer_save() {
-            return Ok(());
-        }
         // Callers may have already changed shared routing. Even a failure before
         // rename must fence that view; private drafts returned above.
-        if let Err(error) = pending::PreparedConfig::new(&self.file, state)
-            .and_then(|mut prepared| prepared.publish())
-        {
+        if let Err(error) = self.save_current(state) {
             state.fenced = true;
             return Err(error);
         }
@@ -846,6 +923,15 @@ impl Cluster {
             return Ok(false);
         }
         let sub = a.get(1).unwrap_or_default();
+        if sub.eq_ignore_ascii_case(b"MIGRATION") {
+            self.migration_command(a, v, out)?;
+            return Ok(true);
+        }
+        if sub.eq_ignore_ascii_case(b"LINKS") && a.len() == 2 {
+            self.links
+                .reply(&self.state_source().lock().unwrap(), v, out);
+            return Ok(true);
+        }
         if sub.eq_ignore_ascii_case(b"SLOT-STATS") {
             self.slot_stats(db, a, v, out)?;
             return Ok(true);
@@ -872,17 +958,20 @@ impl Cluster {
             self.slot_keys(db, a, out)?;
             return Ok(true);
         }
+        if sub.eq_ignore_ascii_case(b"RESET") && (2..=3).contains(&a.len()) {
+            self.reset(db, a.get(2), out)?;
+            return Ok(true);
+        }
+        if sub.eq_ignore_ascii_case(b"FORGET") && a.len() == 3 {
+            self.forget(a.at(2), out)?;
+            return Ok(true);
+        }
         let current_offset = self.offset();
         if sub.eq_ignore_ascii_case(b"FLUSHSLOTS") && a.len() == 2 {
             // Use the same storage-before-topology order as SETSLOT. In
             // EXEC this view includes the writes staged by earlier commands.
             db.command_scope(|read| {
-                let mut occupied = false;
-                read.visit_stored_keys(&mut |physical| {
-                    occupied |= nazo_state::DatabaseId(0).logical_key(physical).is_some();
-                    Ok(())
-                })?;
-                if occupied {
+                if membership::has_keys(read)? {
                     fail(out, "DB must be empty to perform CLUSTER FLUSHSLOTS.");
                 } else {
                     let source = self.state_source();
@@ -970,60 +1059,39 @@ impl Cluster {
             );
             crate::client::text_reply(out, info.as_bytes(), v);
         } else if sub.eq_ignore_ascii_case(b"NODES") && a.len() == 2 {
-            let mut text = String::new();
             let slots = s.ranges();
-            for n in s.nodes() {
-                let ranges = slots
-                    .iter()
-                    .filter(|(_, _, id)| n.master.is_none() && id == &n.id)
-                    .map(|(start, end, _)| {
-                        if start == end {
-                            start.to_string()
-                        } else {
-                            format!("{start}-{end}")
-                        }
-                    })
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                let status = if n.failed {
-                    ",fail"
-                } else if n.id != s.own.id && n.last.elapsed() >= self.timeout {
-                    ",fail?"
-                } else {
-                    ""
-                };
-                text.push_str(&format!(
-                    "{} {}@{} {}{}{status} {} 0 0 {} {}{}{}",
-                    n.id,
-                    n.address,
-                    n.bus,
-                    if n.id == s.own.id { "myself," } else { "" },
-                    if n.master.is_some() {
-                        "slave"
-                    } else {
-                        "master"
-                    },
-                    n.master.as_deref().unwrap_or("-"),
-                    n.epoch,
-                    if n.id == s.own.id || n.last.elapsed() < self.timeout {
-                        "connected"
-                    } else {
-                        "disconnected"
-                    },
-                    if ranges.is_empty() { "" } else { " " },
-                    ranges
-                ));
-                if n.id == s.own.id {
-                    for (slot, id) in &s.migrating {
-                        text.push_str(&format!(" [{slot}->-{id}]"));
-                    }
-                    for (slot, id) in &s.importing {
-                        text.push_str(&format!(" [{slot}-<-{id}]"));
-                    }
-                }
+            let mut text = String::new();
+            for node in s.nodes() {
+                s.write_node(&mut text, node, &slots, self.timeout);
                 text.push('\n');
             }
             crate::client::text_reply(out, text.as_bytes(), v);
+        } else if (sub.eq_ignore_ascii_case(b"REPLICAS") || sub.eq_ignore_ascii_case(b"SLAVES"))
+            && a.len() == 3
+        {
+            let id = String::from_utf8_lossy(a.at(2));
+            match s.nodes().find(|node| node.id == id) {
+                None => fail(
+                    out,
+                    &format!("Unknown node {}", id.replace(['\r', '\n'], " ")),
+                ),
+                Some(primary) if primary.master.is_some() => {
+                    fail(out, "The specified node is not a master")
+                }
+                Some(_) => {
+                    let replicas = || {
+                        s.nodes()
+                            .filter(|node| node.master.as_deref() == Some(id.as_ref()))
+                    };
+                    array(out, replicas().count());
+                    let mut line = String::new();
+                    for replica in replicas() {
+                        line.clear();
+                        s.write_node(&mut line, replica, &[], self.timeout);
+                        resp::bulk(out, Some(line.as_bytes()));
+                    }
+                }
+            }
         } else if sub.eq_ignore_ascii_case(b"SLOTS") && a.len() == 2 {
             let ranges = s.ranges();
             array(out, ranges.len());

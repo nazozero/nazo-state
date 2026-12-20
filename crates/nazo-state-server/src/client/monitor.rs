@@ -122,7 +122,7 @@ fn render(record: &Record, args: Args<'_>, database: Option<u64>) -> Vec<u8> {
     out.extend_from_slice(b"\r\n");
     out
 }
-fn quoted(out: &mut Vec<u8>, bytes: &[u8]) {
+pub(crate) fn quoted(out: &mut Vec<u8>, bytes: &[u8]) {
     const HEX: &[u8] = b"0123456789abcdef";
     out.push(b'"');
     for &byte in bytes {

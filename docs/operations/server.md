@@ -11,6 +11,46 @@ target/release/nazo-state-server 127.0.0.1:6380 128
 target/release/nazo-state-server 127.0.0.1:6380 128 ./state
 ```
 
+## Configuration files
+
+Start with an existing file, for example
+`nazo-state-server 127.0.0.1:6380 128 --config ./server.conf`. Use a supported
+option name without the leading dashes and one value per line. Lines starting
+with `#` are comments. Quoted values, inline ACL users and a two-argument
+`replicaof` directive are supported. Explicit command-line options take priority.
+Keep the file and its parent directory private. The file can contain credentials.
+
+`CONFIG REWRITE` atomically replaces the selected file with current mutable
+settings and inline ACLs, preserving comments and startup-only directives.
+It records the effective external `aclfile` path, including a CLI override.
+Use `ACL SAVE` separately to persist the contents of that file. Without `--config` the
+server returns an error and does not create a file.
+
+## Backups
+
+Set `--dir` to a trusted directory and `--backupdirname` to an empty
+subdirectory name (default `backupdir`). The filesystem must support hard
+links. Run `BACKUP START` for a consistent base RDB, then `BACKUP SEAL` for
+a complete `final.rdb` including writes since START. Both snapshots are
+synchronous and can stall clients. Budget space for both. No per-write tracking
+is enabled. The native `backup.manifest` is not a Redis AOF manifest.
+
+Use `BACKUP STATUS` and `BACKUP LIST` to check the job and files. Copy the
+sealed files to independent storage before `BACKUP CLEANUP` or expiry
+(`backup-sealed-ttl` in seconds, zero disables expiry). Use `BACKUP ABORT`
+for a job still in progress. The job is process-local. Restarting leaves
+files in place and does not adopt or expire an old backup. After a crash,
+move the directory aside before starting another backup. A temporary file
+is never a restore point. Only treat a backup as sealed if the manifest and
+both complete snapshots exist. Otherwise verify and use the published
+`base.rdb` if available.
+
+To restore, start a fresh Memory instance with `--dir /path/to/copy
+--dbfilename final.rdb` and the original feature set. Verify the data before
+switching traffic. A durable instance recovers from its native WAL and
+checkpoint and does not import an RDB over its state. In a cluster, back up
+each node separately. There is no cluster-wide snapshot barrier.
+
 ## Service features
 
 The server enables `replication`, `cluster`, `sentinel`, `vector`, `timeseries`,

@@ -1,3 +1,4 @@
+use super::links::Link;
 use super::{Cluster, Node, State, pending::Effect};
 use std::{
     collections::BTreeSet,
@@ -42,9 +43,18 @@ fn flags(n: &Node) -> u16 {
     (if n.master.is_some() { 2 } else { 1 }) | if n.failed { 8 } else { 0 }
 }
 fn packet(cluster: &Cluster, kind: u16, gossip: bool) -> io::Result<Vec<u8>> {
+    packet_with(cluster, gossip, |_| Ok(kind))
+}
+
+fn packet_with(
+    cluster: &Cluster,
+    gossip: bool,
+    choose: impl FnOnce(&State) -> io::Result<u16>,
+) -> io::Result<Vec<u8>> {
     let offset = cluster.offset();
     let mut s = cluster.state.lock().unwrap();
     s.check_persistence()?;
+    let kind = choose(&s)?;
     let paused = s.paused_until.is_some_and(|until| until > Instant::now());
     let offset = if paused {
         s.paused_offset.unwrap_or(offset)
@@ -118,7 +128,7 @@ fn packet(cluster: &Cluster, kind: u16, gossip: bool) -> io::Result<Vec<u8>> {
     }
     Ok(out)
 }
-fn receive(stream: &mut TcpStream) -> io::Result<Vec<u8>> {
+fn receive(mut stream: &TcpStream) -> io::Result<Vec<u8>> {
     let mut first = [0; 8];
     stream.read_exact(&mut first)?;
     if &first[..4] != b"RCmb" {
@@ -338,9 +348,17 @@ fn accept_with(
             s.received += 1;
             return Ok(kind);
         }
-        if !s.nodes.contains_key(&id) && s.nodes.len() >= 1023 {
-            s.received += 1;
-            return Err(io::Error::other("cluster node limit"));
+        // Only MEET or a reply to an outstanding seed may admit a new peer.
+        // A queued reply or an old connection cannot undo RESET or FORGET.
+        if !s.nodes.contains_key(&id) {
+            let invited = kind == 2 || kind == 1 && s.seeds.contains(&remote);
+            if !invited || s.is_forgotten(&id) {
+                return Err(io::Error::other("unknown cluster sender"));
+            }
+            if s.nodes.len() >= 1023 {
+                s.received += 1;
+                return Err(io::Error::other("cluster node limit"));
+            }
         }
         let node = Node {
             id: id.clone(),
@@ -385,6 +403,11 @@ fn accept_with(
             s.internal_secret = s.internal_secret.min(secret);
         }
         publication.armed = acceptance == Acceptance::Quiesced;
+        // The dialled seed can differ from the peer's advertised address.
+        if kind == 1 {
+            s.seeds.remove(&remote);
+        }
+        s.seeds.remove(&SocketAddr::new(ip, bus));
         let header_changed = s.observe(node);
         let mut changed = header_changed;
         #[cfg(test)]
@@ -406,17 +429,22 @@ fn accept_with(
                 .get(&id)
                 .is_some_and(|n| n.master.is_none() && n.slots.iter().any(|b| *b != 0));
             for row in bytes[HEADER..HEADER + n * GOSSIP].as_chunks::<GOSSIP>().0 {
-                if reporter && let Some(target) = nodeid(&row[..40]) {
-                    let reports = s.reports.entry(target).or_default();
+                let Some(target) = nodeid(&row[..40]) else {
+                    continue;
+                };
+                if s.is_forgotten(&target) {
+                    continue;
+                }
+                if reporter && s.nodes.contains_key(&target) {
+                    let reports = s.reports.entry(target.clone()).or_default();
                     if u16at(row, 98) & 12 != 0 {
                         reports.insert(id.clone());
                     } else {
                         reports.remove(&id);
                     }
                 }
-                if let Some(id) = nodeid(&row[..40])
-                    && id != s.own.id
-                    && !s.nodes.contains_key(&id)
+                if target != s.own.id
+                    && !s.nodes.contains_key(&target)
                     && let Ok(ip) = text(&row[48..94]).parse()
                 {
                     let port = u16at(row, 96);
@@ -562,7 +590,7 @@ fn spawn_worker(
 
 fn spawn_incoming(
     active: &Arc<AtomicUsize>,
-    mut work: impl FnMut() + Send + 'static,
+    work: impl FnOnce() + Send + 'static,
 ) -> io::Result<Option<thread::JoinHandle<()>>> {
     if active.fetch_add(1, Ordering::AcqRel) >= 128 {
         active.fetch_sub(1, Ordering::AcqRel);
@@ -596,6 +624,36 @@ fn spawn_outgoing<F: FnMut() + Send + 'static>(
     .map(Some)
 }
 
+fn exchange(cluster: &Cluster, link: &mut Arc<Link>, peer: SocketAddr) -> io::Result<()> {
+    let bytes = receive(&link.stream)?;
+    let sender = &bytes[40..80];
+    if !link.peer().is_empty() {
+        if link.peer().as_bytes() != sender {
+            return Err(io::Error::other("cluster link sender changed"));
+        }
+        if u16at(&bytes, 12) == 2 {
+            return Err(io::Error::other(
+                "unexpected MEET on established cluster link",
+            ));
+        }
+    }
+    let kind = accept(cluster, &bytes, peer)?;
+    if link.peer().is_empty() && matches!(kind, 0..=2) {
+        // Serialize registration with FORGET/RESET after observation. One-shot
+        // publish and election connections do not establish a heartbeat link.
+        cluster
+            .links
+            .associate(&cluster.state.lock().unwrap(), link, sender)?;
+    }
+    let response = match kind {
+        0 | 2 => 1,
+        5 => 6,
+        8 => 0,
+        _ => return Ok(()),
+    };
+    link.send(&packet(cluster, response, kind != 5)?)
+}
+
 pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
     let address = {
         let s = cluster.state.lock().unwrap();
@@ -619,7 +677,7 @@ fn start_with_listener(cluster: &Arc<Cluster>, listener: TcpListener) -> io::Res
             return;
         }
         for next in listener.incoming() {
-            let Ok(mut stream) = next else {
+            let Ok(stream) = next else {
                 continue;
             };
             let Some(cluster) = weak.upgrade() else {
@@ -631,25 +689,16 @@ fn start_with_listener(cluster: &Arc<Cluster>, listener: TcpListener) -> io::Res
             let _ = spawn_incoming(&active, move || {
                 let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
                 let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
-                let _ = (|| -> io::Result<()> {
-                    loop {
-                        let bytes = receive(&mut stream)?;
-                        let kind = accept(&cluster, &bytes, peer)?;
-                        if matches!(kind, 0 | 2 | 5 | 8) {
-                            stream.write_all(&packet(
-                                &cluster,
-                                if kind == 5 {
-                                    6
-                                } else if kind == 8 {
-                                    0
-                                } else {
-                                    1
-                                },
-                                kind != 5,
-                            )?)?;
-                        }
-                    }
-                })();
+                let mut first = [0];
+                if !matches!(stream.peek(&mut first), Ok(1)) {
+                    return;
+                }
+                if first[0] == b'N' {
+                    cluster.serve_migration(stream);
+                    return;
+                }
+                let mut link = Link::new(stream, true);
+                while exchange(&cluster, &mut link, peer).is_ok() {}
             });
         }
     })?;
@@ -682,36 +731,32 @@ fn start_with_listener(cluster: &Arc<Cluster>, listener: TcpListener) -> io::Res
                     let weak = weak.clone();
                     move || {
                         let _ = (|| -> io::Result<()> {
-                            let mut stream =
+                            let stream =
                                 TcpStream::connect_timeout(&target, Duration::from_millis(500))?;
                             stream.set_read_timeout(Some(Duration::from_secs(2)))?;
                             stream.set_write_timeout(Some(Duration::from_secs(2)))?;
-                            let mut meet = true;
+                            let mut link = Link::new(stream, false);
                             loop {
                                 let Some(cluster) = weak.upgrade() else {
                                     return Ok(());
                                 };
-                                stream.write_all(&packet(
-                                    &cluster,
-                                    if meet { 2 } else { 0 },
-                                    true,
-                                )?)?;
-                                meet = false;
-                                let reply = receive(&mut stream)?;
-                                let kind = accept(&cluster, &reply, target)?;
-                                if matches!(kind, 0 | 2 | 5 | 8) {
-                                    stream.write_all(&packet(
-                                        &cluster,
-                                        if kind == 5 {
-                                            6
-                                        } else if kind == 8 {
-                                            0
-                                        } else {
-                                            1
-                                        },
-                                        kind != 5,
-                                    )?)?;
-                                }
+                                link.send(&packet_with(&cluster, true, |state| {
+                                    if link.peer().is_empty() && state.seeds.contains(&target) {
+                                        return Ok(2);
+                                    }
+                                    let matches =
+                                        |n: &Node| SocketAddr::new(n.address.ip(), n.bus) == target;
+                                    let known = if link.peer().is_empty() {
+                                        state.nodes.values().any(matches)
+                                    } else {
+                                        state.nodes.get(link.peer()).is_some_and(matches)
+                                    };
+                                    if !known {
+                                        return Err(io::Error::other("cluster target removed"));
+                                    }
+                                    Ok(0)
+                                })?)?;
+                                exchange(&cluster, &mut link, target)?;
                                 drop(cluster);
                                 thread::sleep(Duration::from_millis(200));
                             }
@@ -821,7 +866,7 @@ pub(super) fn broadcast(
             stream.set_read_timeout(Some(Duration::from_millis(200)))?;
             if stream.write_all(&bytes).is_ok()
                 && kind == 5
-                && let Ok(reply) = receive(&mut stream)
+                && let Ok(reply) = receive(&stream)
             {
                 accept_reply(cluster, &reply, target)?;
             }
@@ -840,7 +885,7 @@ pub(super) fn manual_start(cluster: &Cluster, target: SocketAddr) {
         stream.set_read_timeout(Some(Duration::from_millis(300)))?;
         stream.write_all(&packet(cluster, 8, false)?)?;
         for _ in 0..4 {
-            let reply = receive(&mut stream)?;
+            let reply = receive(&stream)?;
             let kind = accept_reply(cluster, &reply, target)?;
             if matches!(kind, 0 | 2) {
                 stream.write_all(&packet(cluster, 1, true)?)?;

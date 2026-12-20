@@ -53,6 +53,8 @@ impl Deref for StateSource<'_> {
 
 pub(super) enum Effect {
     Configure(Option<SocketAddr>),
+    Forget(String),
+    Reset,
     Broadcast {
         kind: u16,
         payload: Vec<u8>,
@@ -122,11 +124,23 @@ impl<'a> Pending<'a> {
 
     /// Publish routing after the native commit, then release control before
     /// another pending component may acquire storage or replication history.
-    pub(crate) fn publish(mut self) -> io::Result<Published<'a>> {
+    pub(crate) fn publish(mut self, db: &impl super::Engine) -> io::Result<Published<'a>> {
         self.detach();
-        if let Some(prepared) = &mut self.prepared
-            && let Err(error) = prepared.publish()
-        {
+        // A durable RESET must not expose the new primary identity while
+        // the old replica's keys could still return after WAL recovery.
+        let result = self.prepared.as_mut().map_or(Ok(()), |prepared| {
+            if self
+                .scope
+                .effects
+                .borrow()
+                .iter()
+                .any(|effect| matches!(effect, Effect::Reset))
+            {
+                db.barrier()?;
+            }
+            prepared.publish()
+        });
+        if let Err(error) = result {
             // Keyspace edits have committed. Any failure to publish the
             // corresponding routing state requires a fail-closed restart.
             self.control.as_mut().unwrap().fenced = true;
@@ -155,6 +169,8 @@ impl Published<'_> {
     pub(crate) fn finish(mut self) -> io::Result<()> {
         for effect in std::mem::take(&mut self.effects) {
             match effect {
+                Effect::Forget(id) => self.cluster.links.disconnect(Some(&id)),
+                Effect::Reset => self.cluster.links.disconnect(None),
                 Effect::Configure(target) => self.cluster.follower.configure(target)?,
                 Effect::Broadcast {
                     kind,
@@ -307,6 +323,8 @@ impl PreparedConfig {
             "self": state.own.id,
             "epoch": state.epoch,
             "voted_epoch": state.voted_epoch,
+            "forgotten": state.forgotten,
+            "released_task": state.released_task,
             "nodes": nodes
         });
         let mut file = std::fs::OpenOptions::new()
