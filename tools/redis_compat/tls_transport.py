@@ -15,12 +15,13 @@ HOST = "127.0.0.1"
 OK = ["+", "OK"]
 
 
-def identity(root, name, ip):
+def identity(root, name, ip, *, rsa=False):
     def openssl(*args):
         subprocess.run(["openssl", *args], cwd=root, check=True, stdout=subprocess.DEVNULL)
 
     key, cert = name + ".key", name + ".crt"
-    openssl("req", "-new", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
+    algorithm = ["rsa:2048"] if rsa else ["ec", "-pkeyopt", "ec_paramgen_curve:P-256"]
+    openssl("req", "-new", "-newkey", *algorithm,
             "-nodes", "-subj", "/CN=" + name, "-keyout", key, "-out", name + ".csr")
     extensions = root / "ext"
     extensions.write_text(f"subjectAltName=IP:{ip}\nextendedKeyUsage=serverAuth,clientAuth\n")
@@ -90,6 +91,8 @@ def run(binary, root, stack):
         probe = subprocess.run([binary, f"{HOST}:{free_port()}", "4", *invalid],
                                capture_output=True, cwd=root, timeout=5)
         assert probe.returncode != 0, "invalid certificate configuration accepted"
+    rsa = identity(root, "rsa", HOST, rsa=True)
+    assert peer(start(credentials=rsa)).request("PING") == ["+", "PONG"]
     optional = start("--tls-auth-clients", "optional")
     assert peer(optional, anonymous).request("PING") == ["+", "PONG"]
     assert peer(optional).request("PING") == ["+", "PONG"]

@@ -90,9 +90,9 @@ def relink(work, first):
     return second
 
 
-def build(work, target, simple):
+def build(work, target, simple, tls=False):
     env = dict(os.environ, NAZO_DISABLE_LAYOUT_SCRIPT="1")
-    command = CARGO + ["--target", target]
+    command = CARGO + ["--target", target] + (["--features", "tls"] if tls else [])
 
     def compile_to(directory, flags):
         dest = work / directory
@@ -137,30 +137,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", default=os.environ.get("CARGO_BUILD_TARGET"))
     parser.add_argument("--p1", action="store_true", help="Skip ordering and relinking")
+    parser.add_argument("--tls", action="store_true", help="Build the optional AWS-LC transport")
     args = parser.parse_args()
     host = re.search(r"^host: (.+)$", output("rustc", "-vV"), re.M)[1]
     target = args.target or host
     tools = Path(output("rustc", "--print", "sysroot").strip()) / "lib/rustlib" / host / "bin"
     custom = ["RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_TARGET_" + target.upper().replace("-", "_") + "_LINKER"]
     official = ROOT / "target/official"
+    if args.tls:
+        official /= "tls"
     if (target != host or host != "x86_64-unknown-linux-gnu" or any(os.getenv(k) for k in custom)
             or not all((tools / k).is_file() for k in ("rust-lld", "llvm-profdata"))):
         print("Standard Cargo fallback (no native PGO)", file=sys.stderr)
         # Use the actual Cargo artifact even with a custom target directory.
-        messages = output(*CARGO, "--target", target, "--message-format=json-render-diagnostics")
+        features = ["--features", "tls"] if args.tls else []
+        messages = output(*CARGO, *features, "--target", target, "--message-format=json-render-diagnostics")
         artifacts = [json.loads(line) for line in messages.splitlines()]
         binary, = [Path(m["executable"]) for m in artifacts if m["reason"] == "compiler-artifact"
                    and m["target"]["name"] == BIN and m.get("executable")]
-        print(package(binary, target, official))
+        print(package(binary, target, official, args.tls))
         return
     os.environ["PATH"] = str(tools) + os.pathsep + os.environ["PATH"]
     dest = official / BIN
     dest.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=dest.parent) as tmp:
-        binary = build(Path(tmp), target, args.p1 or not (tools / "llvm-nm").is_file())
+        binary = build(Path(tmp), target, args.p1 or not (tools / "llvm-nm").is_file(), args.tls)
         # The relink is only publishable if it can serve real commands.
         smoke(binary, Path(tmp))
-        archive = package(binary, target, official)
+        archive = package(binary, target, official, args.tls)
         binary.replace(dest)
     print(dest)
     print(archive)

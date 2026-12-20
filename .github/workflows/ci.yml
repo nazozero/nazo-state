@@ -44,7 +44,7 @@ jobs:
         run: python3 -B tools/redis_compat/test_documentation.py
       - name: Verify release licenses and archive contents
         run: python3 -B tools/pgo/test_notices.py
-      - name: Audit pure Rust product dependencies
+      - name: Audit pure Rust builds and isolated TLS dependencies
         run: python3 tools/check_rust_dependencies.py --output target/rust-dependencies.json
       - run: cargo +1.100.0 fmt --all -- --check
       - run: cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings

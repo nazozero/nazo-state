@@ -62,6 +62,16 @@ pub(crate) enum SnapshotValue<'a> {
     ZSet(&'a table::resident::NativeZSet),
 }
 impl<'a> SnapshotValue<'a> {
+    pub(crate) fn has_subexpiry(&self) -> bool {
+        match self {
+            Self::Bytes(v) => crate::native::field_expiry::has_subexpiry(v),
+            Self::Set(s) => s.has_terms(),
+            Self::Hash(h) => h.has_terms(),
+            Self::Sequence(s) => s.has_subexpiry(),
+            Self::ZSet(_) => false,
+        }
+    }
+
     fn as_bytes(&self) -> &'a [u8] {
         match self {
             Self::Bytes(v) => v,
@@ -296,8 +306,10 @@ impl ByteStore {
         });
         for shard in &self.shards {
             let table = shard.table.read();
-            let _ = table.visit_rows(|(key, value, _, _)| {
-                self.search.note_metadata(key, Some(value));
+            let _ = table.visit_payloads(|key, value, _, _| {
+                if Self::search_metadata_key(key) {
+                    self.search.note_metadata(key, Some(value.as_bytes()));
+                }
                 Ok(())
             });
         }

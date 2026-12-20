@@ -31,7 +31,13 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def audit(metadata, target_triple, active):
+# These exact packages may contain native code only on the optional Rustls
+# provider path. Audit the graph without TLS separately, including every other
+# workspace feature, so even a second consumer of cc fails the check.
+TLS_NATIVE = {"aws-lc-rs@1.20.0", "aws-lc-sys@0.48.0", "cc@1.15.0", "cmake@0.1.58"}
+
+
+def audit(metadata, target_triple, active, plain):
     packages = {package["id"]: package for package in metadata["packages"]}
     nodes = {node["id"]: node for node in metadata["resolve"]["nodes"]}
     roots = sorted(metadata["workspace_members"])
@@ -98,10 +104,18 @@ def audit(metadata, target_triple, active):
                                "path": dependency_path, "file": str(relative),
                                "sha256": sha256(source)})
     lock = workspace / "Cargo.lock"
-    return {"passed": not violations,
+    exceptions = []
+    for finding in violations:
+        path = finding["path"]
+        if (path[-1] in TLS_NATIVE and path[-1] not in plain
+                and path[0].startswith("nazo-state-server@")
+                and path[1].startswith("rustls@") and "aws-lc-rs@1.20.0" in path):
+            exceptions.append(finding)
+    violations = [v for v in violations if v not in exceptions]
+    return {"passed": not violations, "tls_native": exceptions,
             "scope": "all workspace members and transitive dependencies; all features; normal and build dependencies",
             "target": target_triple,
-            "os_interface_bindings": "allowed; native implementations beyond OS interfaces require removal",
+            "os_interface_bindings": "allowed; only the TLS provider may use native code beyond OS interfaces",
             "rust_metadata_identities": sorted([list(identity) for identity in RUST_METADATA_IDENTITIES]),
             "excluded": "dev dependency edges and standalone tests, benchmarks, examples, tools, research",
             "cargo_lock_sha256": sha256(lock),
@@ -120,16 +134,27 @@ def main():
         command = ["cargo", "metadata", "--format-version", "1", "--locked", "--all-features"]
         if args.offline:
             command.append("--offline")
-        if target != "all":
-            command += ["--filter-platform", target]
-        tree = ["cargo", "tree", "--workspace", "--locked", "--all-features",
+        # cargo tree resolves target and host build dependencies separately.
+        # Filtering metadata by the target would drop host tools on cross builds.
+        metadata = json.loads(subprocess.check_output(command, text=True))
+        features = [f"{p['name']}/{feature}" for p in metadata["packages"]
+                    if p["id"] in metadata["workspace_members"] for feature in p["features"]
+                    if (p["name"], feature) != ("nazo-state-server", "tls")]
+        tree = ["cargo", "tree", "--workspace", "--locked",
                 "--target", target, "--edges", "normal,build", "--prefix", "none", "--format", "{p}"]
         if args.offline:
             tree.append("--offline")
-        rows = subprocess.check_output(tree, text=True).splitlines()
-        active = {(name, version.removeprefix("v")) for name, version, *_ in
-                  (row.split() for row in rows if row.strip())}
-        results.append(audit(json.loads(subprocess.check_output(command, text=True)), target, active))
+
+        def graph(*flags):
+            rows = subprocess.check_output([*tree, *flags], text=True).splitlines()
+            return {(name, version.removeprefix("v")) for name, version, *_ in
+                    (row.split() for row in rows if row.strip())}
+
+        active = graph("--all-features")
+        plain = graph("--features", ",".join(features))
+        if not plain or not plain <= active or any(name == "rustls" for name, _ in plain):
+            raise ValueError(f"Invalid non-TLS graph for {target}")
+        results.append(audit(metadata, target, active, {f"{n}@{v}" for n, v in plain}))
     result = {"passed": all(row["passed"] for row in results),
               "scope": "the selected native deployment targets only; --target all also audits inactive platform branches",
               "unsupported_platforms": "WASI is not validated: getrandom -> wasip2 -> wit-bindgen currently contains a C component-ABI allocator archive; --target all rejects it",

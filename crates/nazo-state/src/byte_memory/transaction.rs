@@ -151,7 +151,7 @@ impl ByteStore {
         let mut tables: Vec<_> = self.shards.iter().map(|s| s.table.write()).collect();
         let mut obsolete = Vec::new();
         for table in &tables {
-            table.visit_rows(|(key, _, _, _)| {
+            table.visit_payloads(|key, _, _, _| {
                 if entries
                     .binary_search_by(|row| row.key.as_slice().cmp(key))
                     .is_err()

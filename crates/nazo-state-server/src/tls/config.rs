@@ -59,7 +59,7 @@ pub(crate) fn configure(args: &mut Vec<OsString>) -> Result<(), Box<dyn std::err
     let auth = flags
         .remove("--tls-auth-clients")
         .unwrap_or_else(|| "yes".into());
-    let mut provider = rustls_pure::provider();
+    let mut provider = rustls::crypto::aws_lc_rs::default_provider();
     match flags
         .remove("--tls-hybrid")
         .unwrap_or_else(|| "prefer".into())
@@ -77,25 +77,8 @@ pub(crate) fn configure(args: &mut Vec<OsString>) -> Result<(), Box<dyn std::err
     let provider = Arc::new(provider);
     let certs = CertificateDer::pem_file_iter(&cert)?.collect::<Result<Vec<_>, _>>()?;
     let key = PrivateKeyDer::from_pem_file(&key)?;
-    let identity = CertifiedKey::from_der(certs, key, &provider)?;
-    // This provider does not expose SigningKey::public_key. Check the actual
-    // signer against the leaf before binding either listener.
-    let algorithms = &provider.signature_verification_algorithms;
-    let signer = identity
-        .key
-        .choose_scheme(&algorithms.supported_schemes())
-        .ok_or("unsupported TLS signing key")?;
-    let leaf = webpki::EndEntityCert::try_from(identity.end_entity_cert()?)?;
-    let probe = b"Nazo-State TLS startup identity check";
-    let signature = signer.sign(probe)?;
-    if !algorithms.mapping.iter().any(|(scheme, algs)| {
-        *scheme == signer.scheme()
-            && algs
-                .iter()
-                .any(|alg| leaf.verify_signature(*alg, probe, &signature).is_ok())
-    }) {
-        return Err("TLS private key does not match certificate".into());
-    }
+    let identity = CertifiedKey::new(certs, provider.key_provider.load_private_key(key)?);
+    identity.keys_match()?;
     let identity = Arc::new(SingleCertAndKey::from(identity));
     let mut roots = RootCertStore::empty();
     for certificate in CertificateDer::pem_file_iter(&ca)? {

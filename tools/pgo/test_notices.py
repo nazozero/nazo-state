@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from notices import ROOT, SERVER, dependency, package
+from notices import ROOT, SERVER, dependency, generate, package
 
 
 class ReleaseTests(unittest.TestCase):
@@ -28,6 +28,14 @@ class ReleaseTests(unittest.TestCase):
                                      "regex-automata-", "LLVM Exceptions"):
                         self.assertIn(expected, text, expected)
                     self.assertNotIn("kevy-embedded-", text)
+
+    def test_tls_provider_is_only_in_tls_notices(self):
+        target = "x86_64-unknown-linux-gnu"
+        default = generate(target)
+        tls = generate(target, tls=True)
+        for name in (b"aws-lc-sys-", b"aws-lc-rs-", b"rustls-", b"AWS Libcrypto"):
+            self.assertNotIn(name, default)
+            self.assertIn(name, tls)
 
     def test_unreviewed_and_missing_licenses(self):
         with TemporaryDirectory() as tmp:

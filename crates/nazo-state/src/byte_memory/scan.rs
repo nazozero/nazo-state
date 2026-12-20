@@ -49,10 +49,17 @@ impl ByteStore {
         &self,
         mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
     ) -> io::Result<()> {
+        self.visit_live_payloads(|key, value| visit(key, value.as_bytes()))
+    }
+
+    pub(crate) fn visit_live_payloads(
+        &self,
+        mut visit: impl FnMut(&[u8], super::SnapshotValue<'_>) -> io::Result<()>,
+    ) -> io::Result<()> {
         let guards: Vec<_> = self.shards.iter().map(|s| s.table.read()).collect();
         let now = Instant::now();
         for table in guards {
-            table.visit_rows(|(key, value, deadline, _)| {
+            table.visit_payloads(|key, value, deadline, _| {
                 if deadline.is_none_or(|t| t > now) {
                     visit(key, value)?;
                 }

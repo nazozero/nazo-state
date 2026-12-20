@@ -50,11 +50,16 @@ gossip and slot transfer, distributed search and time-series peer requests.
 Configure both ends before connecting. The native slot protocol and the
 [remote time-series scripting requirement](redis-compatibility.md) are unchanged.
 
-The server uses rustls with [rustls-pure](https://docs.rs/rustls-pure/).
-It supports TLS 1.3 with ECDSA P-256/P-384 or Ed25519 certificates. RSA
-chains and TLS 1.2 are unsupported. Hybrid key exchange protects session
-key establishment. Certificate signatures remain classical. The provider
-reports no independent security audit. Assess this before deployment.
+The optional transport uses [rustls with AWS-LC](https://rustls.dev/docs/rustls/manual/_05_defaults/index.html).
+It requires a native toolchain when built with TLS. The default build and
+all non-TLS features keep the Rust-only dependency policy. TLS 1.3 accepts
+RSA, ECDSA and Ed25519 certificates supported by this provider. Hybrid key
+exchange protects session key establishment. Certificate signatures remain
+classical. This build does not enable FIPS mode.
+
+For a release archive with the TLS-specific third-party notices, run
+`python3 -B tools/pgo/release.py --tls`. Its output goes under
+`target/official/tls/`, separately from plaintext releases.
 
 Run `python3 -B tools/redis_compat/tls_transport.py target/release/nazo-state-server`
 with OpenSSL installed. OpenSSL 3.5 or later also checks the negotiated

@@ -14,6 +14,10 @@ pub struct NativeSequence {
     totals: Arc<Totals>,
 }
 impl NativeSequence {
+    pub(in crate::byte_memory) fn has_subexpiry(&self) -> bool {
+        matches!(&self.pages, Pages::Stream(stream) if stream.has_subexpiry())
+    }
+
     pub(crate) fn canonical_len(&self) -> usize {
         self.pages.len()
     }
