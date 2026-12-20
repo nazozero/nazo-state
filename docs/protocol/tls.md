@@ -60,11 +60,12 @@ classical. This build does not enable FIPS mode.
 For a release archive with the TLS-specific third-party notices, run
 `python3 -B tools/pgo/release.py --tls`. Its output goes under
 `target/official/tls/`, separately from plaintext releases.
-The native Linux PGO archive includes a launcher and two server images.
-Install the whole archive in a directory writable only by the administrator.
-An ordinary TCP invocation loads only the plain image. Passing `--config`
-or a TLS option selects the TLS-capable image, which applies the configuration.
-Selecting that image alone does not enable encryption. See the
+Install both executables from the native Linux PGO archive in the same
+administrator-controlled directory. Use `nazo-state-server` for both
+protocols. It serves plaintext directly and starts `nazo-state-server-tls`
+only for TLS options on the command line or in the config. The companion
+reads the configuration again and refuses to start without TLS on this
+handoff. Replace the pair as a unit. See the
 [release guide](../../tools/pgo/README.md) for fallback builds.
 
 Run `python3 -B tools/redis_compat/tls_transport.py target/release/nazo-state-server`

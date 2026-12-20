@@ -55,7 +55,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     // Register private expedited membarrier while the process is still
     // single-threaded so Linux skips multi-thread synchronize_rcu() on first command.
     client::pause::init_membarrier();
-    let mut args = std::env::args_os().skip(1);
+    let mut args = std::env::args_os().skip(1).peekable();
+    #[cfg(feature = "tls")]
+    let require_tls = args.next_if_eq("--require-tls").is_some();
     let address: SocketAddr = args
         .next()
         .ok_or(
@@ -69,7 +71,14 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(any(not(feature = "replication"), not(feature = "sentinel")))]
     validate_capability_options(&options)?;
     #[cfg(feature = "tls")]
-    crate::tls::configure(&mut options)?;
+    {
+        crate::tls::configure(&mut options)?;
+        // The packaged entry and the provider read the file on opposite sides
+        // of exec. A concurrent config replacement must never downgrade TLS.
+        if require_tls && !crate::tls::enabled() {
+            return Err("TLS configuration required by the package entry".into());
+        }
+    }
     let mut persistence_options = persistence::arguments(&mut options)?;
     #[cfg(feature = "sentinel")]
     if let Some(index) = options.iter().position(|arg| arg == "--sentinel") {

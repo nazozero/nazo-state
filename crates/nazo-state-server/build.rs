@@ -14,6 +14,7 @@ fn intern<T: Eq>(items: &mut Vec<T>, item: T) -> u16 {
 }
 
 fn main() {
+    println!("cargo:rustc-check-cfg=cfg(nazo_tls_entry)");
     let output = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
     let mut generated = String::new();
     let mut fragments = documents::Documents::default();

@@ -1,6 +1,4 @@
 """Check target-specific notices and the archive contract without a PGO build."""
-import subprocess
-import sys
 import tarfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -31,30 +29,19 @@ class ReleaseTests(unittest.TestCase):
                         self.assertIn(expected, text, expected)
                     self.assertNotIn("kevy-embedded-", text)
 
-    @unittest.skipUnless(sys.platform == "linux", "native Linux release entry")
-    def test_tls_bundle_routes_once_and_fails_closed(self):
+    def test_tls_bundle_contains_only_entry_and_companion(self):
         with TemporaryDirectory() as tmp:
             directory = Path(tmp)
             entry = directory / SERVER
-            subprocess.run(["rustc", "--edition=2024", "-Dwarnings",
-                            ROOT / "tools/pgo/launch.rs", "-o", entry], check=True)
-            for image in ("plain", "tls"):
-                path = directory / image / SERVER
-                path.parent.mkdir()
-                path.write_text(f'#!/bin/sh\necho {image} "$@"\n')
-                path.chmod(0o755)
+            entry.write_bytes(b"tcp")
+            companion = SERVER + "-tls"
+            (directory / companion).write_bytes(b"provider")
             archive = package(entry, "x86_64-unknown-linux-gnu", directory, tls=True, bundled=True)
             with tarfile.open(archive) as files:
-                for name in (SERVER, f"tls/{SERVER}", f"plain/{SERVER}"):
+                self.assertCountEqual(files.getnames(), [SERVER, companion, "THIRD_PARTY_NOTICES", "LICENSE"])
+                for name, data in [(SERVER, b"tcp"), (companion, b"provider")]:
                     self.assertEqual(files.getmember(name).mode, 0o755)
-            for args, expected in [([], "plain"), (["--config", "a b"], "tls"),
-                                   (["--tls-key-file", "key"], "tls")]:
-                reply = subprocess.check_output([entry, *args], text=True)
-                self.assertEqual(reply.strip(), " ".join([expected, *args]))
-            (directory / "tls" / SERVER).unlink()
-            refused = subprocess.run([entry, "--tls-key-file", "key"], capture_output=True)
-            self.assertNotEqual(refused.returncode, 0)
-            self.assertEqual(refused.stdout, b"")
+                    self.assertEqual(files.extractfile(name).read(), data)
 
     def test_tls_provider_is_only_in_tls_notices(self):
         target = "x86_64-unknown-linux-gnu"

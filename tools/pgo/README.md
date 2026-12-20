@@ -59,15 +59,14 @@ python3 -B tools/pgo/release.py
 ## Distribution
 
 For TLS, add `--tls` and use the separate archive in `target/official/tls/`.
-On native Linux x86-64 PGO builds this compiles two server images. Keep the
-entry executable, `plain/` and `tls/` together in a trusted, read-only install
-directory. The entry uses `exec` once. A normal command line runs the plain
-server. Any `--tls-*` argument or `--config` selects the capable image so only
-the server interprets certificates and configuration files. Neither a missing
-image nor a certificate error causes a retry in plaintext. For a known
-plaintext configuration, run `plain/nazo-state-server` directly. The native
-provider adds relocations to the capable image even if TLS is inactive.
-Cross builds and the standard Cargo fallback still ship a single server.
+On native Linux x86-64 PGO builds install `nazo-state-server` and
+`nazo-state-server-tls` together in a trusted, read-only directory. Start
+`nazo-state-server` for both modes. It serves TCP directly, including with
+a plaintext configuration file. Only TLS directives cause it to replace
+itself with the companion using the original arguments. The companion
+requires TLS on this handoff. Missing files or invalid credentials stop
+startup. Cross builds and the ordinary Cargo fallback ship a single
+binary which also maps the provider on plaintext startup.
 
 After a successful default build, distribute the printed archive in
 `target/official/nazo-state-server-<target>.tar.gz`. Both PGO and standard

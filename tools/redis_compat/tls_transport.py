@@ -62,9 +62,11 @@ def run(binary, root, stack):
 
     def start(*extra, credentials=node):
         port = free_port()
-        proc = subprocess.Popen([binary, f"{HOST}:{port}", "64", *extra,
-                                 "--tls-cert-file", credentials[0], "--tls-key-file", credentials[1],
-                                 "--tls-ca-cert-file", ca], cwd=root, stdout=subprocess.DEVNULL)
+        args = [binary, f"{HOST}:{port}", "64", *extra]
+        if credentials:
+            args.extend(["--tls-cert-file", credentials[0], "--tls-key-file", credentials[1],
+                         "--tls-ca-cert-file", ca])
+        proc = subprocess.Popen(args, cwd=root, stdout=subprocess.DEVNULL)
         stack.callback(proc.wait, 10)
         stack.callback(proc.terminate)
         for _ in range(500):
@@ -97,6 +99,10 @@ def run(binary, root, stack):
     assert peer(optional, anonymous).request("PING") == ["+", "PONG"]
     assert peer(optional).request("PING") == ["+", "PONG"]
     rejected(optional, app)
+    # No CLI TLS option. A real config must select the provider on its own.
+    only_file = root / "only-file.conf"
+    only_file.write_text(f"tls-cert-file {node[0]}\ntls-key-file {node[1]}\ntls-ca-cert-file {ca}\n")
+    assert peer(start("--config", only_file, credentials=None)).request("PING") == ["+", "PONG"]
     config = root / "tls.conf"
     directive = "tls-client-ca-cert-file clients/ca.crt"
     config.write_text(directive + "\n")
@@ -188,7 +194,7 @@ def run(binary, root, stack):
     labels = a.request("TS.QUERYINDEX", "site=peer")
     assert labels[0] == "-" and "unknown command 'EVAL_RO'" in labels[1], labels
     print("Distributed search and remote time-series error propagation passed")
-    if len(sys.argv) > 2:
+    if len(sys.argv) > 2 and sys.argv[2] != "--bundle":
         redis_port = free_port()
         redis = subprocess.Popen([sys.argv[2], "--bind", HOST, "--port", "0",
                                   "--tls-port", str(redis_port), "--tls-cert-file", node[0],
@@ -206,6 +212,44 @@ def run(binary, root, stack):
         print("Time-series EVAL_RO over mTLS to Redis passed")
 
 
+def check_bundle(entry, root, companion):
+    # With no companion installed, a plain config must still work. An option
+    # value resembling a TLS directive must not trigger a handoff.
+    config = root / "plain.conf"
+    config.write_text("# tls-cert-file ignored\n")
+    port = free_port()
+    args = [entry, f"{HOST}:{port}", "8", "--config", config]
+    with subprocess.Popen([*args, "--requirepass", "--tls-key-file"], cwd=root) as proc:
+        try:
+            def ready():
+                assert proc.poll() is None
+                try:
+                    with closing(Connection(port)) as client:
+                        return client.request("AUTH", "--tls-key-file") == OK
+                except ConnectionRefusedError:
+                    return False
+            wait_for(ready)
+        finally:
+            proc.terminate()
+
+    def refused(cmd):
+        result = subprocess.run(cmd, cwd=root, capture_output=True, timeout=5)
+        assert result.returncode != 0, "expected fail-closed startup"
+
+    refused([*args, "--tls-cert-file", "missing"])
+    # Simulate a file that lost its TLS settings between selection and exec.
+    refused([companion, "--require-tls", *args[1:]])
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as temp, ExitStack() as cleanup:
-        run(Path(sys.argv[1]).resolve(), Path(temp), cleanup)
+        binary = Path(sys.argv[1]).resolve()
+        if sys.argv[2:] == ["--bundle"]:
+            import shutil
+            entry = Path(temp) / binary.name
+            shutil.copy2(binary, entry)
+            companion = binary.with_name("nazo-state-server-tls")
+            check_bundle(entry, Path(temp), companion)
+            shutil.copy2(companion, Path(temp) / companion.name)
+            binary = entry
+        run(binary, Path(temp), cleanup)

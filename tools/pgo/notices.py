@@ -131,7 +131,7 @@ def package(binary, target, output, tls=False, *, bundled=False):
         with tarfile.open(path, "w:gz") as archive:
             entries = [executable]
             if bundled:
-                entries.extend([f"plain/{executable}", f"tls/{executable}"])
+                entries.append(f"{executable}-tls")
             for entry in entries:
                 source = binary if entry == executable else binary.parent / entry
                 info = tarfile.TarInfo(entry)

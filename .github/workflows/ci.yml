@@ -65,6 +65,9 @@ jobs:
         run: |
           cargo +1.100.0 build --locked -p nazo-state-server --features tls
           python3 -B tools/redis_compat/tls_transport.py target/debug/nazo-state-server
+          cp target/debug/nazo-state-server target/debug/nazo-state-server-tls
+          RUSTFLAGS="--cfg=nazo_tls_entry" cargo +1.100.0 build --locked -p nazo-state-server
+          python3 -B tools/redis_compat/tls_transport.py target/debug/nazo-state-server --bundle
       - name: Retain dependency audit
         if: always()
         uses: actions/upload-artifact@v4

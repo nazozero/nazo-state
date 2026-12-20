@@ -102,11 +102,13 @@ def relink(work, first):
     return second
 
 
-def build(work, target, simple, tls=False):
+def build(work, target, simple, tls=False, *, entry=False):
     env = dict(os.environ, NAZO_DISABLE_LAYOUT_SCRIPT="1")
     command = CARGO + ["--target", target] + (["--features", "tls"] if tls else [])
 
     def compile_to(directory, flags):
+        if entry:
+            flags = [*flags, "--cfg=nazo_tls_entry"]
         dest = work / directory
         subprocess.run(command, cwd=ROOT, check=True,
                        env=dict(env, CARGO_TARGET_DIR=str(dest), CARGO_ENCODED_RUSTFLAGS="\x1f".join(flags)))
@@ -147,13 +149,12 @@ def build(work, target, simple, tls=False):
 
 def bundle(directory, target, official):
     entry = directory / BIN
-    subprocess.run(["rustc", "--edition=2024", "-Copt-level=s", "-Cstrip=symbols",
-                    Path(__file__).with_name("launch.rs"), "-o", entry], check=True)
+    companion = directory / (BIN + "-tls")
+    (directory / "plain" / BIN).replace(entry)
+    (directory / "tls" / BIN).replace(companion)
     smoke(entry, directory)
     archive = package(entry, target, official, tls=True, bundled=True)
-    for variant in ("plain", "tls"):
-        (official / variant).mkdir(exist_ok=True)
-        (directory / variant / BIN).replace(official / variant / BIN)
+    companion.replace(official / companion.name)
     entry.replace(official / BIN)
     return archive
 
@@ -193,7 +194,8 @@ def main():
             directory.mkdir()
             with TemporaryDirectory(dir=directory) as scratch:
                 work = Path(scratch)
-                binary = build(work, target, simple, variant == "tls")
+                binary = build(work, target, simple, variant == "tls",
+                               entry=args.tls and variant == "plain")
                 smoke(binary, work)
                 binary.replace(directory / BIN)
         if args.tls:
