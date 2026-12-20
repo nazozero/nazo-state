@@ -116,7 +116,10 @@ pub(super) fn dispatch(
         );
         return Ok(());
     }
-    if verb.eq_ignore_ascii_case(b"FUNCTION") || verb.eq_ignore_ascii_case(b"FCALL") {
+    if [b"FUNCTION".as_slice(), b"FCALL", b"FCALL_RO"]
+        .iter()
+        .any(|name| verb.eq_ignore_ascii_case(name))
+    {
         return function_commands::dispatch(db, database, waiters, version, a, out);
     }
     if a.len() < 3 {

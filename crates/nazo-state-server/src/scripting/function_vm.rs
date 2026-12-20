@@ -22,10 +22,69 @@ pub(super) struct LibraryVm {
 struct Registered {
     name: Vec<u8>,
     callback: Function,
+    description: Option<Vec<u8>>,
+    read_only: bool,
 }
 
 fn valid_name(name: &[u8]) -> bool {
     !name.is_empty() && name.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_')
+}
+
+impl Registered {
+    fn parse(args: &[Value]) -> omnilua::Result<Self> {
+        let [Value::Table(options)] = args else {
+            let [Value::String(name), Value::Function(callback)] = args else {
+                return Err(invalid(
+                    "expected a name and a callback or a registration table",
+                ));
+            };
+            return Ok(Self {
+                name: name.as_bytes()?,
+                callback: callback.clone(),
+                description: None,
+                read_only: false,
+            });
+        };
+        let (mut name, mut callback, mut description, mut flags) = (None, None, None, None);
+        for (key, value) in options.raw_pairs()? {
+            let Value::String(key) = key else {
+                return Err(invalid("named function argument key must be a string"));
+            };
+            match (key.as_bytes()?.to_ascii_lowercase().as_slice(), value) {
+                (b"function_name", Value::String(value)) if name.is_none() => {
+                    name = Some(value.as_bytes()?)
+                }
+                (b"callback", Value::Function(value)) if callback.is_none() => {
+                    callback = Some(value)
+                }
+                (b"description", Value::String(value)) if description.is_none() => {
+                    description = Some(value.as_bytes()?)
+                }
+                (b"flags", Value::Table(values)) if flags.is_none() => {
+                    let mut read_only = false;
+                    for index in 1.. {
+                        match values.raw_get::<_, Value>(index)? {
+                            Value::Nil => break,
+                            Value::String(flag)
+                                if flag.as_bytes()?.eq_ignore_ascii_case(b"no-writes") =>
+                            {
+                                read_only = true
+                            }
+                            _ => return Err(invalid("unknown or unsupported function flag")),
+                        }
+                    }
+                    flags = Some(read_only);
+                }
+                _ => return Err(invalid("unknown, duplicate or invalid function argument")),
+            }
+        }
+        Ok(Self {
+            name: name.ok_or_else(|| invalid("function name is required"))?,
+            callback: callback.ok_or_else(|| invalid("function callback is required"))?,
+            description,
+            read_only: flags.unwrap_or_default(),
+        })
+    }
 }
 
 impl LibraryVm {
@@ -65,25 +124,15 @@ impl LibraryVm {
         redis.set_metatable(Some(&registration_meta))?;
         let result = lua.scope(|scope| {
             let register = scope.create_function_mut(&lua, |_, args: Variadic<Value>| {
-                let args = args.into_vec();
-                let [Value::String(name), Value::Function(callback)] = args.as_slice() else {
-                    return Err(invalid("expected a name and a callback"));
-                };
-                let name = name.as_bytes()?;
-                if !valid_name(&name) {
+                let function = Registered::parse(&args.into_vec())?;
+                if !valid_name(&function.name) {
                     return Err(invalid("invalid function name"));
                 }
-                let folded = name.to_ascii_lowercase();
+                let folded = function.name.to_ascii_lowercase();
                 if functions.contains_key(&folded) || functions.len() == MAX_FUNCTIONS {
                     return Err(invalid("duplicate function name or registration limit"));
                 }
-                functions.insert(
-                    folded,
-                    Registered {
-                        name,
-                        callback: callback.clone(),
-                    },
-                );
+                functions.insert(folded, function);
                 Ok(())
             })?;
             redis.raw_set("register_function", register)?;
@@ -214,6 +263,7 @@ enum Event {
     Nested {
         args: Vec<Vec<u8>>,
         version: RespVersion,
+        read_only: bool,
         reply: std::sync::mpsc::SyncSender<NestedReply>,
     },
     Done(Result<Vec<u8>, String>),
@@ -237,6 +287,7 @@ enum Job {
         keys: Vec<Vec<u8>>,
         args: Vec<Vec<u8>>,
         version: RespVersion,
+        require_read_only: bool,
         events: std::sync::mpsc::SyncSender<Event>,
     },
 }
@@ -279,14 +330,19 @@ impl Worker {
                             keys,
                             args,
                             version,
+                            require_read_only,
                             events,
                         } => {
                             name.make_ascii_lowercase();
                             let result = (|| {
-                                let library = libraries
+                                let (library, function) = libraries
                                     .values()
-                                    .find(|library| library.functions.contains_key(&name))
+                                    .find_map(|library| Some((library, library.functions.get(&name)?)))
                                     .ok_or_else(|| invalid("function not found"))?;
+                                let read_only = function.read_only;
+                                if require_read_only && !read_only {
+                                    return Err(invalid("Can not execute a script with write flag using *_ro command."));
+                                }
                                 let keys: Vec<_> = keys.iter().map(Vec::as_slice).collect();
                                 let args: Vec<_> = args.iter().map(Vec::as_slice).collect();
                                 let mut out = Vec::new();
@@ -300,6 +356,7 @@ impl Worker {
                                             .send(Event::Nested {
                                                 args,
                                                 version,
+                                                read_only,
                                                 reply,
                                             })
                                             .map_err(|_| invalid("function caller disconnected"))?;
@@ -402,7 +459,8 @@ impl Invocation<'_> {
         keys: Vec<Vec<u8>>,
         args: Vec<Vec<u8>>,
         version: RespVersion,
-        mut host: impl FnMut(&[Vec<u8>], RespVersion) -> std::io::Result<NestedReply>,
+        require_read_only: bool,
+        mut host: impl FnMut(&[Vec<u8>], RespVersion, bool) -> std::io::Result<NestedReply>,
     ) -> std::io::Result<Result<Vec<u8>, String>> {
         let offline = |_| std::io::Error::other("Lua function owner exited");
         let (events, receiver) = std::sync::mpsc::sync_channel(0);
@@ -413,6 +471,7 @@ impl Invocation<'_> {
                 keys,
                 args,
                 version,
+                require_read_only,
                 events,
             })
             .map_err(offline)?;
@@ -425,12 +484,13 @@ impl Invocation<'_> {
                 Event::Nested {
                     args,
                     version,
+                    read_only,
                     reply,
                 } => {
                     let result = if host_error.is_some() {
                         Err("script storage error")
                     } else {
-                        match host(&args, version) {
+                        match host(&args, version, read_only) {
                             Ok(result) => result,
                             Err(error) => {
                                 host_error = Some(error);

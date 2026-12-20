@@ -111,6 +111,85 @@ def import_compressed(port, protocol, reference_rows):
         peer.close()
 
 
+READ_ONLY = b"""#!lua name=readonly
+redis.register_function{
+    FuNcTiOn_NaMe = "fetch",
+    callback = function(keys) return redis.call("GET", keys[1]) end,
+    description = "read one key",
+    flags = {"NO-WRITES"},
+}
+"""
+DENIED_WRITE = b"""#!lua name=denied
+redis.register_function{
+    function_name = "denied",
+    callback = function(keys) return redis.call("SET", keys[1], "changed") end,
+    flags = {"no-writes"},
+}
+redis.register_function{
+    function_name = "caught",
+    callback = function(keys)
+        local result = redis.pcall("SET", keys[1], "changed")
+        if type(result) ~= "table" or not result.err then return "missed denial" end
+        return redis.call("GET", keys[1])
+    end,
+    flags = {"no-writes"},
+}
+"""
+UNMARKED = b"""#!lua name=unmarked
+local n = 0
+redis.register_function("unmarked", function() n = n+1; return n end)
+"""
+
+
+def readonly(port, protocol):
+    peer = Connection(port, protocol)
+    rows = {}
+    def check(label, args, want):
+        got = peer.request(*args)
+        assert (got[0] == "-" if want == "-" else got == want), (label, got, want)
+        rows[label] = got
+    try:
+        check("initial value", ["SET", "ro-key", "original"], ["+", "OK"])
+        for name, source in [("readonly", READ_ONLY), ("denied", DENIED_WRITE), ("unmarked", UNMARKED)]:
+            check("load " + name, ["FUNCTION", "LOAD", "REPLACE", source], ["$", name.encode().hex()])
+        for verb in ("FCALL", "FCALL_RO"):
+            check(verb + " reads", [verb, "FETCH", 1, "ro-key"], ["$", b"original".hex()])
+            check(verb + " rejects write", [verb, "denied", 1, "ro-key"], "-")
+            check(verb + " catches denied write", [verb, "caught", 1, "ro-key"], ["$", b"original".hex()])
+            check(verb + " preserves value", ["GET", "ro-key"], ["$", b"original".hex()])
+        check("FCALL_RO key extraction", ["COMMAND", "GETKEYS", "FCALL_RO", "fetch", 1, "ro-key"],
+              ["*", [["$", b"ro-key".hex()]]])
+        check("ACL configure read-only caller", ["ACL", "SETUSER", "rofn", "on", ">testing", "~ro-key", "+fcall_ro", "+get"],
+              ["+", "OK"])
+        principal = Connection(port, protocol)
+        try:
+            assert principal.request("AUTH", "rofn", "testing") == ["+", "OK"]
+            allowed = principal.request("FCALL_RO", "fetch", 1, "ro-key")
+            denied = principal.request("FCALL_RO", "fetch", 1, "other")
+            assert allowed == ["$", b"original".hex()] and denied[0] == "-", (allowed, denied)
+            rows["ACL allows declared key"], rows["ACL denies undelegated key"] = allowed, denied
+        finally:
+            principal.close()
+        check("plain callback rejected", ["FCALL_RO", "unmarked", 0], "-")
+        check("rejected callback did not run", ["FCALL", "unmarked", 0], [":", "1"])
+        list_args = ["FUNCTION", "LIST", "LIBRARYNAME", "readonly", "WITHCODE"]
+        metadata = peer.request(*list_args)
+        assert metadata[0] == "*" and len(metadata[1]) == 1, metadata
+        rows["metadata"] = metadata
+        dump = peer.request("FUNCTION", "DUMP")
+        assert dump[0] == "$", dump
+        check("restore with flag", ["FUNCTION", "RESTORE", bytes.fromhex(dump[1]), "FLUSH"], ["+", "OK"])
+        check("restored metadata", list_args, metadata)
+        check("restored read-only callback", ["FCALL_RO", "fetch", 1, "ro-key"], ["$", b"original".hex()])
+        check("restored no-writes", ["FCALL", "denied", 1, "ro-key"], "-")
+        bad = READ_ONLY.replace(b"NO-WRITES", b"invalid-flag")
+        check("unknown registration flag rejected", ["FUNCTION", "LOAD", "REPLACE", bad], "-")
+        check("failed registration preserves metadata", list_args, metadata)
+        return rows
+    finally:
+        peer.close()
+
+
 def reference_restart(binary, protocol):
     """A process restart tests persisted source, not the DUMP exchange path."""
     binary = str(Path(binary).resolve())
@@ -153,6 +232,7 @@ def main():
         restart = reference_restart(args.redis_server, protocol)
         with reference(args, "bare") as oracle:
             reference_rows = exercise(oracle, protocol, redis_config=True)
+            reference_ro = readonly(oracle, protocol)
             if args.nazo_server is None:
                 with reference(args, "bare") as peer:
                     reports[protocol] = {"reference": reference_rows,
@@ -162,7 +242,13 @@ def main():
             with TemporaryDirectory() as scratch, running(
                 [args.nazo_server, "127.0.0.1:0", "32"], Path(scratch),
             ) as candidate:
+                candidate_ro = readonly(candidate, protocol)
+                for key, want in reference_ro.items():
+                    got = candidate_ro[key]
+                    assert (got[0] == "-" if want[0] == "-" else got == want), (protocol, key, got, want)
                 reports[protocol] = {
+                    "readonly_reference": reference_ro,
+                    "readonly_candidate": candidate_ro,
                     "reference": reference_rows,
                     "reference_restart": restart,
                     "candidate": exercise(candidate, protocol),

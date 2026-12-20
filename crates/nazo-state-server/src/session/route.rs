@@ -70,9 +70,8 @@ pub(super) fn classify_word(name: &[u8]) -> Route {
         #[cfg(feature = "sentinel")]
         b"SENTINEL" => Route::Sentinel,
         #[cfg(feature = "lua")]
-        b"EVAL" | b"EVALSHA" | b"EVAL_RO" | b"EVALSHA_RO" | b"SCRIPT" | b"FUNCTION" | b"FCALL" => {
-            Route::Scripting
-        }
+        b"EVAL" | b"EVALSHA" | b"EVAL_RO" | b"EVALSHA_RO" | b"SCRIPT" | b"FUNCTION" | b"FCALL"
+        | b"FCALL_RO" => Route::Scripting,
         b"CONFIG" => Route::Config,
         b"SAVE" | b"BGSAVE" | b"BGREWRITEAOF" | b"LASTSAVE" | b"BACKUP" | b"MODULE" => {
             Route::Persistence

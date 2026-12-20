@@ -64,6 +64,7 @@ fn main() {
                                 | "function|flush"
                                 | "function|list"
                                 | "fcall"
+                                | "fcall_ro"
                         );
                 }
                 if !cfg!(feature = "replication")

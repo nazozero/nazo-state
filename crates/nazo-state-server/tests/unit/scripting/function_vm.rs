@@ -53,7 +53,8 @@ redis.register_function('counter',function() n=n+1; return n end)";
                 vec![],
                 vec![],
                 Resp2,
-                |_, _| unreachable!(),
+                false,
+                |_, _, _| unreachable!(),
             )
             .unwrap()
             .unwrap()
@@ -165,14 +166,15 @@ end)";
                     vec![b"n".to_vec()],
                     vec![mode.to_vec()],
                     Resp2,
-                    |args, version| {
+                    false,
+                    |args, version, read_only| {
                         if args[0] == b"GET" {
                             assert_eq!(version, Resp3);
                             if mode == b"io" {
                                 return Err(std::io::Error::other("injected store failure"));
                             }
                         }
-                        super::super::execute_nested(rows, &[b"n"], false, args, version)
+                        super::super::execute_nested(rows, &[b"n"], read_only, args, version)
                     },
                 )
                 .map(|result| result.unwrap_or_else(String::into_bytes))
@@ -268,7 +270,14 @@ redis.register_function('f',function() count=count+1; return count end)";
         worker
             .reserve()
             .unwrap()
-            .call(b"f".to_vec(), vec![], vec![], Resp2, |_, _| unreachable!())
+            .call(
+                b"f".to_vec(),
+                vec![],
+                vec![],
+                Resp2,
+                false,
+                |_, _, _| unreachable!(),
+            )
             .unwrap()
             .unwrap()
     };
@@ -371,6 +380,59 @@ redis.register_function('iNCREMENT', function() return 99 end)";
     );
     assert_eq!(
         conn.command(&[b"FCALL", b"increment", b"0"]).unwrap(),
+        b":1\r\n"
+    );
+}
+
+#[test]
+fn read_only_function_flag_is_enforced_by_both_call_forms() {
+    use crate::{EmbeddedCommands, resp_codec::RespVersion};
+    use nazo_state::ByteStore;
+
+    let code = br"#!lua name=modes
+local n = 0
+redis.register_function('counter', function() n = n + 1; return n end)
+redis.register_function{
+    function_name = 'reader', description = 'lookup', flags = {'NO-WRITES'},
+    callback = function(keys) return redis.call('GET', keys[1]) end
+}
+redis.register_function{
+    function_name = 'writer', flags = {'no-writes'},
+    callback = function(keys) return redis.call('SET', keys[1], 'changed') end
+}";
+    let db = ByteStore::new(4);
+    let app = EmbeddedCommands::memory(&db);
+    let mut peer = app.connect(RespVersion::Resp2);
+    assert_eq!(
+        peer.command(&[b"FUNCTION", b"LOAD", code]).unwrap(),
+        b"$5\r\nmodes\r\n"
+    );
+    assert_eq!(
+        peer.command(&[b"SET", b"k", b"original"]).unwrap(),
+        b"+OK\r\n"
+    );
+    for verb in [b"FCALL".as_slice(), b"FCALL_RO"] {
+        assert_eq!(
+            peer.command(&[verb, b"reader", b"1", b"k"]).unwrap(),
+            b"$8\r\noriginal\r\n"
+        );
+        assert!(
+            peer.command(&[verb, b"writer", b"1", b"k"])
+                .unwrap()
+                .starts_with(b"-ERR ")
+        );
+        assert_eq!(
+            peer.command(&[b"GET", b"k"]).unwrap(),
+            b"$8\r\noriginal\r\n"
+        );
+    }
+    assert!(
+        peer.command(&[b"FCALL_RO", b"counter", b"0"])
+            .unwrap()
+            .starts_with(b"-ERR ")
+    );
+    assert_eq!(
+        peer.command(&[b"FCALL", b"counter", b"0"]).unwrap(),
         b":1\r\n"
     );
 }

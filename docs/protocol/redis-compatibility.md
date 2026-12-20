@@ -32,10 +32,13 @@ The TimeSeries remote EVAL_RO path is not qualified by this subset.
 
 Standalone Memory supports `FUNCTION LOAD [REPLACE]`, `FUNCTION DUMP`,
 `RESTORE [APPEND|REPLACE|FLUSH]`, `DELETE`, `FLUSH [SYNC|ASYNC]`,
-`LIST [LIBRARYNAME pattern] [WITHCODE]`, and `FCALL` for positional Lua
-function registration. Function names are case-insensitive; library names
-retain case. It does not yet support FCALL_RO, registration flags,
-FUNCTION KILL/STATS/HELP, Write/Sync, cluster or live replication. The dedicated thread owns library
+`LIST [LIBRARYNAME pattern] [WITHCODE]`, `FCALL` and `FCALL_RO`.
+Lua registration accepts positional or named arguments. The named form
+supports descriptions and `no-writes`: only functions registered with it
+can be called by `FCALL_RO`, and neither call form allows such a function
+to write. Function names are case-insensitive; library names retain case.
+Other registration flags, FUNCTION KILL/STATS/HELP, Write/Sync, cluster
+and live replication are not supported. The dedicated thread owns library
 VMs; nested commands run in the caller's transaction and use its ACL.
 Function library sources (not closure heaps) enter the protected catalog
 before the new library is published. Restore validates the complete

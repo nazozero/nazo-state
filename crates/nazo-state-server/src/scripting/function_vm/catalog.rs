@@ -196,9 +196,20 @@ pub(super) fn list(
             resp::bulk(&mut out, Some(b"name"));
             resp::bulk(&mut out, Some(&function.name));
             resp::bulk(&mut out, Some(b"description"));
-            out.extend_from_slice(if resp3 { b"_\r\n" } else { resp::NIL });
+            if resp3 && function.description.is_none() {
+                out.extend_from_slice(b"_\r\n");
+            } else {
+                resp::bulk(&mut out, function.description.as_deref());
+            }
             resp::bulk(&mut out, Some(b"flags"));
-            resp::aggregate_header(&mut out, if resp3 { b'~' } else { b'*' }, 0);
+            resp::aggregate_header(
+                &mut out,
+                if resp3 { b'~' } else { b'*' },
+                usize::from(function.read_only),
+            );
+            if function.read_only {
+                out.extend_from_slice(b"+no-writes\r\n");
+            }
         }
         if code {
             resp::bulk(&mut out, Some(b"library_code"));

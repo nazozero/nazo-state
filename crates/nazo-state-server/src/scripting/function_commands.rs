@@ -232,7 +232,8 @@ pub(super) fn dispatch(
             original.into_iter().map(<[u8]>::to_vec).collect(),
             a.tail(3 + count).map(<[u8]>::to_vec).collect(),
             version,
-            |args, inner| execute_nested(rows, &keys, false, args, inner),
+            a.at(0).eq_ignore_ascii_case(b"FCALL_RO"),
+            |args, inner, read_only| execute_nested(rows, &keys, read_only, args, inner),
         )?;
         Ok(match result {
             Ok(reply) => reply,
