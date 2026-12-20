@@ -596,3 +596,49 @@ end)";
     assert_eq!(admin.command(&[b"GET", first]).unwrap(), b"$-1\r\n");
     assert_eq!(admin.command(&[b"GET", second]).unwrap(), b"$4\r\nkept\r\n");
 }
+
+#[test]
+fn lua_mget_accounts_for_duplicate_payloads_and_framing_before_serialization() {
+    use crate::{EmbeddedCommands, resp_codec::RespVersion};
+    use nazo_state::ByteStore;
+
+    let store = ByteStore::new(4);
+    let app = EmbeddedCommands::memory(&store);
+    let mut client = app.connect(RespVersion::Resp2);
+    let script = b"
+        local reply=redis.pcall('MGET',KEYS[1],KEYS[1])
+        return reply.err or (#reply[1] + #reply[2])
+    ";
+    // Each value is below the per-key limit. Header + two bulk frames
+    // exactly meet the upper bound for a host reply before the second SET.
+    let size = (super::super::MAX_REPLY_FRAME - 26) / 2;
+    let value = vec![b'x'; size + 1];
+    assert_eq!(
+        client.command(&[b"SET", b"big", &value[..size]]).unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        client.command(&[b"EVAL_RO", script, b"1", b"big"]).unwrap(),
+        format!(":{}\r\n", size * 2).as_bytes()
+    );
+    assert_eq!(
+        client.command(&[b"SET", b"big", &value]).unwrap(),
+        b"+OK\r\n"
+    );
+    let error = client.command(&[b"EVAL_RO", script, b"1", b"big"]).unwrap();
+    assert!(
+        error
+            .windows(b"script command reply exceeds budget".len())
+            .any(|w| w == b"script command reply exceeds budget")
+    );
+    let error = client
+        .command(&[
+            b"EVAL_RO",
+            b"return redis.pcall('MGET',KEYS[1],ARGV[1]).err",
+            b"1",
+            b"big",
+            b"outside",
+        ])
+        .unwrap();
+    assert_eq!(error, b"$33\r\nscript accessed an undeclared key\r\n");
+}

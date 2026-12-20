@@ -21,14 +21,24 @@ pub fn execute_version(
     out: &mut Vec<u8>,
     version: RespVersion,
 ) -> io::Result<bool> {
+    execute_version_with(db, args, out, version, |out, reply| {
+        reply.append(out, version);
+    })
+}
+
+pub(crate) fn execute_version_with(
+    db: &impl Engine,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+) -> io::Result<bool> {
     let _command_clock = crate::command_clock::ensure();
     let observation = crate::diagnostics::Probe::start(args);
     let start = out.len();
     let mut scratch = [0; 32];
     let word = command_word(args.at(0), &mut scratch);
-    let result = execute_observed(db, args, word, out, version, |out, reply| {
-        reply.append(out, version)
-    });
+    let result = execute_observed(db, args, word, out, version, emit);
     observation.finish(args, out.get(start..).unwrap_or_default(), 0);
     result
 }

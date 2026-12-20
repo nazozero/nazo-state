@@ -113,6 +113,26 @@ def exercise(port, version):
                 return {ok,redis.call('GET',KEYS[1])}
             """, 1, key)),
         ])
+        rows.append(("mget order duplicates absent and wrong type", client.request("EVAL_RO", """
+            local a=redis.call('MGET',KEYS[1],KEYS[2],KEYS[3],KEYS[1])
+            return {a[1],type(a[2]),type(a[3]),a[4]}
+        """, 3, "lua:present", "lua:missing", "lua:oracle:list")))
+        rows.append(("mget resp3 sparse result", client.request("EVAL_RO", """
+            redis.setresp(3)
+            local a=redis.call('MGET',KEYS[1],KEYS[2],KEYS[1],KEYS[3])
+            return {a[1],type(a[2]),a[3],type(a[4])}
+        """, 3, "lua:present", "lua:missing", "lua:oracle:list")))
+        rows.append(("mget at argument budget", client.request("EVAL_RO", """
+            local ks={}
+            for i=1,127 do ks[i]=KEYS[1] end
+            local a=redis.call('MGET',unpack(ks))
+            return {#a,a[1],a[127]}
+        """, 1, "lua:present")))
+        rows.append(("mget sees staged edits", client.request("EVAL", """
+            redis.call('SET',KEYS[1],'new')
+            redis.call('DEL',KEYS[2])
+            return redis.call('MGET',KEYS[2],KEYS[1],KEYS[1])
+        """, 2, "lua:mget", "lua:timed")))
         rows.append(("multikey delete and staged visibility", client.request("EVAL", """
             redis.call('SET',KEYS[1],'first')
             redis.call('SET',KEYS[2],'second')

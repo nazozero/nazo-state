@@ -22,6 +22,8 @@ pub(crate) use contract::{
 };
 pub use contract::{Engine, LiveRowVisitor, ReadReply, clock};
 pub use dispatch::execute_version;
+#[cfg(feature = "lua")]
+pub(crate) use dispatch::execute_version_with;
 pub(crate) use dispatch::{
     command_word, execute_core_reply, execute_native_unified, execute_observed,
 };

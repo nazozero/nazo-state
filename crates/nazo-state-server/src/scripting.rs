@@ -10,7 +10,7 @@ pub(crate) use vm::MAX_BYTES;
 use vm::{MAX_ARGUMENTS, Script, invalid};
 
 use crate::{
-    engine::{self, Engine},
+    engine::{self, Engine, ReadReply},
     resp::{self, Args},
     resp_codec::{self, Frame, RespVersion},
     session::Waiters,
@@ -23,6 +23,7 @@ use std::{
 };
 
 const MAX_CACHE: usize = 128;
+const MAX_REPLY_FRAME: usize = MAX_BYTES + 64;
 
 #[derive(Default)]
 pub(super) struct Cache(Mutex<BTreeMap<[u8; 40], Arc<[u8]>>>);
@@ -236,7 +237,7 @@ fn execute_nested(
     .any(is);
     let (read, key_count) = if one_key_read && rest.len() == 1 {
         (true, 1)
-    } else if is(b"EXISTS") && !rest.is_empty() {
+    } else if (is(b"EXISTS") || is(b"MGET")) && !rest.is_empty() {
         (true, rest.len())
     } else if is(b"DEL") && !rest.is_empty() {
         (false, rest.len())
@@ -263,7 +264,19 @@ fn execute_nested(
         return Ok(Err("ACL denied script command"));
     }
     let mut reply = Vec::new();
-    if let Err(error) = engine::execute_version(store, args, &mut reply, inner) {
+    if let Err(error) = engine::execute_version_with(store, args, &mut reply, inner, |out, read| {
+        match read {
+            ReadReply::Array(values) => match resp::array_size_version(values, inner) {
+                Ok(size) if size <= MAX_REPLY_FRAME && values.len() < MAX_ARGUMENTS => {
+                    resp::append_array(out, values, size, inner);
+                }
+                // Size includes repeated keys and framing. Never build an
+                // oversized intermediate reply, even for repeated large values.
+                _ => resp::error(out, "-ERR script command reply exceeds budget"),
+            },
+            value => value.append(out, inner),
+        }
+    }) {
         if error.kind() == io::ErrorKind::InvalidInput {
             reply.clear();
             crate::commands::native_error(&mut reply, &error);
@@ -276,9 +289,9 @@ fn execute_nested(
 
 fn nested_reply(lua: &Lua, reply: &[u8], inner: RespVersion) -> omnilua::Result<Value> {
     let limits = resp_codec::Limits {
-        max_frame: MAX_BYTES + 64,
+        max_frame: MAX_REPLY_FRAME,
         max_bulk: MAX_BYTES,
-        max_items: 1,
+        max_items: MAX_ARGUMENTS,
     };
     let Some((frame, _)) = resp_codec::decode(reply, inner, limits)
         .map_err(|_| invalid("invalid script command reply"))?
@@ -288,11 +301,19 @@ fn nested_reply(lua: &Lua, reply: &[u8], inner: RespVersion) -> omnilua::Result<
     match frame {
         Frame::Integer(n) => Ok(Value::Integer(n)),
         Frame::Bulk(s) => Ok(Value::String(lua.create_string(s)?)),
-        Frame::NullBulk | Frame::NullArray | Frame::Null => Ok(if inner == RespVersion::Resp3 {
-            Value::Nil
-        } else {
-            Value::Boolean(false)
-        }),
+        Frame::NullBulk | Frame::NullArray | Frame::Null => Ok(nested_null(inner)),
+        Frame::Array(items) => {
+            let table = lua.create_table()?;
+            for (offset, item) in items.into_iter().enumerate() {
+                let item = match item {
+                    Frame::Bulk(s) => Value::String(lua.create_string(s)?),
+                    Frame::NullBulk | Frame::Null => nested_null(inner),
+                    _ => return Err(invalid("unsupported script command array item")),
+                };
+                table.raw_set(offset + 1, item)?;
+            }
+            Ok(Value::Table(table))
+        }
         Frame::Simple(s) => {
             let table = lua.create_table()?;
             table.raw_set("ok", lua.create_string(s)?)?;
@@ -300,6 +321,14 @@ fn nested_reply(lua: &Lua, reply: &[u8], inner: RespVersion) -> omnilua::Result<
         }
         Frame::Error(s) => replies::tag(lua, "err", s),
         _ => Err(invalid("unsupported script command reply")),
+    }
+}
+
+fn nested_null(version: RespVersion) -> Value {
+    if version == RespVersion::Resp3 {
+        Value::Nil
+    } else {
+        Value::Boolean(false)
     }
 }
 

@@ -20,11 +20,14 @@ pinned Redis server in RESP2 and RESP3, in each native persistence mode.
 Script-level `redis.setresp` is independent of the client's negotiated RESP
 version. The prototype implements the status/error and SHA1-hex helpers.
 
-The host bridge admits GET, STRLEN, TYPE, TTL, PTTL, EXPIRETIME, PEXPIRETIME,
+The host bridge admits GET, MGET, STRLEN, TYPE, TTL, PTTL, EXPIRETIME, PEXPIRETIME,
 EXISTS, SET, DEL, INCR and EXPIRE (without options). SET uses the
 ordinary command parser; qualified options include NX, XX, GET, KEEPTTL and
 EX, PX, EXAT or PXAT.
-Every key must be declared, including all arguments to EXISTS and DEL.
+Every key must be declared, including all arguments to MGET, EXISTS and DEL.
+MGET preserves request order and duplicate keys; absent or non-string values
+become RESP2 false or RESP3 nil inside Lua. Oversized replies are rejected before
+serialization, counting each repeated value and its framing against the budget.
 Every key must also pass the command ACL before a deletion is staged.
 The bridge uses the existing bounded command transaction path. A Lua error preserves a
 successful write prefix; a failed storage commit is not acknowledged.
