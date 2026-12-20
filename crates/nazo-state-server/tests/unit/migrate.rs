@@ -4,7 +4,7 @@ use super::receive;
 fn restore_acknowledgements_survive_rejection_and_disconnect() {
     let mut input = &b"+OK\r\n-ERR first\r\n+OK\r\n-ERR later\r\n"[..];
     let mut acknowledged = Vec::new();
-    let result = receive(&mut input, false, true, 4, |i| acknowledged.push(i)).unwrap();
+    let result = receive(&mut input, false, true, 4, |i| acknowledged.push(i));
     assert_eq!(acknowledged, [1]);
     assert_eq!(result.replies, 3);
     assert_eq!(result.rejected.as_deref(), Some(b"ERR first".as_slice()));
@@ -16,8 +16,7 @@ fn setup_rejection_suppresses_source_deletion() {
     let mut input = &b"-ERR auth\r\n-ERR select\r\n+OK\r\n"[..];
     let result = receive(&mut input, true, true, 1, |_| {
         panic!("unexpected acknowledgement")
-    })
-    .unwrap();
+    });
     assert_eq!(result.replies, 1);
     assert_eq!(result.rejected.as_deref(), Some(b"ERR auth".as_slice()));
     assert!(result.read_failed.is_none());
@@ -88,6 +87,66 @@ fn cached_socket_uses_new_timeout_and_preserves_restore_frames() -> std::io::Res
             peer.read_exact(&mut received)?;
             assert_eq!(received, expected);
         }
+    }
+    Ok(())
+}
+
+#[test]
+fn invalid_acknowledgement_preserves_unconfirmed_source_keys_without_retry() -> std::io::Result<()>
+{
+    use crate::engine::Memory;
+    use std::{io::Write, net::TcpListener, thread};
+    for (response, first_deleted) in [
+        (b"+QUEUED\r\n+OK\r\n+OK\r\n+OK\r\n".as_slice(), false),
+        (b"+OK\r\n+ok\r\n+OK\r\n+OK\r\n", false),
+        (b"+OK\r\n+OK\r\n+OK extra\r\n+OK\r\n", false),
+        (b"+OK\r\n+OK\r\n+QUEUED\r\n+OK\r\n", false),
+        (b"+OK\r\n+OK\r\n+\r\n+OK\r\n", false),
+        (b"+OK\r\n+OK\r\n+OK\r\n:1\r\n", true),
+    ] {
+        let db = Memory::new(2);
+        db.put(b"first", b"a", None)?;
+        db.put(b"second", b"b", None)?;
+        let listener = TcpListener::bind("127.0.0.1:0")?;
+        let port = listener.local_addr()?.port().to_string();
+        thread::scope(|scope| -> std::io::Result<()> {
+            let peer = scope.spawn(|| -> std::io::Result<_> {
+                let (mut socket, _) = listener.accept()?;
+                socket.write_all(response)?;
+                Ok(socket)
+            });
+            let mut out = Vec::new();
+            super::run(
+                &db,
+                super::Args::Borrowed(&[
+                    b"MIGRATE",
+                    b"127.0.0.1",
+                    port.as_bytes(),
+                    b"",
+                    b"0",
+                    b"200",
+                    b"AUTH",
+                    b"pass",
+                    b"KEYS",
+                    b"first",
+                    b"second",
+                ]),
+                &mut out,
+            )?;
+            let _socket = peer.join().unwrap()?;
+            assert!(out.starts_with(b"-IOERR"));
+            listener.set_nonblocking(true)?;
+            assert_eq!(
+                listener.accept().unwrap_err().kind(),
+                std::io::ErrorKind::WouldBlock
+            );
+            Ok(())
+        })?;
+        assert_eq!(
+            db.get_owned(b"first").as_deref(),
+            (!first_deleted).then_some(b"a".as_slice())
+        );
+        assert_eq!(db.get_owned(b"second").as_deref(), Some(b"b".as_slice()));
     }
     Ok(())
 }

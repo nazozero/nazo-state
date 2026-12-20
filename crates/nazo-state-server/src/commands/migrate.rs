@@ -159,98 +159,22 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
             out.extend_from_slice(b"+NOKEY\r\n");
             return Ok((edits, ()));
         }
-        let cache = engine.migration_cache();
-        for attempt in 0..2 {
-            let cached = cache.and_then(|cache| cache.take(a.at(1), a.at(2)));
-            let (mut socket, previous_database) = match cached {
-                Some(cached) => {
-                    configure_timeouts(&cached.socket, timeout)?;
-                    (cached.socket, cached.database)
-                }
-                None => match connect(a.at(1), a.at(2), timeout) {
-                    Ok(socket) => (socket, None),
-                    Err(_) => {
-                        resp::error(out, "-IOERR error or timeout connecting to the client");
-                        return Ok((edits, ()));
-                    }
-                },
-            };
-            let select = previous_database != Some(database);
-            let retryable = |error: &io::Error| {
-                attempt == 0
-                    && !matches!(
-                        error.kind(),
-                        io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
-                    )
-            };
-            // Serialize under the same source write boundary as the later deletes.
-            // A concurrent SET cannot be acknowledged and then lost by the move.
-            let send = send_commands(
-                &mut socket,
-                password.map(|p| (username, p)),
-                select.then_some(database),
-                &present,
-                now,
-                replace,
-                engine.cluster_mode(),
-            );
-            if let Err(error) = send {
-                if retryable(&error) {
-                    continue;
-                }
-                resp::error(out, "-IOERR error or timeout writing to target instance");
-                return Ok((edits, ()));
+        let target = Target {
+            host: a.at(1),
+            port: a.at(2),
+            timeout,
+            database,
+            auth: password.map(|p| (username, p)),
+            replace,
+            cluster: engine.cluster_mode(),
+        };
+        let outcome = target.transfer(engine.migration_cache(), &present, now, |position| {
+            if !copy {
+                edits[present[position].index] = Change::Delete.into();
             }
-            let mut reader = BufReader::new(socket);
-            let progress = receive(
-                &mut reader,
-                password.is_some(),
-                select,
-                present.len(),
-                |position| {
-                    if !copy {
-                        edits[present[position].index] = Change::Delete.into();
-                    }
-                },
-            );
-            let Received {
-                replies,
-                rejected,
-                read_failed,
-            } = match progress {
-                Ok(progress) => progress,
-                Err(error) if retryable(&error) => continue,
-                Err(_) => {
-                    resp::error(out, "-IOERR error or timeout reading to target instance");
-                    return Ok((edits, ()));
-                }
-            };
-            if replies == 0 && rejected.is_none() && read_failed.as_ref().is_some_and(retryable) {
-                continue;
-            }
-            if read_failed.is_none()
-                && let Some(cache) = cache
-            {
-                cache.put(Cached {
-                    host: a.at(1).to_vec(),
-                    port: a.at(2).to_vec(),
-                    socket: reader.into_inner(),
-                    database: rejected.is_none().then_some(database),
-                    used: Instant::now(),
-                });
-            }
-            if let Some(rejected) = rejected {
-                out.extend_from_slice(b"-ERR Target instance replied with error: ");
-                out.extend_from_slice(&rejected);
-                out.extend_from_slice(b"\r\n");
-            } else if read_failed.is_some() {
-                resp::error(out, "-IOERR error or timeout reading to target instance");
-            } else {
-                out.extend_from_slice(resp::OK);
-            }
-            return Ok((edits, ()));
-        }
-        unreachable!("the second transport failure returns an error reply")
+        })?;
+        outcome.write(out);
+        Ok((edits, ()))
     };
     if locked.len() <= nazo_state::MAX_WRITE_KEYS {
         engine.indexed_commit(&locked, apply)
@@ -267,6 +191,127 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
                 result,
             ))
         })
+    }
+}
+
+enum Outcome {
+    Ok,
+    Rejected(Vec<u8>),
+    Io(&'static str),
+}
+
+impl Outcome {
+    fn write(self, out: &mut Vec<u8>) {
+        match self {
+            Self::Ok => out.extend_from_slice(resp::OK),
+            Self::Io(message) => resp::error(out, message),
+            Self::Rejected(error) => {
+                out.extend_from_slice(b"-ERR Target instance replied with error: ");
+                out.extend_from_slice(&error);
+                out.extend_from_slice(b"\r\n");
+            }
+        }
+    }
+}
+
+struct Target<'a> {
+    host: &'a [u8],
+    port: &'a [u8],
+    timeout: Duration,
+    database: i64,
+    auth: Option<(Option<&'a [u8]>, &'a [u8])>,
+    replace: bool,
+    cluster: bool,
+}
+
+impl Target<'_> {
+    fn transfer(
+        &self,
+        cache: Option<&Cache>,
+        present: &[Transfer<'_>],
+        now: Instant,
+        mut acknowledged: impl FnMut(usize),
+    ) -> io::Result<Outcome> {
+        for attempt in 0..2 {
+            let cached = cache.and_then(|cache| cache.take(self.host, self.port));
+            let (mut socket, previous_database) = match cached {
+                Some(cached) => {
+                    configure_timeouts(&cached.socket, self.timeout)?;
+                    (cached.socket, cached.database)
+                }
+                None => match connect(self.host, self.port, self.timeout) {
+                    Ok(socket) => (socket, None),
+                    Err(_) => {
+                        return Ok(Outcome::Io(
+                            "-IOERR error or timeout connecting to the client",
+                        ));
+                    }
+                },
+            };
+            let select = previous_database != Some(self.database);
+            let retryable = |error: &io::Error| {
+                attempt == 0
+                    && !matches!(
+                        error.kind(),
+                        io::ErrorKind::TimedOut
+                            | io::ErrorKind::WouldBlock
+                            | io::ErrorKind::InvalidData
+                    )
+            };
+            // Serialize under the same source write boundary as the later deletes.
+            // A concurrent SET cannot be acknowledged and then lost by the move.
+            let send = send_commands(
+                &mut socket,
+                self.auth,
+                select.then_some(self.database),
+                present,
+                now,
+                self.replace,
+                self.cluster,
+            );
+            if let Err(error) = send {
+                if retryable(&error) {
+                    continue;
+                }
+                return Ok(Outcome::Io(
+                    "-IOERR error or timeout writing to target instance",
+                ));
+            }
+            let mut reader = BufReader::new(socket);
+            let Received {
+                replies,
+                rejected,
+                read_failed,
+            } = receive(
+                &mut reader,
+                self.auth.is_some(),
+                select,
+                present.len(),
+                &mut acknowledged,
+            );
+            if replies == 0 && rejected.is_none() && read_failed.as_ref().is_some_and(retryable) {
+                continue;
+            }
+            if read_failed.is_none()
+                && let Some(cache) = cache
+            {
+                cache.put(Cached {
+                    host: self.host.to_vec(),
+                    port: self.port.to_vec(),
+                    socket: reader.into_inner(),
+                    database: rejected.is_none().then_some(self.database),
+                    used: Instant::now(),
+                });
+            }
+            return Ok(if let Some(error) = rejected {
+                Outcome::Rejected(error)
+            } else if read_failed.is_some() {
+                Outcome::Io("-IOERR error or timeout reading to target instance")
+            } else {
+                Outcome::Ok
+            });
+        }
+        unreachable!("the second transport failure returns an error reply")
     }
 }
 
@@ -327,20 +372,23 @@ fn receive(
     select: bool,
     count: usize,
     mut acknowledged: impl FnMut(usize),
-) -> io::Result<Received> {
-    let mut rejected = None;
-    for _ in 0..usize::from(auth) + usize::from(select) {
-        let response = reply(reader)?;
-        if rejected.is_none() {
-            rejected = response;
-        }
-    }
-    let setup_ok = rejected.is_none();
+) -> Received {
     let mut progress = Received {
         replies: 0,
-        rejected,
+        rejected: None,
         read_failed: None,
     };
+    for _ in 0..usize::from(auth) + usize::from(select) {
+        match reply(reader) {
+            Ok(Some(error)) if progress.rejected.is_none() => progress.rejected = Some(error),
+            Ok(_) => {}
+            Err(error) => {
+                progress.read_failed = Some(error);
+                return progress;
+            }
+        }
+    }
+    let setup_ok = progress.rejected.is_none();
     for position in 0..count {
         match reply(reader) {
             Ok(None) if setup_ok => acknowledged(position),
@@ -353,7 +401,7 @@ fn receive(
         }
         progress.replies += 1;
     }
-    Ok(progress)
+    progress
 }
 
 fn command(writer: &mut impl Write, arguments: &[&[u8]]) -> io::Result<()> {
@@ -421,11 +469,22 @@ pub(super) fn trim(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::
 }
 fn reply(reader: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
     let mut line = Vec::new();
-    Read::take(reader, 1024).read_until(b'\n', &mut line)?;
-    if line.len() < 3 || !line.ends_with(b"\r\n") || !matches!(line[0], b'+' | b'-') {
-        return Err(io::Error::other("invalid migration reply"));
+    if Read::take(reader, 1024).read_until(b'\n', &mut line)? == 0 {
+        return Err(io::ErrorKind::UnexpectedEof.into());
     }
-    Ok((line[0] == b'-').then(|| line[1..line.len() - 2].to_vec()))
+    if line == b"+OK\r\n" {
+        return Ok(None);
+    }
+    if let Some(error) = line
+        .strip_prefix(b"-")
+        .and_then(|s| s.strip_suffix(b"\r\n"))
+    {
+        return Ok(Some(error.to_vec()));
+    }
+    Err(io::Error::new(
+        io::ErrorKind::InvalidData,
+        "invalid migration reply",
+    ))
 }
 
 #[cfg(test)]
