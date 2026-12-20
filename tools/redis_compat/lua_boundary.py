@@ -67,6 +67,52 @@ def exercise(port, version):
                 return {redis.call('TTL',KEYS[1])>0 and 1 or 0,redis.call('PTTL',KEYS[1])>0 and 1 or 0}
             """, 1, "lua:present")),
         ])
+        key = "lua:condition"
+        missing = "lua:condition-missing"
+        rows.extend([
+            ("nx with pxat", client.request("EVAL", """
+                return {redis.call('SET',KEYS[1],'first','NX','PXAT',4102444800123).ok,
+                        redis.call('PEXPIRETIME',KEYS[1])}
+            """, 1, key)),
+            ("nx miss does not change expiry", client.request("EVAL", """
+                return {redis.call('SET',KEYS[1],'rejected','NX','PX',10000),
+                        redis.call('GET',KEYS[1]), redis.call('PEXPIRETIME',KEYS[1])}
+            """, 1, key)),
+            ("xx miss remains absent", client.request("EVAL", """
+                return {redis.call('SET',KEYS[1],'rejected','XX','EX',10),redis.call('EXISTS',KEYS[1])}
+            """, 1, missing)),
+            ("xx get keepttl", client.request("EVAL", """
+                return {redis.call('SET',KEYS[1],'second','XX','GET','KEEPTTL'),
+                        redis.call('GET',KEYS[1]),redis.call('PEXPIRETIME',KEYS[1])}
+            """, 1, key)),
+            ("nx get on existing key", client.request("EVAL", """
+                return {redis.call('SET',KEYS[1],'rejected','NX','GET'),
+                        redis.call('GET',KEYS[1]),redis.call('PEXPIRETIME',KEYS[1])}
+            """, 1, key)),
+            ("xx with exat", client.request("EVAL", """
+                return {redis.call('SET',KEYS[1],'third','XX','EXAT',4102444801).ok,
+                        redis.call('PEXPIRETIME',KEYS[1])}
+            """, 1, key)),
+            ("ex and px ttl", client.request("EVAL", """
+                local ex=redis.call('SET',KEYS[1],'third','EX',3600).ok
+                local a=redis.call('PTTL',KEYS[1])
+                local px=redis.call('SET',KEYS[1],'third','PX',30000).ok
+                local b=redis.call('PTTL',KEYS[1])
+                return {ex,px,a>3590000 and a<=3600000,b>25000 and b<=30000}
+            """, 1, key)),
+            ("conflict pcall keeps original", client.request("EVAL", """
+                local e=redis.pcall('SET',KEYS[1],'rejected','NX','XX')
+                return {string.sub(e.err,1,3),redis.call('GET',KEYS[1])}
+            """, 1, key)),
+            ("set get wrong type stays list", client.request("EVAL", """
+                local e=redis.pcall('SET',KEYS[1],'rejected','GET')
+                return {string.sub(e.err,1,9),redis.call('TYPE',KEYS[1]).ok}
+            """, 1, "lua:oracle:list")),
+            ("readonly cannot set even when nx would fail", client.request("EVAL_RO", """
+                local ok=pcall(redis.call,'SET',KEYS[1],'rejected','NX')
+                return {ok,redis.call('GET',KEYS[1])}
+            """, 1, key)),
+        ])
         return rows
     finally:
         client.close()

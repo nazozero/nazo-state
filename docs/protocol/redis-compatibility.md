@@ -21,7 +21,9 @@ Script-level `redis.setresp` is independent of the client's negotiated RESP
 version. The prototype implements the status/error and SHA1-hex helpers.
 
 The host bridge admits GET, STRLEN, TYPE, TTL, PTTL, EXPIRETIME, PEXPIRETIME,
-EXISTS, SET (without options), DEL (one key), INCR and EXPIRE (without options).
+EXISTS, SET, DEL (one key), INCR and EXPIRE (without options). SET uses the
+ordinary command parser; qualified options include NX, XX, GET, KEEPTTL and
+EX, PX, EXAT or PXAT.
 Every key must be declared, including all arguments to EXISTS. It uses
 the existing bounded command transaction path. A Lua error preserves a
 successful write prefix; a failed storage commit is not acknowledged.

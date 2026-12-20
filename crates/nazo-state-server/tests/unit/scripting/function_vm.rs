@@ -490,3 +490,34 @@ redis.register_function{
         "{denied:?}"
     );
 }
+
+#[test]
+fn function_conditional_set_reuses_staged_old_value_and_expiry() {
+    use crate::{EmbeddedCommands, resp_codec::RespVersion};
+    use nazo_state::ByteStore;
+
+    let code = br"#!lua name=updates
+redis.register_function('advance', function(keys)
+    redis.call('SET',keys[1],'old','NX','PXAT',4102444800123)
+    return {redis.call('SET',keys[1],'new','XX','KEEPTTL','GET'),
+            redis.call('SET',keys[1],'overwrite','NX'),
+            redis.call('GET',keys[1]),
+            redis.call('PEXPIRETIME',keys[1])}
+end)";
+    let store = ByteStore::new(4);
+    let app = EmbeddedCommands::memory(&store);
+    let mut peer = app.connect(RespVersion::Resp2);
+    assert_eq!(
+        peer.command(&[b"FUNCTION", b"LOAD", code]).unwrap(),
+        b"$7\r\nupdates\r\n"
+    );
+    assert_eq!(
+        peer.command(&[b"FCALL", b"advance", b"1", b"k"]).unwrap(),
+        b"*4\r\n$3\r\nold\r\n$-1\r\n$3\r\nnew\r\n:4102444800123\r\n"
+    );
+    assert_eq!(peer.command(&[b"GET", b"k"]).unwrap(), b"$3\r\nnew\r\n");
+    assert_eq!(
+        peer.command(&[b"PEXPIRETIME", b"k"]).unwrap(),
+        b":4102444800123\r\n"
+    );
+}
