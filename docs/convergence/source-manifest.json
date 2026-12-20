@@ -718,16 +718,20 @@
       "sha256": "7addfcdf664496337d2b92c0b33a1a26509ffd2500ba1263bba7902bfafe9f82"
     },
     "crates/nazo-state-server/src/scripting.rs": {
-      "bytes": 15854,
-      "sha256": "2f897308d0af4ef70b99b1a183bd9f050a38f1d77030d8a593d07ac618b8c6f4"
+      "bytes": 15863,
+      "sha256": "bacccb0fe45e710ee5c3e9352deb5f653d81b1a72bf44527e43f0e038a5f3cc4"
+    },
+    "crates/nazo-state-server/src/scripting/bit.rs": {
+      "bytes": 5005,
+      "sha256": "2b012301b675fa12aa09f0e9382d5b2589b47bab5a607ae71af1dfb165db15cc"
     },
     "crates/nazo-state-server/src/scripting/function_commands.rs": {
       "bytes": 11257,
       "sha256": "e4e5fcef88a69bcf2c276870539ae636ddd23df206d4011ee5929c4ba48da8e7"
     },
     "crates/nazo-state-server/src/scripting/function_vm.rs": {
-      "bytes": 20061,
-      "sha256": "aca9d32c7e050597293b9979973de73d9072415ab0c2c088044e4bb5b411a824"
+      "bytes": 20097,
+      "sha256": "07e9694c9ccc57e3038e99336eb7663f954a2503e65a48ec7adbf9834046bf1f"
     },
     "crates/nazo-state-server/src/scripting/function_vm/catalog.rs": {
       "bytes": 7046,
@@ -738,8 +742,8 @@
       "sha256": "15d4cac39a47732604f5bae75fb3f16f78b0403d95e6824d781e1a21e11070bd"
     },
     "crates/nazo-state-server/src/scripting/vm.rs": {
-      "bytes": 8280,
-      "sha256": "c4cdd61dbcf90bb9e1a19f71ba7ff3fc01249d95654c61ddc887143985967cf1"
+      "bytes": 8316,
+      "sha256": "c983adc4bbd28e3eab7d39b43b08cb98cfb167ba05e06b8d80ffebb8c275e66c"
     },
     "crates/nazo-state-server/src/search.rs": {
       "bytes": 35613,
@@ -2850,8 +2854,8 @@
       "sha256": "1743960996f77f0ab71cd7c8d743c7bad3f6272f132af7cb65eb71d2929ea286"
     },
     "docs/protocol/redis-compatibility.md": {
-      "bytes": 16447,
-      "sha256": "26a44304e68e4436ccfae590eee8f1c6a51c3b79a7ce2e41adb484a71b6c7d04"
+      "bytes": 16652,
+      "sha256": "c8274c217b418682177ce1956d17e3b4fb2de1540c4dd90d71e2ba9207d82d4c"
     },
     "rust-toolchain.toml": {
       "bytes": 87,
@@ -3200,6 +3204,10 @@
     "tools/redis_compat/lolwut.py": {
       "bytes": 1943,
       "sha256": "7914d314681634a38b75ebdfa0fe38b02c7d8c9b07b7306d2eeb634919d9298e"
+    },
+    "tools/redis_compat/lua_bit.py": {
+      "bytes": 2271,
+      "sha256": "e0af5be600dabe8100724aab837edbfd40a268983ed9810f3a46c91ab4a5e1c3"
     },
     "tools/redis_compat/lua_boundary.py": {
       "bytes": 9567,

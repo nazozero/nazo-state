@@ -1,4 +1,5 @@
 //! Server-side routing and bounded script cache.
+mod bit;
 mod function_commands;
 mod function_vm;
 pub(super) use function_commands::Functions;

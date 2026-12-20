@@ -19,6 +19,9 @@ behavior, not reuse of its C implementation or ABI. The differential
 pinned Redis server in RESP2 and RESP3, in each native persistence mode.
 Script-level `redis.setresp` is independent of the client's negotiated RESP
 version. The prototype implements the status/error and SHA1-hex helpers.
+The Lua 5.1 `bit` library uses signed 32-bit results during EVAL and function execution, not
+FUNCTION LOAD; numeric strings are capped at 128 bytes and variadic folds at 128
+operands to bound native work.
 
 The host bridge admits GET, MGET, STRLEN, TYPE, TTL, PTTL, EXPIRETIME, PEXPIRETIME,
 EXISTS, SET, DEL, GETDEL, GETEX, INCR, DECR, INCRBY, DECRBY, PERSIST, EXPIRE,

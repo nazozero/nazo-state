@@ -144,6 +144,7 @@ impl LibraryVm {
         if functions.is_empty() {
             return Err(invalid("no functions registered"));
         }
+        super::bit::install(&lua)?;
         let redis = lua.create_table()?;
         for name in [
             "call",

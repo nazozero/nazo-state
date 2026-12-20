@@ -57,6 +57,7 @@ impl Script {
             return Err(invalid("script arguments exceed byte limit"));
         }
         let (lua, _) = bootstrap()?;
+        super::bit::install(&lua)?;
         for (name, values) in [("KEYS", keys), ("ARGV", args)] {
             let table = lua.create_table()?;
             for (index, value) in values.iter().enumerate() {
