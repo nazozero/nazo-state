@@ -138,8 +138,8 @@
       "sha256": "75eaea06cca09128a7351d251736a97aa6489c6eb7913ba9d2c7a55dd2c16bb0"
     },
     "crates/nazo-state-server/build.rs": {
-      "bytes": 12266,
-      "sha256": "15ec53fc22425b8d059de80c631f70b50b146a1424a0e741674822cd397ca916"
+      "bytes": 12314,
+      "sha256": "094d564c708ef4b4d3f2fd4b2e285ead7b792f23d58891318723564a2d2b41b0"
     },
     "crates/nazo-state-server/build/documents.rs": {
       "bytes": 4626,
@@ -718,8 +718,8 @@
       "sha256": "7addfcdf664496337d2b92c0b33a1a26509ffd2500ba1263bba7902bfafe9f82"
     },
     "crates/nazo-state-server/src/scripting.rs": {
-      "bytes": 15874,
-      "sha256": "7e29914ee37ea6ccb6e82b46f136e7e6835e2422199c834e6e12528c259e9e43"
+      "bytes": 16547,
+      "sha256": "6e4b0bcd5c531a89cc2c46fe9086e37802b2e92e10926733bb106755687874a1"
     },
     "crates/nazo-state-server/src/scripting/bit.rs": {
       "bytes": 5005,
@@ -735,7 +735,7 @@
     },
     "crates/nazo-state-server/src/scripting/function_vm.rs": {
       "bytes": 20255,
-      "sha256": "88f3b479b2120ee2c2f574d9063f7b63ab344e7fea33b55bf210cd12c8367707"
+      "sha256": "f681f05d15b22ebd6021f83657f4459199e59dc58239524e88166d1b0ec99095"
     },
     "crates/nazo-state-server/src/scripting/function_vm/catalog.rs": {
       "bytes": 7046,
@@ -2862,8 +2862,8 @@
       "sha256": "1743960996f77f0ab71cd7c8d743c7bad3f6272f132af7cb65eb71d2929ea286"
     },
     "docs/protocol/redis-compatibility.md": {
-      "bytes": 17192,
-      "sha256": "19e7861ad8bfe5bba697f4dd0a5b3fb2371d444738d7dfb7b0d149ce6abfedd5"
+      "bytes": 17230,
+      "sha256": "c5148c43b244621760653d31b4c9428d37a4cab3095baa4e5a7a589083a9003d"
     },
     "rust-toolchain.toml": {
       "bytes": 87,
@@ -3122,8 +3122,8 @@
       "sha256": "5bf932533d985ba95f66703fe42f702f66ff78db581b39193128edabf117971e"
     },
     "tools/redis_compat/function_standalone.py": {
-      "bytes": 5844,
-      "sha256": "1cc4253ef89006bab1b397145e25f774d14563f4c1aaf5aeeb21064f7344f6f3"
+      "bytes": 6390,
+      "sha256": "d6fee89fb0e042b9feb9d2c2d676e8e517a07a8b7ef35fb817c2a31cb5ed978e"
     },
     "tools/redis_compat/function_wal.py": {
       "bytes": 7270,

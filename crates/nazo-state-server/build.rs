@@ -53,6 +53,7 @@ fn main() {
                                 | "evalsha"
                                 | "evalsha_ro"
                                 | "script"
+                                | "script|help"
                                 | "script|load"
                                 | "script|exists"
                                 | "script|flush"

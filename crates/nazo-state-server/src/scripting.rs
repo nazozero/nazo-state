@@ -173,7 +173,22 @@ impl Cache {
 
     fn command(&self, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
         let sub = a.get(1).unwrap_or_default();
-        if sub.eq_ignore_ascii_case(b"LOAD") && a.len() == 3 {
+        if sub.eq_ignore_ascii_case(b"HELP") && a.len() == 2 {
+            resp::help(
+                out,
+                &[
+                    "SCRIPT <subcommand> [<arg> ...]. Subcommands are:",
+                    "EXISTS <sha1> [<sha1> ...]",
+                    "    Check which digests are present in the script cache.",
+                    "FLUSH [SYNC|ASYNC]",
+                    "    Remove cached scripts; defaults to synchronous reclamation.",
+                    "LOAD <script>",
+                    "    Cache a script without executing it.",
+                    "HELP",
+                    "    Print this help.",
+                ],
+            );
+        } else if sub.eq_ignore_ascii_case(b"LOAD") && a.len() == 3 {
             match Script::compile(a.at(2), &[], &[]) {
                 Ok(_) => {
                     if let Some(id) = self.put(a.at(2), Admission::Load)? {

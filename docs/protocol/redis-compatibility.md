@@ -11,7 +11,7 @@ is explicitly unsupported; it must not silently acquire different guarantees.
 Default builds do not link an interpreter or expose scripting in command discovery.
 An explicit server build with `--features lua` enables this experimental
 standalone subset: `EVAL`, `EVALSHA`, their read-only variants, and
-`SCRIPT LOAD/EXISTS/FLUSH [SYNC|ASYNC]`. It uses the
+`SCRIPT HELP`, `SCRIPT LOAD`, `SCRIPT EXISTS` and `SCRIPT FLUSH [SYNC|ASYNC]`. It uses the
 pure-Rust omniLua interpreter in Lua 5.1 mode. Redis 8.12.0 vendors Lua
 5.1.5; the compatibility target is that release's observable scripting
 behavior, not reuse of its C implementation or ABI. The differential

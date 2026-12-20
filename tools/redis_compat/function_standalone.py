@@ -44,6 +44,14 @@ def test_pair(source, target, protocol, source_redis, target_redis):
         with start(source, src, source_redis) as port:
             a, b = Connection(port, protocol), Connection(port, protocol)
             try:
+                help_reply = a.request("SCRIPT", "HELP")
+                assert help_reply[0] == "*" and len(help_reply[1]) > 1, help_reply
+                assert all(line[0] == "+" for line in help_reply[1]), help_reply
+                info = a.request("COMMAND", "INFO", "SCRIPT|HELP")
+                assert info[0] == "*" and info[1][0][0] == "*", info
+                for verb in ("FCALL", "FCALL_RO"):
+                    missing = a.request(verb, "absent", 0)
+                    assert missing == ["-", "ERR Function not found"], missing
                 invalid = b"#!lua name=wrong\nlocal get=redis.call\nredis.register_function('never',function() return get end)"
                 registration_error = a.request("FUNCTION", "LOAD", invalid)
                 assert registration_error[0] == "-", registration_error

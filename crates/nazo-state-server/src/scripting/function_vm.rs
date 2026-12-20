@@ -205,7 +205,7 @@ impl LibraryVm {
         let callback = &self
             .functions
             .get(name)
-            .ok_or_else(|| invalid("function not found"))?
+            .ok_or_else(|| invalid("Function not found"))?
             .callback;
         if keys.len().saturating_add(args.len()) > MAX_ARGUMENTS
             || keys
@@ -350,7 +350,7 @@ impl Worker {
                                 let (library, function) = libraries
                                     .values()
                                     .find_map(|library| Some((library, library.functions.get(&name)?)))
-                                    .ok_or_else(|| invalid("function not found"))?;
+                                    .ok_or_else(|| invalid("Function not found"))?;
                                 let read_only = function.read_only;
                                 if require_read_only && !read_only {
                                     return Err(invalid("Can not execute a script with write flag using *_ro command."));
