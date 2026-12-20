@@ -4,7 +4,10 @@ Compatibility follows the [native architecture boundary](../../docs/protocol/red
 `compatibility_scope.json` records explicit exclusions; Redis AOF commands remain
 in the reference inventory as unsupported, rather than passing or unverified.
 `native_persistence_boundary.py` checks rejection without side effects and native
-recovery independently of Redis differential observations. Ordinary transactions,
+recovery, native BACKUP restore and CONFIG REWRITE restart. The cluster boundary
+script checks invalid mutations and SYNCSLOTS rejection. `cluster.py` exercises
+native transfer, expiry, peer links and removal, plus replica discovery with
+`--failover`. These native checks do not count as Redis differential matches. Ordinary transactions,
 RDB interchange, replication and native durability checks remain required.
 
 The matrix writes `inventory.jsonl` to the directory passed to `--output`. Querying `COMMAND` and `COMMAND DOCS` on the Redis 8.12.0 reference processes below yielded 715 distinct commands and subcommands. The official Debian bookworm package `6:8.12.0-1rl1~bookworm1` supplies the server and the four module binaries. The core reply schemas come from Redis tag `8.12.0` at `215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2`. A null schema means the supplied source does not describe it. A row records reference discovery. It acquires behavioral evidence only through the individual operations exercised on both servers.

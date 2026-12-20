@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise three persistent Nazo nodes with the official Redis Cluster CLI."""
 import argparse
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 import json
 from pathlib import Path
 import subprocess
@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import traceback
+from persistence import plain
 from replica import process
 from topology import free_ports, wait_for, request
 from wire import Connection
@@ -66,6 +67,59 @@ def reverse_failover_receipt(root, ports, master, replica, *,
         except Exception:
             pass
         raise
+
+
+def native_transfer(source, dest, dest_id):
+    # The third voter can be Redis. Only native endpoints participate in transfer.
+    def directions():
+        links = plain(request(source, "CLUSTER", "LINKS", protocol=3))
+        return {link["direction"] for link in links if link["node"] == dest_id}
+
+    wait_for(lambda: directions() == {"from", "to"})
+    key = "native:2"  # Slot 887 belongs to the first CLI-assigned range.
+    slot = plain(request(source, "CLUSTER", "KEYSLOT", key))
+    assert request(source, "SET", key, "transfer", "PX", 120000) == ["+", "OK"]
+    expiry = request(source, "PEXPIRETIME", key)
+    assert expiry[0] == ":" and plain(expiry) > 0
+    # An existing destination row must stop the transfer before ownership
+    # changes. Leave a conflicting row with the classic ASKING procedure.
+    source_id = plain(request(source, "CLUSTER", "MYID"))
+    assert request(dest, "CLUSTER", "SETSLOT", slot, "IMPORTING", source_id) == ["+", "OK"]
+    with closing(Connection(dest)) as importing:
+        assert importing.request("ASKING") == ["+", "OK"]
+        assert importing.request("SET", key, "existing") == ["+", "OK"]
+    assert request(dest, "CLUSTER", "SETSLOT", slot, "STABLE") == ["+", "OK"]
+    rejected = plain(request(dest, "CLUSTER", "MIGRATION", "IMPORT", slot, slot))
+
+    def state(port, task):
+        rows = plain(request(port, "CLUSTER", "MIGRATION", "STATUS", "ID", task, protocol=3))
+        return rows[0]["state"] if rows else None
+
+    for port in (dest, source):
+        wait_for(lambda: state(port, rejected) == "failed")
+    assert plain(request(source, "GET", key)) == "transfer"
+    assert request(dest, "CLUSTER", "SETSLOT", slot, "IMPORTING", source_id) == ["+", "OK"]
+    with closing(Connection(dest)) as importing:
+        assert importing.request("ASKING") == ["+", "OK"]
+        assert plain(importing.request("GETDEL", key)) == "existing"
+    assert request(dest, "CLUSTER", "SETSLOT", slot, "STABLE") == ["+", "OK"]
+    reply = request(dest, "CLUSTER", "MIGRATION", "IMPORT", slot, slot)
+    assert reply[0] == "$" and len(plain(reply)) == 40, reply
+    task = plain(reply)
+
+    def completed():
+        rows = plain(request(dest, "CLUSTER", "MIGRATION", "STATUS", "ID", task, protocol=3))
+        assert len(rows) == 1 and rows[0]["state"] not in ("failed", "canceled"), rows
+        return rows[0]["state"] == "completed"
+
+    wait_for(completed)
+    wait_for(lambda: request(source, "CLUSTER", "COUNTKEYSINSLOT", slot) == [":", "0"])
+    assert request(source, "GET", key) == ["-", f"MOVED {slot} 127.0.0.1:{dest}"]
+    assert plain(request(dest, "GET", key)) == "transfer"
+    assert request(dest, "PEXPIRETIME", key) == expiry
+    assert request(source, "CLUSTER", "FORGET", dest_id) == ["+", "OK"]
+    assert dest_id not in plain(request(source, "CLUSTER", "NODES"))
+    assert not directions()
 
 
 def run(candidate, cli, reference=None):
@@ -183,7 +237,9 @@ def run(candidate, cli, reference=None):
         wait_for(lambda:request(owner,"PING")==["+","PONG"])
         assert request(owner,"CLUSTER","MYID")==ids[i]
         wait_for(lambda:request(owner,"GET","{cluster}:key")==["$",b"value".hex()])
-        return {"official_cli_create":True,"official_cli_check":True,"cluster_bus":"Redis RCmb protocol v1",
+        native_transfer(ports[0], ports[1], plain(ids[1]))
+        return {"native_slot_transfer_and_expiry": True, "native_links_and_forget": True,
+                "official_cli_create":True,"official_cli_check":True,"cluster_bus":"Redis RCmb protocol v1",
                 "nodes":3,"reference_nodes":int(reference is not None),"slots":16384,"moved":moved,"crossslot_rejected":True,
                 "global_publish_cross_node":True,"sharded_pubsub":True,"ask_import":True,
                 "restore_asking_implicit_import_and_no_session_flag_leak":True,
@@ -233,6 +289,10 @@ def failover(candidate, cli, reference=None, master_index=0):
         master_id = bytes.fromhex(request(master, "CLUSTER", "MYID")[1]).decode()
         assert request(ports[3], "CLUSTER", "REPLICATE", master_id) == ["+", "OK"]
         wait_for(lambda: request(ports[3], "ROLE")[1][0] == ["$", b"slave".hex()])
+        member = plain(request(ports[3], "CLUSTER", "MYID"))
+        for command in ("REPLICAS", "SLAVES"):
+            rows = plain(request(ports[3], "CLUSTER", command, master_id))
+            assert len(rows) == 1 and rows[0].split()[0] == member and rows[0].split()[3] == master_id, rows
         clients = []
         for protocol in (2, 3):
             client = RedisCluster(

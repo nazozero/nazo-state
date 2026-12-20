@@ -63,6 +63,8 @@ pub(crate) fn changes_slots(args: Args<'_>) -> bool {
                 b"DELSLOTS",
                 b"DELSLOTSRANGE",
                 b"REPLICATE",
+                b"RESET",
+                b"FORGET",
                 b"FAILOVER",
                 b"MEET",
                 b"SET-CONFIG-EPOCH",

@@ -123,6 +123,7 @@ impl Fixture {
                 .map(|node| (node.id.clone(), node))
                 .collect(),
             seeds: BTreeSet::new(),
+            forgotten: BTreeMap::new(),
             importing: BTreeMap::new(),
             migrating: BTreeMap::new(),
             owners: vec![None; 16384],
@@ -153,6 +154,8 @@ impl Fixture {
 
     fn view(directory: &std::path::Path, name: &str, state: State, shared: &Waiters) -> Cluster {
         Cluster {
+            links: Default::default(),
+            migration: Default::default(),
             state: Mutex::new(state),
             file: directory.join(format!("{name}.conf")),
             timeout: Duration::from_secs(3600),

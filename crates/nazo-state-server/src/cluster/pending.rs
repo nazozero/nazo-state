@@ -53,6 +53,7 @@ impl Deref for StateSource<'_> {
 
 pub(super) enum Effect {
     Configure(Option<SocketAddr>),
+    Disconnect(Option<String>),
     Broadcast {
         kind: u16,
         payload: Vec<u8>,
@@ -155,6 +156,7 @@ impl Published<'_> {
     pub(crate) fn finish(mut self) -> io::Result<()> {
         for effect in std::mem::take(&mut self.effects) {
             match effect {
+                Effect::Disconnect(id) => self.cluster.links.disconnect(id.as_deref()),
                 Effect::Configure(target) => self.cluster.follower.configure(target)?,
                 Effect::Broadcast {
                     kind,
@@ -307,6 +309,7 @@ impl PreparedConfig {
             "self": state.own.id,
             "epoch": state.epoch,
             "voted_epoch": state.voted_epoch,
+            "forgotten": state.forgotten,
             "nodes": nodes
         });
         let mut file = std::fs::OpenOptions::new()

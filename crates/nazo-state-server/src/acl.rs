@@ -18,7 +18,10 @@ use std::{
     },
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
+#[derive(Default)]
 pub(crate) struct Options {
+    pub users: Vec<u8>,
+    pub override_password: bool,
     pub password: Option<Vec<u8>>,
     pub file: Option<PathBuf>,
 }
@@ -228,8 +231,11 @@ fn selector_text(rules: &Selector) -> Vec<u8> {
 }
 fn user_text(user: &User) -> Vec<u8> {
     let settings = user.settings.read().unwrap();
-    let mut pieces = vec![b"user".to_vec(), user.name.clone()];
-    pieces.extend(flags(&settings).into_iter().map(<[u8]>::to_vec));
+    settings_text(&user.name, &settings)
+}
+fn settings_text(name: &[u8], settings: &Settings) -> Vec<u8> {
+    let mut pieces = vec![b"user".to_vec(), name.to_vec()];
+    pieces.extend(flags(settings).into_iter().map(<[u8]>::to_vec));
     pieces.extend(settings.passwords.iter().map(|hash| {
         let mut text = vec![b'#'];
         text.extend(hex(hash));
@@ -494,21 +500,16 @@ impl Acl {
     }
     pub(crate) fn configure(&self) -> io::Result<()> {
         if let Some(options) = OPTIONS.get() {
-            if options.password.is_some() || options.file.is_some() {
-                self.mark_restricted();
-            }
-            if let Some(password) = &options.password {
-                let user = self.users.read().unwrap()[b"default".as_slice()].clone();
-                let mut settings = user.settings.read().unwrap().clone();
-                settings.nopass = password.is_empty();
-                settings.passwords.clear();
-                if !password.is_empty() {
-                    settings.passwords.insert(digest(password));
-                }
-                user.replace(settings);
-            }
             if let Some(path) = &options.file {
                 self.load(path)?;
+            } else {
+                let inline_default =
+                    !options.users.is_empty() && self.load_users(&options.users)?;
+                if let Some(password) = &options.password
+                    && (options.override_password || !inline_default)
+                {
+                    self.set_password(password);
+                }
             }
         }
         Ok(())
@@ -544,35 +545,20 @@ impl Acl {
         records.truncate(128);
     }
     fn load(&self, path: &std::path::Path) -> io::Result<()> {
+        self.load_users(&std::fs::read(path)?).map(|_| ())
+    }
+    fn load_users(&self, text: &[u8]) -> io::Result<bool> {
         self.mark_restricted();
-        let text = std::fs::read(path)?;
         let mut loaded = BTreeMap::new();
         for raw in text.split(|b| *b == b'\n') {
             let raw = raw.trim_ascii();
             if raw.is_empty() || raw.starts_with(b"#") {
                 continue;
             }
-            let mut line = raw.to_vec();
-            line.extend_from_slice(b"\r\n");
-            let mut decoder = resp::Decoder::default();
-            if !matches!(decoder.parse(&line), Ok(Some(resp::Frame::Inline(_)))) {
-                return Err(io::Error::other("invalid ACL file line"));
-            }
-            let args = decoder.inline_command();
-            if args.len() < 2 || args.at(0) != b"user" {
-                return Err(io::Error::other("invalid ACL file user"));
-            }
-            let mut settings = Settings::default();
-            settings
-                .apply(&args.tail(2).collect::<Vec<_>>())
-                .map_err(|(rule, reason)| {
-                    io::Error::other(format!(
-                        "ACL modifier {}: {reason}",
-                        String::from_utf8_lossy(&rule)
-                    ))
-                })?;
-            loaded.insert(args.at(1).to_vec(), settings);
+            let (name, settings) = Self::parse_user(raw)?;
+            loaded.insert(name, settings);
         }
+        let inline_default = loaded.contains_key(b"default".as_slice());
         loaded
             .entry(b"default".to_vec())
             .or_insert_with(Settings::default_user);
@@ -590,6 +576,55 @@ impl Acl {
             } else {
                 users.insert(name.clone(), Arc::new(User::new(name, settings)));
             }
+        }
+        Ok(inline_default)
+    }
+    fn parse_user(raw: &[u8]) -> io::Result<(Vec<u8>, Settings)> {
+        let mut line = raw.to_vec();
+        line.extend_from_slice(b"\r\n");
+        let mut decoder = resp::Decoder::default();
+        if !matches!(decoder.parse(&line), Ok(Some(resp::Frame::Inline(_)))) {
+            return Err(io::Error::other("invalid ACL file line"));
+        }
+        let args = decoder.inline_command();
+        if args.len() < 2 || !args.at(0).eq_ignore_ascii_case(b"user") {
+            return Err(io::Error::other("invalid ACL file user"));
+        }
+        let mut settings = Settings::default();
+        settings
+            .apply(&args.tail(2).collect::<Vec<_>>())
+            .map_err(|(rule, reason)| {
+                io::Error::other(format!(
+                    "ACL modifier {}: {reason}",
+                    String::from_utf8_lossy(&rule)
+                ))
+            })?;
+        Ok((args.at(1).to_vec(), settings))
+    }
+    pub(crate) fn config_users(&self, output: &mut Vec<u8>, password: &[u8]) -> io::Result<()> {
+        let users = self.users.read().unwrap();
+        for user in users.values() {
+            let settings = user.settings.read().unwrap();
+            if user.name == b"default" {
+                let mut expected = Settings::default_user();
+                if !password.is_empty() {
+                    expected.nopass = false;
+                    expected.passwords.insert(digest(password));
+                }
+                if expected == *settings {
+                    continue;
+                }
+            }
+            let line = settings_text(&user.name, &settings);
+            // Reject any ambiguous ACL serialization before publishing it.
+            if line.contains(&b'\n')
+                || !Self::parse_user(&line)
+                    .is_ok_and(|(name, restored)| name == user.name && restored == *settings)
+            {
+                return Err(io::Error::other("cannot represent ACL in config file"));
+            }
+            output.extend_from_slice(&line);
+            output.push(b'\n');
         }
         Ok(())
     }

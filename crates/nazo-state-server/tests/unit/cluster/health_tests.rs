@@ -67,6 +67,7 @@ fn topology(count: usize, primary_mask: u8, interleaved: bool, missing: bool) ->
             .map(|node| (node.id.clone(), node))
             .collect(),
         seeds: BTreeSet::new(),
+        forgotten: BTreeMap::new(),
         importing: BTreeMap::new(),
         migrating: BTreeMap::new(),
         owners: vec![None; SLOTS],

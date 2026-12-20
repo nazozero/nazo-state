@@ -1,3 +1,4 @@
+mod backup;
 use super::*;
 use crate::engine::{Memory, Persisted};
 use nazo_state::native::{decode_string, encode_string};
@@ -36,8 +37,6 @@ fn unsupported_aof_options_are_rejected_before_opening_any_store() {
         ("--auto-aof-rewrite-min-size", "64mb"),
         ("--appendfilename", "foreign.aof"),
         ("--appenddirname", "foreign"),
-        ("--backupdirname", "backup"),
-        ("--backup-sealed-ttl", "1"),
     ] {
         let mut args = vec![
             OsString::from(flag),

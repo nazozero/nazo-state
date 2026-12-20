@@ -100,6 +100,8 @@ fn main() -> std::io::Result<()> {
 
 开发版本仅支持当前存储格式。详见[恢复保证](docs/operations/reliability.md)和[部署配置](docs/operations/server.md)。
 
+[服务端运维](docs/operations/server.md)介绍配置写回和备份恢复。[集群操作](docs/protocol/redis-compatibility.md#cluster-operations)说明节点管理、原生槽迁移和跨引擎限制。
+
 ## 参与开发
 
 虚拟 Cargo 工作区默认构建存储核心。运行 `cargo test --workspace --all-features --locked` 测试所有包。[官方 Linux 构建](tools/pgo/README.md)使用 PGO 和 LLD，普通 Cargo 构建无需训练。

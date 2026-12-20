@@ -27,6 +27,7 @@ fn state() -> State {
         internal_secret: [0; 40],
         nodes: [(peer.id.clone(), peer), (other.id.clone(), other)].into(),
         seeds: BTreeSet::new(),
+        forgotten: BTreeMap::new(),
         importing: BTreeMap::new(),
         migrating: BTreeMap::new(),
         owners: vec![None; 16384],

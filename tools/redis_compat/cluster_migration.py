@@ -24,7 +24,7 @@ def run(args, output):
         failures += not equal
         output.write(json.dumps(dict(case=label, actual=actual, expected=expected, equal=equal))+'\n')
         output.flush()
-    modes = ['redis'] + (['nazo', 'mixed'] if args.nazo_server else [])
+    modes = ['redis'] + (['nazo'] if args.nazo_server else [])
     for mode in modes:
       with TemporaryDirectory() as temporary, ExitStack() as stack:
         root = Path(temporary)
@@ -34,7 +34,7 @@ def run(args, output):
             extra = ['--cluster-enabled', 'yes', '--cluster-bus-port-protected-mode', 'no',
                      '--cluster-port', str(free_port()), '--cluster-node-timeout', '1000',
                      '--cluster-config-file', str(directory/'nodes.conf')]
-            is_redis = mode == 'redis' or mode == 'mixed' and node == 2
+            is_redis = mode == 'redis'
             instance = redis_server(args, directory, extra_args=extra) if is_redis else server(args.nazo_server, directory, extra_args=extra)
             ports.append(stack.enter_context(instance))
             clients.append(stack.enter_context(closing(Connection(ports[-1]))))
@@ -62,6 +62,11 @@ def run(args, output):
                 for command in setup:
                     reply = clients[source].request(*command)
                     check(mode+'/setup/'+command[0], reply[0] == '-', False)
+            # A subsequent import must start from the new owner's epoch.
+            # Bus publication and observation by a third node are asynchronous.
+            if sequence:
+                wait_for(lambda: clients[dest].request('GET', key+'counter') ==
+                         ['-', f'MOVED {slot} 127.0.0.1:{ports[source]}'])
             before = clients[source].request('GET', key+'counter')
             baseline = int(plain(before))
             migration = clients[dest].request('CLUSTER', 'MIGRATION', 'IMPORT', slot, slot)

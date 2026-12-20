@@ -35,6 +35,9 @@ mod topk;
 #[cfg(feature = "vector")]
 mod vector;
 pub(crate) fn crc64(bytes: &[u8]) -> u64 {
+    crc64_update(0, bytes)
+}
+fn crc64_update(mut crc: u64, bytes: &[u8]) -> u64 {
     static TABLE: [[u64; 256]; 8] = {
         let mut table = [[0_u64; 256]; 8];
         let mut index = 0;
@@ -66,7 +69,7 @@ pub(crate) fn crc64(bytes: &[u8]) -> u64 {
         }
         table
     };
-    let mut crc = 0_u64;
+
     let (chunks, remainder) = bytes.as_chunks::<8>();
     for chunk in chunks {
         let word = crc ^ u64::from_le_bytes(*chunk);
@@ -1024,6 +1027,22 @@ pub(crate) fn snapshot_with(
     read: &dyn nazo_state::TransactionRead,
     options: SnapshotOptions,
 ) -> io::Result<Vec<u8>> {
+    encode_snapshot(read, options, None)
+}
+
+pub(crate) fn write_snapshot(
+    read: &dyn nazo_state::TransactionRead,
+    writer: &mut dyn io::Write,
+) -> io::Result<()> {
+    encode_snapshot(read, SnapshotOptions::default(), Some(writer)).map(drop)
+}
+
+fn encode_snapshot(
+    read: &dyn nazo_state::TransactionRead,
+    options: SnapshotOptions,
+    mut writer: Option<&mut dyn io::Write>,
+) -> io::Result<Vec<u8>> {
+    let mut checksum = 0;
     let mut out = b"REDIS0017".to_vec();
     let catalog = if options.exclude_data {
         None
@@ -1079,6 +1098,14 @@ pub(crate) fn snapshot_with(
                 string_out(&mut out, key);
                 out.extend_from_slice(&data[1..]);
             }
+            // Stream backups in chunks bounded by the largest encoded record.
+            if out.len() >= 64 * 1024
+                && let Some(file) = writer.as_mut()
+            {
+                file.write_all(&out)?;
+                checksum = crc64_update(checksum, &out);
+                out.clear();
+            }
             Ok(())
         })?;
     }
@@ -1089,7 +1116,13 @@ pub(crate) fn snapshot_with(
     out.push(255);
     // Values are emitted without compression, also satisfying an explicit
     // rdb-no-compress request without an alternate snapshot encoder.
-    let checksum = if options.no_checksum { 0 } else { crc64(&out) };
+    if !options.no_checksum {
+        checksum = crc64_update(checksum, &out);
+    }
     out.extend_from_slice(&checksum.to_le_bytes());
+    if let Some(file) = writer {
+        file.write_all(&out)?;
+        out.clear();
+    }
     Ok(out)
 }

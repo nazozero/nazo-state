@@ -52,7 +52,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     let _ = waiters.server_info.set((crate::identity::new(), port));
     waiters.acl.configure()?;
     db.with_engine(|db| {
-        waiters.config.initialize(db)?;
+        waiters.config.initialize(db, &waiters)?;
         waiters.memory.initialize(db)
     })?;
 
@@ -69,6 +69,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     }
     #[cfg(feature = "cluster")]
     if let Some(cluster) = waiters.cluster.as_ref() {
+        cluster.bind_migration(&db);
         cluster.resume()?;
     }
     #[cfg(feature = "replication")]

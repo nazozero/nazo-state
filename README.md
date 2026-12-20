@@ -100,6 +100,8 @@ With `everysec` or `no`, setting `--ack-after-write no` lets the server reply on
 
 Development builds support the current storage format only. See [recovery guarantees](docs/operations/reliability.md) and [deployment settings](docs/operations/server.md).
 
+[Server operations](docs/operations/server.md) covers configuration rewrites and backup restore. See [cluster operations](docs/protocol/redis-compatibility.md#cluster-operations) for node management and native slot transfers.
+
 ## Development
 
 The virtual Cargo workspace builds the core by default. Run `cargo test --workspace --all-features --locked` to test every crate. The [official Linux build](tools/pgo/README.md) uses profile-guided optimization and LLD. Standard Cargo builds skip training.

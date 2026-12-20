@@ -45,7 +45,7 @@ cannot disable native logging or weaken a successful Sync acknowledgement.
 | `CONFIG SET appendonly yes` and AOF-specific runtime settings | Explicitly rejected |
 | `CONFIG GET appendonly` / `CONFIG SET appendonly no` | Reports native WAL enablement / accepted only when already disabled. INFO aof_enabled stays 0 because Redis AOF is unavailable. |
 | `BGREWRITEAOF` | Explicitly unsupported; use the native checkpoint when that is the intended operation |
-| `BACKUP` | Redis AOF backup protocol is explicitly unsupported |
+| `BACKUP` | Native two-snapshot backup. See [backup and restore](../operations/server.md#backups). No Redis AOF files or manifests. |
 | `WAITAOF` | Explicitly unsupported; native prefix confirmation is not Redis AOF sequence/FACK compatibility |
 | `WAIT` | Tracks the supported replication acknowledgement contract; it does not imply Redis AOF persistence |
 
@@ -53,32 +53,57 @@ Native Write/Sync still apply when a TCP or embedded command mutates the store.
 `INFO` reporting AOF disabled is compatible with native persistence being enabled:
 they describe different mechanisms.
 
-## Atomic slot migration
+## Cluster operations
 
-`CLUSTER MIGRATION` and the internal `CLUSTER SYNCSLOTS` protocol are explicitly
-unsupported, including migration status and cancellation. Valid requests return
-an error rather than an empty status list, a task identifier or a successful
-handshake. Classic `MIGRATE` and `CLUSTER SETSLOT` remain in the supported scope.
+`CLUSTER REPLICAS <id>` and its `SLAVES` alias return node lines in the same
+format as `CLUSTER NODES`. `CLUSTER LINKS` lists live incoming and outgoing
+heartbeat sessions. Event masks and send bytes reflect synchronous writes,
+not Redis event-loop internals. An idle link has no queued send buffer.
 
-The paused ASM receiver prototype retained the entire import in a private memory
-store, copied complete afterimages, and paused the whole service while scanning
-the destination keyspace and publishing a single native transaction. Its total
-staging/spool budget and cutover pause were not bounded by the current native
-memory and publication contract. That prototype is not part of the implementation.
-This is a current architectural boundary, not a claim that the wire protocol is
-impossible to implement. Supporting it must preserve native recovery and resource
-guarantees without introducing a second persistence engine or an unreviewed
-storage publication model.
+`CLUSTER FORGET <id>` closes the peer's links and persists a 60-second local
+ban. Issue it on each remaining node. This implementation does not propagate
+the Redis blacklist extension. `CLUSTER RESET [SOFT|HARD]` removes peers and
+slot assignments. A primary with keys refuses reset. A replica discards its
+data and becomes a primary. HARD also replaces node and shard IDs and clears
+epochs. Take a backup before resetting a replica.
 
-## Cluster membership and diagnostics
+### Native slot transfer
 
-`CLUSTER RESET` and `CLUSTER FORGET` are unsupported. Removing a node
-from the slot table would leave existing peer sessions free to restore its
-old membership. Replica reset also needs a coordinated change to replication
-and stored data. `CLUSTER LINKS` is unsupported because the native bus does
-not maintain Redis per-link event masks or send-buffer counters. All three
-return explicit errors. The boundary tests check keyspace, slot ownership
-and persistence separately from Redis compatibility counts.
+Run these commands on the destination. Ranges are inclusive and disjoint.
+Each task transfers slots from one source. STATUS returns an array of records
+(RESP2 field/value pairs or RESP3 maps). The last 32 tasks are local to each
+process. Cancellation is accepted only before handoff.
+
+```text
+CLUSTER MIGRATION IMPORT 100 109 200 200
+CLUSTER MIGRATION STATUS ALL
+CLUSTER MIGRATION STATUS ID <task-id>
+CLUSTER MIGRATION CANCEL ID <task-id>
+CLUSTER MIGRATION CANCEL ALL
+```
+
+Use two Nazo-State primaries without attached replicas, with matching codecs,
+empty destination slots and enough free memory for the incoming data. Keep
+the cluster bus on a trusted network. The peers check the cluster secret,
+node IDs and slot claims. The transfer uses native records with a checksum,
+absolute deadlines and eviction protection. It cannot exchange Redis
+`SYNCSLOTS` frames. For mixed clusters use `MIGRATE` and `CLUSTER SETSLOT`.
+
+One transfer per node can run at a time. The image limit is 32 MiB and
+65,536 keys. Split large requests by slot range. The first copy runs before
+cutover. Key enumeration scans the database. During handoff the source
+suspends client admission, rechecks the snapshot and resends it if changed.
+The destination suspends admission during installation and routing changes.
+Large datasets or slow peers can delay unrelated clients during this interval.
+
+The destination commits the image and runs the storage barrier before the
+source releases ownership. The source removes data only after the destination
+confirms its topology file. Memory mode has no crash durability. A disconnect
+during handoff may leave an unowned copy or conflicting routing views.
+After failure, inspect both task records, `CLUSTER NODES` and
+`CLUSTER COUNTKEYSINSLOT` on both nodes. Confirm the authoritative copy before
+repairing ownership with `CLUSTER SETSLOT` or trimming unowned slots.
+There is no automatic resume after restart.
 
 `CLUSTER BUMPEPOCH` and `CLUSTER FLUSHSLOTS` use the existing topology
 publication path. Clearing slots requires an empty local database and

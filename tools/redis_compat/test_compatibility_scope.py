@@ -8,11 +8,12 @@ from scenarios import commands_for
 class CompatibilityScope(unittest.TestCase):
     def test_only_declared_command_families_are_excluded(self):
         for command in ('EVAL', 'EVALSHA', 'EVAL_RO', 'EVALSHA_RO', 'SCRIPT|LOAD', 'FUNCTION|LOAD',
-                        'FCALL', 'FCALL_RO', 'BACKUP', 'backup|status', 'backup|start', 'bgrewriteaof', 'WAITAOF',
-                        'CLUSTER|MIGRATION', 'cluster|migration|status', 'cluster|syncslots'):
+                        'FCALL', 'FCALL_RO', 'bgrewriteaof', 'WAITAOF',
+                        'cluster|syncslots'):
             self.assertTrue(unsupported_command(command), command)
         for command in ('WAIT', 'SAVE', 'BGSAVE', 'LASTSAVE', 'CONFIG|SET', 'REPLCONF',
-                        'MULTI', 'EXEC', 'FT.SEARCH', 'backupper',
+                        'MULTI', 'EXEC', 'FT.SEARCH', 'BACKUP', 'backup|status', 'backup|start', 'CONFIG|REWRITE',
+                        'CLUSTER|MIGRATION', 'cluster|migration|status',
                         'CLUSTER', 'CLUSTER|SETSLOT', 'CLUSTER|SLOTS', 'MIGRATE',
                         'cluster|migrations', 'cluster|syncslotsx'):
             self.assertFalse(unsupported_command(command), command)
@@ -26,7 +27,10 @@ class CompatibilityScope(unittest.TestCase):
                          'reference': ['+', 'OK'], 'candidate': ['+', 'OK'], 'profile': 'distribution'}]
         rows = {row['command']: row for row in coverage_rows(inventory, observations, [])}
         self.assertEqual(set(rows), set(inventory))
-        for name in ('backup', 'backup|status', 'bgrewriteaof', 'waitaof'):
+        for name in ('backup', 'backup|status'):
+            self.assertEqual(rows[name]['observation_status'], 'unverified')
+            self.assertIsNone(rows[name]['scope_exclusion'])
+        for name in ('bgrewriteaof', 'waitaof'):
             self.assertEqual(rows[name]['observation_status'], 'explicitly unsupported')
             self.assertEqual(rows[name]['full_command_semantics'], 'unsupported')
             self.assertEqual(rows[name]['scope_exclusion'], 'redis_aof')
@@ -36,37 +40,30 @@ class CompatibilityScope(unittest.TestCase):
         self.assertIsNone(rows['save']['scope_exclusion'])
 
     def test_cluster_boundaries_are_subcommand_specific(self):
-        for name in ('reset', 'forget', 'links'):
-            self.assertTrue(unsupported_request(('CLUSTER', name)))
-        for name in ('bumpepoch', 'flushslots', 'nodes', 'replicate', 'setslot', 'slots'):
+        self.assertTrue(unsupported_request(('cluster', 'syncslots', 'CONF', 'NODE-ID', 'x')))
+        for name in ('reset', 'forget', 'links', 'replicas', 'migration', 'bumpepoch',
+                     'flushslots', 'nodes', 'replicate', 'setslot', 'slots'):
             self.assertFalse(unsupported_request(('CLUSTER', name)))
-
-    def test_atomic_migration_scope_does_not_hide_classic_slot_transfer(self):
-        for request in [('CLUSTER', 'MIGRATION', 'STATUS', 'ALL'),
-                        ('cluster', 'syncslots', 'CONF', 'NODE-ID', 'x')]:
-            self.assertTrue(unsupported_request(request))
-        for request in [('CLUSTER', 'SETSLOT', 1, 'STABLE'),
-                        ('MIGRATE', '127.0.0.1', 1, 'k', 0, 1)]:
-            self.assertFalse(unsupported_request(request))
-        self.assertEqual(unsupported_scope('CLUSTER|MIGRATION'), 'atomic_slot_migration')
+        self.assertFalse(unsupported_request(('MIGRATE', '127.0.0.1', 1, 'k', 0, 1)))
+        self.assertEqual(unsupported_scope('CLUSTER|SYNCSLOTS'), 'redis_syncslots')
         inventory = {name: {'family': 'cluster', 'profiles': ['cluster']}
                      for name in ('cluster', 'cluster|migration', 'cluster|syncslots',
                                   'cluster|setslot', 'migrate')}
         # Historical prototype success is evidence, not current compatibility.
-        old = [{'command': 'cluster|migration', 'case': 'historical prototype status',
+        old = [{'command': 'cluster|syncslots', 'case': 'historical prototype sync',
                 'equal': True, 'reference': ['*', []], 'candidate': ['*', []],
                 'profile': 'cluster'}]
         flows = [{'name': 'historical prototype', 'passed': True,
-                  'successful_commands': ['cluster|migration'],
-                  'commands': ['cluster|migration']}]
+                  'successful_commands': ['cluster|syncslots'],
+                  'commands': ['cluster|syncslots']}]
         rows = {row['command']: row for row in coverage_rows(inventory, old, flows)}
-        for name in ('cluster|migration', 'cluster|syncslots'):
-            self.assertEqual(rows[name]['observation_status'], 'explicitly unsupported')
-            self.assertEqual(rows[name]['scope_exclusion'], 'atomic_slot_migration')
-            self.assertEqual(rows[name]['matched_behavior_observations'], 0)
-            self.assertEqual(rows[name]['successful_behavior_observations'], 0)
-            self.assertEqual(rows[name]['integration_flows'], [])
-        for name in ('cluster', 'cluster|setslot', 'migrate'):
+        row = rows['cluster|syncslots']
+        self.assertEqual(row['observation_status'], 'explicitly unsupported')
+        self.assertEqual(row['scope_exclusion'], 'redis_syncslots')
+        self.assertEqual(row['matched_behavior_observations'], 0)
+        self.assertEqual(row['successful_behavior_observations'], 0)
+        self.assertEqual(row['integration_flows'], [])
+        for name in ('cluster', 'cluster|migration', 'cluster|setslot', 'migrate'):
             self.assertIsNone(rows[name]['scope_exclusion'])
             self.assertEqual(rows[name]['observation_status'], 'unverified')
 

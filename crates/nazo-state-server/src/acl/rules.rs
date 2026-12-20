@@ -2,13 +2,13 @@ use super::{Denied, digest};
 use crate::{commands, resp::Args};
 use std::collections::BTreeSet;
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 pub(super) struct Selector {
     pub commands: Vec<(bool, Vec<u8>)>,
     pub keys: Vec<(u8, Vec<u8>)>,
     pub channels: Vec<Vec<u8>>,
 }
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub(super) struct Settings {
     pub enabled: bool,
     pub nopass: bool,

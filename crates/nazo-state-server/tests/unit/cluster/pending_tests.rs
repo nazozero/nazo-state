@@ -51,11 +51,14 @@ impl Fixture {
         let (own_id, peer_id) = (own.id.clone(), peer.id.clone());
         let mut waiters = Waiters::default();
         let cluster = Arc::new(Cluster {
+            links: Default::default(),
+            migration: Default::default(),
             state: Mutex::new(State {
                 own,
                 internal_secret: [0; 40],
                 nodes: [(peer.id.clone(), peer)].into(),
                 seeds: BTreeSet::new(),
+                forgotten: BTreeMap::new(),
                 importing: BTreeMap::new(),
                 migrating: BTreeMap::new(),
                 owners: vec![None; 16384],
@@ -1408,4 +1411,88 @@ fn restore_requires_saved_identity_and_election_state() {
         assert!(restore().is_err(), "{field}");
         assert_eq!(fixture.image(), bytes);
     }
+}
+
+#[test]
+fn reset_refuses_primary_keys_and_flushes_a_replica_before_restoring_as_primary() {
+    let fixture = Fixture::new();
+    let cluster = fixture.cluster();
+    let db = store();
+    let before = fixture.image();
+    let mut out = Vec::new();
+    cluster.reset(&db, Some(b"HARD"), &mut out).unwrap();
+    assert!(out.starts_with(b"-ERR CLUSTER RESET"));
+    assert_eq!(fixture.image(), before);
+    let own = {
+        let mut state = cluster.state.lock().unwrap();
+        state.own.master = Some(fixture.peer.clone());
+        state.voted_epoch = 1;
+        cluster.save(&mut state).unwrap();
+        state.own.clone()
+    };
+    out.clear();
+    cluster.forget(fixture.peer.as_bytes(), &mut out).unwrap();
+    assert_eq!(out, b"-ERR Can't forget my master!\r\n");
+    out.clear();
+    cluster.reset(&db, None, &mut out).unwrap();
+    assert_eq!(out, crate::resp::OK);
+    Engine::get(&db, KEY, |value| assert!(value.is_none())).unwrap();
+    let soft = State::restore(&cluster.file, own.address, own.bus).unwrap();
+    assert_eq!(soft.own.id, own.id);
+    assert_eq!(soft.own.shard_id, own.shard_id);
+    assert_eq!((soft.epoch, soft.voted_epoch, soft.own.epoch), (2, 1, 1));
+    assert!(soft.own.master.is_none() && soft.nodes.is_empty());
+    assert!(soft.own.slots.iter().all(|byte| *byte == 0));
+    out.clear();
+    cluster.reset(&db, Some(b"HARD"), &mut out).unwrap();
+    assert_eq!(out, crate::resp::OK);
+    let hard = State::restore(&cluster.file, own.address, own.bus).unwrap();
+    assert_ne!(hard.own.id, own.id);
+    assert_ne!(hard.own.shard_id, own.shard_id);
+    assert_eq!((hard.epoch, hard.voted_epoch, hard.own.epoch), (0, 0, 0));
+}
+
+#[test]
+fn cancel_migration_before_snapshot_never_publishes_the_target_slot() {
+    use crate::resp::Args;
+    use std::{
+        io::{Read, Write},
+        net::TcpListener,
+    };
+
+    let fixture = Fixture::new();
+    let cluster = fixture.waiters.cluster.as_ref().unwrap();
+    let db = Arc::new(store());
+    cluster.bind_migration(&db);
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    {
+        let mut state = cluster.state.lock().unwrap();
+        state.nodes.get_mut(&fixture.peer).unwrap().bus = listener.local_addr().unwrap().port();
+        state.assign_slot(42, &fixture.peer);
+        cluster.save(&mut state).unwrap();
+    }
+    let before = fixture.image();
+    let call = |args: &[&[u8]]| {
+        let mut out = Vec::new();
+        cluster
+            .migration_command(Args::Borrowed(args), RespVersion::Resp2, &mut out)
+            .unwrap();
+        out
+    };
+    let import = &[b"CLUSTER".as_slice(), b"MIGRATION", b"IMPORT", b"42", b"42"];
+    let reply = call(import);
+    assert!(reply.starts_with(b"$40\r\n"), "{reply:?}");
+    let id = &reply[5..45];
+    let (mut peer, _) = listener.accept().unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    peer.read_exact(&mut [0; 170]).unwrap();
+    assert!(call(import).starts_with(b"-ERR Another migration"));
+    let cancel = &[b"CLUSTER".as_slice(), b"MIGRATION", b"CANCEL", b"ID", id];
+    assert_eq!(call(cancel), b":1\r\n");
+    assert_eq!(call(cancel), b":0\r\n");
+    peer.write_all(&0u32.to_be_bytes()).unwrap();
+    assert_eq!(peer.read(&mut [0]).unwrap(), 0);
+    let status = call(&[b"CLUSTER", b"MIGRATION", b"STATUS", b"ID", id]);
+    assert!(String::from_utf8(status).unwrap().contains("canceled"));
+    assert_eq!(fixture.image(), before);
 }

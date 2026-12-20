@@ -1,4 +1,5 @@
 //! Runtime settings whose effects are implemented by the command engine.
+pub(crate) mod file;
 use crate::{
     engine::Engine,
     resp::{self, Args},
@@ -73,7 +74,7 @@ impl Config {
     pub(crate) fn password(&self) -> Vec<u8> {
         self.values.lock().unwrap().password.clone()
     }
-    pub(crate) fn initialize(&self, db: &impl Engine) -> io::Result<()> {
+    pub(crate) fn initialize(&self, db: &impl Engine, waiters: &Waiters) -> io::Result<()> {
         if let Some(initial) = INITIAL.get() {
             db.set_array_config(initial.array)?;
             db.set_stream_config(initial.stream)?;
@@ -86,7 +87,7 @@ impl Config {
         {
             self.values.lock().unwrap().password = password.clone();
         }
-        Ok(())
+        file::initialize(db, waiters)
     }
     fn install(&self, initial: &Initial) {
         self.revision.fetch_add(1, Ordering::AcqRel);
@@ -134,6 +135,111 @@ impl Config {
             bitmap_roaring: db.bitmap_default_roaring(),
         }
     }
+    fn rows(
+        &self,
+        db: &impl Engine,
+        waiters: &Waiters,
+        values: &Values,
+    ) -> Vec<(&'static [u8], Vec<u8>)> {
+        let current = self.current(db);
+        let number = |n: u64| n.to_string().into_bytes();
+        let mut rows = vec![
+            (
+                b"bitmap-default-roaring".as_slice(),
+                if current.bitmap_roaring {
+                    b"yes".to_vec()
+                } else {
+                    b"no".to_vec()
+                },
+            ),
+            (b"maxclients".as_slice(), number(current.max_clients as u64)),
+            (b"proto-max-bulk-len", number(current.bulk_limit as u64)),
+            (
+                b"client-query-buffer-limit",
+                number(current.query_limit as u64),
+            ),
+            (b"timeout", number(current.timeout)),
+            (
+                b"tracking-table-max-keys",
+                number(waiters.tracking.limit() as u64),
+            ),
+            (b"array-slice-size", number(current.array.slice_size as u64)),
+            (
+                b"array-sparse-kmax",
+                number(current.array.sparse_max as u64),
+            ),
+            (
+                b"array-sparse-kmin",
+                number(current.array.sparse_min as u64),
+            ),
+            (
+                b"stream-node-max-bytes",
+                number(current.stream.node_max_bytes),
+            ),
+            (
+                b"stream-node-max-entries",
+                number(current.stream.node_max_entries),
+            ),
+            (
+                b"stream-idmp-duration",
+                number(current.stream.idmp_duration),
+            ),
+            (
+                b"stream-idmp-maxsize",
+                number(current.stream.idmp_max_size as u64),
+            ),
+            (b"requirepass", values.password.clone()),
+            (
+                b"aclfile",
+                crate::acl::OPTIONS
+                    .get()
+                    .and_then(|options| options.file.as_ref())
+                    .map_or_else(Vec::new, |path| {
+                        path.as_os_str().as_encoded_bytes().to_vec()
+                    }),
+            ),
+            (
+                b"databases",
+                match waiters.databases {
+                    crate::database::DatabaseLimit::Redis(n) => n.to_string().into_bytes(),
+                    crate::database::DatabaseLimit::Sparse => b"unlimited".to_vec(),
+                },
+            ),
+            #[cfg(feature = "vector")]
+            (
+                b"vset-force-single-threaded-execution",
+                if waiters.vector_single_threaded.load(Ordering::Relaxed) {
+                    b"yes".to_vec()
+                } else {
+                    b"no".to_vec()
+                },
+            ),
+            (
+                b"cluster-enabled",
+                if waiters.cluster_mode() {
+                    b"yes".to_vec()
+                } else {
+                    b"no".to_vec()
+                },
+            ),
+        ];
+        rows.extend(waiters.persistence.config_rows());
+        #[cfg(feature = "search")]
+        rows.extend(waiters.search.settings.lock().unwrap().modern_rows());
+        rows.extend(waiters.clients.diagnostics.options().rows());
+        rows.extend(waiters.memory.options().rows());
+        #[cfg(feature = "replication")]
+        let serve_stale = if waiters.follower.serve_stale() {
+            b"yes".as_slice()
+        } else {
+            b"no".as_slice()
+        };
+        #[cfg(feature = "replication")]
+        rows.push((b"replica-serve-stale-data", serve_stale.to_vec()));
+        #[cfg(feature = "replication")]
+        rows.push((b"slave-serve-stale-data", serve_stale.to_vec()));
+        rows
+    }
     pub(crate) fn command(
         &self,
         db: &impl Engine,
@@ -158,103 +264,7 @@ impl Config {
                 return Ok(true);
             }
             let values = self.values.lock().unwrap();
-            let current = self.current(db);
-            let number = |n: u64| n.to_string().into_bytes();
-            let mut rows = vec![
-                (
-                    b"bitmap-default-roaring".as_slice(),
-                    if current.bitmap_roaring {
-                        b"yes".to_vec()
-                    } else {
-                        b"no".to_vec()
-                    },
-                ),
-                (b"maxclients".as_slice(), number(current.max_clients as u64)),
-                (b"proto-max-bulk-len", number(current.bulk_limit as u64)),
-                (
-                    b"client-query-buffer-limit",
-                    number(current.query_limit as u64),
-                ),
-                (b"timeout", number(current.timeout)),
-                (
-                    b"tracking-table-max-keys",
-                    number(waiters.tracking.limit() as u64),
-                ),
-                (b"array-slice-size", number(current.array.slice_size as u64)),
-                (
-                    b"array-sparse-kmax",
-                    number(current.array.sparse_max as u64),
-                ),
-                (
-                    b"array-sparse-kmin",
-                    number(current.array.sparse_min as u64),
-                ),
-                (
-                    b"stream-node-max-bytes",
-                    number(current.stream.node_max_bytes),
-                ),
-                (
-                    b"stream-node-max-entries",
-                    number(current.stream.node_max_entries),
-                ),
-                (
-                    b"stream-idmp-duration",
-                    number(current.stream.idmp_duration),
-                ),
-                (
-                    b"stream-idmp-maxsize",
-                    number(current.stream.idmp_max_size as u64),
-                ),
-                (b"requirepass", values.password.clone()),
-                (
-                    b"aclfile",
-                    crate::acl::OPTIONS
-                        .get()
-                        .and_then(|options| options.file.as_ref())
-                        .map_or_else(Vec::new, |path| {
-                            path.as_os_str().as_encoded_bytes().to_vec()
-                        }),
-                ),
-                (
-                    b"databases",
-                    match waiters.databases {
-                        crate::database::DatabaseLimit::Redis(n) => n.to_string().into_bytes(),
-                        crate::database::DatabaseLimit::Sparse => b"unlimited".to_vec(),
-                    },
-                ),
-                #[cfg(feature = "vector")]
-                (
-                    b"vset-force-single-threaded-execution",
-                    if waiters.vector_single_threaded.load(Ordering::Relaxed) {
-                        b"yes".to_vec()
-                    } else {
-                        b"no".to_vec()
-                    },
-                ),
-                (
-                    b"cluster-enabled",
-                    if waiters.cluster_mode() {
-                        b"yes".to_vec()
-                    } else {
-                        b"no".to_vec()
-                    },
-                ),
-            ];
-            rows.extend(waiters.persistence.config_rows());
-            #[cfg(feature = "search")]
-            rows.extend(waiters.search.settings.lock().unwrap().modern_rows());
-            rows.extend(waiters.clients.diagnostics.options().rows());
-            rows.extend(waiters.memory.options().rows());
-            #[cfg(feature = "replication")]
-            let serve_stale = if waiters.follower.serve_stale() {
-                b"yes".as_slice()
-            } else {
-                b"no".as_slice()
-            };
-            #[cfg(feature = "replication")]
-            rows.push((b"replica-serve-stale-data", serve_stale.to_vec()));
-            #[cfg(feature = "replication")]
-            rows.push((b"slave-serve-stale-data", serve_stale.to_vec()));
+            let mut rows = self.rows(db, waiters, &values);
             rows.retain(|(name, _)| {
                 args.tail(2)
                     .any(|pattern| crate::commands::scan::config_pattern_matches(pattern, name))
@@ -309,14 +319,7 @@ impl Config {
             for index in (2..args.len()).step_by(2) {
                 let (name, value) = (args.at(index), args.at(index + 1));
                 let lower = name.to_ascii_lowercase();
-                let canonical = if lower == b"slave-ignore-maxmemory" {
-                    b"replica-ignore-maxmemory".to_vec()
-                } else if lower == b"slave-serve-stale-data" {
-                    b"replica-serve-stale-data".to_vec()
-                } else {
-                    lower.clone()
-                };
-                if !seen.insert(canonical) {
+                if !seen.insert(canonical(&lower).to_vec()) {
                     failed(out, name, "duplicate parameter");
                     return Ok(true);
                 }
@@ -542,12 +545,19 @@ impl Config {
             if args.len() != 2 {
                 resp::wrong_arity(out, b"config|rewrite");
             } else {
-                resp::error(out, "-ERR The server is running without a config file");
+                file::rewrite(db, waiters, out);
             }
         } else {
             return Ok(false);
         }
         Ok(true)
+    }
+}
+fn canonical(name: &[u8]) -> &[u8] {
+    match name {
+        b"slave-ignore-maxmemory" => b"replica-ignore-maxmemory",
+        b"slave-serve-stale-data" => b"replica-serve-stale-data",
+        _ => name,
     }
 }
 fn failed(out: &mut Vec<u8>, name: &[u8], reason: &str) {
