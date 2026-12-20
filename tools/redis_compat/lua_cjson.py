@@ -74,6 +74,18 @@ def precision(port, version):
             ("flush functions", observe(a, "FUNCTION", "FLUSH", "SYNC")),
             ("register after flush", observe(b, "FUNCTION", "LOAD", library.format("a","a"))),
             ("FUNCTION FLUSH resets precision", observe(a, "FCALL", "prec_a", 0)),
+            ("set EVAL precision before ASYNC flush", observe(a, "EVAL",
+                "return cjson.encode_number_precision(5)", 0)),
+            ("set function precision before ASYNC flush", observe(a, "FCALL", "prec_a", 0, "7")),
+            ("flush scripts asynchronously", observe(b, "SCRIPT", "FLUSH", "ASYNC")),
+            ("SCRIPT FLUSH ASYNC resets EVAL precision at ACK", observe(a, "EVAL", probe, 0)),
+            ("SCRIPT FLUSH ASYNC leaves function precision alone", observe(b, "FCALL", "prec_a", 0)),
+            ("set EVAL precision again", observe(a, "EVAL",
+                "return cjson.encode_number_precision(5)", 0)),
+            ("flush functions asynchronously", observe(b, "FUNCTION", "FLUSH", "ASYNC")),
+            ("register after ASYNC flush", observe(a, "FUNCTION", "LOAD", library.format("b","b"))),
+            ("FUNCTION FLUSH ASYNC resets function precision at ACK", observe(b, "FCALL", "prec_b", 0)),
+            ("FUNCTION FLUSH ASYNC leaves EVAL precision alone", observe(a, "EVAL", probe, 0)),
         ]
     finally:
         a.close()

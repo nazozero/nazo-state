@@ -3234,8 +3234,8 @@
       "sha256": "4ebbb6e106154750ed043dc9ce1be08ecee07c9e829a0d66c2bbedf45bdcf96b"
     },
     "tools/redis_compat/lua_cjson.py": {
-      "bytes": 5870,
-      "sha256": "71df927d026930c640fb9bd371f27c0b2da76cca5f6c0f8e32fe386589834793"
+      "bytes": 6904,
+      "sha256": "68a52b55d9e62eac45a9494a87d002b41432f039623297c4b6bfeda9c1e87659"
     },
     "tools/redis_compat/lua_hash.py": {
       "bytes": 4356,
