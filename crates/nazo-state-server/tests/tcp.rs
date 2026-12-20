@@ -154,6 +154,38 @@ fn atomic_writes_keep_pipeline_order_and_the_last_duplicate_value() {
 }
 
 #[test]
+fn two_pair_mset_preserves_watch_expiry_and_binary_values() {
+    let directory = Directory::new();
+    for storage in [None, Some(directory.0.as_path())] {
+        let server = Server::start(storage);
+        let mut writer = server.connect();
+        let mut watcher = server.connect();
+        expect(
+            &mut writer,
+            &[&[b"SET", b"k", b"old", b"PX", b"60000"]],
+            b"+OK\r\n",
+        );
+        expect(&mut watcher, &[&[b"WATCH", b"k"]], b"+OK\r\n");
+        expect(
+            &mut writer,
+            &[
+                &[b"MSET", b"k", b"first", b"k", b"\xfflast"],
+                &[b"PTTL", b"k"],
+                &[b"GET", b"k"],
+                &[b"MSET", b"k", b"longer", b"other", b"\xff"],
+                &[b"MGET", b"k", b"other"],
+            ],
+            b"+OK\r\n:-1\r\n$5\r\n\xfflast\r\n+OK\r\n*2\r\n$6\r\nlonger\r\n$1\r\n\xff\r\n",
+        );
+        expect(
+            &mut watcher,
+            &[&[b"MULTI"], &[b"GET", b"k"], &[b"EXEC"]],
+            b"+OK\r\n+QUEUED\r\n*-1\r\n",
+        );
+    }
+}
+
+#[test]
 fn ordered_replies_and_watch_own_write_in_both_modes() {
     let directory = Directory::new();
     for storage in [None, Some(directory.0.as_path())] {

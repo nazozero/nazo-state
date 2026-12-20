@@ -1290,7 +1290,9 @@ impl ByteStore {
             },
             |(), i, table, hash| {
                 let old = table.replace_bytes(&self.hash, hash, entries[i].0, entries[i].1);
-                self.note_search_catalog(entries[i].0, Some(entries[i].1));
+                if Self::search_metadata_key(entries[i].0) {
+                    self.note_search_catalog(entries[i].0, Some(entries[i].1));
+                }
                 old
             },
         );
