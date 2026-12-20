@@ -158,6 +158,7 @@ struct State {
     internal_secret: [u8; 40],
     nodes: BTreeMap<String, Node>,
     seeds: BTreeSet<SocketAddr>,
+    released_task: Option<String>,
     forgotten: BTreeMap<String, std::time::SystemTime>,
     importing: BTreeMap<u16, String>,
     migrating: BTreeMap<u16, String>,
@@ -282,12 +283,14 @@ impl State {
     fn restore(path: &std::path::Path, address: SocketAddr, bus_port: u16) -> io::Result<Self> {
         let mut nodes = BTreeMap::new();
         let internal_secret = Self::new_secret()?;
+        let mut released_task = None;
         let mut forgotten: BTreeMap<String, std::time::SystemTime> = BTreeMap::new();
         let (own, epoch, voted_epoch) = match std::fs::read(path) {
             Ok(data) => {
                 let mut own = None;
                 let value: serde_json::Value =
                     serde_json::from_slice(&data).map_err(io::Error::other)?;
+                released_task = value["released_task"].as_str().map(str::to_owned);
                 if let Some(entries) = value.get("forgotten") {
                     forgotten =
                         serde_json::from_value(entries.clone()).map_err(io::Error::other)?;
@@ -387,6 +390,7 @@ impl State {
             internal_secret,
             nodes,
             seeds: BTreeSet::new(),
+            released_task,
             forgotten,
             importing: BTreeMap::new(),
             migrating: BTreeMap::new(),
@@ -797,14 +801,9 @@ impl Cluster {
     fn save(&self, state: &mut State) -> io::Result<()> {
         state.check_persistence()?;
         state.refresh();
-        if self.defer_save() {
-            return Ok(());
-        }
         // Callers may have already changed shared routing. Even a failure before
         // rename must fence that view; private drafts returned above.
-        if let Err(error) = pending::PreparedConfig::new(&self.file, state)
-            .and_then(|mut prepared| prepared.publish())
-        {
+        if let Err(error) = self.save_current(state) {
             state.fenced = true;
             return Err(error);
         }
@@ -969,12 +968,7 @@ impl Cluster {
             // Use the same storage-before-topology order as SETSLOT. In
             // EXEC this view includes the writes staged by earlier commands.
             db.command_scope(|read| {
-                let mut occupied = false;
-                read.visit_stored_keys(&mut |physical| {
-                    occupied |= nazo_state::DatabaseId(0).logical_key(physical).is_some();
-                    Ok(())
-                })?;
-                if occupied {
+                if membership::has_keys(read)? {
                     fail(out, "DB must be empty to perform CLUSTER FLUSHSLOTS.");
                 } else {
                     let source = self.state_source();

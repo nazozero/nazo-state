@@ -37,6 +37,7 @@ const UNWIND: &str = "CLUSTER_PROMOTION_UNWIND_FENCE";
 struct RoleEngine {
     inner: Memory,
     interrupt_promotion: AtomicBool,
+    reject_barrier: AtomicBool,
 }
 
 impl Engine for RoleEngine {
@@ -44,6 +45,12 @@ impl Engine for RoleEngine {
 
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         Engine::memory_view(&self.inner)
+    }
+    fn barrier(&self) -> io::Result<bool> {
+        if self.reject_barrier.load(Ordering::SeqCst) {
+            return Err(io::Error::other("injected RESET barrier failure"));
+        }
+        Ok(false)
     }
     fn set_replica_mode(&self, replica: bool) {
         assert!(
@@ -162,6 +169,7 @@ impl Fixture {
             RoleEngine {
                 inner: Memory::new(4),
                 interrupt_promotion: AtomicBool::new(false),
+                reject_barrier: AtomicBool::new(false),
             },
             ([127, 0, 0, 1], 0).into(),
             Default::default(),
@@ -189,6 +197,7 @@ impl Fixture {
                     .map(|node| (node.id.clone(), node))
                     .collect(),
                 seeds: BTreeSet::new(),
+                released_task: None,
                 forgotten: BTreeMap::new(),
                 importing: BTreeMap::new(),
                 migrating: BTreeMap::new(),
@@ -551,7 +560,13 @@ fn explicit_takeover(pending_scope: bool) {
                     Ok((Vec::new(), ()))
                 })
                 .unwrap();
-            pending.take().unwrap().publish().unwrap().finish().unwrap();
+            pending
+                .take()
+                .unwrap()
+                .publish(&*fixture.db)
+                .unwrap()
+                .finish()
+                .unwrap();
         } else {
             assert!(
                 fixture
@@ -773,4 +788,36 @@ fn automatic_promotion_expires_manual_election_after_admission_drain() {
 #[test]
 fn automatic_promotion_keeps_valid_manual_election_after_admission_drain() {
     manual_deadline_after_admission_drain(false);
+}
+
+#[test]
+fn replica_reset_barrier_failure_keeps_the_saved_role_and_fences_routing() {
+    let fixture = Fixture::new();
+    fixture.db.reject_barrier.store(true, Ordering::SeqCst);
+    let mut out = Vec::new();
+    let error = fixture
+        .cluster
+        .reset(&*fixture.db, None, &mut out)
+        .unwrap_err();
+    assert_eq!(error.to_string(), "injected RESET barrier failure");
+    assert!(out.is_empty());
+    assert!(fixture.cluster.routing_fenced());
+    assert!(fixture.shared.follower.active());
+    fixture.assert_saved_role(10, true);
+    Engine::get(&*fixture.db, KEY, |value| assert!(value.is_none())).unwrap();
+}
+
+#[test]
+fn replica_reset_role_unwind_fences_the_published_primary() {
+    let fixture = Fixture::new();
+    fixture.db.interrupt_promotion.store(true, Ordering::SeqCst);
+    let mut out = Vec::new();
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        fixture.cluster.reset(&*fixture.db, None, &mut out)
+    }));
+    assert!(result.is_err());
+    assert!(out.is_empty());
+    assert!(fixture.cluster.routing_fenced());
+    assert!(fixture.shared.follower.active());
+    fixture.assert_saved_role(10, false);
 }

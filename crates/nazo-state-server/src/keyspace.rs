@@ -66,6 +66,15 @@ pub(super) fn flush(
     engine: &(impl Engine + ?Sized),
     selected: Option<DatabaseId>,
 ) -> io::Result<()> {
+    flush_with(engine, selected, || Ok(()))
+}
+
+/// Prepare any metadata that must be ready before the flush can commit.
+pub(super) fn flush_with<R>(
+    engine: &(impl Engine + ?Sized),
+    selected: Option<DatabaseId>,
+    prepare: impl FnOnce() -> io::Result<R>,
+) -> io::Result<R> {
     let _tracking = crate::client::tracking::atomic();
     let _ignore = crate::client::tracking::ignore();
     engine.command_scope(|read| {
@@ -92,7 +101,8 @@ pub(super) fn flush(
             }
             Ok(())
         })?;
+        let prepared = prepare()?;
         crate::client::tracking::flushed();
-        Ok((edits, ()))
+        Ok((edits, prepared))
     })
 }

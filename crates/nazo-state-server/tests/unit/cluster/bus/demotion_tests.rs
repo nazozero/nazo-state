@@ -123,6 +123,7 @@ impl Fixture {
                 .map(|node| (node.id.clone(), node))
                 .collect(),
             seeds: BTreeSet::new(),
+            released_task: None,
             forgotten: BTreeMap::new(),
             importing: BTreeMap::new(),
             migrating: BTreeMap::new(),
@@ -477,7 +478,13 @@ fn synchronous_reply_after_pending_publish_does_not_reenter_admission() {
                     Ok((Vec::new(), ()))
                 })
                 .unwrap();
-            pending.take().unwrap().publish().unwrap().finish().unwrap();
+            pending
+                .take()
+                .unwrap()
+                .publish(&*fixture.db)
+                .unwrap()
+                .finish()
+                .unwrap();
             // This is the lock context of an EXEC's deferred transport effects:
             // native storage and Pending state are released, outer history and
             // Exclusive admission are still owned by this exact command.

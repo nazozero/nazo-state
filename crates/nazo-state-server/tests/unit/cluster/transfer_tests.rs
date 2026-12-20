@@ -1,4 +1,7 @@
 use super::*;
+fn install(db: &impl Engine, ranges: &[(u16, u16)], bytes: &[u8]) -> io::Result<()> {
+    prepare(ranges, bytes)?.install(db, ranges)
+}
 use crate::engine::Memory;
 
 #[test]
@@ -28,8 +31,8 @@ fn slot_image_round_trip_preserves_binary_keys_deadlines_and_eviction_protection
     .unwrap();
     db.put(b"{image}second", b"another", None).unwrap();
     db.put(b"outside", b"skip", None).unwrap();
-    let image = capture(&source, ranges).unwrap();
-    assert_eq!(capture(&source, ranges).unwrap(), image);
+    let image = capture(&source, ranges, None).unwrap();
+    assert_eq!(capture(&source, ranges, None).unwrap(), image);
     install(&target, ranges, &image).unwrap();
     let imported = Database::new(&target, 0);
     imported
@@ -46,7 +49,7 @@ fn slot_image_round_trip_preserves_binary_keys_deadlines_and_eviction_protection
     imported
         .get(b"outside", |row| assert!(row.is_none()))
         .unwrap();
-    assert_eq!(capture(&target, ranges).unwrap(), image);
+    assert_eq!(capture(&target, ranges, None).unwrap(), image);
     assert!(install(&target, ranges, &image).is_err());
 }
 
@@ -58,7 +61,7 @@ fn invalid_or_conflicting_image_leaves_all_target_keys_unchanged() {
     source.put(b"{test}two", b"two", None).unwrap();
     let selected = slot(b"{test}one");
     let ranges = &[(selected, selected)];
-    let mut image = capture(&source, ranges).unwrap();
+    let mut image = capture(&source, ranges, None).unwrap();
     assert!(install(&target, &[(selected ^ 1, selected ^ 1)], &image).is_err());
     image[0] ^= 1;
     assert!(install(&target, ranges, &image).is_err());

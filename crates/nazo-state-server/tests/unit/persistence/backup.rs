@@ -149,3 +149,51 @@ fn runtime_ttl_expires_sealed_files_without_command_traffic() {
     assert_eq!(run(b"LIST"), b"*0\r\n");
     assert_eq!(fs::read_dir(dir).unwrap().count(), 1);
 }
+
+#[test]
+fn replacing_a_backup_file_neither_seals_it_nor_deletes_it() {
+    let root = Directory::new();
+    let shared = Waiters::default();
+    shared.persistence.configure(Options {
+        directory: root.0.clone(),
+        ..Options::default()
+    });
+    let db = Memory::default();
+    let run = |sub: &[u8]| command(&shared, &db, sub, RespVersion::Resp2);
+    let dir = root.0.join("backupdir");
+    assert_eq!(run(b"START"), resp::OK);
+    let base = dir.join("base.rdb");
+    fs::rename(&base, root.0.join("saved-base")).unwrap();
+    fs::write(&base, b"foreign").unwrap();
+    assert!(run(b"SEAL").starts_with(b"-ERR Backup base"));
+    assert!(!dir.join("backup.manifest").exists());
+    assert_eq!(run(b"CLEANUP"), resp::OK);
+    assert_eq!(fs::read(&base).unwrap(), b"foreign");
+    fs::remove_file(base).unwrap();
+    assert_eq!(run(b"START"), resp::OK);
+    assert_eq!(run(b"SEAL"), resp::OK);
+    let final_image = dir.join("final.rdb");
+    fs::rename(&final_image, root.0.join("saved-final")).unwrap();
+    fs::write(&final_image, b"unrelated").unwrap();
+    assert_eq!(run(b"CLEANUP"), resp::OK);
+    assert_eq!(fs::read(final_image).unwrap(), b"unrelated");
+    assert_eq!(fs::read_dir(dir).unwrap().count(), 1);
+}
+
+#[test]
+fn multi_chunk_backup_matches_snapshot_and_propagates_write_errors() {
+    let db = Memory::default();
+    let bytes = vec![7; 128 * 1024];
+    let value = encode_string(&bytes);
+    for i in 0..19_u8 {
+        Engine::put(&db, &[b'k', i], &value, None).unwrap();
+    }
+    let expected = snapshot(&db).unwrap();
+    let mut bytes = Vec::new();
+    crate::rdb::write_snapshot(&db, &mut bytes).unwrap();
+    assert_eq!(bytes, expected);
+    let mut short = [0u8; 256];
+    let error = crate::rdb::write_snapshot(&db, &mut short.as_mut_slice()).unwrap_err();
+    assert_eq!(error.kind(), io::ErrorKind::WriteZero);
+    assert_eq!(snapshot(&db).unwrap(), expected);
+}

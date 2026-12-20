@@ -1027,22 +1027,40 @@ pub(crate) fn snapshot_with(
     read: &dyn nazo_state::TransactionRead,
     options: SnapshotOptions,
 ) -> io::Result<Vec<u8>> {
-    encode_snapshot(read, options, None)
+    let mut out = encode_snapshot(read, options, |_| Ok(()))?;
+    let checksum = if options.no_checksum { 0 } else { crc64(&out) };
+    out.extend_from_slice(&checksum.to_le_bytes());
+    Ok(out)
 }
 
+// The only consistent engine view is scoped. Keep the last chunk (the whole
+// image for small datasets) for checksum and I/O after releasing that view.
+// Larger images spill complete records, never a second full in-memory image.
 pub(crate) fn write_snapshot(
-    read: &dyn nazo_state::TransactionRead,
-    writer: &mut dyn io::Write,
+    db: &impl crate::engine::Engine,
+    writer: &mut impl io::Write,
 ) -> io::Result<()> {
-    encode_snapshot(read, SnapshotOptions::default(), Some(writer)).map(drop)
+    let mut checksum = 0;
+    let tail = db.command_scope(|read| {
+        let tail = encode_snapshot(read, SnapshotOptions::default(), |out| {
+            if out.len() >= 1024 * 1024 {
+                writer.write_all(out)?;
+                checksum = crc64_update(checksum, out);
+                out.clear();
+            }
+            Ok(())
+        })?;
+        Ok((Vec::new(), tail))
+    })?;
+    writer.write_all(&tail)?;
+    writer.write_all(&crc64_update(checksum, &tail).to_le_bytes())
 }
 
 fn encode_snapshot(
     read: &dyn nazo_state::TransactionRead,
     options: SnapshotOptions,
-    mut writer: Option<&mut dyn io::Write>,
+    mut before_row: impl FnMut(&mut Vec<u8>) -> io::Result<()>,
 ) -> io::Result<Vec<u8>> {
-    let mut checksum = 0;
     let mut out = b"REDIS0017".to_vec();
     let catalog = if options.exclude_data {
         None
@@ -1073,6 +1091,7 @@ fn encode_snapshot(
                     "Search capability required to encode persisted index metadata as RDB",
                 ));
             }
+            before_row(&mut out)?;
             let (database, key) = crate::database::unpack(physical)?;
             if selected != Some(database) {
                 out.push(254);
@@ -1098,14 +1117,6 @@ fn encode_snapshot(
                 string_out(&mut out, key);
                 out.extend_from_slice(&data[1..]);
             }
-            // Stream backups in chunks bounded by the largest encoded record.
-            if out.len() >= 64 * 1024
-                && let Some(file) = writer.as_mut()
-            {
-                file.write_all(&out)?;
-                checksum = crc64_update(checksum, &out);
-                out.clear();
-            }
             Ok(())
         })?;
     }
@@ -1116,13 +1127,5 @@ fn encode_snapshot(
     out.push(255);
     // Values are emitted without compression, also satisfying an explicit
     // rdb-no-compress request without an alternate snapshot encoder.
-    if !options.no_checksum {
-        checksum = crc64_update(checksum, &out);
-    }
-    out.extend_from_slice(&checksum.to_le_bytes());
-    if let Some(file) = writer {
-        file.write_all(&out)?;
-        out.clear();
-    }
     Ok(out)
 }

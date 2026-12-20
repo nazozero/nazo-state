@@ -7,8 +7,13 @@ use std::{
     io::{self, Read, Write},
     net::{SocketAddr, TcpStream},
     sync::{Arc, Mutex, OnceLock},
-    time::{Duration, SystemTime},
+    time::{Duration, Instant, SystemTime},
 };
+
+#[cfg(test)]
+#[path = "../../tests/unit/cluster/migration.rs"]
+mod tests;
+
 const TIMEOUT: Duration = Duration::from_secs(3);
 type Runner = dyn Fn(Arc<Task>, Option<TcpStream>) -> io::Result<()> + Send + Sync;
 #[derive(Default)]
@@ -55,6 +60,16 @@ fn check_ranges(ranges: &mut [(u16, u16)]) -> io::Result<()> {
     Ok(())
 }
 impl Task {
+    fn slots(&self) -> impl Iterator<Item = u16> + '_ {
+        self.ranges.iter().flat_map(|&(first, last)| first..=last)
+    }
+
+    fn assign_destination(&self, state: &mut State) {
+        for slot in self.slots() {
+            state.assign_slot(slot, &self.dest);
+        }
+    }
+
     fn validate(&self, s: &State) -> io::Result<()> {
         s.check_persistence()?;
         let (local, remote) = if self.import {
@@ -78,19 +93,25 @@ impl Task {
                 "Detach replicas before native slot migration",
             ));
         }
-        for &(first, last) in &self.ranges {
-            for i in first..=last {
-                if s.owner(i).is_none_or(|n| n.id != self.source)
-                    || s.importing.contains_key(&i)
-                    || s.migrating.contains_key(&i)
-                {
-                    return Err(io::Error::other(
-                        "All slots must have the same stable source",
-                    ));
-                }
-            }
+        if self.slots().any(|slot| {
+            s.owner(slot).is_none_or(|node| node.id != self.source)
+                || s.importing.contains_key(&slot)
+                || s.migrating.contains_key(&slot)
+        }) {
+            return Err(io::Error::other(
+                "All slots must have the same stable source",
+            ));
         }
         Ok(())
+    }
+    fn granted(&self, state: &State) -> bool {
+        !state.fenced
+            && state.own.id == self.source
+            && state.own.master.is_none()
+            && state.released_task.as_ref() == Some(&self.id)
+            && self
+                .slots()
+                .all(|slot| state.owner(slot).is_some_and(|node| node.id == self.dest))
     }
     fn commit(&self) -> io::Result<()> {
         let mut p = self.progress.lock().unwrap();
@@ -316,14 +337,23 @@ impl Cluster {
         let Some(run) = self.migration.run.get() else {
             return;
         };
-        if let Ok(task) = self.receive_task(&mut stream) {
+        let Ok((task, probe)) = self.receive_task(&mut stream) else {
+            return;
+        };
+        if probe {
+            // A lost cutover acknowledgement may be replayed only for the
+            // exact grant persisted alongside the source's slot assignment.
+            let granted = task.granted(&self.state.lock().unwrap());
+            let _ = stream.write_all(if granted { b"C" } else { b"N" });
+        } else if let Ok(task) = self.migration.register(task) {
             task.finish(run(task.clone(), Some(stream)));
         }
     }
-    fn receive_task(&self, stream: &mut TcpStream) -> io::Result<Arc<Task>> {
+    fn receive_task(&self, stream: &mut TcpStream) -> io::Result<(Task, bool)> {
         let mut header = [0; 166];
         stream.read_exact(&mut header)?;
-        if &header[..4] != b"NZM1" || !self.valid_internal_secret(&header[4..44]) {
+        let probe = &header[..4] == b"NZM?";
+        if (!probe && &header[..4] != b"NZM1") || !self.valid_internal_secret(&header[4..44]) {
             return Err(invalid());
         }
         let id = |bytes: &[u8]| {
@@ -364,31 +394,31 @@ impl Cluster {
             created: now(),
             progress: Mutex::default(),
         };
-        task.validate(&s)?;
-        self.migration.register(task)
+        if !probe {
+            task.validate(&s)?;
+        }
+        Ok((task, probe))
     }
     fn export_slots(&self, db: &impl Engine, t: &Task, mut stream: TcpStream) -> io::Result<()> {
         // Copy before closing admission. If a writer raced this image, refresh it
         // under the fence before the importer is allowed to install anything.
-        let image = transfer::capture(db, &t.ranges)?;
+        let image = transfer::capture(db, &t.ranges, None)?;
         send_image(&mut stream, &image)?;
         expect(&mut stream, b'R')?;
         self.follower.with_service_transition(|| {
-            let paused = now();
+            let paused = Instant::now();
             t.validate(&self.state.lock().unwrap())?;
-            let latest = transfer::capture(db, &t.ranges)?;
-            t.progress.lock().unwrap().keys = transfer::key_count(&latest)?;
+            let latest = transfer::capture(db, &t.ranges, Some(&image))?;
+            t.progress.lock().unwrap().keys =
+                transfer::key_count(if latest.is_empty() { &image } else { &latest })?;
             t.commit()?;
-            send_image(&mut stream, if latest == image { &[] } else { &latest })?;
+            send_image(&mut stream, &latest)?;
             expect(&mut stream, b'D')?;
             {
                 let mut s = self.state.lock().unwrap();
                 t.validate(&s)?;
-                for &(a, b) in &t.ranges {
-                    for i in a..=b {
-                        s.assign_slot(i, &t.dest)
-                    }
-                }
+                t.assign_destination(&mut s);
+                s.released_task = Some(t.id.clone());
                 self.save(&mut s)?;
             }
             // Never resume as owner after authorizing cutover. Keep source data
@@ -396,16 +426,16 @@ impl Cluster {
             stream.write_all(b"C")?;
             expect(&mut stream, b'A')?;
             self.trim(db, &t.ranges)?;
-            t.progress.lock().unwrap().pause = now() - paused;
+            t.progress.lock().unwrap().pause = paused.elapsed().as_millis() as i64;
             Ok(())
         })
     }
-    fn import_slots(&self, db: &impl Engine, t: &Task) -> io::Result<()> {
-        let mut stream = TcpStream::connect_timeout(&t.peer, TIMEOUT)?;
-        stream.set_read_timeout(Some(TIMEOUT))?;
-        stream.set_write_timeout(Some(TIMEOUT))?;
+    fn connect_task(&self, t: &Task, verb: &[u8; 4], timeout: Duration) -> io::Result<TcpStream> {
+        let mut stream = TcpStream::connect_timeout(&t.peer, timeout)?;
+        stream.set_read_timeout(Some(timeout))?;
+        stream.set_write_timeout(Some(timeout))?;
         stream.set_nodelay(true)?;
-        let mut request = b"NZM1".to_vec();
+        let mut request = verb.to_vec();
         request.extend_from_slice(&self.internal_secret());
         for id in [&t.dest, &t.source, &t.id] {
             request.extend_from_slice(id.as_bytes())
@@ -416,42 +446,73 @@ impl Cluster {
             request.extend_from_slice(&b.to_be_bytes())
         }
         stream.write_all(&request)?;
-        let mut image = receive_image(&mut stream)?;
+        Ok(stream)
+    }
+    // Only the ambiguous interval after D requires reconciliation. A recent
+    // source restart can temporarily reject the cluster secret until gossip
+    // converges. A negative reply is definitive and must never be retried.
+    fn confirm_release(&self, t: &Task) -> io::Result<()> {
+        let start = Instant::now();
+        let interval = Duration::from_millis(100);
+        while start.elapsed() < TIMEOUT {
+            if let Ok(mut peer) = self.connect_task(t, b"NZM?", interval) {
+                let mut reply = [0];
+                if peer.read_exact(&mut reply).is_ok() {
+                    return if reply == *b"C" {
+                        Ok(())
+                    } else {
+                        Err(invalid())
+                    };
+                }
+            }
+            std::thread::sleep(interval);
+        }
+        Err(io::Error::other(
+            "Cannot verify slot release; check both nodes before retrying",
+        ))
+    }
+    fn import_slots(&self, db: &impl Engine, t: &Task) -> io::Result<()> {
+        let mut stream = self.connect_task(t, b"NZM1", TIMEOUT)?;
+        let image = receive_image(&mut stream)?;
+        // Decode and validate before asking the source to pause writers.
+        let mut prepared = transfer::prepare(&t.ranges, &image)?;
         t.commit()?;
         stream.write_all(b"R")?;
         let refresh = receive_image(&mut stream)?;
         if !refresh.is_empty() {
-            image = refresh
+            prepared = transfer::prepare(&t.ranges, &refresh)?;
         }
         self.follower.with_service_transition(|| {
             t.validate(&self.state.lock().unwrap())?;
-            t.progress.lock().unwrap().keys = transfer::key_count(&image)?;
-            transfer::install(db, &t.ranges, &image)?;
+            t.progress.lock().unwrap().keys = prepared.count();
+            prepared.install(db, &t.ranges)?;
             stream.write_all(b"D")?;
-            expect(&mut stream, b'C')?;
+            let confirmed = expect(&mut stream, b'C').is_ok();
+            if !confirmed {
+                self.confirm_release(t)?;
+            }
             let mut s = self.state.lock().unwrap();
             s.check_persistence()?;
             if s.own.id != t.dest
                 || s.own.master.is_some()
-                || t.ranges.iter().any(|&(a, b)| {
-                    (a..=b).any(|i| {
-                        s.owner(i)
-                            .is_some_and(|n| n.id != t.source && n.id != t.dest)
-                    })
+                || t.slots().any(|slot| {
+                    s.owner(slot)
+                        .is_none_or(|n| n.id != t.source && n.id != t.dest)
                 })
             {
                 return Err(invalid());
             }
             s.epoch = s.latest_epoch().checked_add(1).ok_or_else(invalid)?;
             s.own.epoch = s.epoch;
-            for &(a, b) in &t.ranges {
-                for i in a..=b {
-                    s.assign_slot(i, &t.dest)
-                }
-            }
+            t.assign_destination(&mut s);
             self.save(&mut s)?;
             drop(s);
-            stream.write_all(b"A")
+            if confirmed {
+                // Our topology is committed. A lost acknowledgement keeps the
+                // source copy, but must not suppress the new epoch broadcast.
+                let _ = stream.write_all(b"A");
+            }
+            Ok(())
         })?;
         // Publish the new epoch to third-party routers before reporting
         // completion, just as a promoted primary announces its new slots.

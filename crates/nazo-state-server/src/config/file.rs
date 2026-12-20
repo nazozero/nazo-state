@@ -26,21 +26,28 @@ pub(crate) fn load(
     options: &mut Vec<OsString>,
 ) -> Result<crate::acl::Options, Box<dyn std::error::Error>> {
     let mut auth = crate::acl::Options::default();
-    if !options.iter().any(|arg| arg == "--config") {
-        return Ok(auth);
-    }
     let mut flags = BTreeSet::new();
     let mut path = None;
     let mut i = 0;
     while i < options.len() {
         match options[i].to_str() {
-            Some("--config") => {
-                if path.is_some() {
-                    return Err("duplicate --config".into());
+            // Consume credentials here so an option-like password cannot
+            // become a flag in any subsequent startup parser.
+            Some(flag @ ("--config" | "--requirepass" | "--aclfile")) => {
+                if !flags.insert(flag.as_bytes()[2..].to_vec()) {
+                    return Err(format!("duplicate {flag}").into());
                 }
-                path = Some(fs::canonicalize(
-                    options.get(i + 1).ok_or("missing config file")?,
-                )?);
+                let value = options
+                    .get(i + 1)
+                    .ok_or_else(|| format!("missing value for {flag}"))?;
+                match flag {
+                    "--config" => path = Some(fs::canonicalize(value)?),
+                    "--requirepass" => {
+                        auth.override_password = true;
+                        auth.password = Some(value.as_encoded_bytes().to_vec());
+                    }
+                    _ => auth.file = Some(PathBuf::from(value)),
+                }
                 options.drain(i..i + 2);
             }
             Some(flag) if flag.starts_with("--") => {
@@ -78,10 +85,12 @@ pub(crate) fn load(
     for (name, mut words) in directives {
         if name == "requirepass" {
             auth.password = words.pop();
+        } else if name == "aclfile" {
+            auth.file = Some(PathBuf::from(String::from_utf8(words.remove(0))?));
         } else if name.starts_with("search-")
             || matches!(
                 name.as_str(),
-                "tracking-table-max-keys" | "vset-force-single-threaded-execution"
+                "tracking-table-max-keys" | "vset-force-single-threaded-execution" | "dbfilename"
             )
         {
             deferred.push(name.into_bytes());
@@ -147,7 +156,7 @@ fn save(source: &Source, db: &impl Engine, waiters: &Waiters) -> io::Result<()> 
             && (matches!(name.as_slice(), b"user" | b"replicaof")
                 || rows
                     .iter()
-                    .any(|(key, _)| *key == name.as_slice() && mutable(key)))
+                    .any(|(key, _)| *key == name.as_slice() && rewritten(key)))
         {
             continue;
         }
@@ -157,8 +166,14 @@ fn save(source: &Source, db: &impl Engine, waiters: &Waiters) -> io::Result<()> 
         }
     }
     for (key, value) in rows {
-        if !mutable(key) || canonical(key) != key || (key == b"requirepass" && value.is_empty()) {
+        if !rewritten(key)
+            || canonical(key) != key
+            || (matches!(key, b"requirepass" | b"aclfile") && value.is_empty())
+        {
             continue;
+        }
+        if key == b"aclfile" && std::str::from_utf8(&value).is_err() {
+            return Err(io::Error::other("cannot represent ACL path in config file"));
         }
         output.extend_from_slice(key);
         output.push(b' ');
@@ -181,16 +196,17 @@ fn save(source: &Source, db: &impl Engine, waiters: &Waiters) -> io::Result<()> 
         output.extend_from_slice(format!("replicaof {} {}\n", addr.ip(), addr.port()).as_bytes());
     }
     if !crate::acl::OPTIONS.get().is_some_and(|o| o.file.is_some()) {
-        waiters.acl.config_users(&mut output, &values.password)?;
+        waiters
+            .acl
+            .write_users(&mut output, Some(&values.password))?;
     }
     crate::persistence::atomic_write(&source.path, &output)
 }
 
-fn mutable(name: &[u8]) -> bool {
+fn rewritten(name: &[u8]) -> bool {
     !matches!(
         name,
-        b"aclfile"
-            | b"databases"
+        b"databases"
             | b"cluster-enabled"
             | b"appendonly"
             | b"appendfsync"

@@ -65,7 +65,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("address encoding")?
         .parse()?;
     let mut options = args.collect::<Vec<_>>();
-    let mut auth = config::file::load(&mut options)?;
+    let auth = config::file::load(&mut options)?;
     #[cfg(any(not(feature = "replication"), not(feature = "sentinel")))]
     validate_capability_options(&options)?;
     let mut persistence_options = persistence::arguments(&mut options)?;
@@ -268,20 +268,6 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .set(initial)
         .map_err(|_| "server settings already configured")?;
 
-    for flag in ["--requirepass", "--aclfile"] {
-        if let Some(i) = options.iter().position(|arg| arg == flag) {
-            let value = options
-                .get(i + 1)
-                .ok_or("missing authentication option value")?;
-            if flag == "--requirepass" {
-                auth.override_password = true;
-                auth.password = Some(value.as_encoded_bytes().to_vec());
-            } else {
-                auth.file = Some(PathBuf::from(value));
-            }
-            options.drain(i..i + 2);
-        }
-    }
     if auth.file.is_some() && !auth.users.is_empty() {
         return Err("cannot combine aclfile with inline users".into());
     }

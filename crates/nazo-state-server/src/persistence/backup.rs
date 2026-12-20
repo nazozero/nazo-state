@@ -9,7 +9,9 @@ const MANIFEST: &[u8] = b"nazo-state-backup 1\nbase base.rdb\nrestore final.rdb\
 #[derive(Default)]
 pub(super) struct Job {
     directory: PathBuf,
-    files: usize,
+    // Keep the original files open so a removed inode cannot be recycled
+    // before an abort, manual cleanup or expiry checks its identity.
+    files: Vec<File>,
     started: u64,
     ended: u64,
     error: &'static str,
@@ -27,9 +29,9 @@ impl Job {
     fn state(&self) -> &'static str {
         if !self.error.is_empty() {
             "failed"
-        } else if self.files == 3 {
+        } else if self.files.len() == FILES.len() {
             "sealed"
-        } else if self.files > 0 {
+        } else if !self.files.is_empty() {
             "incrementing"
         } else {
             "idle"
@@ -47,26 +49,49 @@ impl Job {
 
     fn create(&mut self, write: impl FnOnce(&mut File) -> io::Result<()>) -> io::Result<()> {
         self.check_directory()?;
-        let mut pending = AtomicFile::new(&self.directory.join(FILES[self.files]))?;
+        let mut pending = AtomicFile::new(&self.directory.join(FILES[self.files.len()]))?;
         let file = pending.file.as_mut().unwrap();
         write(file)?;
         file.sync_all()?;
-        pending.file.take();
+
         self.check_directory()?;
         // Publish only complete files, without replacing a concurrent creator.
         fs::hard_link(&pending.temporary, &pending.target)?;
-        self.files += 1;
+        self.files.push(pending.file.take().unwrap());
         drop(pending);
         sync_directory(&self.directory)
     }
 
+    fn owns(&self, index: usize) -> io::Result<bool> {
+        self.check_directory()?;
+        let actual = match fs::symlink_metadata(self.directory.join(FILES[index])) {
+            Ok(meta) if meta.is_file() => meta,
+            Ok(_) => return Ok(false),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
+            Err(e) => return Err(e),
+        };
+        let original = self.files[index].metadata()?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            Ok((actual.dev(), actual.ino()) == (original.dev(), original.ino()))
+        }
+        // The directory is administrator-controlled. Stable std has no file
+        // index on Windows, so reject observable replacements conservatively.
+        #[cfg(not(unix))]
+        {
+            Ok(actual.created()? == original.created()?
+                && actual.modified()? == original.modified()?
+                && actual.len() == original.len())
+        }
+    }
+
     fn cleanup(&mut self) -> io::Result<()> {
-        while self.files > 0 {
-            self.check_directory()?;
-            match fs::remove_file(self.directory.join(FILES[self.files - 1])) {
-                Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
-                _ => self.files -= 1,
+        while let Some(index) = self.files.len().checked_sub(1) {
+            if self.owns(index)? {
+                fs::remove_file(self.directory.join(FILES[index]))?;
             }
+            self.files.pop();
         }
         Ok(())
     }
@@ -148,8 +173,8 @@ impl Persistence {
         if sub.eq_ignore_ascii_case(b"STATUS") {
             return job.status(version, out);
         } else if sub.eq_ignore_ascii_case(b"LIST") {
-            resp::array(out, job.files);
-            for file in &FILES[..job.files] {
+            resp::array(out, job.files.len());
+            for file in &FILES[..job.files.len()] {
                 resp::bulk(
                     out,
                     Some(job.directory.join(file).as_os_str().as_encoded_bytes()),
@@ -211,7 +236,7 @@ impl Persistence {
                     "sealed" => {
                         return resp::error(out, "-ERR A sealed backup exists, CLEANUP it first");
                     }
-                    _ if job.files > 0 => {
+                    _ if !job.files.is_empty() => {
                         return resp::error(out, "-ERR CLEANUP failed backup first");
                     }
                     _ => {}
@@ -224,7 +249,7 @@ impl Persistence {
                 let next = Job {
                     directory,
                     started: now(),
-                    files: 0,
+                    files: Vec::with_capacity(FILES.len()),
                     ended: 0,
                     error: "",
                     timer: None,
@@ -244,12 +269,11 @@ impl Persistence {
                 }
                 *job = next;
             }
-            let result = job.create(|file| {
-                db.command_scope(|read| {
-                    crate::rdb::write_snapshot(read, file)?;
-                    Ok((Vec::new(), ()))
-                })
-            });
+            if seal && !matches!(job.owns(0), Ok(true)) {
+                job.fail("backup base missing or replaced");
+                return resp::error(out, "-ERR Backup base missing or replaced");
+            }
+            let result = job.create(|file| crate::rdb::write_snapshot(db, file));
             if result.is_err() || seal && job.create(|file| file.write_all(MANIFEST)).is_err() {
                 job.fail("backup write failed");
                 return resp::error(out, "-ERR Can't write backup");

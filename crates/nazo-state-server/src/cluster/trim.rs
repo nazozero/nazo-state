@@ -29,10 +29,10 @@ impl Cluster {
                 }
             }
             let mut removed = Vec::new();
-            read.visit(&mut |physical, _| {
+            read.visit_stored_keys(&mut |physical| {
                 if let Some(key) = DatabaseId(0).logical_key(physical) {
                     let slot = slot(key);
-                    if selected[usize::from(slot)] {
+                    if selected[usize::from(slot)] && read.entry(physical).is_some() {
                         removed.push(physical.to_vec());
                     }
                 }

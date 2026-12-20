@@ -58,6 +58,7 @@ impl Fixture {
                 internal_secret: [0; 40],
                 nodes: [(peer.id.clone(), peer)].into(),
                 seeds: BTreeSet::new(),
+                released_task: None,
                 forgotten: BTreeMap::new(),
                 importing: BTreeMap::new(),
                 migrating: BTreeMap::new(),
@@ -1411,6 +1412,50 @@ fn restore_requires_saved_identity_and_election_state() {
         assert!(restore().is_err(), "{field}");
         assert_eq!(fixture.image(), bytes);
     }
+}
+
+#[test]
+fn replica_reset_prepares_before_deleting_keys_and_discards_rejected_drafts() {
+    let mut fixture = Fixture::new();
+    let db = store();
+    {
+        let cluster = fixture.cluster();
+        let mut state = cluster.state.lock().unwrap();
+        state.own.master = Some(fixture.peer.clone());
+        cluster.save(&mut state).unwrap();
+    }
+    let before = fixture.image();
+    let mut out = Vec::new();
+    let missing = fixture.directory.join("missing-parent").join("nodes.conf");
+    let original = fixture.set_config_path(missing);
+    let error = fixture
+        .cluster()
+        .reset(&db, Some(b"HARD"), &mut out)
+        .unwrap_err();
+    fixture.set_config_path(original);
+    assert_eq!(error.kind(), io::ErrorKind::NotFound);
+    let gate = RejectScope {
+        inner: &db,
+        before_commit: &|| {
+            assert_eq!(fixture.prepared(), 1);
+            assert_eq!(fixture.image(), before);
+            Err(io::Error::other("rejected reset"))
+        },
+    };
+    let error = fixture.cluster().reset(&gate, None, &mut out).unwrap_err();
+    assert_eq!(error.to_string(), "rejected reset");
+    assert!(out.is_empty());
+    assert_eq!(fixture.prepared(), 0);
+    assert_eq!(fixture.image(), before);
+    assert!(!fixture.cluster().routing_fenced());
+    assert_eq!(
+        fixture.cluster().state.lock().unwrap().own.master.as_ref(),
+        Some(&fixture.peer)
+    );
+    Engine::get(&db, KEY, |value| {
+        assert_eq!(value, Some(b"retained".as_slice()))
+    })
+    .unwrap();
 }
 
 #[test]

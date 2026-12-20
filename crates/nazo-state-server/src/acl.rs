@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 use std::{
     cell::RefCell,
     collections::{BTreeMap, BTreeSet, VecDeque},
-    io::{self, Write},
+    io,
     path::PathBuf,
     sync::{
         Arc, Mutex, OnceLock, RwLock, Weak,
@@ -601,11 +601,19 @@ impl Acl {
             })?;
         Ok((args.at(1).to_vec(), settings))
     }
-    pub(crate) fn config_users(&self, output: &mut Vec<u8>, password: &[u8]) -> io::Result<()> {
+    pub(crate) fn write_users(
+        &self,
+        output: &mut Vec<u8>,
+        config_password: Option<&[u8]>,
+    ) -> io::Result<()> {
         let users = self.users.read().unwrap();
         for user in users.values() {
             let settings = user.settings.read().unwrap();
-            if user.name == b"default" {
+            // A config file can express the default user through requirepass.
+            // A standalone ACL file must always carry that user explicitly.
+            if user.name == b"default"
+                && let Some(password) = config_password
+            {
                 let mut expected = Settings::default_user();
                 if !password.is_empty() {
                     expected.nopass = false;
@@ -621,7 +629,7 @@ impl Acl {
                 || !Self::parse_user(&line)
                     .is_ok_and(|(name, restored)| name == user.name && restored == *settings)
             {
-                return Err(io::Error::other("cannot represent ACL in config file"));
+                return Err(io::Error::other("cannot represent ACL user in file"));
             }
             output.extend_from_slice(&line);
             output.push(b'\n');
@@ -629,24 +637,9 @@ impl Acl {
         Ok(())
     }
     fn save(&self, path: &std::path::Path) -> io::Result<()> {
-        let mut temp = path.to_path_buf();
-        temp.set_extension("tmp");
-        let mut output = std::fs::File::create(&temp)?;
-        for user in self.users.read().unwrap().values() {
-            output.write_all(&user_text(user))?;
-            output.write_all(b"\n")?;
-        }
-        output.sync_all()?;
-        drop(output);
-        std::fs::rename(&temp, path)?;
-        #[cfg(unix)]
-        std::fs::File::open(
-            path.parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or(std::path::Path::new(".")),
-        )?
-        .sync_all()?;
-        Ok(())
+        let mut output = Vec::new();
+        self.write_users(&mut output, None)?;
+        crate::persistence::atomic_write(&std::path::absolute(path)?, &output)
     }
     pub(crate) fn command(
         &self,

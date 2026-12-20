@@ -128,6 +128,7 @@ impl Fixture {
                     .map(|node| (node.id.clone(), node))
                     .collect(),
                 seeds: BTreeSet::new(),
+                released_task: None,
                 forgotten: BTreeMap::new(),
                 importing: BTreeMap::new(),
                 migrating: BTreeMap::new(),

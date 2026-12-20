@@ -1,0 +1,42 @@
+use super::*;
+use crate::cluster::pending::PreparedConfig;
+
+#[test]
+fn lost_grant_can_only_be_replayed_by_the_same_source_for_the_same_transfer() {
+    let path = std::env::temp_dir().join(format!("nazo-grant-{}", crate::identity::new()));
+    let addr = SocketAddr::from(([127, 0, 0, 1], 6379));
+    let mut state = State::restore(&path, addr, 16379).unwrap();
+    let dest = State::restore(&path, SocketAddr::from(([127, 0, 0, 1], 6380)), 16380)
+        .unwrap()
+        .own;
+    let task = Task {
+        id: crate::identity::new(),
+        source: state.own.id.clone(),
+        dest: dest.id.clone(),
+        ranges: vec![(1, 2), (5, 5)],
+        peer: SocketAddr::new(dest.address.ip(), dest.bus),
+        import: false,
+        created: now(),
+        progress: Mutex::default(),
+    };
+    state.nodes.insert(dest.id.clone(), dest);
+    task.assign_destination(&mut state);
+    assert!(!task.granted(&state));
+    state.released_task = Some(task.id.clone());
+    PreparedConfig::new(&path, &state)
+        .unwrap()
+        .publish()
+        .unwrap();
+    let mut restored = State::restore(&path, addr, 16379).unwrap();
+    std::fs::remove_file(path).unwrap();
+    restored.refresh();
+    assert!(task.granted(&restored));
+    restored.fenced = true;
+    assert!(!task.granted(&restored));
+    restored.fenced = false;
+    restored.assign_slot(5, &task.source);
+    assert!(!task.granted(&restored));
+    task.assign_destination(&mut restored);
+    restored.released_task = Some(crate::identity::new());
+    assert!(!task.granted(&restored));
+}

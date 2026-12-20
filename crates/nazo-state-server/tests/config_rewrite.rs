@@ -137,3 +137,55 @@ fn invalid_external_edit_does_not_get_overwritten() {
     server.check(b"PING\r\n", b"+PONG\r\n");
     fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn external_acl_survives_rewrite_and_failed_acl_save() {
+    let config = std::env::temp_dir().join(format!("nazo-acl-{}.conf", std::process::id()));
+    let acl = config.with_extension("users with spaces");
+    let neighbor = config.with_extension("tmp");
+    fs::write(&config, b"").unwrap();
+    fs::write(&acl, b"user default on >secret ~* &* +@all\n").unwrap();
+    fs::write(&neighbor, b"unrelated").unwrap();
+    {
+        let mut server = Server::start(Some(&config), &["--aclfile", acl.to_str().unwrap()]);
+        server.check(b"AUTH secret\r\n", b"+OK\r\n");
+        server.check(b"ACL SETUSER reader on >reader-pass +ping\r\n", b"+OK\r\n");
+        server.check(b"ACL SAVE\r\nCONFIG REWRITE\r\n", b"+OK\r\n+OK\r\n");
+        let saved = fs::read(&acl).unwrap();
+        assert_eq!(fs::read(&neighbor).unwrap(), b"unrelated");
+        assert!(!fs::read_to_string(&config).unwrap().contains("user reader"));
+        server.check(b"ACL SETUSER reader \"~key\\npattern\"\r\n", b"+OK\r\n");
+        server.check(
+            b"ACL SAVE\r\n",
+            b"-ERR cannot represent ACL user in file\r\n",
+        );
+        assert_eq!(fs::read(&acl).unwrap(), saved);
+    }
+    let mut server = Server::start(Some(&config), &[]);
+    server.check(b"PING\r\n", b"-NOAUTH Authentication required.\r\n");
+    server.check(b"AUTH reader reader-pass\r\nPING\r\n", b"+OK\r\n+PONG\r\n");
+    for path in [config, acl, neighbor] {
+        fs::remove_file(path).unwrap();
+    }
+}
+
+#[test]
+fn option_like_credentials_and_filenames_remain_values() {
+    let path = std::env::temp_dir().join(format!("nazo-flags-{}.conf", std::process::id()));
+    fs::write(&path, b"requirepass original\n").unwrap();
+    {
+        let mut server = Server::start(Some(&path), &["--requirepass", "--timeout"]);
+        server.check(b"AUTH --timeout\r\n", b"+OK\r\n");
+        server.check(
+            b"CONFIG SET dbfilename --timeout\r\nCONFIG REWRITE\r\n",
+            b"+OK\r\n+OK\r\n",
+        );
+    }
+    let mut server = Server::start(Some(&path), &[]);
+    server.check(b"AUTH --timeout\r\n", b"+OK\r\n");
+    server.check(
+        b"CONFIG GET dbfilename\r\n",
+        b"*2\r\n$10\r\ndbfilename\r\n$9\r\n--timeout\r\n",
+    );
+    fs::remove_file(path).unwrap();
+}

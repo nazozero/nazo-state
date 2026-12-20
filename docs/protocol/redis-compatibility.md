@@ -93,12 +93,18 @@ One transfer per node can run at a time. The image limit is 32 MiB and
 65,536 keys. Split large requests by slot range. The first copy runs before
 cutover. Key enumeration scans the database. During handoff the source
 suspends client admission, rechecks the snapshot and resends it if changed.
-The destination suspends admission during installation and routing changes.
+The destination checks and decodes the initial image before requesting
+cutover. It suspends admission during installation and routing changes.
 Large datasets or slow peers can delay unrelated clients during this interval.
 
 The destination commits the image and runs the storage barrier before the
 source releases ownership. The source removes data only after the destination
-confirms its topology file. Memory mode has no crash durability. A disconnect
+confirms its topology file. If release confirmation is lost, the destination
+queries the source for up to three seconds while admission is suspended.
+It proceeds only if the source confirms the persisted task ID and ownership
+of every requested slot. A lost final acknowledgement retains the source
+copy. This is not a distributed rollback or a restartable task.
+Memory mode has no crash durability. A disconnect
 during handoff may leave an unowned copy or conflicting routing views.
 After failure, inspect both task records, `CLUSTER NODES` and
 `CLUSTER COUNTKEYSINSLOT` on both nodes. Confirm the authoritative copy before

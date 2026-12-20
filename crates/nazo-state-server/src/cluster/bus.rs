@@ -350,14 +350,15 @@ fn accept_with(
         }
         // Only MEET or a reply to an outstanding seed may admit a new peer.
         // A queued reply or an old connection cannot undo RESET or FORGET.
-        if !s.nodes.contains_key(&id)
-            && (s.is_forgotten(&id) || !(kind == 2 || kind == 1 && s.seeds.contains(&remote)))
-        {
-            return Err(io::Error::other("unknown cluster sender"));
-        }
-        if !s.nodes.contains_key(&id) && s.nodes.len() >= 1023 {
-            s.received += 1;
-            return Err(io::Error::other("cluster node limit"));
+        if !s.nodes.contains_key(&id) {
+            let invited = kind == 2 || kind == 1 && s.seeds.contains(&remote);
+            if !invited || s.is_forgotten(&id) {
+                return Err(io::Error::other("unknown cluster sender"));
+            }
+            if s.nodes.len() >= 1023 {
+                s.received += 1;
+                return Err(io::Error::other("cluster node limit"));
+            }
         }
         let node = Node {
             id: id.clone(),
@@ -402,6 +403,10 @@ fn accept_with(
             s.internal_secret = s.internal_secret.min(secret);
         }
         publication.armed = acceptance == Acceptance::Quiesced;
+        // The dialled seed can differ from the peer's advertised address.
+        if kind == 1 {
+            s.seeds.remove(&remote);
+        }
         s.seeds.remove(&SocketAddr::new(ip, bus));
         let header_changed = s.observe(node);
         let mut changed = header_changed;
@@ -622,8 +627,15 @@ fn spawn_outgoing<F: FnMut() + Send + 'static>(
 fn exchange(cluster: &Cluster, link: &mut Arc<Link>, peer: SocketAddr) -> io::Result<()> {
     let bytes = receive(&link.stream)?;
     let sender = &bytes[40..80];
-    if !link.peer().is_empty() && link.peer().as_bytes() != sender {
-        return Err(io::Error::other("cluster link sender changed"));
+    if !link.peer().is_empty() {
+        if link.peer().as_bytes() != sender {
+            return Err(io::Error::other("cluster link sender changed"));
+        }
+        if u16at(&bytes, 12) == 2 {
+            return Err(io::Error::other(
+                "unexpected MEET on established cluster link",
+            ));
+        }
     }
     let kind = accept(cluster, &bytes, peer)?;
     if link.peer().is_empty() && matches!(kind, 0..=2) {

@@ -31,7 +31,11 @@ fn selected(ranges: &[(u16, u16)]) -> io::Result<[bool; 16384]> {
     Ok(slots)
 }
 
-pub(super) fn capture(db: &impl Engine, ranges: &[(u16, u16)]) -> io::Result<Vec<u8>> {
+pub(super) fn capture(
+    db: &impl Engine,
+    ranges: &[(u16, u16)],
+    previous: Option<&[u8]>,
+) -> io::Result<Vec<u8>> {
     let slots = selected(ranges)?;
     let mut bytes = Database::new(db, 0).command_scope(|read| {
         let mut size = MAGIC.len() + 4 + 8;
@@ -72,6 +76,12 @@ pub(super) fn capture(db: &impl Engine, ranges: &[(u16, u16)]) -> io::Result<Vec
         }
         Ok((Vec::new(), bytes))
     })?;
+    if previous
+        .and_then(|image| image.split_last_chunk::<8>())
+        .is_some_and(|(body, _)| body == bytes)
+    {
+        return Ok(Vec::new());
+    }
     bytes.extend_from_slice(&rdb::crc64(&bytes).to_le_bytes());
     Ok(bytes)
 }
@@ -89,7 +99,11 @@ pub(super) fn key_count(image: &[u8]) -> io::Result<i64> {
     Ok(count.into())
 }
 
-pub(super) fn install(db: &impl Engine, ranges: &[(u16, u16)], bytes: &[u8]) -> io::Result<()> {
+pub(super) struct Prepared<'a> {
+    edits: Vec<(&'a [u8], TransactionEdit)>,
+}
+
+pub(super) fn prepare<'a>(ranges: &[(u16, u16)], bytes: &'a [u8]) -> io::Result<Prepared<'a>> {
     let slots = selected(ranges)?;
     let (body, checksum) = bytes.split_last_chunk::<8>().ok_or_else(invalid)?;
     if bytes.len() > LIMIT || rdb::crc64(body) != u64::from_le_bytes(*checksum) {
@@ -97,10 +111,8 @@ pub(super) fn install(db: &impl Engine, ranges: &[(u16, u16)], bytes: &[u8]) -> 
     }
     let mut count = key_count(body)?;
     let mut rest = &body[MAGIC.len() + 4..];
-    let mut keys = Vec::new();
     let mut edits = Vec::new();
-    let db = Database::new(db, 0);
-    let now = crate::commands::Adapter(&db).native_time_millis();
+
     let mut previous = None;
     while count > 0 {
         count -= 1;
@@ -120,8 +132,6 @@ pub(super) fn install(db: &impl Engine, ranges: &[(u16, u16)], bytes: &[u8]) -> 
         nazo_state::native::value_type(value)?;
         let expires_at = if deadline == u64::MAX {
             None
-        } else if deadline <= now {
-            continue;
         } else {
             Some(
                 UNIX_EPOCH
@@ -130,9 +140,8 @@ pub(super) fn install(db: &impl Engine, ranges: &[(u16, u16)], bytes: &[u8]) -> 
                     .ok_or_else(invalid)?,
             )
         };
-        keys.push(key);
         edits.push((
-            key.to_vec(),
+            key,
             TransactionEdit::Put {
                 value: value.to_vec(),
                 expires_at,
@@ -144,18 +153,45 @@ pub(super) fn install(db: &impl Engine, ranges: &[(u16, u16)], bytes: &[u8]) -> 
     if !rest.is_empty() {
         return Err(invalid());
     }
-    db.indexed_scope(now, &keys, |read| {
-        read.visit_stored_keys(&mut |key| {
-            if slots[usize::from(slot(key))] && read.entry(key).is_some() {
-                return Err(io::Error::new(
-                    io::ErrorKind::AlreadyExists,
-                    "target slot is not empty",
-                ));
-            }
-            Ok(())
+    Ok(Prepared { edits })
+}
+
+impl Prepared<'_> {
+    pub(super) fn count(&self) -> i64 {
+        self.edits.len() as i64
+    }
+
+    pub(super) fn install(self, db: &impl Engine, ranges: &[(u16, u16)]) -> io::Result<()> {
+        let db = Database::new(db, 0);
+        let now = crate::commands::Adapter(&db).native_time_millis();
+        let slots = selected(ranges)?;
+        let mut edits = self.edits;
+        let at = db.command_time();
+        edits.retain(|(_, edit)| match edit {
+            TransactionEdit::Put {
+                expires_at: Some(deadline),
+                ..
+            } => *deadline > at,
+            _ => true,
+        });
+        let keys: Vec<_> = edits.iter().map(|(key, _)| *key).collect();
+        let edits = edits
+            .into_iter()
+            .map(|(key, edit)| (key.to_vec(), edit))
+            .collect();
+        db.indexed_scope(now, &keys, |read| {
+            read.visit_stored_keys(&mut |key| {
+                if slots[usize::from(slot(key))] && read.entry(key).is_some() {
+                    return Err(io::Error::new(
+                        io::ErrorKind::AlreadyExists,
+                        "target slot is not empty",
+                    ));
+                }
+                Ok(())
+            })?;
+            Ok((edits, ()))
         })?;
-        Ok((edits, ()))
-    })?;
-    db.barrier()?;
-    Ok(())
+        db.barrier()?;
+        Ok(())
+    }
 }

@@ -1,9 +1,22 @@
-use super::{Cluster, Engine, State, fail, pending::Effect, resp};
+use super::{
+    Cluster, Engine, Pending, State, fail,
+    pending::{Effect, StateSource},
+    resp,
+};
 use std::{
     io,
     net::SocketAddr,
     time::{Duration, SystemTime},
 };
+
+pub(super) fn has_keys(read: &dyn nazo_state::TransactionRead) -> io::Result<bool> {
+    let mut occupied = false;
+    read.visit_stored_keys(&mut |physical| {
+        occupied |= nazo_state::DatabaseId(0).logical_key(physical).is_some();
+        Ok(())
+    })?;
+    Ok(occupied)
+}
 
 impl State {
     pub(super) fn is_forgotten(&self, id: &str) -> bool {
@@ -14,12 +27,6 @@ impl State {
 }
 
 impl Cluster {
-    fn disconnect(&self, id: Option<&str>) {
-        if !self.defer_effect(|| Effect::Disconnect(id.map(str::to_owned))) {
-            self.links.disconnect(id);
-        }
-    }
-
     pub(super) fn forget(&self, raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
         let id = String::from_utf8_lossy(raw);
         let source = self.state_source();
@@ -46,7 +53,9 @@ impl Cluster {
             s.forgotten.insert(node.id, now + Duration::from_secs(60));
             self.save(&mut s)?;
             drop(s);
-            self.disconnect(Some(&id));
+            if !self.defer_effect(|| Effect::Forget(id.to_string())) {
+                self.links.disconnect(Some(&id));
+            }
             out.extend_from_slice(resp::OK);
         } else if s.is_forgotten(&id) {
             out.extend_from_slice(resp::OK);
@@ -79,28 +88,41 @@ impl Cluster {
             s.check_persistence()?;
             s.own.master.is_some()
         };
-        let secret = State::new_secret()?;
-        if replica {
-            db.flush(None)?;
-        } else {
-            let occupied = db.command_scope(|read| {
-                let mut occupied = false;
-                read.visit_stored_keys(&mut |key| {
-                    occupied |= nazo_state::DatabaseId(0).logical_key(key).is_some();
-                    Ok(())
-                })?;
-                Ok((Vec::new(), occupied))
+        if replica && matches!(source, StateSource::Shared(_)) {
+            // As in EXEC, prepare the configuration under storage -> topology
+            // locks. A failed prepare must leave the replica data intact.
+            let role = self.follower.role_view();
+            let pending = crate::keyspace::flush_with(db, None, || {
+                let mut pending = Pending::begin(self, role)?;
+                self.reset_membership(hard)?;
+                pending.prepare()?;
+                Ok(pending)
             })?;
-            if occupied {
+            pending.publish(db)?.finish()?;
+        } else {
+            if replica {
+                db.flush(None)?;
+            } else if db.command_scope(|read| Ok((Vec::new(), has_keys(read)?)))? {
                 fail(
                     out,
                     "CLUSTER RESET can't be called with master nodes containing keys",
                 );
                 return Ok(());
             }
+            self.reset_membership(hard)?;
         }
+        out.extend_from_slice(resp::OK);
+        Ok(())
+    }
+
+    fn reset_membership(&self, hard: bool) -> io::Result<()> {
+        let secret = State::new_secret()?;
+        let source = self.state_source();
         let mut s = source.lock().unwrap();
+        s.check_persistence()?;
+        let replica = s.own.master.take().is_some();
         s.nodes.clear();
+        s.released_task = None;
         s.seeds.clear();
         s.importing.clear();
         s.migrating.clear();
@@ -111,7 +133,6 @@ impl Cluster {
         s.paused_until = None;
         s.paused_offset = None;
         s.internal_secret = secret;
-        s.own.master = None;
         s.own.slots.fill(0);
         if hard {
             s.own.id = crate::identity::new();
@@ -122,11 +143,12 @@ impl Cluster {
         }
         self.save(&mut s)?;
         drop(s);
-        self.disconnect(None);
+        if !self.defer_effect(|| Effect::Reset) {
+            self.links.disconnect(None);
+        }
         if replica {
             self.configure_follower(None)?;
         }
-        out.extend_from_slice(resp::OK);
         Ok(())
     }
 }

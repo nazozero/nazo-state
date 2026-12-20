@@ -125,6 +125,7 @@ impl Fixture {
                 .map(|node| (node.id.clone(), node))
                 .collect(),
             seeds: BTreeSet::new(),
+            released_task: None,
             forgotten: BTreeMap::new(),
             importing: BTreeMap::new(),
             migrating: BTreeMap::new(),
@@ -565,4 +566,21 @@ fn reset_rejects_an_old_reply_but_accepts_a_new_meet() {
     assert!(accept(cluster, &reply, remote).is_err());
     assert!(cluster.state.lock().unwrap().nodes.is_empty());
     assert_eq!(accept(cluster, &meet, remote).unwrap(), 2);
+}
+
+#[test]
+fn seed_reply_consumes_the_dialled_alias_before_forget() {
+    let fixture = Fixture::new();
+    let cluster = &fixture.cluster;
+    let sender = fixture.sender(REPORTER);
+    let (reply, mut alias) = fixture.announcement(sender.clone(), 1, 1);
+    alias.set_ip([127, 0, 0, 2].into());
+    let mut out = Vec::new();
+    cluster.reset(&Memory::new(4), None, &mut out).unwrap();
+    cluster.state.lock().unwrap().seeds.insert(alias);
+    assert_eq!(accept(cluster, &reply, alias).unwrap(), 1);
+    cluster.forget(sender.id.as_bytes(), &mut out).unwrap();
+    let state = cluster.state.lock().unwrap();
+    assert!(state.seeds.is_empty());
+    assert!(state.nodes.is_empty());
 }
