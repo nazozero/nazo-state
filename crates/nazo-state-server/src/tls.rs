@@ -76,8 +76,9 @@ impl Stream {
         })
     }
 
-    pub(crate) fn encrypted(&self) -> bool {
-        self.session.is_some()
+    #[cfg(feature = "replication")]
+    pub(crate) fn plain(socket: TcpStream) -> Self {
+        Self::new(socket, None)
     }
 
     pub(crate) fn handshaking(&self) -> bool {
@@ -206,15 +207,18 @@ impl Write for Stream {
     }
 }
 
-#[cfg(unix)]
-impl std::os::fd::AsRawFd for Stream {
-    fn as_raw_fd(&self) -> std::os::fd::RawFd {
-        self.tcp.as_raw_fd()
+impl crate::connection::Channel for Stream {
+    fn accept_socket(socket: TcpStream) -> io::Result<Self> {
+        Self::accept(socket)
     }
-}
-#[cfg(windows)]
-impl std::os::windows::io::AsRawSocket for Stream {
-    fn as_raw_socket(&self) -> std::os::windows::io::RawSocket {
-        self.tcp.as_raw_socket()
+    fn tcp(&self) -> &TcpStream {
+        &self.tcp
+    }
+    fn tls(&self) -> Option<&Self> {
+        Some(self)
+    }
+    #[cfg(feature = "replication")]
+    fn replica_socket(&self) -> io::Result<Self> {
+        self.try_clone()
     }
 }

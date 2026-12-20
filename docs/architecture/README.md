@@ -7,6 +7,18 @@ The core builds independently of the server. Package-relative test paths follow 
 
 See [Rust conventions](rust.md) for module boundaries, feature gates and error handling.
 
+## Optional features
+
+Keep optional dependencies out of builds that do not request them. Within a
+capable binary, select transports and backends when the worker starts. Allocate
+feature state only for its owners. An idle capability must not add lock traffic,
+per-command allocation or fields to the ordinary connection or storage layout.
+
+Check both the feature-free build and the capable binary running with the
+feature disabled against the same baseline. Compare structure sizes, throughput,
+CPU, tail latency and anonymous and file-backed PSS separately. A smaller heap
+does not establish that more executable pages stayed cold.
+
 ## Code owners
 
 - [Resident values](../../crates/nazo-state/src/byte_memory/table/resident/) own container layout, expiry, edits and transaction views.

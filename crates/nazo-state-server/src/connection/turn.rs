@@ -18,7 +18,10 @@ enum SlowOutcome {
     },
 }
 
-impl Connection {
+impl<S: Channel> Connection<S>
+where
+    for<'a> &'a S: Write,
+{
     pub(crate) fn step_with_session<E: Engine>(
         &mut self,
         db: &E,
@@ -43,9 +46,9 @@ impl Connection {
             return Ok(false);
         }
         #[cfg(feature = "tls")]
-        let events = if self.socket.encrypted() {
-            if self.socket.wants_write() {
-                match self.socket.flush() {
+        let events = if let Some(mut tls) = self.socket.tls() {
+            if tls.wants_write() {
+                match tls.flush() {
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => return Ok(true),
                     result => result?,
                 }
@@ -53,7 +56,7 @@ impl Connection {
             if self.closing && self.tx.is_empty() {
                 return Ok(false);
             }
-            if self.socket.buffered() {
+            if tls.buffered() {
                 events | native_io::READ
             } else {
                 events
@@ -416,8 +419,8 @@ impl Connection {
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
-fn step_slow_command<E: Engine>(
-    socket: &Transport,
+fn step_slow_command<E: Engine, S: Channel>(
+    socket: &S,
     release_tx: &mut bool,
     tx: &mut Vec<u8>,
     session: &mut session::Session,
@@ -428,7 +431,10 @@ fn step_slow_command<E: Engine>(
     response_start: usize,
     delivery: &mut session::Delivery<'_>,
     slot: usize,
-) -> io::Result<SlowOutcome> {
+) -> io::Result<SlowOutcome>
+where
+    for<'a> &'a S: Write,
+{
     let record = session.record.clone();
     let _diagnostics = diagnostics::enter(
         &delivery.waiters.clients,

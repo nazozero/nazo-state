@@ -1,7 +1,9 @@
 # TLS transport
 
 Build the server with the optional `tls` feature. The default build uses TCP
-directly and does not link a TLS provider.
+directly and does not link a TLS provider. In a TLS-capable build without
+TLS options, workers still use the native TCP connection layout. They select
+the transport once at startup.
 
 ```sh
 cargo build --release --locked -p nazo-state-server --features tls

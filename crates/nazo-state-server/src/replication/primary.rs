@@ -645,7 +645,7 @@ impl Primary {
     pub(crate) fn attach(
         self: &Arc<Self>,
         db: &impl Engine,
-        sock: &TcpStream,
+        sock: &impl crate::connection::Channel,
         port: i64,
         a: Args<'_>,
         options: Options,
@@ -722,8 +722,8 @@ impl Primary {
             }
             (s.offset, buf)
         };
-        let mut peer = sock.try_clone()?;
-        let addr = sock.peer_addr()?;
+        let mut peer = sock.replica_socket()?;
+        let addr = sock.tcp().peer_addr()?;
         let token = s.next;
         s.next = s.next.wrapping_add(1);
         let feedback = Arc::new(Peer {
