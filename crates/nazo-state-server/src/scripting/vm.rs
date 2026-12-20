@@ -17,6 +17,30 @@ pub(super) fn invalid(reason: &str) -> Error {
     LuaError::runtime(format_args!("{reason}")).into()
 }
 
+pub(super) fn bootstrap() -> omnilua::Result<(Lua, omnilua::Sandbox)> {
+    let lua = Lua::try_new_versioned(LuaVersion::V51)?;
+    let mut limits = SandboxConfig::strict();
+    limits.instruction_limit = Some(100_000);
+    limits.memory_limit_bytes = Some(4 * MAX_BYTES);
+    limits.check_interval = 128;
+    // Do not expose libraries that can perform unmetered host work.
+    limits.remove_globals.extend(
+        [b"table".as_slice(), b"coroutine", b"utf8"]
+            .into_iter()
+            .map(<[u8]>::to_vec),
+    );
+    // String method syntax can retain the original library via its
+    // metatable; clear that library before removing the global.
+    let strings: omnilua::Table = lua.globals().raw_get("string")?;
+    for name in [
+        "rep", "gsub", "gmatch", "find", "match", "format", "dump", "pack", "unpack", "packsize",
+    ] {
+        strings.raw_set(name, Value::Nil)?;
+    }
+    let sandbox = lua.install_sandbox(limits)?;
+    Ok((lua, sandbox))
+}
+
 impl Script {
     pub(super) fn compile(source: &[u8], keys: &[&[u8]], args: &[&[u8]]) -> omnilua::Result<Self> {
         if source.len() > MAX_SOURCE || source.starts_with(b"\x1b") {
@@ -32,27 +56,7 @@ impl Script {
         if bytes.is_none() {
             return Err(invalid("script arguments exceed byte limit"));
         }
-        let lua = Lua::try_new_versioned(LuaVersion::V51)?;
-        let mut limits = SandboxConfig::strict();
-        limits.instruction_limit = Some(100_000);
-        limits.memory_limit_bytes = Some(4 * MAX_BYTES);
-        limits.check_interval = 128;
-        // Do not expose libraries that can perform unmetered host work.
-        limits.remove_globals.extend(
-            [b"table".as_slice(), b"coroutine", b"utf8"]
-                .into_iter()
-                .map(<[u8]>::to_vec),
-        );
-        // String method syntax can retain the original library via its
-        // metatable; clear that library before removing the global.
-        let strings: omnilua::Table = lua.globals().raw_get("string")?;
-        for name in [
-            "rep", "gsub", "gmatch", "find", "match", "format", "dump", "pack", "unpack",
-            "packsize",
-        ] {
-            strings.raw_set(name, Value::Nil)?;
-        }
-        lua.install_sandbox(limits)?;
+        let (lua, _) = bootstrap()?;
         for (name, values) in [("KEYS", keys), ("ARGV", args)] {
             let table = lua.create_table()?;
             for (index, value) in values.iter().enumerate() {

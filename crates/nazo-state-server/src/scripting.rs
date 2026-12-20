@@ -1,4 +1,6 @@
 //! Server-side routing and bounded script cache.
+#[cfg(test)]
+mod function_vm;
 mod replies;
 mod vm;
 use omnilua::{Error, Lua, Value};

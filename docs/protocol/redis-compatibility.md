@@ -36,7 +36,9 @@ for the next function-library stage. It verifies failed replacement,
 keyspace flush isolation, persistent closure state during execution, fresh
 closure state after reloading source, and RESTORE policies. A separate
 opt-in test covers the Redis FUNCTION2 DUMP wire format, including real
-compressed payloads. Neither enables FUNCTION or FCALL on the server.
+compressed payloads. An internal thread-ownership test also checks that
+registered callbacks keep their closure state and a rejected replacement
+leaves the old callback alive. These tests do not expose FUNCTION or FCALL.
 Function-library restart/backup recovery and bidirectional RESTORE between
 Redis and Nazo-State are separate acceptance gates.
 
