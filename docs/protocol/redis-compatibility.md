@@ -32,8 +32,13 @@ rescans and output) and 8,192 nodes, with at most 32 levels of nesting. The
 decoder accepts standard UTF-8 JSON only. The `encode_number_precision` option
 applies 1–14 significant digits; EVAL shares one setting and function calls
 share another. SYNC/ASYNC flush resets only the corresponding family, and
-new module instances start at 14. Other CJSON options, metatable-marked
-arrays and nonstandard numbers are not implemented.
+new module instances start at 14.
+
+`cjson.encode_sparse_array` uses the same configuration lifetimes as number
+precision. It can convert sparse arrays into objects, reject them, or adjust
+the ratio and threshold. Disabling the sparsity check keeps the hard node and
+byte limits in effect. Other CJSON options, metatable-marked arrays, and
+nonstandard numbers are not implemented.
 
 `cmsgpack.pack`, `unpack`, `unpack_one` and `unpack_limit` support the
 Redis Lua wire subset during EVAL and function execution. Lua strings use

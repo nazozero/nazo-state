@@ -92,6 +92,42 @@ def precision(port, version):
         b.close()
 
 
+def sparse(port, version):
+    a, b = Connection(port, version), Connection(port, version)
+    probe = ("local on,r,s=cjson.encode_sparse_array(); "
+             "return {on and 1 or 0,r,s,pcall(cjson.encode,{[11]='x'}) and 1 or 0}")
+    set_on = "cjson.encode_sparse_array('on',2,10); return cjson.encode({[11]='x'})"
+    lib = ("#!lua name=sparse_cfg\nredis.register_function('sparse_cfg',function(_,args) "
+           "if args[1] then cjson.encode_sparse_array(true,2,10) end; " + probe + " end)")
+    try:
+        return [
+            ("default sparse settings", a.request("EVAL_RO", probe, 0)),
+            ("sparse array converts to object", a.request("EVAL", set_on, 0)),
+            ("sparse config shared across connections", b.request("EVAL_RO", probe, 0)),
+            ("new instance permits holes when ratio is zero", b.request("EVAL_RO",
+                "local x=cjson.new(); x.encode_sparse_array(nil,'0',0); "
+                "return {x.encode({[11]='x'}),cjson.encode({[11]='x'})}", 0)),
+            ("safe threshold is inclusive", b.request("EVAL_RO",
+                "local x=cjson.new(); x.encode_sparse_array(false,2,11); "
+                "return {x.encode({[11]='x'}),pcall(x.encode,{[12]='x'}) and 1 or 0}", 0)),
+            ("invalid option preserves earlier updates", b.request("EVAL_RO",
+                "local x=cjson.new(); local ok=pcall(x.encode_sparse_array,true,-1); "
+                "local on,r,s=x.encode_sparse_array(); return {ok and 1 or 0,on and 1 or 0,r,s}", 0)),
+            ("register independent function config", a.request("FUNCTION", "LOAD", lib)),
+            ("function config starts at defaults", a.request("FCALL", "sparse_cfg", 0)),
+            ("set function sparse config", b.request("FCALL", "sparse_cfg", 0, "on")),
+            ("SCRIPT FLUSH resets only script config", a.request("SCRIPT", "FLUSH", "ASYNC")),
+            ("script config default after reset", b.request("EVAL_RO", probe, 0)),
+            ("function config is unchanged", a.request("FCALL", "sparse_cfg", 0)),
+            ("FUNCTION FLUSH resets only function config", b.request("FUNCTION", "FLUSH", "ASYNC")),
+            ("register after function config reset", a.request("FUNCTION", "LOAD", lib)),
+            ("function config default after reset", b.request("FCALL", "sparse_cfg", 0)),
+        ]
+    finally:
+        a.close()
+        b.close()
+
+
 def exercise(port, version):
     client = Connection(port, version)
     try:
@@ -113,7 +149,7 @@ def exercise(port, version):
             ("function roundtrip", client.request("FCALL_RO", "cjson_probe", 0, '[null,{"x":2}]')),
             ("two invocations have independent budgets",
                 [client.request("FCALL_RO", "cjson_length", 0, large_string) for _ in range(2)]),
-        ] + precision(port, version)
+        ] + precision(port, version) + sparse(port, version)
     finally:
         client.close()
 

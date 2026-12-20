@@ -7,10 +7,7 @@ use std::{
     cell::RefCell,
     collections::BTreeMap,
     rc::Rc,
-    sync::{
-        Arc,
-        atomic::{AtomicU8, Ordering},
-    },
+    sync::{Arc, Mutex, MutexGuard},
 };
 
 const MAX_BYTES: usize = 256 * 1024;
@@ -23,20 +20,41 @@ fn null() -> Value {
     Value::LightUserData(std::ptr::from_ref(&NULL).cast_mut().cast())
 }
 
-#[derive(Clone)]
-pub(super) struct Precision(Arc<AtomicU8>);
+#[derive(Clone, Default)]
+pub(super) struct Config(Arc<Mutex<Options>>);
 
-impl Default for Precision {
-    fn default() -> Self {
-        Self(Arc::new(AtomicU8::new(14)))
+impl Config {
+    fn options(&self) -> omnilua::Result<MutexGuard<'_, Options>> {
+        self.0
+            .lock()
+            .map_err(|_| invalid("cjson configuration lock poisoned"))
     }
 }
 
-type ModulePrecision = Rc<RefCell<Precision>>;
+#[derive(Clone, Copy)]
+struct Options {
+    precision: u8,
+    convert_sparse: bool,
+    sparse_ratio: usize,
+    sparse_safe: usize,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            precision: 14,
+            convert_sparse: false,
+            sparse_ratio: 2,
+            sparse_safe: 10,
+        }
+    }
+}
+
+type ModuleConfig = Rc<RefCell<Config>>;
 
 pub(super) struct JsonBudget {
     limits: Rc<RefCell<Limits>>,
-    precision: ModulePrecision,
+    config: ModuleConfig,
 }
 
 struct Limits {
@@ -46,8 +64,8 @@ struct Limits {
 }
 
 impl JsonBudget {
-    pub(super) fn bind_precision(&self, precision: Precision) {
-        *self.precision.borrow_mut() = precision;
+    pub(super) fn bind_config(&self, config: Config) {
+        *self.config.borrow_mut() = config;
     }
 
     pub(super) fn reset(&self) {
@@ -94,20 +112,18 @@ pub(super) fn install(lua: &Lua) -> omnilua::Result<JsonBudget> {
             nodes: 0,
             modules: 0,
         })),
-        precision: Rc::default(),
+        config: Rc::default(),
     };
     budget.reset();
-    lua.globals().raw_set(
-        "cjson",
-        module(lua, &budget.limits, budget.precision.clone())?,
-    )?;
+    lua.globals()
+        .raw_set("cjson", module(lua, &budget.limits, budget.config.clone())?)?;
     Ok(budget)
 }
 
 fn module(
     lua: &Lua,
     limits: &Rc<RefCell<Limits>>,
-    precision: ModulePrecision,
+    config: ModuleConfig,
 ) -> omnilua::Result<omnilua::Table> {
     let cjson = lua.create_table()?;
     let shared = limits.clone();
@@ -139,41 +155,53 @@ fn module(
             decode(lua, json(&input)?, limits, 0)
         })?,
     )?;
-    let setting = precision.clone();
+    let setting = config.clone();
     let option_limits = limits.clone();
     cjson.raw_set(
         "encode_number_precision",
         lua.create_function(move |_, args: Variadic<Value>| {
-            let setting = setting.borrow();
-            if let Some(arg) = args
-                .as_slice()
-                .first()
-                .filter(|arg| !matches!(arg, Value::Nil))
-            {
-                let number = match arg {
-                    Value::Integer(value) => Some(*value as f64),
-                    Value::Number(value) => Some(*value),
-                    Value::String(value) => {
-                        let bytes = option_limits.borrow_mut().string(value)?;
-                        if bytes.len() > 128 {
-                            return Err(invalid("cjson precision argument exceeds byte limit"));
-                        }
-                        std::str::from_utf8(&bytes)
-                            .ok()
-                            .and_then(|s| s.trim().parse().ok())
-                    }
-                    _ => None,
-                };
-                let Some(value) = number.map(f64::trunc).filter(|n| (1.0..=14.0).contains(n))
-                else {
-                    return Err(invalid(
-                        "cjson precision expects an integer between 1 and 14",
-                    ));
-                };
-                setting.0.store(value as u8, Ordering::Relaxed);
-                return Ok(value as i64);
+            let binding = setting.borrow();
+            let mut options = binding.options()?;
+            match args.as_slice() {
+                [] | [Value::Nil] => {}
+                [arg] => {
+                    options.precision =
+                        integer_option(arg, 1, 14, &mut option_limits.borrow_mut())? as u8;
+                }
+                _ => return Err(invalid("cjson precision expects at most one argument")),
             }
-            Ok(i64::from(setting.0.load(Ordering::Relaxed)))
+            Ok(i64::from(options.precision))
+        })?,
+    )?;
+    let option_limits = limits.clone();
+    let setting = config.clone();
+    cjson.raw_set(
+        "encode_sparse_array",
+        lua.create_function(move |_, args: Variadic<Value>| {
+            if args.len() > 3 {
+                return Err(invalid(
+                    "cjson sparse array expects at most three arguments",
+                ));
+            }
+            let binding = setting.borrow();
+            let mut options = binding.options()?;
+            let mut limits = option_limits.borrow_mut();
+            // Redis applies earlier options even if a later argument is invalid.
+            for (index, arg) in args.as_slice().iter().enumerate() {
+                if matches!(arg, Value::Nil) {
+                    continue;
+                }
+                match index {
+                    0 => options.convert_sparse = bool_option(arg, &mut limits)?,
+                    1 => options.sparse_ratio = integer_option(arg, 0, i32::MAX, &mut limits)?,
+                    _ => options.sparse_safe = integer_option(arg, 0, i32::MAX, &mut limits)?,
+                }
+            }
+            Ok((
+                options.convert_sparse,
+                options.sparse_ratio as i64,
+                options.sparse_safe as i64,
+            ))
         })?,
     )?;
     let limits = limits.clone();
@@ -186,7 +214,7 @@ fn module(
             let limits = &mut *limits.borrow_mut();
             let mut encoder = Encoder {
                 output: Vec::new(),
-                precision: precision.borrow().0.load(Ordering::Relaxed),
+                options: *config.borrow().options()?,
                 limits,
             };
             encoder.value(value, 0)?;
@@ -194,6 +222,48 @@ fn module(
         })?,
     )?;
     Ok(cjson)
+}
+
+fn integer_option(arg: &Value, min: i32, max: i32, limits: &mut Limits) -> omnilua::Result<usize> {
+    let number = match arg {
+        Value::Integer(value) => Some(*value as f64),
+        Value::Number(value) => Some(*value),
+        Value::String(value) => {
+            let bytes = option_bytes(value, limits)?;
+            std::str::from_utf8(&bytes)
+                .ok()
+                .and_then(|s| s.trim().parse().ok())
+        }
+        _ => None,
+    };
+    number
+        .map(f64::trunc)
+        .filter(|n| (f64::from(min)..=f64::from(max)).contains(n))
+        .map(|n| n as usize)
+        .ok_or_else(|| invalid("cjson integer option out of range"))
+}
+
+fn bool_option(arg: &Value, limits: &mut Limits) -> omnilua::Result<bool> {
+    match arg {
+        Value::Boolean(value) => return Ok(*value),
+        Value::String(value) => match option_bytes(value, limits)?.as_slice() {
+            b"on" => return Ok(true),
+            b"off" => return Ok(false),
+            _ => {}
+        },
+        _ => {}
+    }
+    Err(invalid(
+        "cjson boolean option expects true, false, 'on' or 'off'",
+    ))
+}
+
+fn option_bytes(value: &omnilua::LuaString, limits: &mut Limits) -> omnilua::Result<Vec<u8>> {
+    let bytes = limits.string(value)?;
+    if bytes.len() > 128 {
+        return Err(invalid("cjson option exceeds byte limit"));
+    }
+    Ok(bytes)
 }
 
 fn json<'a, T: Deserialize<'a>>(input: &'a [u8]) -> omnilua::Result<T> {
@@ -254,7 +324,7 @@ fn decode(
 
 struct Encoder<'a> {
     output: Vec<u8>,
-    precision: u8,
+    options: Options,
     limits: &'a mut Limits,
 }
 
@@ -314,8 +384,10 @@ impl Encoder<'_> {
                 let bytes = self.limits.string(value)?;
                 self.string(&bytes)
             }
-            Value::Integer(value) => self.append(number(*value as f64, self.precision)?.as_bytes()),
-            Value::Number(value) => self.append(number(*value, self.precision)?.as_bytes()),
+            Value::Integer(value) => {
+                self.append(number(*value as f64, self.options.precision)?.as_bytes())
+            }
+            Value::Number(value) => self.append(number(*value, self.options.precision)?.as_bytes()),
             Value::Table(table) => self.table(table, depth),
             _ => Err(invalid("unsupported cjson value")),
         }
@@ -329,38 +401,30 @@ impl Encoder<'_> {
             }
             pairs.push(pair?);
         }
-        if !pairs.is_empty() && pairs.iter().all(|(key, _)| array_index(key).is_some()) {
-            pairs.sort_unstable_by_key(|(key, _)| array_index(key));
-            let maximum = pairs
-                .last()
-                .and_then(|(key, _)| array_index(key))
-                .unwrap_or(0);
-            if maximum > 10 && maximum > 2 * pairs.len() {
+        let max_index = pairs.iter().try_fold(0, |maximum, (key, _)| {
+            array_index(key).map(|index| maximum.max(index))
+        });
+        if let Some(maximum) = max_index.filter(|&maximum| maximum != 0) {
+            let sparse = self.options.sparse_ratio != 0
+                && maximum > self.options.sparse_safe
+                && maximum > self.options.sparse_ratio.saturating_mul(pairs.len());
+            if !sparse {
+                if maximum > self.limits.nodes {
+                    return Err(invalid("cjson node budget exceeded"));
+                }
+                return self.array(pairs, depth);
+            }
+            if !self.options.convert_sparse {
                 return Err(invalid("excessively sparse cjson array"));
             }
-            self.append(b"[")?;
-            let mut previous = 0;
-            for (key, value) in pairs {
-                let index = array_index(&key).expect("array keys were validated");
-                while previous + 1 < index {
-                    self.limits.node(depth + 1)?;
-                    self.array_separator(previous)?;
-                    self.append(b"null")?;
-                    previous += 1;
-                }
-                self.array_separator(previous)?;
-                self.value(&value, depth + 1)?;
-                previous = index;
-            }
-            return self.append(b"]");
         }
         self.append(b"{")?;
         for (index, (key, value)) in pairs.into_iter().enumerate() {
             self.array_separator(index)?;
             let key = match key {
                 Value::String(key) => self.limits.string(&key)?,
-                Value::Integer(key) => number(key as f64, self.precision)?.into_bytes(),
-                Value::Number(key) => number(key, self.precision)?.into_bytes(),
+                Value::Integer(key) => number(key as f64, self.options.precision)?.into_bytes(),
+                Value::Number(key) => number(key, self.options.precision)?.into_bytes(),
                 _ => return Err(invalid("cjson object key must be a string or number")),
             };
             self.string(&key)?;
@@ -368,6 +432,25 @@ impl Encoder<'_> {
             self.value(&value, depth + 1)?;
         }
         self.append(b"}")
+    }
+
+    fn array(&mut self, mut pairs: Vec<(Value, Value)>, depth: usize) -> omnilua::Result<()> {
+        pairs.sort_unstable_by_key(|(key, _)| array_index(key));
+        self.append(b"[")?;
+        let mut previous = 0;
+        for (key, value) in pairs {
+            let index = array_index(&key).expect("array keys were validated");
+            while previous + 1 < index {
+                self.limits.node(depth + 1)?;
+                self.array_separator(previous)?;
+                self.append(b"null")?;
+                previous += 1;
+            }
+            self.array_separator(previous)?;
+            self.value(&value, depth + 1)?;
+            previous = index;
+        }
+        self.append(b"]")
     }
 
     fn array_separator(&mut self, index: usize) -> omnilua::Result<()> {

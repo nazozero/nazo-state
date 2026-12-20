@@ -309,7 +309,7 @@ impl Worker {
             .name("nazo-lua-functions".into())
             .spawn(move || {
                 let mut libraries = BTreeMap::new();
-                let mut json_precision = super::cjson::Precision::default();
+                let mut json_config = super::cjson::Config::default();
                 while let Ok(job) = jobs.recv() {
                     match job {
                         Job::Mutate {
@@ -323,7 +323,7 @@ impl Worker {
                             Ok((plan, prepared)) => {
                                 if reply.send(Ok(prepared)).is_ok() && commit.recv() == Ok(true) {
                                     if resets_precision {
-                                        json_precision = super::cjson::Precision::default();
+                                        json_config = super::cjson::Config::default();
                                     }
                                     plan.apply(&mut libraries, published);
                                 }
@@ -369,7 +369,7 @@ impl Worker {
                                 let keys: Vec<_> = keys.iter().map(Vec::as_slice).collect();
                                 let args: Vec<_> = args.iter().map(Vec::as_slice).collect();
                                 let mut out = Vec::new();
-                                library.json_budget.bind_precision(json_precision.clone());
+                                library.json_budget.bind_config(json_config.clone());
                                 library.invoke_scoped(
                                     &name,
                                     &keys,

@@ -79,3 +79,19 @@ fn module_instances_share_conversion_and_constructor_budgets() {
     budget.reset();
     assert_eq!(consume.call::<_, usize>(()).unwrap(), input.len() - 2);
 }
+
+#[test]
+fn sparse_config_does_not_expand_beyond_the_node_budget() {
+    let (lua, _) = bootstrap().unwrap();
+    install(&lua).unwrap();
+    lua.load(
+        br#"
+        cjson.encode_sparse_array(false, 0, 0)
+        assert(not pcall(cjson.encode, {[1000000] = 'x'}))
+        cjson.encode_sparse_array(true, 2, 0)
+        assert(cjson.encode({[1000000] = 'x'}) == '{"1000000":"x"}')
+    "#,
+    )
+    .exec()
+    .unwrap();
+}
