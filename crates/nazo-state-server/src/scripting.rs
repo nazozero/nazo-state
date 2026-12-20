@@ -19,14 +19,41 @@ use sha1::{Digest as _, Sha1};
 use std::{
     collections::BTreeMap,
     io,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, OnceLock, mpsc},
 };
 
 const MAX_CACHE: usize = 128;
 const MAX_REPLY_FRAME: usize = MAX_BYTES + 64;
 
+type Scripts = BTreeMap<[u8; 40], Arc<[u8]>>;
+
 #[derive(Default)]
-pub(super) struct Cache(Mutex<BTreeMap<[u8; 40], Arc<[u8]>>>);
+pub(super) struct Cache(Mutex<Scripts>);
+
+fn retire_scripts(scripts: Scripts) {
+    if scripts.is_empty() {
+        return;
+    }
+    // One process-wide reclaimer, initialized only by an async flush.
+    // If it cannot keep up, release the bounded map on this thread,
+    // never while holding the cache mutex and never grow a backlog.
+    static RECLAIMER: OnceLock<Option<mpsc::SyncSender<Scripts>>> = OnceLock::new();
+    let reclaimer = RECLAIMER.get_or_init(|| {
+        let (tx, rx) = mpsc::sync_channel(1);
+        std::thread::Builder::new()
+            .name("nazo-script-reclaim".into())
+            .spawn(move || {
+                while let Ok(scripts) = rx.recv() {
+                    drop(scripts);
+                }
+            })
+            .ok()
+            .map(|_| tx)
+    });
+    if let Some(reclaimer) = reclaimer {
+        let _ = reclaimer.try_send(scripts);
+    }
+}
 
 fn digest(source: &[u8]) -> [u8; 40] {
     const HEX: &[u8; 16] = b"0123456789abcdef";
@@ -77,11 +104,27 @@ impl Cache {
             for digest in a.tail(2) {
                 resp::int(out, i64::from(self.get(digest).is_some()));
             }
-        } else if sub.eq_ignore_ascii_case(b"FLUSH") && a.len() == 2 {
-            self.0
-                .lock()
-                .map_err(|_| io::Error::other("script cache lock poisoned"))?
-                .clear();
+        } else if sub.eq_ignore_ascii_case(b"FLUSH") {
+            let asynchronous = match a.len() {
+                2 => false,
+                3 if a.at(2).eq_ignore_ascii_case(b"SYNC") => false,
+                3 if a.at(2).eq_ignore_ascii_case(b"ASYNC") => true,
+                _ => {
+                    resp::error(out, "-ERR SCRIPT FLUSH only support SYNC|ASYNC option");
+                    return Ok(());
+                }
+            };
+            let retired = std::mem::take(
+                &mut *self
+                    .0
+                    .lock()
+                    .map_err(|_| io::Error::other("script cache lock poisoned"))?,
+            );
+            if asynchronous {
+                retire_scripts(retired);
+            } else {
+                drop(retired);
+            }
             out.extend_from_slice(resp::OK);
         } else {
             resp::error(out, "-ERR invalid SCRIPT subcommand or arguments");

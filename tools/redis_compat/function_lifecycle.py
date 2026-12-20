@@ -51,6 +51,8 @@ def exercise(port, protocol, *, redis_config=False):
             command("uncompressed oracle", ["CONFIG", "SET", "rdbcompression", "no"], "+", "OK")
         command("load", ["FUNCTION", "LOAD", ORIGINAL], "$", "66")
         call("g", 7, "original")
+        command("clear script cache only", ["SCRIPT", "FLUSH", "ASYNC"], "+", "OK")
+        call("g", 7, "function survives script cache flush")
         single = snapshot("single dump")
         command("failed replace", ["FUNCTION", "LOAD", "REPLACE", BROKEN], "-")
         call("g", 7, "original after failed replace")

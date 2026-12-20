@@ -148,6 +148,20 @@ def exercise(port, version):
             local ok=pcall(redis.call,'DEL',KEYS[1],KEYS[2])
             return {ok,redis.call('GET',KEYS[1])}
         """, 2, "lua:delete-a", "lua:delete-b")))
+        for mode in ((), ("sYnC",), ("aSyNc",)):
+            label = " ".join(mode) or "default"
+            seed = client.request("SCRIPT", "LOAD", "return 172")
+            digest = bytes.fromhex(seed[1])
+            rows.extend([
+                (f"load before {label} flush", seed),
+                (f"invalid {label} flush", client.request("SCRIPT", "FLUSH", "invalid")),
+                (f"survives invalid {label} flush", client.request("SCRIPT", "EXISTS", digest)),
+                (f"{label} flush", client.request("SCRIPT", "FLUSH", *mode)),
+                (f"absent after {label} flush", client.request("SCRIPT", "EXISTS", digest)),
+                (f"miss after {label} flush", client.request("EVALSHA", digest, 0)),
+                (f"reload after {label} flush", client.request("EVAL", "return 172", 0)),
+                (f"reloaded digest after {label} flush", client.request("EVALSHA", digest, 0)),
+            ])
         return rows
     finally:
         client.close()

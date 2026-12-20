@@ -11,7 +11,7 @@ is explicitly unsupported; it must not silently acquire different guarantees.
 Default builds do not link an interpreter or expose scripting in command discovery.
 An explicit server build with `--features lua` enables this experimental
 standalone subset: `EVAL`, `EVALSHA`, their read-only variants, and
-`SCRIPT LOAD/EXISTS/FLUSH` (without flush mode arguments). It uses the
+`SCRIPT LOAD/EXISTS/FLUSH [SYNC|ASYNC]`. It uses the
 pure-Rust omniLua interpreter in Lua 5.1 mode. Redis 8.12.0 vendors Lua
 5.1.5; the compatibility target is that release's observable scripting
 behavior, not reuse of its C implementation or ABI. The differential
@@ -35,6 +35,10 @@ Scripting on indexed keys, inside MULTI, in cluster mode or during active
 replication is not supported.
 SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The
 script cache is bounded and in-memory; it is not replicated or persisted.
+FLUSH removes entries from the active cache before replying. The default is
+SYNC; ASYNC normally reclaims the detached cache on a background thread,
+falling back to bounded inline reclamation if the single queue slot is busy.
+Already admitted evaluations can retain their source.
 The TimeSeries remote EVAL_RO path is not qualified by this subset.
 
 Standalone Memory, Write and Sync support `FUNCTION LOAD [REPLACE]`, `FUNCTION DUMP`,
