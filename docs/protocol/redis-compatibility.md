@@ -21,7 +21,9 @@ Script-level `redis.setresp` is independent of the client's negotiated RESP
 version. The prototype implements the status/error and SHA1-hex helpers.
 
 The host bridge admits GET, MGET, STRLEN, TYPE, TTL, PTTL, EXPIRETIME, PEXPIRETIME,
-EXISTS, SET, DEL, INCR, EXPIRE (without options), HGET, HEXISTS, HLEN, HSTRLEN, HDEL, HSET, HSETNX and HMSET. SET uses the
+EXISTS, SET, DEL, GETDEL, GETEX, INCR, DECR, INCRBY, DECRBY, PERSIST, EXPIRE,
+PEXPIRE, EXPIREAT, PEXPIREAT, HGET, HEXISTS, HLEN, HSTRLEN, HDEL, HSET, HSETNX
+and HMSET. Expiration conditions use the ordinary parser. SET uses the
 ordinary command parser; qualified options include NX, XX, GET, KEEPTTL and
 EX, PX, EXAT or PXAT.
 Every key must be declared, including all arguments to MGET, EXISTS and DEL.

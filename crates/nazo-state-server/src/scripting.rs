@@ -379,9 +379,17 @@ fn execute_nested(
         (true, rest.len())
     } else if is(b"DEL") && !rest.is_empty() {
         (false, rest.len())
-    } else if (is(b"INCR") && rest.len() == 1)
+    } else if ([b"INCR".as_slice(), b"DECR", b"GETDEL", b"PERSIST"]
+        .into_iter()
+        .any(is)
+        && rest.len() == 1)
+        || ([b"INCRBY".as_slice(), b"DECRBY"].into_iter().any(is) && rest.len() == 2)
         || (is(b"SET") && rest.len() >= 2)
-        || (is(b"EXPIRE") && rest.len() == 2)
+        || (is(b"GETEX") && !rest.is_empty())
+        || ([b"EXPIRE".as_slice(), b"PEXPIRE", b"EXPIREAT", b"PEXPIREAT"]
+            .into_iter()
+            .any(is)
+            && rest.len() >= 2)
         || (is(b"HDEL") && rest.len() >= 2)
         || (is(b"HSETNX") && rest.len() == 3)
         || ((is(b"HSET") || is(b"HMSET")) && rest.len() >= 3 && !rest.len().is_multiple_of(2))
