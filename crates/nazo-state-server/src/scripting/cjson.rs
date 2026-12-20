@@ -1,8 +1,9 @@
 //! Bounded JSON conversion for the optional Lua runtime.
 use super::vm::invalid;
 use omnilua::{Lua, Value, Variadic};
-use serde_json::Value as Json;
-use std::{cell::RefCell, rc::Rc};
+use serde::Deserialize;
+use serde_json::value::RawValue;
+use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
 const MAX_BYTES: usize = 256 * 1024;
 const MAX_NODES: usize = 8_192;
@@ -71,9 +72,7 @@ pub(super) fn install(lua: &Lua) -> omnilua::Result<JsonBudget> {
             };
             let limits = &mut *limits.borrow_mut();
             let input = limits.string(input)?;
-            let value: Json =
-                serde_json::from_slice(&input).map_err(|_| invalid("invalid cjson input"))?;
-            decode(lua, value, limits, 0)
+            decode(lua, json(&input)?, limits, 0)
         })?,
     )?;
     let limits = budget.0.clone();
@@ -96,25 +95,40 @@ pub(super) fn install(lua: &Lua) -> omnilua::Result<JsonBudget> {
     Ok(budget)
 }
 
-fn decode(lua: &Lua, value: Json, limits: &mut Limits, depth: usize) -> omnilua::Result<Value> {
+fn json<'a, T: Deserialize<'a>>(input: &'a [u8]) -> omnilua::Result<T> {
+    serde_json::from_slice(input).map_err(|_| invalid("invalid cjson input"))
+}
+
+fn decode(
+    lua: &Lua,
+    value: &RawValue,
+    limits: &mut Limits,
+    depth: usize,
+) -> omnilua::Result<Value> {
     limits.node(depth)?;
-    Ok(match value {
-        Json::Null => null(),
-        Json::Bool(value) => Value::Boolean(value),
-        Json::Number(value) => Value::Number(
-            value
-                .as_f64()
-                .ok_or_else(|| invalid("unsupported cjson number"))?,
-        ),
-        Json::String(value) => Value::String(lua.create_string(value.as_bytes())?),
-        Json::Array(values) => {
+    let text = value.get();
+    let bytes = text.as_bytes();
+    Ok(match bytes.first() {
+        Some(b'n') => null(),
+        Some(b't') => Value::Boolean(true),
+        Some(b'f') => Value::Boolean(false),
+        Some(b'"') => {
+            let string: String = json(bytes)?;
+            Value::String(lua.create_string(string.as_bytes())?)
+        }
+        Some(b'[') => {
+            // Charge each additional scan before parsing child spans.
+            limits.spend(bytes.len())?;
+            let values: Vec<&RawValue> = json(bytes)?;
             let table = lua.create_table()?;
             for (index, value) in values.into_iter().enumerate() {
                 table.raw_set(index + 1, decode(lua, value, limits, depth + 1)?)?;
             }
             Value::Table(table)
         }
-        Json::Object(values) => {
+        Some(b'{') => {
+            limits.spend(bytes.len())?;
+            let values: BTreeMap<String, &RawValue> = json(bytes)?;
             let table = lua.create_table()?;
             for (key, value) in values {
                 table.raw_set(
@@ -123,6 +137,16 @@ fn decode(lua: &Lua, value: Json, limits: &mut Limits, depth: usize) -> omnilua:
                 )?;
             }
             Value::Table(table)
+        }
+        _ => {
+            // Use exact decimal conversion only for Lua. Changing Serde's
+            // numeric parser feature would affect unrelated JSON commands.
+            let number = text
+                .parse::<f64>()
+                .ok()
+                .filter(|value| value.is_finite())
+                .ok_or_else(|| invalid("unsupported cjson number"))?;
+            Value::Number(number)
         }
     })
 }

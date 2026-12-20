@@ -19,7 +19,8 @@ DECODE = r"""
             cjson.encode(cjson.decode('9007199254740993')),
             cjson.encode(cjson.decode('5969041082567650e190')),
             cjson.encode(cjson.decode('538453034295965e166')),
-            cjson.encode(cjson.decode('5357147643883650e79'))}
+            cjson.encode(cjson.decode('5357147643883650e79')),
+            cjson.encode(cjson.decode('[5969041082567650e190,{"n":538453034295965e166}]'))}
 """
 REJECT = r"""
     return {pcall(cjson.encode,{[11]='x'}) and 1 or 0,

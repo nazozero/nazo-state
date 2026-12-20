@@ -25,8 +25,8 @@ operands to bound native work.
 `cjson.encode`, `cjson.decode` and `cjson.null` cover the bounded standard-JSON
 subset in EVAL and function execution. Null is distinct from Lua nil; default
 array shape and 14-digit number output follow the tested Redis behavior.
-Each invocation has a cumulative 256 KiB conversion budget (counting encoded
-inputs and output) and 8,192 nodes, with at most 32 levels of nesting. The
+Each invocation has a cumulative 256 KiB conversion budget (counting input, structural
+rescans and output) and 8,192 nodes, with at most 32 levels of nesting. The
 decoder accepts standard UTF-8 JSON only; Lua CJSON configuration functions,
 metatable-marked arrays and nonstandard numbers are not implemented.
 
