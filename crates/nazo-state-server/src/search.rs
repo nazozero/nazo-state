@@ -37,8 +37,8 @@ const CATALOG: &[u8] = b"\xffFT";
 type Indices = BTreeMap<Vec<u8>, SearchIndex>;
 #[derive(Default)]
 pub(super) struct Catalog {
-    state: Mutex<catalog::State>,
-    cursors: Mutex<cursor::Cursors>,
+    state: std::sync::LazyLock<Box<Mutex<catalog::State>>>,
+    cursors: std::sync::LazyLock<Box<Mutex<cursor::Cursors>>>,
     pub(crate) settings: Mutex<config::Settings>,
 }
 impl Catalog {

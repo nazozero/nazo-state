@@ -184,7 +184,7 @@ impl Session {
         if let Some((mut history, before)) = history {
             let offset = waiters.primary.capture(&mut history, db);
             if before != offset {
-                self.write_offset = offset;
+                self.settings.get_or_insert_default().write_offset = offset;
             }
         }
         drop(tracking);

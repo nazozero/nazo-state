@@ -764,13 +764,13 @@ mod save_current {
             let before = out.len();
             let route = cluster.route(
                 args,
-                connection.asking,
-                connection.readonly,
+                connection.asking(),
+                connection.readonly(),
                 connection.route_keys(args),
                 out,
             );
             assert!(matches!(route, crate::cluster::Route::Local));
-            connection.asking = false;
+            connection.restore_asking(false);
             if out.len() != before {
                 connection.reject_routing(args.at(0).eq_ignore_ascii_case(b"EXEC"));
                 return Ok(());

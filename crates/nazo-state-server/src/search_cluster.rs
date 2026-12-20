@@ -90,7 +90,7 @@ pub(crate) fn blocked_context(name: &[u8]) -> Option<String> {
 pub(crate) fn unlocked(waiters: &Waiters, args: Args<'_>) -> bool {
     args.at(0).eq_ignore_ascii_case(LOCAL)
         || args.at(0).eq_ignore_ascii_case(query::LOCAL)
-        || command(args.at(0)) && waiters.search_cluster.distributed()
+        || command(args.at(0)) && waiters.search_distributed()
 }
 
 #[derive(Default)]
@@ -201,7 +201,7 @@ pub(crate) struct Coordinator {
     cluster: OnceLock<Weak<crate::cluster::Cluster>>,
     execute: OnceLock<Arc<Execute>>,
     queue: crate::query_queue::Queue<Task>,
-    bytes: Arc<AtomicUsize>,
+    bytes: std::sync::OnceLock<Arc<AtomicUsize>>,
 }
 #[cfg(feature = "cluster")]
 struct Task {
@@ -293,8 +293,9 @@ impl Coordinator {
         let Some(execute) = self.execute.get() else {
             return Ok(None);
         };
-        let queued = crate::query_queue::QueuedArgs::capture(args, &self.bytes)
-            .ok_or_else(|| io::Error::other("Search command queue is full"))?;
+        let queued =
+            crate::query_queue::QueuedArgs::capture(args, self.bytes.get_or_init(Arc::default))
+                .ok_or_else(|| io::Error::other("Search command queue is full"))?;
         let reply = Arc::new(Mutex::new(Progress::default()));
         let deadline = Instant::now() + DEADLINE;
         let task = Task {

@@ -53,7 +53,7 @@ pub(super) struct Waiters {
     #[cfg(feature = "timeseries")]
     pub(super) timeseries: Arc<crate::timeseries_cluster::Coordinator>,
     #[cfg(all(feature = "search", feature = "cluster"))]
-    pub(super) search_cluster: Arc<crate::search_cluster::Coordinator>,
+    pub(super) search_cluster: std::sync::LazyLock<Box<crate::search_cluster::Coordinator>>,
     pub(super) persistence: Arc<crate::persistence::Persistence>,
     pub(super) clients: crate::client::Registry,
     pub(super) tracking: Arc<crate::client::tracking::Hub>,
@@ -81,6 +81,13 @@ pub(super) struct Waiters {
 
 impl Default for Waiters {
     fn default() -> Self {
+        let waiters = Self::with_channels(PubSub::default());
+        waiters.bind_modes();
+        waiters
+    }
+}
+impl Waiters {
+    pub(super) fn with_channels(channels: PubSub) -> Self {
         let memory = crate::memory_controls::Manager::default();
         let mut initial = crate::modes::MEM_UNINIT;
         if memory.enabled() {
@@ -97,7 +104,7 @@ impl Default for Waiters {
             initial |= crate::modes::SENTINEL;
         }
         let modes = crate::modes::Modes::new(initial);
-        let waiters = Self {
+        Self {
             modes,
             embedded_sweep: Default::default(),
             config: Default::default(),
@@ -109,7 +116,7 @@ impl Default for Waiters {
             #[cfg(feature = "timeseries")]
             timeseries: Default::default(),
             #[cfg(all(feature = "search", feature = "cluster"))]
-            search_cluster: Default::default(),
+            search_cluster: std::sync::LazyLock::new(Box::default),
             persistence: Default::default(),
             clients: Default::default(),
             tracking: Default::default(),
@@ -122,7 +129,7 @@ impl Default for Waiters {
             #[cfg(feature = "sentinel")]
             sentinel: None,
             shards: Default::default(),
-            channels: Default::default(),
+            channels,
             server_info: Default::default(),
             #[cfg(feature = "replication")]
             primary: Default::default(),
@@ -132,13 +139,9 @@ impl Default for Waiters {
             search: Default::default(),
             lists: Default::default(),
             streams: Default::default(),
-        };
-        waiters.bind_modes();
-        waiters
+        }
     }
-}
 
-impl Waiters {
     pub(crate) fn bind_modes(&self) {
         self.clients.bind_modes(&self.modes);
         self.memory.bind_modes(&self.modes);
@@ -208,7 +211,7 @@ impl Waiters {
     pub(crate) fn search_distributed(&self) -> bool {
         #[cfg(all(feature = "search", feature = "cluster"))]
         {
-            self.search_cluster.distributed()
+            self.cluster.is_some() && self.search_cluster.distributed()
         }
         #[cfg(not(all(feature = "search", feature = "cluster")))]
         {
@@ -413,6 +416,53 @@ struct Subscriber {
     inbox: Subscription,
     unsubscribing: Option<Unsubscribing>,
 }
+// Created only by a named client, cluster routing options, or replication.
+// Plain connections pay for one pointer regardless of the compiled features.
+#[derive(Default)]
+struct ClientSettings {
+    #[cfg(feature = "cluster")]
+    asking: bool,
+    #[cfg(feature = "cluster")]
+    readonly: bool,
+    #[cfg(feature = "replication")]
+    replica_port: i64,
+    #[cfg(feature = "replication")]
+    replica_options: crate::replication::primary::Options,
+    #[cfg(feature = "replication")]
+    replica_ip: Option<Vec<u8>>,
+    #[cfg(feature = "replication")]
+    detached: bool,
+    #[cfg(feature = "replication")]
+    write_offset: i64,
+    name: Vec<u8>,
+}
+
+impl Session {
+    #[cfg(feature = "cluster")]
+    pub(super) fn asking(&self) -> bool {
+        self.settings.as_ref().is_some_and(|s| s.asking)
+    }
+    #[cfg(feature = "cluster")]
+    pub(super) fn readonly(&self) -> bool {
+        self.settings.as_ref().is_some_and(|s| s.readonly)
+    }
+    #[cfg(feature = "cluster")]
+    pub(super) fn restore_asking(&mut self, value: bool) {
+        if let Some(s) = self.settings.as_mut() {
+            s.asking = value;
+        }
+    }
+    #[cfg(feature = "replication")]
+    pub(super) fn replica_handshake(
+        &self,
+    ) -> (i64, crate::replication::primary::Options, Option<Vec<u8>>) {
+        self.settings
+            .as_ref()
+            .map(|s| (s.replica_port, s.replica_options, s.replica_ip.clone()))
+            .unwrap_or_default()
+    }
+}
+
 pub(super) struct Session {
     pub(super) record: Arc<crate::client::Record>,
     pub(super) db: u64,
@@ -431,21 +481,7 @@ pub(super) struct Session {
     wait_pause: Option<crate::client::pause::Wait>,
     watches: Option<Box<crate::transaction::Watches>>,
     himports: crate::himport::Fieldsets,
-    #[cfg(feature = "cluster")]
-    pub(super) asking: bool,
-    #[cfg(feature = "cluster")]
-    pub(super) readonly: bool,
-    #[cfg(feature = "replication")]
-    pub(super) replica_port: i64,
-    #[cfg(feature = "replication")]
-    pub(super) replica_options: crate::replication::primary::Options,
-    #[cfg(feature = "replication")]
-    pub(super) replica_ip: Option<Vec<u8>>,
-    #[cfg(feature = "replication")]
-    detached: bool,
-    #[cfg(feature = "replication")]
-    pub(super) write_offset: i64,
-    name: Vec<u8>,
+    settings: Option<Box<ClientSettings>>,
 }
 
 impl Default for Session {
@@ -470,21 +506,7 @@ impl Default for Session {
             wait: None,
             watches: None,
             himports: Default::default(),
-            name: Vec::new(),
-            #[cfg(feature = "replication")]
-            replica_port: 0,
-            #[cfg(feature = "replication")]
-            replica_options: Default::default(),
-            #[cfg(feature = "replication")]
-            replica_ip: None,
-            #[cfg(feature = "replication")]
-            detached: false,
-            #[cfg(feature = "cluster")]
-            asking: false,
-            #[cfg(feature = "cluster")]
-            readonly: false,
-            #[cfg(feature = "replication")]
-            write_offset: 0,
+            settings: None,
             id,
         }
     }
@@ -493,7 +515,7 @@ impl Default for Session {
 impl Drop for Session {
     fn drop(&mut self) {
         #[cfg(feature = "replication")]
-        if self.detached {
+        if self.settings.as_ref().is_some_and(|s| s.detached) {
             self.record.forget_tracking();
             return;
         }
@@ -689,7 +711,7 @@ impl Session {
             if let Some(state) = history.as_mut() {
                 let offset = primary.capture(state, db);
                 if before != Some(offset) {
-                    self.write_offset = offset;
+                    self.settings.get_or_insert_default().write_offset = offset;
                 }
             }
             result?
@@ -701,7 +723,7 @@ impl Session {
             if let Blocked::Search(wait) = &**wait
                 && let Some(offset) = wait.offset()
             {
-                self.write_offset = offset;
+                self.settings.get_or_insert_default().write_offset = offset;
             }
             self.wait_pause = None;
             self.record.waiting.store(false, Ordering::Release);
@@ -722,7 +744,9 @@ impl Session {
     }
     fn sync_record(&self) {
         self.record.state(
-            &self.name,
+            self.settings
+                .as_ref()
+                .map_or(&[][..], |s| s.name.as_slice()),
             self.auth.name(),
             self.db,
             self.version,
@@ -742,24 +766,14 @@ impl Session {
     fn controls(&mut self) -> controls::Controls<'_> {
         controls::Controls {
             auth: &mut self.auth,
-            name: &mut self.name,
+            settings: &mut self.settings,
             version: &mut self.version,
-            #[cfg(feature = "cluster")]
-            asking: &mut self.asking,
-            #[cfg(feature = "cluster")]
-            readonly: &mut self.readonly,
-            #[cfg(feature = "replication")]
-            replica_port: &mut self.replica_port,
-            #[cfg(feature = "replication")]
-            replica_options: &mut self.replica_options,
-            #[cfg(feature = "replication")]
-            replica_ip: &mut self.replica_ip,
             record: &self.record,
         }
     }
     #[cfg(feature = "replication")]
     pub(super) fn detach_replica(&mut self, waiters: &Waiters) {
-        self.detached = true;
+        self.settings.get_or_insert_default().detached = true;
         self.record.forget_tracking();
         waiters.clients.diagnostics.monitors.disable(&self.record);
         self.sub = None;
@@ -805,12 +819,14 @@ impl Session {
         self.transaction = None;
         self.watches = None;
         self.himports = Default::default();
-        #[cfg(feature = "cluster")]
-        {
-            self.asking = false;
-            self.readonly = false;
+        if let Some(settings) = self.settings.as_mut() {
+            #[cfg(feature = "cluster")]
+            {
+                settings.asking = false;
+                settings.readonly = false;
+            }
+            settings.name.clear();
         }
-        self.name.clear();
         self.sync_record();
     }
     fn subscribed(&self) -> bool {
@@ -1001,18 +1017,8 @@ impl Session {
             &mut self.replies,
             &mut controls::Controls {
                 auth: &mut self.auth,
-                name: &mut self.name,
+                settings: &mut self.settings,
                 version: &mut self.version,
-                #[cfg(feature = "cluster")]
-                asking: &mut self.asking,
-                #[cfg(feature = "cluster")]
-                readonly: &mut self.readonly,
-                #[cfg(feature = "replication")]
-                replica_port: &mut self.replica_port,
-                #[cfg(feature = "replication")]
-                replica_options: &mut self.replica_options,
-                #[cfg(feature = "replication")]
-                replica_ip: &mut self.replica_ip,
                 record: &self.record,
             },
             None,
@@ -1098,7 +1104,7 @@ impl Session {
                 transaction.set_client(
                     self.record.clone(),
                     #[cfg(feature = "replication")]
-                    self.write_offset,
+                    self.settings.as_ref().map_or(0, |s| s.write_offset),
                 );
                 let watches = self.watches.take();
                 if is(b"EXEC") {
@@ -1116,18 +1122,8 @@ impl Session {
                         &mut self.replies,
                         &mut controls::Controls {
                             auth: &mut self.auth,
-                            name: &mut self.name,
+                            settings: &mut self.settings,
                             version: &mut self.version,
-                            #[cfg(feature = "cluster")]
-                            asking: &mut self.asking,
-                            #[cfg(feature = "cluster")]
-                            readonly: &mut self.readonly,
-                            #[cfg(feature = "replication")]
-                            replica_port: &mut self.replica_port,
-                            #[cfg(feature = "replication")]
-                            replica_options: &mut self.replica_options,
-                            #[cfg(feature = "replication")]
-                            replica_ip: &mut self.replica_ip,
                             record: &self.record,
                         },
                         watches.as_deref(),
@@ -1260,7 +1256,7 @@ impl Session {
             #[cfg(feature = "search")]
             Route::Search => {
                 #[cfg(all(feature = "search", feature = "cluster"))]
-                if crate::search_cluster::command(a.at(0)) {
+                if delivery.waiters.cluster.is_some() && crate::search_cluster::command(a.at(0)) {
                     match delivery.waiters.search_cluster.dispatch(
                         a,
                         self.auth.clone(),
@@ -1507,7 +1503,7 @@ impl Session {
                 #[cfg(feature = "replication")]
                 Some(delivery.waiters.primary.clone()),
                 #[cfg(feature = "replication")]
-                self.write_offset,
+                self.settings.as_ref().map_or(0, |s| s.write_offset),
                 out,
             ) {
                 if let Some(at) = wait.deadline() {
@@ -1791,3 +1787,7 @@ fn search_operation_args<'a>(args: Args<'a>) -> Args<'a> {
         args
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/session/settings.rs"]
+mod settings_tests;

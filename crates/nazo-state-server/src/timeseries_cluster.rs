@@ -79,7 +79,7 @@ pub struct Coordinator {
     settings: OnceLock<Weak<Waiters>>,
     execute: OnceLock<Arc<Execute>>,
     queue: crate::query_queue::Queue<Task>,
-    bytes: Arc<AtomicUsize>,
+    bytes: std::sync::OnceLock<Arc<AtomicUsize>>,
 }
 struct Task {
     database: u64,
@@ -324,8 +324,9 @@ impl Coordinator {
         };
         let reply = Arc::new(Mutex::new(None));
         let deadline = Instant::now() + Duration::from_secs(5);
-        let queued = crate::query_queue::QueuedArgs::capture(args, &self.bytes)
-            .ok_or_else(|| error("ERR Time-series query queue is full"))?;
+        let queued =
+            crate::query_queue::QueuedArgs::capture(args, self.bytes.get_or_init(Arc::default))
+                .ok_or_else(|| error("ERR Time-series query queue is full"))?;
         let task = Task {
             database,
             version,

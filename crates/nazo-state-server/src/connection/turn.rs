@@ -449,7 +449,7 @@ where
     }
     let _authority = session.authority_scope();
     #[cfg(feature = "cluster")]
-    let asking = session.asking;
+    let asking = session.asking();
     let waiters = delivery.waiters;
 
     let admission = session.admit(waiters, &record, args);
@@ -457,7 +457,7 @@ where
         client::pause::Admission::Blocked(pause) => {
             #[cfg(feature = "cluster")]
             {
-                session.asking = asking;
+                session.restore_asking(asking);
             }
             if let Some(at) = pause.deadline() {
                 delivery.deadlines.insert((at, slot));
@@ -475,12 +475,12 @@ where
         let before = tx.len();
         let route = cluster.route(
             args,
-            session.asking,
-            session.readonly,
+            session.asking(),
+            session.readonly(),
             session.route_keys(args),
             tx,
         );
-        session.asking = false;
+        session.restore_asking(false);
         match route {
             cluster::Route::Local => {}
             cluster::Route::Migration(migration) => {
@@ -539,13 +539,14 @@ where
             session.finish_command(tx, response_start);
             return Ok(SlowOutcome::Continue);
         }
+        let (port, options, ip) = session.replica_handshake();
         match delivery.waiters.primary.attach(
             db,
             socket,
-            session.replica_port,
+            port,
             args,
-            session.replica_options,
-            session.replica_ip.clone(),
+            options,
+            ip,
             session.record.clone(),
         ) {
             Ok(()) => {
@@ -578,7 +579,7 @@ where
         let pause = cluster.wait();
         delivery.deadlines.insert((pause.deadline(), slot));
         session.wait = Some(Box::new(session::Blocked::Pause(pause)));
-        session.asking = asking;
+        session.restore_asking(asking);
         session.register_wait(args, delivery, slot)?;
         *buffered = false;
         return Ok(SlowOutcome::Break);
