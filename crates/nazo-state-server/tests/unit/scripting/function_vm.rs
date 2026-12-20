@@ -282,3 +282,95 @@ redis.register_function('f',function() count=count+1; return count end)";
     );
     assert_eq!(go(), b":2\r\n");
 }
+
+#[test]
+fn batch_restore_and_deletion_preserve_unaffected_closures() {
+    use crate::{EmbeddedCommands, rdb::function_payload as codec, resp_codec::RespVersion};
+    use nazo_state::ByteStore;
+
+    let keep = br"#!lua name=Keep
+local n=0
+redis.register_function('Increment', function() n=n+1; return n end)";
+    let replace = br"#!lua name=Old
+redis.register_function('old', function() return 10 end)";
+    let new = br"#!lua name=Old
+redis.register_function('new', function() return 20 end)";
+    let collision = br"#!lua name=Collision
+redis.register_function('iNCREMENT', function() return 99 end)";
+    let dump =
+        |sources: &[&[u8]]| codec::encode(sources, codec::MAX_LIBRARIES, codec::MAX_BYTES).unwrap();
+
+    let store = ByteStore::new(4);
+    let app = EmbeddedCommands::memory(&store);
+    let mut conn = app.connect(RespVersion::Resp2);
+    assert_eq!(
+        conn.command(&[b"FUNCTION", b"LOAD", keep]).unwrap(),
+        b"$4\r\nKeep\r\n"
+    );
+    assert_eq!(
+        conn.command(&[b"FUNCTION", b"LOAD", replace]).unwrap(),
+        b"$3\r\nOld\r\n"
+    );
+    assert_eq!(
+        conn.command(&[b"FCALL", b"INCREMENT", b"0"]).unwrap(),
+        b":1\r\n"
+    );
+    let rejected = dump(&[new, collision]);
+    assert!(
+        conn.command(&[b"FUNCTION", b"RESTORE", &rejected, b"REPLACE"])
+            .unwrap()
+            .starts_with(b"-ERR")
+    );
+    assert_eq!(conn.command(&[b"FCALL", b"old", b"0"]).unwrap(), b":10\r\n");
+    assert_eq!(
+        conn.command(&[b"FCALL", b"increment", b"0"]).unwrap(),
+        b":2\r\n"
+    );
+    let accepted = dump(&[new]);
+    assert_eq!(
+        conn.command(&[b"FUNCTION", b"RESTORE", &accepted, b"REPLACE"])
+            .unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(conn.command(&[b"FCALL", b"new", b"0"]).unwrap(), b":20\r\n");
+    assert_eq!(
+        conn.command(&[b"FCALL", b"inCreMent", b"0"]).unwrap(),
+        b":3\r\n"
+    );
+    assert!(
+        conn.command(&[b"FUNCTION", b"DELETE", b"old"])
+            .unwrap()
+            .starts_with(b"-ERR")
+    );
+    assert_eq!(
+        conn.command(&[b"FUNCTION", b"DELETE", b"Old"]).unwrap(),
+        b"+OK\r\n"
+    );
+    assert!(
+        conn.command(&[b"FCALL", b"new", b"0"])
+            .unwrap()
+            .starts_with(b"-ERR")
+    );
+    assert_eq!(
+        conn.command(&[b"FCALL", b"Increment", b"0"]).unwrap(),
+        b":4\r\n"
+    );
+    assert_eq!(
+        conn.command(&[b"FUNCTION", b"FLUSH", b"ASYNC"]).unwrap(),
+        b"+OK\r\n"
+    );
+    assert!(
+        conn.command(&[b"FCALL", b"increment", b"0"])
+            .unwrap()
+            .starts_with(b"-ERR")
+    );
+    assert_eq!(
+        conn.command(&[b"FUNCTION", b"RESTORE", &dump(&[keep])])
+            .unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        conn.command(&[b"FCALL", b"increment", b"0"]).unwrap(),
+        b":1\r\n"
+    );
+}

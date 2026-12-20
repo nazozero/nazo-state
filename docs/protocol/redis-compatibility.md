@@ -31,19 +31,23 @@ script cache is bounded and in-memory; it is not replicated or persisted.
 The TimeSeries remote EVAL_RO path is not qualified by this subset.
 
 Standalone Memory supports `FUNCTION LOAD [REPLACE]`, `FUNCTION DUMP`,
-and `FCALL` for positional Lua function registration. It does not yet
-support FCALL_RO, registration flags, remaining FUNCTION subcommands,
-Write/Sync, cluster or live replication. The dedicated thread owns library
+`RESTORE [APPEND|REPLACE|FLUSH]`, `DELETE`, `FLUSH [SYNC|ASYNC]`,
+`LIST [LIBRARYNAME pattern] [WITHCODE]`, and `FCALL` for positional Lua
+function registration. Function names are case-insensitive; library names
+retain case. It does not yet support FCALL_RO, registration flags,
+FUNCTION KILL/STATS/HELP, Write/Sync, cluster or live replication. The dedicated thread owns library
 VMs; nested commands run in the caller's transaction and use its ACL.
 Function library sources (not closure heaps) enter the protected catalog
-before the new library is published. An RDB snapshot preserves that
+before the new library is published. Restore validates the complete
+candidate and leaves unaffected closures live. An invalid payload or a
+failed catalog commit leaves the old libraries and their state intact. An RDB snapshot preserves that
 catalog, and a restart initializes new closures from the saved source.
 The ordinary client keyspace cannot address, evict or flush the catalog.
 
 `tools/redis_compat/function_standalone.py` tests the implemented
 standalone path with two clients and process restart, including RDB
 exchange with Redis 8.12.0. `tools/redis_compat/function_lifecycle.py`
-remains the reference for the broader lifecycle including RESTORE.
+exercises RESTORE policies, failed mutations and bidirectional DUMP exchange.
 
 This prototype has no performance qualification and does not promise Redis
 scripting compatibility or suitability for untrusted scripts. Do not enable

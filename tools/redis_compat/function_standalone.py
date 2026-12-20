@@ -48,6 +48,25 @@ def test_pair(source, target, protocol, source_redis, target_redis):
                 registration_error = a.request("FUNCTION", "LOAD", invalid)
                 assert registration_error[0] == "-", registration_error
                 assert a.request("FUNCTION", "LOAD", SOURCE) == NAME_REPLY
+                function_list = a.request("FUNCTION", "LIST", "LIBRARYNAME", "LO*", "WITHCODE")
+                def bulk(s):
+                    return ["$", s.hex()]
+                def mapping(pairs):
+                    if protocol == 3:
+                        return ["%", sorted([[bulk(k), v] for k, v in pairs], key=lambda pair: pair[0][1])]
+                    return ["*", [part for k, v in pairs for part in (bulk(k), v)]]
+                callback = mapping([
+                    (b"name", bulk(b"tick")),
+                    (b"description", ["_", ""] if protocol == 3 else ["$", None]),
+                    (b"flags", ["~" if protocol == 3 else "*", []]),
+                ])
+                library = mapping([
+                    (b"library_name", bulk(b"loop")),
+                    (b"engine", bulk(b"LUA")),
+                    (b"functions", ["*", [callback]]),
+                    (b"library_code", bulk(SOURCE)),
+                ])
+                assert function_list == ["*", [library]], function_list
                 first = a.request("FCALL", "tick", 1, "marker", "first")
                 second = b.request("FCALL", "tick", 1, "marker", "second")
                 assert first == [":", "1"] and second == [":", "2"], (first, second)
@@ -83,7 +102,7 @@ def test_pair(source, target, protocol, source_redis, target_redis):
                 c.close()
         return {"consecutive": [first, second, third], "replaced": False, "nested_acl_denied": denied, "registration_guard": registration_error,
                 "after_restore": after, "prior_key": value,
-                "dump_hex": dump[1], "snapshot_bytes": (src / "dump.rdb").stat().st_size}
+                "function_list": function_list, "dump_hex": dump[1], "snapshot_bytes": (src / "dump.rdb").stat().st_size}
 
 
 def main():

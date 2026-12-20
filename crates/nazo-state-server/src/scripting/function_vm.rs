@@ -4,15 +4,24 @@ use crate::resp_codec::RespVersion;
 use omnilua::{Function, Lua, Sandbox, Table, Value, Variadic};
 use std::collections::BTreeMap;
 
+mod catalog;
+use catalog::stage;
+pub(super) use catalog::{Mutation, RestorePolicy};
+
 const MAX_FUNCTIONS: usize = 128;
 const CALLBACKS: &str = "nazo-private-lua-function-callbacks";
 
 pub(super) struct LibraryVm {
     name: Vec<u8>,
     source: Vec<u8>,
-    functions: BTreeMap<Vec<u8>, Function>,
+    functions: BTreeMap<Vec<u8>, Registered>,
     sandbox: Sandbox,
     lua: Lua,
+}
+
+struct Registered {
+    name: Vec<u8>,
+    callback: Function,
 }
 
 fn valid_name(name: &[u8]) -> bool {
@@ -64,10 +73,17 @@ impl LibraryVm {
                 if !valid_name(&name) {
                     return Err(invalid("invalid function name"));
                 }
-                if functions.contains_key(&name) || functions.len() == MAX_FUNCTIONS {
+                let folded = name.to_ascii_lowercase();
+                if functions.contains_key(&folded) || functions.len() == MAX_FUNCTIONS {
                     return Err(invalid("duplicate function name or registration limit"));
                 }
-                functions.insert(name, callback.clone());
+                functions.insert(
+                    folded,
+                    Registered {
+                        name,
+                        callback: callback.clone(),
+                    },
+                );
                 Ok(())
             })?;
             redis.raw_set("register_function", register)?;
@@ -133,10 +149,11 @@ impl LibraryVm {
         call: impl FnMut(&Lua, Vec<Vec<u8>>, RespVersion) -> omnilua::Result<Value>,
         finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
     ) -> omnilua::Result<T> {
-        let callback = self
+        let callback = &self
             .functions
             .get(name)
-            .ok_or_else(|| invalid("function not found"))?;
+            .ok_or_else(|| invalid("function not found"))?
+            .callback;
         if keys.len().saturating_add(args.len()) > MAX_ARGUMENTS
             || keys
                 .iter()
@@ -203,12 +220,17 @@ enum Event {
 }
 
 enum Job {
-    Load {
-        source: Vec<u8>,
-        replace: bool,
+    Mutate {
+        mutation: Mutation,
         reply: PreparedReply,
         commit: std::sync::mpsc::Receiver<bool>,
         published: std::sync::mpsc::SyncSender<()>,
+    },
+    List {
+        pattern: Option<Vec<u8>>,
+        code: bool,
+        version: RespVersion,
+        reply: std::sync::mpsc::SyncSender<Vec<u8>>,
     },
     Call {
         name: Vec<u8>,
@@ -228,49 +250,38 @@ impl Worker {
                 let mut libraries = BTreeMap::new();
                 while let Ok(job) = jobs.recv() {
                     match job {
-                        Job::Load {
-                            source,
-                            replace,
+                        Job::Mutate {
+                            mutation,
                             reply,
                             commit,
                             published,
-                        } => {
-                            let staged = (|| {
-                                use crate::rdb::function_payload as codec;
-                                let candidate = prepare_library(&libraries, &source, replace)?;
-                                let name = candidate.name().to_vec();
-                                let sources: Vec<_> = libraries
-                                    .iter()
-                                    .filter(|(other, _)| *other != &name)
-                                    .map(|(_, library)| library.source.as_slice())
-                                    .chain([candidate.source.as_slice()])
-                                    .collect();
-                                let raw =
-                                    codec::encode(&sources, codec::MAX_LIBRARIES, codec::MAX_BYTES)
-                                        .map_err(|e| invalid(&e.to_string()))?;
-                                Ok::<_, omnilua::Error>((candidate, Prepared { name, raw }))
-                            })();
-                            match staged {
-                                Ok((candidate, prepared)) => {
-                                    let name = prepared.name.clone();
-                                    if reply.send(Ok(prepared)).is_ok() && commit.recv() == Ok(true)
-                                    {
-                                        libraries.insert(name, candidate);
-                                        let _ = published.send(());
-                                    }
-                                }
-                                Err(error) => {
-                                    let _ = reply.send(Err(error.to_string()));
+                        } => match stage(&libraries, mutation) {
+                            Ok((plan, prepared)) => {
+                                if reply.send(Ok(prepared)).is_ok() && commit.recv() == Ok(true) {
+                                    plan.apply(&mut libraries, published);
                                 }
                             }
+                            Err(error) => {
+                                let _ = reply.send(Err(error.to_string()));
+                            }
+                        },
+                        Job::List {
+                            pattern,
+                            code,
+                            version,
+                            reply,
+                        } => {
+                            let out = catalog::list(&libraries, pattern.as_deref(), code, version);
+                            let _ = reply.send(out);
                         }
                         Job::Call {
-                            name,
+                            mut name,
                             keys,
                             args,
                             version,
                             events,
                         } => {
+                            name.make_ascii_lowercase();
                             let result = (|| {
                                 let library = libraries
                                     .values()
@@ -325,6 +336,26 @@ impl Worker {
         })
     }
 
+    pub(super) fn list(
+        &self,
+        pattern: Option<Vec<u8>>,
+        code: bool,
+        version: RespVersion,
+    ) -> std::io::Result<Vec<u8>> {
+        let _admission = self.reserve()?;
+        let (reply, output) = std::sync::mpsc::sync_channel(0);
+        let offline = || std::io::Error::other("Lua function owner exited");
+        self.queue
+            .send(Job::List {
+                pattern,
+                code,
+                version,
+                reply,
+            })
+            .map_err(|_| offline())?;
+        output.recv().map_err(|_| offline())
+    }
+
     pub(super) fn load(&self, source: Vec<u8>, replace: bool) -> Result<Vec<u8>, String> {
         self.load_with(source, replace, |_| Ok(()))
     }
@@ -335,15 +366,22 @@ impl Worker {
         replace: bool,
         publish: impl FnOnce(Vec<u8>) -> std::io::Result<()>,
     ) -> Result<Vec<u8>, String> {
+        self.mutate(Mutation::Load { source, replace }, publish)
+    }
+
+    pub(super) fn mutate(
+        &self,
+        mutation: Mutation,
+        publish: impl FnOnce(Vec<u8>) -> std::io::Result<()>,
+    ) -> Result<Vec<u8>, String> {
         let _admission = self.reserve().map_err(|error| error.to_string())?;
         let (reply, prepared) = std::sync::mpsc::sync_channel(0);
         let (decision, commit) = std::sync::mpsc::sync_channel(0);
         let (published, done) = std::sync::mpsc::sync_channel(0);
         let offline = || "Lua function owner exited".to_string();
         self.queue
-            .send(Job::Load {
-                source,
-                replace,
+            .send(Job::Mutate {
+                mutation,
                 reply,
                 commit,
                 published,
@@ -411,38 +449,7 @@ impl Invocation<'_> {
 }
 
 pub(crate) fn validate_catalog(sources: &[Vec<u8>]) -> std::io::Result<()> {
-    let mut libraries = BTreeMap::new();
-    for source in sources {
-        let candidate = prepare_library(&libraries, source, false)
-            .map_err(|e| std::io::Error::other(e.to_string()))?;
-        libraries.insert(candidate.name().to_vec(), candidate);
-    }
-    Ok(())
-}
-
-fn prepare_library(
-    libraries: &BTreeMap<Vec<u8>, LibraryVm>,
-    source: &[u8],
-    replace: bool,
-) -> omnilua::Result<LibraryVm> {
-    use crate::rdb::function_payload::MAX_LIBRARIES;
-    let candidate = LibraryVm::load(source)?;
-    let name = candidate.name().to_vec();
-    if libraries.contains_key(&name) {
-        if !replace {
-            return Err(invalid("library already exists"));
-        }
-    } else if libraries.len() == MAX_LIBRARIES {
-        return Err(invalid("function library limit exceeded"));
-    }
-    for (_, library) in libraries.iter().filter(|(other, _)| *other != &name) {
-        if candidate
-            .functions
-            .keys()
-            .any(|name| library.functions.contains_key(name))
-        {
-            return Err(invalid("function already exists"));
-        }
-    }
-    Ok(candidate)
+    catalog::compile(sources)
+        .map(|_| ())
+        .map_err(|e| std::io::Error::other(e.to_string()))
 }

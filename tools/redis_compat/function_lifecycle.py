@@ -98,6 +98,19 @@ def exchange(source_port, target_port, protocol):
         target.close()
 
 
+def import_compressed(port, protocol, reference_rows):
+    tag, raw = reference_rows["compressible dump"]
+    payload = bytes.fromhex(raw)
+    assert tag == "$" and payload[:2] == b"\xf5\xc3"
+    peer = Connection(port, protocol)
+    try:
+        assert peer.request("FUNCTION", "RESTORE", payload, "FLUSH") == ["+", "OK"]
+        assert peer.request("FCALL", "LONG", 0) == [":", "13"]
+        return {"bytes": len(payload), "call": 13}
+    finally:
+        peer.close()
+
+
 def reference_restart(binary, protocol):
     """A process restart tests persisted source, not the DUMP exchange path."""
     binary = str(Path(binary).resolve())
@@ -155,8 +168,10 @@ def main():
                     "candidate": exercise(candidate, protocol),
                     "redis_to_nazo": exchange(oracle, candidate, protocol),
                     "nazo_to_redis": exchange(candidate, oracle, protocol),
+                    "redis_compressed_to_nazo": import_compressed(candidate, protocol, reference_rows),
                 }
     args.output.write_text(json.dumps(reports, indent=2) + "\n")
+    print(f"Function lifecycle observations: {sum(len(x.get('candidate', x['reference'])) for x in reports.values())}")
 
 
 if __name__ == "__main__":

@@ -8,7 +8,11 @@ use nazo_state::{Change, TransactionEdit};
 use std::io;
 use std::sync::{Arc, Mutex};
 
-use super::{execute_nested, function_vm::Worker, replies, vm};
+use super::{
+    execute_nested,
+    function_vm::{Mutation, RestorePolicy, Worker},
+    replies, vm,
+};
 
 #[derive(Default)]
 pub(crate) struct Functions(Mutex<Option<Arc<Worker>>>);
@@ -85,27 +89,103 @@ pub(super) fn dispatch(
             resp::bulk(out, Some(&data));
             return Ok(());
         }
-        let replace = a.len() == 4 && a.at(2).eq_ignore_ascii_case(b"REPLACE");
-        if !sub.eq_ignore_ascii_case(b"LOAD") || !(a.len() == 3 || replace) {
+        if sub.eq_ignore_ascii_case(b"LOAD") {
+            let replace = a.len() == 4 && a.at(2).eq_ignore_ascii_case(b"REPLACE");
+            if !(a.len() == 3 || replace) {
+                resp::error(out, "-ERR invalid FUNCTION LOAD arguments");
+                return Ok(());
+            }
+            let source = a.at(if replace { 3 } else { 2 });
+            if source.len() > codec::MAX_SOURCE {
+                resp::error(out, "-ERR function library source exceeds byte limit");
+                return Ok(());
+            }
+            match waiters
+                .functions
+                .worker(db)?
+                .load_with(source.to_vec(), replace, |raw| publish(db, raw))
+            {
+                Ok(name) => {
+                    resp::bulk(out, Some(&name));
+                }
+                Err(error) => replies::line(out, b"-ERR ", error.as_bytes()),
+            }
+            return Ok(());
+        }
+        if sub.eq_ignore_ascii_case(b"LIST") {
+            let mut code = false;
+            let mut pattern = None;
+            let mut index = 2;
+            while index < a.len() {
+                let option = a.at(index);
+                index += 1;
+                if option.eq_ignore_ascii_case(b"WITHCODE") && !code {
+                    code = true;
+                } else if option.eq_ignore_ascii_case(b"LIBRARYNAME")
+                    && pattern.is_none()
+                    && let Some(raw) = a.get(index).filter(|p| p.len() <= codec::MAX_SOURCE)
+                {
+                    pattern = Some(raw.to_ascii_lowercase());
+                    index += 1;
+                } else {
+                    resp::error(out, "-ERR invalid FUNCTION LIST arguments");
+                    return Ok(());
+                }
+            }
+            let response = waiters.functions.worker(db)?.list(pattern, code, version)?;
+            out.extend_from_slice(&response);
+            return Ok(());
+        }
+        let mutation = if sub.eq_ignore_ascii_case(b"RESTORE") && (3..=4).contains(&a.len()) {
+            let policy = a.get(3).unwrap_or(b"APPEND");
+            let policy = if policy.eq_ignore_ascii_case(b"APPEND") {
+                RestorePolicy::Append
+            } else if policy.eq_ignore_ascii_case(b"REPLACE") {
+                RestorePolicy::Replace
+            } else if policy.eq_ignore_ascii_case(b"FLUSH") {
+                RestorePolicy::Flush
+            } else {
+                resp::error(
+                    out,
+                    "-ERR Wrong restore policy given, value should be either FLUSH, APPEND or REPLACE.",
+                );
+                return Ok(());
+            };
+            let sources = match codec::decode(a.at(2), codec::MAX_LIBRARIES, codec::MAX_BYTES) {
+                Ok(sources) => sources,
+                Err(error) => {
+                    replies::line(out, b"-ERR ", error.to_string().as_bytes());
+                    return Ok(());
+                }
+            };
+            Mutation::Restore { sources, policy }
+        } else if sub.eq_ignore_ascii_case(b"DELETE") && a.len() == 3 {
+            if a.at(2).len() > codec::MAX_SOURCE {
+                resp::error(out, "-ERR Library not found");
+                return Ok(());
+            }
+            Mutation::Remove(a.at(2).to_vec())
+        } else if sub.eq_ignore_ascii_case(b"FLUSH") && (2..=3).contains(&a.len()) {
+            let mode = a.get(2).unwrap_or(b"SYNC");
+            let asynchronous = mode.eq_ignore_ascii_case(b"ASYNC");
+            if !asynchronous && !mode.eq_ignore_ascii_case(b"SYNC") {
+                resp::error(out, "-ERR invalid FUNCTION FLUSH mode");
+                return Ok(());
+            }
+            Mutation::Flush { asynchronous }
+        } else {
             resp::error(
                 out,
                 "-ERR invalid or unsupported FUNCTION subcommand or arguments",
             );
             return Ok(());
-        }
-        let source = a.at(if replace { 3 } else { 2 });
-        if source.len() > codec::MAX_SOURCE {
-            resp::error(out, "-ERR function library source exceeds byte limit");
-            return Ok(());
-        }
+        };
         match waiters
             .functions
             .worker(db)?
-            .load_with(source.to_vec(), replace, |raw| publish(db, raw))
+            .mutate(mutation, |raw| publish(db, raw))
         {
-            Ok(name) => {
-                resp::bulk(out, Some(&name));
-            }
+            Ok(_) => out.extend_from_slice(resp::OK),
             Err(error) => replies::line(out, b"-ERR ", error.as_bytes()),
         }
         return Ok(());

@@ -59,6 +59,10 @@ fn main() {
                                 | "function"
                                 | "function|load"
                                 | "function|dump"
+                                | "function|delete"
+                                | "function|restore"
+                                | "function|flush"
+                                | "function|list"
                                 | "fcall"
                         );
                 }
