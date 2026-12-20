@@ -278,6 +278,25 @@ impl<B: Body> Item<B> {
         })
     }
 }
+// Keep cache-line-sized copies inline. Unchanged bytes need no exclusive
+// cache ownership, but the caller still observes every write.
+#[inline]
+fn overwrite_payload(dest: &mut [u8], value: &[u8]) {
+    debug_assert_eq!(dest.len(), value.len());
+    let (dest, value) = if let Some((bytes, tail)) = value.split_first_chunk::<64>() {
+        let (slot, rest) = dest.split_first_chunk_mut::<64>().unwrap();
+        if slot != bytes {
+            *slot = *bytes;
+        }
+        (rest, tail)
+    } else {
+        (dest, value)
+    };
+    if !value.is_empty() && dest != value {
+        dest.copy_from_slice(value);
+    }
+}
+
 impl<const N: usize> Body for Short<N> {
     const DEADLINE_LIMIT: u32 = DEADLINE_ESCAPE - 1;
     fn reusable(&self, n: usize) -> bool {
@@ -292,7 +311,7 @@ impl<const N: usize> Body for Short<N> {
         if end > N || self.header & !NO_EVICT != (start as u32 | ((end as u32) << END_SHIFT)) {
             return false;
         }
-        self.data[start..end].copy_from_slice(v);
+        overwrite_payload(&mut self.data[start..end], v);
         true
     }
     #[inline]
@@ -594,7 +613,7 @@ impl<const N: usize> Body for Dense<N> {
         {
             return false;
         }
-        self.0[..v.len()].copy_from_slice(v);
+        overwrite_payload(&mut self.0[..v.len()], v);
         true
     }
     const DEADLINE_LIMIT: u32 = WIDE_ESCAPE - 1;

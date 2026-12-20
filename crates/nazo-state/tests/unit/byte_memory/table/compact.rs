@@ -396,3 +396,30 @@ fn sparse_keyed_overflow_returns_its_high_water_storage() {
             .is_none_or(|x| x.rows.capacity() <= WARM_DEADLINES)
     );
 }
+
+#[test]
+fn equal_width_overwrites_preserve_the_key_and_update_each_part_independently() {
+    let hash = RandomState::new();
+    let key = b"\0shared\xff";
+    let h = hash.hash_bytes(key);
+    for len in 0..=98 {
+        let mut bank = Compact::default();
+        let mut value = vec![0; len];
+        assert!(bank.admit(&hash, key, &value, true));
+        bank.put(&hash, h, None, key, &value, None);
+        let index = bank.find(h, key).unwrap();
+        bank.set_no_evict(index, true);
+        for change in [0..0, 0..len.min(1), len.saturating_sub(1)..len, 0..len] {
+            value[change].fill(0xff);
+            assert_eq!(
+                bank.overwrite::<true>(h, key, &value, None, true),
+                Ok((len, false))
+            );
+            assert_eq!(bank.find(h, key), Some(index));
+            let entry = bank.physical_entry(index);
+            assert_eq!(entry.value, value);
+            assert!(entry.no_evict);
+        }
+        bank.assert_accounting();
+    }
+}

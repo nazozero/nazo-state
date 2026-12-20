@@ -669,6 +669,7 @@ impl TableWrite<'_> {
     }
     // Reuse the same owner and bucket as a single SET. Once a structural
     // edit has armed the guard, its final snapshot includes later resizes.
+    #[inline]
     pub(super) fn replace_bytes(
         &mut self,
         hash: &super::RandomState,

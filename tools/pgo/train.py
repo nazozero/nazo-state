@@ -29,8 +29,10 @@ def hot(c):
     # Pipeline repeated mixed operations without unbounded collection growth.
     for i in range(2048):
         k = i % 128
+        # Train both repeated and changing overwrites, including a shared key.
+        update = "w" * 64 if i % 2 else value
         ops = [("GET", k+j) for j in range(4)] + [
-            ("SET", k, value), ("MGET", 0, 1, 2, 3), ("MSET", 0, value, 1, value),
+            ("SET", k, value), ("MGET", 0, 1, 2, 3), ("MSET", 0, value, 1, update),
             ("EXPIRE", k, 600), ("TTL", k), ("HGET", "h", k), ("HINCRBY", "h", k, 1),
             ("HDEL", "h", k), ("HSET", "h", k, i), ("SISMEMBER", "s", k),
             ("SADD", "s", k), ("SREM", "s", k), ("SADD", "s", k),
