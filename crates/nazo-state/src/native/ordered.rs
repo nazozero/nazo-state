@@ -5,6 +5,10 @@ use super::{
 };
 use std::{cmp::Ordering, io};
 
+pub(super) fn deadline(bytes: &[u8]) -> io::Result<u64> {
+    Ok(u64::from_le_bytes(bytes.try_into().map_err(|_| corrupt())?))
+}
+
 pub(crate) const STRIDE: usize = 16;
 const INDEX_MIN: usize = 64;
 const OFFSET_BYTES: usize = size_of::<u64>();

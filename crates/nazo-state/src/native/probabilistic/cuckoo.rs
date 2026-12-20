@@ -161,7 +161,7 @@ impl<'a> Cuckoo<'a> {
             last[at] = value;
         }
         if self.expansion == 0 {
-            return Err(invalid("Filter is full"));
+            return Err(super::SketchError::Full.invalid());
         }
         if self.filters.len() == u16::MAX as usize {
             return Err(invalid("ERR allocation failed"));

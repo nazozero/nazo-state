@@ -165,9 +165,7 @@ fn unhex(bytes: &[u8]) -> Option<[u8; 32]> {
     }
     Some(result)
 }
-fn array(out: &mut Vec<u8>, n: usize) {
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', n as i64));
-}
+use crate::resp::array;
 fn map(out: &mut Vec<u8>, n: usize, version: RespVersion) {
     out.extend_from_slice(resp::numeric_line(
         &mut [0; 24],

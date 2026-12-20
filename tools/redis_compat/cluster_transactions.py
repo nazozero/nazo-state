@@ -1,6 +1,8 @@
 """EXEC with Cluster metadata, slot edits and bus delivery in native modes."""
 import argparse
 import binascii
+from functools import partial
+from compat_support import record_check
 from contextlib import ExitStack, closing
 import json
 from pathlib import Path
@@ -15,7 +17,7 @@ from wire import Connection
 
 
 def run(args, output):
-    checks = failures = 0
+    summary = dict(checks=0, failures=0)
     modes = [('redis', None)]
     if args.nazo_server:
         modes += [('nazo-memory', None), ('nazo-write', 'write'), ('nazo-sync', 'sync')]
@@ -61,14 +63,7 @@ def run(args, output):
                 output.flush()
                 return reply
 
-            def check(label, actual, expected):
-                nonlocal checks, failures
-                checks += 1
-                equal = actual == expected
-                failures += not equal
-                output.write(json.dumps(dict(mode=mode, protocol=protocol, case=label,
-                                             actual=actual, expected=expected, equal=equal)) + '\n')
-                output.flush()
+            check = partial(record_check, summary, output, mode, protocol)
 
             def query(label, expected, *command, client=source):
                 reply = observe(label, command, client)
@@ -166,7 +161,7 @@ def run(args, output):
             if isinstance(configuration, list):
                 configuration = dict(zip(configuration[::2], configuration[1::2]))
             check('watched configuration preserved', configuration, {'shutdown-timeout': '4'})
-    return dict(checks=checks, failures=failures)
+    return summary
 
 
 if __name__ == '__main__':

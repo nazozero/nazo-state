@@ -6,6 +6,32 @@ use std::sync::{
     atomic::{AtomicUsize, Ordering},
 };
 
+/// Each service owns its pool. Release the receiver lock before executing
+/// a task so all four workers can run concurrently.
+pub(crate) fn start_workers<T: Send + 'static>(
+    name: &str,
+    run: impl Fn(T) + Clone + Send + 'static,
+) -> std::io::Result<std::sync::mpsc::SyncSender<T>> {
+    let (send, receive) = std::sync::mpsc::sync_channel(64);
+    let receive = Arc::new(std::sync::Mutex::new(receive));
+    for index in 0..4 {
+        let receive = receive.clone();
+        let run = run.clone();
+        std::thread::Builder::new()
+            .name(format!("{name}-{index}"))
+            .spawn(move || {
+                loop {
+                    let task = receive.lock().unwrap().recv();
+                    let Ok(task) = task else {
+                        break;
+                    };
+                    run(task);
+                }
+            })?;
+    }
+    Ok(send)
+}
+
 const MAX_PENDING_BYTES: usize = 2 * MAX_FRAME;
 
 pub(crate) struct QueuedArgs {

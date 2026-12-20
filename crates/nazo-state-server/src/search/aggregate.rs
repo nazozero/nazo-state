@@ -276,11 +276,7 @@ pub(super) fn parse_with<'a>(
         } else if c.eat(b"DIALECT") {
             dialect = query::dialect(c)?;
         } else {
-            return Err(invalid(format!(
-                "SEARCH_ARG_UNRECOGNIZED Unknown argument `{}` at position {} for <main>",
-                String::from_utf8_lossy(c.a.at(c.i)),
-                c.i
-            )));
+            return Err(super::unknown_argument(c.a.at(c.i), c.i));
         }
         if steps.len() > 256 {
             return Err(invalid("ERR aggregation pipeline exceeds limit"));

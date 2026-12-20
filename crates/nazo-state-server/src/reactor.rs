@@ -441,39 +441,35 @@ pub(super) fn run<E: Engine>(
                             admission::reject(socket);
                             continue;
                         }
-                        if free.is_empty() {
-                            free.push(peers.len());
+                        let index = free.pop().unwrap_or_else(|| {
+                            let index = peers.len();
                             peers.push(None);
                             queued.push(false);
                             pending.push(0);
-                        }
-                        if let Some(index) = free.pop() {
-                            match Connection::new(socket) {
-                                Ok(mut peer) => {
-                                    peer.session.bind_authority(&waiters.acl);
-                                    waiters.clients.register(&peer.session.record);
-                                    peer.session.record.attach_tracking(&waiters.tracking);
-                                    peer.session
-                                        .record
-                                        .bind_notification(&pubsub.notifier()?, index);
-                                    if let Err(e) = poller.add(
-                                        raw_socket(&peer.socket),
-                                        index,
-                                        peer.interests(),
-                                    ) {
-                                        free.push(index);
-                                        if !resource_pressure(&e) {
-                                            return Err(e);
-                                        }
-                                        poller.delete(source.fd(), 0)?;
-                                        accept_resume = Some(Instant::now() + MAINTENANCE);
-                                        break;
-                                    }
-                                    peers[index] = Some((peer, permit));
-                                }
-                                Err(_) => free.push(index),
+                            index
+                        });
+                        let Ok(mut peer) = Connection::new(socket) else {
+                            free.push(index);
+                            continue;
+                        };
+                        peer.session.bind_authority(&waiters.acl);
+                        waiters.clients.register(&peer.session.record);
+                        peer.session.record.attach_tracking(&waiters.tracking);
+                        peer.session
+                            .record
+                            .bind_notification(&pubsub.notifier()?, index);
+                        if let Err(e) =
+                            poller.add(raw_socket(&peer.socket), index, peer.interests())
+                        {
+                            free.push(index);
+                            if !resource_pressure(&e) {
+                                return Err(e);
                             }
+                            poller.delete(source.fd(), 0)?;
+                            accept_resume = Some(Instant::now() + MAINTENANCE);
+                            break;
                         }
+                        peers[index] = Some((peer, permit));
                     }
                     Err(e) if accept_retry(&e) => continue,
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,

@@ -1051,20 +1051,33 @@ impl<B: NativeBackend> Native<B> {
             0 => usize::MAX,
             n => n,
         };
-        self.change_groups(key,None,|last,records,all|{
-            let g = all.get_mut(request.group).ok_or_else(||missing(key,request.group,"XREADGROUP"))?;
+        self.change_groups(key, None, |last, records, groups| {
+            let group = groups
+                .get_mut(request.group)
+                .ok_or_else(|| missing(key, request.group, "XREADGROUP"))?;
+
             let after = match request.after {
                 b">" => None,
                 b"$" | b"+" => {
                     let sym = char::from(request.after[0]);
-                    return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("ERR The {sym} ID is meaningless in the context of XREADGROUP: you want to read the history of this consumer by specifying a proper ID, or use the > ID to get new messages. The {sym} ID would just return an empty result set.")));
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        format!(
+                            concat!(
+                                "ERR The {sym} ID is meaningless in the context of XREADGROUP: ",
+                                "you want to read the history of this consumer by specifying a proper ID, ",
+                                "or use the > ID to get new messages. The {sym} ID would just return an empty result set."
+                            ),
+                            sym = sym
+                        ),
+                    ));
                 }
-                id => Some(parse(id,0)?),
+                id => Some(parse(id, 0)?),
             };
 
             let mut n = 0;
             let at = self.0.native_time_millis();
-            let created = admit(g, request.consumer, at);
+            let created = admit(group, request.consumer, at);
             let mut next_delay = None;
             let mut stopped = false;
             if let Some(min_idle) = min_idle.filter(|_| after.is_none()) {
@@ -1072,7 +1085,7 @@ impl<B: NativeBackend> Native<B> {
                 // returned to the caller are reordered by PEL time and FIFO.
                 let mut raw = records;
                 let mut ready = Vec::new();
-                for (&id, p) in &g.pending {
+                for (&id, p) in &group.pending {
                     let Some(fields) = raw.fields(id)? else {
                         continue;
                     };
@@ -1086,7 +1099,7 @@ impl<B: NativeBackend> Native<B> {
                 }
                 ready.sort_unstable_by_key(|&(owned, time, order, _, _)| (owned, time, order));
                 for (_, time, _, id, fields) in ready.into_iter().take(count) {
-                    let p = g.pending.get_mut(&id).expect("borrowed PEL candidate");
+                    let p = group.pending.get_mut(&id).expect("borrowed PEL candidate");
                     if !visit(
                         id_bytes(id, &mut [0; 41]),
                         Some(fields),
@@ -1095,15 +1108,15 @@ impl<B: NativeBackend> Native<B> {
                         stopped = true;
                         break;
                     }
-                    p.claim(request.consumer, at, false, g.next_order);
-                    g.next_order += 1;
+                    p.claim(request.consumer, at, false, group.next_order);
+                    group.next_order += 1;
                     n += 1;
                 }
             }
             if let Some(after) = after {
                 use std::ops::Bound::{Excluded, Unbounded};
                 let mut raw = records;
-                for (&id, pending) in g.pending.range_mut((Excluded(after), Unbounded)) {
+                for (&id, pending) in group.pending.range_mut((Excluded(after), Unbounded)) {
                     if pending.consumer.as_deref() != Some(request.consumer) {
                         continue;
                     }
@@ -1112,44 +1125,52 @@ impl<B: NativeBackend> Native<B> {
                         break;
                     }
                     pending.deliveries = pending.deliveries.saturating_add(1).min(i64::MAX as u64);
-                    pending.order = g.next_order;
-                    g.next_order += 1;
+                    pending.order = group.next_order;
+                    group.next_order += 1;
                     pending.at_ms = at;
                     n += 1;
                     if n == count {
                         break;
                     }
                 }
-            } else if !stopped && g.last < last.last {
+            } else if !stopped && group.last < last.last {
                 let first = records.first()?;
                 let mut raw = records;
-                while n<count {
-                    let Some((id,fields))=raw.after(g.last)? else{break};
-                    if !visit(id_bytes(id, &mut [0; 41]), Some(fields), min_idle.map(|_| (0, 0)))? {
+                while n < count {
+                    let Some((id, fields)) = raw.after(group.last)? else {
+                        break;
+                    };
+                    if !visit(
+                        id_bytes(id, &mut [0; 41]),
+                        Some(fields),
+                        min_idle.map(|_| (0, 0)),
+                    )? {
                         break;
                     }
                     if !request.no_ack {
-                        g.pending.insert(
+                        group.pending.insert(
                             id,
                             Pending {
                                 consumer: Some(request.consumer.to_vec()),
-                                order: g.next_order,
+                                order: group.next_order,
                                 at_ms: at,
                                 deliveries: 1,
                             },
                         );
                     }
-                    g.next_order += 1;
-                    g.entries_read = match g.entries_read {
-                        Some(read) if g.last >= first && g.last >= last.max_deleted => read.checked_add(1),
-                        _ => estimate_entries_with_first(last,records.count(),first,id),
+                    group.next_order += 1;
+                    group.entries_read = match group.entries_read {
+                        Some(read) if group.last >= first && group.last >= last.max_deleted => {
+                            read.checked_add(1)
+                        }
+                        _ => estimate_entries_with_first(last, records.count(), first, id),
                     };
-                    g.last = id;
+                    group.last = id;
                     n += 1;
                 }
             }
-            let activity = (n != 0 || record_empty_attempt)
-                && record_activity(g, request.consumer, at, n != 0);
+            let activity =
+                (n != 0 || record_empty_attempt) && record_activity(group, request.consumer, at, n != 0);
             if n == 0 && !created && !activity {
                 return Ok((false, (0, next_delay)));
             }

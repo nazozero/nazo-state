@@ -35,7 +35,10 @@ fn completes_while_locked(
     let (done_tx, done_rx) = mpsc::channel();
     let worker = thread::spawn(move || {
         ready_tx.send(()).unwrap();
-        record.complete_tracking(client_command, in_multi);
+        record.complete_tracking(TrackingCompletion {
+            client_command,
+            in_multi,
+        });
         done_tx.send(()).unwrap();
     });
     let started = ready_rx.recv_timeout(Duration::from_secs(2));
@@ -94,13 +97,13 @@ fn completion_inactive_record_skips_another_clients_locked_hub() {
 
 #[test]
 fn completion_inactive_hub_missing_and_expired_trackers_are_noops() {
-    Record::new(1).complete_tracking(false, false);
+    Record::new(1).complete_tracking(TrackingCompletion::ORDINARY);
     let record = Record::new(2);
     let hub = Arc::new(Hub::default());
     record.attach_tracking(&hub);
     assert!(completes_while_locked(&hub, &record, false, false));
     drop(hub);
-    record.complete_tracking(false, false);
+    record.complete_tracking(TrackingCompletion::ORDINARY);
 }
 
 #[test]
@@ -133,7 +136,7 @@ fn completion_closed_flag_does_not_replace_registration_eligibility() {
         let hub = Arc::new(Hub::default());
         let record = configured(&hub, 1, mode);
         record.closed.store(true, Ordering::Release);
-        record.complete_tracking(false, false);
+        record.complete_tracking(TrackingCompletion::ORDINARY);
         assert!(!hub.state.lock().unwrap().clients[&record.id].caching);
         record.forget_tracking();
         assert!(!record.tracking.load(Ordering::Relaxed));
@@ -172,7 +175,7 @@ fn completion_observes_only_published_atomic_configuration() {
         hub.configure(&record, Some(next));
         published();
         assert!(record.tracking.load(Ordering::Relaxed));
-        record.complete_tracking(false, false);
+        record.complete_tracking(TrackingCompletion::ORDINARY);
         assert!(!hub.current_client(record.id).unwrap().caching);
     }
     let mut rearmed = hub.current_client(record.id).unwrap();
@@ -186,7 +189,7 @@ fn completion_observes_only_published_atomic_configuration() {
         // Rejected OFF keeps the earlier registration and its pending choice.
     }
     assert!(hub.current_client(record.id).unwrap().caching);
-    record.complete_tracking(false, false);
+    record.complete_tracking(TrackingCompletion::ORDINARY);
     assert!(!hub.current_client(record.id).unwrap().caching);
     {
         let _atomic = atomic();
@@ -194,7 +197,7 @@ fn completion_observes_only_published_atomic_configuration() {
         assert!(record.tracking.load(Ordering::Relaxed));
         published();
         assert!(!record.tracking.load(Ordering::Relaxed));
-        record.complete_tracking(false, false);
+        record.complete_tracking(TrackingCompletion::ORDINARY);
         assert!(hub.current_client(record.id).is_none());
     }
 }

@@ -271,9 +271,7 @@ pub(crate) fn integer<T: TryFrom<i64>>(v: &[u8]) -> io::Result<T> {
 fn score(v: &[u8]) -> io::Result<f64> {
     nazo_state::native::parse_float(v)
 }
-fn count(out: &mut Vec<u8>, marker: u8, n: usize) {
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], marker, n as i64));
-}
+use crate::resp::aggregate_header as count;
 fn float(out: &mut Vec<u8>, v: f64, ver: RespVersion) {
     let text = nazo_state::native::format_float(v);
     if ver == RespVersion::Resp3 {

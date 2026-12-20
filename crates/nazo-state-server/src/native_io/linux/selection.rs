@@ -59,13 +59,7 @@ impl Poller {
 
     pub(crate) fn closing(&mut self, fd: RawSocket, index: usize) -> io::Result<()> {
         // Duplicate socket descriptors may remain live after this owner closes.
-        match &mut self.0 {
-            Backend::Epoll(ep) => ep.delete(fd, index),
-            Backend::Ring(ring) => {
-                ring.change(index, None);
-                Ok(())
-            }
-        }
+        self.delete(fd, index)
     }
 
     pub(crate) fn wait(&mut self, ms: i32) -> io::Result<usize> {

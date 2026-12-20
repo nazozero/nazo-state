@@ -872,6 +872,35 @@ impl SetBackend for Batch<'_> {
         Ok(Some(n))
     }
 }
+impl crate::native::SetPlan<'_> {
+    fn has_unique_positions(&self) -> bool {
+        let Self {
+            physical,
+            logical,
+            member_keys,
+            ..
+        } = self;
+        if logical.is_empty()
+            || logical.len() > physical.len()
+            || member_keys.len() != logical.len()
+            || physical.iter().any(|k| ByteStore::search_metadata_key(k))
+        {
+            return false;
+        }
+        // Reject duplicate transaction positions before acquiring any locks.
+        // The logical order is sorted by the queue. Physical database prefixes
+        // can change that order, so test uniqueness separately.
+        let names = &physical[..logical.len()];
+        names.windows(2).all(|w| w[0] < w[1])
+            || names
+                .iter()
+                .copied()
+                .collect::<std::collections::HashSet<_>>()
+                .len()
+                == names.len()
+    }
+}
+
 impl ByteStore {
     // Recovery owns the unopened table. Replay must not use live time to
     // expire a row that was live at the fixed recovery instant.
@@ -1007,6 +1036,9 @@ impl ByteStore {
             &[crate::TransactionEdit],
         ) -> io::Result<()>,
     ) -> Option<io::Result<()>> {
+        if !plan.has_unique_positions() {
+            return None;
+        }
         let crate::native::SetPlan {
             physical,
             member_keys,
@@ -1017,27 +1049,6 @@ impl ByteStore {
             millis,
             resident_only,
         } = plan;
-        if logical.is_empty()
-            || logical.len() > physical.len()
-            || member_keys.len() != logical.len()
-            || physical.iter().any(|k| Self::search_metadata_key(k))
-        {
-            return None;
-        }
-        // Reject duplicate transaction positions before acquiring any locks.
-        // The logical order is sorted by the queue. Physical database prefixes
-        // can change that order, so test uniqueness separately.
-        let names = &physical[..logical.len()];
-        if !names.windows(2).all(|w| w[0] < w[1])
-            && names
-                .iter()
-                .copied()
-                .collect::<std::collections::HashSet<_>>()
-                .len()
-                != names.len()
-        {
-            return None;
-        }
         let routes: Vec<_> = physical.iter().map(|k| self.write_route(k)).collect();
         let mut ids: Vec<_> = routes.iter().map(|r| r.1).collect();
         ids.sort_unstable();

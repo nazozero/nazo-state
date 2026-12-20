@@ -17,7 +17,9 @@ mod persisted;
 mod strings;
 
 pub use crate::memory::Memory;
-pub(crate) use contract::{DynEngineRef, EngineSource};
+pub(crate) use contract::{
+    DynEngineRef, EngineSource, ScopeEdits, arm_watches, observed_edits, scoped_edits,
+};
 pub use contract::{Engine, LiveRowVisitor, ReadReply, clock};
 pub use dispatch::execute_version;
 pub(crate) use dispatch::{

@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 import time
 
-from wire import Connection, equivalent
+from wire import Connection, UNORDERED_CASES, equivalent
 
 VERSION = "8.12.0"
 PROFILE_MODULES = ("redisbloom", "redisearch", "rejson", "redistimeseries")
@@ -216,6 +216,63 @@ def coverage_rows(inventory, observations, flows):
     return rows
 
 
+def candidate_config(args, profile):
+    candidate_profile = profile if profile in ("cluster", "sentinel") else "standalone"
+    directory = args.output / ("candidate-" + candidate_profile)
+    directory.mkdir(exist_ok=True)
+    command = [args.nazo, "127.0.0.1:0", "16"]
+    if candidate_profile == "cluster":
+        with socket.socket() as bus:
+            bus.bind(("127.0.0.1", 0))
+            bus_port = bus.getsockname()[1]
+        command += ["--cluster-enabled", "yes", "--cluster-port", str(bus_port),
+                    "--cluster-bus-port-protected-mode", "no",
+                    "--cluster-config-file", str(directory / "nodes.conf")]
+    elif candidate_profile == "sentinel":
+        command += ["--sentinel"]
+    return candidate_profile, directory, command
+
+
+def observation(commands, label, request, left, right, bounds, queued):
+    cmd = str(request[0]).lower()
+    sub = cmd + "|" + str(request[1]).lower() if len(request) > 1 else cmd
+    row = {
+        "command": sub if sub in commands else cmd,
+        "case": label,
+        "request": [x.hex() if isinstance(x, bytes) else str(x) for x in request],
+        "reference": left,
+        "candidate": right,
+        "wire_equal": left == right,
+        "equal": equivalent(label, left, right),
+        "comparison": "unordered multiset" if label in UNORDERED_CASES else "exact RESP type and value",
+    }
+    from server_cases import compare as compare_diagnostic
+    diagnostic = compare_diagnostic(label, left, right, bounds)
+    if label == "builtin command help" or request[:2] == ["COMMAND", "HELP"]:
+        def shape(reply):
+            if cmd == "exec" and reply[0] == "*":
+                return ["*", [help_shape(q, v) for q, v in zip(queued, reply[1], strict=True)]]
+            return help_shape(request, reply)
+        diagnostic = (shape(left) == shape(right), "HELP syntax and RESP types")
+    if request == ["COMMAND", "COUNT"]:
+        omitted = COMPATIBILITY_SCOPE["scripting"]["commands"]
+        diagnostic = (left[0] == right[0] == ":" and int(left[1]) - len(omitted) == int(right[1]),
+                      "reference count minus explicitly unsupported scripting commands")
+    elif request == ["ACL", "CAT"]:
+        scripting = ["$", b"scripting".hex()]
+        diagnostic = (left[0] == right[0] == "*" and scripting not in right[1]
+                      and sorted(left[1]) == sorted([*right[1], scripting]),
+                      "same categories except scripting")
+    if diagnostic is not None:
+        row["equal"], row["comparison"] = diagnostic
+        row["scope"] = ("clock bounds" if label == "server clock bounds" else
+                        "command metadata" if label in ("command key specification maps", "command documentation maps") else
+                        "diagnostic schema")
+        if label == "server clock bounds":
+            row["request_wall_clock_ns"] = bounds
+    return row
+
+
 def collect(args):
     inventory, observations, module_versions, mode_results = {}, [], {}, {}
     args.output.mkdir(parents=True, exist_ok=True)
@@ -230,24 +287,12 @@ def collect(args):
              "cluster": "cluster enabled, unassigned slots", "sentinel": "sentinel mode"}
     with running([args.nazo, "127.0.0.1:0", "16"], candidate_dir) as nazo:
         for profile in setup:
-            candidate_profile = profile if profile in ("cluster", "sentinel") else "standalone"
-            cluster_directory = args.output / ("candidate-" + candidate_profile)
-            cluster_directory.mkdir(exist_ok=True)
-            command = [args.nazo, "127.0.0.1:0", "16"]
-            if profile == "cluster":
-                with socket.socket() as bus:
-                    bus.bind(("127.0.0.1", 0))
-                    bus_port = bus.getsockname()[1]
-                command += ["--cluster-enabled", "yes", "--cluster-port", str(bus_port),
-                            "--cluster-bus-port-protected-mode", "no",
-                            "--cluster-config-file", str(cluster_directory / "nodes.conf")]
-            elif profile == "sentinel":
-                command += ["--sentinel"]
+            candidate_profile, directory, command = candidate_config(args, profile)
             with reference(args, profile) as redis, ExitStack() as stack:
                 candidate_port = nazo
-                if profile in ("cluster", "sentinel"):
+                if candidate_profile != "standalone":
                     try:
-                        candidate_port = stack.enter_context(running(command, cluster_directory))
+                        candidate_port = stack.enter_context(running(command, directory))
                         mode_results[profile] = {"started": True}
                     except RuntimeError as error:
                         candidate_port = None
@@ -272,9 +317,11 @@ def collect(args):
                     queued = []
                     try:
                         def probe(label, request):
-                            nonlocal a,b,queued
-                            values=[];bounds=[];reset=False
-                            for endpoint in (a,b):
+                            nonlocal a, b, queued
+                            values = []
+                            bounds = []
+                            reset = False
+                            for endpoint in (a, b):
                                 if endpoint is None:
                                     values.append(["mode-unavailable", candidate_profile])
                                     bounds.append((0, 0))
@@ -283,43 +330,14 @@ def collect(args):
                                 try:
                                     values.append(endpoint.request(*request))
                                 except (OSError, EOFError, ValueError) as error:
-                                    values.append(["transport-error",type(error).__name__,str(error)])
-                                    reset=True
+                                    values.append(["transport-error", type(error).__name__, str(error)])
+                                    reset = True
                                 bounds.append((started, time.time_ns()))
-                            left,right=values
-                            cmd=str(request[0]).lower()
-                            sub=(cmd+"|"+str(request[1]).lower()) if len(request)>1 else cmd
-                            row = {"profile": profile, "candidate_profile":candidate_profile, "connection_reset":reset, "command": sub if sub in commands else cmd, "resp": version, "case": label,
-                                "request": [x.hex() if isinstance(x, bytes) else str(x) for x in request],
-                                "reference": left, "candidate": right, "wire_equal": left == right,
-                                "equal": equivalent(label, left, right),
-                                "comparison": "unordered multiset" if label in
-                                    ("collection sort unordered set output", "set member expiry unordered output", "administration unordered names")
-                                    else "exact RESP type and value"}
-                            from server_cases import compare as compare_diagnostic
-                            diagnostic = compare_diagnostic(label, left, right, bounds)
-                            if label == "builtin command help" or request[:2] == ["COMMAND", "HELP"]:
-                                def shape(reply):
-                                    if cmd == "exec" and reply[0] == "*":
-                                        return ["*", [help_shape(q, v) for q, v in zip(queued, reply[1], strict=True)]]
-                                    return help_shape(request, reply)
-                                diagnostic = (shape(left) == shape(right), "HELP syntax and RESP types")
-                            if request == ["COMMAND", "COUNT"]:
-                                omitted = COMPATIBILITY_SCOPE["scripting"]["commands"]
-                                diagnostic = (left[0] == right[0] == ":" and int(left[1]) - len(omitted) == int(right[1]),
-                                              "reference count minus explicitly unsupported scripting commands")
-                            elif request == ["ACL", "CAT"]:
-                                scripting = ["$", b"scripting".hex()]
-                                diagnostic = (left[0] == right[0] == "*" and scripting not in right[1]
-                                              and sorted(left[1]) == sorted([*right[1], scripting]),
-                                              "same categories except scripting")
-                            if diagnostic is not None:
-                                row["equal"], row["comparison"] = diagnostic
-                                row["scope"] = ("clock bounds" if label == "server clock bounds" else
-                                                "command metadata" if label in ("command key specification maps", "command documentation maps") else
-                                                "diagnostic schema")
-                                if label == "server clock bounds":
-                                    row["request_wall_clock_ns"] = bounds
+                            left, right = values
+                            row = observation(commands, label, request, left, right, bounds, queued)
+                            row.update(profile=profile, candidate_profile=candidate_profile,
+                                       connection_reset=reset, resp=version)
+                            cmd = str(request[0]).lower()
                             observations.append(row)
                             barrier = settle_reference_index(a, request, left)
                             if barrier is not None:

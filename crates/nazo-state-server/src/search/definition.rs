@@ -14,13 +14,7 @@ pub(super) fn parse(name: &[u8], mut c: Cursor<'_>) -> io::Result<Schema> {
     while !c.eat(b"SCHEMA") {
         let argument = c.get()?;
         if argument.eq_ignore_ascii_case(b"ON") {
-            source = if c.eat(b"HASH") {
-                DocumentKind::Hash
-            } else if c.eat(b"JSON") {
-                DocumentKind::Json
-            } else {
-                return Err(invalid("SEARCH_ADD_ARGS Invalid index type"));
-            };
+            source = document_kind(&mut c)?;
         } else if argument.eq_ignore_ascii_case(b"LANGUAGE") {
             language = std::str::from_utf8(c.get()?)
                 .map_err(|_| invalid("SEARCH_ADD_ARGS Invalid language"))?
@@ -32,34 +26,16 @@ pub(super) fn parse(name: &[u8], mut c: Cursor<'_>) -> io::Result<Schema> {
         } else if argument.eq_ignore_ascii_case(b"PAYLOAD_FIELD") {
             options.payload_field = Some(c.get()?.to_vec());
         } else if argument.eq_ignore_ascii_case(b"SCORE") {
-            let score = std::str::from_utf8(c.get()?)
-                .ok()
-                .and_then(|s| s.parse::<f64>().ok())
-                .filter(|score| !(*score < 0. || *score > 1.))
-                .ok_or_else(|| invalid("SEARCH_ADD_ARGS Invalid score"))?;
-            options.default_score = score.to_bits();
+            options.default_score = default_score(&mut c)?;
         } else if argument.eq_ignore_ascii_case(b"FILTER") {
             options.filter = Some(nazo_state::native::search::Filter::new(c.get()?.to_vec())?);
         } else if argument.eq_ignore_ascii_case(b"TEMPORARY") {
-            let seconds = std::str::from_utf8(c.get()?).ok().and_then(|s|s.parse::<i64>().ok())
-                .ok_or_else(||invalid("SEARCH_PARSE_ARGS Bad arguments for TEMPORARY: Could not convert argument to expected type"))?;
-            options.temporary_seconds = (seconds != -1).then_some(seconds);
+            options.temporary_seconds = temporary_seconds(&mut c)?;
         } else if argument.eq_ignore_ascii_case(b"STOPWORDS") {
             options.custom_stopwords = true;
-            let n = c.number()?;
-            c.end(n)?;
-            if n > 65536 {
-                return Err(invalid("ERR stopword limit exceeded"));
-            }
-            stopwords = (0..n)
-                .map(|_| c.get().map(<[u8]>::to_vec))
-                .collect::<io::Result<_>>()?;
+            stopwords = byte_list(&mut c, Some(65536))?;
         } else if argument.eq_ignore_ascii_case(b"PREFIX") {
-            let n = c.number()?;
-            c.end(n)?;
-            prefixes = (0..n)
-                .map(|_| c.get().map(<[u8]>::to_vec))
-                .collect::<io::Result<_>>()?;
+            prefixes = byte_list(&mut c, None)?;
         } else if argument.eq_ignore_ascii_case(b"NOOFFSETS") {
             options.no_offsets = true;
             options.no_highlight = true;
@@ -115,46 +91,7 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
         let has_alias = c.eat(b"AS");
         aliases |= has_alias;
         let alias = if has_alias { c.get()? } else { src };
-        let mut kind = if c.eat(b"TEXT") {
-            FieldKind::Text
-        } else if c.eat(b"NUMERIC") {
-            FieldKind::Numeric
-        } else if c.eat(b"GEO") {
-            FieldKind::Geo
-        } else if c.eat(b"GEOSHAPE") {
-            use nazo_state::native::search::Coordinates;
-            let coordinates = if c.eat(b"FLAT") {
-                Coordinates::Flat
-            } else {
-                c.eat(b"SPHERICAL");
-                Coordinates::Spherical
-            };
-            FieldKind::GeoShape(coordinates)
-        } else if c.eat(b"TAG") {
-            let sep = if c.eat(b"SEPARATOR") {
-                let s = c.get()?;
-                if s.len() != 1 {
-                    return Err(invalid("ERR invalid TAG separator"));
-                }
-                s[0]
-            } else if source == DocumentKind::Hash {
-                b','
-            } else {
-                0
-            };
-            FieldKind::Tag(sep)
-        } else if c.eat(b"VECTOR") {
-            FieldKind::Vector(vector(c)?)
-        } else {
-            return Err(invalid(if c.more() {
-                "ERR unsupported search field type".into()
-            } else {
-                format!(
-                    "SEARCH_PARSE_ARGS Field `{}` does not have a type",
-                    String::from_utf8_lossy(src)
-                )
-            }));
-        };
+        let mut kind = field_kind(c, source, src)?;
         let path = if source == DocumentKind::Json {
             match nazo_state::native::DocumentPath::parse(src) {
                 Ok(path) if src.starts_with(b"$") && !path.computed() => Some(path),
@@ -186,11 +123,7 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
                 let unf = c.eat(b"UNF");
                 options.unnormalized = matches!(kind, FieldKind::Numeric) || unf;
             } else if matches!(kind, FieldKind::Tag(_)) && c.eat(b"SEPARATOR") {
-                let sep = c.get()?;
-                if sep.len() != 1 {
-                    return Err(invalid("ERR invalid TAG separator"));
-                }
-                kind = FieldKind::Tag(sep[0]);
+                kind = FieldKind::Tag(tag_separator(c)?);
             } else if !(matches!(kind, FieldKind::GeoShape(_))
                 && (options.sortable || options.noindex))
                 && c.eat(b"INDEXMISSING")
@@ -203,12 +136,7 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
             } else if matches!(kind, FieldKind::Text) && c.eat(b"NOSTEM") {
                 options.nostem = true;
             } else if matches!(kind, FieldKind::Text) && c.eat(b"PHONETIC") {
-                let matcher = c.get()?;
-                if ![b"dm:en".as_slice(), b"dm:fr", b"dm:pt", b"dm:es"].contains(&matcher) {
-                    return Err(invalid(
-                        "SEARCH_QUERY_BAD Matcher Format: <2 chars algorithm>:<2 chars language>. Support algorithms: double metaphone (dm). Supported languages: English (en), French (fr), Portuguese (pt) and Spanish (es)",
-                    ));
-                }
+                phonetic_matcher(c)?;
                 options.phonetic = true;
             } else if matches!(kind, FieldKind::Tag(_)) && c.eat(b"CASESENSITIVE") {
                 options.case_sensitive = true;
@@ -274,49 +202,11 @@ fn vector(c: &mut Cursor<'_>) -> io::Result<VectorField> {
     let (mut compressed, mut threshold) = (false, None);
     while c.i < end {
         if c.eat(b"TYPE") {
-            precision = Some(if c.eat(b"FLOAT32") {
-                Precision::Float32
-            } else if c.eat(b"FLOAT64") {
-                Precision::Float64
-            } else if c.eat(b"FLOAT16") {
-                Precision::Float16
-            } else if c.eat(b"BFLOAT16") {
-                Precision::BFloat16
-            } else if c.eat(b"INT8") {
-                Precision::Int8
-            } else if c.eat(b"UINT8") {
-                Precision::Uint8
-            } else {
-                return Err(invalid("ERR invalid vector data type"));
-            });
+            precision = Some(vector_precision(c)?);
         } else if c.eat(b"DISTANCE_METRIC") {
-            metric = Some(if c.eat(b"L2") {
-                Metric::L2
-            } else if c.eat(b"IP") {
-                Metric::Ip
-            } else if c.eat(b"COSINE") {
-                Metric::Cosine
-            } else {
-                return Err(invalid("ERR invalid vector metric"));
-            });
+            metric = Some(vector_metric(c)?);
         } else if algorithm != Algorithm::Flat && c.eat(b"COMPRESSION") {
-            let value = c.get()?;
-            let modes: &[&[u8]] = if algorithm == Algorithm::Hnsw {
-                &[b"SQ8"]
-            } else {
-                &[
-                    b"LVQ4",
-                    b"LVQ8",
-                    b"LVQ4x4",
-                    b"LVQ4x8",
-                    b"LVQ8x8",
-                    b"LeanVec4x8",
-                    b"LeanVec8x8",
-                ]
-            };
-            if !modes.iter().any(|m| value.eq_ignore_ascii_case(m)) {
-                return Err(invalid("ERR unsupported vector compression"));
-            }
+            compression(c, algorithm)?;
             compressed = true;
         } else if algorithm != Algorithm::Flat && c.eat(b"TRAINING_THRESHOLD") {
             threshold = Some(c.number()?);
@@ -371,4 +261,147 @@ fn vector(c: &mut Cursor<'_>) -> io::Result<VectorField> {
         ef_build,
         ef_search,
     })
+}
+
+fn document_kind(c: &mut Cursor<'_>) -> io::Result<DocumentKind> {
+    Ok(if c.eat(b"HASH") {
+        DocumentKind::Hash
+    } else if c.eat(b"JSON") {
+        DocumentKind::Json
+    } else {
+        return Err(invalid("SEARCH_ADD_ARGS Invalid index type"));
+    })
+}
+
+fn field_kind(c: &mut Cursor<'_>, source: DocumentKind, src: &[u8]) -> io::Result<FieldKind> {
+    Ok(if c.eat(b"TEXT") {
+        FieldKind::Text
+    } else if c.eat(b"NUMERIC") {
+        FieldKind::Numeric
+    } else if c.eat(b"GEO") {
+        FieldKind::Geo
+    } else if c.eat(b"GEOSHAPE") {
+        use nazo_state::native::search::Coordinates;
+        let coordinates = if c.eat(b"FLAT") {
+            Coordinates::Flat
+        } else {
+            c.eat(b"SPHERICAL");
+            Coordinates::Spherical
+        };
+        FieldKind::GeoShape(coordinates)
+    } else if c.eat(b"TAG") {
+        let sep = if c.eat(b"SEPARATOR") {
+            tag_separator(c)?
+        } else if source == DocumentKind::Hash {
+            b','
+        } else {
+            0
+        };
+        FieldKind::Tag(sep)
+    } else if c.eat(b"VECTOR") {
+        FieldKind::Vector(vector(c)?)
+    } else {
+        return Err(invalid(if c.more() {
+            "ERR unsupported search field type".into()
+        } else {
+            format!(
+                "SEARCH_PARSE_ARGS Field `{}` does not have a type",
+                String::from_utf8_lossy(src)
+            )
+        }));
+    })
+}
+
+fn vector_precision(c: &mut Cursor<'_>) -> io::Result<Precision> {
+    Ok(if c.eat(b"FLOAT32") {
+        Precision::Float32
+    } else if c.eat(b"FLOAT64") {
+        Precision::Float64
+    } else if c.eat(b"FLOAT16") {
+        Precision::Float16
+    } else if c.eat(b"BFLOAT16") {
+        Precision::BFloat16
+    } else if c.eat(b"INT8") {
+        Precision::Int8
+    } else if c.eat(b"UINT8") {
+        Precision::Uint8
+    } else {
+        return Err(invalid("ERR invalid vector data type"));
+    })
+}
+
+fn vector_metric(c: &mut Cursor<'_>) -> io::Result<Metric> {
+    Ok(if c.eat(b"L2") {
+        Metric::L2
+    } else if c.eat(b"IP") {
+        Metric::Ip
+    } else if c.eat(b"COSINE") {
+        Metric::Cosine
+    } else {
+        return Err(invalid("ERR invalid vector metric"));
+    })
+}
+
+fn default_score(c: &mut Cursor<'_>) -> io::Result<u64> {
+    let score = std::str::from_utf8(c.get()?)
+        .ok()
+        .and_then(|s| s.parse::<f64>().ok())
+        .filter(|score| !(*score < 0. || *score > 1.))
+        .ok_or_else(|| invalid("SEARCH_ADD_ARGS Invalid score"))?;
+    Ok(score.to_bits())
+}
+
+fn temporary_seconds(c: &mut Cursor<'_>) -> io::Result<Option<i64>> {
+    let seconds = std::str::from_utf8(c.get()?)
+        .ok()
+        .and_then(|s| s.parse::<i64>().ok())
+        .ok_or_else(|| invalid("SEARCH_PARSE_ARGS Bad arguments for TEMPORARY: Could not convert argument to expected type"))?;
+    Ok((seconds != -1).then_some(seconds))
+}
+
+fn phonetic_matcher(c: &mut Cursor<'_>) -> io::Result<()> {
+    let matcher = c.get()?;
+    if ![b"dm:en".as_slice(), b"dm:fr", b"dm:pt", b"dm:es"].contains(&matcher) {
+        return Err(invalid(
+            "SEARCH_QUERY_BAD Matcher Format: <2 chars algorithm>:<2 chars language>. Support algorithms: double metaphone (dm). Supported languages: English (en), French (fr), Portuguese (pt) and Spanish (es)",
+        ));
+    }
+    Ok(())
+}
+
+fn compression(c: &mut Cursor<'_>, algorithm: Algorithm) -> io::Result<()> {
+    let value = c.get()?;
+    let modes: &[&[u8]] = if algorithm == Algorithm::Hnsw {
+        &[b"SQ8"]
+    } else {
+        &[
+            b"LVQ4",
+            b"LVQ8",
+            b"LVQ4x4",
+            b"LVQ4x8",
+            b"LVQ8x8",
+            b"LeanVec4x8",
+            b"LeanVec8x8",
+        ]
+    };
+    if !modes.iter().any(|m| value.eq_ignore_ascii_case(m)) {
+        return Err(invalid("ERR unsupported vector compression"));
+    }
+    Ok(())
+}
+
+fn byte_list(c: &mut Cursor<'_>, limit: Option<usize>) -> io::Result<Vec<Vec<u8>>> {
+    let n = c.number()?;
+    c.end(n)?;
+    if limit.is_some_and(|limit| n > limit) {
+        return Err(invalid("ERR stopword limit exceeded"));
+    }
+    (0..n).map(|_| c.get().map(<[u8]>::to_vec)).collect()
+}
+
+fn tag_separator(c: &mut Cursor<'_>) -> io::Result<u8> {
+    match c.get()? {
+        [separator] => Ok(*separator),
+        _ => Err(invalid("ERR invalid TAG separator")),
+    }
 }

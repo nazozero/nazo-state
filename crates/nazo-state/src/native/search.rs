@@ -1132,6 +1132,33 @@ pub struct IndexDocument<'a> {
     pub field_deadline: Option<u64>,
 }
 pub type ShardVisit<'a> = dyn FnMut(usize, Option<IndexDocument<'_>>) -> io::Result<bool> + 'a;
+fn append_text_value(
+    strings: &mut Vec<Vec<u8>>,
+    value: Value,
+    field: &Field,
+    i: usize,
+    multi_value: bool,
+) -> io::Result<()> {
+    match value {
+        Value::String(s) => strings.push(s.into_bytes()),
+        Value::Bool(value) if !multi_value && matches!(field.kind, FieldKind::Tag(_)) => {
+            strings.push(value.to_string().into_bytes())
+        }
+        Value::Null => {}
+        value => {
+            return Err(if multi_value {
+                statistics::rejected(
+                    i,
+                    "SEARCH_VALUE_BAD TEXT/TAG fields can only contain strings or nulls",
+                )
+            } else {
+                statistics::json_type(i, &value)
+            });
+        }
+    }
+    Ok(())
+}
+
 impl SearchIndex {
     /// Keep document and graph state when extending the same live schema.
     /// Existing field definitions and calibration must remain identical. This
@@ -1445,39 +1472,18 @@ impl SearchIndex {
                 } else {
                     let multi_match = values.len() > 1;
                     for value in values {
-                        let multi_value = multi_match || value.is_array();
-                        let values = match value {
-                            Value::Array(values) => {
-                                if values.is_empty() && field.options.sortable {
-                                    return Err(statistics::rejected(
-                                        i,
-                                        "SEARCH_GENERIC Failed to get value from iterator",
-                                    ));
-                                }
-                                values
+                        if let Value::Array(values) = value {
+                            if values.is_empty() && field.options.sortable {
+                                return Err(statistics::rejected(
+                                    i,
+                                    "SEARCH_GENERIC Failed to get value from iterator",
+                                ));
                             }
-                            value => vec![value],
-                        };
-                        for value in values {
-                            match value {
-                                Value::String(s) => strings.push(s.into_bytes()),
-                                Value::Bool(value)
-                                    if !multi_value && matches!(field.kind, FieldKind::Tag(_)) =>
-                                {
-                                    strings.push(value.to_string().into_bytes())
-                                }
-                                Value::Null => {}
-                                value => {
-                                    return Err(if multi_value {
-                                        statistics::rejected(
-                                            i,
-                                            "SEARCH_VALUE_BAD TEXT/TAG fields can only contain strings or nulls",
-                                        )
-                                    } else {
-                                        statistics::json_type(i, &value)
-                                    });
-                                }
+                            for value in values {
+                                append_text_value(&mut strings, value, field, i, true)?;
                             }
+                        } else {
+                            append_text_value(&mut strings, value, field, i, multi_match)?;
                         }
                     }
                 }
@@ -2370,4 +2376,8 @@ impl SearchIndex {
                 .then(|| TextMatches::new(plan.scoring, options.deadline)),
         })
     }
+}
+
+fn argument_error(message: impl Into<String>) -> std::io::Error {
+    std::io::Error::new(std::io::ErrorKind::InvalidInput, message.into())
 }

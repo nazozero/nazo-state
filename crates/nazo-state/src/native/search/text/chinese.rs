@@ -1,5 +1,6 @@
 //! Dictionary-guided Chinese segmentation, with the four MMSEG tie breakers.
 //! The compiled tables are borrowed directly from the binary.
+use super::separator;
 use std::borrow::Cow;
 
 const WORDS: &[u8] = include_bytes!("chinese/words.bin");
@@ -126,10 +127,6 @@ fn latin(c: char) -> Option<u8> {
     };
     (c < 128 && (c as u8).is_ascii_alphanumeric()).then_some((c as u8).to_ascii_lowercase())
 }
-fn separator(byte: u8) -> bool {
-    byte == b' ' || byte == b'\t' || byte.is_ascii_punctuation() && !matches!(byte, b'_' | b'\\')
-}
-
 #[derive(Clone, Copy, Default)]
 struct Word {
     len: usize,

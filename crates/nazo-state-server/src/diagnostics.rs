@@ -369,6 +369,36 @@ struct Counter {
     failures: AtomicU64,
     rejected: AtomicU64,
 }
+pub(crate) struct InfoSections {
+    pub(crate) commands: bool,
+    pub(crate) latency: bool,
+    pub(crate) stats: bool,
+}
+
+fn write_command_stat(
+    text: &mut String,
+    name: &str,
+    calls: u64,
+    nanos: u64,
+    rejected: u64,
+    failures: u64,
+) {
+    use std::fmt::Write;
+    let _ = write!(
+        text,
+        "cmdstat_{name}:calls={},usec={},usec_per_call={:.2},rejected_calls={},failed_calls={}\r\n",
+        calls,
+        nanos / 1000,
+        if calls == 0 {
+            0.0
+        } else {
+            nanos as f64 / 1000.0 / calls as f64
+        },
+        rejected,
+        failures
+    );
+}
+
 #[derive(Default)]
 struct Totals {
     calls: u64,
@@ -612,15 +642,13 @@ struct LocalRegistry {
     retired: Vec<(usize, RetiredCounter)>,
 }
 
-impl LocalRegistry {
-    fn retired_entry(&mut self, index: usize) -> &mut RetiredCounter {
-        if let Some(pos) = self.retired.iter().position(|(id, _)| *id == index) {
-            return &mut self.retired[pos].1;
-        }
-        self.retired.push((index, RetiredCounter::default()));
-        &mut self.retired.last_mut().unwrap().1
+fn entry<T: Default>(rows: &mut Vec<(usize, T)>, index: usize) -> &mut T {
+    if let Some(pos) = rows.iter().position(|(id, _)| *id == index) {
+        return &mut rows[pos].1;
     }
+    &mut rows.push_mut((index, T::default())).1
 }
+
 #[derive(Clone)]
 pub(crate) struct Options {
     pub slow_us: i64,
@@ -894,7 +922,7 @@ impl Stats {
                 let i = mask.trailing_zeros() as usize;
                 mask &= mask - 1;
                 let cmd_id = crate::engine::FAST_CMD_IDS[i];
-                let entry = locals.retired_entry(usize::from(cmd_id));
+                let entry = entry(&mut locals.retired, usize::from(cmd_id));
                 shard.fast[i].fold_into_retired(entry);
             }
             if let Some(extra) = shard.extra.get() {
@@ -908,7 +936,7 @@ impl Stats {
                             let s = smask.trailing_zeros() as usize;
                             smask &= smask - 1;
                             let cmd_id = (b << EXTRA_SHIFT) | s;
-                            let entry = locals.retired_entry(cmd_id);
+                            let entry = entry(&mut locals.retired, cmd_id);
                             block.counters[s].fold_into_retired(entry);
                         }
                     }
@@ -949,15 +977,14 @@ impl Stats {
             None => match self.current_thread_shard() {
                 Some(s) => s,
                 None => {
-                    self.record_fallback(
+                    return self.record_fallback_ticks(
                         client,
                         args,
-                        Duration::from_nanos(clock::ticks_to_nanos(delta_ticks)),
+                        delta_ticks,
                         reply,
                         extra_reply_bytes,
                         cpu_start,
                     );
-                    return CPU.get();
                 }
             },
         };
@@ -1025,15 +1052,14 @@ impl Stats {
             None => match self.current_thread_shard() {
                 Some(s) => s,
                 None => {
-                    self.record_fallback(
+                    return self.record_fallback_ticks(
                         client,
                         args,
-                        Duration::from_nanos(clock::ticks_to_nanos(delta_ticks)),
+                        delta_ticks,
                         reply,
                         extra_reply_bytes,
                         cpu_start,
                     );
-                    return CPU.get();
                 }
             },
         };
@@ -1042,15 +1068,14 @@ impl Stats {
             shard.reset_for_gen(target_gen);
         }
         let Some(c) = shard.extra_counter(cmd_id) else {
-            self.record_fallback(
+            return self.record_fallback_ticks(
                 client,
                 args,
-                Duration::from_nanos(clock::ticks_to_nanos(delta_ticks)),
+                delta_ticks,
                 reply,
                 extra_reply_bytes,
                 cpu_start,
             );
-            return CPU.get();
         };
         if reply.first() == Some(&b'-') {
             return self.record_fast_failed(
@@ -1217,6 +1242,26 @@ impl Stats {
         )
     }
 
+    #[cold]
+    fn record_fallback_ticks(
+        &self,
+        client: &Record,
+        args: Args<'_>,
+        ticks: u64,
+        reply: &[u8],
+        extra_reply_bytes: usize,
+        cpu_start: Option<cpu::Sample>,
+    ) -> Option<cpu::Sample> {
+        self.record_fallback(
+            client,
+            args,
+            Duration::from_nanos(clock::ticks_to_nanos(ticks)),
+            reply,
+            extra_reply_bytes,
+            cpu_start,
+        );
+        CPU.get()
+    }
     #[cold]
     fn record_fallback(
         &self,
@@ -1648,13 +1693,6 @@ impl Stats {
     fn summaries(&self) -> Vec<(&'static str, Summary)> {
         let catalog = names();
         let mut rows: Vec<(usize, Summary)> = Vec::new();
-        fn entry<T: Default>(rows: &mut Vec<(usize, T)>, index: usize) -> &mut T {
-            if let Some(pos) = rows.iter().position(|(id, _)| *id == index) {
-                return &mut rows[pos].1;
-            }
-            rows.push((index, T::default()));
-            &mut rows.last_mut().unwrap().1
-        }
         {
             let locals = self.locals.lock().unwrap();
             let target_gen = self.reset_gen.load(Acquire);
@@ -1758,13 +1796,6 @@ impl Stats {
     ) -> Vec<(&'static str, Totals)> {
         let catalog = names();
         let mut combined: Vec<(usize, Totals)> = Vec::new();
-        fn entry<T: Default>(rows: &mut Vec<(usize, T)>, index: usize) -> &mut T {
-            if let Some(pos) = rows.iter().position(|(id, _)| *id == index) {
-                return &mut rows[pos].1;
-            }
-            rows.push((index, T::default()));
-            &mut rows.last_mut().unwrap().1
-        }
         {
             let locals = self.locals.lock().unwrap();
             let target_gen = self.reset_gen.load(Acquire);
@@ -1877,7 +1908,12 @@ impl Stats {
         self.slow_max.store(0, Relaxed);
         self.off_cpu_events.store(0, Relaxed);
     }
-    pub(crate) fn info(&self, commands: bool, latency: bool, stats: bool) -> String {
+    pub(crate) fn info(&self, sections: InfoSections) -> String {
+        let InfoSections {
+            commands,
+            latency,
+            stats,
+        } = sections;
         use std::fmt::Write;
         if !commands && !latency && !stats {
             return String::new();
@@ -1921,19 +1957,7 @@ impl Stats {
             if commands {
                 text.push_str("# Commandstats\r\n");
                 for (name, t) in &summaries {
-                    let _ = write!(
-                        text,
-                        "cmdstat_{name}:calls={},usec={},usec_per_call={:.2},rejected_calls={},failed_calls={}\r\n",
-                        t.calls,
-                        t.nanos / 1000,
-                        if t.calls == 0 {
-                            0.0
-                        } else {
-                            t.nanos as f64 / 1000.0 / t.calls as f64
-                        },
-                        t.rejected,
-                        t.failures
-                    );
+                    write_command_stat(&mut text, name, t.calls, t.nanos, t.rejected, t.failures);
                 }
             }
             return text;
@@ -1958,19 +1982,7 @@ impl Stats {
         if commands {
             text.push_str("# Commandstats\r\n");
             for (name, t) in &totals {
-                let _ = write!(
-                    text,
-                    "cmdstat_{name}:calls={},usec={},usec_per_call={:.2},rejected_calls={},failed_calls={}\r\n",
-                    t.calls,
-                    t.nanos / 1000,
-                    if t.calls == 0 {
-                        0.0
-                    } else {
-                        t.nanos as f64 / 1000.0 / t.calls as f64
-                    },
-                    t.rejected,
-                    t.failures
-                );
+                write_command_stat(&mut text, name, t.calls, t.nanos, t.rejected, t.failures);
             }
         }
         if latency && self.tracking.load(Relaxed) {
@@ -2233,9 +2245,7 @@ fn unix_millis() -> u64 {
 fn number(out: &mut Vec<u8>, value: u64) {
     resp::int(out, value.min(i64::MAX as u64) as i64);
 }
-fn array(out: &mut Vec<u8>, n: usize) {
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', n as i64));
-}
+use crate::resp::array;
 fn map(out: &mut Vec<u8>, v: RespVersion, n: usize) {
     out.extend_from_slice(resp::numeric_line(
         &mut [0; 24],

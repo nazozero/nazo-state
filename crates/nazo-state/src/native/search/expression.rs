@@ -2,9 +2,22 @@
 //! until an operation creates an output string.
 use std::{borrow::Cow, cmp::Ordering, collections::BTreeSet, io};
 
-fn invalid(message: impl Into<String>) -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidInput, message.into())
+use super::argument_error as invalid;
+
+#[derive(Debug)]
+pub struct MissingProperty(Vec<u8>);
+
+impl std::fmt::Display for MissingProperty {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "SEARCH_VALUE_NOT_FOUND Could not find the value for a parameter name, consider using EXISTS if applicable for {}",
+            String::from_utf8_lossy(&self.0)
+        )
+    }
 }
+
+impl std::error::Error for MissingProperty {}
 
 #[derive(Clone)]
 pub enum Value<'a> {
@@ -286,10 +299,20 @@ impl Expr {
             Self::Number(n) => Ok(Value::Number(*n)),
             Self::String(s) => Ok(Value::Bytes(Cow::Borrowed(s))),
             Self::Null => Ok(Value::Null),
-            Self::Property(name) => get(name).map(|v| if matches!(v, Value::Missing) { Value::Null } else { v }).ok_or_else(|| invalid(format!(
-                "SEARCH_VALUE_NOT_FOUND Could not find the value for a parameter name, consider using EXISTS if applicable for {}", String::from_utf8_lossy(name)
+            Self::Property(name) => get(name)
+                .map(|v| {
+                    if matches!(v, Value::Missing) {
+                        Value::Null
+                    } else {
+                        v
+                    }
+                })
+                .ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::InvalidInput, MissingProperty(name.to_vec()))
+                }),
+            Self::Not(a) => Ok(Value::Number(f64::from(
+                !a.evaluate_with(get, allocated)?.truth(),
             ))),
-            Self::Not(a) => Ok(Value::Number(f64::from(!a.evaluate_with(get, allocated)?.truth()))),
             Self::Binary(op, a, b) => {
                 let a = a.evaluate_with(get, allocated)?;
                 if (*op == "&&" && !a.truth()) || (*op == "||" && a.truth()) {
@@ -306,30 +329,54 @@ impl Expr {
                     ">=" => f64::from(a.compare(&b).is_some_and(|v| !v.is_lt())),
                     _ => {
                         let (Some(a), Some(b)) = (a.number(), b.number()) else {
-                            return Err(invalid("SEARCH_NUMERIC_VALUE_INVALID Invalid numeric value"));
+                            return Err(invalid(
+                                "SEARCH_NUMERIC_VALUE_INVALID Invalid numeric value",
+                            ));
                         };
-                        match *op { "+" => a + b, "-" => a - b, "*" => a * b, "/" => a / b, "%" => a % b, "^" => a.powf(b), _ => unreachable!() }
+                        match *op {
+                            "+" => a + b,
+                            "-" => a - b,
+                            "*" => a * b,
+                            "/" => a / b,
+                            "%" => a % b,
+                            "^" => a.powf(b),
+                            _ => unreachable!(),
+                        }
                     }
                 };
                 Ok(Value::Number(number))
             }
             Self::Function(name, args) if name == b"exists" => {
                 let value = match &args[0] {
-                    Self::Property(name) => get(name).is_some_and(|v| !matches!(v, Value::Null | Value::Missing)),
-                    expr => !matches!(expr.evaluate_with(get, allocated)?, Value::Null | Value::Missing),
+                    Self::Property(name) => {
+                        get(name).is_some_and(|v| !matches!(v, Value::Null | Value::Missing))
+                    }
+                    expr => !matches!(
+                        expr.evaluate_with(get, allocated)?,
+                        Value::Null | Value::Missing
+                    ),
                 };
                 Ok(Value::Number(f64::from(value)))
             }
             Self::Function(name, args) if name == b"case" => {
-                let i = if args[0].evaluate_with(get, allocated)?.truth() { 1 } else { 2 };
+                let i = if args[0].evaluate_with(get, allocated)?.truth() {
+                    1
+                } else {
+                    2
+                };
                 args[i].evaluate_with(get, allocated)
             }
             Self::Function(name, args) => {
-                let values = args.iter().map(|arg| arg.evaluate_with(get, allocated)).collect::<io::Result<Vec<_>>>()?;
+                let values = args
+                    .iter()
+                    .map(|arg| arg.evaluate_with(get, allocated))
+                    .collect::<io::Result<Vec<_>>>()?;
                 let value = function(name, values)?;
                 if let Value::Bytes(Cow::Owned(bytes)) = &value {
                     *allocated = allocated.saturating_add(bytes.len());
-                    if *allocated > 64 * 1024 * 1024 { return Err(invalid("SEARCH_EXPR expression exceeds memory budget")); }
+                    if *allocated > 64 * 1024 * 1024 {
+                        return Err(invalid("SEARCH_EXPR expression exceeds memory budget"));
+                    }
                 }
                 Ok(value)
             }

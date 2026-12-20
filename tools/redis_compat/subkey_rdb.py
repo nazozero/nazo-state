@@ -1,5 +1,5 @@
 """Cross-load real hash/set DUMP encodings and template-bearing full snapshots."""
-import argparse
+from compat_support import check_snapshots
 from contextlib import closing, ExitStack
 import json
 from pathlib import Path
@@ -174,13 +174,7 @@ def full_snapshot(args, reverse):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('redis-server', 'nazo-server'):
-        parser.add_argument('--' + name, required=True, type=lambda p: Path(p).resolve())
-    args = parser.parse_args()
-    cross_load(args)
-    full_snapshot(args, False)
-    full_snapshot(args, True)
+    check_snapshots(__doc__, cross_load, full_snapshot)
 
 
 if __name__ == '__main__':

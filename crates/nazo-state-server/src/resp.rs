@@ -360,6 +360,27 @@ impl<'a> Args<'a> {
 pub const NIL: &[u8] = b"$-1\r\n";
 pub const OK: &[u8] = b"+OK\r\n";
 
+pub(crate) fn aggregate_header(out: &mut Vec<u8>, marker: u8, count: usize) {
+    out.extend_from_slice(numeric_line(&mut [0; 24], marker, count as i64));
+}
+
+pub(crate) fn array(out: &mut Vec<u8>, count: usize) {
+    aggregate_header(out, b'*', count);
+}
+
+pub(crate) fn simple(out: &mut Vec<u8>, text: &str) {
+    out.push(b'+');
+    out.extend_from_slice(text.as_bytes());
+    out.extend_from_slice(b"\r\n");
+}
+
+pub(crate) fn help(out: &mut Vec<u8>, lines: &[&str]) {
+    array(out, lines.len());
+    for line in lines {
+        simple(out, line);
+    }
+}
+
 // Reserve a byte before the longest signed integer for the RESP marker.
 pub fn numeric_line(buf: &mut [u8; 24], marker: u8, value: i64) -> &[u8] {
     let digits = nazo_state::DecimalI64(value).write_suffix((&mut buf[2..22]).try_into().unwrap());

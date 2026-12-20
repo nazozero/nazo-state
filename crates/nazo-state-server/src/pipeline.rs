@@ -85,6 +85,42 @@ pub(super) trait Rows {
         expires_at: Option<Instant>,
         no_evict: bool,
     ) -> io::Result<()>;
+    fn apply_edit(&mut self, index: usize, edit: nazo_state::TransactionEdit) -> io::Result<()> {
+        use nazo_state::TransactionEdit;
+        match edit {
+            TransactionEdit::ContainerDelta(_) => {
+                return Err(io::Error::other("container effect requires storage scope"));
+            }
+            TransactionEdit::Value(change) => self.set(index, change)?,
+            TransactionEdit::Patch { patch, access } => {
+                self.byte_edit(index, nazo_state::ByteEdit::Patch(patch))?;
+                if !matches!(access, nazo_state::AccessMetadata::Preserve) {
+                    self.set_access(index, access)?;
+                }
+            }
+            TransactionEdit::Put {
+                value,
+                expires_at,
+                no_evict,
+                access,
+            } => {
+                self.put_object(index, value, expires_at, no_evict)?;
+                if !matches!(access, nazo_state::AccessMetadata::Preserve) {
+                    self.set_access(index, access)?;
+                }
+            }
+            TransactionEdit::Metadata {
+                expires_at,
+                no_evict,
+            } => self.metadata(index, expires_at, no_evict)?,
+            TransactionEdit::Touch => self.touch(index)?,
+            TransactionEdit::Expiration(at) => self.expire(index, at)?,
+            TransactionEdit::Representation { value, expires_at } => {
+                self.representation(index, value, expires_at)?
+            }
+        }
+        Ok(())
+    }
     fn metadata(
         &mut self,
         index: usize,
@@ -318,36 +354,7 @@ impl<'a, B: Rows> Staged<'a, B> {
             {
                 rows.delete_retained(index)?;
             }
-            TransactionEdit::ContainerDelta(_) => {
-                return Err(io::Error::other("container effect requires storage scope"));
-            }
-            TransactionEdit::Value(change) => rows.set(index, change)?,
-            TransactionEdit::Patch { patch, access } => {
-                rows.byte_edit(index, nazo_state::ByteEdit::Patch(patch))?;
-                if !matches!(access, nazo_state::AccessMetadata::Preserve) {
-                    rows.set_access(index, access)?;
-                }
-            }
-            TransactionEdit::Put {
-                value,
-                expires_at,
-                no_evict,
-                access,
-            } => {
-                rows.put_object(index, value, expires_at, no_evict)?;
-                if !matches!(access, nazo_state::AccessMetadata::Preserve) {
-                    rows.set_access(index, access)?;
-                }
-            }
-            TransactionEdit::Metadata {
-                expires_at,
-                no_evict,
-            } => rows.metadata(index, expires_at, no_evict)?,
-            TransactionEdit::Touch => rows.touch(index)?,
-            TransactionEdit::Expiration(at) => rows.expire(index, at)?,
-            TransactionEdit::Representation { value, expires_at } => {
-                rows.representation(index, value, expires_at)?
-            }
+            edit => rows.apply_edit(index, edit)?,
         }
         if changed {
             self.access_changed(rows, index)?;

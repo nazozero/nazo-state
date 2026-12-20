@@ -18,11 +18,16 @@ pub(crate) fn run(
                     || s.eq_ignore_ascii_case(b"DEFAULT")
             })
     };
-    text.push_str(&shared.clients.diagnostics.info(
-        section(b"COMMANDSTATS"),
-        section(b"LATENCYSTATS"),
-        section(b"STATS"),
-    ));
+    text.push_str(
+        &shared
+            .clients
+            .diagnostics
+            .info(crate::diagnostics::InfoSections {
+                commands: section(b"COMMANDSTATS"),
+                latency: section(b"LATENCYSTATS"),
+                stats: section(b"STATS"),
+            }),
+    );
     if section(b"STATS") {
         text.push_str(&shared.memory.stats());
     }

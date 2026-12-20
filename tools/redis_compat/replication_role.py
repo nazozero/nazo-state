@@ -1,5 +1,7 @@
 """ROLE exposes a replication cursor only while the upstream is connected."""
 import argparse
+from functools import partial
+from compat_support import record_check
 from contextlib import ExitStack, closing
 import json
 from pathlib import Path
@@ -14,7 +16,7 @@ from wire import Connection
 
 
 def run(args, output):
-    checks = failures = 0
+    summary = dict(checks=0, failures=0)
     modes = [('redis', None)]
     if args.nazo_server:
         modes += [('nazo-memory', None), ('nazo-sync', 'sync')]
@@ -29,14 +31,7 @@ def run(args, output):
             replica = stack.enter_context(instance(root / 'replica'))
             c = stack.enter_context(closing(Connection(replica, protocol)))
 
-            def check(label, actual, expected):
-                nonlocal checks, failures
-                checks += 1
-                equal = actual == expected
-                failures += not equal
-                output.write(json.dumps(dict(mode=mode, protocol=protocol, case=label,
-                                             actual=actual, expected=expected, equal=equal)) + '\n')
-                output.flush()
+            check = partial(record_check, summary, output, mode, protocol)
 
             def role(label, reply=None):
                 reply = c.request('ROLE') if reply is None else reply
@@ -79,7 +74,7 @@ def run(args, output):
             wait_for(lambda: plain(c.request('ROLE'))[3] != 'connected', timeout=8)
             current = role('disconnected ROLE after an established stream')
             check('disconnect hides the cached cursor', current[4], -1)
-    return dict(checks=checks, failures=failures)
+    return summary
 
 
 if __name__ == '__main__':

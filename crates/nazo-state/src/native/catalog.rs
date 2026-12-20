@@ -76,6 +76,21 @@ mod absent {
         }
     }
 
+    fn check_patch(
+        present: bool,
+        key: &[u8],
+        old: Option<EntryRef<'_, [u8]>>,
+        empty: bool,
+    ) -> io::Result<()> {
+        if present
+            && !empty
+            && (super::search_metadata(key) || old.is_some_and(|row| document(row.value)))
+        {
+            return Err(reject());
+        }
+        Ok(())
+    }
+
     pub fn edit(
         present: bool,
         key: &[u8],
@@ -96,13 +111,7 @@ mod absent {
                 Ok(())
             }
             TransactionEdit::Patch { patch, .. } => {
-                if present
-                    && !patch.is_empty()
-                    && (super::search_metadata(key) || old.is_some_and(|row| document(row.value)))
-                {
-                    return Err(reject());
-                }
-                Ok(())
+                check_patch(present, key, old, patch.is_empty())
             }
             // These edits do not change the logical document projection.
             TransactionEdit::Metadata { .. }
@@ -120,15 +129,7 @@ mod absent {
     ) -> io::Result<()> {
         match edit {
             ByteEdit::Value(value) => change(present, key, old, value),
-            ByteEdit::Patch(patch) => {
-                if present
-                    && !patch.is_empty()
-                    && (super::search_metadata(key) || old.is_some_and(|row| document(row.value)))
-                {
-                    return Err(reject());
-                }
-                Ok(())
-            }
+            ByteEdit::Patch(patch) => check_patch(present, key, old, patch.is_empty()),
         }
     }
 

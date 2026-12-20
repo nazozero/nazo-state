@@ -1329,14 +1329,14 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     }
 }
 
-#[cfg(not(feature = "search"))]
-fn opaque_replace_many<B: NativeBackend + ?Sized>(
+#[doc(hidden)]
+pub fn opaque_replace_many<B: NativeBackend + ?Sized>(
     backend: &B,
     pairs: &[(&[u8], &[u8])],
 ) -> io::Result<()> {
     let final_values: std::collections::BTreeMap<_, _> = pairs.iter().copied().collect();
     let keys: Vec<_> = final_values.keys().copied().collect();
-    backend.native_indexed_transaction(&keys, |_| {
+    catalog::transaction(backend, &keys, |_| {
         Ok((
             final_values
                 .values()
@@ -1345,6 +1345,37 @@ fn opaque_replace_many<B: NativeBackend + ?Sized>(
             (),
         ))
     })
+}
+
+fn unique_remove_keys<'a>(keys: &[&'a [u8]]) -> Vec<&'a [u8]> {
+    let unique: std::collections::BTreeSet<_> = keys.iter().copied().collect();
+    unique.into_iter().collect()
+}
+
+fn remove_edits(
+    rows: &[Option<EntryRef<'_, [u8]>>],
+) -> io::Result<(Vec<crate::TransactionEdit>, usize)> {
+    let mut count = 0;
+    let edits = rows
+        .iter()
+        .map(|row| {
+            if row.is_some() {
+                count += 1;
+                Change::Delete.into()
+            } else {
+                Change::Keep.into()
+            }
+        })
+        .collect();
+    Ok((edits, count))
+}
+
+#[doc(hidden)]
+pub fn opaque_remove_many<B: NativeBackend + ?Sized>(
+    backend: &B,
+    keys: &[&[u8]],
+) -> io::Result<usize> {
+    catalog::transaction(backend, &unique_remove_keys(keys), remove_edits)
 }
 
 #[derive(Debug, Clone)]

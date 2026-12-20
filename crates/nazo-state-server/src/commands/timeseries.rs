@@ -59,11 +59,7 @@ fn numeric(out: &mut Vec<u8>, value: f64, ver: RespVersion) {
     out.extend_from_slice(value.as_bytes());
     out.extend_from_slice(b"\r\n");
 }
-fn simple(out: &mut Vec<u8>, text: &str) {
-    out.push(b'+');
-    out.extend_from_slice(text.as_bytes());
-    out.extend_from_slice(b"\r\n");
-}
+use crate::resp::simple;
 fn sample(out: &mut Vec<u8>, value: Option<Sample>, v: RespVersion) {
     if let Some((t, n)) = value {
         count(out, b'*', 2);
@@ -400,7 +396,7 @@ impl Selection {
     fn rows(&self, view: &TimeSeries<'_>, lo: u64, hi: u64, rev: bool) -> io::Result<Vec<Sample>> {
         let floor = lo.max(view.cutoff());
         let mut rows = Vec::new();
-        let latest = self.latest.then_some(view.meta.latest).flatten();
+        let latest = if self.latest { view.meta.latest } else { None };
         for row in view.samples().chain(latest.map(Ok)) {
             let (ts, val) = row?;
             if ts < view.cutoff()

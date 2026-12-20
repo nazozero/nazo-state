@@ -64,9 +64,16 @@ fn geo_filter<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
             opt.empty_filter_value = true;
             return Ok(0.);
         }
-        std::str::from_utf8(raw).ok().and_then(|raw| raw.trim_start().parse::<f64>().ok())
+        let Some(number) = std::str::from_utf8(raw)
+            .ok()
+            .and_then(|s| s.trim_start().parse::<f64>().ok())
             .filter(|n| !n.is_nan())
-            .ok_or_else(|| invalid(format!("SEARCH_PARSE_ARGS Bad arguments for <{label}>: Could not convert argument to expected type")))
+        else {
+            return Err(invalid(format!(
+                "SEARCH_PARSE_ARGS Bad arguments for <{label}>: Could not convert argument to expected type"
+            )));
+        };
+        Ok(number)
     };
     let longitude = number("lon")?;
     let latitude = number("lat")?;
@@ -129,143 +136,182 @@ fn sort_by<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
     Ok(())
 }
 
+fn numeric_filter<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+    c.end(3)
+        .map_err(|_| invalid("SEARCH_PARSE_ARGS FILTER requires 3 arguments"))?;
+    let field = c.get()?;
+    let lower = c.get()?;
+    let upper = c.get()?;
+    opt.empty_filter_value |= lower.is_empty() || upper.is_empty();
+    opt.filters.push(QueryFilter::Numeric {
+        field,
+        lower: numeric_bound(lower, true)?,
+        upper: numeric_bound(upper, false)?,
+    });
+
+    Ok(())
+}
+
+fn result_format<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+    let raw = c
+        .get()
+        .map_err(|_| invalid("SEARCH_VALUE_BAD Need an argument for FORMAT"))?;
+    opt.expand = if raw.eq_ignore_ascii_case(b"EXPAND") {
+        true
+    } else if raw.eq_ignore_ascii_case(b"STRING") {
+        false
+    } else {
+        return Err(invalid(format!(
+            "SEARCH_PARSE_ARGS FORMAT {} is not supported",
+            String::from_utf8_lossy(raw)
+        )));
+    };
+
+    Ok(())
+}
+
+fn query_timeout<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+    let raw = c
+        .get()
+        .map_err(|_| invalid("SEARCH_PARSE_ARGS Need argument for TIMEOUT"))?;
+    let value = std::str::from_utf8(raw)
+        .ok()
+        .and_then(|s| s.parse::<i64>().ok())
+        .filter(|n| *n >= 0)
+        .ok_or_else(|| invalid("SEARCH_PARSE_ARGS TIMEOUT requires a non negative integer."))?;
+    opt.timeout = Some(value as u64);
+
+    Ok(())
+}
+
+fn parameters<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+    let n = c.number()?;
+    let end = c.end(n)?;
+    if n % 2 != 0 {
+        return Err(invalid("ERR invalid PARAMS count"));
+    }
+    while c.i < end {
+        opt.params.insert(c.get()?, c.get()?);
+    }
+
+    Ok(())
+}
+
 fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
     let mut opt = Options::default();
     let mut language = None;
     while c.more() {
-        if c.eat(b"VERBATIM") {
-            opt.verbatim = true;
-        } else if c.eat(b"HIGHLIGHT") {
-            opt.presentation.parse(c, true)?;
-        } else if c.eat(b"SUMMARIZE") {
-            opt.presentation.parse(c, false)?;
-        } else if c.eat(b"EXPANDER") {
-            let name = c.get().map_err(|_| invalid(
+        let position = c.i;
+        match c.get()? {
+            word if word.eq_ignore_ascii_case(b"VERBATIM") => {
+                opt.verbatim = true;
+            }
+            word if word.eq_ignore_ascii_case(b"HIGHLIGHT") => {
+                opt.presentation.parse(c, true)?;
+            }
+            word if word.eq_ignore_ascii_case(b"SUMMARIZE") => {
+                opt.presentation.parse(c, false)?;
+            }
+            word if word.eq_ignore_ascii_case(b"EXPANDER") => {
+                let name = c.get().map_err(|_| invalid(
                 "SEARCH_PARSE_ARGS Bad arguments for EXPANDER: Expected an argument, but none provided"
             ))?;
-            opt.expander = nazo_state::native::search::Expander::parse(name);
-        } else if c.eat(b"WITHCOUNT") {
-            opt.count = Some(true);
-        } else if c.eat(b"WITHOUTCOUNT") {
-            opt.count = Some(false);
-        } else if c.eat(b"TIMEOUT") {
-            let raw = c
-                .get()
-                .map_err(|_| invalid("SEARCH_PARSE_ARGS Need argument for TIMEOUT"))?;
-            let value = std::str::from_utf8(raw)
-                .ok()
-                .and_then(|s| s.parse::<i64>().ok())
-                .filter(|n| *n >= 0)
-                .ok_or_else(|| {
-                    invalid("SEARCH_PARSE_ARGS TIMEOUT requires a non negative integer.")
-                })?;
-            opt.timeout = Some(value as u64);
-        } else if c.eat(b"FORMAT") {
-            let raw = c
-                .get()
-                .map_err(|_| invalid("SEARCH_VALUE_BAD Need an argument for FORMAT"))?;
-            opt.expand = if raw.eq_ignore_ascii_case(b"EXPAND") {
-                true
-            } else if raw.eq_ignore_ascii_case(b"STRING") {
-                false
-            } else {
-                return Err(invalid(format!(
-                    "SEARCH_PARSE_ARGS FORMAT {} is not supported",
-                    String::from_utf8_lossy(raw)
-                )));
-            };
-        } else if c.eat(b"NOSTOPWORDS") {
-            opt.no_stopwords = true;
-        } else if c.eat(b"LANGUAGE") {
-            language = Some(language_argument(c)?);
-        } else if c.eat(b"INORDER") {
-            opt.in_order = true;
-        } else if c.eat(b"SLOP") {
-            let raw = c.get().map_err(|_| invalid(
+                opt.expander = nazo_state::native::search::Expander::parse(name);
+            }
+            word if word.eq_ignore_ascii_case(b"WITHCOUNT") => {
+                opt.count = Some(true);
+            }
+            word if word.eq_ignore_ascii_case(b"WITHOUTCOUNT") => {
+                opt.count = Some(false);
+            }
+            word if word.eq_ignore_ascii_case(b"TIMEOUT") => query_timeout(c, &mut opt)?,
+            word if word.eq_ignore_ascii_case(b"FORMAT") => result_format(c, &mut opt)?,
+            word if word.eq_ignore_ascii_case(b"NOSTOPWORDS") => {
+                opt.no_stopwords = true;
+            }
+            word if word.eq_ignore_ascii_case(b"LANGUAGE") => {
+                language = Some(language_argument(c)?);
+            }
+            word if word.eq_ignore_ascii_case(b"INORDER") => {
+                opt.in_order = true;
+            }
+            word if word.eq_ignore_ascii_case(b"SLOP") => {
+                let raw = c.get().map_err(|_| invalid(
                 "SEARCH_PARSE_ARGS Bad arguments for SLOP: Expected an argument, but none provided"
             ))?;
-            let value = std::str::from_utf8(raw).ok().and_then(|raw| raw.parse::<i32>().ok())
+                let value = std::str::from_utf8(raw).ok().and_then(|raw| raw.parse::<i32>().ok())
                 .ok_or_else(|| invalid("SEARCH_PARSE_ARGS Bad arguments for SLOP: Could not convert argument to expected type"))?;
-            opt.slop = usize::try_from(value).ok();
-        } else if c.eat(b"FILTER") {
-            c.end(3)
-                .map_err(|_| invalid("SEARCH_PARSE_ARGS FILTER requires 3 arguments"))?;
-            let field = c.get()?;
-            let lower = c.get()?;
-            let upper = c.get()?;
-            opt.empty_filter_value |= lower.is_empty() || upper.is_empty();
-            opt.filters.push(QueryFilter::Numeric {
-                field,
-                lower: numeric_bound(lower, true)?,
-                upper: numeric_bound(upper, false)?,
-            });
-        } else if c.eat(b"GEOFILTER") {
-            geo_filter(c, &mut opt)?;
-        } else if c.eat(b"INFIELDS") {
-            let count = c.number()?;
-            let end = c.end(count)?;
-            let mut fields = Vec::new();
-            while c.i < end {
-                fields.push(c.get()?);
+                opt.slop = usize::try_from(value).ok();
             }
-            opt.in_fields = Some(fields);
-        } else if c.eat(b"INKEYS") {
-            let count = c.number()?;
-            let end = c.end(count)?;
-            let mut keys = BTreeSet::new();
-            while c.i < end {
-                keys.insert(c.get()?);
+            word if word.eq_ignore_ascii_case(b"FILTER") => numeric_filter(c, &mut opt)?,
+            word if word.eq_ignore_ascii_case(b"GEOFILTER") => {
+                geo_filter(c, &mut opt)?;
             }
-            opt.keys = Some(keys);
-        } else if c.eat(b"PARAMS") {
-            let n = c.number()?;
-            let end = c.end(n)?;
-            if n % 2 != 0 {
-                return Err(invalid("ERR invalid PARAMS count"));
+            word if word.eq_ignore_ascii_case(b"INFIELDS") => {
+                let count = c.number()?;
+                let end = c.end(count)?;
+                let mut fields = Vec::new();
+                while c.i < end {
+                    fields.push(c.get()?);
+                }
+                opt.in_fields = Some(fields);
             }
-            while c.i < end {
-                opt.params.insert(c.get()?, c.get()?);
+            word if word.eq_ignore_ascii_case(b"INKEYS") => {
+                let count = c.number()?;
+                let end = c.end(count)?;
+                let mut keys = BTreeSet::new();
+                while c.i < end {
+                    keys.insert(c.get()?);
+                }
+                opt.keys = Some(keys);
             }
-        } else if c.eat(b"RETURN") {
-            return_fields(c, &mut opt)?;
-        } else if c.eat(b"LIMIT") {
-            c.end(2)
-                .map_err(|_| invalid("SEARCH_PARSE_ARGS LIMIT requires two arguments"))?;
-            opt.skip = limit_number(c.get()?)?;
-            opt.limit = Some(limit_number(c.get()?)?);
-        } else if c.eat(b"WITHPAYLOADS") {
-            opt.with_payloads = true;
-        } else if c.eat(b"WITHSORTKEYS") {
-            opt.with_sortkeys = true;
-        } else if c.eat(b"EXPLAINSCORE") {
-            opt.explain_scores = true;
-        } else if c.eat(b"PAYLOAD") {
-            opt.payload = Some(c.get()?);
-        } else if c.eat(b"WITHSCORES") {
-            opt.with_scores = true;
-        } else if c.eat(b"SCORER") {
-            let scorer = c.get()?;
-            if nazo_state::native::search::Scorer::parse(scorer).is_none() {
-                return Err(invalid("SEARCH_SCORER_UNRECOGNIZED Unknown scorer type"));
+            word if word.eq_ignore_ascii_case(b"PARAMS") => parameters(c, &mut opt)?,
+            word if word.eq_ignore_ascii_case(b"RETURN") => {
+                return_fields(c, &mut opt)?;
             }
-            opt.scorer = Some(scorer);
-        } else if c.eat(b"NOCONTENT") {
-            opt.no_content = true;
-        } else if c.eat(b"SORTBY") {
-            sort_by(c, &mut opt)?;
-        } else if c.eat(b"DIALECT") {
-            opt.dialect = Some(dialect(c)?);
-            if opt.expand && opt.dialect.is_some_and(|dialect| dialect < 3) {
-                return Err(invalid(
-                    "SEARCH_LIMIT_OVER EXPAND format requires dialect 3 or greater",
-                ));
+            word if word.eq_ignore_ascii_case(b"LIMIT") => {
+                c.end(2)
+                    .map_err(|_| invalid("SEARCH_PARSE_ARGS LIMIT requires two arguments"))?;
+                opt.skip = limit_number(c.get()?)?;
+                opt.limit = Some(limit_number(c.get()?)?);
             }
-        } else {
-            return Err(invalid(format!(
-                "SEARCH_ARG_UNRECOGNIZED Unknown argument `{}` at position {} for <main>",
-                String::from_utf8_lossy(c.a.at(c.i)),
-                c.i
-            )));
+            word if word.eq_ignore_ascii_case(b"WITHPAYLOADS") => {
+                opt.with_payloads = true;
+            }
+            word if word.eq_ignore_ascii_case(b"WITHSORTKEYS") => {
+                opt.with_sortkeys = true;
+            }
+            word if word.eq_ignore_ascii_case(b"EXPLAINSCORE") => {
+                opt.explain_scores = true;
+            }
+            word if word.eq_ignore_ascii_case(b"PAYLOAD") => {
+                opt.payload = Some(c.get()?);
+            }
+            word if word.eq_ignore_ascii_case(b"WITHSCORES") => {
+                opt.with_scores = true;
+            }
+            word if word.eq_ignore_ascii_case(b"SCORER") => {
+                let scorer = c.get()?;
+                if nazo_state::native::search::Scorer::parse(scorer).is_none() {
+                    return Err(invalid("SEARCH_SCORER_UNRECOGNIZED Unknown scorer type"));
+                }
+                opt.scorer = Some(scorer);
+            }
+            word if word.eq_ignore_ascii_case(b"NOCONTENT") => {
+                opt.no_content = true;
+            }
+            word if word.eq_ignore_ascii_case(b"SORTBY") => {
+                sort_by(c, &mut opt)?;
+            }
+            word if word.eq_ignore_ascii_case(b"DIALECT") => {
+                opt.dialect = Some(dialect(c)?);
+                if opt.expand && opt.dialect.is_some_and(|dialect| dialect < 3) {
+                    return Err(invalid(
+                        "SEARCH_LIMIT_OVER EXPAND format requires dialect 3 or greater",
+                    ));
+                }
+            }
+            keyword => return Err(super::unknown_argument(keyword, position)),
         }
     }
     opt.language = language.map(parse_language).transpose()?;
@@ -708,15 +754,19 @@ pub(super) fn sortable_value(schema: &Schema, name: &[u8]) -> bool {
     })
 }
 
-#[allow(clippy::too_many_arguments)]
+#[derive(Clone, Copy)]
+enum ProjectionColumn {
+    Field,
+    SortKey,
+}
+
 fn returned_value<'a>(
     indexed: &'a SearchMatch<'_>,
     current: &'a SearchMatch<'_>,
     schema: &Schema,
     source: &[u8],
-    multiple: bool,
-    sorting: bool,
-    expand: bool,
+    opt: &Options<'_>,
+    column: ProjectionColumn,
 ) -> io::Result<Option<ReturnedValue<'a>>> {
     if schema.fields.iter().any(|field| {
         field.name == source
@@ -725,6 +775,8 @@ fn returned_value<'a>(
     }) {
         return Ok(None);
     }
+    let multiple = opt.dialect.is_some_and(|dialect| dialect >= 3);
+    let sorting = matches!(column, ProjectionColumn::SortKey);
     let retained = sortable_value(schema, source);
     let doc = if retained { indexed } else { current };
     if schema.source == DocumentKind::Json {
@@ -734,7 +786,7 @@ fn returned_value<'a>(
         if value.is_none() && !sorting {
             value = current.project_expression(schema, source, dialect, false)?;
         }
-        if expand {
+        if opt.expand {
             return Ok(value.map(ReturnedValue::Expanded));
         }
         Ok(value.map(|value| {
@@ -802,9 +854,8 @@ fn emit_fields(
                 doc,
                 schema,
                 if retained { by } else { source },
-                multiple,
-                true,
-                opt.expand,
+                opt,
+                ProjectionColumn::SortKey,
             )? {
                 values.push((by, value));
             }
@@ -816,7 +867,7 @@ fn emit_fields(
                 continue;
             }
             if let Some(value) =
-                returned_value(indexed, doc, schema, source, multiple, false, opt.expand)?
+                returned_value(indexed, doc, schema, source, opt, ProjectionColumn::Field)?
             {
                 values.push((alias, value));
             }
@@ -833,7 +884,7 @@ fn emit_fields(
         if let Some((by, _)) = opt.sort
             && by != label
             && let Some(value) =
-                returned_value(indexed, doc, schema, by, multiple, true, opt.expand)?
+                returned_value(indexed, doc, schema, by, opt, ProjectionColumn::SortKey)?
         {
             values.push((by, value));
         }

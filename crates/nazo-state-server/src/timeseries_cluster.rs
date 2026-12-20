@@ -16,11 +16,7 @@ use std::{
     collections::BTreeMap,
     io::{self, Read, Write},
     net::{TcpStream, ToSocketAddrs},
-    sync::{
-        Arc, Mutex, OnceLock, Weak,
-        atomic::AtomicUsize,
-        mpsc::{self, SyncSender},
-    },
+    sync::{Arc, Mutex, OnceLock, Weak, atomic::AtomicUsize, mpsc::SyncSender},
     time::{Duration, Instant},
 };
 
@@ -232,7 +228,7 @@ impl Coordinator {
                     })
                 },
                 |cluster| {
-                    let mut topology = cluster.timeseries_topology().ok_or_else(|| {
+                    let mut topology = cluster.query_topology().ok_or_else(|| {
                         error(crate::cluster::CLUSTER_DOWN.trim_start_matches('-'))
                     })?;
                     let password = password.unwrap_or_else(|| {
@@ -339,36 +335,23 @@ impl Coordinator {
         };
         let mut queue = self.queue.lock().unwrap();
         if queue.is_none() {
-            let (send, receive) = mpsc::sync_channel::<Task>(64);
-            let receive = Arc::new(Mutex::new(receive));
-            for index in 0..4 {
-                let receive = receive.clone();
-                let execute = execute.clone();
-                std::thread::Builder::new()
-                    .name(format!("nazo-ts-query-{index}"))
-                    .spawn(move || {
-                        loop {
-                            let task = receive.lock().unwrap().recv();
-                            let Ok(task) = task else {
-                                break;
-                            };
-                            let reply = task.reply.clone();
-                            let client = task.client.clone();
-                            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                                execute(task)
-                            }))
-                            .is_err()
-                            {
-                                *reply.lock().unwrap() =
-                                    Some(b"-ERR Time-series query worker failed\r\n".to_vec());
-                                if let Some(client) = client.upgrade() {
-                                    client.wake();
-                                }
-                            }
+            let execute = execute.clone();
+            *queue = Some(crate::query_queue::start_workers(
+                "nazo-ts-query",
+                move |task: Task| {
+                    let reply = task.reply.clone();
+                    let client = task.client.clone();
+                    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| execute(task)))
+                        .is_err()
+                    {
+                        *reply.lock().unwrap() =
+                            Some(b"-ERR Time-series query worker failed\r\n".to_vec());
+                        if let Some(client) = client.upgrade() {
+                            client.wake();
                         }
-                    })?;
-            }
-            *queue = Some(send);
+                    }
+                },
+            )?);
         }
         queue
             .as_ref()

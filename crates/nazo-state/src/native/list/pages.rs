@@ -3,7 +3,7 @@
 //! Staging references runs in the base and offsets in the final binary log.
 use super::super::{corrupt, packed::range};
 use super::{
-    invalid,
+    End, PushCondition, invalid,
     ring::{HEADER, Head, View as Ring},
 };
 use std::{collections::VecDeque, io, ops::Range};
@@ -658,8 +658,8 @@ pub(crate) fn promote(raw: &[u8], compact: bool) -> Option<bool> {
 #[doc(hidden)]
 pub struct Push<'a> {
     values: &'a [&'a [u8]],
-    left: bool,
-    exists: bool,
+    end: End,
+    condition: PushCondition,
     result: &'a mut usize,
 }
 impl Push<'_> {
@@ -669,29 +669,34 @@ impl Push<'_> {
             return None;
         }
         Some(
-            super::ring::push(Some(raw), self.values, self.left, self.exists).map(|(edit, n)| {
+            super::ring::push(Some(raw), self.values, self.end, self.condition).map(|(edit, n)| {
                 *self.result = n;
                 edit
             }),
         )
     }
     pub(crate) fn stage(self, p: &mut Patch, b: &Pages) -> io::Result<bool> {
-        if p.count == 0 && self.exists {
+        if p.count == 0 && self.condition == PushCondition::RequireExisting {
             return Ok(false);
         }
         if self.values.is_empty() {
             return Err(invalid("push requires at least one element"));
         }
         if let [v] = self.values {
-            p.splice(b, if self.left { 0 } else { p.count }, 0, Some(v))?;
+            p.splice(
+                b,
+                if self.end == End::Left { 0 } else { p.count },
+                0,
+                Some(v),
+            )?;
         } else {
-            p.push_many(self.left, self.values)?;
+            p.push_many(self.end == End::Left, self.values)?;
         }
         *self.result = p.count;
         Ok(true)
     }
     pub(crate) fn creates(&self) -> bool {
-        !self.exists && self.values.len() >= PROMOTE
+        self.condition == PushCondition::CreateIfMissing && self.values.len() >= PROMOTE
     }
     // Memory owns the shard for the entire operation. No redo buffer or
     // piece table is needed once every fallible check has completed.
@@ -702,19 +707,20 @@ impl Push<'_> {
         push_size(p.used, self.values).map(|_| ())
     }
     pub(crate) fn append(self, p: &mut Pages) -> Option<Box<[u8]>> {
+        let left = self.end == End::Left;
         if p.count == 0 {
             p.blocks.reserve(self.values.len().div_ceil(WIDTH));
             for chunk in self.values.chunks(WIDTH) {
                 let mut b = Block::with_capacity(chunk.len(), chunk.iter().map(|v| v.len()).sum());
-                b.reversed = self.left;
+                b.reversed = left;
                 for v in chunk {
                     b.extend(v)
                 }
-                p.add_block(self.left, b);
+                p.add_block(left, b);
             }
         } else {
             for &v in self.values {
-                p.push(self.left, v)
+                p.push(left, v)
             }
         }
 
@@ -750,16 +756,16 @@ impl<B: super::NativeBackend> super::Native<B> {
         &self,
         key: &[u8],
         values: &[&[u8]],
-        left: bool,
-        exists: bool,
+        end: End,
+        condition: PushCondition,
     ) -> Option<io::Result<usize>> {
         let mut result = 0;
         let done = self.0.native_set_store()?.edit_sequence(
             key,
             super::super::SequenceEdit::Push(Push {
                 values,
-                left,
-                exists,
+                end,
+                condition,
                 result: &mut result,
             }),
         )?;

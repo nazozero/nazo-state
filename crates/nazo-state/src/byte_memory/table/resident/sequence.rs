@@ -33,9 +33,7 @@ impl NativeSequence {
         &self.suffix
     }
     pub(super) fn invalidate(&mut self) -> Option<Box<[u8]>> {
-        let image = self.image.take()?;
-        self.totals.resident_delta(image.len().wrapping_neg());
-        Some(image)
+        super::directory::invalidate_image(&mut self.image, &self.totals)
     }
     pub(super) fn encode(&self) -> Box<[u8]> {
         let mut raw = Vec::with_capacity(self.len());
@@ -44,11 +42,7 @@ impl NativeSequence {
         raw.into_boxed_slice()
     }
     pub(super) fn image(&self) -> &[u8] {
-        self.image.get_or_init(|| {
-            let b = self.encode();
-            self.totals.resident_delta(b.len());
-            b
-        })
+        super::directory::cached_image(&self.image, &self.totals, || self.encode())
     }
     pub(super) fn into_image(mut self) -> Box<[u8]> {
         self.invalidate().unwrap_or_else(|| self.encode())

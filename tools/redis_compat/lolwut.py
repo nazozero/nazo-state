@@ -1,9 +1,6 @@
 """LOLWUT version/options/protocol contract. Random artwork and server identity are independent."""
-import argparse
+from compat_support import compare_modes
 from contextlib import closing
-import json
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from matrix import reference
 from streams import server
 from wire import Connection
@@ -32,16 +29,7 @@ def exercise(port,version):
     return result
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--redis-server',required=True);p.add_argument('--nazo-server');p.add_argument('--output',type=Path,required=True);a=p.parse_args();rows=[];checks=differences=0
-    for version in (2,3):
-        with reference(a,'bare') as port:expected=exercise(port,version)
-        if not a.nazo_server:rows.append(dict(version=version,reference=expected));continue
-        for mode in (None,'write','sync'):
-            with TemporaryDirectory() as directory:
-                with server(a.nazo_server,Path(directory),mode) as port:actual=exercise(port,version)
-            for index,(left,right) in enumerate(zip(expected,actual)):
-                checks+=1
-                if left!=right:differences+=1;print(json.dumps(dict(version=version,mode=mode,index=index,reference=left,candidate=right)),flush=True)
-            rows.append(dict(version=version,mode=mode or 'memory',reference=expected,candidate=actual))
-    a.output.write_text(json.dumps(dict(checks=checks,differences=differences,rows=rows),separators=(',',':'))+'\n');print(json.dumps(dict(checks=checks,differences=differences)));raise SystemExit(bool(differences))
+    compare_modes(__doc__, reference, server, exercise)
+
+
 if __name__=='__main__':main()

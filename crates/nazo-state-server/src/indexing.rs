@@ -139,45 +139,9 @@ pub(super) fn byte_edit<B: NativeBackend + ?Sized, R>(
 }
 
 #[cfg(not(feature = "search"))]
-pub(super) fn replace_many<B: NativeBackend + ?Sized>(
-    backend: &B,
-    entries: &[(&[u8], &[u8])],
-) -> io::Result<()> {
-    let values: std::collections::BTreeMap<_, _> = entries.iter().copied().collect();
-    let keys: Vec<_> = values.keys().copied().collect();
-    transaction(backend, &keys, |_| {
-        Ok((
-            values
-                .values()
-                .map(|value| Change::set(value.to_vec()).into())
-                .collect(),
-            (),
-        ))
-    })
-}
-
-#[cfg(not(feature = "search"))]
-pub(super) fn remove_many<B: NativeBackend + ?Sized>(
-    backend: &B,
-    keys: &[&[u8]],
-) -> io::Result<usize> {
-    let unique: std::collections::BTreeSet<_> = keys.iter().copied().collect();
-    let keys: Vec<_> = unique.into_iter().collect();
-    transaction(backend, &keys, |rows| {
-        let count = rows.iter().filter(|row| row.is_some()).count();
-        let changes = rows
-            .iter()
-            .map(|row| {
-                if row.is_some() {
-                    Change::Delete.into()
-                } else {
-                    Change::Keep.into()
-                }
-            })
-            .collect();
-        Ok((changes, count))
-    })
-}
+pub(super) use nazo_state::native::{
+    opaque_remove_many as remove_many, opaque_replace_many as replace_many,
+};
 
 /// A missing semantic capability is a command error. It must not be reported as
 /// failed storage or close an otherwise healthy connection.

@@ -229,13 +229,7 @@ impl HyperLogLog {
         for &value in &self.registers {
             histogram[usize::from(value)] += 1
         }
-        let m = REGISTERS as f64;
-        let mut z = m * tau((m - histogram[51] as f64) / m);
-        for count in histogram[1..=50].iter().rev() {
-            z = (z + *count as f64) * 0.5
-        }
-        z += m * sigma(histogram[0] as f64 / m);
-        (std::f64::consts::LOG2_E * 0.5 * m * m / z).round() as u64
+        estimate_histogram(&histogram)
     }
     pub fn encoded(&self) -> Vec<u8> {
         let mut sparse = Vec::new();
@@ -367,3 +361,14 @@ impl<B: NativeBackend> Native<B> {
 #[cfg(test)]
 #[path = "../../tests/unit/native/hyperloglog/tests.rs"]
 mod tests;
+
+// Keep the floating-point order identical for counted and merged registers.
+fn estimate_histogram(histogram: &[usize; 64]) -> u64 {
+    let m = REGISTERS as f64;
+    let mut z = m * tau((m - histogram[51] as f64) / m);
+    for count in histogram[1..=50].iter().rev() {
+        z = (z + *count as f64) * 0.5
+    }
+    z += m * sigma(histogram[0] as f64 / m);
+    (std::f64::consts::LOG2_E * 0.5 * m * m / z).round() as u64
+}

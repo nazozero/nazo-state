@@ -3,7 +3,7 @@ use super::{
     invalid, io, ordered,
 };
 use crate::native::WriteIntent;
-use crate::native::{ESC, corrupt};
+use crate::native::{ESC, ordered::deadline};
 
 const EXPIRING: u8 = b'e';
 #[derive(Clone, Copy, Default, Eq, PartialEq)]
@@ -44,9 +44,6 @@ pub(crate) type Fields<'a> = BTreeMap<&'a [u8], Field<'a>>;
 #[inline]
 pub(in crate::native) fn timed(value: Option<&[u8]>) -> bool {
     matches!(value, Some([ESC, b'e' | b'E', ..]))
-}
-fn deadline(bytes: &[u8]) -> io::Result<u64> {
-    Ok(u64::from_le_bytes(bytes.try_into().map_err(|_| corrupt())?))
 }
 pub(super) fn find<'a>(
     value: Option<&'a [u8]>,

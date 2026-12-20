@@ -9,6 +9,7 @@
 //! rejections), exact per-command TSC timing boundaries, Linux `SYS_membarrier`
 //! pause admission, and thread-owned lazy `ThreadShard` diagnostics.
 use super::{Session, Waiters};
+use crate::client::tracking::TrackingCompletion;
 use crate::{
     database::Database,
     diagnostics::{OBS_CPU_TRACKING, Sample as CpuSample, ThreadShard, Window, clock},
@@ -292,35 +293,7 @@ fn execute_unified_admitted<const IS_TCP: bool, E: Engine>(
 
     let named = Database::new(db, db_id).with_waiters(waiters);
     let stats = &waiters.clients.diagnostics;
-    let tsc_ready = if IS_TCP {
-        ctx.tsc_ready
-    } else if let Some(emb) = ctx.embedded_tick.as_deref()
-        && emb.ticks_2us != 0
-    {
-        true
-    } else {
-        clock::ready()
-    };
-    if tsc_ready {
-        let mut t0 = clock::read_tsc();
-        let (embedded_sec, ticks_2us) =
-            if !IS_TCP && let Some(emb) = ctx.embedded_tick.as_deref_mut() {
-                if emb.ticks_2us == 0
-                    || clock::elapsed_ticks(emb.last_ms_tsc, t0) >= u64::from(emb.ticks_1ms)
-                {
-                    tick_and_sweep_tsc(emb, db, waiters, record, &mut t0)?;
-                }
-                (Some(emb.last_access_sec), u64::from(emb.ticks_2us))
-            } else {
-                (
-                    None,
-                    if IS_TCP {
-                        ctx.ticks_2us
-                    } else {
-                        clock::ticks_2us()
-                    },
-                )
-            };
+    if let Some((mut t0, embedded_sec, ticks_2us)) = ctx.begin_ticks::<IS_TCP>(db, record)? {
         let obs_flags = stats.obs_flags();
         let cpu_start = if IS_TCP {
             ctx.turn_cpu
@@ -446,35 +419,7 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
 
     let named = Database::new(db, db_id).with_waiters(waiters);
     let stats = &waiters.clients.diagnostics;
-    let tsc_ready = if IS_TCP {
-        ctx.tsc_ready
-    } else if let Some(emb) = ctx.embedded_tick.as_deref()
-        && emb.ticks_2us != 0
-    {
-        true
-    } else {
-        clock::ready()
-    };
-    if tsc_ready {
-        let mut t0 = clock::read_tsc();
-        let (embedded_sec, ticks_2us) =
-            if !IS_TCP && let Some(emb) = ctx.embedded_tick.as_deref_mut() {
-                if emb.ticks_2us == 0
-                    || clock::elapsed_ticks(emb.last_ms_tsc, t0) >= u64::from(emb.ticks_1ms)
-                {
-                    tick_and_sweep_tsc(emb, db, waiters, record, &mut t0)?;
-                }
-                (Some(emb.last_access_sec), u64::from(emb.ticks_2us))
-            } else {
-                (
-                    None,
-                    if IS_TCP {
-                        ctx.ticks_2us
-                    } else {
-                        clock::ticks_2us()
-                    },
-                )
-            };
+    if let Some((mut t0, embedded_sec, ticks_2us)) = ctx.begin_ticks::<IS_TCP>(db, record)? {
         let obs_flags = stats.obs_flags();
         let cpu_start = if IS_TCP {
             ctx.turn_cpu
@@ -529,24 +474,8 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
         Ok(true)
     } else {
         let mut now = std::time::Instant::now();
-        if !IS_TCP && ctx.embedded_tick.is_some() {
-            let elapsed = waiters.clients.tick(now);
-            waiters.clients.observe(record);
-            let next = waiters.embedded_sweep.load(Ordering::Relaxed);
-            if elapsed >= next
-                && waiters
-                    .embedded_sweep
-                    .compare_exchange(
-                        next,
-                        elapsed.saturating_add(1000),
-                        Ordering::Relaxed,
-                        Ordering::Relaxed,
-                    )
-                    .is_ok()
-            {
-                crate::runtime::sweep(db, waiters)?;
-                now = std::time::Instant::now();
-            }
+        if !IS_TCP && ctx.embedded_tick.is_some() && observe_and_sweep(db, waiters, record, now)? {
+            now = std::time::Instant::now();
         }
         let cpu_start = if IS_TCP {
             ctx.turn_cpu
@@ -620,7 +549,7 @@ fn check_inline_modes<E: Engine>(
                 .diagnostics
                 .reject(args, out.get(start..).unwrap_or_default());
             if client_tracks {
-                record.complete_tracking(false, false);
+                record.complete_tracking(TrackingCompletion::ORDINARY);
             }
             return Ok(false);
         }
@@ -638,7 +567,7 @@ fn check_inline_modes<E: Engine>(
             .diagnostics
             .reject(args, out.get(start..).unwrap_or_default());
         if client_tracks {
-            record.complete_tracking(false, false);
+            record.complete_tracking(TrackingCompletion::ORDINARY);
         }
         return Ok(false);
     }
@@ -726,7 +655,7 @@ fn execute_scoped_tracking<E: Engine>(
     let result = engine::execute_core_reply(named, cmd, args, out, version, emit);
     if let Some(read) = read {
         read.finish(result.is_ok());
-        record.complete_tracking(false, false);
+        record.complete_tracking(TrackingCompletion::ORDINARY);
     }
     result
 }
@@ -762,23 +691,60 @@ fn execute_native_scoped<const IS_TCP: bool, E: Engine>(
     let result = engine::execute_native_unified(named, name, args, out, version, emit);
     if let Some(read) = read {
         read.finish(result.is_ok());
-        record.complete_tracking(false, false);
+        record.complete_tracking(TrackingCompletion::ORDINARY);
     }
     result
 }
 
-#[cold]
-fn tick_and_sweep_tsc(
-    emb: &mut EmbeddedClock,
+impl UnifiedCtx<'_> {
+    #[inline(always)]
+    fn begin_ticks<const IS_TCP: bool>(
+        &mut self,
+        db: &impl Engine,
+        record: &crate::client::Record,
+    ) -> io::Result<Option<(u64, Option<u32>, u64)>> {
+        let tsc_ready = if IS_TCP {
+            self.tsc_ready
+        } else if let Some(emb) = self.embedded_tick.as_deref()
+            && emb.ticks_2us != 0
+        {
+            true
+        } else {
+            clock::ready()
+        };
+        if tsc_ready {
+            let mut t0 = clock::read_tsc();
+            let (embedded_sec, ticks_2us) =
+                if !IS_TCP && let Some(emb) = self.embedded_tick.as_deref_mut() {
+                    if emb.ticks_2us == 0
+                        || clock::elapsed_ticks(emb.last_ms_tsc, t0) >= u64::from(emb.ticks_1ms)
+                    {
+                        tick_and_sweep_tsc(emb, db, self.waiters, record, &mut t0)?;
+                    }
+                    (Some(emb.last_access_sec), u64::from(emb.ticks_2us))
+                } else {
+                    (
+                        None,
+                        if IS_TCP {
+                            self.ticks_2us
+                        } else {
+                            clock::ticks_2us()
+                        },
+                    )
+                };
+            Ok(Some((t0, embedded_sec, ticks_2us)))
+        } else {
+            Ok(None)
+        }
+    }
+}
+
+fn observe_and_sweep(
     db: &impl Engine,
     waiters: &Waiters,
     record: &crate::client::Record,
-    t0: &mut u64,
-) -> io::Result<()> {
-    let now = std::time::Instant::now();
-    emb.ticks_1ms = u32::try_from(clock::ticks_1ms()).unwrap_or(u32::MAX).max(1);
-    emb.ticks_2us = u32::try_from(clock::ticks_2us()).unwrap_or(u32::MAX).max(1);
-    emb.last_access_sec = nazo_state::AccessConfig::sample_clock();
+    now: std::time::Instant,
+) -> io::Result<bool> {
     let elapsed = waiters.clients.tick(now);
     waiters.clients.observe(record);
     let next = waiters.embedded_sweep.load(Ordering::Relaxed);
@@ -794,7 +760,24 @@ fn tick_and_sweep_tsc(
             .is_ok()
     {
         crate::runtime::sweep(db, waiters)?;
+        return Ok(true);
     }
+    Ok(false)
+}
+
+#[cold]
+fn tick_and_sweep_tsc(
+    emb: &mut EmbeddedClock,
+    db: &impl Engine,
+    waiters: &Waiters,
+    record: &crate::client::Record,
+    t0: &mut u64,
+) -> io::Result<()> {
+    let now = std::time::Instant::now();
+    emb.ticks_1ms = u32::try_from(clock::ticks_1ms()).unwrap_or(u32::MAX).max(1);
+    emb.ticks_2us = u32::try_from(clock::ticks_2us()).unwrap_or(u32::MAX).max(1);
+    emb.last_access_sec = nazo_state::AccessConfig::sample_clock();
+    observe_and_sweep(db, waiters, record, now)?;
     *t0 = clock::read_tsc();
     emb.last_ms_tsc = *t0;
     Ok(())
@@ -820,24 +803,8 @@ fn execute_unified_instant<const IS_TCP: bool, E: Engine>(
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>, crate::resp_codec::RespVersion) -> usize,
 ) -> io::Result<()> {
     let mut now = std::time::Instant::now();
-    if !IS_TCP && ctx.embedded_tick.is_some() {
-        let elapsed = waiters.clients.tick(now);
-        waiters.clients.observe(record);
-        let next = waiters.embedded_sweep.load(Ordering::Relaxed);
-        if elapsed >= next
-            && waiters
-                .embedded_sweep
-                .compare_exchange(
-                    next,
-                    elapsed.saturating_add(1000),
-                    Ordering::Relaxed,
-                    Ordering::Relaxed,
-                )
-                .is_ok()
-        {
-            crate::runtime::sweep(db, waiters)?;
-            now = std::time::Instant::now();
-        }
+    if !IS_TCP && ctx.embedded_tick.is_some() && observe_and_sweep(db, waiters, record, now)? {
+        now = std::time::Instant::now();
     }
     let stats = &waiters.clients.diagnostics;
     let cpu_start = if IS_TCP {

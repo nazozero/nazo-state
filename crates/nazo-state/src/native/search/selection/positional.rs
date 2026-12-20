@@ -139,6 +139,8 @@ pub(super) fn matches(
                 continue;
             }
             let window = &tokens[start..end];
+            // assignments maps each token to its current target. The queue explores
+            // displaced targets until a free token lets us reassign the path.
             let mut assignments: Vec<Option<usize>> = vec![None; window.len()];
             let mut matched = true;
             for target in 0..targets.len() {

@@ -20,7 +20,7 @@ use std::{
     sync::{
         Arc, Mutex, OnceLock, Weak,
         atomic::{AtomicUsize, Ordering},
-        mpsc::{self, SyncSender},
+        mpsc::SyncSender,
     },
     time::{Duration, Instant},
 };
@@ -247,7 +247,7 @@ impl Coordinator {
             .cluster
             .get()
             .and_then(Weak::upgrade)
-            .and_then(|cluster| cluster.search_topology())
+            .and_then(|cluster| cluster.query_topology())
         {
             return topology;
         }
@@ -307,37 +307,25 @@ impl Coordinator {
         };
         let mut queue = self.queue.lock().unwrap();
         if queue.is_none() {
-            let (send, receive) = mpsc::sync_channel::<Task>(64);
-            let receive = Arc::new(Mutex::new(receive));
-            for index in 0..4 {
-                let receive = receive.clone();
-                let execute = execute.clone();
-                std::thread::Builder::new()
-                    .name(format!("nazo-search-{index}"))
-                    .spawn(move || {
-                        loop {
-                            let Ok(task) = receive.lock().unwrap().recv() else {
-                                break;
-                            };
-                            let reply = task.reply.clone();
-                            let client = task.client.clone();
-                            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                                execute(task)
-                            }))
-                            .is_err()
-                            {
-                                reply
-                                    .lock()
-                                    .unwrap()
-                                    .complete(Outcome::error("-ERR Search worker failed"));
-                                if let Some(client) = client.upgrade() {
-                                    client.wake();
-                                }
-                            }
+            let execute = execute.clone();
+            *queue = Some(crate::query_queue::start_workers(
+                "nazo-search",
+                move |task: Task| {
+                    let reply = task.reply.clone();
+                    let client = task.client.clone();
+                    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| execute(task)))
+                        .is_err()
+                    {
+                        reply
+                            .lock()
+                            .unwrap()
+                            .complete(Outcome::error("-ERR Search worker failed"));
+                        if let Some(client) = client.upgrade() {
+                            client.wake();
                         }
-                    })?;
-            }
-            *queue = Some(send);
+                    }
+                },
+            )?);
         }
         queue
             .as_ref()

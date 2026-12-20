@@ -291,11 +291,7 @@ impl Block {
         };
         // Never take a store guard with the broker locked. Store publication
         // may hold a shard guard while delivering a pulse to the broker.
-        let watches = db.watch_keys(&keys)?;
-        for (watch, pulse) in watches.iter().zip(&pulses) {
-            watch.wake_on_change(pulse);
-        }
-        self.watches = watches;
+        self.watches = crate::engine::arm_watches(db, &keys, &pulses)?;
         Ok(())
     }
 

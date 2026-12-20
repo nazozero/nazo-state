@@ -117,19 +117,27 @@ struct Mutation<'a> {
     fields: &'a [(&'a [u8], &'a [u8])],
     catalog_written: Cell<bool>,
 }
+struct Decision {
+    exists: bool,
+    accepted: bool,
+}
+
 impl Mutation<'_> {
     fn apply(
         &self,
         db: &impl Engine,
         state: &mut catalog::State,
         physical: &[u8],
-    ) -> io::Result<(bool, bool)> {
-        let (exists, accepted) = db.get(physical, |raw| -> io::Result<_> {
+    ) -> io::Result<Decision> {
+        let decision = db.get(physical, |raw| -> io::Result<_> {
             let Some(raw) = raw else {
                 if self.options.no_create {
                     return Err(invalid("SEARCH_DOC_NOT_FOUND Document does not exist"));
                 }
-                return Ok((false, true));
+                return Ok(Decision {
+                    exists: false,
+                    accepted: true,
+                });
             };
             if value_type(raw)? != "hash" {
                 return Err(invalid("SEARCH_REDIS_KEY_TYPE_BAD Invalid Redis key"));
@@ -138,7 +146,10 @@ impl Mutation<'_> {
                 return Err(invalid("SEARCH_DOCUMENT_EXISTS Document already exists"));
             }
             let Some(condition) = self.options.condition else {
-                return Ok((true, true));
+                return Ok(Decision {
+                    exists: true,
+                    accepted: true,
+                });
             };
             let expression = Expr::parse(condition)?;
             let available: BTreeSet<_> = self
@@ -170,15 +181,25 @@ impl Mutation<'_> {
                 })
             });
             match value {
-                Ok(value) => Ok((true, value.truth())),
-                Err(error) if error.to_string().starts_with("SEARCH_VALUE_NOT_FOUND") => {
-                    Ok((true, false))
+                Ok(value) => Ok(Decision {
+                    exists: true,
+                    accepted: value.truth(),
+                }),
+                Err(error)
+                    if error.get_ref().is_some_and(|e| {
+                        e.is::<nazo_state::native::search::expression::MissingProperty>()
+                    }) =>
+                {
+                    Ok(Decision {
+                        exists: true,
+                        accepted: false,
+                    })
                 }
                 Err(error) => Err(error),
             }
         })??;
-        if !accepted {
-            return Ok((exists, false));
+        if !decision.accepted {
+            return Ok(decision);
         }
         if self.schema != self.previous {
             let aliases = state.aliases.clone();
@@ -194,13 +215,13 @@ impl Mutation<'_> {
             )?;
             self.catalog_written.set(true);
         }
-        if exists && !self.options.partial {
+        if decision.exists && !self.options.partial {
             db.indexed_update(physical, WriteIntent::All, |_| (Change::Delete, ()))?;
         }
         if !self.fields.is_empty() {
             Native::new(Adapter(db)).hset_multiple(physical, self.fields)?;
         }
-        Ok((exists, true))
+        Ok(decision)
     }
 }
 
@@ -262,7 +283,7 @@ pub(super) fn execute<E: Engine>(
             })
         }
     });
-    let (_exists, accepted) = match result {
+    let decision = match result {
         Ok(result) => result,
         Err(error) => {
             // A failed outer commit must not retain a tentative catalog image.
@@ -272,7 +293,7 @@ pub(super) fn execute<E: Engine>(
             return Err(error);
         }
     };
-    if !accepted {
+    if !decision.accepted {
         out.extend_from_slice(b"+NOADD\r\n");
         return Ok(());
     }
@@ -305,7 +326,7 @@ pub(super) fn execute<E: Engine>(
         for (field, value) in &options.fields {
             words.extend([*field, *value]);
         }
-        if _exists {
+        if decision.exists {
             crate::replication::effects::canonical(&words);
         } else {
             crate::replication::effects::canonical_sequence(&[&[b"DEL", a.at(2)], &words]);

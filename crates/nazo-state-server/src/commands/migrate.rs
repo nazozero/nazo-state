@@ -67,6 +67,32 @@ pub(super) fn keys(a: Args<'_>, base: usize) -> Vec<&[u8]> {
     vec![a.at(base + 3)]
 }
 
+fn configure_timeouts(socket: &TcpStream, timeout: Duration) -> io::Result<()> {
+    socket.set_read_timeout(Some(timeout))?;
+    socket.set_write_timeout(Some(timeout))
+}
+
+fn connect(host: &[u8], port: &[u8], timeout: Duration) -> io::Result<TcpStream> {
+    let host = std::str::from_utf8(host).map_err(io::Error::other)?;
+    let port = std::str::from_utf8(port)
+        .ok()
+        .and_then(|s| s.parse::<u16>().ok())
+        .filter(|p| *p != 0)
+        .ok_or_else(|| io::Error::other("invalid migration port"))?;
+    let mut last = io::Error::other("unresolved migration host");
+    for address in (host, port).to_socket_addrs()? {
+        match TcpStream::connect_timeout(&address, timeout) {
+            Ok(socket) => {
+                configure_timeouts(&socket, timeout)?;
+                socket.set_nodelay(true)?;
+                return Ok(socket);
+            }
+            Err(error) => last = error,
+        }
+    }
+    Err(last)
+}
+
 pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     if a.len() < 6 {
         resp::wrong_arity(out, b"migrate");
@@ -123,24 +149,12 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
             Some((key, index, entry))
         }).collect::<Vec<_>>();
         if present.is_empty() { out.extend_from_slice(b"+NOKEY\r\n"); return Ok((edits, ())); }
-        let connect = || -> io::Result<TcpStream> {
-            let host = std::str::from_utf8(a.at(1)).map_err(io::Error::other)?;
-            let port = std::str::from_utf8(a.at(2)).ok().and_then(|s| s.parse::<u16>().ok()).filter(|p| *p != 0).ok_or_else(|| io::Error::other("invalid migration port"))?;
-            let mut last = io::Error::other("unresolved migration host");
-            for address in (host, port).to_socket_addrs()? {
-                match TcpStream::connect_timeout(&address, timeout) {
-                    Ok(socket) => { socket.set_read_timeout(Some(timeout))?; socket.set_write_timeout(Some(timeout))?; socket.set_nodelay(true)?; return Ok(socket); }
-                    Err(error) => last = error,
-                }
-            }
-            Err(last)
-        };
         let cache = engine.migration_cache();
         for attempt in 0..2 {
             let cached = cache.and_then(|cache| cache.take(a.at(1), a.at(2)));
             let (mut socket, previous_database) = match cached {
                 Some(cached) => (cached.socket, cached.database),
-                None => match connect() {
+                None => match connect(a.at(1), a.at(2), timeout) {
                     Ok(socket) => (socket, None),
                     Err(_) => {
                         resp::error(out, "-IOERR error or timeout connecting to the client");
@@ -148,8 +162,7 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
                     }
                 },
             };
-            socket.set_read_timeout(Some(timeout))?;
-            socket.set_write_timeout(Some(timeout))?;
+            configure_timeouts(&socket, timeout)?;
             let select = previous_database != Some(database);
             let retryable = |error: &io::Error| {
                 attempt == 0 && !matches!(error.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock)

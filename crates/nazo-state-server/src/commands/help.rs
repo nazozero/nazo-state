@@ -107,12 +107,7 @@ pub(crate) fn run(a: Args<'_>, out: &mut Vec<u8>) -> bool {
     if a.len() != 2 {
         resp::wrong_arity(out, name);
     } else {
-        out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', lines.len() as i64));
-        for line in lines {
-            out.push(b'+');
-            out.extend_from_slice(line.as_bytes());
-            out.extend_from_slice(b"\r\n");
-        }
+        resp::help(out, lines);
     }
     true
 }

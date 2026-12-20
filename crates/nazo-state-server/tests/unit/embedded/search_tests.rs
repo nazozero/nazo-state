@@ -16,6 +16,8 @@ fn legacy_add(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
             b"TEXT",
             b"n",
             b"NUMERIC",
+            b"absent",
+            b"TEXT",
         ],
         b"+OK\r\n",
     );
@@ -81,6 +83,31 @@ fn legacy_add(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
             b"n", b"9",
         ],
         b"+NOADD\r\n",
+    );
+    ask(
+        &mut c,
+        &[
+            b"FT.ADD", b"idx", b"tx", b".1", b"REPLACE", b"PARTIAL", b"IF", b"@absent", b"FIELDS",
+            b"n", b"9",
+        ],
+        b"+NOADD\r\n",
+    );
+    ask(
+        &mut c,
+        &[
+            b"FT.ADD",
+            b"idx",
+            b"tx",
+            b".1",
+            b"REPLACE",
+            b"PARTIAL",
+            b"IF",
+            b"@unknown",
+            b"FIELDS",
+            b"n",
+            b"9",
+        ],
+        b"-SEARCH_PROP_NOT_FOUND Property not loaded nor in pipeline: `unknown`\r\n",
     );
     ask(&mut c, &[b"HGET", b"tx", b"n"], b"$1\r\n3\r\n");
 }

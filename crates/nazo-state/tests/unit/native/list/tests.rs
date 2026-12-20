@@ -123,7 +123,12 @@ fn rejected_or_unwinding_journal_never_publishes_partial_ring() -> io::Result<()
     db.rpush(b"list", &[b"one", b"two"])?;
     let before = store.get_owned(b"list").unwrap();
     let prepare = |entry: Option<crate::EntryRef<'_, [u8]>>, _| {
-        ring::push(entry.map(|entry| entry.value), &[b"next"], true, false)
+        ring::push(
+            entry.map(|entry| entry.value),
+            &[b"next"],
+            End::Left,
+            PushCondition::CreateIfMissing,
+        )
     };
     assert!(
         store
@@ -201,7 +206,12 @@ fn ordered_ring_edits_reuse_one_private_value_and_keep_individual_redos() -> io:
     let stage = |batch: &mut crate::OrderedBatch<'_>| {
         let mut first = None;
         for _ in 0..32 {
-            let (edit, _) = ring::push(batch.entry(0).map(|e| e.value), &[b"a"], true, false)?;
+            let (edit, _) = ring::push(
+                batch.entry(0).map(|e| e.value),
+                &[b"a"],
+                End::Left,
+                PushCondition::CreateIfMissing,
+            )?;
             batch.edit_bytes(0, edit)?;
             batch.finish_command()?;
             let current = batch.entry(0).unwrap().value.as_ptr();

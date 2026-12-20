@@ -301,6 +301,12 @@ impl Rows for ScopeRows<'_> {
     }
 }
 
+pub(super) struct ConnectionState<'a> {
+    pub(super) connection_db: &'a mut u64,
+    pub(super) fieldsets: &'a mut crate::himport::Fieldsets,
+    pub(super) connection_replies: &'a mut crate::client::ReplyState,
+}
+
 impl Transaction {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn execute_scoped(
@@ -308,15 +314,18 @@ impl Transaction {
         candidates: &[(Vec<u8>, super::RowUse)],
         bound: usize,
         db: &impl Engine,
-        connection_db: &mut u64,
-        fieldsets: &mut crate::himport::Fieldsets,
-        connection_replies: &mut crate::client::ReplyState,
+        state: ConnectionState<'_>,
         connection: &mut crate::session::controls::Controls<'_>,
         watches: Option<&Watches>,
         waiters: &Waiters,
         subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
+        let ConnectionState {
+            connection_db,
+            fieldsets,
+            connection_replies,
+        } = state;
         let _capture = nazo_state::AccessSnapshot::enter();
         let version = connection.version();
         let mut reply = Vec::new();
@@ -593,15 +602,7 @@ impl Transaction {
                     continue;
                 }
                 if crate::acknowledgement::is_wait(args.at(0)) {
-                    crate::acknowledgement::wait(
-                        args,
-                        false,
-                        #[cfg(feature = "replication")]
-                        Some(waiters.primary.clone()),
-                        #[cfg(feature = "replication")]
-                        self.write_offset,
-                        &mut reply,
-                    );
+                    self.wait(args, waiters, &mut reply);
                     continue;
                 }
                 if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {

@@ -622,14 +622,7 @@ fn run_job(db: &impl Engine, shared: &Waiters, epoch: u64) -> io::Result<()> {
 fn snapshot(db: &impl Engine) -> io::Result<Vec<u8>> {
     db.command_scope(|read| Ok((Vec::new(), crate::rdb::snapshot(read)?)))
 }
-fn help(out: &mut Vec<u8>, lines: &[&str]) {
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', lines.len() as i64));
-    for line in lines {
-        out.push(b'+');
-        out.extend_from_slice(line.as_bytes());
-        out.extend_from_slice(b"\r\n");
-    }
-}
+use crate::resp::help;
 fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)

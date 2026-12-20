@@ -600,15 +600,8 @@ fn check_quorum(
     peers: &mut BTreeMap<Address, Peer>,
     keep: &mut std::collections::BTreeSet<Address>,
 ) {
-    let (s, m) = {
-        let state = this.state.lock().unwrap();
-        let Some(m) = state.masters.get(name) else {
-            return;
-        };
-        if m.incarnation != owner.incarnation {
-            return;
-        }
-        (state.clone(), m.clone())
+    let Some((s, m)) = owned_snapshot(this, name, owner) else {
+        return;
     };
     let observed = observe_quorum(&s, &m, peers, keep);
     apply_quorum_observation(this, name, &m, observed);
@@ -892,16 +885,15 @@ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
     }
 }
 
+fn owned_snapshot(this: &Sentinel, name: &str, owner: &Master) -> Option<(State, Master)> {
+    let state = this.state.lock().unwrap();
+    let master = state.masters.get(name)?;
+    (master.incarnation == owner.incarnation).then(|| (state.clone(), master.clone()))
+}
+
 fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeMap<Address, Peer>) {
-    let (s, m) = {
-        let state = this.state.lock().unwrap();
-        let Some(m) = state.masters.get(name) else {
-            return;
-        };
-        if m.incarnation != owner.incarnation {
-            return;
-        }
-        (state.clone(), m.clone())
+    let Some((s, m)) = owned_snapshot(this, name, owner) else {
+        return;
     };
     if s.tilt_until.is_some() || this.unsynced.load(std::sync::atomic::Ordering::Acquire) {
         return;

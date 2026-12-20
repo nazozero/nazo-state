@@ -447,11 +447,22 @@ fn collect_options<'a>(args: &[&'a [u8]]) -> io::Result<Operation<'a>> {
             ));
         }
         let n = n as usize;
-        let values = args.get(at..at+n).ok_or_else(|| invalid("SEARCH_PARSE_ARGS Not enough arguments were provided based on argument count for FIELDS"))?;
+        let values = args.get(at..at+n).ok_or_else(|| invalid(
+            "SEARCH_PARSE_ARGS Not enough arguments were provided based on argument count for FIELDS"
+        ))?;
         at += n;
-        Some(values.iter().map(|v| v.strip_prefix(b"@").or_else(|| v.starts_with(b"$").then_some(*v)).ok_or_else(|| invalid(format!(
-            "SEARCH_PARSE_ARGS Missing prefix: name requires '@' prefix, JSON path require '$' prefix, got: {} in FIELDS", text(v)
-        )))).collect::<io::Result<Vec<_>>>()?)
+        let mut fields = Vec::with_capacity(n);
+        for &field in values {
+            fields.push(match field {
+                [b'@', name @ ..] => name,
+                [b'$', ..] => field,
+                _ => return Err(invalid(format!(
+                    "SEARCH_PARSE_ARGS Missing prefix: name requires '@' prefix, JSON path require '$' prefix, got: {} in FIELDS",
+                    text(field)
+                ))),
+            });
+        }
+        Some(fields)
     };
     let (mut sort, mut offset, mut count, mut distinct) = (Vec::new(), 0, usize::MAX, false);
     let mut options = BTreeSet::new();

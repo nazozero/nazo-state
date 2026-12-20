@@ -1,7 +1,7 @@
 mod digest;
 use super::{Adapter, Args, Native, RespVersion, bulk, count, int, integer, invalid, resp};
 use crate::engine::Engine;
-use nazo_state::native::probabilistic::{Bloom, CountMin, Cuckoo, Sketch, TopK};
+use nazo_state::native::probabilistic::{Bloom, CountMin, Cuckoo, Sketch, SketchError, TopK};
 use std::io;
 
 fn is(a: &[u8], b: &[u8]) -> bool {
@@ -166,13 +166,6 @@ fn execute_inner<E: Engine>(
             }
             out.extend_from_slice(resp::OK);
         }
-        b"CF.DEBUG" if n == 2 => db.sketch_read(key, b'C', |s| {
-            let Some(Sketch::Cuckoo(c)) = s else {
-                return Err(missing());
-            };
-            bulk(out, Some(c.debug().as_bytes()));
-            Ok(())
-        })?,
         _ if verb.starts_with(b"BF.") => return bloom(engine, verb, a, out, v),
         _ if verb.starts_with(b"CF.") => return cuckoo(engine, verb, a, out, v),
         _ => {
@@ -215,7 +208,7 @@ fn topk<E: Engine>(
             };
             db.sketch_create(key, Sketch::TopK(TopK::new(k, width, depth, decay)?))
                 .map_err(|e| {
-                    if e.to_string() == "ERR item exists" {
+                    if SketchError::Exists.matches(&e) {
                         invalid("TopK: key already exists")
                     } else {
                         e
@@ -473,7 +466,7 @@ fn bloom<E: Engine>(
             });
             if result
                 .as_ref()
-                .is_err_and(|e| e.to_string().starts_with("WRONGTYPE "))
+                .is_err_and(|e| SketchError::WrongType.matches(e))
             {
                 bools(out, a.tail(2).map(|_| Ok(false)).collect(), multi, v);
             } else {
@@ -553,6 +546,13 @@ fn cuckoo<E: Engine>(
     let n = a.len();
     let key = a.at(1);
     match verb {
+        b"CF.DEBUG" if n == 2 => db.sketch_read(key, b'C', |s| {
+            let Some(Sketch::Cuckoo(c)) = s else {
+                return Err(missing());
+            };
+            bulk(out, Some(c.debug().as_bytes()));
+            Ok(())
+        })?,
         b"CF.RESERVE" if n >= 3 => {
             let capacity = integer(a.at(2))?;
             let (mut bucket, mut iterations, mut expansion) = (2, 20, 1);
@@ -645,7 +645,7 @@ fn cuckoo<E: Engine>(
                                 flag(out, value, v);
                             }
                         }
-                        Err(e) if e.to_string() == "Filter is full" => {
+                        Err(e) if SketchError::Full.matches(&e) => {
                             if unique || v == RespVersion::Resp2 {
                                 int(out, -1);
                             } else {
@@ -683,7 +683,7 @@ fn cuckoo<E: Engine>(
             });
             if result
                 .as_ref()
-                .is_err_and(|e| e.to_string().starts_with("WRONGTYPE "))
+                .is_err_and(|e| SketchError::WrongType.matches(e))
             {
                 if verb == b"CF.MEXISTS" {
                     count(out, b'*', n - 2);
@@ -723,7 +723,7 @@ fn cuckoo<E: Engine>(
                 },
             )
             .map_err(|e| {
-                if e.to_string().starts_with("WRONGTYPE ") {
+                if SketchError::WrongType.matches(&e) {
                     invalid("Cuckoo filter was not found")
                 } else {
                     e
@@ -805,7 +805,7 @@ fn count_min<E: Engine>(
             };
             db.sketch_create(key, Sketch::CountMin(CountMin::new(width, depth, cell)?))
                 .map_err(|e| {
-                    if e.to_string() == "ERR item exists" {
+                    if SketchError::Exists.matches(&e) {
                         invalid("CMS: key already exists")
                     } else {
                         e

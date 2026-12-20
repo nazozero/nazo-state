@@ -60,7 +60,9 @@ class ClusterFailureReceipts(unittest.TestCase):
         logs = {entry["name"]: entry for entry in record["logs"]["value"]}
         self.assertNotIn("discarded prefix", logs["node-2-generation-1.log"]["value"])
         self.assertTrue(logs["node-2-generation-1.log"]["value"].endswith("redis vote retained\ufffd"))
-        self.assertEqual(logs["node-3-generation-0.log"]["exception_type"], "IsADirectoryError")
+        # Windows rejects opening a directory as a file with EACCES, Unix with EISDIR.
+        expected = PermissionError if sys.platform == "win32" else IsADirectoryError
+        self.assertEqual(logs["node-3-generation-0.log"]["exception_type"], expected.__name__)
 
     def test_failed_receipt_write_preserves_exception_identity(self):
         original = RuntimeError("original role check failed")

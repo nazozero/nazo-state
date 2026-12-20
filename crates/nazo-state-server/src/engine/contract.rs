@@ -635,3 +635,40 @@ pub enum ReadReply<'a> {
     },
     Array(&'a [Option<&'a [u8]>]),
 }
+
+// The broker guard must be released before taking store guards. Publishing
+// a store change can deliver a pulse while holding a shard guard.
+pub(crate) fn arm_watches(
+    db: &impl Engine,
+    keys: &[&[u8]],
+    pulses: &[std::sync::Arc<dyn Fn() + Send + Sync>],
+) -> io::Result<Vec<nazo_state::KeyWatch>> {
+    let watches = db.watch_keys(keys)?;
+    for (watch, pulse) in watches.iter().zip(pulses) {
+        watch.wake_on_change(pulse);
+    }
+    Ok(watches)
+}
+
+pub(crate) type ScopeEdits<R> = (Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R);
+
+pub(crate) fn scoped_edits<R>(
+    backend: &impl nazo_state::native::NativeBackend,
+    (edits, result): ScopeEdits<R>,
+) -> ScopeEdits<R> {
+    for (key, edit) in &edits {
+        nazo_state::native::note_subexpiry_edit(backend, key, edit);
+    }
+    (edits, result)
+}
+
+pub(crate) fn observed_edits<R>(
+    backend: &impl nazo_state::native::NativeBackend,
+    keys: &[&[u8]],
+    (edits, result): (Vec<nazo_state::TransactionEdit>, R),
+) -> (Vec<nazo_state::TransactionEdit>, R) {
+    for (key, edit) in keys.iter().zip(&edits) {
+        nazo_state::native::note_subexpiry_edit(backend, key, edit);
+    }
+    (edits, result)
+}

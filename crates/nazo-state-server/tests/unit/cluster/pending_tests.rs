@@ -217,7 +217,7 @@ impl Fixture {
         let exec = Args::from_spans(b"EXEC", &[(0, 4)]);
         let ping = Args::from_spans(b"PING", &[(0, 4)]);
         let cluster = self.cluster();
-        assert!(cluster.search_topology().is_none());
+        assert!(cluster.query_topology().is_none());
         let mut out = Vec::new();
         cluster.route(ping, false, false, RouteKeys::command(ping), &mut out);
         assert!(out.is_empty());
@@ -455,7 +455,7 @@ fn failed_configuration_publication_fences_committed_keyspace() {
     #[cfg(feature = "timeseries")]
     crate::timeseries_cluster::fence_tests::assert_routes(&store, &mut fixture.waiters, false);
     #[cfg(feature = "search")]
-    assert_eq!(fixture.cluster().search_topology().unwrap().shards.len(), 1);
+    assert_eq!(fixture.cluster().query_topology().unwrap().shards.len(), 1);
     let previous = fixture.image();
     let inspect = || {
         fixture.assert_prepared(&previous);
@@ -858,7 +858,7 @@ mod save_current {
         assert!(!fixture.cluster().routing_fenced());
         #[cfg(feature = "search")]
         {
-            let topology = fixture.cluster().search_topology().unwrap();
+            let topology = fixture.cluster().query_topology().unwrap();
             assert_eq!(topology.own, fixture.own);
             assert_eq!(topology.shards.len(), 1);
             assert_eq!(topology.shards[0].id, fixture.own);

@@ -214,16 +214,24 @@ pub(super) fn execute<E: Engine>(
             })?;
         }
         b"TDIGEST.TRIMMED_MEAN" if n == 4 => {
-            let (lo,hi)=db.sketch_read(key,b'T',|s| {
-                s.ok_or_else(absent)?;
-                let lo=parse(a.at(2),"ERR T-Digest: error parsing low_cut_percentile")?;
-                let hi=parse(a.at(3),"ERR T-Digest: error parsing high_cut_percentile")?;
-                if !(0. ..=1.).contains(&lo) || !(0. ..=1.).contains(&hi) {return Err(invalid("ERR T-Digest: low_cut_percentile and high_cut_percentile should be in [0,1]"));}
-                if lo>=hi {return Err(invalid("ERR T-Digest: low_cut_percentile should be lower than high_cut_percentile"));}
-                Ok((lo,hi))
+            let (low_cut, high_cut) = db.sketch_read(key, b'T', |sketch| {
+                sketch.ok_or_else(absent)?;
+                let low_cut = parse(a.at(2), "ERR T-Digest: error parsing low_cut_percentile")?;
+                let high_cut = parse(a.at(3), "ERR T-Digest: error parsing high_cut_percentile")?;
+                if !(0.0..=1.0).contains(&low_cut) || !(0.0..=1.0).contains(&high_cut) {
+                    return Err(invalid(
+                        "ERR T-Digest: low_cut_percentile and high_cut_percentile should be in [0,1]"
+                    ));
+                }
+                if low_cut >= high_cut {
+                    return Err(invalid(
+                        "ERR T-Digest: low_cut_percentile should be lower than high_cut_percentile"
+                    ));
+                }
+                Ok((low_cut, high_cut))
             })?;
             db.digest_read(key, |d| {
-                decimal(out, d.trimmed_mean(lo, hi), v);
+                decimal(out, d.trimmed_mean(low_cut, high_cut), v);
                 Ok(())
             })?;
         }

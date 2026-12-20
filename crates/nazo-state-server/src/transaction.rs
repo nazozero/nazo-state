@@ -623,7 +623,35 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     valid.then_some(keys).ok_or("wrong number of arguments")
 }
 
+#[cfg(feature = "timeseries")]
+fn missing_compaction_target(
+    qualified: &[(u64, &[u8])],
+    original: &[Option<EntryRef<'_, [u8]>>],
+) -> io::Result<Option<(u64, Vec<u8>)>> {
+    for ((db, _), entry) in qualified.iter().zip(original) {
+        let Some(row) = entry else { continue };
+        for dest in nazo_state::native::timeseries::TimeSeries::related(row.value)? {
+            if qualified.binary_search(&(*db, dest)).is_err() {
+                return Ok(Some((*db, dest.to_vec())));
+            }
+        }
+    }
+    Ok(None)
+}
+
 impl Transaction {
+    fn wait(&self, args: Args<'_>, _waiters: &crate::session::Waiters, reply: &mut Vec<u8>) {
+        crate::acknowledgement::wait(
+            args,
+            false,
+            #[cfg(feature = "replication")]
+            Some(_waiters.primary.clone()),
+            #[cfg(feature = "replication")]
+            self.write_offset,
+            reply,
+        );
+    }
+
     pub(super) fn prepare_tracking(
         &mut self,
         hub: &std::sync::Arc<crate::client::tracking::Hub>,
@@ -892,9 +920,11 @@ impl Transaction {
                 &[],
                 0,
                 db,
-                connection_db,
-                fieldsets,
-                connection_replies,
+                scope::ConnectionState {
+                    connection_db,
+                    fieldsets,
+                    connection_replies,
+                },
                 connection,
                 watches,
                 waiters,
@@ -1135,22 +1165,12 @@ impl Transaction {
                     // before any queued command has observable effects.
                     #[cfg(feature = "timeseries")]
                     if has_series {
-                        for ((db, _), entry) in qualified.iter().zip(original) {
-                            if let Some(row) = entry {
-                                for dest in
-                                    nazo_state::native::timeseries::TimeSeries::related(row.value)?
-                                {
-                                    if qualified.binary_search(&(*db, dest)).is_err() {
-                                        missing = Some((*db, dest.to_vec()));
-                                        return Ok((
-                                            (0..original.len())
-                                                .map(|_| Change::Keep.into())
-                                                .collect(),
-                                            (false, Vec::new()),
-                                        ));
-                                    }
-                                }
-                            }
+                        missing = missing_compaction_target(&qualified, original)?;
+                        if missing.is_some() {
+                            return Ok((
+                                (0..original.len()).map(|_| Change::Keep.into()).collect(),
+                                (false, Vec::new()),
+                            ));
                         }
                     }
                     let mut rows = AtomicRows::new(original, at)
@@ -1241,15 +1261,7 @@ impl Transaction {
                         }
                         let keys = &keys[range.clone()];
                         if crate::acknowledgement::is_wait(args.at(0)) {
-                            crate::acknowledgement::wait(
-                                args,
-                                false,
-                                #[cfg(feature = "replication")]
-                                Some(waiters.primary.clone()),
-                                #[cfg(feature = "replication")]
-                                self.write_offset,
-                                &mut reply,
-                            );
+                            self.wait(args, waiters, &mut reply);
                             continue;
                         }
                         if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
@@ -1379,9 +1391,11 @@ impl Transaction {
                     &candidates,
                     limit,
                     db,
-                    connection_db,
-                    fieldsets,
-                    connection_replies,
+                    scope::ConnectionState {
+                        connection_db,
+                        fieldsets,
+                        connection_replies,
+                    },
                     connection,
                     watches,
                     waiters,

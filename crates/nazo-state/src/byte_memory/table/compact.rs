@@ -1358,7 +1358,11 @@ impl Compact {
         visit!(&mut self.width, bank => bank.exchange::<RETURN_OLD, true>(h,k,v,&mut self.time,changed))
     }
     pub(super) fn memory_usage(&self) -> super::super::MemoryUsage {
-        let (table, payload) = visit!(&self.width, bank => (bank.rows.allocation_size()+bank.access.as_ref().map_or(0,|a|a.bytes()+std::mem::size_of::<Access>()), bank.allocated));
+        let (table, payload) = visit!(&self.width, bank => {
+            let row_bytes = bank.rows.allocation_size();
+            let access_bytes = bank.access.as_ref().map_or(0, |a| a.bytes() + size_of::<Access>());
+            (row_bytes + access_bytes, bank.allocated)
+        });
         super::super::MemoryUsage {
             allocated_bytes: table + payload.allocated + self.deadline_bytes(),
             payload_bytes: payload.payload,
@@ -1466,7 +1470,15 @@ impl Compact {
     pub(super) fn physical_entry(&self, i: usize) -> EntryRef<'_, [u8]> {
         visit!(&self.width, bank => {
             let row = bank.rows.get_bucket(i).unwrap();
-            EntryRef { allocated_bytes: row.allocated_bytes()+bank.access_bytes(), access: bank.cell(i), access_word: bank.cell(i).map_or(0,|a|a.word()), value: row.body.value(), expires_at: row.expiry(&self.time), no_evict: row.body.no_evict() }
+            let access = bank.cell(i);
+            EntryRef {
+                allocated_bytes: row.allocated_bytes() + bank.access_bytes(),
+                access,
+                access_word: access.map_or(0, |a| a.word()),
+                value: row.body.value(),
+                expires_at: row.expiry(&self.time),
+                no_evict: row.body.no_evict(),
+            }
         })
     }
     // For an empty short bank the first group and any access words are
@@ -1610,9 +1622,11 @@ impl Compact {
     }
     pub(super) fn take_live_at(&mut self, i: usize) -> Vec<u8> {
         visit!(&mut self.width, bank => {
-            let mut row=bank.rows.get_bucket_entry(i).unwrap_or_else(|_| unreachable!("occupied bucket")).remove().0;
+            let mut row = bank.rows.get_bucket_entry(i)
+                .unwrap_or_else(|_| unreachable!("occupied bucket"))
+                .remove().0;
             bank.allocated -= row.body.footprint();
-            row.assign(&mut self.time,None);
+            row.assign(&mut self.time, None);
             row.body.into_value()
         })
     }

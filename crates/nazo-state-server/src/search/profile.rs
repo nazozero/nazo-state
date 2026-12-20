@@ -22,6 +22,12 @@ struct Phase {
     reads: usize,
     warning: bool,
 }
+struct ReportOptions {
+    version: RespVersion,
+    limited: bool,
+    hybrid: bool,
+}
+
 impl Trace {
     fn new() -> Self {
         let now = Instant::now();
@@ -50,11 +56,13 @@ impl Trace {
         self.reads = self.reads.saturating_add(reads);
         self.warning |= warning;
     }
-    fn emit(&self, modern: bool, limited: bool, hybrid: bool, out: &mut Vec<u8>) {
+    fn emit(&self, options: ReportOptions, out: &mut Vec<u8>) {
+        let modern = options.version == RespVersion::Resp3;
+        let limited = options.limited;
         map(out, modern, 2);
         label(out, "Shards");
         header(out, b'*', 1);
-        if hybrid {
+        if options.hybrid {
             map(out, modern, 2);
             label(out, "SEARCH");
             self.section(modern, limited, "Text query", out);
@@ -163,11 +171,7 @@ fn map(out: &mut Vec<u8>, modern: bool, count: usize) {
         if modern { count } else { count * 2 },
     );
 }
-fn label(out: &mut Vec<u8>, text: &str) {
-    out.push(b'+');
-    out.extend_from_slice(text.as_bytes());
-    out.extend_from_slice(b"\r\n");
-}
+use crate::resp::simple as label;
 fn number(out: &mut Vec<u8>, modern: bool, duration: Duration) {
     let value = (duration.as_secs_f64() * 1000.).to_string();
     if modern {
@@ -261,7 +265,14 @@ pub(super) fn execute(
     if modern {
         out.extend_from_slice(b"+Profile\r\n");
     }
-    trace.emit(modern, limited, hybrid, out);
+    trace.emit(
+        ReportOptions {
+            version,
+            limited,
+            hybrid,
+        },
+        out,
+    );
     if out.len() > crate::limits::MAX_FRAME {
         return Err(invalid("ERR search reply exceeds service limit"));
     }

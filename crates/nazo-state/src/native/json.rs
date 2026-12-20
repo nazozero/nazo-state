@@ -868,7 +868,7 @@ impl<B: NativeBackend> Native<B> {
                 .iter()
                 .map(|raw| DocumentPath::parse(raw))
                 .collect::<io::Result<Vec<_>>>()?;
-            render_paths(Some(raw), &paths)
+            render_paths(Some(raw), &paths, MissingPath::Error)
         })?
     }
 
@@ -926,7 +926,8 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         paths: &[DocumentPath],
     ) -> io::Result<Option<Vec<u8>>> {
-        self.0.native_read(key, |raw| render_paths(raw, paths))?
+        self.0
+            .native_read(key, |raw| render_paths(raw, paths, MissingPath::Error))?
     }
 
     pub fn json_mget(
@@ -941,21 +942,24 @@ impl<B: NativeBackend> Native<B> {
                     render_paths(
                         (*raw).filter(|r| r.starts_with(&HEADER)),
                         std::slice::from_ref(path),
+                        MissingPath::Null,
                     )
-                    .or_else(|e| {
-                        if e.to_string() == "ERR Path does not exist" {
-                            Ok(None)
-                        } else {
-                            Err(e)
-                        }
-                    })
                 })
                 .collect()
         })?
     }
 }
 
-fn render_paths(raw: Option<&[u8]>, paths: &[DocumentPath]) -> io::Result<Option<Vec<u8>>> {
+enum MissingPath {
+    Error,
+    Null,
+}
+
+fn render_paths(
+    raw: Option<&[u8]>,
+    paths: &[DocumentPath],
+    missing: MissingPath,
+) -> io::Result<Option<Vec<u8>>> {
     let Some(raw) = raw else {
         return Ok(None);
     };
@@ -987,13 +991,18 @@ fn render_paths(raw: Option<&[u8]>, paths: &[DocumentPath]) -> io::Result<Option
                     .collect(),
             )
         } else {
+            let Some((_, value)) = path
+                .select_locations::<usize>(&doc.value, path.steps.len(), &types)?
+                .into_iter()
+                .next()
+            else {
+                return match missing {
+                    MissingPath::Null => Ok(None),
+                    MissingPath::Error => Err(invalid("ERR Path does not exist")),
+                };
+            };
             Selection::One(typed::Rendered {
-                value: path
-                    .select_locations::<usize>(&doc.value, path.steps.len(), &types)?
-                    .into_iter()
-                    .next()
-                    .ok_or_else(|| invalid("ERR Path does not exist"))?
-                    .1,
+                value,
                 types: &types,
             })
         };
