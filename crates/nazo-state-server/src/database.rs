@@ -133,7 +133,7 @@ impl DatabaseRead<'_> {
         let (edits, result) = run(self)?;
         let edits = edits
             .into_iter()
-            .map(|(key, edit)| (self.id.with_key(&key, |physical| physical.to_vec()), edit))
+            .map(|(key, edit)| (self.id.with_key(&key, <[u8]>::to_vec), edit))
             .collect();
         Ok((edits, result))
     }

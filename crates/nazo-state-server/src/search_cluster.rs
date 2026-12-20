@@ -20,7 +20,6 @@ use std::{
     sync::{
         Arc, Mutex, OnceLock, Weak,
         atomic::{AtomicUsize, Ordering},
-        mpsc::SyncSender,
     },
     time::{Duration, Instant},
 };
@@ -201,7 +200,7 @@ impl Progress {
 pub(crate) struct Coordinator {
     cluster: OnceLock<Weak<crate::cluster::Cluster>>,
     execute: OnceLock<Arc<Execute>>,
-    queue: Mutex<Option<SyncSender<Task>>>,
+    queue: crate::query_queue::Queue<Task>,
     bytes: Arc<AtomicUsize>,
 }
 #[cfg(feature = "cluster")]
@@ -225,10 +224,19 @@ impl Pending {
     }
     #[cfg(feature = "replication")]
     pub(crate) fn offset(&self) -> Option<i64> {
-        self.reply.lock().unwrap().own_offset
+        self.reply
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .own_offset
     }
     pub(crate) fn poll(&mut self, out: &mut Vec<u8>) -> bool {
-        if let Some(result) = self.reply.lock().unwrap().reply.take() {
+        if let Some(result) = self
+            .reply
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .reply
+            .take()
+        {
             out.extend_from_slice(&result.reply);
             true
         } else if Instant::now() >= self.deadline {
@@ -305,33 +313,28 @@ impl Coordinator {
             deadline,
             args: queued,
         };
-        let mut queue = self.queue.lock().unwrap();
-        if queue.is_none() {
-            let execute = execute.clone();
-            *queue = Some(crate::query_queue::start_workers(
-                "nazo-search",
+        self.queue.submit(
+            task,
+            "nazo-search",
+            || {
+                let execute = execute.clone();
                 move |task: Task| {
                     let reply = task.reply.clone();
                     let client = task.client.clone();
-                    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| execute(task)))
-                        .is_err()
-                    {
-                        reply
-                            .lock()
-                            .unwrap()
-                            .complete(Outcome::error("-ERR Search worker failed"));
-                        if let Some(client) = client.upgrade() {
-                            client.wake();
-                        }
-                    }
-                },
-            )?);
-        }
-        queue
-            .as_ref()
-            .unwrap()
-            .try_send(task)
-            .map_err(|_| io::Error::other("Search command queue is full"))?;
+                    crate::query_queue::run_worker(
+                        || execute(task),
+                        client,
+                        || {
+                            reply
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .complete(Outcome::error("-ERR Search worker failed"));
+                        },
+                    );
+                }
+            },
+            || io::Error::other("Search command queue is full"),
+        )?;
         Ok(Some(Pending { reply, deadline }))
     }
 

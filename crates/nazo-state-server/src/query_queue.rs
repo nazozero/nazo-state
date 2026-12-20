@@ -6,6 +6,55 @@ use std::sync::{
     atomic::{AtomicUsize, Ordering},
 };
 
+pub(crate) struct Queue<T>(std::sync::Mutex<Option<std::sync::mpsc::SyncSender<T>>>);
+
+impl<T> Default for Queue<T> {
+    fn default() -> Self {
+        Self(std::sync::Mutex::new(None))
+    }
+}
+
+impl<T: Send + 'static> Queue<T> {
+    pub(crate) fn submit<F: Fn(T) + Clone + Send + 'static>(
+        &self,
+        task: T,
+        name: &str,
+        worker: impl FnOnce() -> F,
+        full: impl FnOnce() -> std::io::Error,
+    ) -> std::io::Result<()> {
+        use std::sync::mpsc::TrySendError;
+        let mut queue = self.0.lock().unwrap();
+        let sender = match queue.as_ref() {
+            Some(sender) => sender,
+            None => queue.insert(start_workers(name, worker())?),
+        };
+        match sender.try_send(task) {
+            Ok(()) => Ok(()),
+            Err(TrySendError::Full(_)) => Err(full()),
+            Err(TrySendError::Disconnected(_)) => {
+                *queue = None;
+                Err(std::io::Error::new(
+                    std::io::ErrorKind::BrokenPipe,
+                    "query workers disconnected",
+                ))
+            }
+        }
+    }
+}
+
+pub(crate) fn run_worker(
+    run: impl FnOnce(),
+    client: std::sync::Weak<crate::client::Record>,
+    failed: impl FnOnce(),
+) {
+    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)).is_err() {
+        failed();
+        if let Some(client) = client.upgrade() {
+            client.wake();
+        }
+    }
+}
+
 /// Each service owns its pool. Release the receiver lock before executing
 /// a task so all four workers can run concurrently.
 pub(crate) fn start_workers<T: Send + 'static>(

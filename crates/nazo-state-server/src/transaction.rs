@@ -74,6 +74,13 @@ impl Watches {
     }
 }
 
+struct KeyPlan<'a> {
+    qualified: Vec<(u64, &'a [u8])>,
+    declarations: Vec<Declaration<'a>>,
+    query_scope: bool,
+    blocking: Vec<(usize, u64, Result<Operation, &'static str>)>,
+}
+
 struct Command {
     data: Vec<u8>,
     spans: Vec<(usize, usize)>,
@@ -640,6 +647,211 @@ fn missing_compaction_target(
 }
 
 impl Transaction {
+    fn apply_deferred(
+        &self,
+        db: &impl Engine,
+        waiters: &crate::session::Waiters,
+        ver: RespVersion,
+        delayed: Vec<(usize, Args<'_>, bool)>,
+        reply: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        let mut controls = Vec::with_capacity(delayed.len());
+        let deferred_jobs = crate::persistence::Batch::enter();
+        for (at, args, emit) in delayed {
+            let mut control_reply = Vec::new();
+            if client_control(args) {
+                let current = self
+                    .client
+                    .clone()
+                    .unwrap_or_else(|| crate::client::Record::new(-1));
+                waiters.clients.command(&current, args, &mut control_reply);
+            } else if crate::persistence::deferred(args) {
+                if !waiters
+                    .persistence
+                    .command(db, waiters, args, ver, &mut control_reply)?
+                {
+                    waiters
+                        .config
+                        .command(db, waiters, args, ver, &mut control_reply)?;
+                }
+            } else {
+                #[cfg(feature = "replication")]
+                waiters.follower.command(args, &mut control_reply);
+            }
+            controls.push((at, emit, control_reply));
+        }
+        for (at, emit, control_reply) in controls.into_iter().rev() {
+            if emit {
+                reply.splice(at..at, control_reply);
+            }
+        }
+        drop(deferred_jobs);
+        Ok(())
+    }
+
+    fn plan_keys<'a>(
+        &'a self,
+        connection_db: u64,
+        waiters: &crate::session::Waiters,
+        mut qualified: Vec<(u64, &'a [u8])>,
+    ) -> KeyPlan<'a> {
+        let mut query_scope = false;
+        // Keep each declaration tied to the same parsed SELECT / ACL decision
+        // as lock acquisition, including identical names in different DBs.
+        let mut declarations = Vec::new();
+        let has_members = self.commands.iter().any(|cmd| {
+            matches!(
+                cmd.keys,
+                Keys::Members(_)
+                    | Keys::PagedSequence
+                    | Keys::Scores(_)
+                    | Keys::Fields(_)
+                    | Keys::PurgeFields
+                    | Keys::SetMove
+                    | Keys::Intersection
+                    | Keys::Store { .. }
+                    | Keys::Remove
+                    | Keys::Metadata
+                    | Keys::ReadBytes
+            )
+        });
+        let mut selected = connection_db;
+        let mut blocking = Vec::new();
+        // An invalid queued SELECT is an execution-time error. Later commands
+        // retain the previous DB. Compute the same route before taking locks.
+        for (i, command) in self.commands.iter().enumerate() {
+            let args = command.args();
+            if !crate::acl::current_allowed(args) {
+                continue;
+            }
+            let start = qualified.len();
+            match command.keys {
+                Keys::Select => {
+                    let selected_id = if waiters.cluster_mode() {
+                        crate::hash_slot::select_database(args.at(1)).map(|()| 0)
+                    } else {
+                        waiters.databases.select(args.at(1))
+                    };
+                    if let Ok(id) = selected_id {
+                        selected = id;
+                    }
+                }
+                Keys::Transfer => {
+                    if let Ok(op) = crate::transfer::Transfer::parse(
+                        args,
+                        selected,
+                        waiters.databases,
+                        waiters.cluster_mode(),
+                    ) {
+                        qualified.extend([op.source, op.destination]);
+                    }
+                }
+                Keys::DocumentQuery => query_scope = true,
+                Keys::None | Keys::HashImport | Keys::Scope => {}
+                #[cfg(feature = "replication")]
+                Keys::Replica => {}
+                Keys::SketchMerge => {
+                    qualified.push((selected, args.at(1)));
+                    if let Ok(n) = crate::commands::integer::<usize>(args.at(2))
+                        && n <= args.len().saturating_sub(3)
+                    {
+                        qualified.extend(args.tail(3).take(n).map(|k| (selected, k)));
+                    }
+                }
+                #[cfg(feature = "timeseries")]
+                Keys::Numbered => {
+                    if let Ok(n) = crate::commands::integer::<usize>(args.at(1))
+                        && n <= args.len().saturating_sub(4)
+                    {
+                        qualified.extend(args.tail(2).take(n).map(|k| (selected, k)));
+                    }
+                }
+                Keys::Pair => qualified.extend(args.tail(1).take(2).map(|key| (selected, key))),
+                Keys::Geo => {
+                    qualified.push((selected, args.at(1)));
+                    if let Some(target) = crate::commands::geo::destination(args.at(0), args) {
+                        qualified.push((selected, target));
+                    }
+                }
+                Keys::Members(_)
+                | Keys::PagedSequence
+                | Keys::Scores(_)
+                | Keys::Fields(_)
+                | Keys::PurgeFields
+                | Keys::Deadline
+                | Keys::Store { .. }
+                | Keys::ReadBytes => qualified.push((selected, args.at(1))),
+                Keys::One(index) => qualified.push((selected, args.at(index))),
+                Keys::Metadata | Keys::Remove | Keys::Intersection | Keys::All => {
+                    qualified.extend(args.tail(1).map(|key| (selected, key)))
+                }
+                #[cfg(feature = "json")]
+                Keys::AllButLast => {
+                    qualified.extend(args.tail(1).take(args.len() - 2).map(|key| (selected, key)))
+                }
+                #[cfg(any(feature = "json", feature = "timeseries"))]
+                Keys::Triples => {
+                    qualified.extend(args.tail(1).step_by(3).map(|key| (selected, key)))
+                }
+                Keys::Bitmap => qualified.extend(args.tail(2).map(|key| (selected, key))),
+                Keys::SetMove => qualified.extend(args.tail(1).take(2).map(|k| (selected, k))),
+                Keys::Counted => {
+                    use nazo_state::Codec;
+                    if let Ok(n) = nazo_state::DecimalI64::decode(args.at(1))
+                        && n > 0
+                    {
+                        qualified.extend(args.tail(2).take(n as usize).map(|k| (selected, k)));
+                    }
+                }
+                Keys::CountedPairs => {
+                    if let Ok(n) = crate::engine::multi_set::count(args) {
+                        qualified
+                            .extend(args.tail(2).step_by(2).take(n).map(|key| (selected, key)));
+                    }
+                }
+                Keys::Alternating => {
+                    qualified.extend(args.tail(1).step_by(2).map(|key| (selected, key)));
+                }
+
+                Keys::Streams => {
+                    if args.at(0).eq_ignore_ascii_case(b"XREAD") {
+                        if let Ok(req) = crate::commands::PlainRead::parse(args) {
+                            qualified.extend(req.keys.into_iter().map(|key| (selected, key)));
+                        }
+                    } else if let Ok(req) = crate::commands::groups::Read::parse(args) {
+                        qualified.extend(req.keys().map(|key| (selected, key)));
+                    }
+                }
+                Keys::BlockingList => blocking.push((i, selected, Operation::parse(args))),
+            }
+            if has_members {
+                declarations.extend(qualified[start..].iter().map(|&id| (id, &command.keys)));
+            }
+        }
+        KeyPlan {
+            qualified,
+            declarations,
+            query_scope,
+            blocking,
+        }
+    }
+
+    fn execute_session_command(
+        &self,
+        args: Args<'_>,
+        waiters: &crate::session::Waiters,
+        reply: &mut Vec<u8>,
+    ) -> bool {
+        if crate::acknowledgement::is_wait(args.at(0)) {
+            self.wait(args, waiters, reply);
+        } else if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
+            reply.extend_from_slice(resp::OK);
+        } else {
+            return false;
+        }
+        true
+    }
+
     fn wait(&self, args: Args<'_>, _waiters: &crate::session::Waiters, reply: &mut Vec<u8>) {
         crate::acknowledgement::wait(
             args,
@@ -942,145 +1154,30 @@ impl Transaction {
                 .is_some_and(|p| p.eq_ignore_ascii_case(b"TS."))
         });
 
+        #[cfg_attr(
+            not(feature = "timeseries"),
+            expect(
+                clippy::never_loop,
+                reason = "only compaction can discover additional transaction keys"
+            )
+        )]
         loop {
             #[cfg(feature = "timeseries")]
             let mut missing = None;
             let mut delayed = Vec::new();
-            let mut qualified = Vec::new();
-            let mut query_scope = false;
-            // Keep each declaration tied to the same parsed SELECT / ACL decision
-            // as lock acquisition, including identical names in different DBs.
-            let mut declarations = Vec::new();
-            let has_members = self.commands.iter().any(|cmd| {
-                matches!(
-                    cmd.keys,
-                    Keys::Members(_)
-                        | Keys::PagedSequence
-                        | Keys::Scores(_)
-                        | Keys::Fields(_)
-                        | Keys::PurgeFields
-                        | Keys::SetMove
-                        | Keys::Intersection
-                        | Keys::Store { .. }
-                        | Keys::Remove
-                        | Keys::Metadata
-                        | Keys::ReadBytes
-                )
-            });
             #[cfg(feature = "timeseries")]
-            qualified.extend(discovered.iter().map(|(id, key)| (*id, key.as_slice())));
-            let mut selected = *connection_db;
-            let mut blocking = Vec::new();
-            // An invalid queued SELECT is an execution-time error. Later commands
-            // retain the previous DB. Compute the same route before taking locks.
-            for (i, command) in self.commands.iter().enumerate() {
-                let args = command.args();
-                if !crate::acl::current_allowed(args) {
-                    continue;
-                }
-                let start = qualified.len();
-                match command.keys {
-                    Keys::Select => {
-                        let selected_id = if waiters.cluster_mode() {
-                            crate::hash_slot::select_database(args.at(1)).map(|()| 0)
-                        } else {
-                            waiters.databases.select(args.at(1))
-                        };
-                        if let Ok(id) = selected_id {
-                            selected = id;
-                        }
-                    }
-                    Keys::Transfer => {
-                        if let Ok(op) = crate::transfer::Transfer::parse(
-                            args,
-                            selected,
-                            waiters.databases,
-                            waiters.cluster_mode(),
-                        ) {
-                            qualified.extend([op.source, op.destination]);
-                        }
-                    }
-                    Keys::DocumentQuery => query_scope = true,
-                    Keys::None | Keys::HashImport | Keys::Scope => {}
-                    #[cfg(feature = "replication")]
-                    Keys::Replica => {}
-                    Keys::SketchMerge => {
-                        qualified.push((selected, args.at(1)));
-                        if let Ok(n) = crate::commands::integer::<usize>(args.at(2))
-                            && n <= args.len().saturating_sub(3)
-                        {
-                            qualified.extend(args.tail(3).take(n).map(|k| (selected, k)));
-                        }
-                    }
-                    #[cfg(feature = "timeseries")]
-                    Keys::Numbered => {
-                        if let Ok(n) = crate::commands::integer::<usize>(args.at(1))
-                            && n <= args.len().saturating_sub(4)
-                        {
-                            qualified.extend(args.tail(2).take(n).map(|k| (selected, k)));
-                        }
-                    }
-                    Keys::Pair => qualified.extend(args.tail(1).take(2).map(|key| (selected, key))),
-                    Keys::Geo => {
-                        qualified.push((selected, args.at(1)));
-                        if let Some(target) = crate::commands::geo::destination(args.at(0), args) {
-                            qualified.push((selected, target));
-                        }
-                    }
-                    Keys::Members(_)
-                    | Keys::PagedSequence
-                    | Keys::Scores(_)
-                    | Keys::Fields(_)
-                    | Keys::PurgeFields
-                    | Keys::Deadline
-                    | Keys::Store { .. }
-                    | Keys::ReadBytes => qualified.push((selected, args.at(1))),
-                    Keys::One(index) => qualified.push((selected, args.at(index))),
-                    Keys::Metadata | Keys::Remove | Keys::Intersection | Keys::All => {
-                        qualified.extend(args.tail(1).map(|key| (selected, key)))
-                    }
-                    #[cfg(feature = "json")]
-                    Keys::AllButLast => qualified
-                        .extend(args.tail(1).take(args.len() - 2).map(|key| (selected, key))),
-                    #[cfg(any(feature = "json", feature = "timeseries"))]
-                    Keys::Triples => {
-                        qualified.extend(args.tail(1).step_by(3).map(|key| (selected, key)))
-                    }
-                    Keys::Bitmap => qualified.extend(args.tail(2).map(|key| (selected, key))),
-                    Keys::SetMove => qualified.extend(args.tail(1).take(2).map(|k| (selected, k))),
-                    Keys::Counted => {
-                        use nazo_state::Codec;
-                        if let Ok(n) = nazo_state::DecimalI64::decode(args.at(1))
-                            && n > 0
-                        {
-                            qualified.extend(args.tail(2).take(n as usize).map(|k| (selected, k)));
-                        }
-                    }
-                    Keys::CountedPairs => {
-                        if let Ok(n) = crate::engine::multi_set::count(args) {
-                            qualified
-                                .extend(args.tail(2).step_by(2).take(n).map(|key| (selected, key)));
-                        }
-                    }
-                    Keys::Alternating => {
-                        qualified.extend(args.tail(1).step_by(2).map(|key| (selected, key)));
-                    }
-
-                    Keys::Streams => {
-                        if args.at(0).eq_ignore_ascii_case(b"XREAD") {
-                            if let Ok(req) = crate::commands::PlainRead::parse(args) {
-                                qualified.extend(req.keys.into_iter().map(|key| (selected, key)));
-                            }
-                        } else if let Ok(req) = crate::commands::groups::Read::parse(args) {
-                            qualified.extend(req.keys().map(|key| (selected, key)));
-                        }
-                    }
-                    Keys::BlockingList => blocking.push((i, selected, Operation::parse(args))),
-                }
-                if has_members {
-                    declarations.extend(qualified[start..].iter().map(|&id| (id, &command.keys)));
-                }
-            }
+            let qualified = discovered
+                .iter()
+                .map(|(id, key)| (*id, key.as_slice()))
+                .collect();
+            #[cfg(not(feature = "timeseries"))]
+            let qualified = Vec::new();
+            let KeyPlan {
+                mut qualified,
+                mut declarations,
+                query_scope,
+                blocking,
+            } = self.plan_keys(*connection_db, waiters, qualified);
             for (i, db, op) in &blocking {
                 if let Ok(op) = op {
                     qualified.extend(op.declare(self.commands[*i].args()).map(|key| (*db, key)));
@@ -1260,12 +1357,7 @@ impl Transaction {
                             continue;
                         }
                         let keys = &keys[range.clone()];
-                        if crate::acknowledgement::is_wait(args.at(0)) {
-                            self.wait(args, waiters, &mut reply);
-                            continue;
-                        }
-                        if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
-                            reply.extend_from_slice(resp::OK);
+                        if self.execute_session_command(args, waiters, &mut reply) {
                             continue;
                         }
                         let close = if matches!(command.keys, Keys::BlockingList) {
@@ -1410,40 +1502,7 @@ impl Transaction {
             }
             if committed {
                 waiters.clients.publish_pause(db, pause);
-                let mut controls = Vec::with_capacity(delayed.len());
-                let deferred_jobs = crate::persistence::Batch::enter();
-                for (at, args, emit) in delayed {
-                    let mut control_reply = Vec::new();
-                    if client_control(args) {
-                        let current = self
-                            .client
-                            .clone()
-                            .unwrap_or_else(|| crate::client::Record::new(-1));
-                        waiters.clients.command(&current, args, &mut control_reply);
-                    } else if crate::persistence::deferred(args) {
-                        if !waiters.persistence.command(
-                            db,
-                            waiters,
-                            args,
-                            ver,
-                            &mut control_reply,
-                        )? {
-                            waiters
-                                .config
-                                .command(db, waiters, args, ver, &mut control_reply)?;
-                        }
-                    } else {
-                        #[cfg(feature = "replication")]
-                        waiters.follower.command(args, &mut control_reply);
-                    }
-                    controls.push((at, emit, control_reply));
-                }
-                for (at, emit, control_reply) in controls.into_iter().rev() {
-                    if emit {
-                        reply.splice(at..at, control_reply);
-                    }
-                }
-                drop(deferred_jobs);
+                self.apply_deferred(db, waiters, ver, delayed, &mut reply)?;
                 *connection_db = final_db;
                 *connection_replies = replies;
                 // Wake only after the one atomic store operation has returned.

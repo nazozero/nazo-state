@@ -295,3 +295,34 @@ fn slow_command_refreshes_turn_cpu_sample_for_subsequent_commands() {
     );
     assert!(stats.off_cpu_events.load(Relaxed) > before);
 }
+
+#[test]
+fn info_section_combinations_append_in_protocol_order() {
+    let diagnostics = Stats::default();
+    diagnostics.tracking.store(true, Relaxed);
+    for mask in 0..8 {
+        let stats = mask & 1 != 0;
+        let commands = mask & 2 != 0;
+        let latency = mask & 4 != 0;
+        let mut text = String::from("prefix");
+        diagnostics.write_info(
+            &mut text,
+            InfoSections {
+                commands,
+                latency,
+                stats,
+            },
+        );
+        assert!(text.starts_with("prefix"));
+        let headers: Vec<_> = text[6..].lines().filter(|s| s.starts_with("# ")).collect();
+        let expected: Vec<_> = [
+            (stats, "# Stats"),
+            (commands, "# Commandstats"),
+            (latency, "# Latencystats"),
+        ]
+        .into_iter()
+        .filter_map(|(show, name)| show.then_some(name))
+        .collect();
+        assert_eq!(headers, expected);
+    }
+}

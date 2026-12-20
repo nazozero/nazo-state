@@ -116,7 +116,7 @@ pub(super) trait Rows {
             TransactionEdit::Touch => self.touch(index)?,
             TransactionEdit::Expiration(at) => self.expire(index, at)?,
             TransactionEdit::Representation { value, expires_at } => {
-                self.representation(index, value, expires_at)?
+                self.representation(index, value, expires_at)?;
             }
         }
         Ok(())

@@ -16,7 +16,7 @@ use std::{
     collections::BTreeMap,
     io::{self, Read, Write},
     net::{TcpStream, ToSocketAddrs},
-    sync::{Arc, Mutex, OnceLock, Weak, atomic::AtomicUsize, mpsc::SyncSender},
+    sync::{Arc, Mutex, OnceLock, Weak, atomic::AtomicUsize},
     time::{Duration, Instant},
 };
 
@@ -77,7 +77,7 @@ pub struct Coordinator {
     cluster: OnceLock<Weak<crate::cluster::Cluster>>,
     settings: OnceLock<Weak<Waiters>>,
     execute: OnceLock<Arc<Execute>>,
-    queue: Mutex<Option<SyncSender<Task>>>,
+    queue: crate::query_queue::Queue<Task>,
     bytes: Arc<AtomicUsize>,
 }
 struct Task {
@@ -98,7 +98,7 @@ impl Pending {
         self.deadline
     }
     pub(crate) fn poll(&mut self, out: &mut Vec<u8>) -> bool {
-        if let Some(reply) = self.reply.lock().unwrap().take() {
+        if let Some(reply) = self.reply.lock().unwrap_or_else(|e| e.into_inner()).take() {
             out.extend_from_slice(&reply);
             true
         } else if Instant::now() >= self.deadline {
@@ -333,31 +333,26 @@ impl Coordinator {
             deadline,
             args: queued,
         };
-        let mut queue = self.queue.lock().unwrap();
-        if queue.is_none() {
-            let execute = execute.clone();
-            *queue = Some(crate::query_queue::start_workers(
-                "nazo-ts-query",
+        self.queue.submit(
+            task,
+            "nazo-ts-query",
+            || {
+                let execute = execute.clone();
                 move |task: Task| {
                     let reply = task.reply.clone();
                     let client = task.client.clone();
-                    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| execute(task)))
-                        .is_err()
-                    {
-                        *reply.lock().unwrap() =
-                            Some(b"-ERR Time-series query worker failed\r\n".to_vec());
-                        if let Some(client) = client.upgrade() {
-                            client.wake();
-                        }
-                    }
-                },
-            )?);
-        }
-        queue
-            .as_ref()
-            .unwrap()
-            .try_send(task)
-            .map_err(|_| error("ERR Time-series query queue is full"))?;
+                    crate::query_queue::run_worker(
+                        || execute(task),
+                        client,
+                        || {
+                            *reply.lock().unwrap_or_else(|e| e.into_inner()) =
+                                Some(b"-ERR Time-series query worker failed\r\n".to_vec());
+                        },
+                    );
+                }
+            },
+            || error("ERR Time-series query queue is full"),
+        )?;
         Ok(Some(Pending { reply, deadline }))
     }
     pub(crate) fn collect(
@@ -366,14 +361,14 @@ impl Coordinator {
         request: &Request,
         budget: &mut QueryBudget,
     ) -> io::Result<Vec<Row>> {
+        if !topology.distributed() {
+            return Ok(Vec::new());
+        }
         let peers = topology
             .shards
             .iter()
             .filter(|s| s.id != topology.own)
             .collect::<Vec<_>>();
-        if !topology.distributed() {
-            return Ok(Vec::new());
-        }
         let deadline = DEADLINE
             .get()
             .unwrap_or_else(|| Instant::now() + Duration::from_secs(5));

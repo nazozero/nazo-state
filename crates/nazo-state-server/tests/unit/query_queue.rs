@@ -44,3 +44,44 @@ fn full_and_disconnected_release_budget() {
     ));
     assert_eq!(used(), 0);
 }
+
+#[test]
+fn disconnected_queue_can_start_again() {
+    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+    let queue = Queue(std::sync::Mutex::new(Some(sender)));
+    let submit = |task| {
+        queue.submit(
+            task,
+            "query-test",
+            || |_: ()| {},
+            || std::io::Error::other("full"),
+        )
+    };
+    submit(()).unwrap();
+    assert_eq!(submit(()).unwrap_err().to_string(), "full");
+    drop(receiver);
+    assert_eq!(
+        submit(()).unwrap_err().kind(),
+        std::io::ErrorKind::BrokenPipe
+    );
+    submit(()).unwrap();
+}
+
+#[test]
+fn panicked_worker_publishes_failure_after_client_drops() {
+    let client = crate::client::Record::new(1);
+    let weak = Arc::downgrade(&client);
+    drop(client);
+    let reply = std::sync::Mutex::new(false);
+    run_worker(
+        || {
+            let _guard = reply.lock().unwrap();
+            panic!("worker failed");
+        },
+        weak,
+        || {
+            *reply.lock().unwrap_or_else(|err| err.into_inner()) = true;
+        },
+    );
+    assert!(*reply.lock().unwrap_or_else(|err| err.into_inner()));
+}

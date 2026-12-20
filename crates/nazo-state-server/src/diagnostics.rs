@@ -958,6 +958,19 @@ impl Stats {
     }
 
     #[inline(always)]
+    fn recording_shard<'a>(
+        self: &'a Arc<Self>,
+        cached: Option<&'a ThreadShard>,
+    ) -> Option<&'a ThreadShard> {
+        let shard = cached.or_else(|| self.current_thread_shard())?;
+        let generation = self.reset_gen.load(Relaxed);
+        if shard.generation.load(Relaxed) != generation {
+            shard.reset_for_gen(generation);
+        }
+        Some(shard)
+    }
+
+    #[inline(always)]
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn record_fast_ticks(
         self: &Arc<Self>,
@@ -972,26 +985,16 @@ impl Stats {
         cpu_start: Option<cpu::Sample>,
         cached_shard: Option<&ThreadShard>,
     ) -> Option<cpu::Sample> {
-        let shard = match cached_shard {
-            Some(s) => s,
-            None => match self.current_thread_shard() {
-                Some(s) => s,
-                None => {
-                    return self.record_fallback_ticks(
-                        client,
-                        args,
-                        delta_ticks,
-                        reply,
-                        extra_reply_bytes,
-                        cpu_start,
-                    );
-                }
-            },
+        let Some(shard) = self.recording_shard(cached_shard) else {
+            return self.record_fallback_ticks(
+                client,
+                args,
+                delta_ticks,
+                reply,
+                extra_reply_bytes,
+                cpu_start,
+            );
         };
-        let target_gen = self.reset_gen.load(Relaxed);
-        if shard.generation.load(Relaxed) != target_gen {
-            shard.reset_for_gen(target_gen);
-        }
         let slot = cmd.slot();
         let bit = 1_u32 << slot;
         let mask = shard.touched_fast.load(Relaxed);
@@ -1047,26 +1050,16 @@ impl Stats {
         cpu_start: Option<cpu::Sample>,
         cached_shard: Option<&ThreadShard>,
     ) -> Option<cpu::Sample> {
-        let shard = match cached_shard {
-            Some(s) => s,
-            None => match self.current_thread_shard() {
-                Some(s) => s,
-                None => {
-                    return self.record_fallback_ticks(
-                        client,
-                        args,
-                        delta_ticks,
-                        reply,
-                        extra_reply_bytes,
-                        cpu_start,
-                    );
-                }
-            },
+        let Some(shard) = self.recording_shard(cached_shard) else {
+            return self.record_fallback_ticks(
+                client,
+                args,
+                delta_ticks,
+                reply,
+                extra_reply_bytes,
+                cpu_start,
+            );
         };
-        let target_gen = self.reset_gen.load(Relaxed);
-        if shard.generation.load(Relaxed) != target_gen {
-            shard.reset_for_gen(target_gen);
-        }
         let Some(c) = shard.extra_counter(cmd_id) else {
             return self.record_fallback_ticks(
                 client,
@@ -1122,7 +1115,7 @@ impl Stats {
         client: &Record,
         cpu_start: Option<cpu::Sample>,
     ) -> Option<cpu::Sample> {
-        let Some(shard) = self.current_thread_shard() else {
+        let Some(shard) = self.recording_shard(None) else {
             self.record_fallback(
                 client,
                 args,
@@ -1133,10 +1126,6 @@ impl Stats {
             );
             return CPU.get();
         };
-        let target_gen = self.reset_gen.load(Relaxed);
-        if shard.generation.load(Relaxed) != target_gen {
-            shard.reset_for_gen(target_gen);
-        }
         let Some(c) = shard.extra_counter(cmd_id) else {
             self.record_fallback(
                 client,
@@ -1186,7 +1175,7 @@ impl Stats {
         client: &Record,
         cpu_start: Option<cpu::Sample>,
     ) -> Option<cpu::Sample> {
-        let Some(shard) = self.current_thread_shard() else {
+        let Some(shard) = self.recording_shard(None) else {
             self.record_fallback(
                 client,
                 args,
@@ -1197,10 +1186,6 @@ impl Stats {
             );
             return CPU.get();
         };
-        let target_gen = self.reset_gen.load(Relaxed);
-        if shard.generation.load(Relaxed) != target_gen {
-            shard.reset_for_gen(target_gen);
-        }
         let slot = cmd.slot();
         let bit = 1_u32 << slot;
         let mask = shard.touched_fast.load(Relaxed);
@@ -1609,13 +1594,12 @@ impl Stats {
         }
         *errors.entry(name).or_default() += 1;
     }
-    pub(crate) fn error_info(&self) -> String {
+    pub(crate) fn write_error_info(&self, out: &mut String) {
         use std::fmt::Write;
-        let mut out = String::from("# Errorstats\r\n");
+        out.push_str("# Errorstats\r\n");
         for (name, count) in self.errors.lock().unwrap().iter() {
             let _ = write!(out, "errorstat_{name}:count={count}\r\n");
         }
-        out
     }
     #[cold]
     pub(crate) fn event(&self, name: &str, millis: u64) {
@@ -1908,63 +1892,46 @@ impl Stats {
         self.slow_max.store(0, Relaxed);
         self.off_cpu_events.store(0, Relaxed);
     }
+    #[cfg(test)]
     pub(crate) fn info(&self, sections: InfoSections) -> String {
+        let mut text = String::new();
+        self.write_info(&mut text, sections);
+        text
+    }
+    pub(crate) fn write_info(&self, text: &mut String, sections: InfoSections) {
+        use std::fmt::Write;
         let InfoSections {
             commands,
             latency,
             stats,
         } = sections;
-        use std::fmt::Write;
         if !commands && !latency && !stats {
-            return String::new();
+            return;
         }
-        let mut text = String::new();
-        if stats && !commands && !latency {
-            let calls = self.total_calls_only();
-            let failures = self.error_count.load(Relaxed);
-            let _ = write!(
-                text,
-                "# Stats\r\ntotal_commands_processed:{calls}\r\ntotal_error_replies:{failures}\r\n"
+        let totals = if latency {
+            self.totals(true, |_| true)
+        } else {
+            Vec::new()
+        };
+        let summaries = if commands && !latency {
+            self.summaries()
+        } else {
+            Vec::new()
+        };
+        let rows = summaries
+            .iter()
+            .map(|(name, t)| (*name, t.calls, t.nanos, t.rejected, t.failures))
+            .chain(
+                totals
+                    .iter()
+                    .map(|(name, t)| (*name, t.calls, t.nanos, t.rejected, t.failures)),
             );
-            let _ = write!(
-                text,
-                "slowlog_commands_count:{}\r\nslowlog_commands_time_ms_max:{:.2}\r\nslowlog_commands_time_ms_sum:{:.2}\r\nslow_command_off_cpu_events:{}\r\n",
-                self.slow_count.load(Relaxed),
-                self.slow_max.load(Relaxed) as f64 / 1000.0,
-                self.slow_sum.load(Relaxed) as f64 / 1000.0,
-                self.off_cpu_events.load(Relaxed)
-            );
-            return text;
-        }
-        if !latency {
-            let summaries = self.summaries();
-            if stats {
-                let calls = summaries.iter().map(|(_, t)| t.calls).sum::<u64>();
-                let failures = self.error_count.load(Relaxed);
-                let _ = write!(
-                    text,
-                    "# Stats\r\ntotal_commands_processed:{calls}\r\ntotal_error_replies:{failures}\r\n"
-                );
-                let _ = write!(
-                    text,
-                    "slowlog_commands_count:{}\r\nslowlog_commands_time_ms_max:{:.2}\r\nslowlog_commands_time_ms_sum:{:.2}\r\nslow_command_off_cpu_events:{}\r\n",
-                    self.slow_count.load(Relaxed),
-                    self.slow_max.load(Relaxed) as f64 / 1000.0,
-                    self.slow_sum.load(Relaxed) as f64 / 1000.0,
-                    self.off_cpu_events.load(Relaxed)
-                );
-            }
-            if commands {
-                text.push_str("# Commandstats\r\n");
-                for (name, t) in &summaries {
-                    write_command_stat(&mut text, name, t.calls, t.nanos, t.rejected, t.failures);
-                }
-            }
-            return text;
-        }
-        let totals = self.totals(latency, |_| true);
         if stats {
-            let calls = totals.iter().map(|(_, t)| t.calls).sum::<u64>();
+            let calls = if commands || latency {
+                rows.clone().map(|row| row.1).sum()
+            } else {
+                self.total_calls_only()
+            };
             let failures = self.error_count.load(Relaxed);
             let _ = write!(
                 text,
@@ -1981,8 +1948,8 @@ impl Stats {
         }
         if commands {
             text.push_str("# Commandstats\r\n");
-            for (name, t) in &totals {
-                write_command_stat(&mut text, name, t.calls, t.nanos, t.rejected, t.failures);
+            for (name, calls, nanos, rejected, failures) in rows {
+                write_command_stat(text, name, calls, nanos, rejected, failures);
             }
         }
         if latency && self.tracking.load(Relaxed) {
@@ -2013,7 +1980,6 @@ impl Stats {
                 text.push_str("\r\n");
             }
         }
-        text
     }
     pub(crate) fn command(
         &self,

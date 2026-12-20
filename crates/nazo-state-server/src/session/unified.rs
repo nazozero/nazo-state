@@ -291,19 +291,11 @@ fn execute_unified_admitted<const IS_TCP: bool, E: Engine>(
         return Ok(true);
     }
 
-    let named = Database::new(db, db_id).with_waiters(waiters);
+    let named = ctx.database(db, db_id);
     let stats = &waiters.clients.diagnostics;
     if let Some((mut t0, embedded_sec, ticks_2us)) = ctx.begin_ticks::<IS_TCP>(db, record)? {
         let obs_flags = stats.obs_flags();
-        let cpu_start = if IS_TCP {
-            ctx.turn_cpu
-        } else if (obs_flags & OBS_CPU_TRACKING) != 0
-            && let Some(cpu) = ctx.cpu.as_deref_mut()
-        {
-            cpu.start_ticks(true, &mut t0, clock::ticks_8us())
-        } else {
-            None
-        };
+        let cpu_start = ctx.sample_cpu::<IS_TCP>(obs_flags, &mut t0);
         let direct = execute_scoped::<IS_TCP, E>(
             &named,
             cmd,
@@ -417,19 +409,11 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
         return Ok(true);
     }
 
-    let named = Database::new(db, db_id).with_waiters(waiters);
+    let named = ctx.database(db, db_id);
     let stats = &waiters.clients.diagnostics;
     if let Some((mut t0, embedded_sec, ticks_2us)) = ctx.begin_ticks::<IS_TCP>(db, record)? {
         let obs_flags = stats.obs_flags();
-        let cpu_start = if IS_TCP {
-            ctx.turn_cpu
-        } else if (obs_flags & OBS_CPU_TRACKING) != 0
-            && let Some(cpu) = ctx.cpu.as_deref_mut()
-        {
-            cpu.start_ticks(true, &mut t0, clock::ticks_8us())
-        } else {
-            None
-        };
+        let cpu_start = ctx.sample_cpu::<IS_TCP>(obs_flags, &mut t0);
         execute_native_scoped::<IS_TCP, E>(
             &named,
             name,
@@ -473,17 +457,7 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
         }
         Ok(true)
     } else {
-        let mut now = std::time::Instant::now();
-        if !IS_TCP && ctx.embedded_tick.is_some() && observe_and_sweep(db, waiters, record, now)? {
-            now = std::time::Instant::now();
-        }
-        let cpu_start = if IS_TCP {
-            ctx.turn_cpu
-        } else if let Some(cpu) = ctx.cpu.as_deref_mut() {
-            cpu.start(stats.cpu_tracking_enabled(), now)
-        } else {
-            None
-        };
+        let (now, cpu_start) = ctx.begin_instant::<IS_TCP>(db, record)?;
         execute_native_scoped::<IS_TCP, E>(
             &named,
             name,
@@ -541,20 +515,14 @@ fn check_inline_modes<E: Engine>(
     self_tracking: &mut bool,
 ) -> io::Result<bool> {
     let client_tracks = (active & modes::TRACKING) != 0 && record.tracking.load(Ordering::Relaxed);
-    if (active & modes::ACL_RESTRICTED) != 0 && !auth.unrestricted() {
+    let rejected = if (active & modes::ACL_RESTRICTED) != 0 && !auth.unrestricted() {
         auth.set_client_id(client_id);
-        if !auth.authorize(&waiters.acl, args, out) {
-            waiters
-                .clients
-                .diagnostics
-                .reject(args, out.get(start..).unwrap_or_default());
-            if client_tracks {
-                record.complete_tracking(TrackingCompletion::ORDINARY);
-            }
-            return Ok(false);
-        }
-    }
-    if (active & modes::MEMORY_LIMIT) != 0
+        !auth.authorize(&waiters.acl, args, out)
+    } else {
+        false
+    };
+    let rejected = if !rejected
+        && (active & modes::MEMORY_LIMIT) != 0
         && waiters.memory.preflight(db, waiters)?.oom()
         && deny_oom
     {
@@ -562,6 +530,11 @@ fn check_inline_modes<E: Engine>(
             out,
             "-OOM command not allowed when used memory > 'maxmemory'.",
         );
+        true
+    } else {
+        rejected
+    };
+    if rejected {
         waiters
             .clients
             .diagnostics
@@ -624,35 +597,22 @@ fn execute_scoped<const IS_TCP: bool, E: Engine>(
     if !need_tracking {
         return engine::execute_core_reply(named, cmd, args, out, version, emit);
     }
-    execute_scoped_tracking(
-        named,
-        cmd,
-        args,
-        out,
-        version,
-        waiters,
-        record,
-        self_tracking,
-        emit,
-    )
+    with_tracking::<E, _>(waiters, record, args, self_tracking, || {
+        engine::execute_core_reply(named, cmd, args, out, version, emit)
+    })
 }
 
 #[cold]
-#[allow(clippy::too_many_arguments)]
-fn execute_scoped_tracking<E: Engine>(
-    named: &Database<'_, E>,
-    cmd: FastCmd,
-    args: Args<'_>,
-    out: &mut Vec<u8>,
-    version: crate::resp_codec::RespVersion,
+fn with_tracking<E: Engine, T>(
     waiters: &Waiters,
     record: &std::sync::Arc<crate::client::Record>,
+    args: Args<'_>,
     self_tracking: bool,
-    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>, crate::resp_codec::RespVersion) -> usize,
-) -> io::Result<usize> {
+    execute: impl FnOnce() -> io::Result<T>,
+) -> io::Result<T> {
     let _scope = waiters.tracking.enter(record, false);
     let read = self_tracking.then(|| crate::client::tracking::read(args, E::STAGED));
-    let result = engine::execute_core_reply(named, cmd, args, out, version, emit);
+    let result = execute();
     if let Some(read) = read {
         read.finish(result.is_ok());
         record.complete_tracking(TrackingCompletion::ORDINARY);
@@ -686,17 +646,54 @@ fn execute_native_scoped<const IS_TCP: bool, E: Engine>(
     if !need_tracking {
         return engine::execute_native_unified(named, name, args, out, version, emit);
     }
-    let _scope = waiters.tracking.enter(record, false);
-    let read = self_tracking.then(|| crate::client::tracking::read(args, E::STAGED));
-    let result = engine::execute_native_unified(named, name, args, out, version, emit);
-    if let Some(read) = read {
-        read.finish(result.is_ok());
-        record.complete_tracking(TrackingCompletion::ORDINARY);
-    }
-    result
+    with_tracking::<E, _>(waiters, record, args, self_tracking, || {
+        engine::execute_native_unified(named, name, args, out, version, emit)
+    })
 }
 
-impl UnifiedCtx<'_> {
+impl<'a> UnifiedCtx<'a> {
+    fn begin_instant<const IS_TCP: bool>(
+        &mut self,
+        db: &impl Engine,
+        record: &crate::client::Record,
+    ) -> io::Result<(std::time::Instant, Option<CpuSample>)> {
+        let mut now = std::time::Instant::now();
+        if !IS_TCP
+            && self.embedded_tick.is_some()
+            && observe_and_sweep(db, self.waiters, record, now)?
+        {
+            now = std::time::Instant::now();
+        }
+        let sample = if IS_TCP {
+            self.turn_cpu
+        } else if let Some(cpu) = self.cpu.as_deref_mut() {
+            cpu.start(self.waiters.clients.diagnostics.cpu_tracking_enabled(), now)
+        } else {
+            None
+        };
+        Ok((now, sample))
+    }
+
+    fn database<'db, E: Engine>(&self, db: &'db E, db_id: u64) -> Database<'db, E>
+    where
+        'a: 'db,
+    {
+        Database::new(db, db_id).with_waiters(self.waiters)
+    }
+
+    #[inline(always)]
+    fn sample_cpu<const IS_TCP: bool>(&mut self, obs_flags: u8, t0: &mut u64) -> Option<CpuSample> {
+        if IS_TCP {
+            self.turn_cpu
+        } else if (obs_flags & OBS_CPU_TRACKING) != 0
+            && let Some(cpu) = self.cpu.as_deref_mut()
+        {
+            cpu.start_ticks(true, t0, clock::ticks_8us())
+        } else {
+            None
+        }
+    }
+
     #[inline(always)]
     fn begin_ticks<const IS_TCP: bool>(
         &mut self,
@@ -802,18 +799,8 @@ fn execute_unified_instant<const IS_TCP: bool, E: Engine>(
     db_id: u64,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>, crate::resp_codec::RespVersion) -> usize,
 ) -> io::Result<()> {
-    let mut now = std::time::Instant::now();
-    if !IS_TCP && ctx.embedded_tick.is_some() && observe_and_sweep(db, waiters, record, now)? {
-        now = std::time::Instant::now();
-    }
     let stats = &waiters.clients.diagnostics;
-    let cpu_start = if IS_TCP {
-        ctx.turn_cpu
-    } else if let Some(cpu) = ctx.cpu.as_deref_mut() {
-        cpu.start(stats.cpu_tracking_enabled(), now)
-    } else {
-        None
-    };
+    let (now, cpu_start) = ctx.begin_instant::<IS_TCP>(db, record)?;
     let direct = execute_scoped::<IS_TCP, E>(
         named,
         cmd,

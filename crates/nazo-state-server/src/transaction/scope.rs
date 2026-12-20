@@ -601,12 +601,7 @@ impl Transaction {
                     }
                     continue;
                 }
-                if crate::acknowledgement::is_wait(args.at(0)) {
-                    self.wait(args, waiters, &mut reply);
-                    continue;
-                }
-                if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
-                    reply.extend_from_slice(resp::OK);
+                if self.execute_session_command(args, waiters, &mut reply) {
                     continue;
                 }
                 #[cfg(feature = "replication")]

@@ -42,13 +42,17 @@ fn no_scripting_discovery_and_configuration_match_compiled_commands() {
                         | "search.clusterrefresh"
                 )
         })
-        .filter(|name| match docs[*name]["module"].as_str() {
-            Some("vectorset") => cfg!(feature = "vector"),
-            Some("timeseries") => cfg!(feature = "timeseries"),
-            Some("bf") => cfg!(feature = "probabilistic"),
-            Some("ReJSON") => cfg!(feature = "json"),
-            Some("search") => cfg!(feature = "search"),
-            _ => true,
+        .filter(|name| {
+            let module = docs[*name]["module"].as_str();
+            [
+                ("vectorset", cfg!(feature = "vector")),
+                ("timeseries", cfg!(feature = "timeseries")),
+                ("bf", cfg!(feature = "probabilistic")),
+                ("ReJSON", cfg!(feature = "json")),
+                ("search", cfg!(feature = "search")),
+            ]
+            .into_iter()
+            .all(|(name, enabled)| enabled || module != Some(name))
         })
         .count();
     let server = Server::start(None);

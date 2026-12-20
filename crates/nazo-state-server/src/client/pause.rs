@@ -274,17 +274,10 @@ impl Pause {
         }
     }
     fn lifecycle_pending(&self) -> bool {
-        if self.shutdown.load(Ordering::SeqCst) != 0 {
-            return true;
-        }
+        let shutdown = self.shutdown.load(Ordering::SeqCst) != 0;
         #[cfg(feature = "replication")]
-        {
-            self.failover.load(Ordering::SeqCst) != 0
-        }
-        #[cfg(not(feature = "replication"))]
-        {
-            false
-        }
+        let shutdown = shutdown || self.failover.load(Ordering::SeqCst) != 0;
+        shutdown
     }
     fn blocked(&self, writes: bool) -> bool {
         if self.transition.load(Ordering::SeqCst) {
