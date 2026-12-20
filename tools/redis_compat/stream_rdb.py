@@ -27,7 +27,7 @@ def mapping(response):
         pairs = response[1]
     else:
         assert response[0] == '*', response
-        pairs = zip(response[1][::2], response[1][1::2])
+        pairs = zip(response[1][::2], response[1][1::2], strict=True)
     return {bytes.fromhex(key[1]).decode(): value for key, value in pairs}
 
 

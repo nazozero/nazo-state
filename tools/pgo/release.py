@@ -1,5 +1,6 @@
 """Build the native Linux release without changing Cargo's default build."""
 import argparse
+from itertools import pairwise
 import json
 from collections import Counter
 import os
@@ -83,7 +84,7 @@ def relink(work, first):
         ordering.unlink(missing_ok=True)
     actual = addresses(second)
     offsets = [actual[n] for n in names.values()]
-    if any(a >= b for a, b in zip(offsets, offsets[1:])):
+    if any(a >= b for a, b in pairwise(offsets)):
         raise ValueError("LLD did not preserve profile order")
     print(f"P2: {len(names)} distinct addresses verified, {dict(zones)}")
     return second

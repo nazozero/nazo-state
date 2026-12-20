@@ -164,7 +164,7 @@ def settle_reference_index(connection, request, reply):
         if last[0] == "%":
             fields = last[1]
         elif last[0] == "*":
-            fields = list(zip(last[1][::2], last[1][1::2]))
+            fields = list(zip(last[1][::2], last[1][1::2], strict=True))
         else:
             raise AssertionError(("FT.INFO after acknowledged index update", last))
         indexing = next((value for key, value in fields
@@ -273,6 +273,84 @@ def observation(commands, label, request, left, right, bounds, queued):
     return row
 
 
+def probe_protocol(args, profile, candidate_profile, redis, candidate_port, version, commands, observations, inventory):
+    a = Connection(redis, version)
+    b = Connection(candidate_port, version) if candidate_port is not None else None
+    queued = []
+    try:
+        def probe(label, request):
+            nonlocal a, b, queued
+            values = []
+            bounds = []
+            reset = False
+            for endpoint in (a, b):
+                if endpoint is None:
+                    values.append(["mode-unavailable", candidate_profile])
+                    bounds.append((0, 0))
+                    continue
+                started = time.time_ns()
+                try:
+                    values.append(endpoint.request(*request))
+                except (OSError, EOFError, ValueError) as error:
+                    values.append(["transport-error", type(error).__name__, str(error)])
+                    reset = True
+                bounds.append((started, time.time_ns()))
+            left, right = values
+            row = observation(commands, label, request, left, right, bounds, queued)
+            row.update(profile=profile, candidate_profile=candidate_profile,
+                       connection_reset=reset, resp=version)
+            cmd = str(request[0]).lower()
+            observations.append(row)
+            barrier = settle_reference_index(a, request, left)
+            if barrier is not None:
+                row["following_read_barrier"] = barrier
+            if left == ["+", "QUEUED"]:
+                queued.append(request)
+            elif cmd == "exec":
+                if left[0] == "*" and isinstance(left[1], list):
+                    for queued_request, result in zip(queued, left[1], strict=True):
+                        settle_reference_index(a, queued_request, result)
+                queued = []
+            elif cmd in ("discard", "reset"):
+                queued = []
+            if reset:
+                put_jsonl(args.output / "observations.jsonl", observations)
+                put_jsonl(args.output / "inventory.jsonl", [inventory[n] for n in sorted(inventory)])
+                a.close()
+                if b is not None:
+                    b.close()
+                try:
+                    a = Connection(redis,version)
+                    b = Connection(candidate_port,version) if candidate_port is not None else None
+                    queued = []
+                except Exception as error:
+                    (args.output / "incomplete.json").write_text(json.dumps({
+                        "request": observations[-1]["request"], "resp": version,
+                        "error": str(error), "reference_version": VERSION,
+                        "completed": False,
+                    }, indent=2)+"\n")
+                    raise
+        if profile in ("distribution", "sentinel"):
+            for name, item in sorted(commands.items()):
+                words = name.split("|")
+                if not unsupported_command(name) and abs(item["arity"]) > len(words):
+                    probe("insufficient arguments", words)
+        if profile == "distribution":
+            from scenarios import commands_for
+            for label, request in commands_for(version):
+                if not unsupported_request(request):
+                    probe(label, request)
+        elif profile == "cluster":
+            for request in (["CLUSTER", "KEYSLOT", "{a}:1"], ["SELECT", "1"], ["GET", "unassigned"]):
+                probe("cluster without slot assignment", request)
+        elif profile == "sentinel":
+            probe("no monitored masters", ["SENTINEL", "MASTERS"])
+    finally:
+        a.close()
+        if b is not None:
+            b.close()
+
+
 def collect(args):
     inventory, observations, module_versions, mode_results = {}, [], {}, {}
     args.output.mkdir(parents=True, exist_ok=True)
@@ -312,81 +390,8 @@ def collect(args):
                     elif "reference_reply_schema" not in row:
                         row["reference_reply_schema"] = None
                 for version in (2, 3):
-                    a = Connection(redis, version)
-                    b = Connection(candidate_port, version) if candidate_port is not None else None
-                    queued = []
-                    try:
-                        def probe(label, request):
-                            nonlocal a, b, queued
-                            values = []
-                            bounds = []
-                            reset = False
-                            for endpoint in (a, b):
-                                if endpoint is None:
-                                    values.append(["mode-unavailable", candidate_profile])
-                                    bounds.append((0, 0))
-                                    continue
-                                started = time.time_ns()
-                                try:
-                                    values.append(endpoint.request(*request))
-                                except (OSError, EOFError, ValueError) as error:
-                                    values.append(["transport-error", type(error).__name__, str(error)])
-                                    reset = True
-                                bounds.append((started, time.time_ns()))
-                            left, right = values
-                            row = observation(commands, label, request, left, right, bounds, queued)
-                            row.update(profile=profile, candidate_profile=candidate_profile,
-                                       connection_reset=reset, resp=version)
-                            cmd = str(request[0]).lower()
-                            observations.append(row)
-                            barrier = settle_reference_index(a, request, left)
-                            if barrier is not None:
-                                row["following_read_barrier"] = barrier
-                            if left == ["+", "QUEUED"]:
-                                queued.append(request)
-                            elif cmd == "exec":
-                                if left[0] == "*" and isinstance(left[1], list):
-                                    for queued_request, result in zip(queued, left[1]):
-                                        settle_reference_index(a, queued_request, result)
-                                queued = []
-                            elif cmd in ("discard", "reset"):
-                                queued = []
-                            if reset:
-                                put_jsonl(args.output / "observations.jsonl", observations)
-                                put_jsonl(args.output / "inventory.jsonl", [inventory[n] for n in sorted(inventory)])
-                                a.close()
-                                if b is not None:
-                                    b.close()
-                                try:
-                                    a = Connection(redis,version)
-                                    b = Connection(candidate_port,version) if candidate_port is not None else None
-                                    queued = []
-                                except Exception as error:
-                                    (args.output / "incomplete.json").write_text(json.dumps({
-                                        "request": observations[-1]["request"], "resp": version,
-                                        "error": str(error), "reference_version": VERSION,
-                                        "completed": False,
-                                    }, indent=2)+"\n")
-                                    raise
-                        if profile in ("distribution", "sentinel"):
-                            for name, item in sorted(commands.items()):
-                                words = name.split("|")
-                                if not unsupported_command(name) and abs(item["arity"]) > len(words):
-                                    probe("insufficient arguments", words)
-                        if profile == "distribution":
-                            from scenarios import commands_for
-                            for label, request in commands_for(version):
-                                if not unsupported_request(request):
-                                    probe(label, request)
-                        elif profile == "cluster":
-                            for request in (["CLUSTER", "KEYSLOT", "{a}:1"], ["SELECT", "1"], ["GET", "unassigned"]):
-                                probe("cluster without slot assignment", request)
-                        elif profile == "sentinel":
-                            probe("no monitored masters", ["SENTINEL", "MASTERS"])
-                    finally:
-                        a.close()
-                        if b is not None:
-                            b.close()
+                    probe_protocol(args, profile, candidate_profile, redis, candidate_port,
+                                   version, commands, observations, inventory)
     args.output.mkdir(parents=True, exist_ok=True)
     put_jsonl(args.output / "inventory.jsonl", [inventory[name] for name in sorted(inventory)])
     put_jsonl(args.output / "observations.jsonl", observations)

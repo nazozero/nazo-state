@@ -110,8 +110,12 @@ def common(c):
 
 def sweep(c):
     catalog = json.loads((ROOT / "crates/nazo-state-server/src/commands/catalog.json").read_bytes())
-    groups = set("@keyspace @string @hash @set @list @sortedset @stream @bitmap @geo @hyperloglog @array @json @bloom @cuckoo @tdigest @topk @cms @timeseries @search".split())
-    blocked = set("@admin @dangerous @blocking".split())
+    groups = {
+        "@keyspace", "@string", "@hash", "@set", "@list", "@sortedset", "@stream",
+        "@bitmap", "@geo", "@hyperloglog", "@array", "@json", "@bloom", "@cuckoo",
+        "@tdigest", "@topk", "@cms", "@timeseries", "@search",
+    }
+    blocked = {"@admin", "@dangerous", "@blocking"}
     names = {k.split("|")[0] for k, row in catalog.items()
              if (groups.intersection(row[6]) or k.startswith("v") and not row[6])
              and not blocked.intersection(row[6])

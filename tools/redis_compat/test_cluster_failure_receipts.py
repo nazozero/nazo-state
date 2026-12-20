@@ -71,25 +71,25 @@ class ClusterFailureReceipts(unittest.TestCase):
             def write(self, text):
                 raise OSError("receipt destination unavailable")
 
-        with tempfile.TemporaryDirectory() as directory, \
-                patch.object(cluster, "request", side_effect=OSError("node unavailable")), \
-                redirect_stderr(Unavailable()):
-            with self.assertRaises(RuntimeError) as raised:
-                with cluster.reverse_failover_receipt(Path(directory), [1, 2, 3, 4], 3, 4):
-                    raise original
+        with (tempfile.TemporaryDirectory() as directory,
+                patch.object(cluster, "request", side_effect=OSError("node unavailable")),
+                redirect_stderr(Unavailable()),
+                self.assertRaises(RuntimeError) as raised,
+                cluster.reverse_failover_receipt(Path(directory), [1, 2, 3, 4], 3, 4)):
+            raise original
         self.assertIs(raised.exception, original)
 
     def test_topology_readiness_has_a_distinct_failure_stage(self):
         output = io.StringIO()
         original = TimeoutError("readiness still missing")
-        with tempfile.TemporaryDirectory() as directory, \
-                patch.object(cluster, "request", return_value=["+", "OK"]), \
-                redirect_stderr(output):
-            with self.assertRaises(TimeoutError) as raised:
-                with cluster.reverse_failover_receipt(
+        with (tempfile.TemporaryDirectory() as directory,
+                patch.object(cluster, "request", return_value=["+", "OK"]),
+                redirect_stderr(output),
+                self.assertRaises(TimeoutError) as raised,
+                cluster.reverse_failover_receipt(
                         Path(directory), [1, 2, 3, 4], 3, 4,
-                        stage="Redis replica topology readiness"):
-                    raise original
+                        stage="Redis replica topology readiness")):
+            raise original
         self.assertIs(raised.exception, original)
         record = json.loads(output.getvalue())
         self.assertEqual(record["stage"], "Redis replica topology readiness")
@@ -98,9 +98,9 @@ class ClusterFailureReceipts(unittest.TestCase):
 
     def test_success_performs_no_diagnostic_reads_or_output(self):
         output = io.StringIO()
-        with patch.object(cluster, "request") as request, redirect_stderr(output):
-            with cluster.reverse_failover_receipt(Path("unused"), [1, 2, 3, 4], 3, 4):
-                wait_for(lambda: True, 15)
+        with (patch.object(cluster, "request") as request, redirect_stderr(output),
+              cluster.reverse_failover_receipt(Path("unused"), [1, 2, 3, 4], 3, 4)):
+            wait_for(lambda: True, 15)
         request.assert_not_called()
         self.assertEqual(output.getvalue(), "")
 

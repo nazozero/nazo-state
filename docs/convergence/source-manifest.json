@@ -2854,8 +2854,8 @@
       "sha256": "4a03b7e1d3e745fdf7455b19fb9974cf1a216306971409bb4fdaab1ddb782996"
     },
     "tools/pgo/release.py": {
-      "bytes": 7508,
-      "sha256": "924c6413c19b9ec6ed9b7dc8db8147c5538785f0ccf5e1e199177cb3c3c92c09"
+      "bytes": 7531,
+      "sha256": "d193faea4a1670896fe2b7c7a14d9c621b6a417cbcc703b41aecd1773373986d"
     },
     "tools/pgo/test_layout.py": {
       "bytes": 2192,
@@ -2866,8 +2866,8 @@
       "sha256": "4cd307c23dfd540efc02c4b04bdc5512bfca7abc13f267ada8d3b4a4d7bdb1b8"
     },
     "tools/pgo/train.py": {
-      "bytes": 11259,
-      "sha256": "97a5557de4595c143dde6b9fa47ac06116ada495491f3fccc99b22e0b41a6cb4"
+      "bytes": 11328,
+      "sha256": "377d891887fb97578b02d6c9e06c0859782c0dd438c042e4474d661597c6c2df"
     },
     "tools/redis_compat/README.md": {
       "bytes": 5384,
@@ -2962,16 +2962,16 @@
       "sha256": "822fc02313ee0af12e2bbec89f8028abe3abf318b7c47cd19a1c33e367bb0d9b"
     },
     "tools/redis_compat/cluster_transactions.py": {
-      "bytes": 10070,
-      "sha256": "340ea48b0fb55cbc5309fc649e8f78a4cc5140fcdbc45a166912580de2c80f2b"
+      "bytes": 9390,
+      "sha256": "82deacce907ed09026d963aa52eaea0c08e95697af33effc74d1827f2dc6bb45"
     },
     "tools/redis_compat/collection_cases.py": {
       "bytes": 8242,
       "sha256": "c60cb32d19fc3eef7e828c65cf56e51058f35a417d2f547a8fb2215376cbcb97"
     },
     "tools/redis_compat/compat_support.py": {
-      "bytes": 2347,
-      "sha256": "6ca7680c65353fb305310d25a63a385ecb95e3d9389e50d054bf7a888d5f838d"
+      "bytes": 2918,
+      "sha256": "1dac5630fdc4170c04fee6b3a8e548b58b0ec7a52afec3f72ae5c77a08d7bdff"
     },
     "tools/redis_compat/compatibility_scope.json": {
       "bytes": 2683,
@@ -3102,8 +3102,8 @@
       "sha256": "d1eee701a5e29abeacac97b4f74b80ae76556d1db30407cc1fd67a5813f69852"
     },
     "tools/redis_compat/matrix.py": {
-      "bytes": 22136,
-      "sha256": "25a09e88d9831804dd712c4db4a3d847e8529f84efb3f5adeab97c1a8b0bd608"
+      "bytes": 21256,
+      "sha256": "1e23b42a1448c5f311c73fd636d8d9050a9f78a3e18080c9f64cb301122cd144"
     },
     "tools/redis_compat/matrix_flows.py": {
       "bytes": 8461,
@@ -3114,8 +3114,8 @@
       "sha256": "897239266a78c4ca77894e053d32233421b4a31ea9e11dee76e98a0bee69515b"
     },
     "tools/redis_compat/memory_metadata.py": {
-      "bytes": 1767,
-      "sha256": "ba57af89fff7aac0ae10f51a46b52f9bea4b7feb7f4023b2c7944e53d0055a06"
+      "bytes": 1775,
+      "sha256": "2a44cdd817617ead9dd7812647a55f965a4d9f5a4ca626291a97ecfc4d63c872"
     },
     "tools/redis_compat/module_capability_roundtrip.py": {
       "bytes": 21334,
@@ -3198,8 +3198,8 @@
       "sha256": "9194b518a64547df91c7f17945b1d7c78a13794264195a344c0c486cce09d4dc"
     },
     "tools/redis_compat/replication_role.py": {
-      "bytes": 4665,
-      "sha256": "f47f651946d8d0a28c7a442da3f04d39ab8c0facdea71a299aeee001e6d527f6"
+      "bytes": 4177,
+      "sha256": "5f93f5f4a259bfeb3d347bf6845c5877ce0c93b2ebd45fdcba80aa2470a103b8"
     },
     "tools/redis_compat/replication_snapshot.py": {
       "bytes": 5922,
@@ -3450,8 +3450,8 @@
       "sha256": "104373ba0cf143b93e3292cca313582e1703b7707e22dc4227aba4fba4b93877"
     },
     "tools/redis_compat/stream_rdb.py": {
-      "bytes": 11359,
-      "sha256": "238df8d732dee82b174e44295687da709e81c673232fc65797027502b4565f0d"
+      "bytes": 11372,
+      "sha256": "4efd9b9e12dc506f32ca14e5121058b7f39435c2bd455adae88986b06dbcfdc4"
     },
     "tools/redis_compat/streams.py": {
       "bytes": 10272,
@@ -3462,8 +3462,8 @@
       "sha256": "8945b010df5071b294cdc070b864955e130884de1b79c8ab34937348e065d8c9"
     },
     "tools/redis_compat/subkey_rdb.py": {
-      "bytes": 10270,
-      "sha256": "e45286935fd2d695aaf097c7dfc04862e19aafa0456a5e05d2bd1b477b8f6661"
+      "bytes": 10296,
+      "sha256": "e46db45e8161b933fb11a02c05cb4a7966cc5452d0b63cd25962685c28a498b4"
     },
     "tools/redis_compat/suggestion_cases.py": {
       "bytes": 7392,
@@ -3474,8 +3474,8 @@
       "sha256": "7ff29f3d44522780a4a46be08fb9a060324ece65eeefac81705db514c2edd603"
     },
     "tools/redis_compat/test_cluster_failure_receipts.py": {
-      "bytes": 6425,
-      "sha256": "157eb9d313687bfb678887fa3cd98ed3c3567ed9b31ac689acd83363c51fe623"
+      "bytes": 6388,
+      "sha256": "73eb16a9c4edfb727154ae07d7c6225a6746955b02e3742278202fbcdb8e6352"
     },
     "tools/redis_compat/test_compatibility_scope.py": {
       "bytes": 5304,

@@ -16,7 +16,7 @@ from wire import Connection
 def normalized(command, value):
     if value[0] == '*' and value[1] is not None:
         if command == 'HGETALL':
-            return ['*', sorted(zip(value[1][::2], value[1][1::2]), key=repr)]
+            return ['*', sorted(zip(value[1][::2], value[1][1::2], strict=True), key=repr)]
         if command == 'SMEMBERS':
             return ['*', sorted(value[1], key=repr)]
     return value
@@ -48,7 +48,7 @@ def populate(client, prefix, long_listpack=False):
     key = prefix + '/hash/listpack-boundary'
     names = [b'before', b'boundary', b'after']
     sizes = (16377, 16378, 16379)
-    assert client.request('HSET', key, *[part for name, size in zip(names, sizes) for part in (name, b'x' * size)]) == [':', '3']
+    assert client.request('HSET', key, *[part for name, size in zip(names, sizes, strict=True) for part in (name, b'x' * size)]) == [':', '3']
     cases.append(('hash', key, names))
     if long_listpack:
         assert client.request('CONFIG', 'SET', 'hash-max-listpack-value', 64) == ['+', 'OK']

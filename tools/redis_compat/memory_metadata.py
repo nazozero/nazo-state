@@ -8,8 +8,8 @@ from wire import Connection
 
 def field(reply,name):
     values=reply[1]
-    pairs=values if reply[0]=='%' else zip(values[::2],values[1::2])
-    return dict((bytes.fromhex(k[1]).decode(),v) for k,v in pairs)[name]
+    pairs=values if reply[0]=='%' else zip(values[::2],values[1::2], strict=True)
+    return {bytes.fromhex(k[1]).decode(): v for k,v in pairs}[name]
 
 
 def exercise(port,version):
