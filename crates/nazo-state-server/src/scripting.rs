@@ -1,4 +1,5 @@
 //! Server-side routing and bounded script cache.
+mod replies;
 mod vm;
 use omnilua::{Error, Lua, Value};
 pub(crate) use vm::MAX_BYTES;
@@ -22,19 +23,24 @@ const MAX_CACHE: usize = 128;
 #[derive(Default)]
 pub(super) struct Cache(Mutex<BTreeMap<[u8; 40], Arc<[u8]>>>);
 
+fn digest(source: &[u8]) -> [u8; 40] {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut digest = [0; 40];
+    for (encoded, byte) in digest
+        .as_chunks_mut::<2>()
+        .0
+        .iter_mut()
+        .zip(Sha1::digest(source))
+    {
+        encoded[0] = HEX[(byte >> 4) as usize];
+        encoded[1] = HEX[(byte & 15) as usize];
+    }
+    digest
+}
+
 impl Cache {
     fn put(&self, source: &[u8]) -> io::Result<[u8; 40]> {
-        const HEX: &[u8; 16] = b"0123456789abcdef";
-        let mut digest = [0; 40];
-        for (encoded, byte) in digest
-            .as_chunks_mut::<2>()
-            .0
-            .iter_mut()
-            .zip(Sha1::digest(source))
-        {
-            encoded[0] = HEX[(byte >> 4) as usize];
-            encoded[1] = HEX[(byte & 15) as usize];
-        }
+        let digest = digest(source);
         let mut entries = self
             .0
             .lock()
@@ -156,13 +162,13 @@ pub(super) fn dispatch(
         let mut reply = Vec::new();
         let mut host_error = None;
         let result = script.run(
-            |lua, args| {
+            |lua, args, inner| {
                 if host_error.is_some() {
                     return Err(invalid("script storage error"));
                 }
-                nested(store, &unique, read_only, lua, args, &mut host_error)
+                nested(store, &unique, read_only, lua, args, inner, &mut host_error)
             },
-            |value| write_value(&mut reply, version, value, 0, &mut 0),
+            |value, inner| replies::write(&mut reply, version, inner, value),
         );
         if let Some(error) = host_error {
             return Err(error);
@@ -183,6 +189,7 @@ fn nested(
     read_only: bool,
     lua: &Lua,
     argv: &[Vec<u8>],
+    inner: RespVersion,
     host_error: &mut Option<io::Error>,
 ) -> omnilua::Result<Value> {
     let Some((verb, rest)) = argv.split_first() else {
@@ -204,16 +211,21 @@ fn nested(
         return Err(invalid("ACL denied script command"));
     }
     let mut reply = Vec::new();
-    if let Err(error) = engine::execute_version(store, args, &mut reply, RespVersion::Resp2) {
-        *host_error = Some(error);
-        return Err(invalid("script storage error"));
+    if let Err(error) = engine::execute_version(store, args, &mut reply, inner) {
+        if error.kind() == io::ErrorKind::InvalidInput {
+            reply.clear();
+            crate::commands::native_error(&mut reply, &error);
+        } else {
+            *host_error = Some(error);
+            return Err(invalid("script storage error"));
+        }
     }
     let limits = resp_codec::Limits {
         max_frame: MAX_BYTES + 64,
         max_bulk: MAX_BYTES,
         max_items: 1,
     };
-    let Some((frame, _)) = resp_codec::decode(&reply, RespVersion::Resp2, limits)
+    let Some((frame, _)) = resp_codec::decode(&reply, inner, limits)
         .map_err(|_| invalid("invalid script command reply"))?
     else {
         return Err(invalid("incomplete script command reply"));
@@ -221,85 +233,21 @@ fn nested(
     match frame {
         Frame::Integer(n) => Ok(Value::Integer(n)),
         Frame::Bulk(s) => Ok(Value::String(lua.create_string(s)?)),
-        Frame::NullBulk => Ok(Value::Boolean(false)),
+        Frame::NullBulk | Frame::NullArray | Frame::Null => Ok(if inner == RespVersion::Resp3 {
+            Value::Nil
+        } else {
+            Value::Boolean(false)
+        }),
         Frame::Simple(s) => {
             let table = lua.create_table()?;
             table.raw_set("ok", lua.create_string(s)?)?;
             Ok(Value::Table(table))
         }
-        Frame::Error(s) => Err(invalid(&String::from_utf8_lossy(s))),
+        Frame::Error(s) => replies::tag(lua, "err", s),
         _ => Err(invalid("unsupported script command reply")),
     }
 }
 
 fn script_error(out: &mut Vec<u8>, error: &Error) {
-    line(out, b"-ERR ", error.to_string().as_bytes());
-}
-
-fn line(out: &mut Vec<u8>, prefix: &[u8], bytes: &[u8]) {
-    out.extend_from_slice(prefix);
-    out.extend(
-        bytes
-            .iter()
-            .take(1024)
-            .map(|&b| if matches!(b, b'\r' | b'\n') { b' ' } else { b }),
-    );
-    out.extend_from_slice(b"\r\n");
-}
-
-fn write_value(
-    out: &mut Vec<u8>,
-    version: RespVersion,
-    value: Value,
-    depth: usize,
-    items: &mut usize,
-) -> omnilua::Result<()> {
-    *items += 1;
-    if depth > 16 || *items > 1024 || out.len() > MAX_BYTES {
-        return Err(invalid("script reply exceeds limits"));
-    }
-    match value {
-        Value::Nil | Value::Boolean(false) => {
-            if version == RespVersion::Resp3 {
-                out.extend_from_slice(b"_\r\n");
-            } else {
-                resp::bulk(out, None);
-            }
-        }
-        Value::Boolean(true) => resp::int(out, 1),
-        Value::Integer(i) => resp::int(out, i),
-        Value::Number(n) => resp::int(out, n as i64),
-        Value::String(s) => {
-            let bytes = s.as_bytes()?;
-            if bytes.len().saturating_add(out.len()) > MAX_BYTES {
-                return Err(invalid("script reply exceeds byte limit"));
-            }
-            resp::bulk(out, Some(&bytes));
-        }
-        Value::Table(t) => {
-            if let Value::String(s) = t.raw_get("err")? {
-                line(out, b"-", &s.as_bytes()?);
-            } else if let Value::String(s) = t.raw_get("ok")? {
-                line(out, b"+", &s.as_bytes()?);
-            } else {
-                let mut values = Vec::new();
-                for i in 1..=1025 {
-                    let v: Value = t.raw_get(i)?;
-                    if matches!(v, Value::Nil) {
-                        break;
-                    }
-                    values.push(v);
-                }
-                if values.len() > 1024 - *items {
-                    return Err(invalid("script reply exceeds item limit"));
-                }
-                out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', values.len() as i64));
-                for v in values {
-                    write_value(out, version, v, depth + 1, items)?;
-                }
-            }
-        }
-        _ => return Err(invalid("unsupported script return value")),
-    }
-    Ok(())
+    replies::line(out, b"-ERR ", error.to_string().as_bytes());
 }

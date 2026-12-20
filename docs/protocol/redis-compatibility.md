@@ -12,7 +12,13 @@ Default builds do not link an interpreter or expose scripting in command discove
 An explicit server build with `--features lua` enables this experimental
 standalone subset: `EVAL`, `EVALSHA`, their read-only variants, and
 `SCRIPT LOAD/EXISTS/FLUSH` (without flush mode arguments). It uses the
-pure-Rust omniLua interpreter in Lua 5.1 mode.
+pure-Rust omniLua interpreter in Lua 5.1 mode. Redis 8.12.0 vendors Lua
+5.1.5; the compatibility target is that release's observable scripting
+behavior, not reuse of its C implementation or ABI. The differential
+`tools/redis_compat/lua_boundary.py` checks the current boundary against a
+pinned Redis server in RESP2 and RESP3, in each native persistence mode.
+Script-level `redis.setresp` is independent of the client's negotiated RESP
+version. The prototype implements the status/error and SHA1-hex helpers.
 
 The first host bridge admits only GET, SET (without options), DEL (one key),
 INCR and EXPIRE (without options), on explicitly declared keys. It uses

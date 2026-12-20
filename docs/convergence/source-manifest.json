@@ -714,12 +714,16 @@
       "sha256": "7addfcdf664496337d2b92c0b33a1a26509ffd2500ba1263bba7902bfafe9f82"
     },
     "crates/nazo-state-server/src/scripting.rs": {
-      "bytes": 10163,
-      "sha256": "b3a88cdeb4b1a7025cd73012e3aa25de3ff2901ec9fd6a46d0bf033715672339"
+      "bytes": 8253,
+      "sha256": "c50a996ef806b90b3f6739f2e4464f0836bb3f5adb3f3b3dedffde4aa729282d"
+    },
+    "crates/nazo-state-server/src/scripting/replies.rs": {
+      "bytes": 6520,
+      "sha256": "15d4cac39a47732604f5bae75fb3f16f78b0403d95e6824d781e1a21e11070bd"
     },
     "crates/nazo-state-server/src/scripting/vm.rs": {
-      "bytes": 4967,
-      "sha256": "9611bf4cc41baedcecd06dd09786dc55f2ccdd39508bb8b27a5a58a7e6e7d696"
+      "bytes": 8312,
+      "sha256": "450538f08859033e28f9d6c11042279f9eabd432b4148bcb53876b7cc299a843"
     },
     "crates/nazo-state-server/src/search.rs": {
       "bytes": 35613,
@@ -1010,8 +1014,8 @@
       "sha256": "c93ef5d722b8b406d7052c35bcdb9b858b54f33cdd815616a599f4313b000d95"
     },
     "crates/nazo-state-server/tests/protocol/scripting.rs": {
-      "bytes": 3576,
-      "sha256": "1b1e6a5234a9a2bb70d4fe68192ceb1a27f232815e538a915dc40692714b9c67"
+      "bytes": 6140,
+      "sha256": "86ed4f8d95d581843109740370a8ae1135b722c25b258a9b0eb209ab7b9d8db7"
     },
     "crates/nazo-state-server/tests/protocol/search.rs": {
       "bytes": 5491,
@@ -2818,8 +2822,8 @@
       "sha256": "1743960996f77f0ab71cd7c8d743c7bad3f6272f132af7cb65eb71d2929ea286"
     },
     "docs/protocol/redis-compatibility.md": {
-      "bytes": 12850,
-      "sha256": "dbb155ec8c0f2d359a5cbc2e799b37474a7fa19a9c183481ed09297ccaecdbbe"
+      "bytes": 13312,
+      "sha256": "bf1f403b7107d196e7aa87af3ef980b10c54a0a166e0a0ba95e27aea1f4a5ccb"
     },
     "rust-toolchain.toml": {
       "bytes": 87,
@@ -3156,6 +3160,10 @@
     "tools/redis_compat/lolwut.py": {
       "bytes": 1943,
       "sha256": "7914d314681634a38b75ebdfa0fe38b02c7d8c9b07b7306d2eeb634919d9298e"
+    },
+    "tools/redis_compat/lua_boundary.py": {
+      "bytes": 2286,
+      "sha256": "f915544cacfbfd2c5f4233f7a84d7b8c8478be755d111e972bc0c066387cca5d"
     },
     "tools/redis_compat/management_multi.py": {
       "bytes": 5835,

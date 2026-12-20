@@ -102,3 +102,86 @@ fn scripting_embedded_sync_reopen_preserves_the_successful_prefix() {
         b"$5\r\nsaved\r\n"
     );
 }
+
+#[test]
+fn scripting_lua_51_version_and_numbers() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[b"EVAL", b"return _VERSION", b"0"]),
+        b"$7\r\nLua 5.1\r\n"
+    );
+    assert_eq!(req(&[b"EVAL", b"return unpack({17})", b"0"]), b":17\r\n");
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return {2.9,-2.9,9007199254740992==9007199254740993 and 1 or 0}",
+            b"0"
+        ]),
+        b"*3\r\n:2\r\n:-2\r\n:1\r\n"
+    );
+    assert!(req(&[b"SCRIPT", b"LOAD", b"return 5 // 2"]).starts_with(b"-ERR "));
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return {ARGV[1],string.len(ARGV[1])}",
+            b"0",
+            b"a\0\xff"
+        ]),
+        b"*2\r\n$3\r\na\0\xff\r\n:3\r\n"
+    );
+}
+
+#[test]
+fn scripting_client_resp_and_script_resp_are_independent() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    hello(&mut peer, RespVersion::Resp3);
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp3, args);
+    assert_eq!(
+        req(&[b"EVAL", b"return {true,false,'tail'}", b"0"]),
+        b"*3\r\n:1\r\n_\r\n$4\r\ntail\r\n"
+    );
+    assert_eq!(
+        req(&[b"EVAL", b"redis.setresp(3); return {true,false}", b"0"]),
+        b"*2\r\n#t\r\n#f\r\n"
+    );
+    assert_eq!(
+        req(&[b"EVAL", b"redis.setresp(3); return {map={answer=42}}", b"0"]),
+        b"%1\r\n$6\r\nanswer\r\n:42\r\n"
+    );
+    assert_eq!(
+        req(&[b"EVAL", b"return {true,false}", b"0"]),
+        b"*2\r\n:1\r\n_\r\n"
+    );
+}
+
+#[test]
+fn scripting_redis_reply_helpers_and_protected_error_tags() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[b"EVAL", b"return redis.status_reply('ready')", b"0"]),
+        b"+ready\r\n"
+    );
+    assert_eq!(
+        req(&[b"EVAL", b"return redis.error_reply('ERR scripted')", b"0"]),
+        b"-ERR scripted\r\n"
+    );
+    assert_eq!(
+        req(&[b"EVAL", b"return redis.sha1hex('abc')", b"0"]),
+        b"$40\r\na9993e364706816aba3e25717850c26c9cd0d89d\r\n"
+    );
+    assert_eq!(req(&[b"LPUSH", b"lua:list", b"x"]), b":1\r\n");
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"local e=redis.pcall('GET',KEYS[1]); return string.sub(e.err,1,9)",
+            b"1",
+            b"lua:list"
+        ]),
+        b"$9\r\nWRONGTYPE\r\n"
+    );
+}

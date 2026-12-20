@@ -1,5 +1,7 @@
 //! Optional Lua VM boundary. The host callback is scoped to one invocation.
+use crate::resp_codec::RespVersion;
 use omnilua::{Error, Function, Lua, LuaError, LuaVersion, SandboxConfig, Value, Variadic};
+use std::cell::Cell;
 
 pub(super) const MAX_SOURCE: usize = 32 * 1024;
 const MAX_COMMANDS: usize = 256;
@@ -37,7 +39,7 @@ impl Script {
         limits.check_interval = 128;
         // Do not expose libraries that can perform unmetered host work.
         limits.remove_globals.extend(
-            [b"string".as_slice(), b"table", b"coroutine", b"utf8"]
+            [b"table".as_slice(), b"coroutine", b"utf8"]
                 .into_iter()
                 .map(<[u8]>::to_vec),
         );
@@ -64,9 +66,10 @@ impl Script {
 
     pub(super) fn run<T>(
         &self,
-        mut call: impl FnMut(&Lua, &[Vec<u8>]) -> omnilua::Result<Value>,
-        finish: impl FnOnce(Value) -> omnilua::Result<T>,
+        mut call: impl FnMut(&Lua, &[Vec<u8>], RespVersion) -> omnilua::Result<Value>,
+        finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
     ) -> omnilua::Result<T> {
+        let inner = Cell::new(RespVersion::Resp2);
         let mut calls = 0usize;
         let mut bytes = 0usize;
         let dispatch = |lua: &Lua, args: Variadic<Value>, protected: bool| {
@@ -93,12 +96,18 @@ impl Script {
                     }
                     argv.push(arg);
                 }
-                call(lua, &argv)
+                call(lua, &argv, inner.get())
             })();
             if protected && let Err(error) = result {
                 let table = lua.create_table()?;
                 table.raw_set("err", error.to_string())?;
                 Ok(Value::Table(table))
+            } else if !protected
+                && let Ok(Value::Table(table)) = &result
+                && let Value::String(message) = table.raw_get("err")?
+            {
+                let bytes = message.as_bytes()?;
+                Err(invalid(&String::from_utf8_lossy(&bytes)))
             } else {
                 result
             }
@@ -113,8 +122,65 @@ impl Script {
                 })?;
                 redis.raw_set(name, hook)?;
             }
+            let setresp = scope.create_function(&self.lua, |_, version: i32| {
+                inner.set(match version {
+                    2 => RespVersion::Resp2,
+                    3 => RespVersion::Resp3,
+                    _ => return Err(invalid("RESP version must be 2 or 3")),
+                });
+                Ok(())
+            })?;
+            redis.raw_set("setresp", setresp)?;
+            redis.raw_set(
+                "sha1hex",
+                self.lua.create_function(|lua, value: omnilua::LuaString| {
+                    lua.create_string(super::digest(&value.as_bytes()?))
+                })?,
+            )?;
+            for (name, key) in [("status_reply", "ok"), ("error_reply", "err")] {
+                redis.raw_set(
+                    name,
+                    self.lua
+                        .create_function(move |lua, args: Variadic<Value>| {
+                            let args = args.into_vec();
+                            let [Value::String(value)] = args.as_slice() else {
+                                return super::replies::tag(
+                                    lua,
+                                    "err",
+                                    b"ERR wrong number or type of arguments",
+                                );
+                            };
+                            let bytes = value.as_bytes()?;
+                            if key == "ok" {
+                                return super::replies::tag(lua, key, &bytes);
+                            }
+                            let bytes = bytes.split(|&b| b == 0).next().unwrap_or_default();
+                            let bytes = bytes.strip_prefix(b"-").unwrap_or(bytes);
+                            let (code, message) = bytes
+                                .iter()
+                                .position(|&b| b == b' ')
+                                .map_or((b"ERR".as_slice(), bytes), |i| {
+                                    (&bytes[..i], &bytes[i + 1..])
+                                });
+                            let start = message
+                                .iter()
+                                .position(|&b| !matches!(b, b'\r' | b'\n'))
+                                .unwrap_or(message.len());
+                            let end = message
+                                .iter()
+                                .rposition(|&b| !matches!(b, b'\r' | b'\n'))
+                                .map_or(start, |i| i + 1);
+                            let message = &message[start..end];
+                            let mut value = Vec::with_capacity(bytes.len() + 4);
+                            value.extend_from_slice(code);
+                            value.push(b' ');
+                            value.extend_from_slice(message);
+                            super::replies::tag(lua, key, &value)
+                        })?,
+                )?;
+            }
             self.lua.globals().raw_set("redis", redis)?;
-            finish(self.function.call(())?)
+            finish(self.function.call(())?, inner.get())
         })
     }
 }
