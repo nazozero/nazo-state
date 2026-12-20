@@ -2074,8 +2074,8 @@
       "sha256": "831226443f4b33e97c41751b2117f00d496b2ea451e48db70f6ee42bce15cef2"
     },
     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.lock": {
-      "bytes": 16609,
-      "sha256": "dc29226486df0279df69725abd6be04fe2330a4d0bbacf1cb4800200bc1e4031"
+      "bytes": 16622,
+      "sha256": "93803333bceecce1e91372746c248c1eb4c5348fb04028a04bdf3dfbdc35f1cb"
     },
     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml": {
       "bytes": 560,

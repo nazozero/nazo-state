@@ -276,6 +276,7 @@ name = "nazo-state-server"
 version = "0.1.0"
 dependencies = [
  "getrandom",
+ "indexmap",
  "libc",
  "nazo-regex",
  "nazo-state",
