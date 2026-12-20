@@ -10,7 +10,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     io,
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicU8, AtomicU64, Ordering},
     },
 };
@@ -142,6 +142,13 @@ impl Registry {
 /// the immutable schema list without acquiring a store lock.
 #[derive(Default)]
 pub struct Cache {
+    // Reading an ordinary key must not instantiate the catalog. Once published,
+    // keep this state even after DROP so generation checks remain monotonic.
+    state: OnceLock<Box<CatalogState>>,
+}
+
+#[derive(Default)]
+struct CatalogState {
     indexing: AtomicU64,
     generation: AtomicU64,
     registry: ArcSwapOption<Registry>,
@@ -156,7 +163,10 @@ pub struct Cache {
 
 impl Cache {
     pub fn indexing_options(&self) -> IndexingOptions {
-        let value = self.indexing.load(Ordering::Acquire);
+        let Some(state) = self.state.get() else {
+            return IndexingOptions::default();
+        };
+        let value = state.indexing.load(Ordering::Acquire);
         if value == 0 {
             IndexingOptions::default()
         } else {
@@ -171,7 +181,7 @@ impl Cache {
         if options.min_stem < 2 || options.min_phonetic == 0 {
             return Err(super::invalid("ERR invalid minimum stem length"));
         }
-        self.indexing.store(
+        self.state.get_or_init(Box::default).indexing.store(
             u64::from(options.min_stem) | (u64::from(options.min_phonetic) << 32),
             Ordering::Release,
         );
@@ -179,7 +189,8 @@ impl Cache {
     }
 
     pub(crate) fn publish(&self, raw: Option<&[u8]>) {
-        let generation = self
+        let state = self.state.get_or_init(Box::default);
+        let generation = state
             .generation
             .fetch_add(1, Ordering::AcqRel)
             .wrapping_add(1);
@@ -193,16 +204,17 @@ impl Cache {
         if parsed.is_err() {
             status |= INVALID;
         }
-        self.status.store(status, Ordering::Release);
+        state.status.store(status, Ordering::Release);
         let registry = parsed.ok().flatten().map(Arc::new);
         if raw.is_none() {
-            self.moved_buckets
+            state
+                .moved_buckets
                 .lock()
                 .unwrap_or_else(|p| p.into_inner())
                 .clear();
-            self.moved.store(None);
+            state.moved.store(None);
         }
-        self.registry.store(registry);
+        state.registry.store(registry);
     }
 
     /// Remember bindings whose physical logical name differs from their display
@@ -212,6 +224,7 @@ impl Cache {
         if key.len() != 8 || !key.starts_with(DOCUMENT) {
             return;
         }
+        let state = self.state.get_or_init(Box::default);
         let mut moved = BTreeSet::new();
         if let Some(raw) = raw
             && decode(raw, |_, view| {
@@ -228,13 +241,16 @@ impl Cache {
             // FD writers own their bucket guard, not the FT guard. Preserve
             // concurrent catalog publication's presence bit while retaining
             // the existing conservative parse-error flag.
-            self.status.fetch_or(INVALID, Ordering::Release);
+            state.status.fetch_or(INVALID, Ordering::Release);
             return;
         }
-        if moved.is_empty() && self.moved.load().is_none() {
+        if moved.is_empty() && state.moved.load().is_none() {
             return;
         }
-        let mut buckets = self.moved_buckets.lock().unwrap_or_else(|p| p.into_inner());
+        let mut buckets = state
+            .moved_buckets
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         if buckets.get(key).is_some_and(|old| *old == moved)
             || moved.is_empty() && !buckets.contains_key(key)
         {
@@ -249,23 +265,27 @@ impl Cache {
             .values()
             .flat_map(|keys| keys.iter().cloned())
             .collect();
-        self.moved.store((!all.is_empty()).then(|| Arc::new(all)));
+        state.moved.store((!all.is_empty()).then(|| Arc::new(all)));
     }
 
     /// Presence is also available to consumers that compile no query commands
     /// while another dependency enables the core Search feature.
     pub(crate) fn has_catalog(&self) -> bool {
-        self.status.load(Ordering::Acquire) & CATALOG_PRESENT != 0
+        self.state
+            .get()
+            .is_some_and(|state| state.status.load(Ordering::Acquire) & CATALOG_PRESENT != 0)
     }
 
     pub fn generation(&self) -> u64 {
-        self.generation.load(Ordering::Acquire)
+        self.state
+            .get()
+            .map_or(0, |state| state.generation.load(Ordering::Acquire))
     }
 
     /// The catalog records index and flush identities in the same atomic frame
     /// as schema edits. Final-image publication cannot erase DROP/CREATE events.
     pub fn instance(&self, name: &[u8]) -> Option<(u64, u64)> {
-        let registry = self.registry.load();
+        let registry = self.state.get()?.registry.load();
         let registry = registry.as_ref()?;
         let (_, schema) = registry.indices.iter().find(|(index, _)| index == name)?;
         Some((schema.incarnation, registry.epoch))
@@ -279,18 +299,21 @@ impl Cache {
     // Invalid catalogs, generation races and moved bindings still require
     // the ordinary indexing plan, even outside the configured prefixes.
     pub(crate) fn requires_plan(&self, key: &[u8], check_prefix: bool) -> bool {
-        let generation = self.generation();
+        let Some(state) = self.state.get() else {
+            return false;
+        };
+        let generation = state.generation.load(Ordering::Acquire);
         if generation == 0 {
             return false;
         }
-        if self.status.load(Ordering::Acquire) & INVALID != 0 {
+        if state.status.load(Ordering::Acquire) & INVALID != 0 {
             return true;
         }
-        let registry = self.registry.load();
+        let registry = state.registry.load();
         registry
             .as_ref()
             .is_some_and(|r| r.generation != generation || (check_prefix && r.matches(key)))
-            || self
+            || state
                 .moved
                 .load()
                 .as_ref()
@@ -298,10 +321,12 @@ impl Cache {
     }
 
     pub(crate) fn plan(&self, key: &[u8]) -> Option<Plan> {
-        if self.generation() == 0 || !self.matches(key) {
+        if !self.matches(key) {
             return None;
         }
-        self.registry
+        self.state
+            .get()?
+            .registry
             .load_full()
             .map(|registry| Plan::new(registry, key, self.indexing_options()))
     }
@@ -309,8 +334,9 @@ impl Cache {
         if self.generation() == 0 || !keys.iter().any(|key| self.matches(key)) {
             return Ok(None);
         }
-        self.registry
-            .load_full()
+        self.state
+            .get()
+            .and_then(|state| state.registry.load_full())
             .map(|r| BatchPlan::new(r, keys, self.indexing_options()))
             .transpose()
     }

@@ -112,6 +112,10 @@ def common(c):
 
 def sweep(c):
     catalog = json.loads((ROOT / "crates/nazo-state-server/src/commands/catalog.json").read_bytes())
+    kind, commands = c.request("COMMAND", "LIST")
+    if kind != "*" or not commands:
+        raise RuntimeError("Cannot enumerate commands for PGO training")
+    available = {bytes.fromhex(name).decode("ascii").lower() for _, name in commands}
     groups = {
         "@keyspace", "@string", "@hash", "@set", "@list", "@sortedset", "@stream",
         "@bitmap", "@geo", "@hyperloglog", "@array", "@json", "@bloom", "@cuckoo",
@@ -123,6 +127,7 @@ def sweep(c):
              and not blocked.intersection(row[6])
              and ("@search" not in row[6] or {"@read", "@write"}.intersection(row[6]) or k == "ft.create")
              and not k.endswith((".debug", ".loadchunk", ".scandump", ".profile"))}
+    names.intersection_update(available)
     # Keep dependencies in fixture order. Bound repeated and negative cases.
     seen, ok = Counter(), Counter()
     for _, args in chain(commands_for(2), geo_cases(2, 1)):
@@ -152,6 +157,8 @@ def sweep(c):
         "XACKDEL x g IDS 1 1-0", "XDELEX x IDS 1 2-0", "XDEL x 1-0", "XSETID x 3-0",
     ):
         args = op.split()
+        if "." in args[0] and args[0].lower() not in available:
+            continue
         if (reply := c.request(*args))[0] == "-":
             raise RuntimeError((op, reply))
         ok[args[0].lower()] += 1
