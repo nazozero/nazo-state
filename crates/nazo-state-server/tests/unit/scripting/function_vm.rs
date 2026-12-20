@@ -29,6 +29,7 @@ end)";
 fn malformed_or_empty_registration_is_rejected() {
     assert!(LibraryVm::load(b"#!lua name=bad-name\nreturn 1").is_err());
     assert!(LibraryVm::load(b"#!lua name=empty\nreturn 1").is_err());
+    assert!(LibraryVm::load(b"#!lua name=bad\nlocal c=redis.call\nredis.register_function('f', function() return c end)").is_err());
     let repeated = br"#!lua name=duplicate
 redis.register_function('f',function() return 1 end)
 redis.register_function('f',function() return 2 end)";
@@ -45,7 +46,16 @@ redis.register_function('counter',function() n=n+1; return n end)";
     assert_eq!(worker.load(source.to_vec(), false).unwrap(), b"live");
     let call = || {
         worker
-            .call(b"counter".to_vec(), vec![], vec![], Resp2)
+            .reserve()
+            .unwrap()
+            .call(
+                b"counter".to_vec(),
+                vec![],
+                vec![],
+                Resp2,
+                |_, _| unreachable!(),
+            )
+            .unwrap()
             .unwrap()
     };
     assert_eq!(call(), b":1\r\n");
@@ -60,4 +70,215 @@ redis.register_function('counter',function() return 9 end)";
     assert_eq!(call(), b":2\r\n");
     assert_eq!(worker.load(source.to_vec(), true).unwrap(), b"live");
     assert_eq!(call(), b":1\r\n");
+}
+
+#[test]
+fn captured_redis_callback_uses_each_current_invocation() {
+    use crate::resp_codec::RespVersion::{Resp2, Resp3};
+    let source = br"#!lua name=bound
+local run
+local setresp
+redis.register_function('f', function(keys, args)
+    run = run or redis.call
+    setresp = setresp or redis.setresp
+    setresp(3)
+    return run('GET', keys[1])
+end)";
+    let library = LibraryVm::load(source).unwrap();
+    for key in [b"a", b"b"] {
+        let value = library
+            .invoke_scoped(
+                b"f",
+                &[key],
+                &[],
+                |lua, args, protocol| {
+                    assert_eq!(protocol, Resp3);
+                    assert_eq!(args, [b"GET".to_vec(), key.to_vec()]);
+                    Ok(Value::String(lua.create_string(key)?))
+                },
+                |value, protocol| {
+                    assert_eq!(protocol, Resp3);
+                    Ok(value)
+                },
+            )
+            .unwrap();
+        let Value::String(value) = value else {
+            panic!("expected string")
+        };
+        assert_eq!(value.as_bytes().unwrap(), key);
+    }
+    let result = library.invoke_scoped(
+        b"f",
+        &[b"a"],
+        &[],
+        |_, _, _| Err(super::invalid("ordinary host error")),
+        |value, _| Ok(value),
+    );
+    assert!(result.is_err());
+    let result = library.invoke_scoped(
+        b"f",
+        &[b"b"],
+        &[],
+        |_, _, _| Ok(Value::Boolean(false)),
+        |_, protocol| Ok(protocol),
+    );
+    assert_eq!(result.unwrap(), Resp3);
+    let next =
+        LibraryVm::load(b"#!lua name=plain\nredis.register_function('g',function() return 7 end)")
+            .unwrap();
+    assert_eq!(
+        next.invoke_scoped(b"g", &[], &[], |_, _, _| unreachable!(), |_, p| Ok(p))
+            .unwrap(),
+        Resp2
+    );
+}
+
+#[test]
+fn worker_reuses_caller_transaction_and_aborts_on_host_failure() {
+    use crate::{
+        EmbeddedCommands,
+        resp_codec::RespVersion::{Resp2, Resp3},
+        session::Waiters,
+    };
+    use nazo_state::ByteStore;
+    let worker = super::Worker::start().unwrap();
+    let source = br"#!lua name=bridge
+local call
+redis.register_function('bump', function(keys, args)
+    call=call or redis.call
+    local n=call('INCR',keys[1])
+    if args[1] == 'lua' then error('ordinary Lua error') end
+    redis.setresp(3)
+    return call('GET',keys[1])
+end)";
+    assert_eq!(worker.load(source.to_vec(), false).unwrap(), b"bridge");
+    let db = ByteStore::new(4);
+    let waiters = Waiters::default();
+    let service = EmbeddedCommands::memory(&db);
+    let mut peer = service.connect(Resp2);
+    let staged = |mode: &[u8]| {
+        let invocation = worker.reserve().unwrap();
+        crate::transaction::script_rows(&db, 0, &waiters, &[b"n"], |rows| {
+            invocation
+                .call(
+                    b"bump".to_vec(),
+                    vec![b"n".to_vec()],
+                    vec![mode.to_vec()],
+                    Resp2,
+                    |args, version| {
+                        if args[0] == b"GET" {
+                            assert_eq!(version, Resp3);
+                            if mode == b"io" {
+                                return Err(std::io::Error::other("injected store failure"));
+                            }
+                        }
+                        super::super::execute_nested(rows, &[b"n"], false, args, version)
+                    },
+                )
+                .map(|result| result.unwrap_or_else(String::into_bytes))
+        })
+    };
+    assert_eq!(staged(b"ok").unwrap(), b"$1\r\n1\r\n");
+    assert!(staged(b"io").is_err());
+    assert_eq!(peer.command(&[b"GET", b"n"]).unwrap(), b"$1\r\n1\r\n");
+    assert!(
+        String::from_utf8(staged(b"lua").unwrap())
+            .unwrap()
+            .contains("ordinary Lua error")
+    );
+    assert_eq!(peer.command(&[b"GET", b"n"]).unwrap(), b"$1\r\n2\r\n");
+    assert_eq!(staged(b"ok").unwrap(), b"$1\r\n3\r\n");
+}
+
+#[test]
+fn function_commands_share_live_closures_and_reload_source_from_snapshot() {
+    use crate::{
+        EmbeddedCommands, database::DatabaseLimit, engine::Engine, resp_codec::RespVersion,
+    };
+    use nazo_state::ByteStore;
+
+    let source = br"#!lua name=repeatable
+local n=0
+local call
+redis.register_function('nextval',function(keys,args)
+  call=call or redis.call
+  n=n+1
+  call('SET',keys[1],args[1])
+  return n
+end)";
+    let store = ByteStore::new(4);
+    let service = EmbeddedCommands::memory(&store);
+    let mut a = service.connect(RespVersion::Resp2);
+    let mut b = service.connect(RespVersion::Resp3);
+    assert_eq!(
+        a.command(&[b"FUNCTION", b"LOAD", source]).unwrap(),
+        b"$10\r\nrepeatable\r\n"
+    );
+    assert_eq!(
+        a.command(&[b"FCALL", b"nextval", b"1", b"k", b"first"])
+            .unwrap(),
+        b":1\r\n"
+    );
+    assert_eq!(
+        b.command(&[b"FCALL", b"nextval", b"1", b"k", b"second"])
+            .unwrap(),
+        b":2\r\n"
+    );
+    assert!(
+        a.command(&[
+            b"FUNCTION",
+            b"LOAD",
+            b"REPLACE",
+            b"#!lua name=repeatable\nreturn 0"
+        ])
+        .unwrap()
+        .starts_with(b"-ERR")
+    );
+    assert_eq!(
+        a.command(&[b"FCALL", b"nextval", b"1", b"k", b"third"])
+            .unwrap(),
+        b":3\r\n"
+    );
+
+    let snapshot = store
+        .command_scope(|read| Ok((Vec::new(), crate::rdb::snapshot(read)?)))
+        .unwrap();
+    let restored = ByteStore::new(4);
+    crate::rdb::install(&restored, &snapshot, DatabaseLimit::Sparse, || {}).unwrap();
+    let recovered = EmbeddedCommands::memory(&restored);
+    let mut c = recovered.connect(RespVersion::Resp2);
+    assert_eq!(c.command(&[b"GET", b"k"]).unwrap(), b"$5\r\nthird\r\n");
+    assert_eq!(
+        c.command(&[b"FCALL", b"nextval", b"1", b"k", b"fourth"])
+            .unwrap(),
+        b":1\r\n"
+    );
+    assert_eq!(c.command(&[b"GET", b"k"]).unwrap(), b"$6\r\nfourth\r\n");
+}
+
+#[test]
+fn failed_catalog_commit_preserves_old_live_functions() {
+    use crate::resp_codec::RespVersion::Resp2;
+    let worker = super::Worker::start().unwrap();
+    let source = br"#!lua name=stay
+local count=0
+redis.register_function('f',function() count=count+1; return count end)";
+    worker.load(source.to_vec(), false).unwrap();
+    let go = || {
+        worker
+            .reserve()
+            .unwrap()
+            .call(b"f".to_vec(), vec![], vec![], Resp2, |_, _| unreachable!())
+            .unwrap()
+            .unwrap()
+    };
+    assert_eq!(go(), b":1\r\n");
+    assert!(
+        worker
+            .load_with(source.to_vec(), true, |_| Err(std::io::Error::other(
+                "injected catalog commit failure"
+            )))
+            .is_err()
+    );
+    assert_eq!(go(), b":2\r\n");
 }

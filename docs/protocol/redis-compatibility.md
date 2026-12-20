@@ -26,21 +26,24 @@ the existing bounded command transaction path. A Lua error preserves a
 successful write prefix; a failed storage commit is not acknowledged.
 Scripting on indexed keys, inside MULTI, in cluster mode or during active
 replication is not supported.
-FUNCTION/FCALL, SCRIPT DEBUG/KILL, Lua timeout configuration, and imported
-RDB function records are not supported. The cache is bounded and in-memory;
-it is not replicated or persisted. The TimeSeries remote EVAL_RO path is
-not qualified by this subset.
+SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The
+script cache is bounded and in-memory; it is not replicated or persisted.
+The TimeSeries remote EVAL_RO path is not qualified by this subset.
 
-`tools/redis_compat/function_lifecycle.py` is the Redis 8.12.0 reference
-for the next function-library stage. It verifies failed replacement,
-keyspace flush isolation, persistent closure state during execution, fresh
-closure state after reloading source, and RESTORE policies. A separate
-opt-in test covers the Redis FUNCTION2 DUMP wire format, including real
-compressed payloads. An internal thread-ownership test also checks that
-registered callbacks keep their closure state and a rejected replacement
-leaves the old callback alive. These tests do not expose FUNCTION or FCALL.
-Function-library restart/backup recovery and bidirectional RESTORE between
-Redis and Nazo-State are separate acceptance gates.
+Standalone Memory supports `FUNCTION LOAD [REPLACE]`, `FUNCTION DUMP`,
+and `FCALL` for positional Lua function registration. It does not yet
+support FCALL_RO, registration flags, remaining FUNCTION subcommands,
+Write/Sync, cluster or live replication. The dedicated thread owns library
+VMs; nested commands run in the caller's transaction and use its ACL.
+Function library sources (not closure heaps) enter the protected catalog
+before the new library is published. An RDB snapshot preserves that
+catalog, and a restart initializes new closures from the saved source.
+The ordinary client keyspace cannot address, evict or flush the catalog.
+
+`tools/redis_compat/function_standalone.py` tests the implemented
+standalone path with two clients and process restart, including RDB
+exchange with Redis 8.12.0. `tools/redis_compat/function_lifecycle.py`
+remains the reference for the broader lifecycle including RESTORE.
 
 This prototype has no performance qualification and does not promise Redis
 scripting compatibility or suitability for untrusted scripts. Do not enable

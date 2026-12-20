@@ -48,6 +48,8 @@ pub(super) struct Waiters {
     pub(super) memory: crate::memory_controls::Manager,
     #[cfg(feature = "lua")]
     pub(super) scripts: crate::scripting::Cache,
+    #[cfg(feature = "lua")]
+    pub(super) functions: crate::scripting::Functions,
     pub(super) migrations: crate::commands::migrate::Cache,
     pub(super) shutdown: Arc<crate::shutdown::Shutdown>,
     #[cfg(feature = "replication")]
@@ -107,6 +109,8 @@ impl Default for Waiters {
             migrations: Default::default(),
             #[cfg(feature = "lua")]
             scripts: Default::default(),
+            #[cfg(feature = "lua")]
+            functions: Default::default(),
             shutdown: Default::default(),
             #[cfg(feature = "replication")]
             failover: Default::default(),

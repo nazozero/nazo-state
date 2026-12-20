@@ -73,118 +73,135 @@ impl Script {
         mut call: impl FnMut(&Lua, &[Vec<u8>], RespVersion) -> omnilua::Result<Value>,
         finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
     ) -> omnilua::Result<T> {
-        let inner = Cell::new(RespVersion::Resp2);
-        let mut calls = 0usize;
-        let mut bytes = 0usize;
-        let dispatch = |lua: &Lua, args: Variadic<Value>, protected: bool| {
-            let result = (|| {
-                calls += 1;
-                if calls > MAX_COMMANDS || args.len() > MAX_ARGUMENTS {
-                    return Err(invalid("script command budget exceeded"));
-                }
-                let mut argv = Vec::with_capacity(args.len());
-                for value in args.into_vec() {
-                    let arg = match value {
-                        Value::String(s) => s.as_bytes()?,
-                        Value::Integer(n) => n.to_string().into_bytes(),
-                        Value::Number(n) => n.to_string().into_bytes(),
-                        _ => {
-                            return Err(invalid(
-                                "script command arguments must be strings or numbers",
-                            ));
-                        }
-                    };
-                    bytes = bytes.saturating_add(arg.len());
-                    if bytes > MAX_BYTES {
-                        return Err(invalid("script command arguments exceed byte budget"));
+        let redis = self.lua.create_table()?;
+        self.lua.globals().raw_set("redis", redis.clone())?;
+        run_with_hooks(
+            &self.lua,
+            redis,
+            |lua, args, inner| call(lua, &args, inner),
+            |_| self.function.call(()),
+            finish,
+        )
+    }
+}
+
+pub(super) fn run_with_hooks<T>(
+    lua: &Lua,
+    hooks: omnilua::Table,
+    mut call: impl FnMut(&Lua, Vec<Vec<u8>>, RespVersion) -> omnilua::Result<Value>,
+    run: impl FnOnce(&Lua) -> omnilua::Result<Value>,
+    finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
+) -> omnilua::Result<T> {
+    let inner = Cell::new(RespVersion::Resp2);
+    let mut calls = 0usize;
+    let mut bytes = 0usize;
+    let dispatch = |lua: &Lua, args: Variadic<Value>, protected: bool| {
+        let result = (|| {
+            calls += 1;
+            if calls > MAX_COMMANDS || args.len() > MAX_ARGUMENTS {
+                return Err(invalid("script command budget exceeded"));
+            }
+            let mut argv = Vec::with_capacity(args.len());
+            for value in args.into_vec() {
+                let arg = match value {
+                    Value::String(s) => s.as_bytes()?,
+                    Value::Integer(n) => n.to_string().into_bytes(),
+                    Value::Number(n) => n.to_string().into_bytes(),
+                    _ => {
+                        return Err(invalid(
+                            "script command arguments must be strings or numbers",
+                        ));
                     }
-                    argv.push(arg);
+                };
+                bytes = bytes.saturating_add(arg.len());
+                if bytes > MAX_BYTES {
+                    return Err(invalid("script command arguments exceed byte budget"));
                 }
-                call(lua, &argv, inner.get())
-            })();
-            if protected && let Err(error) = result {
-                let table = lua.create_table()?;
-                table.raw_set("err", error.to_string())?;
-                Ok(Value::Table(table))
-            } else if !protected
-                && let Ok(Value::Table(table)) = &result
-                && let Value::String(message) = table.raw_get("err")?
-            {
-                let bytes = message.as_bytes()?;
-                Err(invalid(&String::from_utf8_lossy(&bytes)))
-            } else {
-                result
+                argv.push(arg);
             }
-        };
-        let dispatch = std::cell::RefCell::new(dispatch);
-        self.lua.scope(|scope| {
-            let redis = self.lua.create_table()?;
-            let dispatch = &dispatch;
-            for (name, protected) in [("call", false), ("pcall", true)] {
-                let hook = scope.create_function(&self.lua, move |lua, args| {
-                    dispatch.borrow_mut()(lua, args, protected)
-                })?;
-                redis.raw_set(name, hook)?;
-            }
-            let setresp = scope.create_function(&self.lua, |_, version: i32| {
-                inner.set(match version {
-                    2 => RespVersion::Resp2,
-                    3 => RespVersion::Resp3,
-                    _ => return Err(invalid("RESP version must be 2 or 3")),
-                });
-                Ok(())
+            call(lua, argv, inner.get())
+        })();
+        if protected && let Err(error) = result {
+            let table = lua.create_table()?;
+            table.raw_set("err", error.to_string())?;
+            Ok(Value::Table(table))
+        } else if !protected
+            && let Ok(Value::Table(table)) = &result
+            && let Value::String(message) = table.raw_get("err")?
+        {
+            let bytes = message.as_bytes()?;
+            Err(invalid(&String::from_utf8_lossy(&bytes)))
+        } else {
+            result
+        }
+    };
+    let dispatch = std::cell::RefCell::new(dispatch);
+    lua.scope(|scope| {
+        let redis = hooks;
+        let dispatch = &dispatch;
+        for (name, protected) in [("call", false), ("pcall", true)] {
+            let hook = scope.create_function(lua, move |lua, args| {
+                dispatch.borrow_mut()(lua, args, protected)
             })?;
-            redis.raw_set("setresp", setresp)?;
+            redis.raw_set(name, hook)?;
+        }
+        let setresp = scope.create_function(lua, |_, version: i32| {
+            inner.set(match version {
+                2 => RespVersion::Resp2,
+                3 => RespVersion::Resp3,
+                _ => return Err(invalid("RESP version must be 2 or 3")),
+            });
+            Ok(())
+        })?;
+        redis.raw_set("setresp", setresp)?;
+        redis.raw_set(
+            "sha1hex",
+            lua.create_function(|lua, value: omnilua::LuaString| {
+                lua.create_string(super::digest(&value.as_bytes()?))
+            })?,
+        )?;
+        for (name, key) in [("status_reply", "ok"), ("error_reply", "err")] {
             redis.raw_set(
-                "sha1hex",
-                self.lua.create_function(|lua, value: omnilua::LuaString| {
-                    lua.create_string(super::digest(&value.as_bytes()?))
+                name,
+                lua.create_function(move |lua, args: Variadic<Value>| {
+                    let args = args.into_vec();
+                    let [Value::String(value)] = args.as_slice() else {
+                        return super::replies::tag(
+                            lua,
+                            "err",
+                            b"ERR wrong number or type of arguments",
+                        );
+                    };
+                    let bytes = value.as_bytes()?;
+                    if key == "ok" {
+                        return super::replies::tag(lua, key, &bytes);
+                    }
+                    let bytes = bytes.split(|&b| b == 0).next().unwrap_or_default();
+                    let bytes = bytes.strip_prefix(b"-").unwrap_or(bytes);
+                    let (code, message) = bytes
+                        .iter()
+                        .position(|&b| b == b' ')
+                        .map_or((b"ERR".as_slice(), bytes), |i| {
+                            (&bytes[..i], &bytes[i + 1..])
+                        });
+                    let start = message
+                        .iter()
+                        .position(|&b| !matches!(b, b'\r' | b'\n'))
+                        .unwrap_or(message.len());
+                    let end = message
+                        .iter()
+                        .rposition(|&b| !matches!(b, b'\r' | b'\n'))
+                        .map_or(start, |i| i + 1);
+                    let message = &message[start..end];
+                    let mut value = Vec::with_capacity(bytes.len() + 4);
+                    value.extend_from_slice(code);
+                    value.push(b' ');
+                    value.extend_from_slice(message);
+                    super::replies::tag(lua, key, &value)
                 })?,
             )?;
-            for (name, key) in [("status_reply", "ok"), ("error_reply", "err")] {
-                redis.raw_set(
-                    name,
-                    self.lua
-                        .create_function(move |lua, args: Variadic<Value>| {
-                            let args = args.into_vec();
-                            let [Value::String(value)] = args.as_slice() else {
-                                return super::replies::tag(
-                                    lua,
-                                    "err",
-                                    b"ERR wrong number or type of arguments",
-                                );
-                            };
-                            let bytes = value.as_bytes()?;
-                            if key == "ok" {
-                                return super::replies::tag(lua, key, &bytes);
-                            }
-                            let bytes = bytes.split(|&b| b == 0).next().unwrap_or_default();
-                            let bytes = bytes.strip_prefix(b"-").unwrap_or(bytes);
-                            let (code, message) = bytes
-                                .iter()
-                                .position(|&b| b == b' ')
-                                .map_or((b"ERR".as_slice(), bytes), |i| {
-                                    (&bytes[..i], &bytes[i + 1..])
-                                });
-                            let start = message
-                                .iter()
-                                .position(|&b| !matches!(b, b'\r' | b'\n'))
-                                .unwrap_or(message.len());
-                            let end = message
-                                .iter()
-                                .rposition(|&b| !matches!(b, b'\r' | b'\n'))
-                                .map_or(start, |i| i + 1);
-                            let message = &message[start..end];
-                            let mut value = Vec::with_capacity(bytes.len() + 4);
-                            value.extend_from_slice(code);
-                            value.push(b' ');
-                            value.extend_from_slice(message);
-                            super::replies::tag(lua, key, &value)
-                        })?,
-                )?;
-            }
-            self.lua.globals().raw_set("redis", redis)?;
-            finish(self.function.call(())?, inner.get())
-        })
-    }
+        }
+        let result = run(lua)?;
+        finish(result, inner.get())
+    })
 }

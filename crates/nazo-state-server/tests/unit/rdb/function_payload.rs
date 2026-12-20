@@ -105,3 +105,66 @@ fn native_keyspace_flush_cannot_address_the_reserved_function_catalog() {
     assert_eq!(peer.command(&[b"GET", reserved]).unwrap(), b"$-1\r\n");
     assert_eq!(store.get_owned(reserved), Some(encoded));
 }
+
+#[test]
+fn snapshot_retains_function_sources_as_protected_metadata() {
+    use crate::{
+        EmbeddedCommands, database::DatabaseLimit, engine::Engine, resp_codec::RespVersion,
+    };
+    use nazo_state::ByteStore;
+
+    // One function and one user key, in the actual Redis RDB wire format.
+    let mut rdb = b"REDIS0017".to_vec();
+    rdb.push(super::FUNCTION2);
+    super::string_out(&mut rdb, SOURCE);
+    rdb.push(0);
+    super::string_out(&mut rdb, b"visible");
+    super::string_out(&mut rdb, b"exist");
+    rdb.push(255);
+    rdb.extend_from_slice(&crate::rdb::crc64(&rdb).to_le_bytes());
+
+    let before = ByteStore::new(4);
+    crate::rdb::install(&before, &rdb, DatabaseLimit::Sparse, || {}).unwrap();
+    let encoded = before
+        .command_scope(|read| {
+            let row = read.entry(super::KEY).unwrap();
+            assert!(row.no_evict);
+            assert!(row.expires_at.is_none());
+            assert_eq!(decode(row.value, 1, 4096).unwrap(), [SOURCE]);
+            Ok((Vec::new(), crate::rdb::snapshot(read)?))
+        })
+        .unwrap();
+    let after = ByteStore::new(4);
+    crate::rdb::install(&after, &encoded, DatabaseLimit::Sparse, || {}).unwrap();
+    let service = EmbeddedCommands::memory(&after);
+    let mut conn = service.connect(RespVersion::Resp2);
+    assert_eq!(
+        conn.command(&[b"GET", b"visible"]).unwrap(),
+        b"$5\r\nexist\r\n"
+    );
+    assert_eq!(conn.command(&[b"GET", super::KEY]).unwrap(), b"$-1\r\n");
+    assert_eq!(conn.command(&[b"FLUSHALL"]).unwrap(), b"+OK\r\n");
+    assert_eq!(
+        decode(&after.get_owned(super::KEY).unwrap(), 1, 4096).unwrap(),
+        [SOURCE]
+    );
+}
+
+#[test]
+fn invalid_function_snapshot_does_not_replace_existing_rows() {
+    use crate::database::DatabaseLimit;
+    use nazo_state::ByteStore;
+    let mut invalid = b"REDIS0017".to_vec();
+    invalid.push(super::FUNCTION2);
+    super::string_out(&mut invalid, b"#!lua name=empty\nreturn 1");
+    invalid.push(255);
+    invalid.extend_from_slice(&crate::rdb::crc64(&invalid).to_le_bytes());
+    let store = ByteStore::new(4);
+    store.insert(b"kept", b"old");
+    let result = crate::rdb::install(&store, &invalid, DatabaseLimit::Sparse, || {
+        panic!("invalid function source replaced existing state");
+    });
+    assert!(result.is_err());
+    assert_eq!(store.get_owned(b"kept").unwrap(), b"old");
+    assert!(store.get_owned(super::KEY).is_none());
+}

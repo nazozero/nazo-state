@@ -56,6 +56,10 @@ fn main() {
                                 | "script|load"
                                 | "script|exists"
                                 | "script|flush"
+                                | "function"
+                                | "function|load"
+                                | "function|dump"
+                                | "fcall"
                         );
                 }
                 if !cfg!(feature = "replication")

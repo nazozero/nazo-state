@@ -1,6 +1,8 @@
 //! Server-side routing and bounded script cache.
-#[cfg(test)]
+mod function_commands;
 mod function_vm;
+pub(super) use function_commands::Functions;
+pub(crate) use function_vm::validate_catalog;
 mod replies;
 mod vm;
 use omnilua::{Error, Lua, Value};
@@ -114,6 +116,9 @@ pub(super) fn dispatch(
         );
         return Ok(());
     }
+    if verb.eq_ignore_ascii_case(b"FUNCTION") || verb.eq_ignore_ascii_case(b"FCALL") {
+        return function_commands::dispatch(db, database, waiters, version, a, out);
+    }
     if a.len() < 3 {
         resp::wrong_arity(out, verb);
         return Ok(());
@@ -194,23 +199,40 @@ fn nested(
     inner: RespVersion,
     host_error: &mut Option<io::Error>,
 ) -> omnilua::Result<Value> {
+    let result = match execute_nested(store, keys, read_only, argv, inner) {
+        Ok(result) => result,
+        Err(error) => {
+            *host_error = Some(error);
+            return Err(invalid("script storage error"));
+        }
+    };
+    nested_reply(lua, &result.map_err(invalid)?, inner)
+}
+
+fn execute_nested(
+    store: &impl Engine,
+    keys: &[&[u8]],
+    read_only: bool,
+    argv: &[Vec<u8>],
+    inner: RespVersion,
+) -> io::Result<Result<Vec<u8>, &'static str>> {
     let Some((verb, rest)) = argv.split_first() else {
-        return Err(invalid("missing script command"));
+        return Ok(Err("missing script command"));
     };
     let is = |word: &[u8]| verb.eq_ignore_ascii_case(word);
     let read = is(b"GET");
     let supported = (read || is(b"DEL") || is(b"INCR")) && rest.len() == 1
         || (is(b"SET") || is(b"EXPIRE")) && rest.len() == 2;
     if !supported || (!read && read_only) {
-        return Err(invalid("command is not allowed in this script"));
+        return Ok(Err("command is not allowed in this script"));
     }
     if keys.binary_search(&rest[0].as_slice()).is_err() {
-        return Err(invalid("script accessed an undeclared key"));
+        return Ok(Err("script accessed an undeclared key"));
     }
     let refs: Vec<_> = argv.iter().map(Vec::as_slice).collect();
     let args = Args::Borrowed(&refs);
     if !crate::acl::current_allowed(args) {
-        return Err(invalid("ACL denied script command"));
+        return Ok(Err("ACL denied script command"));
     }
     let mut reply = Vec::new();
     if let Err(error) = engine::execute_version(store, args, &mut reply, inner) {
@@ -218,16 +240,19 @@ fn nested(
             reply.clear();
             crate::commands::native_error(&mut reply, &error);
         } else {
-            *host_error = Some(error);
-            return Err(invalid("script storage error"));
+            return Err(error);
         }
     }
+    Ok(Ok(reply))
+}
+
+fn nested_reply(lua: &Lua, reply: &[u8], inner: RespVersion) -> omnilua::Result<Value> {
     let limits = resp_codec::Limits {
         max_frame: MAX_BYTES + 64,
         max_bulk: MAX_BYTES,
         max_items: 1,
     };
-    let Some((frame, _)) = resp_codec::decode(&reply, inner, limits)
+    let Some((frame, _)) = resp_codec::decode(reply, inner, limits)
         .map_err(|_| invalid("invalid script command reply"))?
     else {
         return Err(invalid("incomplete script command reply"));
