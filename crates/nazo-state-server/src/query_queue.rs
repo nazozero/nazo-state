@@ -20,7 +20,7 @@ impl<T: Send + 'static> Queue<T> {
         task: T,
         name: &str,
         worker: impl FnOnce() -> F,
-        full: impl FnOnce() -> std::io::Error,
+        rejection: impl FnOnce() -> std::io::Error,
     ) -> std::io::Result<()> {
         use std::sync::mpsc::TrySendError;
         let mut queue = self.0.lock().unwrap();
@@ -30,12 +30,13 @@ impl<T: Send + 'static> Queue<T> {
         };
         match sender.try_send(task) {
             Ok(()) => Ok(()),
-            Err(TrySendError::Full(_)) => Err(full()),
+            Err(TrySendError::Full(_)) => Err(rejection()),
             Err(TrySendError::Disconnected(_)) => {
                 *queue = None;
+                // Keep the service's RESP error text while distinguishing a dead pool.
                 Err(std::io::Error::new(
                     std::io::ErrorKind::BrokenPipe,
-                    "query workers disconnected",
+                    rejection(),
                 ))
             }
         }

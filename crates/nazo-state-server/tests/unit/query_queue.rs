@@ -60,10 +60,9 @@ fn disconnected_queue_can_start_again() {
     submit(()).unwrap();
     assert_eq!(submit(()).unwrap_err().to_string(), "full");
     drop(receiver);
-    assert_eq!(
-        submit(()).unwrap_err().kind(),
-        std::io::ErrorKind::BrokenPipe
-    );
+    let disconnected = submit(()).unwrap_err();
+    assert_eq!(disconnected.kind(), std::io::ErrorKind::BrokenPipe);
+    assert_eq!(disconnected.to_string(), "full");
     submit(()).unwrap();
 }
 

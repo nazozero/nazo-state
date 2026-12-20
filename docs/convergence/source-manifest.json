@@ -578,8 +578,8 @@
       "sha256": "6cda2cd1f2d6623a89b2c3330e9fe75311b772842cd71a61f4792cb5340f9c2c"
     },
     "crates/nazo-state-server/src/query_queue.rs": {
-      "bytes": 4166,
-      "sha256": "eccc9a5e857f35f50858de90397df8c6f29d09b5a0cc592fbc8d1daf06d758bc"
+      "bytes": 4247,
+      "sha256": "c3cc10c9ae5b7c562ce3a6211430e1ec5867c23554cc6ff229e5b335d6d6a7e9"
     },
     "crates/nazo-state-server/src/rdb.rs": {
       "bytes": 39865,
@@ -1206,8 +1206,8 @@
       "sha256": "afd72b3b46a7e2e37cee9c42c03b815b959e17056d6cec6cc206f6a455e2ec8c"
     },
     "crates/nazo-state-server/tests/unit/query_queue.rs": {
-      "bytes": 2748,
-      "sha256": "15f7e8308b4eae18877095961e42c815cd2db39fa4e6e9baa918ef09e77ea5f9"
+      "bytes": 2813,
+      "sha256": "c9a11a48909bba4030d746f925d7147f1eea257b097d438460f02bcf1d81f627"
     },
     "crates/nazo-state-server/tests/unit/rdb/bloom.rs": {
       "bytes": 1238,
