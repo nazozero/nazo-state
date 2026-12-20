@@ -334,12 +334,12 @@
       "sha256": "5c97f78df690f1910f61cc1fa59a0d019ff7d47079337f12a951db0ddcf66873"
     },
     "crates/nazo-state-server/src/commands/probabilistic.rs": {
-      "bytes": 32327,
-      "sha256": "4a14efb8e6eddfaf197a1d5e8cd724d57ad40926e49cdf7ff7a62c46ee61bbcb"
+      "bytes": 33138,
+      "sha256": "36ee26b482a2ad9350d9be7dc4c3ec697af31091d42d478222ca4073d6f7e401"
     },
     "crates/nazo-state-server/src/commands/probabilistic/digest.rs": {
-      "bytes": 10904,
-      "sha256": "0a8c8432204294ce9e075669b945ee2b8021efc5ebfeb4b7b9b3be26fc7ac68a"
+      "bytes": 11251,
+      "sha256": "3c9eceed536597f8f79620f40485312f345b26972023016e6b152b62a5e82c18"
     },
     "crates/nazo-state-server/src/commands/scan.rs": {
       "bytes": 7437,
@@ -904,6 +904,10 @@
     "crates/nazo-state-server/tests/diagnostics_families.rs": {
       "bytes": 8028,
       "sha256": "940f6a771d56e1313c4e2599841b931c7a16cd4ba14e7e9a2897d6fb3750a2ef"
+    },
+    "crates/nazo-state-server/tests/digest_boundaries.rs": {
+      "bytes": 2880,
+      "sha256": "a9d801bbdad01754bc478de4f21da77e23f9da53c4423697783df566f8995a61"
     },
     "crates/nazo-state-server/tests/embedded_commands.rs": {
       "bytes": 26156,
@@ -1690,8 +1694,8 @@
       "sha256": "d54bba9b8e89d718054213072b5224dce7862d4bc314b6ffbab84af7074935c6"
     },
     "crates/nazo-state/src/native/probabilistic.rs": {
-      "bytes": 13052,
-      "sha256": "a3baff589fd11f501313ce0a50aa72292d1286c60c14bda333c0f301c579cade"
+      "bytes": 13486,
+      "sha256": "eeebe223f5b664bac17c61fbf1867920ae4c10fe722afb4fad84b7c860613230"
     },
     "crates/nazo-state/src/native/probabilistic/bloom.rs": {
       "bytes": 15988,

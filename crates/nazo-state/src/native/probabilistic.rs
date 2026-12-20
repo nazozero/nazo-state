@@ -259,22 +259,35 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         read: impl FnOnce(&Digest<'_>) -> io::Result<R>,
     ) -> io::Result<R> {
+        self.digest_query(key, || Ok(()), |d, ()| read(d))
+    }
+
+    pub fn digest_query<P, R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce() -> io::Result<P>,
+        read: impl FnOnce(&Digest<'_>, P) -> io::Result<R>,
+    ) -> io::Result<R> {
         let mut read = Some(read);
-        let ready = self.0.native_read(key, |value| -> io::Result<Option<R>> {
-            let Some(raw) = value else {
-                return Err(invalid("ERR T-Digest: key does not exist"));
-            };
-            let Sketch::Digest(digest) = Sketch::open(raw)? else {
-                return Err(SketchError::WrongType.invalid());
-            };
-            if digest.unmerged_weight != 0 {
-                return Ok(None);
-            }
-            read.take().expect("one query")(&digest).map(Some)
-        })??;
-        if let Some(result) = ready {
-            return Ok(result);
-        }
+        let ready = self
+            .0
+            .native_read(key, |value| -> io::Result<Result<R, P>> {
+                let Some(raw) = value else {
+                    return Err(invalid("ERR T-Digest: key does not exist"));
+                };
+                let Sketch::Digest(digest) = Sketch::open(raw)? else {
+                    return Err(SketchError::WrongType.invalid());
+                };
+                let args = prepare()?;
+                if digest.unmerged_weight != 0 {
+                    return Ok(Err(args));
+                }
+                read.take().expect("one query")(&digest, args).map(Ok)
+            })??;
+        let args = match ready {
+            Ok(result) => return Ok(result),
+            Err(args) => args,
+        };
         self.0.native_transaction(&[key], |entries| {
             let Some(entry) = entries[0] else {
                 return Err(invalid("ERR T-Digest: key does not exist"));
@@ -284,7 +297,7 @@ impl<B: NativeBackend> Native<B> {
             };
             let changed = digest.unmerged_weight != 0;
             digest.compress();
-            let result = read.take().expect("one query")(&digest)?;
+            let result = read.take().expect("one query")(&digest, args)?;
             let change = if changed {
                 crate::TransactionEdit::Representation {
                     value: Sketch::Digest(digest).encode()?,
