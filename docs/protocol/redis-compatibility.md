@@ -34,7 +34,11 @@ successful write prefix; a failed storage commit is not acknowledged.
 Scripting on indexed keys, inside MULTI, in cluster mode or during active
 replication is not supported.
 SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The
-script cache is bounded and in-memory; it is not replicated or persisted.
+script cache is in-memory; it is not replicated or persisted. Up to 500 scripts
+first seen through EVAL/EVAL_RO survive by execution recency; SCRIPT EXISTS
+does not refresh them. First admission by SCRIPT LOAD instead uses a separate
+128-entry budget and is never subject to EVAL eviction (unlike Redis, this
+budget is finite). Loading an already cached EVAL script does not pin it.
 FLUSH removes entries from the active cache before replying. The default is
 SYNC; ASYNC normally reclaims the detached cache on a background thread,
 falling back to bounded inline reclamation if the single queue slot is busy.

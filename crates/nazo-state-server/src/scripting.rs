@@ -17,21 +17,58 @@ use crate::{
 };
 use sha1::{Digest as _, Sha1};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     io,
     sync::{Arc, Mutex, OnceLock, mpsc},
 };
 
-const MAX_CACHE: usize = 128;
+const MAX_LOADED: usize = 128;
+const MAX_EVAL: usize = 500;
 const MAX_REPLY_FRAME: usize = MAX_BYTES + 64;
 
-type Scripts = BTreeMap<[u8; 40], Arc<[u8]>>;
+type ScriptId = [u8; 40];
+
+struct CachedScript {
+    source: Arc<[u8]>,
+    // No recency for explicitly loaded scripts.
+    rank: Option<u128>,
+}
+
+#[derive(Default)]
+struct Scripts {
+    entries: BTreeMap<ScriptId, CachedScript>,
+    recent: BTreeSet<(u128, ScriptId)>,
+    clock: u128,
+}
+
+#[derive(Clone, Copy)]
+enum Admission {
+    Load,
+    Eval,
+}
+
+impl Scripts {
+    fn refresh(&mut self, id: ScriptId, expected: Option<&Arc<[u8]>>) {
+        let Some(entry) = self.entries.get_mut(&id) else {
+            return;
+        };
+        if expected.is_some_and(|source| !Arc::ptr_eq(source, &entry.source)) {
+            return;
+        }
+        if let Some(rank) = &mut entry.rank {
+            self.recent.remove(&(*rank, id));
+            self.clock += 1;
+            *rank = self.clock;
+            self.recent.insert((*rank, id));
+        }
+    }
+}
 
 #[derive(Default)]
 pub(super) struct Cache(Mutex<Scripts>);
 
 fn retire_scripts(scripts: Scripts) {
-    if scripts.is_empty() {
+    if scripts.entries.is_empty() {
         return;
     }
     // One process-wide reclaimer, initialized only by an async flush.
@@ -71,23 +108,65 @@ fn digest(source: &[u8]) -> [u8; 40] {
 }
 
 impl Cache {
-    fn put(&self, source: &[u8]) -> io::Result<[u8; 40]> {
-        let digest = digest(source);
-        let mut entries = self
-            .0
+    fn lock(&self) -> io::Result<std::sync::MutexGuard<'_, Scripts>> {
+        self.0
             .lock()
-            .map_err(|_| io::Error::other("script cache lock poisoned"))?;
-        if !entries.contains_key(&digest) && entries.len() >= MAX_CACHE {
-            return Err(io::Error::other("script cache is full"));
-        }
-        entries.entry(digest).or_insert_with(|| source.into());
-        Ok(digest)
+            .map_err(|_| io::Error::other("script cache lock poisoned"))
     }
 
-    fn get(&self, ascii: &[u8]) -> Option<Arc<[u8]>> {
-        let mut id: [u8; 40] = ascii.try_into().ok()?;
+    fn put(&self, source: &[u8], admission: Admission) -> io::Result<Option<ScriptId>> {
+        let id = digest(source);
+        let mut scripts = self.lock()?;
+        if scripts.entries.contains_key(&id) {
+            if matches!(admission, Admission::Eval) {
+                scripts.refresh(id, None);
+            }
+            return Ok(Some(id));
+        }
+        let (rank, retired) = match admission {
+            Admission::Load => {
+                if scripts.entries.len() - scripts.recent.len() >= MAX_LOADED {
+                    return Ok(None);
+                }
+                (None, None)
+            }
+            Admission::Eval => {
+                let retired = if scripts.recent.len() == MAX_EVAL {
+                    let (_, oldest) = scripts.recent.pop_first().expect("full script LRU");
+                    scripts.entries.remove(&oldest)
+                } else {
+                    None
+                };
+                scripts.clock += 1;
+                let rank = scripts.clock;
+                scripts.recent.insert((rank, id));
+                (Some(rank), retired)
+            }
+        };
+        scripts.entries.insert(
+            id,
+            CachedScript {
+                source: source.into(),
+                rank,
+            },
+        );
+        drop(scripts);
+        drop(retired);
+        Ok(Some(id))
+    }
+
+    fn id(ascii: &[u8]) -> Option<ScriptId> {
+        let mut id: ScriptId = ascii.try_into().ok()?;
         id.make_ascii_lowercase();
-        self.0.lock().ok()?.get(&id).cloned()
+        Some(id)
+    }
+
+    fn get(&self, id: ScriptId) -> io::Result<Option<Arc<[u8]>>> {
+        Ok(self
+            .lock()?
+            .entries
+            .get(&id)
+            .map(|entry| entry.source.clone()))
     }
 
     fn command(&self, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
@@ -95,14 +174,20 @@ impl Cache {
         if sub.eq_ignore_ascii_case(b"LOAD") && a.len() == 3 {
             match Script::compile(a.at(2), &[], &[]) {
                 Ok(_) => {
-                    resp::bulk(out, Some(&self.put(a.at(2))?));
+                    if let Some(id) = self.put(a.at(2), Admission::Load)? {
+                        resp::bulk(out, Some(&id));
+                    } else {
+                        resp::error(out, "-ERR explicitly loaded script cache is full");
+                    }
                 }
                 Err(error) => script_error(out, &error),
             }
         } else if sub.eq_ignore_ascii_case(b"EXISTS") && a.len() > 2 {
             out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', (a.len() - 2) as i64));
+            let scripts = self.lock()?;
             for digest in a.tail(2) {
-                resp::int(out, i64::from(self.get(digest).is_some()));
+                let exists = Self::id(digest).is_some_and(|id| scripts.entries.contains_key(&id));
+                resp::int(out, i64::from(exists));
             }
         } else if sub.eq_ignore_ascii_case(b"FLUSH") {
             let asynchronous = match a.len() {
@@ -114,12 +199,7 @@ impl Cache {
                     return Ok(());
                 }
             };
-            let retired = std::mem::take(
-                &mut *self
-                    .0
-                    .lock()
-                    .map_err(|_| io::Error::other("script cache lock poisoned"))?,
-            );
+            let retired = std::mem::take(&mut *self.lock()?);
             if asynchronous {
                 retire_scripts(retired);
             } else {
@@ -187,14 +267,19 @@ pub(super) fn dispatch(
     let cached;
     let by_digest =
         verb.eq_ignore_ascii_case(b"EVALSHA") || verb.eq_ignore_ascii_case(b"EVALSHA_RO");
+    let id = if by_digest { Cache::id(a.at(1)) } else { None };
     let source = if by_digest {
-        cached = waiters.scripts.get(a.at(1));
+        cached = match id {
+            Some(id) => waiters.scripts.get(id)?,
+            None => None,
+        };
         let Some(s) = cached.as_deref() else {
             resp::error(out, "-NOSCRIPT No matching script. Please use EVAL.");
             return Ok(());
         };
         s
     } else {
+        cached = None;
         a.at(1)
     };
     let script = match Script::compile(source, &keys, &argv) {
@@ -205,7 +290,7 @@ pub(super) fn dispatch(
         }
     };
     if !by_digest {
-        waiters.scripts.put(source)?;
+        waiters.scripts.put(source, Admission::Eval)?;
     }
     let read_only =
         verb.eq_ignore_ascii_case(b"EVAL_RO") || verb.eq_ignore_ascii_case(b"EVALSHA_RO");
@@ -213,6 +298,10 @@ pub(super) fn dispatch(
     unique.sort_unstable();
     unique.dedup();
     let reply = crate::transaction::script_rows(db, database, waiters, &unique, |store| {
+        if let Some((id, source)) = id.zip(cached.as_ref()) {
+            // A flush or eviction may have replaced this ID since lookup.
+            waiters.scripts.lock()?.refresh(id, Some(source));
+        }
         let mut reply = Vec::new();
         let mut host_error = None;
         let result = script.run(
@@ -378,3 +467,7 @@ fn nested_null(version: RespVersion) -> Value {
 fn script_error(out: &mut Vec<u8>, error: &Error) {
     replies::line(out, b"-ERR ", error.to_string().as_bytes());
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/scripting_cache.rs"]
+mod tests;
