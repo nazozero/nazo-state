@@ -146,3 +146,24 @@ fn wide_watch_deduplicates_only_within_the_selected_database() {
         }
     }
 }
+
+#[test]
+fn incremental_watch_preserves_first_token_after_interleaved_writes() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let mut other = runtime.connect(RespVersion::Resp2);
+    for i in 0..1024 {
+        assert_eq!(
+            client
+                .command(&[b"WATCH", format!("k{i}").as_bytes()])
+                .unwrap(),
+            b"+OK\r\n"
+        );
+    }
+    other.command(&[b"SET", b"k0", b"value"]).unwrap();
+    client.command(&[b"WATCH", b"k0", b"k1024", b"k0"]).unwrap();
+    client.command(&[b"MULTI"]).unwrap();
+    client.command(&[b"GET", b"k0"]).unwrap();
+    assert_eq!(client.command(&[b"EXEC"]).unwrap(), b"*-1\r\n");
+}

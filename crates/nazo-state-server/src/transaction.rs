@@ -37,18 +37,7 @@ pub(super) struct Transaction {
 
 // WATCH stores physical keys because SELECT outside MULTI does not unwatch.
 #[derive(Default)]
-pub(super) struct Watches(Vec<(Vec<u8>, Watched)>);
-
-enum Watched {
-    Native(KeyWatch),
-}
-impl Watched {
-    fn unchanged_at(&self, at: Instant) -> bool {
-        match self {
-            Self::Native(token) => token.unchanged_at(at),
-        }
-    }
-}
+pub(super) struct Watches(indexmap::IndexMap<Vec<u8>, KeyWatch>);
 
 // Both EXEC loops filter the previous reply at the next iteration or at exit.
 // Only bytes surviving suppression count toward the frame limit.
@@ -57,32 +46,30 @@ fn reply_exceeds_limit(state: &crate::client::ReplyState, out: &[u8], start: usi
 }
 
 impl Watches {
+    fn changed_at(&self, at: Instant) -> bool {
+        self.0.values().any(|token| !token.unchanged_at(at))
+    }
+
     fn pending(&self, id: u64, args: Args<'_>) -> Vec<Vec<u8>> {
         let db = DatabaseId(id);
         let keys = args.tail(1);
         let mut pending = Vec::<Vec<u8>>::new();
-        if keys.len() > 1 && self.0.len() + keys.len() > nazo_state::MAX_WRITE_KEYS {
-            // A physical prefix can live on the stack. Borrow logical keys in this DB only.
-            let mut seen: HashSet<_> = self
-                .0
-                .iter()
-                .filter_map(|(physical, _)| db.logical_key(physical))
-                .collect();
-            for key in keys {
-                if seen.insert(key) {
-                    pending.push(db.with_key(key, |physical| physical.to_vec()));
+        // Only a large incoming batch needs a scratch index. Existing registrations
+        // are indexed by physical key across WATCH calls and database changes.
+        let mut seen = (keys.len() > nazo_state::MAX_WRITE_KEYS).then(HashSet::new);
+        for key in keys {
+            db.with_key(key, |physical| {
+                if self.0.contains_key(physical) {
+                    return;
                 }
-            }
-        } else {
-            for key in keys {
-                db.with_key(key, |physical| {
-                    if !self.0.iter().any(|(key, _)| key == physical)
-                        && !pending.iter().any(|key| key == physical)
-                    {
-                        pending.push(physical.to_vec());
-                    }
-                });
-            }
+                let unique = match &mut seen {
+                    Some(seen) => seen.insert(key),
+                    None => !pending.iter().any(|k| k == physical),
+                };
+                if unique {
+                    pending.push(physical.to_vec());
+                }
+            });
         }
         pending
     }
@@ -90,7 +77,7 @@ impl Watches {
     fn lock_keys<'a>(&'a self, physical: &[&'a [u8]]) -> Vec<&'a [u8]> {
         // Command rows keep their indices. Watch registrations are already unique.
         let mut locked = physical.to_vec();
-        let extra = self.0.iter().map(|(key, _)| key.as_slice());
+        let extra = self.0.keys().map(Vec::as_slice);
         if physical.len() > 1 && physical.len() + self.0.len() > nazo_state::MAX_WRITE_KEYS {
             let planned: HashSet<_> = physical.iter().copied().collect();
             locked.extend(extra.filter(|key| !planned.contains(key)));
@@ -104,11 +91,7 @@ impl Watches {
         let pending = self.pending(id, args);
 
         let refs: Vec<_> = pending.iter().map(Vec::as_slice).collect();
-        let tokens: Vec<_> = db
-            .watch_keys(&refs)?
-            .into_iter()
-            .map(Watched::Native)
-            .collect();
+        let tokens = db.watch_keys(&refs)?;
         self.0.extend(pending.into_iter().zip(tokens));
         Ok(())
     }
@@ -1393,8 +1376,7 @@ impl Transaction {
                     let at = Instant::now();
                     // All watched keys, including those in other DBs and not
                     // mentioned by any queued command, are locked here.
-                    if watches.is_some_and(|w| w.0.iter().any(|(_, token)| !token.unchanged_at(at)))
-                    {
+                    if watches.is_some_and(|w| w.changed_at(at)) {
                         return Ok((
                             (0..original.len()).map(|_| Change::Keep.into()).collect(),
                             (false, Vec::new()),

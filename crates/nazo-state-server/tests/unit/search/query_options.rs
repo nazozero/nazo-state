@@ -58,9 +58,6 @@ fn sort_key_bytes_match_expression_output_without_expanding_dual_values() {
         })),
     ] {
         let expected = value.clone().into_logical().output();
-        assert_eq!(
-            super::logical_sort_bytes(&value).as_deref(),
-            expected.as_deref()
-        );
+        assert_eq!(value.output_ref().as_deref(), expected.as_deref());
     }
 }

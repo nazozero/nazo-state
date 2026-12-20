@@ -28,6 +28,7 @@ name = "linux_wal_io"
 required-features = ["research-uring"]
 
 [dependencies]
+indexmap = "2"
 sha1 = "0.10"
 sha2 = "0.10"
 getrandom = { version = "0.3", features = ["std"] }

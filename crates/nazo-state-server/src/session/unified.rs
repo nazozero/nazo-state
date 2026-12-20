@@ -256,43 +256,38 @@ fn execute_unified_admitted<const IS_TCP: bool, E: Engine>(
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>, crate::resp_codec::RespVersion) -> usize,
 ) -> io::Result<bool> {
     let waiters = ctx.waiters;
-    let start = if IS_TCP { out.len() } else { 0 };
-    let cmd_id = cmd.id();
-    if *ctx.last_cmd_id != cmd_id {
-        *ctx.last_cmd_id = cmd_id;
-        record.note_command_id(usize::from(cmd_id));
-    }
-    *last_client = false;
-
-    // Capability-isolated inline checks: only active features execute, and
-    // unrelated commands/connections pay zero slow-path penalty.
-    let tracking = if active & !modes::MONITOR == 0 {
-        InlineTracking::Off
-    } else if let Some(tracking) = check_inline_modes(
+    let Some(CommandStart {
+        start,
+        tracking,
+        ticks,
+    }) = ctx.begin_command::<IS_TCP>(
         record,
         auth,
+        last_client,
         client_id,
         db,
-        InlineCommand {
+        cmd.id(),
+        out,
+        active,
+        || InlineCommand {
             args,
             is_write: cmd.is_write(),
             deny_oom: cmd.deny_oom(),
         },
-        out,
-        start,
-        waiters,
-        active,
-    )? {
-        tracking
-    } else {
+    )?
+    else {
         return Ok(true);
     };
-
     let named = ctx.database(db, db_id);
     let stats = &waiters.clients.diagnostics;
-    if let Some((mut t0, embedded_sec, ticks_2us)) = ctx.begin_ticks::<IS_TCP>(db, record)? {
-        let obs_flags = stats.obs_flags();
-        let cpu_start = ctx.sample_cpu::<IS_TCP>(obs_flags, &mut t0);
+    if let Some(CommandTicks {
+        t0,
+        embedded_sec,
+        ticks_2us,
+        obs_flags,
+        cpu_start,
+    }) = ticks
+    {
         let direct = execute_scoped::<IS_TCP, E>(
             &named,
             cmd,
@@ -363,40 +358,38 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
     direct: &std::cell::Cell<usize>,
 ) -> io::Result<bool> {
     let waiters = ctx.waiters;
-    let start = if IS_TCP { out.len() } else { 0 };
-    if *ctx.last_cmd_id != cmd_id {
-        *ctx.last_cmd_id = cmd_id;
-        record.note_command_id(usize::from(cmd_id));
-    }
-    *last_client = false;
-
-    let tracking = if active & !modes::MONITOR == 0 {
-        InlineTracking::Off
-    } else if let Some(tracking) = check_inline_modes(
+    let Some(CommandStart {
+        start,
+        tracking,
+        ticks,
+    }) = ctx.begin_command::<IS_TCP>(
         record,
         auth,
+        last_client,
         client_id,
         db,
-        InlineCommand {
+        cmd_id,
+        out,
+        active,
+        || InlineCommand {
             args,
             is_write,
             deny_oom,
         },
-        out,
-        start,
-        waiters,
-        active,
-    )? {
-        tracking
-    } else {
+    )?
+    else {
         return Ok(true);
     };
-
     let named = ctx.database(db, db_id);
     let stats = &waiters.clients.diagnostics;
-    if let Some((mut t0, embedded_sec, ticks_2us)) = ctx.begin_ticks::<IS_TCP>(db, record)? {
-        let obs_flags = stats.obs_flags();
-        let cpu_start = ctx.sample_cpu::<IS_TCP>(obs_flags, &mut t0);
+    if let Some(CommandTicks {
+        t0,
+        embedded_sec,
+        ticks_2us,
+        obs_flags,
+        cpu_start,
+    }) = ticks
+    {
         execute_native_scoped::<IS_TCP, E>(
             &named,
             name,
@@ -467,6 +460,20 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
         }
         Ok(true)
     }
+}
+
+struct CommandStart {
+    start: usize,
+    tracking: InlineTracking,
+    ticks: Option<CommandTicks>,
+}
+
+struct CommandTicks {
+    t0: u64,
+    embedded_sec: Option<u32>,
+    ticks_2us: u64,
+    obs_flags: u8,
+    cpu_start: Option<CpuSample>,
 }
 
 struct InlineCommand<'a> {
@@ -633,6 +640,65 @@ fn execute_native_scoped<const IS_TCP: bool, E: Engine>(
 }
 
 impl<'a> UnifiedCtx<'a> {
+    #[inline(always)]
+    #[allow(clippy::too_many_arguments)]
+    fn begin_command<'cmd, const IS_TCP: bool>(
+        &mut self,
+        record: &std::sync::Arc<crate::client::Record>,
+        auth: &mut crate::acl::Auth,
+        last_client: &mut bool,
+        client_id: i64,
+        db: &impl Engine,
+        cmd_id: u16,
+        out: &mut Vec<u8>,
+        active: u32,
+        command: impl FnOnce() -> InlineCommand<'cmd>,
+    ) -> io::Result<Option<CommandStart>> {
+        let start = if IS_TCP { out.len() } else { 0 };
+        if *self.last_cmd_id != cmd_id {
+            *self.last_cmd_id = cmd_id;
+            record.note_command_id(usize::from(cmd_id));
+        }
+        *last_client = false;
+        let tracking = if active & !modes::MONITOR == 0 {
+            InlineTracking::Off
+        } else {
+            let Some(tracking) = check_inline_modes(
+                record,
+                auth,
+                client_id,
+                db,
+                command(),
+                out,
+                start,
+                self.waiters,
+                active,
+            )?
+            else {
+                return Ok(None);
+            };
+            tracking
+        };
+        let ticks =
+            self.begin_ticks::<IS_TCP>(db, record)?
+                .map(|(mut t0, embedded_sec, ticks_2us)| {
+                    let obs_flags = self.waiters.clients.diagnostics.obs_flags();
+                    let cpu_start = self.sample_cpu::<IS_TCP>(obs_flags, &mut t0);
+                    CommandTicks {
+                        t0,
+                        embedded_sec,
+                        ticks_2us,
+                        obs_flags,
+                        cpu_start,
+                    }
+                });
+        Ok(Some(CommandStart {
+            start,
+            tracking,
+            ticks,
+        }))
+    }
+
     fn begin_instant<const IS_TCP: bool>(
         &mut self,
         db: &impl Engine,

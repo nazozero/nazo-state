@@ -1193,13 +1193,16 @@ where
                 next_delay = Some(next_delay.map_or(delay, |old: u64| old.min(delay)));
             }
         }
+        let ordered = ready.len() > remaining && ready.is_sorted_by_key(IdleCandidate::priority);
         if ready.len() > remaining {
-            if !ready.is_sorted_by_key(IdleCandidate::priority) {
+            if !ordered {
                 ready.select_nth_unstable_by_key(remaining, IdleCandidate::priority);
             }
             ready.truncate(remaining);
         }
-        ready.sort_unstable_by_key(IdleCandidate::priority);
+        if !ordered {
+            ready.sort_unstable_by_key(IdleCandidate::priority);
+        }
         for entry in ready {
             let p = self
                 .group

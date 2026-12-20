@@ -130,16 +130,24 @@ impl Value<'_> {
         }
     }
     pub fn output(self) -> Option<Vec<u8>> {
+        match self.into_logical() {
+            Self::Bytes(bytes) => Some(bytes.into_owned()),
+            value => value.output_ref().map(Cow::into_owned),
+        }
+    }
+
+    /// Render the scalar result without consuming a cached projection.
+    pub fn output_ref(&self) -> Option<Cow<'_, [u8]>> {
         match self {
-            Self::Number(n) if n.is_nan() => Some(if n.is_sign_negative() {
-                b"-nan".to_vec()
+            Self::Number(n) if n.is_nan() => Some(Cow::Borrowed(if n.is_sign_negative() {
+                b"-nan"
             } else {
-                b"nan".to_vec()
-            }),
-            Self::Number(n) => Some(format_number(n).into_bytes()),
-            Self::Bytes(s) => Some(s.into_owned()),
-            Self::Dual(value) => value.value.output(),
-            Self::Array(_) | Self::Map(_) => Some(Vec::new()),
+                b"nan"
+            })),
+            Self::Number(n) => Some(Cow::Owned(format_number(*n).into_bytes())),
+            Self::Bytes(s) => Some(Cow::Borrowed(s)),
+            Self::Dual(value) => value.value.output_ref(),
+            Self::Array(_) | Self::Map(_) => Some(Cow::Borrowed(&[])),
             Self::Null | Self::Missing => None,
         }
     }

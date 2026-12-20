@@ -48,8 +48,9 @@ impl super::Command {
         let args = self.args();
         let database = Database::new(staged, selected).with_waiters(waiters);
         if connection.command(staged, selected, waiters, args, reply)? {
-            // Connection changes take effect before the following child.
-        } else if args.at(0).eq_ignore_ascii_case(b"INFO") {
+            return Ok(());
+        }
+        if args.at(0).eq_ignore_ascii_case(b"INFO") {
             crate::session::info::run(staged, waiters, args, version, reply)?;
         } else if args.at(0).eq_ignore_ascii_case(b"ROLE") {
             let clustered = {
@@ -509,10 +510,7 @@ impl Transaction {
         let mut cluster_pending = None;
         let _tracking = crate::client::tracking::atomic();
         let result = db.command_scope(|read| {
-            if watches.is_some_and(|w| {
-                w.0.iter()
-                    .any(|(_, token)| !token.unchanged_at(read.command_time()))
-            }) {
+            if watches.is_some_and(|w| w.changed_at(read.command_time())) {
                 return Ok((Vec::new(), (false, Vec::new())));
             }
             #[cfg(feature = "cluster")]

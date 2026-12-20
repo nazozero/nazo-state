@@ -1238,7 +1238,7 @@ fn execute_mode(
         .as_ref()
         .filter(|vector| vector.range.is_none())
         .map(|vector| vector.count);
-    let sort_key = SortKey::new(opt.sort.map(|(by, _)| by), &label, schema);
+    let sort_key = SortKey::new(opt.sort, &label, schema);
     if let Some(batch) = shard.as_deref_mut() {
         prepare_shard(batch, &mut opt, k, settings.max_search)?;
     }
@@ -1249,7 +1249,7 @@ fn execute_mode(
     let mut timed_out = false;
     let mut query_options = native_options(&opt, settings);
     // The coordinator needs scores to rank shard hits without an explicit SORTBY.
-    if clustered && opt.sort.is_none() {
+    if clustered && matches!(sort_key, SortKey::None) {
         query_options.scores_requested = true;
     }
     let report = match index.query_with_parameters(
@@ -1353,7 +1353,7 @@ fn execute_mode(
         )?;
         #[cfg(feature = "cluster")]
         if let Some(batch) = shard.as_deref_mut() {
-            let sort_distance = matches!(sort_key, SortKey::Distance);
+            let sort_distance = matches!(sort_key, SortKey::Distance { .. });
             if k.is_some() && !sort_distance {
                 batch.distances.push(
                     hit.distance
@@ -1455,8 +1455,11 @@ fn filter_and_score(
 #[derive(Clone, Copy)]
 enum SortKey<'a> {
     None,
-    Distance,
+    Distance {
+        desc: bool,
+    },
     Field {
+        desc: bool,
         name: &'a [u8],
         retained: bool,
         prefix: u8,
@@ -1464,14 +1467,17 @@ enum SortKey<'a> {
 }
 
 impl<'a> SortKey<'a> {
-    fn new(name: Option<&'a [u8]>, label: &[u8], schema: &Schema) -> Self {
-        let Some(name) = name else { return Self::None };
+    fn new(sort: Option<(&'a [u8], bool)>, label: &[u8], schema: &Schema) -> Self {
+        let Some((name, desc)) = sort else {
+            return Self::None;
+        };
         if !label.is_empty() && name == label {
-            return Self::Distance;
+            return Self::Distance { desc };
         }
         let field = schema.fields.iter().find(|field| field.name == name);
         Self::Field {
             name,
+            desc,
             retained: field.is_some_and(|field| field.options.sortable),
             prefix: if field.is_some_and(|field| matches!(field.kind, FieldKind::Numeric)) {
                 b'#'
@@ -1485,11 +1491,12 @@ impl<'a> SortKey<'a> {
         self,
         hit: &SearchMatch<'_>,
         schema: &Schema,
+        dialect: u8,
         cached: Option<&Option<super::expression::Value<'_>>>,
     ) -> io::Result<Option<Vec<u8>>> {
         let (name, retained, prefix) = match self {
             Self::None => return Ok(None),
-            Self::Distance => {
+            Self::Distance { .. } => {
                 return Ok(hit
                     .distance
                     .map(|value| format!("#{}", score(value)).into_bytes()));
@@ -1498,33 +1505,27 @@ impl<'a> SortKey<'a> {
                 name,
                 retained,
                 prefix,
+                ..
             } => (name, retained, prefix),
         };
         let projected;
-        let value = match (retained, cached) {
-            (false, Some(value)) => value.as_ref(),
+        let value = match cached {
+            // Retained JSON may project differently under the fixed reply dialect.
+            Some(value) if !retained || schema.source != DocumentKind::Json || dialect >= 3 => {
+                value.as_ref()
+            }
             _ => {
                 projected = hit.project_expression(schema, name, 3, true)?;
                 projected.as_ref()
             }
         };
-        let Some(bytes) = value.and_then(logical_sort_bytes) else {
+        let Some(bytes) = value.and_then(super::expression::Value::output_ref) else {
             return Ok(None);
         };
         let mut key = Vec::with_capacity(1 + bytes.len());
         key.push(prefix);
         key.extend_from_slice(&bytes);
         Ok(Some(key))
-    }
-}
-
-fn logical_sort_bytes<'a>(value: &'a super::expression::Value<'_>) -> Option<Cow<'a, [u8]>> {
-    use super::expression::Value;
-    match value.logical() {
-        Value::Bytes(bytes) => Some(Cow::Borrowed(bytes.as_ref())),
-        Value::Number(number) => Value::Number(*number).output().map(Cow::Owned),
-        Value::Array(_) | Value::Map(_) => Some(Cow::Borrowed(&[])),
-        Value::Null | Value::Missing | Value::Dual(_) => None,
     }
 }
 
@@ -1546,24 +1547,31 @@ fn sort_hits<'a>(
     clustered: bool,
 ) -> io::Result<SortedHits<'a>> {
     let schema = index.schema();
-    if opt.sort.is_none() {
-        if vector_order {
-            results.sort_by(|a, b| {
-                b.score
-                    .total_cmp(&a.score)
-                    .then(a.sequence.cmp(&b.sequence))
-            });
-        } else if rank_by_score {
-            results.sort_by(|a, b| b.score.total_cmp(&a.score));
-        }
-    }
     let mut current_sort_values = BTreeMap::new();
-    if let Some((by, desc)) = opt.sort {
-        if matches!(sort_key, SortKey::Distance) {
+    match sort_key {
+        SortKey::None => {
+            if vector_order {
+                results.sort_by(|a, b| {
+                    b.score
+                        .total_cmp(&a.score)
+                        .then(a.sequence.cmp(&b.sequence))
+                });
+            } else if rank_by_score {
+                results.sort_by(|a, b| b.score.total_cmp(&a.score));
+            }
+        }
+
+        SortKey::Distance { desc } => {
             if desc {
                 results.reverse();
             }
-        } else if let SortKey::Field { retained, .. } = sort_key {
+        }
+        SortKey::Field {
+            name: by,
+            desc,
+            retained,
+            ..
+        } => {
             let mut keyed = results
                 .into_iter()
                 .map(|doc| {
@@ -1774,7 +1782,7 @@ fn emit_hit(
         if modern {
             out.extend_from_slice(b"+sortkey\r\n");
         }
-        if let Some(rendered) = &sort_key.render(hit, schema, sort_value)? {
+        if let Some(rendered) = &sort_key.render(hit, schema, opt.dialect, sort_value)? {
             bulk(out, Some(rendered));
         } else {
             out.extend_from_slice(crate::resp::nil(v));
