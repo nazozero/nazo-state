@@ -1289,9 +1289,12 @@ impl ByteStore {
                 Ok(())
             },
             |(), i, table, hash| {
-                let old = table.replace_bytes(&self.hash, hash, entries[i].0, entries[i].1);
-                if Self::search_metadata_key(entries[i].0) {
-                    self.note_search_catalog(entries[i].0, Some(entries[i].1));
+                let (key, value) = entries[i];
+                let old = table.replace_bytes(&self.hash, hash, key, value);
+                // Only reserved keys can update the catalog. Let its owner
+                // distinguish catalog records from document metadata once.
+                if key.first() == Some(&0xff) {
+                    self.note_search_catalog(key, Some(value));
                 }
                 old
             },
