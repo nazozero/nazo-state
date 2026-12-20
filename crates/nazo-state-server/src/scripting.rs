@@ -369,7 +369,10 @@ fn execute_nested(
     .into_iter()
     .any(is);
     let (read, key_count) = if (one_key_read && rest.len() == 1)
-        || ((is(b"HGET") || is(b"HEXISTS")) && rest.len() == 2)
+        || ([b"HGET".as_slice(), b"HEXISTS", b"HSTRLEN"]
+            .into_iter()
+            .any(is)
+            && rest.len() == 2)
     {
         (true, 1)
     } else if (is(b"EXISTS") || is(b"MGET")) && !rest.is_empty() {
@@ -380,6 +383,8 @@ fn execute_nested(
         || (is(b"SET") && rest.len() >= 2)
         || (is(b"EXPIRE") && rest.len() == 2)
         || (is(b"HDEL") && rest.len() >= 2)
+        || (is(b"HSETNX") && rest.len() == 3)
+        || ((is(b"HSET") || is(b"HMSET")) && rest.len() >= 3 && !rest.len().is_multiple_of(2))
     {
         (false, 1)
     } else {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check staged Lua hash reads and removal against Redis."""
+"""Check staged Lua hash reads and edits against Redis."""
 from compat_support import compare_modes
 from lua_boundary import server
 from matrix import reference
@@ -51,6 +51,25 @@ def exercise(port, version):
             """)),
             ("seed function hash", client.request("HSET", key, "a", "func")),
             ("function shares hash bridge", client.request("FCALL_RO", "hash_info", 1, key)),
+            ("hash key TTL", client.request("PEXPIREAT", key, 4102444800123)),
+            ("hash field TTL", client.request("HPEXPIREAT", key, 4102444800456, "FIELDS", 1, "a")),
+            ("overwrite and duplicate fields, NX and status", client.request("EVAL", """
+                local first=redis.call('HSET',KEYS[1],'a','new',ARGV[1],'old',ARGV[1],ARGV[2])
+                local nx=redis.call('HSETNX',KEYS[1],'a','bad')
+                local added=redis.call('HSETNX',KEYS[1],'n','created')
+                local ok=redis.call('HMSET',KEYS[1],'m','another').ok
+                return {first,nx,added,ok,redis.call('HSTRLEN',KEYS[1],ARGV[1]),
+                        redis.call('HGET',KEYS[1],ARGV[1]),redis.call('HGET',KEYS[1],'a')}
+            """, 1, key, b"bin\xff", b"data\x00\xff")),
+            ("HSET preserves key TTL", client.request("PEXPIRETIME", key)),
+            ("HSET clears overwritten field TTL", client.request("HPEXPIRETIME", key, "FIELDS", 1, "a")),
+            ("readonly rejects HSET", client.request("EVAL_RO", """
+                local r=redis.pcall('HSET',KEYS[1],'a','bad')
+                return {r.err and 1 or 0,redis.call('HGET',KEYS[1],'a')}
+            """, 1, key)),
+            ("HSET WRONGTYPE", client.request("EVAL", """
+                return string.sub(redis.pcall('HSET',KEYS[1],'a','b').err,1,9)
+            """, 1, "lua:string")),
         ]
         return rows
     finally:

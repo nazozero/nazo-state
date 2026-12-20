@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Qualify the standalone Lua function catalog in native Write and Sync modes."""
+"""Qualify the Lua function catalog and staged hash edits in Write and Sync modes."""
 import argparse
 import json
 import os
@@ -101,6 +101,50 @@ def failure(command, directory, protocol, store, probe):
     return dict(before=before, failed=failed, after=after, injection=event.strip())
 
 
+def hash_edits(command, directory, protocol, store, probe):
+    """A script error keeps its success prefix; WAL failure cannot publish it."""
+    first, second = "hash:left", "hash:right"
+    env = dict(os.environ, LD_PRELOAD=str(probe), NAZO_WRITE_DIR=str(store),
+               NAZO_WRITE_PHASE="eio")
+    patch = """
+        redis.call('HSET',KEYS[1],'a',ARGV[1])
+        redis.call('HSET',KEYS[2],'b',ARGV[1])
+    """
+    with running(command, directory, crash=True) as port:
+        committed = stage(port, protocol, (
+            (("EVAL", patch + "error('after edits')", 2, first, second, "committed"), None),
+            (("HGET", first, "a"), bulk("committed")),
+            (("HGET", second, "b"), bulk("committed")),
+        ))
+    with running(command, directory, crash=True, env=env) as port:
+        before = stage(port, protocol, (
+            (("HGET", first, "a"), bulk("committed")),
+            (("HGET", second, "b"), bulk("committed")),
+        ))
+        (store / "armed").touch()
+        with recording() as failed:
+            client = Connection(port, protocol)
+            try:
+                try:
+                    reply = client.request("EVAL", patch + "return 'success'", 2,
+                                           first, second, "must-not-publish")
+                except (EOFError, ConnectionResetError):
+                    pass
+                else:
+                    assert reply[0] == "-", reply
+            finally:
+                client.close()
+        event = (store / "events").read_text()
+        assert event == "header-fault\n", event
+    with running(command, directory, crash=True) as port:
+        after = stage(port, protocol, (
+            (("HGET", first, "a"), bulk("committed")),
+            (("HGET", second, "b"), bulk("committed")),
+        ))
+    return dict(committed=committed, before=before, failed=failed,
+                after=after, injection=event.strip())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--nazo-server", required=True, type=lambda x: Path(x).resolve())
@@ -118,7 +162,7 @@ def main():
                 ("write", ["--appendfsync", "no", "--ack-after-write", "yes"]),
                 ("sync", []),
             ):
-                for case in (lifecycle, failure):
+                for case in (lifecycle, failure, hash_edits):
                     directory = root / f"{protocol}-{mode}-{case.__name__}"
                     directory.mkdir()
                     store = directory / "store"
@@ -128,7 +172,7 @@ def main():
                     rows.append(dict(mode=mode, protocol=protocol, case=case.__name__,
                                      observations=observed))
     args.output.write_text(json.dumps(rows, indent=2) + "\n")
-    print(f"{len(rows)} standalone function WAL checks passed")
+    print(f"{len(rows)} Lua WAL checks passed")
 
 
 if __name__ == "__main__":
