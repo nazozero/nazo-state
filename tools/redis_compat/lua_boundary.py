@@ -45,6 +45,28 @@ def exercise(port, version):
             "EVAL", "local e=redis.pcall('GET',KEYS[1]); return string.sub(e.err,1,9)",
             1, "lua:oracle:list",
         )))
+        rows.extend([
+            ("prepare binary string", client.request("SET", "lua:present", b"a\x00\xff")),
+            ("prepare expiration", client.request("SET", "lua:timed", "a", "PXAT", 4102444800123)),
+            ("readonly scalar host replies", client.request("EVAL_RO", """
+                return {redis.call('STRLEN',KEYS[1]), redis.call('TYPE',KEYS[1]).ok,
+                        redis.call('TYPE',KEYS[2]).ok, redis.call('STRLEN',KEYS[2]),
+                        redis.call('TTL',KEYS[1]), redis.call('PTTL',KEYS[1]),
+                        redis.call('TTL',KEYS[2]), redis.call('PTTL',KEYS[2]),
+                        redis.call('EXISTS',KEYS[1],KEYS[2],KEYS[1])}
+            """, 2, "lua:present", "lua:missing")),
+            ("absolute expiration host replies", client.request("EVAL_RO", """
+                return {redis.call('EXPIRETIME',KEYS[1]),redis.call('PEXPIRETIME',KEYS[1]),
+                        redis.call('EXPIRETIME',KEYS[2]),redis.call('PEXPIRETIME',KEYS[3])}
+            """, 3, "lua:timed", "lua:present", "lua:missing")),
+            ("strlen wrong type", client.request("EVAL_RO", """
+                local err=redis.pcall('STRLEN',KEYS[1]); return string.sub(err.err,1,9)
+            """, 1, "lua:oracle:list")),
+            ("expiry edit visible to script", client.request("EVAL", """
+                redis.call('EXPIRE',KEYS[1],60)
+                return {redis.call('TTL',KEYS[1])>0 and 1 or 0,redis.call('PTTL',KEYS[1])>0 and 1 or 0}
+            """, 1, "lua:present")),
+        ])
         return rows
     finally:
         client.close()

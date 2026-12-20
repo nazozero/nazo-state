@@ -20,8 +20,9 @@ pinned Redis server in RESP2 and RESP3, in each native persistence mode.
 Script-level `redis.setresp` is independent of the client's negotiated RESP
 version. The prototype implements the status/error and SHA1-hex helpers.
 
-The first host bridge admits only GET, SET (without options), DEL (one key),
-INCR and EXPIRE (without options), on explicitly declared keys. It uses
+The host bridge admits GET, STRLEN, TYPE, TTL, PTTL, EXPIRETIME, PEXPIRETIME,
+EXISTS, SET (without options), DEL (one key), INCR and EXPIRE (without options).
+Every key must be declared, including all arguments to EXISTS. It uses
 the existing bounded command transaction path. A Lua error preserves a
 successful write prefix; a failed storage commit is not acknowledged.
 Scripting on indexed keys, inside MULTI, in cluster mode or during active

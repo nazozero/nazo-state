@@ -223,13 +223,35 @@ fn execute_nested(
         return Ok(Err("missing script command"));
     };
     let is = |word: &[u8]| verb.eq_ignore_ascii_case(word);
-    let read = is(b"GET");
-    let supported = (read || is(b"DEL") || is(b"INCR")) && rest.len() == 1
-        || (is(b"SET") || is(b"EXPIRE")) && rest.len() == 2;
-    if !supported || (!read && read_only) {
+    let one_key_read = [
+        b"GET".as_slice(),
+        b"STRLEN",
+        b"TYPE",
+        b"TTL",
+        b"PTTL",
+        b"EXPIRETIME",
+        b"PEXPIRETIME",
+    ]
+    .into_iter()
+    .any(is);
+    let (read, key_count) = if one_key_read && rest.len() == 1 {
+        (true, 1)
+    } else if is(b"EXISTS") && !rest.is_empty() {
+        (true, rest.len())
+    } else if ((is(b"DEL") || is(b"INCR")) && rest.len() == 1)
+        || ((is(b"SET") || is(b"EXPIRE")) && rest.len() == 2)
+    {
+        (false, 1)
+    } else {
+        return Ok(Err("command is not allowed in this script"));
+    };
+    if !read && read_only {
         return Ok(Err("command is not allowed in this script"));
     }
-    if keys.binary_search(&rest[0].as_slice()).is_err() {
+    if rest[..key_count]
+        .iter()
+        .any(|key| keys.binary_search(&key.as_slice()).is_err())
+    {
         return Ok(Err("script accessed an undeclared key"));
     }
     let refs: Vec<_> = argv.iter().map(Vec::as_slice).collect();

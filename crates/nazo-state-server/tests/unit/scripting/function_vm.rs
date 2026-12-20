@@ -455,3 +455,38 @@ fn function_counts_do_not_mistake_reserved_owner_for_idle() {
     }
     assert_eq!(worker.counts().unwrap(), Some((1, 2)));
 }
+
+#[test]
+fn function_variadic_exists_checks_every_key_against_declarations() {
+    use crate::{EmbeddedCommands, resp_codec::RespVersion};
+    use nazo_state::ByteStore;
+
+    let code = br"#!lua name=reads
+redis.register_function{
+    function_name = 'probe', flags = {'no-writes'},
+    callback = function(keys,args) return redis.call('EXISTS',keys[1],args[1],keys[1]) end
+}";
+    let store = ByteStore::new(4);
+    let app = EmbeddedCommands::memory(&store);
+    let mut peer = app.connect(RespVersion::Resp2);
+    assert_eq!(
+        peer.command(&[b"FUNCTION", b"LOAD", code]).unwrap(),
+        b"$5\r\nreads\r\n"
+    );
+    assert_eq!(peer.command(&[b"SET", b"k", b"value"]).unwrap(), b"+OK\r\n");
+    assert_eq!(
+        peer.command(&[b"FCALL_RO", b"probe", b"2", b"k", b"missing", b"missing"])
+            .unwrap(),
+        b":2\r\n"
+    );
+    let denied = peer
+        .command(&[b"FCALL_RO", b"probe", b"1", b"k", b"outside"])
+        .unwrap();
+    assert!(
+        denied.starts_with(b"-ERR ")
+            && denied
+                .windows(b"undeclared key".len())
+                .any(|s| s == b"undeclared key"),
+        "{denied:?}"
+    );
+}
