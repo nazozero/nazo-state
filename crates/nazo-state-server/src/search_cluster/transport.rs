@@ -9,6 +9,7 @@ use crate::{
     resp,
     resp_codec::{self, Frame},
 };
+#[cfg(feature = "cluster")]
 use std::{
     io::{self, Read, Write},
     net::SocketAddr,

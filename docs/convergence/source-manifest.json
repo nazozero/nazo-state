@@ -806,8 +806,8 @@
       "sha256": "6f4963eb368437a3c26bbada28639196eedbf3cab41f86ab8c8f4f79407c0ee5"
     },
     "crates/nazo-state-server/src/search_cluster/transport.rs": {
-      "bytes": 3313,
-      "sha256": "6e4c9faca07ec089dc0be38f5bd99be03c427d369707ea12f697c16a0c4d75a2"
+      "bytes": 3341,
+      "sha256": "51f27aa2b84db50d8e013f4fd9583aeb51e560e5e3749ec67d2f587215dced5b"
     },
     "crates/nazo-state-server/src/sentinel.rs": {
       "bytes": 46352,
