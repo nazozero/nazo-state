@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15578,
-      "sha256": "b309d457471e35842de907759604442e4ec19a0204a2aeb1e7c1bbbd8c0e1b1c"
+      "bytes": 15732,
+      "sha256": "b5431ee5124b4b40adaf8be57f0675e0bb17de5ca732ea9c6a451903c7b87d91"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 23695,
@@ -2822,8 +2822,8 @@
       "sha256": "4a28fe8f9b99cb1928f8410950eda7e4225d81da6337d5fcd764cd70d03fa1a0"
     },
     "docs/protocol/tls.md": {
-      "bytes": 3751,
-      "sha256": "889af2fad73088d0716c94fe3ab0b8371af00aa7040a87efc34e45c3cde6b3f0"
+      "bytes": 4181,
+      "sha256": "676d27875d0bce20f12841f1d71747eb7ae4b9ef5cd316f4c5d34bb509497b1f"
     },
     "rust-toolchain.toml": {
       "bytes": 87,
@@ -2902,8 +2902,12 @@
       "sha256": "126c68012722856c2b4bdd52064b30567c7fd2083d48482b272579127cef6505"
     },
     "tools/pgo/README.md": {
-      "bytes": 4367,
-      "sha256": "9a5fd344f2e9282355aab879e1e3cee4abca60a663e44762374481ed67f198d5"
+      "bytes": 5753,
+      "sha256": "e144f7f7ce8ba15c03a112a0baf22e6ca26e61b67d7b02cd3a25c20f83c32278"
+    },
+    "tools/pgo/launch.rs": {
+      "bytes": 729,
+      "sha256": "62fe296b4670b0ea4dd42c10e294e3433c865ab4d027d405ae921e8350c815a1"
     },
     "tools/pgo/licenses/i_key_sort-0.10.3.txt": {
       "bytes": 1068,
@@ -2914,24 +2918,32 @@
       "sha256": "75667a4132334a0f1691bd57bfaab987304cad59d03bd269ed9dfdac89c50caa"
     },
     "tools/pgo/notices.py": {
-      "bytes": 7590,
-      "sha256": "cb6dc46de816f59ecd237020459211dd0fc8d793dc97e65c1830158db4be617b"
+      "bytes": 7875,
+      "sha256": "5c566443d3b4750bddbe64e9ed1d89541e677e66a2fba017ae06bb8ba2521b66"
     },
     "tools/pgo/release.py": {
-      "bytes": 7826,
-      "sha256": "fc401f4a3d66e7d4bca8e113bbee5a9c2e3077ff5d7144738d2b67f504ac18b3"
+      "bytes": 9251,
+      "sha256": "1995c6e4cbf1e04e891de5742ce751a5f990a319bb2e068968d97c88692381f5"
+    },
+    "tools/pgo/residency.py": {
+      "bytes": 3514,
+      "sha256": "3752b35c52010458768b3fe5d766841639b887edd304db6d158dc3520f1e417b"
     },
     "tools/pgo/test_layout.py": {
       "bytes": 2192,
       "sha256": "560e475e2742a9c86c34102a7a389451d28ccd208d621582804b324f352ecede"
     },
     "tools/pgo/test_notices.py": {
-      "bytes": 2636,
-      "sha256": "95668c47bcfd7e8f25a8e38f5c2b773fce8af041c3e2aa7295df9e87f3828922"
+      "bytes": 4150,
+      "sha256": "8b5a481b0291189785e5dd74aff8796a912d452ddf199c3bdd18cedb9d446322"
+    },
+    "tools/pgo/test_residency.py": {
+      "bytes": 2173,
+      "sha256": "fce753a76617890417d769e55b0211ff97360c6184bbbe783bb127669c279a76"
     },
     "tools/pgo/train.py": {
-      "bytes": 11328,
-      "sha256": "377d891887fb97578b02d6c9e06c0859782c0dd438c042e4474d661597c6c2df"
+      "bytes": 11447,
+      "sha256": "c0531fbe57f35be8810b48a8cb16c48c3b3887d37d361b725ff047a76d835ff4"
     },
     "tools/redis_compat/README.md": {
       "bytes": 5830,

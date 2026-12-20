@@ -121,7 +121,7 @@ def generate(target, tls=False):
     return ("\n\n" + "-" * 72 + "\n\n").join(result).encode() + b"\n"
 
 
-def package(binary, target, output, tls=False):
+def package(binary, target, output, tls=False, *, bundled=False):
     output.mkdir(parents=True, exist_ok=True)
     name = f"{SERVER}-{'tls-' if tls else ''}{target}.tar.gz"
     executable = SERVER + (".exe" if "windows" in target else "")
@@ -129,11 +129,16 @@ def package(binary, target, output, tls=False):
     with TemporaryDirectory(dir=output) as tmp:
         path = Path(tmp) / name
         with tarfile.open(path, "w:gz") as archive:
-            info = tarfile.TarInfo(executable)
-            info.size = binary.stat().st_size
-            info.mode = 0o755
-            with binary.open("rb") as stream:
-                archive.addfile(info, stream)
+            entries = [executable]
+            if bundled:
+                entries.extend([f"plain/{executable}", f"tls/{executable}"])
+            for entry in entries:
+                source = binary if entry == executable else binary.parent / entry
+                info = tarfile.TarInfo(entry)
+                info.size = source.stat().st_size
+                info.mode = 0o755
+                with source.open("rb") as stream:
+                    archive.addfile(info, stream)
             for entry, data in files.items():
                 info = tarfile.TarInfo(entry)
                 info.size = len(data)

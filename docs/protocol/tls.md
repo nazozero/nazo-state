@@ -60,6 +60,12 @@ classical. This build does not enable FIPS mode.
 For a release archive with the TLS-specific third-party notices, run
 `python3 -B tools/pgo/release.py --tls`. Its output goes under
 `target/official/tls/`, separately from plaintext releases.
+The native Linux PGO archive includes a launcher and two server images.
+Install the whole archive in a directory writable only by the administrator.
+An ordinary TCP invocation loads only the plain image. Passing `--config`
+or a TLS option selects the TLS-capable image, which applies the configuration.
+Selecting that image alone does not enable encryption. See the
+[release guide](../../tools/pgo/README.md) for fallback builds.
 
 Run `python3 -B tools/redis_compat/tls_transport.py target/release/nazo-state-server`
 with OpenSSL installed. OpenSSL 3.5 or later also checks the negotiated

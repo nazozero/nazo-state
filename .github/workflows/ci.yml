@@ -42,6 +42,10 @@ jobs:
         run: python3 tools/source_manifest.py check
       - name: Verify command documentation comparisons
         run: python3 -B tools/redis_compat/test_documentation.py
+      - name: Check release layout feedback
+        run: |
+          python3 -B tools/pgo/test_layout.py
+          python3 -B tools/pgo/test_residency.py
       - name: Verify release licenses and archive contents
         run: python3 -B tools/pgo/test_notices.py
       - name: Audit pure Rust builds and isolated TLS dependencies

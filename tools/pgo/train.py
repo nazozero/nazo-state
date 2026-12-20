@@ -185,24 +185,25 @@ def train(binary, out):
         run(binary, out, durable, mode)
 
 
+def writers(c):
+    with ExitStack() as stack:
+        clients = [c] + [stack.enter_context(closing(Connection(c.port))) for _ in range(3)]
+        for _ in range(8):
+            for op, *args in (("SET", "data"), ("HSET", "field", "data"), ("SADD", "value")):
+                batches = [[(op, f"{op}{i}", *args)] * 16 for i in range(len(clients))]
+                # Let every connection submit before waiting on any one reply.
+                for client, batch in zip(clients, batches, strict=True):
+                    send_batch(client, batch)
+                for client, batch in zip(clients, batches, strict=True):
+                    drain_batch(client, batch)
+
+
 def train_layout(binary, out):
     # These profiles only order the existing machine code. Keep them out of
     # the weighted compiler profile so they cannot change inlining decisions.
     def point(c):
         for _ in range(8):
             pipeline(c, [("SET", "k", "data"), ("GET", "k")] * 16)
-
-    def writers(c):
-        with ExitStack() as stack:
-            clients = [c] + [stack.enter_context(closing(Connection(c.port))) for _ in range(3)]
-            for _ in range(8):
-                for op, *args in (("SET", "data"), ("HSET", "field", "data"), ("SADD", "value")):
-                    batches = [[(op, f"{op}{i}", *args)] * 16 for i in range(len(clients))]
-                    # Let every connection submit before waiting on any one reply.
-                    for client, batch in zip(clients, batches, strict=True):
-                        send_batch(client, batch)
-                    for client, batch in zip(clients, batches, strict=True):
-                        drain_batch(client, batch)
 
     run(binary, out, point, "point")
     run(binary, out, writers, "writers")
@@ -217,7 +218,7 @@ class StartupTimeout(TimeoutError):
     """The training server did not start listening within the startup budget."""
 
 
-def run(binary, out, workload, phase):
+def run(binary, out, workload, phase, *, observe=None):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -242,8 +243,12 @@ def run(binary, out, workload, phase):
             with closing(client) as c:
                 if c.request("PING")[1] != "PONG":
                     raise RuntimeError("No PONG")
+                if observe:
+                    observe(proc.pid, False)
                 if workload:
                     workload(c)
+                if observe:
+                    observe(proc.pid, True)
                 c.sock.sendall(b"*2\r\n$8\r\nSHUTDOWN\r\n$6\r\nNOSAVE\r\n")
             if proc.wait(15):
                 raise RuntimeError("Training server failed")
