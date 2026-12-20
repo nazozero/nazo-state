@@ -16,9 +16,7 @@ mod positional;
 #[path = "../../../tests/unit/native/search/selection/tests.rs"]
 mod tests;
 
-fn invalid(message: impl Into<String>) -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidInput, message.into())
-}
+use super::argument_error as invalid;
 
 type Names<'a> = BTreeSet<&'a [u8]>;
 pub(super) struct ScoreTerm {
@@ -219,6 +217,14 @@ enum Node<'q> {
 }
 
 impl Node<'_> {
+    fn is_term(&self) -> bool {
+        match self {
+            Self::Term(_) | Self::Exact(_) => true,
+            Self::Scope(_, child) => child.is_term(),
+            _ => false,
+        }
+    }
+
     fn requires_score(&self) -> bool {
         match self {
             Self::EmptyText | Self::Term(_) | Self::Exact(_) | Self::Phrase(_) => true,
@@ -865,15 +871,8 @@ impl<'i> Evaluation<'i> {
                 if let Some(in_order) = attributes.in_order {
                     self.options.in_order = in_order;
                 }
-                fn term_node(node: &Node<'_>) -> bool {
-                    match node {
-                        Node::Term(_) | Node::Exact(_) => true,
-                        Node::Scope(_, child) => term_node(child),
-                        _ => false,
-                    }
-                }
                 if let Some(phonetic) = attributes.phonetic
-                    && term_node(child)
+                    && child.is_term()
                 {
                     self.options.phonetic = Some(phonetic);
                 }

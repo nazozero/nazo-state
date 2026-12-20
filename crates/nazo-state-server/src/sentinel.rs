@@ -392,9 +392,7 @@ fn map(out: &mut Vec<u8>, version: RespVersion, rows: &[(String, String)]) {
         resp::bulk(out, Some(v.as_bytes()));
     }
 }
-fn array(out: &mut Vec<u8>, n: usize) {
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', n as i64));
-}
+use crate::resp::array;
 fn arity(out: &mut Vec<u8>, sub: &[u8]) {
     resp::wrong_arity(out, format!("sentinel|{}", text(sub)).as_bytes());
 }

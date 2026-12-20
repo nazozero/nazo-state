@@ -3,7 +3,8 @@
 //! A cache miss needs a histogram and a canonical replacement, not a retained
 //! array of registers. Mutation/merge decoding remains in the parent module.
 use super::{
-    CORRUPT, Change, REGISTERS, WRONG, decode_string, encode_owned_string, invalid, sigma, tau,
+    CORRUPT, Change, REGISTERS, WRONG, decode_string, encode_owned_string, estimate_histogram,
+    invalid,
 };
 use std::io;
 
@@ -132,26 +133,13 @@ impl<'a> View<'a> {
                 output
             }
         };
-        let count = estimate(&histogram);
+        let count = estimate_histogram(&histogram);
         // An unusual accepted dense state can produce a count whose high bit
         // remains set. Preserve the parent's complete cache write and future
         // refresh decision; do not independently clear the invalid bit.
         output[8..16].copy_from_slice(&count.to_le_bytes());
         Ok((Change::set(encode_owned_string(output)), count))
     }
-}
-
-fn estimate(histogram: &[usize; 64]) -> u64 {
-    // Keep the public HyperLogLog::estimate body unchanged for mutation/merge
-    // callers. This is its exact arithmetic tail, with the same sigma/tau and
-    // floating-point operation order, checked against the frozen parent oracle.
-    let m = REGISTERS as f64;
-    let mut z = m * tau((m - histogram[51] as f64) / m);
-    for count in histogram[1..=50].iter().rev() {
-        z = (z + *count as f64) * 0.5
-    }
-    z += m * sigma(histogram[0] as f64 / m);
-    (std::f64::consts::LOG2_E * 0.5 * m * m / z).round() as u64
 }
 
 pub(super) fn read(raw: Option<&[u8]>) -> io::Result<(Change<Vec<u8>>, u64)> {

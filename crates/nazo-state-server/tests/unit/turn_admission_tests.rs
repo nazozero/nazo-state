@@ -644,7 +644,14 @@ fn session_dispatch_agrees_across_pipeline_and_in_process_calls() {
         peer.expect(&expected);
         let local_stats =
             String::from_utf8(client.command(&[b"INFO", b"COMMANDSTATS"]).unwrap()).unwrap();
-        let wire_stats = waiters.clients.diagnostics.info(true, false, false);
+        let wire_stats = waiters
+            .clients
+            .diagnostics
+            .info(crate::diagnostics::InfoSections {
+                commands: true,
+                latency: false,
+                stats: false,
+            });
         for stats in [local_stats, wire_stats] {
             for calls in [
                 "get:calls=2,",

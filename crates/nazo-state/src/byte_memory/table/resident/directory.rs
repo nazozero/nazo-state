@@ -6,6 +6,27 @@ use super::{
 mod expiry;
 pub(super) use expiry::MemberTimes;
 
+pub(super) fn invalidate_image(
+    cache: &mut OnceLock<Box<[u8]>>,
+    totals: &Totals,
+) -> Option<Box<[u8]>> {
+    let image = cache.take()?;
+    totals.resident_delta(image.len().wrapping_neg());
+    Some(image)
+}
+
+pub(super) fn cached_image<'a>(
+    cache: &'a OnceLock<Box<[u8]>>,
+    totals: &Totals,
+    encode: impl FnOnce() -> Box<[u8]>,
+) -> &'a [u8] {
+    cache.get_or_init(|| {
+        let bytes = encode();
+        totals.resident_delta(bytes.len());
+        bytes
+    })
+}
+
 // Only long keys have a suffix. Looking up the key must never build the image.
 pub(crate) enum Payload<B> {
     Raw(B),
@@ -321,9 +342,7 @@ impl<L> Directory<L> {
             + self.terms.as_ref().map_or(0, |t| t.allocated())
     }
     pub(super) fn invalidate(&mut self) -> Option<Box<[u8]>> {
-        let image = self.image.take()?;
-        self.totals.resident_delta(image.len().wrapping_neg());
-        Some(image)
+        invalidate_image(&mut self.image, &self.totals)
     }
     pub(in crate::byte_memory) fn empty(suffix: &[u8], totals: &Arc<Totals>) -> Box<Self> {
         Box::new(Self {
@@ -454,11 +473,7 @@ impl NativeSet {
         &self.image()[..self.canonical_len()]
     }
     fn image(&self) -> &[u8] {
-        self.image.get_or_init(|| {
-            let bytes = self.encode();
-            self.totals.resident_delta(bytes.len());
-            bytes
-        })
+        cached_image(&self.image, &self.totals, || self.encode())
     }
     fn into_image(mut self) -> Box<[u8]> {
         self.invalidate().unwrap_or_else(|| self.encode())

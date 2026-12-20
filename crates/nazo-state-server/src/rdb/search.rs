@@ -1,6 +1,7 @@
 //! Redis Search RAM index definitions. Ordinary RDBs rebuild postings from DB 0;
 //! native WAL document identities and calibrated graphs are deliberately absent.
-use super::{Image, len, length, string, string_out, take};
+use super::module::{Module, put_bytes, put_double, put_terminated, put_unsigned};
+use super::{Image, len};
 use nazo_state::{
     Change, EntryRef, TransactionEdit, TransactionRead, TransactionVisitor,
     native::search::{
@@ -13,6 +14,9 @@ use std::{
     io,
     time::Instant,
 };
+
+const DICTIONARY_MODULE: Module = Module("Search", DICTIONARY);
+const MODULE: Module = Module("Search", INDEX);
 
 const INDEX: u64 = 0x7edf_e29d_d7b1_d01d; // ft_index0, encoding 29
 const DICTIONARY: u64 = 0xb1c7_6dca_97b4_d001; // scdtype00, encoding 1
@@ -91,85 +95,50 @@ impl Stored {
     }
 }
 
-fn opcode(input: &mut &[u8], expected: usize) -> Result<(), String> {
-    if length(input)? == expected {
-        Ok(())
-    } else {
-        Err("Unexpected Search RDB opcode".into())
-    }
-}
-fn unsigned(input: &mut &[u8]) -> Result<u64, String> {
-    opcode(input, 2)?;
-    Ok(length(input)? as u64)
-}
 fn number(input: &mut &[u8]) -> Result<f64, String> {
-    let value = raw_number(input)?;
+    let value = MODULE.double(input)?;
     if value.is_finite() {
         Ok(value)
     } else {
         Err("Non-finite Search RDB option".into())
     }
 }
-fn raw_number(input: &mut &[u8]) -> Result<f64, String> {
-    opcode(input, 4)?;
-    Ok(f64::from_le_bytes(take(input, 8)?.try_into().unwrap()))
-}
-fn bytes(input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    opcode(input, 5)?;
-    string(input, budget)
-}
 fn text(input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    let mut text = bytes(input, budget)?;
+    let mut text = MODULE.bytes(input, budget)?;
     if text.pop() != Some(0) || text.contains(&0) {
         return Err("Invalid terminated Search RDB string".into());
     }
     Ok(text)
 }
 fn count(input: &mut &[u8], maximum: usize) -> Result<usize, String> {
-    let value = usize::try_from(unsigned(input)?).map_err(|e| e.to_string())?;
+    let value = MODULE.count(input)?;
     if value > maximum || value > input.len() / 2 {
         return Err("Search RDB collection exceeds limit".into());
     }
     Ok(value)
 }
 fn flag(input: &mut &[u8]) -> Result<bool, String> {
-    match unsigned(input)? {
+    match MODULE.unsigned(input)? {
         0 => Ok(false),
         1 => Ok(true),
         _ => Err("Invalid Search RDB boolean".into()),
     }
 }
-fn put_unsigned(out: &mut Vec<u8>, value: u64) {
-    len(out, 2);
-    len(out, value);
-}
-fn put_number(out: &mut Vec<u8>, value: f64) {
-    len(out, 4);
-    out.extend_from_slice(&value.to_le_bytes());
-}
-fn put_bytes(out: &mut Vec<u8>, value: &[u8]) {
-    len(out, 5);
-    string_out(out, value);
-}
 fn put_text(out: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
     if value.contains(&0) {
         return Err(io::Error::other("Search RDB text contains a NUL"));
     }
-    len(out, 5);
-    len(out, value.len() as u64 + 1);
-    out.extend_from_slice(value);
-    out.push(0);
-    Ok(())
+    put_terminated(out, value)
 }
 
 fn vector(input: &mut &[u8]) -> Result<(VectorField, bool), String> {
-    let blob_size = unsigned(input)?;
-    let algorithm = unsigned(input)?;
+    let blob_size = MODULE.unsigned(input)?;
+    let algorithm = MODULE.unsigned(input)?;
     let (algorithm, tuning) = match algorithm {
         0 => (Algorithm::Flat, 0),
         2 => {
-            let primary = unsigned(input)?;
-            let tuning = unsigned(input)?;
+            let primary = MODULE.unsigned(input)?;
+            let tuning = MODULE.unsigned(input)?;
             match primary {
                 1 => (Algorithm::Hnsw, tuning),
                 3 => (Algorithm::Vamana, tuning),
@@ -178,7 +147,7 @@ fn vector(input: &mut &[u8]) -> Result<(VectorField, bool), String> {
         }
         _ => return Err("Unsupported Search vector algorithm".into()),
     };
-    let (precision, width) = match unsigned(input)? {
+    let (precision, width) = match MODULE.unsigned(input)? {
         0 => (Precision::Float32, 4),
         1 => (Precision::Float64, 8),
         2 => (Precision::BFloat16, 2),
@@ -187,11 +156,11 @@ fn vector(input: &mut &[u8]) -> Result<(VectorField, bool), String> {
         5 => (Precision::Uint8, 1),
         _ => return Err("Unsupported Search vector precision".into()),
     };
-    let dim = usize::try_from(unsigned(input)?).map_err(|e| e.to_string())?;
+    let dim = MODULE.count(input)?;
     if dim.checked_mul(width).map(|n| n as u64) != Some(blob_size) {
         return Err("Invalid Search vector blob size".into());
     }
-    let metric = match unsigned(input)? {
+    let metric = match MODULE.unsigned(input)? {
         0 => Metric::L2,
         1 => Metric::Ip,
         2 => Metric::Cosine,
@@ -211,20 +180,23 @@ fn vector(input: &mut &[u8]) -> Result<(VectorField, bool), String> {
     match algorithm {
         Algorithm::Flat => {}
         Algorithm::Hnsw => {
-            field.m = unsigned(input)?
+            field.m = MODULE
+                .unsigned(input)?
                 .try_into()
                 .map_err(|_| "Invalid Search M")?;
-            field.ef_build = unsigned(input)?
+            field.ef_build = MODULE
+                .unsigned(input)?
                 .try_into()
                 .map_err(|_| "Invalid Search EF_CONSTRUCTION")?;
-            field.ef_search = unsigned(input)?
+            field.ef_search = MODULE
+                .unsigned(input)?
                 .try_into()
                 .map_err(|_| "Invalid Search EF_RUNTIME")?;
             if number(input)? != 0. || tuning != 0 {
                 return Err("Unsupported Search HNSW runtime policy".into());
             }
-            let quantization = unsigned(input)?;
-            let training = unsigned(input)?;
+            let quantization = MODULE.unsigned(input)?;
+            let training = MODULE.unsigned(input)?;
             match (quantization, training) {
                 (0, 0) => {}
                 (1, 1..=1_000_000) => field.training = Some(training as usize),
@@ -235,15 +207,17 @@ fn vector(input: &mut &[u8]) -> Result<(VectorField, bool), String> {
             flag(input)?;
         }
         Algorithm::Vamana => {
-            let compression = unsigned(input)?;
-            field.m = unsigned(input)?
+            let compression = MODULE.unsigned(input)?;
+            field.m = MODULE
+                .unsigned(input)?
                 .try_into()
                 .map_err(|_| "Invalid Search graph degree")?;
-            field.ef_build = unsigned(input)?
+            field.ef_build = MODULE
+                .unsigned(input)?
                 .try_into()
                 .map_err(|_| "Invalid Search construction window")?;
-            let reduced_dim = unsigned(input)?;
-            let search_window = unsigned(input)?;
+            let reduced_dim = MODULE.unsigned(input)?;
+            let search_window = MODULE.unsigned(input)?;
             field.ef_search = if search_window == 0 {
                 10
             } else {
@@ -316,7 +290,7 @@ fn save_vector(out: &mut Vec<u8>, field: VectorField, json: bool) -> io::Result<
             put_unsigned(out, 0);
         }
         put_unsigned(out, field.ef_search as u64);
-        put_number(out, 0.);
+        put_double(out, 0.);
         if field.algorithm == Algorithm::Hnsw {
             put_unsigned(out, u64::from(field.training.is_some()));
             put_unsigned(out, field.training.unwrap_or_default() as u64);
@@ -328,7 +302,7 @@ fn save_vector(out: &mut Vec<u8>, field: VectorField, json: bool) -> io::Result<
 
 fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>), String> {
     let identity = text(input, budget)?;
-    let flags = unsigned(input)?;
+    let flags = MODULE.unsigned(input)?;
     // Storage/cache flags do not serialize document data. Unsupported semantic
     // options fail the whole import before any existing keyspace is replaced.
     const FLAGS: u64 = 0x53
@@ -361,12 +335,12 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
         } else {
             name.clone()
         };
-        let kind = unsigned(input)?;
-        let bits = unsigned(input)?;
+        let kind = MODULE.unsigned(input)?;
+        let bits = MODULE.unsigned(input)?;
         if bits & !0x3af != 0 {
             return Err("Unsupported Search field RDB options".into());
         }
-        let sort = unsigned(input)?;
+        let sort = MODULE.unsigned(input)?;
         let mut options = FieldOptions {
             has_alias,
             undefined_order: bits & 0x80 != 0,
@@ -391,7 +365,7 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
         }
         let kind = match kind {
             1 => {
-                unsigned(input)?;
+                MODULE.unsigned(input)?;
                 options.weight = number(input)?;
                 if options.weight < 0. {
                     return Err("Invalid Search text weight".into());
@@ -401,12 +375,12 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
             2 => FieldKind::Numeric,
             4 => FieldKind::Geo,
             8 => {
-                let tag_flags = unsigned(input)?;
+                let tag_flags = MODULE.unsigned(input)?;
                 if tag_flags & !7 != 0 || tag_flags & 6 != 6 {
                     return Err("Unsupported Search tag RDB options".into());
                 }
                 options.case_sensitive = tag_flags & 1 != 0;
-                let separator = bytes(input, budget)?;
+                let separator = MODULE.bytes(input, budget)?;
                 if separator.len() != 1 {
                     return Err("Invalid Search tag separator".into());
                 }
@@ -417,7 +391,7 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
                 multis.push(multi);
                 FieldKind::Vector(field)
             }
-            32 => FieldKind::GeoShape(match unsigned(input)? {
+            32 => FieldKind::GeoShape(match MODULE.unsigned(input)? {
                 0 => Coordinates::Flat,
                 1 => Coordinates::Spherical,
                 _ => return Err("Invalid Search geometry coordinate system".into()),
@@ -456,9 +430,9 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
     let language_field = optional_text()?;
     let score_field = optional_text()?;
     let payload_field = optional_text()?;
-    let default_score = raw_number(input)?.to_bits();
+    let default_score = MODULE.double(input)?.to_bits();
     let language = LANGUAGES
-        .get(unsigned(input)? as usize)
+        .get(MODULE.count(input)?)
         .ok_or("Invalid Search language")?
         .to_string();
     if flag(input)? {
@@ -467,7 +441,7 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
     let stopwords = if flags & 8 != 0 {
         let words = count(input, 65536)?;
         (0..words)
-            .map(|_| bytes(input, budget))
+            .map(|_| MODULE.bytes(input, budget))
             .collect::<Result<_, _>>()?
     } else {
         default_stopwords()
@@ -493,7 +467,7 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
             }
         }
     }
-    let timeout = unsigned(input)? as i64;
+    let timeout = MODULE.unsigned(input)? as i64;
     if flags & 0x200 != 0 && timeout % 1000 != 0 {
         return Err("Non-integral temporary Search index timeout".into());
     }
@@ -657,7 +631,7 @@ fn save_schema(
             FieldKind::Text => {
                 put_unsigned(out, text_id);
                 text_id += 1;
-                put_number(out, options.weight);
+                put_double(out, options.weight);
             }
             FieldKind::Tag(separator) => {
                 put_unsigned(out, 6 | u64::from(options.case_sensitive));
@@ -699,7 +673,7 @@ fn save_schema(
             put_text(out, value)?;
         }
     }
-    put_number(out, f64::from_bits(options.default_score));
+    put_double(out, f64::from_bits(options.default_score));
     put_unsigned(
         out,
         LANGUAGES
@@ -772,7 +746,7 @@ pub(crate) fn after(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
             put_unsigned(out, words.len() as u64);
             for word in words {
                 put_text(out, word)?;
-                put_number(out, 1.);
+                put_double(out, 1.);
             }
         }
         len(out, 0);
@@ -793,8 +767,8 @@ impl Snapshot {
         input: &mut &[u8],
         budget: &mut usize,
     ) -> Result<(), String> {
-        let when = unsigned(input)?;
-        if id >> 10 == INDEX >> 10 {
+        let when = MODULE.unsigned(input)?;
+        if MODULE.matches(id) {
             if id != INDEX || when != 1 || self.indices_seen {
                 return Err("Unsupported or duplicate Search index AUX record".into());
             }
@@ -808,7 +782,7 @@ impl Snapshot {
                     .extend(aliases.into_iter().map(|alias| (alias, name.clone())));
                 self.stored.0.push((name, schema));
             }
-        } else if id >> 10 == DICTIONARY >> 10 {
+        } else if DICTIONARY_MODULE.matches(id) {
             if id != DICTIONARY || !matches!(when, 1 | 2) || when == 2 && self.dictionaries_seen {
                 return Err("Unsupported or duplicate Search dictionary AUX record".into());
             }
@@ -831,7 +805,7 @@ impl Snapshot {
         } else {
             return Err("Unsupported Redis module AUX data type".into());
         }
-        opcode(input, 0)
+        MODULE.opcode(input, 0)
     }
 
     pub(super) fn finish(mut self, image: &mut Image) -> Result<(), String> {

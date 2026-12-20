@@ -594,7 +594,10 @@ impl Session {
         }
         self.replies.complete();
         self.record
-            .complete_tracking(self.last_client, self.transaction.is_some());
+            .complete_tracking(crate::client::tracking::TrackingCompletion {
+                client_command: self.last_client,
+                in_multi: self.transaction.is_some(),
+            });
     }
 
     pub(super) fn register_wait(

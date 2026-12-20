@@ -187,9 +187,7 @@ pub(crate) struct Cluster {
 fn owns(node: &Node, slot: u16) -> bool {
     node.slots[usize::from(slot) / 8] & (1 << (slot % 8)) != 0
 }
-fn array(out: &mut Vec<u8>, n: usize) {
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', n as i64));
-}
+use crate::resp::array;
 fn map(out: &mut Vec<u8>, v: RespVersion, n: usize) {
     if v == RespVersion::Resp3 {
         out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'%', n as i64));
@@ -571,14 +569,8 @@ impl Cluster {
             .nth(1)
             .is_some()
     }
-    #[cfg(feature = "timeseries")]
-    pub(crate) fn timeseries_topology(&self) -> Option<crate::timeseries_cluster::Topology> {
-        let source = self.state_source();
-        let state = source.lock().unwrap();
-        (!state.fenced).then(|| Self::primary_topology(&state))
-    }
-    #[cfg(feature = "search")]
-    pub(crate) fn search_topology(&self) -> Option<crate::search_cluster::Topology> {
+    #[cfg(any(feature = "search", feature = "timeseries"))]
+    pub(crate) fn query_topology(&self) -> Option<topology::Topology> {
         let source = self.state_source();
         let state = source.lock().unwrap();
         (!state.fenced).then(|| Self::primary_topology(&state))

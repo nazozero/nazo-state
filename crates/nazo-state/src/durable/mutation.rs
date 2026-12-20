@@ -261,12 +261,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 return (Change::Keep, Ok(false));
             }
             #[cfg(not(feature = "search"))]
-            if native && self.opaque_search_catalog() {
-                if let Err(error) =
+            if native
+                && self.opaque_search_catalog()
+                && let Err(error) =
                     crate::native::catalog::put(true, key, entry.map(|row| row.value), value)
-                {
-                    return (Change::Keep, Err(error));
-                }
+            {
+                return (Change::Keep, Err(error));
             }
             #[cfg(not(feature = "search"))]
             if subexpiry {

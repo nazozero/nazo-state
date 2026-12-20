@@ -600,18 +600,12 @@ fn check_quorum(
     peers: &mut BTreeMap<Address, Peer>,
     keep: &mut std::collections::BTreeSet<Address>,
 ) {
-    let (s, m) = {
-        let state = this.state.lock().unwrap();
-        let Some(m) = state.masters.get(name) else {
-            return;
-        };
-        if m.incarnation != owner.incarnation {
-            return;
-        }
-        (state.clone(), m.clone())
+    let Some(s) = owned_snapshot(this, name, owner) else {
+        return;
     };
-    let observed = observe_quorum(&s, &m, peers, keep);
-    apply_quorum_observation(this, name, &m, observed);
+    let m = &s.masters[name];
+    let observed = observe_quorum(&s, m, peers, keep);
+    apply_quorum_observation(this, name, m, observed);
 }
 
 struct QuorumObservation {
@@ -892,17 +886,17 @@ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
     }
 }
 
+fn owned_snapshot(this: &Sentinel, name: &str, owner: &Master) -> Option<State> {
+    let state = this.state.lock().unwrap();
+    let master = state.masters.get(name)?;
+    (master.incarnation == owner.incarnation).then(|| state.clone())
+}
+
 fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeMap<Address, Peer>) {
-    let (s, m) = {
-        let state = this.state.lock().unwrap();
-        let Some(m) = state.masters.get(name) else {
-            return;
-        };
-        if m.incarnation != owner.incarnation {
-            return;
-        }
-        (state.clone(), m.clone())
+    let Some(s) = owned_snapshot(this, name, owner) else {
+        return;
     };
+    let m = &s.masters[name];
     if s.tilt_until.is_some() || this.unsynced.load(std::sync::atomic::Ordering::Acquire) {
         return;
     }
@@ -922,7 +916,7 @@ fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeM
                         && n.master.as_ref().is_some_and(|a| a != &m.node.address)
                         && elapsed(n.config_at) > m.failover_timeout))
             {
-                let _ = follow(peers, &m, &n.address, Some(&m.node.address));
+                let _ = follow(peers, m, &n.address, Some(&m.node.address));
             }
         }
         return;
@@ -936,7 +930,7 @@ fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeM
         // Promotion is already durable. The deadline bounds reconfiguration,
         // and cannot turn that committed decision back into an aborted vote.
         if f.promoted {
-            finish_failover(this, name, &m, &f);
+            finish_failover(this, name, m, &f);
             return;
         }
         let mut state = this.state.lock().unwrap();
@@ -962,7 +956,7 @@ fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeM
     }
     if !f.promoted {
         if f.phase == "send_slaveof_noone" {
-            if follow(peers, &m, &f.target, None).is_ok() {
+            if follow(peers, m, &f.target, None).is_ok() {
                 let mut state = this.state.lock().unwrap();
                 if let Some(current) = state.masters.get_mut(name)
                     && current.incarnation == m.incarnation
@@ -1030,11 +1024,11 @@ fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeM
         }
         pending += 1;
         if sent < m.parallel_syncs {
-            let _ = follow(peers, &m, &n.address, Some(&f.target));
+            let _ = follow(peers, m, &n.address, Some(&f.target));
             sent += 1;
         }
     }
     if pending == 0 || elapsed(f.started) > s.debug["SLAVE-RECONF-TIMEOUT"] {
-        finish_failover(this, name, &m, &f);
+        finish_failover(this, name, m, &f);
     }
 }

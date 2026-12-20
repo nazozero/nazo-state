@@ -550,38 +550,7 @@ impl Operation {
             rows.reclaim(local[index].1)?;
         }
         for ((_, index), change) in local.into_iter().zip(changes) {
-            match change {
-                nazo_state::TransactionEdit::ContainerDelta(_) => {
-                    return Err(io::Error::other("container effect requires storage scope"));
-                }
-                nazo_state::TransactionEdit::Value(change) => rows.set(index, change)?,
-                nazo_state::TransactionEdit::Patch { patch, access } => {
-                    rows.byte_edit(index, nazo_state::ByteEdit::Patch(patch))?;
-                    if !matches!(access, nazo_state::AccessMetadata::Preserve) {
-                        rows.set_access(index, access)?;
-                    }
-                }
-                nazo_state::TransactionEdit::Touch => rows.touch(index)?,
-                nazo_state::TransactionEdit::Put {
-                    value,
-                    expires_at,
-                    no_evict,
-                    access,
-                } => {
-                    rows.put_object(index, value, expires_at, no_evict)?;
-                    if !matches!(access, nazo_state::AccessMetadata::Preserve) {
-                        rows.set_access(index, access)?;
-                    }
-                }
-                nazo_state::TransactionEdit::Metadata {
-                    expires_at,
-                    no_evict,
-                } => rows.metadata(index, expires_at, no_evict)?,
-                nazo_state::TransactionEdit::Expiration(at) => rows.expire(index, at)?,
-                nazo_state::TransactionEdit::Representation { value, expires_at } => {
-                    rows.representation(index, value, expires_at)?;
-                }
-            }
+            rows.apply_edit(index, change)?;
         }
         match result {
             Ok(hit) => {
@@ -738,11 +707,7 @@ impl Block {
                 .map(|key| state.queues[*key].pulse.clone())
                 .collect()
         };
-        let watches = db.watch_keys(&keys)?;
-        for (watch, pulse) in watches.iter().zip(&pulses) {
-            watch.wake_on_change(pulse);
-        }
-        self.watches = watches;
+        self.watches = crate::engine::arm_watches(db, &keys, &pulses)?;
         Ok(())
     }
 

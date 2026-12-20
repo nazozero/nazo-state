@@ -1,6 +1,6 @@
 use super::Waiters;
 use crate::{engine::Engine, resp::Args, resp_codec::RespVersion};
-use std::io;
+use std::{fmt::Write as _, io};
 
 pub(crate) fn run(
     db: &impl Engine,
@@ -18,16 +18,19 @@ pub(crate) fn run(
                     || s.eq_ignore_ascii_case(b"DEFAULT")
             })
     };
-    text.push_str(&shared.clients.diagnostics.info(
-        section(b"COMMANDSTATS"),
-        section(b"LATENCYSTATS"),
-        section(b"STATS"),
-    ));
+    shared.clients.diagnostics.write_info(
+        &mut text,
+        crate::diagnostics::InfoSections {
+            commands: section(b"COMMANDSTATS"),
+            latency: section(b"LATENCYSTATS"),
+            stats: section(b"STATS"),
+        },
+    );
     if section(b"STATS") {
         text.push_str(&shared.memory.stats());
     }
     if section(b"ERRORSTATS") {
-        text.push_str(&shared.clients.diagnostics.error_info());
+        shared.clients.diagnostics.write_error_info(&mut text);
     }
     if section(b"MEMORY") {
         text.push_str(&shared.memory.info(db)?);
@@ -36,7 +39,21 @@ pub(crate) fn run(
         let (id, port) = shared
             .server_info
             .get_or_init(|| (crate::identity::new(), 0));
-        text.push_str(&format!("# Server\r\nnazo_version:{}\r\nredis_mode:{}\r\nprocess_id:{}\r\nrun_id:{}\r\ntcp_port:{}\r\n",env!("CARGO_PKG_VERSION"),if shared.sentinel_mode(){"sentinel"}else if shared.cluster_mode(){"cluster"}else{"standalone"},std::process::id(),id,port));
+        let _ = write!(
+            text,
+            "# Server\r\nnazo_version:{}\r\nredis_mode:{}\r\nprocess_id:{}\r\nrun_id:{}\r\ntcp_port:{}\r\n",
+            env!("CARGO_PKG_VERSION"),
+            if shared.sentinel_mode() {
+                "sentinel"
+            } else if shared.cluster_mode() {
+                "cluster"
+            } else {
+                "standalone"
+            },
+            std::process::id(),
+            id,
+            port
+        );
         text.push_str(&shared.shutdown.info());
     }
     #[cfg(feature = "sentinel")]
@@ -46,10 +63,11 @@ pub(crate) fn run(
         text.push_str(&sentinel.info());
     }
     if section(b"CLUSTER") {
-        text.push_str(&format!(
+        let _ = write!(
+            text,
             "# Cluster\r\ncluster_enabled:{}\r\n",
             u8::from(shared.cluster_mode())
-        ));
+        );
     }
     if section(b"KEYSPACE") && !shared.sentinel_mode() {
         let mut counts = std::collections::BTreeMap::<u64, usize>::new();
@@ -67,7 +85,7 @@ pub(crate) fn run(
         })?;
         text.push_str("# Keyspace\r\n");
         for (id, count) in counts {
-            text.push_str(&format!("db{id}:keys={count}\r\n"));
+            let _ = write!(text, "db{id}:keys={count}\r\n");
         }
     }
     if section(b"REPLICATION") && !shared.sentinel_mode() {

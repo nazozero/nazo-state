@@ -12,6 +12,20 @@ enum Aggregation {
     Count,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Operation {
+    Difference,
+    Union,
+    Intersection,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Output {
+    Members,
+    Store,
+    Cardinality,
+}
+
 struct Options {
     weights: Vec<f64>,
     aggregation: Aggregation,
@@ -24,9 +38,8 @@ impl Options {
         a: Args<'_>,
         start: usize,
         keys: usize,
-        difference: bool,
-        cardinal: bool,
-        store: bool,
+        operation: Operation,
+        output: Output,
     ) -> io::Result<Self> {
         let mut options = Self {
             weights: vec![1.; keys],
@@ -38,8 +51,8 @@ impl Options {
         while i < a.len() {
             let token = a.at(i);
             i += 1;
-            if !difference
-                && !cardinal
+            if operation != Operation::Difference
+                && output != Output::Cardinality
                 && token.eq_ignore_ascii_case(b"WEIGHTS")
                 && keys <= a.len() - i
             {
@@ -48,8 +61,8 @@ impl Options {
                         score(a.at(i)).map_err(|_| invalid("ERR weight value is not a float"))?;
                     i += 1;
                 }
-            } else if !difference
-                && !cardinal
+            } else if operation != Operation::Difference
+                && output != Output::Cardinality
                 && token.eq_ignore_ascii_case(b"AGGREGATE")
                 && i < a.len()
             {
@@ -66,9 +79,12 @@ impl Options {
                     return Err(invalid("ERR syntax error"));
                 };
                 i += 1;
-            } else if !cardinal && !store && token.eq_ignore_ascii_case(b"WITHSCORES") {
+            } else if output == Output::Members && token.eq_ignore_ascii_case(b"WITHSCORES") {
                 options.scores = true;
-            } else if cardinal && token.eq_ignore_ascii_case(b"LIMIT") && i < a.len() {
+            } else if output == Output::Cardinality
+                && token.eq_ignore_ascii_case(b"LIMIT")
+                && i < a.len()
+            {
                 options.limit =
                     integer(a.at(i)).map_err(|_| invalid("ERR LIMIT can't be negative"))?;
                 i += 1;
@@ -108,11 +124,11 @@ impl Options {
 
 fn combine<'a>(
     sources: &[BTreeMap<&'a [u8], f64>],
-    operation: &[u8],
+    operation: Operation,
     options: &Options,
 ) -> BTreeMap<&'a [u8], f64> {
     let mut order: Vec<_> = (0..sources.len()).collect();
-    if operation != b"ZDIFF" {
+    if operation != Operation::Difference {
         order.sort_by_key(|&i| sources[i].len());
     }
     let first = order[0];
@@ -121,7 +137,7 @@ fn combine<'a>(
         .map(|(&member, &score)| {
             (
                 member,
-                if operation == b"ZDIFF" {
+                if operation == Operation::Difference {
                     score
                 } else {
                     options.contribution(score, first)
@@ -130,7 +146,7 @@ fn combine<'a>(
         })
         .collect();
     for &i in &order[1..] {
-        if operation == b"ZUNION" {
+        if operation == Operation::Union {
             for (&member, &score) in &sources[i] {
                 let value = options.contribution(score, i);
                 result
@@ -138,7 +154,7 @@ fn combine<'a>(
                     .and_modify(|current| *current = options.merge(*current, value))
                     .or_insert(value);
             }
-        } else if operation == b"ZINTER" {
+        } else if operation == Operation::Intersection {
             result.retain(|member, value| {
                 if let Some(&score) = sources[i].get(member) {
                     *value = options.merge(*value, options.contribution(score, i));
@@ -154,6 +170,21 @@ fn combine<'a>(
     result
 }
 
+fn compute<'a>(
+    values: &[Option<&'a [u8]>],
+    a: Args<'_>,
+    start: usize,
+    operation: Operation,
+    output: Output,
+) -> io::Result<(BTreeMap<&'a [u8], f64>, Options)> {
+    let sources = values
+        .iter()
+        .map(|value| sorted_set_members(*value, true))
+        .collect::<io::Result<Vec<_>>>()?;
+    let options = Options::parse(a, start, values.len(), operation, output)?;
+    Ok((combine(&sources, operation, &options), options))
+}
+
 pub(super) fn run<E: Engine>(
     engine: &E,
     name: &[u8],
@@ -161,19 +192,17 @@ pub(super) fn run<E: Engine>(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
-    let store = matches!(name, b"ZUNIONSTORE" | b"ZINTERSTORE" | b"ZDIFFSTORE");
-    let cardinal = name == b"ZINTERCARD";
-    let operation = if store {
-        &name[..name.len() - 5]
-    } else if cardinal {
-        b"ZINTER"
-    } else {
-        name
+    let (operation, output) = match name {
+        b"ZUNION" => (Operation::Union, Output::Members),
+        b"ZINTER" => (Operation::Intersection, Output::Members),
+        b"ZDIFF" => (Operation::Difference, Output::Members),
+        b"ZUNIONSTORE" => (Operation::Union, Output::Store),
+        b"ZINTERSTORE" => (Operation::Intersection, Output::Store),
+        b"ZDIFFSTORE" => (Operation::Difference, Output::Store),
+        b"ZINTERCARD" => (Operation::Intersection, Output::Cardinality),
+        _ => return Ok(false),
     };
-    if !matches!(operation, b"ZUNION" | b"ZINTER" | b"ZDIFF") {
-        return Ok(false);
-    }
-    let number = if store { 2 } else { 1 };
+    let number = if output == Output::Store { 2 } else { 1 };
     if a.len() < number + 2 {
         resp::wrong_arity(out, name);
         return Ok(true);
@@ -188,29 +217,12 @@ pub(super) fn run<E: Engine>(
             ),
         ));
     }
-    let length = length as usize;
+    let length = usize::try_from(length).map_err(|_| invalid("ERR syntax error"))?;
     if length > a.len() - number - 1 {
         return Err(invalid("ERR syntax error"));
     }
     let source: Vec<_> = a.tail(number + 1).take(length).collect();
-    let compute = |values: &[Option<&[u8]>]| -> io::Result<(Change<Vec<u8>>, usize)> {
-        let sources = values
-            .iter()
-            .map(|value| sorted_set_members(*value, true))
-            .collect::<io::Result<Vec<_>>>()?;
-        let options = Options::parse(
-            a,
-            number + 1 + length,
-            length,
-            operation == b"ZDIFF",
-            cardinal,
-            store,
-        )?;
-        let result = combine(&sources, operation, &options);
-        let size = result.len();
-        Ok((encode_sorted_set(result)?, size))
-    };
-    if store {
+    if output == Output::Store {
         let mut keys = source.clone();
         keys.push(a.at(1));
         keys.sort_unstable();
@@ -220,7 +232,9 @@ pub(super) fn run<E: Engine>(
                 .iter()
                 .map(|key| original[keys.binary_search(key).unwrap()].map(|row| row.value))
                 .collect();
-            let (change, size) = compute(&values)?;
+            let (result, _) = compute(&values, a, number + 1 + length, operation, output)?;
+            let size = result.len();
+            let change = encode_sorted_set(result)?;
             let index = keys.binary_search(&a.at(1)).unwrap();
             let mut edits: Vec<_> = original.iter().map(|_| Change::Keep.into()).collect();
             if size != 0 || original[index].is_some() {
@@ -234,20 +248,8 @@ pub(super) fn run<E: Engine>(
         int(out, size as i64);
     } else {
         engine.read_many_dyn(&source, |values| -> io::Result<()> {
-            let sources = values
-                .iter()
-                .map(|value| sorted_set_members(*value, true))
-                .collect::<io::Result<Vec<_>>>()?;
-            let options = Options::parse(
-                a,
-                number + 1 + length,
-                length,
-                operation == b"ZDIFF",
-                cardinal,
-                false,
-            )?;
-            let result = combine(&sources, operation, &options);
-            if cardinal {
+            let (result, options) = compute(values, a, number + 1 + length, operation, output)?;
+            if output == Output::Cardinality {
                 int(
                     out,
                     if options.limit == 0 {

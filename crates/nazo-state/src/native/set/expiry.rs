@@ -1,7 +1,7 @@
 use super::{
     BTreeSet, Change, MemberState, Native, NativeBackend, Ordered, SET, invalid, io, ordered,
 };
-use crate::native::{ESC, HashCondition, HashDeadline, HashExpireCondition, corrupt};
+use crate::native::{ESC, HashCondition, HashDeadline, HashExpireCondition, ordered::deadline};
 use std::collections::BTreeMap;
 
 const EXPIRING: u8 = b'u';
@@ -19,9 +19,6 @@ pub enum SetOperation {
 #[inline]
 pub(in crate::native) fn timed(value: Option<&[u8]>) -> bool {
     matches!(value, Some([ESC, b'u' | b'U', ..]))
-}
-fn deadline(bytes: &[u8]) -> io::Result<u64> {
-    Ok(u64::from_le_bytes(bytes.try_into().map_err(|_| corrupt())?))
 }
 fn expired(at: u64, now: u64) -> bool {
     at != 0 && at < now

@@ -177,29 +177,33 @@ impl Decoder<'_> {
     }
 }
 
+struct ReloadOptions {
+    save: bool,
+    flush: bool,
+    merge: bool,
+}
+
 impl Debugger {
     fn reload(
         &self,
         db: &impl Engine,
         waiters: &Waiters,
-        save: bool,
-        flush: bool,
-        merge: bool,
+        options: ReloadOptions,
     ) -> io::Result<()> {
         let mut snapshot = self.snapshot.lock().unwrap();
         db.command_scope(|read| {
-            if save {
+            if options.save {
                 let mut replacement = Snapshot::new()?;
                 replacement.save(read)?;
                 *snapshot = Some(replacement);
             }
             let mut entries = snapshot.as_mut().ok_or(io::ErrorKind::NotFound)?.load()?;
-            if flush {
+            if options.flush {
                 read.visit(&mut |key, _| {
                     entries.entry(key.to_vec()).or_insert(Change::Delete.into());
                     Ok(())
                 })?;
-            } else if !merge {
+            } else if !options.merge {
                 for key in entries.keys() {
                     if read.entry(key).is_some() {
                         return Err(io::Error::other("duplicate snapshot key"));
@@ -251,14 +255,18 @@ pub(crate) fn command(
         );
         out.extend_from_slice(resp::OK);
     } else if args.at(1).eq_ignore_ascii_case(b"RELOAD") {
-        let (mut save, mut flush, mut merge) = (true, true, false);
+        let mut options = ReloadOptions {
+            save: true,
+            flush: true,
+            merge: false,
+        };
         for option in args.tail(2) {
             if option.eq_ignore_ascii_case(b"NOSAVE") {
-                save = false;
+                options.save = false;
             } else if option.eq_ignore_ascii_case(b"NOFLUSH") {
-                flush = false;
+                options.flush = false;
             } else if option.eq_ignore_ascii_case(b"MERGE") {
-                merge = true;
+                options.merge = true;
             } else {
                 resp::error(
                     out,
@@ -267,7 +275,7 @@ pub(crate) fn command(
                 return true;
             }
         }
-        match waiters.debugger.reload(db, waiters, save, flush, merge) {
+        match waiters.debugger.reload(db, waiters, options) {
             Ok(()) => out.extend_from_slice(resp::OK),
             Err(error) => {
                 eprintln!("DEBUG RELOAD: {error}");

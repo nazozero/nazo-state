@@ -837,23 +837,41 @@ impl<B: NativeBackend> Native<B> {
             ));
         }
         self.edit(key, |v| {
-            let (mut meta, records) = open(Some(v.ok_or_else(||invalid("ERR no such key"))?))?;
-            if last < meta.max_deleted { return Err(invalid("ERR The ID specified in XSETID is smaller than current max_deleted_entry_id")); }
-            if let Some((top,_)) = StreamRecords::last(records)?.next().transpose()? && last < parse(&top,0)? {
-                return Err(invalid("ERR The ID specified in XSETID is smaller than the target stream top item"));
+            let (mut meta, records) = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
+            if last < meta.max_deleted {
+                return Err(invalid(
+                    "ERR The ID specified in XSETID is smaller than current max_deleted_entry_id",
+                ));
             }
-            if entries_added.is_some_and(|n| n < records.count as u64) { return Err(invalid("ERR The entries_added specified in XSETID is smaller than the target stream length")); }
-            let mut dir=groups::open_directory(groups::split(v)?.1)?;
-            if let Some(added)=entries_added {
-                meta.added=added;
-                for group in dir.values_mut() { group.entries_read=group.entries_read.map(|n| n.min(added)); }
+            if let Some((top, _)) = StreamRecords::last(records)?.next().transpose()?
+                && last < parse(&top, 0)?
+            {
+                return Err(invalid(
+                    "ERR The ID specified in XSETID is smaller than the target stream top item",
+                ));
             }
-            meta.last=last;
-            if deleted!=(0,0) {meta.max_deleted=deleted;}
-            let mut out=stream_header(records.count, meta, records.data.len())?;
+            if entries_added.is_some_and(|n| n < records.count as u64) {
+                return Err(invalid(
+                    "ERR The entries_added specified in XSETID is smaller than the target stream length",
+                ));
+            }
+
+            let mut directory = groups::open_directory(groups::split(v)?.1)?;
+            if let Some(added) = entries_added {
+                meta.added = added;
+                for group in directory.values_mut() {
+                    group.entries_read = group.entries_read.map(|n| n.min(added));
+                }
+            }
+            meta.last = last;
+            if deleted != (0, 0) {
+                meta.max_deleted = deleted;
+            }
+
+            let mut out = stream_header(records.count, meta, records.data.len())?;
             out.extend_from_slice(records.data);
-            groups::suffix(&mut out,&groups::encode_directory(&dir)?);
-            Ok((Change::set(out),()))
+            groups::suffix(&mut out, &groups::encode_directory(&directory)?);
+            Ok((Change::set(out), ()))
         })
     }
     pub fn xlen(&self, key: &[u8]) -> io::Result<usize> {

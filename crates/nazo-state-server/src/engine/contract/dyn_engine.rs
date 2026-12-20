@@ -345,25 +345,57 @@ define_dyn_engine! {
     }
     visit_once {
         #[cfg(feature = "replication")]
-        fn replication_entry(&self, physical: &[u8] ; read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R => EntryVisitor<'_>);
-        fn get(&self, key: &[u8] ; f: impl FnOnce(Option<&[u8]>) -> R => BytesVisitor<'_>);
-        fn entry(&self, key: &[u8] ; read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R => EntryVisitor<'_>);
-        fn routing_entry(&self, key: &[u8], at: Instant ; read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R => EntryVisitor<'_>);
-        fn read_many_dyn(&self, keys: &[&[u8]] ; read: impl FnOnce(&[Option<&[u8]>]) -> R => BatchVisitor<'_>);
+        fn replication_entry(&self, physical: &[u8];
+            read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R => EntryVisitor<'_>
+        );
+        fn get(&self, key: &[u8];
+            f: impl FnOnce(Option<&[u8]>) -> R => BytesVisitor<'_>
+        );
+        fn entry(&self, key: &[u8];
+            read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R => EntryVisitor<'_>
+        );
+        fn routing_entry(&self, key: &[u8], at: Instant;
+            read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R => EntryVisitor<'_>
+        );
+        fn read_many_dyn(&self, keys: &[&[u8]];
+            read: impl FnOnce(&[Option<&[u8]>]) -> R => BatchVisitor<'_>
+        );
     }
     edit_result {
-        fn indexed_move(&self, keys: &[&[u8]] ; run: (rows: &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxEdit<'_>);
-        fn indexed_rename(&self, keys: &[&[u8]] ; run: (rows: &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxEdit<'_>);
-        fn indexed_commit(&self, keys: &[&[u8]] ; run: (rows: &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxEdit<'_>);
-        fn commit_commands(&self, keys: &[&[u8]] ; run: (rows: &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxEdit<'_>);
-        fn commit_observed(&self, keys: &[&[u8]] ; run: (rows: &[Option<EntryRef<'_, [u8]>>], expired: u64) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxObservedEdit<'_>);
-        fn commit_lookup(&self, keys: &[&[u8]] ; run: (rows: &[Option<EntryRef<'_, [u8]>>], expired: &dyn Fn(usize) -> bool) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxLookupEdit<'_>);
-        fn command_scope(&self ; run: (read: &dyn nazo_state::TransactionRead) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)> => ScopeEdit<'_>);
-        fn indexed_scope(&self, now_ms: u64, written_keys: &[&[u8]] ; run: (read: &dyn nazo_state::TransactionRead) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)> => ScopeEdit<'_>);
-        fn byte_edit(&self, key: &[u8], intent: nazo_state::native::WriteIntent<'_> ; prepare: (entry: Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)> => ByteEditFn<'_>);
+        fn indexed_move(&self, keys: &[&[u8]];
+            run: (rows: &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxEdit<'_>
+        );
+        fn indexed_rename(&self, keys: &[&[u8]];
+            run: (rows: &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxEdit<'_>
+        );
+        fn indexed_commit(&self, keys: &[&[u8]];
+            run: (rows: &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxEdit<'_>
+        );
+        fn commit_commands(&self, keys: &[&[u8]];
+            run: (rows: &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxEdit<'_>
+        );
+        fn commit_observed(&self, keys: &[&[u8]];
+            run: (rows: &[Option<EntryRef<'_, [u8]>>], expired: u64) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxObservedEdit<'_>
+        );
+        fn commit_lookup(&self, keys: &[&[u8]];
+            run: (rows: &[Option<EntryRef<'_, [u8]>>], expired: &dyn Fn(usize) -> bool) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxLookupEdit<'_>
+        );
+        fn command_scope(&self;
+            run: (read: &dyn nazo_state::TransactionRead) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)> => ScopeEdit<'_>
+        );
+        fn indexed_scope(&self, now_ms: u64, written_keys: &[&[u8]];
+            run: (read: &dyn nazo_state::TransactionRead) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)> => ScopeEdit<'_>
+        );
+        fn byte_edit(&self, key: &[u8], intent: nazo_state::native::WriteIntent<'_>;
+            prepare: (entry: Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)> => ByteEditFn<'_>
+        );
     }
     edit_pair {
-        fn update(&self, key: &[u8] ; f: (entry: Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R) => ChangeEdit<'_>);
-        fn indexed_update(&self, key: &[u8], intent: nazo_state::native::WriteIntent<'_> ; edit: (entry: Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R) => ChangeEdit<'_>);
+        fn update(&self, key: &[u8];
+            f: (entry: Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R) => ChangeEdit<'_>
+        );
+        fn indexed_update(&self, key: &[u8], intent: nazo_state::native::WriteIntent<'_>;
+            edit: (entry: Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R) => ChangeEdit<'_>
+        );
     }
 }

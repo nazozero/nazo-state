@@ -1,19 +1,17 @@
 """Ordered client operations with deterministic keys and wire replies."""
 
+from importlib import import_module
+
+
+def families(version, *modules):
+    for name in modules:
+        yield from import_module(name).cases(version)
+
 
 def commands_for(version):
-    from bitmap_cases import cases as bitmap_cases
-    yield from bitmap_cases(version)
-    from server_cases import cases as server_cases
-    yield from server_cases(version)
-    from catalog_cases import cases as catalog_cases
-    yield from catalog_cases(version)
-    from database_cases import cases as database_cases
-    yield from database_cases(version)
-    from hybrid_cases import cases as hybrid_cases
-    yield from hybrid_cases(version)
-    from suggestion_cases import cases as suggestion_cases
-    yield from suggestion_cases(version)
+    yield from families(
+        version, "bitmap_cases", "server_cases", "catalog_cases", "database_cases", "hybrid_cases", "suggestion_cases",
+    )
     from hash_expiry import cases as hash_expiry_cases
     for request in hash_expiry_cases(version):
         yield "hash field expiry and fixed command clocks", request
@@ -25,16 +23,9 @@ def commands_for(version):
     from probabilistic_cases import cases as probabilistic_cases
     for request in probabilistic_cases(version):
         yield "probabilistic native values and options", request
-    from string_cases import cases as string_cases
-    yield from string_cases(version)
-    from array_cases import cases as array_cases
-    yield from array_cases(version)
-    from sort_cases import cases as sort_cases
-    yield from sort_cases(version)
-    from blocking_collections import cases as blocking_cases
-    yield from blocking_cases(version)
-    from core_cases import cases as core_cases
-    yield from core_cases(version)
+    yield from families(
+        version, "string_cases", "array_cases", "sort_cases", "blocking_collections", "core_cases",
+    )
     from json_cases import json_cases
     yield from json_cases(f"p{version}:json")
     from json_typed_cases import cases as json_typed_cases
@@ -112,27 +103,11 @@ def commands_for(version):
         for request in requests:
             yield label, request
 
-    from vector_cases import cases
-    yield from cases(version)
-
-
-    from search_cases import cases as search_cases
-    yield from search_cases(version)
-    from legacy_search_cases import cases as legacy_search_cases
-    yield from legacy_search_cases(version)
-    from search_numeric_cases import cases as search_numeric_cases
-    yield from search_numeric_cases(version)
-    from search_scope_cases import cases as search_scope_cases
-    yield from search_scope_cases(version)
-    from search_move_cases import cases as search_move_cases
-    yield from search_move_cases(version)
-    from search_json_cases import cases as search_json_cases
-    yield from search_json_cases(version)
-    from search_catalog_cases import cases as search_catalog_cases
-    yield from search_catalog_cases(version)
-
-    from timeseries_cases import cases as timeseries_cases
-    yield from timeseries_cases(version)
+    yield from families(
+        version, "vector_cases", "search_cases", "legacy_search_cases",
+        "search_numeric_cases", "search_scope_cases", "search_move_cases",
+        "search_json_cases", "search_catalog_cases", "timeseries_cases",
+    )
 
     a, b = key("transferA"), key("transferB")
     for cmd in (

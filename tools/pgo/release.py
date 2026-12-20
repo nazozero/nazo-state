@@ -1,5 +1,6 @@
 """Build the native Linux release without changing Cargo's default build."""
 import argparse
+from itertools import pairwise
 import json
 from collections import Counter
 import os
@@ -12,7 +13,7 @@ import tarfile
 from tempfile import TemporaryDirectory
 
 from notices import package
-from train import ROOT, smoke, train
+from train import ROOT, StartupTimeout, smoke, train, train_layout
 
 BIN = "nazo-state-server"
 CARGO = ["cargo", "build", "--release", "--locked", "-p", BIN, "--bin", BIN]
@@ -46,26 +47,21 @@ def addresses(binary):
 
 
 def relink(work, first):
-    hot, startup, common, warm = [counts(work / (k + ".profraw")) for k in ("hot", "startup", "common", "warm")]
-    journal = counts(work / "write.profraw") + counts(work / "sync.profraw")
+    # Keep point operations and startup together, then group shared writes
+    # before the extra WAL paths. Bulk and infrequent operations follow.
+    phases = ("point", "startup", "writers", "everysec", "hot", "common", "journal", "warm")
+    profiles = {k: counts(work / (k + ".profraw")) for k in phases if k != "journal"}
+    profiles["journal"] = counts(work / "write.profraw") + counts(work / "sync.profraw")
     ranks = []
     for name, addr in addresses(first).items():
         key = re.sub(r"\.llvm\.\d+$", "", name)
-        if hot[key] > startup[key]:
-            rank = (0, -hot[key])
-        elif startup[key]:
-            rank = (1, -startup[key])
-        elif common[key]:
-            rank = (2, -common[key])
-        elif journal[key]:
-            rank = (3, -journal[key])
-        elif warm[key]:
-            rank = (4, -warm[key])
-        else:
-            continue
-        ranks.append((*rank, addr, name))
-    zones = Counter(r[0] for r in ranks)
-    if not all(zones[i] for i in range(5)):
+        for zone, phase in enumerate(phases):
+            hits = profiles[phase][key]
+            if hits > (profiles["startup"][key] if phase == "point" else 0):
+                ranks.append((zone, -hits, addr, name))
+                break
+    zones = Counter(phases[r[0]] for r in ranks)
+    if not all(zones[k] for k in phases):
         raise ValueError(f"Missing profile zone: {zones}")
     # An alias may occur in multiple zones. Only order each address once.
     names = {}
@@ -88,9 +84,9 @@ def relink(work, first):
         ordering.unlink(missing_ok=True)
     actual = addresses(second)
     offsets = [actual[n] for n in names.values()]
-    if any(a >= b for a, b in zip(offsets, offsets[1:])):
+    if any(a >= b for a, b in pairwise(offsets)):
         raise ValueError("LLD did not preserve profile order")
-    print(f"P2: {len(names)} distinct addresses verified, hot/start/common/journal/warm: {dict(zones)}")
+    print(f"P2: {len(names)} distinct addresses verified, {dict(zones)}")
     return second
 
 
@@ -124,9 +120,15 @@ def build(work, target, simple):
         return compile_to("use", flags[:-1])
     if not simple:
         try:
-            return relink(work, first)
-        except (OSError, ValueError, KeyError, subprocess.CalledProcessError, tarfile.TarError) as err:
-            print(f"P2 unavailable, using P1: {err}", file=sys.stderr)
+            train_layout(generator, work)
+        except (StartupTimeout, subprocess.TimeoutExpired) as err:
+            print(f"P2 training timed out, using P1: {err}", file=sys.stderr)
+        else:
+            try:
+                return relink(work, first)
+            except (OSError, ValueError, KeyError, subprocess.CalledProcessError,
+                    tarfile.TarError) as err:
+                print(f"P2 unavailable, using P1: {err}", file=sys.stderr)
     print("P1: profile-use")
     return first
 

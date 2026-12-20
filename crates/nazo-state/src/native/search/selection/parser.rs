@@ -141,14 +141,7 @@ pub(super) fn validate(idx: &SearchIndex, root: &Node<'_>) -> io::Result<()> {
                 visit(child, idx, Some(fields), phonetic)
             }
             Node::Attributes(attributes, child) => {
-                fn term_node(node: &Node<'_>) -> bool {
-                    match node {
-                        Node::Term(_) | Node::Exact(_) => true,
-                        Node::Scope(_, child) => term_node(child),
-                        _ => false,
-                    }
-                }
-                let explicit = attributes.phonetic.is_some() && term_node(child);
+                let explicit = attributes.phonetic.is_some() && child.is_term();
                 if explicit
                     && scope.is_some_and(|fields| {
                         fields
@@ -1379,19 +1372,14 @@ fn term<'q>(raw: &'q [u8], offset: usize, dialect: u8) -> io::Result<Term<'q>> {
         ));
     }
     let leading = raw.first() == Some(&b'*');
-    let trailing = raw.last() == Some(&b'*')
-        && raw[..raw.len().saturating_sub(1)]
-            .iter()
-            .rev()
-            .take_while(|&&c| c == b'\\')
-            .count()
-            % 2
-            == 0;
+    let trailing = raw
+        .strip_suffix(b"*")
+        .is_some_and(|prefix| prefix.iter().rev().take_while(|&&c| c == b'\\').count() % 2 == 0);
     if leading || trailing {
         let start = usize::from(leading);
         let end = raw.len().saturating_sub(usize::from(trailing));
         let raw = raw.get(start..end).unwrap_or_default();
-        let quoted = (dialect >= 2).then(|| unquote(raw)).flatten();
+        let quoted = if dialect >= 2 { unquote(raw) } else { None };
         return Ok(make(
             quoted.unwrap_or(raw),
             TermKind::Affix { leading, trailing },

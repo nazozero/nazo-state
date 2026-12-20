@@ -169,7 +169,7 @@ fn read_selection_preserves_original_nodes_order_types_and_rendering() -> io::Re
                 })?
             };
             assert_eq!(
-                render_paths(Some(&raw), &[path])?,
+                render_paths(Some(&raw), &[path], MissingPath::Error)?,
                 Some(expected),
                 "{query}"
             );

@@ -23,8 +23,8 @@ struct Options<'a> {
     with_sortkeys: bool,
     explain_scores: bool,
     payload: Option<&'a [u8]>,
-    scorer: Option<&'a [u8]>,
-    dialect: Option<u8>,
+    scorer: Scoring,
+    dialect: u8,
     verbatim: bool,
     no_stopwords: bool,
     slop: Option<usize>,
@@ -54,203 +54,271 @@ fn limit_number(raw: &[u8]) -> io::Result<usize> {
     usize::try_from(n as i64).map_err(|_| invalid_number())
 }
 
-fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
-    let mut opt = Options::default();
+fn geo_filter<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+    c.end(5)
+        .map_err(|_| invalid("SEARCH_PARSE_ARGS GEOFILTER requires 5 arguments"))?;
+    let field = c.get()?;
+    let mut number = |label: &str| -> io::Result<f64> {
+        let raw = c.get()?;
+        if raw.is_empty() {
+            opt.empty_filter_value = true;
+            return Ok(0.);
+        }
+        let Some(number) = std::str::from_utf8(raw)
+            .ok()
+            .and_then(|s| s.trim_start().parse::<f64>().ok())
+            .filter(|n| !n.is_nan())
+        else {
+            return Err(invalid(format!(
+                "SEARCH_PARSE_ARGS Bad arguments for <{label}>: Could not convert argument to expected type"
+            )));
+        };
+        Ok(number)
+    };
+    let longitude = number("lon")?;
+    let latitude = number("lat")?;
+    let radius = number("radius")?;
+    let raw = c.get()?;
+    let unit = ["m", "km", "ft", "mi"]
+        .into_iter()
+        .find(|unit| raw.eq_ignore_ascii_case(unit.as_bytes()))
+        .ok_or_else(|| {
+            invalid(format!(
+                "SEARCH_PARSE_ARGS Unknown distance unit {}",
+                String::from_utf8_lossy(raw)
+            ))
+        })?;
+    opt.filters.push(QueryFilter::Geo {
+        field,
+        center: nazo_state::native::GeoPoint {
+            longitude,
+            latitude,
+        },
+        radius,
+        unit,
+    });
+    Ok(())
+}
+
+fn return_fields<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+    let n = c.number()?;
+    let end = c.end(n)?;
+    let mut fields = Vec::new();
+    let mut aliases = BTreeSet::new();
+    while c.i < end {
+        let src = c.get()?;
+        let alias = if c.i < end && c.eat(b"AS") {
+            if c.i >= end {
+                return Err(invalid("ERR RETURN alias missing"));
+            }
+            c.get()?
+        } else {
+            src
+        };
+        if aliases.insert(alias) {
+            fields.push((src, alias));
+        }
+    }
+    if n == 0 {
+        opt.no_content = true;
+    }
+    opt.fields = Some(fields);
+    Ok(())
+}
+
+fn sort_by<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+    let src = c.get()?;
+    let desc = c.eat(b"DESC");
+    if !desc {
+        c.eat(b"ASC");
+    }
+    opt.sort = Some((src, desc));
+    Ok(())
+}
+
+fn numeric_filter<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+    c.end(3)
+        .map_err(|_| invalid("SEARCH_PARSE_ARGS FILTER requires 3 arguments"))?;
+    let field = c.get()?;
+    let lower = c.get()?;
+    let upper = c.get()?;
+    opt.empty_filter_value |= lower.is_empty() || upper.is_empty();
+    opt.filters.push(QueryFilter::Numeric {
+        field,
+        lower: numeric_bound(lower, true)?,
+        upper: numeric_bound(upper, false)?,
+    });
+
+    Ok(())
+}
+
+fn result_format<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+    let raw = c
+        .get()
+        .map_err(|_| invalid("SEARCH_VALUE_BAD Need an argument for FORMAT"))?;
+    opt.expand = if raw.eq_ignore_ascii_case(b"EXPAND") {
+        true
+    } else if raw.eq_ignore_ascii_case(b"STRING") {
+        false
+    } else {
+        return Err(invalid(format!(
+            "SEARCH_PARSE_ARGS FORMAT {} is not supported",
+            String::from_utf8_lossy(raw)
+        )));
+    };
+
+    Ok(())
+}
+
+fn query_timeout<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+    let raw = c
+        .get()
+        .map_err(|_| invalid("SEARCH_PARSE_ARGS Need argument for TIMEOUT"))?;
+    let value = std::str::from_utf8(raw)
+        .ok()
+        .and_then(|s| s.parse::<i64>().ok())
+        .filter(|n| *n >= 0)
+        .ok_or_else(|| invalid("SEARCH_PARSE_ARGS TIMEOUT requires a non negative integer."))?;
+    opt.timeout = Some(value as u64);
+
+    Ok(())
+}
+
+pub(super) fn parameters<'a>(
+    c: &mut Cursor<'a>,
+    params: &mut BTreeMap<&'a [u8], &'a [u8]>,
+) -> io::Result<()> {
+    let n = c.number()?;
+    let end = c.end(n)?;
+    if !n.is_multiple_of(2) {
+        return Err(invalid("ERR invalid PARAMS count"));
+    }
+    while c.i < end {
+        params.insert(c.get()?, c.get()?);
+    }
+
+    Ok(())
+}
+
+fn option_argument<'a>(c: &mut Cursor<'a>, name: &str) -> io::Result<&'a [u8]> {
+    c.get().map_err(|_| {
+        invalid(format!(
+            "SEARCH_PARSE_ARGS Bad arguments for {name}: Expected an argument, but none provided"
+        ))
+    })
+}
+
+fn slop(c: &mut Cursor<'_>) -> io::Result<Option<usize>> {
+    let raw = option_argument(c, "SLOP")?;
+    let value = std::str::from_utf8(raw).ok().and_then(|raw| raw.parse::<i32>().ok())
+        .ok_or_else(|| invalid("SEARCH_PARSE_ARGS Bad arguments for SLOP: Could not convert argument to expected type"))?;
+    Ok(usize::try_from(value).ok())
+}
+
+fn counted_arguments<'a, T: FromIterator<&'a [u8]>>(c: &mut Cursor<'a>) -> io::Result<T> {
+    let count = c.number()?;
+    let end = c.end(count)?;
+    let arguments = (c.i..end).map(|i| c.a.at(i)).collect();
+    c.i = end;
+    Ok(arguments)
+}
+
+fn options<'a>(c: &mut Cursor<'a>, settings: &super::config::Settings) -> io::Result<Options<'a>> {
+    let mut opt = Options {
+        dialect: settings.dialect,
+        scorer: settings.scorer,
+        ..Options::default()
+    };
     let mut language = None;
     while c.more() {
-        if c.eat(b"VERBATIM") {
-            opt.verbatim = true;
-        } else if c.eat(b"HIGHLIGHT") {
-            opt.presentation.parse(c, true)?;
-        } else if c.eat(b"SUMMARIZE") {
-            opt.presentation.parse(c, false)?;
-        } else if c.eat(b"EXPANDER") {
-            let name = c.get().map_err(|_| invalid(
-                "SEARCH_PARSE_ARGS Bad arguments for EXPANDER: Expected an argument, but none provided"
-            ))?;
-            opt.expander = nazo_state::native::search::Expander::parse(name);
-        } else if c.eat(b"WITHCOUNT") {
-            opt.count = Some(true);
-        } else if c.eat(b"WITHOUTCOUNT") {
-            opt.count = Some(false);
-        } else if c.eat(b"TIMEOUT") {
-            let raw = c
-                .get()
-                .map_err(|_| invalid("SEARCH_PARSE_ARGS Need argument for TIMEOUT"))?;
-            let value = std::str::from_utf8(raw)
-                .ok()
-                .and_then(|s| s.parse::<i64>().ok())
-                .filter(|n| *n >= 0)
-                .ok_or_else(|| {
-                    invalid("SEARCH_PARSE_ARGS TIMEOUT requires a non negative integer.")
-                })?;
-            opt.timeout = Some(value as u64);
-        } else if c.eat(b"FORMAT") {
-            let raw = c
-                .get()
-                .map_err(|_| invalid("SEARCH_VALUE_BAD Need an argument for FORMAT"))?;
-            opt.expand = if raw.eq_ignore_ascii_case(b"EXPAND") {
-                true
-            } else if raw.eq_ignore_ascii_case(b"STRING") {
-                false
-            } else {
-                return Err(invalid(format!(
-                    "SEARCH_PARSE_ARGS FORMAT {} is not supported",
-                    String::from_utf8_lossy(raw)
-                )));
-            };
-        } else if c.eat(b"NOSTOPWORDS") {
-            opt.no_stopwords = true;
-        } else if c.eat(b"LANGUAGE") {
-            language = Some(language_argument(c)?);
-        } else if c.eat(b"INORDER") {
-            opt.in_order = true;
-        } else if c.eat(b"SLOP") {
-            let raw = c.get().map_err(|_| invalid(
-                "SEARCH_PARSE_ARGS Bad arguments for SLOP: Expected an argument, but none provided"
-            ))?;
-            let value = std::str::from_utf8(raw).ok().and_then(|raw| raw.parse::<i32>().ok())
-                .ok_or_else(|| invalid("SEARCH_PARSE_ARGS Bad arguments for SLOP: Could not convert argument to expected type"))?;
-            opt.slop = usize::try_from(value).ok();
-        } else if c.eat(b"FILTER") {
-            c.end(3)
-                .map_err(|_| invalid("SEARCH_PARSE_ARGS FILTER requires 3 arguments"))?;
-            let field = c.get()?;
-            let lower = c.get()?;
-            let upper = c.get()?;
-            opt.empty_filter_value |= lower.is_empty() || upper.is_empty();
-            opt.filters.push(QueryFilter::Numeric {
-                field,
-                lower: numeric_bound(lower, true)?,
-                upper: numeric_bound(upper, false)?,
-            });
-        } else if c.eat(b"GEOFILTER") {
-            c.end(5)
-                .map_err(|_| invalid("SEARCH_PARSE_ARGS GEOFILTER requires 5 arguments"))?;
-            let field = c.get()?;
-            let mut number = |label: &str| -> io::Result<f64> {
-                let raw = c.get()?;
-                if raw.is_empty() {
-                    opt.empty_filter_value = true;
-                    return Ok(0.);
-                }
-                std::str::from_utf8(raw).ok().and_then(|raw| raw.trim_start().parse::<f64>().ok())
-                    .filter(|n| !n.is_nan())
-                    .ok_or_else(|| invalid(format!("SEARCH_PARSE_ARGS Bad arguments for <{label}>: Could not convert argument to expected type")))
-            };
-            let longitude = number("lon")?;
-            let latitude = number("lat")?;
-            let radius = number("radius")?;
-            let raw = c.get()?;
-            let unit = ["m", "km", "ft", "mi"]
-                .into_iter()
-                .find(|unit| raw.eq_ignore_ascii_case(unit.as_bytes()))
-                .ok_or_else(|| {
-                    invalid(format!(
-                        "SEARCH_PARSE_ARGS Unknown distance unit {}",
-                        String::from_utf8_lossy(raw)
-                    ))
-                })?;
-            opt.filters.push(QueryFilter::Geo {
-                field,
-                center: nazo_state::native::GeoPoint {
-                    longitude,
-                    latitude,
-                },
-                radius,
-                unit,
-            });
-        } else if c.eat(b"INFIELDS") {
-            let count = c.number()?;
-            let end = c.end(count)?;
-            let mut fields = Vec::new();
-            while c.i < end {
-                fields.push(c.get()?);
+        let position = c.i;
+        match c.get()? {
+            word if word.eq_ignore_ascii_case(b"VERBATIM") => {
+                opt.verbatim = true;
             }
-            opt.in_fields = Some(fields);
-        } else if c.eat(b"INKEYS") {
-            let count = c.number()?;
-            let end = c.end(count)?;
-            let mut keys = BTreeSet::new();
-            while c.i < end {
-                keys.insert(c.get()?);
+            word if word.eq_ignore_ascii_case(b"HIGHLIGHT") => {
+                opt.presentation.parse(c, true)?;
             }
-            opt.keys = Some(keys);
-        } else if c.eat(b"PARAMS") {
-            let n = c.number()?;
-            let end = c.end(n)?;
-            if n % 2 != 0 {
-                return Err(invalid("ERR invalid PARAMS count"));
+            word if word.eq_ignore_ascii_case(b"SUMMARIZE") => {
+                opt.presentation.parse(c, false)?;
             }
-            while c.i < end {
-                opt.params.insert(c.get()?, c.get()?);
+            word if word.eq_ignore_ascii_case(b"EXPANDER") => {
+                let name = option_argument(c, "EXPANDER")?;
+                opt.expander = nazo_state::native::search::Expander::parse(name);
             }
-        } else if c.eat(b"RETURN") {
-            let n = c.number()?;
-            let end = c.end(n)?;
-            let mut fields = Vec::new();
-            let mut aliases = BTreeSet::new();
-            while c.i < end {
-                let src = c.get()?;
-                let alias = if c.i < end && c.eat(b"AS") {
-                    if c.i >= end {
-                        return Err(invalid("ERR RETURN alias missing"));
-                    }
-                    c.get()?
-                } else {
-                    src
-                };
-                if aliases.insert(alias) {
-                    fields.push((src, alias));
-                }
+            word if word.eq_ignore_ascii_case(b"WITHCOUNT") => {
+                opt.count = Some(true);
             }
-            if n == 0 {
+            word if word.eq_ignore_ascii_case(b"WITHOUTCOUNT") => {
+                opt.count = Some(false);
+            }
+            word if word.eq_ignore_ascii_case(b"TIMEOUT") => query_timeout(c, &mut opt)?,
+            word if word.eq_ignore_ascii_case(b"FORMAT") => result_format(c, &mut opt)?,
+            word if word.eq_ignore_ascii_case(b"NOSTOPWORDS") => {
+                opt.no_stopwords = true;
+            }
+            word if word.eq_ignore_ascii_case(b"LANGUAGE") => {
+                language = Some(language_argument(c)?);
+            }
+            word if word.eq_ignore_ascii_case(b"INORDER") => {
+                opt.in_order = true;
+            }
+            word if word.eq_ignore_ascii_case(b"SLOP") => {
+                opt.slop = slop(c)?;
+            }
+            word if word.eq_ignore_ascii_case(b"FILTER") => numeric_filter(c, &mut opt)?,
+            word if word.eq_ignore_ascii_case(b"GEOFILTER") => {
+                geo_filter(c, &mut opt)?;
+            }
+            word if word.eq_ignore_ascii_case(b"INFIELDS") => {
+                opt.in_fields = Some(counted_arguments(c)?);
+            }
+            word if word.eq_ignore_ascii_case(b"INKEYS") => {
+                opt.keys = Some(counted_arguments(c)?);
+            }
+            word if word.eq_ignore_ascii_case(b"PARAMS") => parameters(c, &mut opt.params)?,
+            word if word.eq_ignore_ascii_case(b"RETURN") => {
+                return_fields(c, &mut opt)?;
+            }
+            word if word.eq_ignore_ascii_case(b"LIMIT") => {
+                c.end(2)
+                    .map_err(|_| invalid("SEARCH_PARSE_ARGS LIMIT requires two arguments"))?;
+                opt.skip = limit_number(c.get()?)?;
+                opt.limit = Some(limit_number(c.get()?)?);
+            }
+            word if word.eq_ignore_ascii_case(b"WITHPAYLOADS") => {
+                opt.with_payloads = true;
+            }
+            word if word.eq_ignore_ascii_case(b"WITHSORTKEYS") => {
+                opt.with_sortkeys = true;
+            }
+            word if word.eq_ignore_ascii_case(b"EXPLAINSCORE") => {
+                opt.explain_scores = true;
+            }
+            word if word.eq_ignore_ascii_case(b"PAYLOAD") => {
+                opt.payload = Some(c.get()?);
+            }
+            word if word.eq_ignore_ascii_case(b"WITHSCORES") => {
+                opt.with_scores = true;
+            }
+            word if word.eq_ignore_ascii_case(b"SCORER") => {
+                opt.scorer = Scoring::parse(c.get()?)?;
+            }
+            word if word.eq_ignore_ascii_case(b"NOCONTENT") => {
                 opt.no_content = true;
             }
-            opt.fields = Some(fields);
-        } else if c.eat(b"LIMIT") {
-            c.end(2)
-                .map_err(|_| invalid("SEARCH_PARSE_ARGS LIMIT requires two arguments"))?;
-            opt.skip = limit_number(c.get()?)?;
-            opt.limit = Some(limit_number(c.get()?)?);
-        } else if c.eat(b"WITHPAYLOADS") {
-            opt.with_payloads = true;
-        } else if c.eat(b"WITHSORTKEYS") {
-            opt.with_sortkeys = true;
-        } else if c.eat(b"EXPLAINSCORE") {
-            opt.explain_scores = true;
-        } else if c.eat(b"PAYLOAD") {
-            opt.payload = Some(c.get()?);
-        } else if c.eat(b"WITHSCORES") {
-            opt.with_scores = true;
-        } else if c.eat(b"SCORER") {
-            let scorer = c.get()?;
-            if nazo_state::native::search::Scorer::parse(scorer).is_none() {
-                return Err(invalid("SEARCH_SCORER_UNRECOGNIZED Unknown scorer type"));
+            word if word.eq_ignore_ascii_case(b"SORTBY") => {
+                sort_by(c, &mut opt)?;
             }
-            opt.scorer = Some(scorer);
-        } else if c.eat(b"NOCONTENT") {
-            opt.no_content = true;
-        } else if c.eat(b"SORTBY") {
-            let src = c.get()?;
-            let desc = c.eat(b"DESC");
-            if !desc {
-                c.eat(b"ASC");
+            word if word.eq_ignore_ascii_case(b"DIALECT") => {
+                opt.dialect = dialect(c)?;
+                if opt.expand && opt.dialect < 3 {
+                    return Err(invalid(
+                        "SEARCH_LIMIT_OVER EXPAND format requires dialect 3 or greater",
+                    ));
+                }
             }
-            opt.sort = Some((src, desc));
-        } else if c.eat(b"DIALECT") {
-            opt.dialect = Some(dialect(c)?);
-            if opt.expand && opt.dialect.is_some_and(|dialect| dialect < 3) {
-                return Err(invalid(
-                    "SEARCH_LIMIT_OVER EXPAND format requires dialect 3 or greater",
-                ));
-            }
-        } else {
-            return Err(invalid(format!(
-                "SEARCH_ARG_UNRECOGNIZED Unknown argument `{}` at position {} for <main>",
-                String::from_utf8_lossy(c.a.at(c.i)),
-                c.i
-            )));
+            keyword => return Err(super::unknown_argument(keyword, position)),
         }
     }
     opt.language = language.map(parse_language).transpose()?;
@@ -535,7 +603,7 @@ fn native_options(
     opt: &Options<'_>,
     settings: &super::config::Settings,
 ) -> nazo_state::native::search::QueryOptions {
-    let mut query = settings.query(opt.dialect);
+    let mut query = settings.query(Some(opt.dialect));
     query.language = opt.language;
     query.verbatim = opt.verbatim;
     query.expander = opt.expander;
@@ -545,8 +613,7 @@ fn native_options(
     query.no_stopwords = opt.no_stopwords;
     query.slop = opt.slop;
     query.in_order = opt.in_order;
-    query.scorer = nazo_state::native::search::Scorer::parse(opt.scorer.unwrap_or(settings.scorer))
-        .unwrap_or_default();
+    query.scorer = opt.scorer.base;
     query.explain_scores = opt.explain_scores;
     query.scores_requested = opt.with_scores;
     query
@@ -561,7 +628,7 @@ pub(super) fn explain(
 ) -> io::Result<()> {
     use std::fmt::Write;
     let expression = c.get()?;
-    let opt = options(&mut c)?;
+    let opt = options(&mut c, settings)?;
     let options = native_options(&opt, settings);
     validate_filters(&opt, options.dialect)?;
     let (filter, vector, label) = parse(expression, options.dialect, &opt.params)?;
@@ -684,24 +751,35 @@ pub(super) fn field_value<'a>(
 }
 
 pub(super) fn sortable_value(schema: &Schema, name: &[u8]) -> bool {
-    schema.fields.iter().any(|f| {
-        f.name == name
-            && f.options.sortable
-            && (f.options.unnormalized
-                || schema.source == DocumentKind::Json
-                || matches!(f.kind, FieldKind::Numeric | FieldKind::GeoShape(_)))
-    })
+    schema
+        .fields
+        .iter()
+        .any(|field| field.name == name && retains_sortable_value(schema.source, field))
 }
 
-#[allow(clippy::too_many_arguments)]
+pub(super) fn retains_sortable_value(
+    source: DocumentKind,
+    field: &nazo_state::native::search::Field,
+) -> bool {
+    field.options.sortable
+        && (field.options.unnormalized
+            || source == DocumentKind::Json
+            || matches!(field.kind, FieldKind::Numeric | FieldKind::GeoShape(_)))
+}
+
+#[derive(Clone, Copy)]
+enum ProjectionColumn {
+    Field,
+    SortKey,
+}
+
 fn returned_value<'a>(
     indexed: &'a SearchMatch<'_>,
     current: &'a SearchMatch<'_>,
     schema: &Schema,
     source: &[u8],
-    multiple: bool,
-    sorting: bool,
-    expand: bool,
+    opt: &Options<'_>,
+    column: ProjectionColumn,
 ) -> io::Result<Option<ReturnedValue<'a>>> {
     if schema.fields.iter().any(|field| {
         field.name == source
@@ -710,6 +788,8 @@ fn returned_value<'a>(
     }) {
         return Ok(None);
     }
+    let multiple = opt.dialect >= 3;
+    let sorting = matches!(column, ProjectionColumn::SortKey);
     let retained = sortable_value(schema, source);
     let doc = if retained { indexed } else { current };
     if schema.source == DocumentKind::Json {
@@ -719,7 +799,7 @@ fn returned_value<'a>(
         if value.is_none() && !sorting {
             value = current.project_expression(schema, source, dialect, false)?;
         }
-        if expand {
+        if opt.expand {
             return Ok(value.map(ReturnedValue::Expanded));
         }
         Ok(value.map(|value| {
@@ -757,7 +837,7 @@ fn emit_fields(
     text_matches: Option<&nazo_state::native::search::TextMatches>,
 ) -> io::Result<()> {
     let mut values = Vec::new();
-    let multiple = opt.dialect.is_some_and(|dialect| dialect >= 3);
+    let multiple = opt.dialect >= 3;
     if let Some(fields) = &opt.fields {
         // The vector pipeline registers its computed result before document
         // loaders. RETURN selects that existing output name; AS creates a
@@ -787,9 +867,8 @@ fn emit_fields(
                 doc,
                 schema,
                 if retained { by } else { source },
-                multiple,
-                true,
-                opt.expand,
+                opt,
+                ProjectionColumn::SortKey,
             )? {
                 values.push((by, value));
             }
@@ -801,7 +880,7 @@ fn emit_fields(
                 continue;
             }
             if let Some(value) =
-                returned_value(indexed, doc, schema, source, multiple, false, opt.expand)?
+                returned_value(indexed, doc, schema, source, opt, ProjectionColumn::Field)?
             {
                 values.push((alias, value));
             }
@@ -818,7 +897,7 @@ fn emit_fields(
         if let Some((by, _)) = opt.sort
             && by != label
             && let Some(value) =
-                returned_value(indexed, doc, schema, by, multiple, true, opt.expand)?
+                returned_value(indexed, doc, schema, by, opt, ProjectionColumn::SortKey)?
         {
             values.push((by, value));
         }
@@ -942,45 +1021,90 @@ fn emit_fields(
     Ok(())
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ScoreMode {
+    Native,
+    Document,
+    Hamming,
+    Norm,
+    Tanh,
+}
+#[derive(Clone, Copy)]
+pub(crate) struct Scoring {
+    pub(super) base: nazo_state::native::search::Scorer,
+    mode: ScoreMode,
+    pub(super) name: &'static [u8],
+}
+impl Default for Scoring {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
+}
+impl Scoring {
+    pub(super) const DEFAULT: Self = Self {
+        base: nazo_state::native::search::Scorer::Bm25Std,
+        mode: ScoreMode::Native,
+        name: b"BM25STD",
+    };
+    pub(super) fn parse(raw: &[u8]) -> io::Result<Self> {
+        let (name, base) = nazo_state::native::search::Scorer::resolve(raw)
+            .ok_or_else(|| invalid("SEARCH_SCORER_UNRECOGNIZED Unknown scorer type"))?;
+        let mode = match name {
+            b"BM25STD.NORM" => ScoreMode::Norm,
+            b"BM25STD.TANH" => ScoreMode::Tanh,
+            b"DOCSCORE" => ScoreMode::Document,
+            b"HAMMING" => ScoreMode::Hamming,
+            _ => ScoreMode::Native,
+        };
+        Ok(Self { base, mode, name })
+    }
+}
 pub(super) fn apply_scorer(
     results: &mut [SearchMatch<'_>],
-    scorer: Option<&[u8]>,
+    scorer: Scoring,
     settings: &super::config::Settings,
-) -> io::Result<()> {
-    let Some(scorer) = scorer else { return Ok(()) };
-    if nazo_state::native::search::Scorer::parse(scorer).is_none() {
-        return Err(invalid("SEARCH_SCORER_UNRECOGNIZED Unknown scorer type"));
-    }
-    let max = results.iter().map(|h| h.score).fold(0., f64::max);
-    for hit in results {
-        if scorer.eq_ignore_ascii_case(b"DOCSCORE") {
-            hit.score = hit.docscore;
-        } else if scorer.eq_ignore_ascii_case(b"HAMMING") {
-            hit.score = 0.;
-        } else if scorer.eq_ignore_ascii_case(b"BM25STD.NORM") {
-            let original = hit.score;
-            hit.score = if max == 0. { 0. } else { hit.score / max };
-            if let Some(explanation) = &mut hit.explanation {
-                explanation.description = format!(
-                    "Final BM25STD.NORM: {:.2} = Original Score: {original:.2} / Max Score: {max:.2}",
-                    hit.score
-                );
+) {
+    match scorer.mode {
+        ScoreMode::Native => {}
+        ScoreMode::Document => {
+            for hit in results {
+                hit.score = hit.docscore;
             }
-        } else if scorer.eq_ignore_ascii_case(b"BM25STD.TANH") {
-            let original = hit.score;
-            hit.score = (hit.score / settings.tanh_factor as f64).tanh();
-            if let Some(explanation) = hit.explanation.take() {
-                hit.explanation = Some(nazo_state::native::search::ScoreExplanation {
-                    description: format!(
-                        "Final Normalized BM25 : tanh(stretch factor 1/{} * Final BM25 {original:.2})",
-                        settings.tanh_factor
-                    ),
-                    children: vec![explanation],
-                });
+        }
+        ScoreMode::Hamming => {
+            for hit in results {
+                hit.score = 0.;
+            }
+        }
+        ScoreMode::Norm => {
+            let max = results.iter().map(|h| h.score).fold(0., f64::max);
+            for hit in results {
+                let original = hit.score;
+                hit.score = if max == 0. { 0. } else { hit.score / max };
+                if let Some(explanation) = &mut hit.explanation {
+                    explanation.description = format!(
+                        "Final BM25STD.NORM: {:.2} = Original Score: {original:.2} / Max Score: {max:.2}",
+                        hit.score
+                    );
+                }
+            }
+        }
+        ScoreMode::Tanh => {
+            for hit in results {
+                let original = hit.score;
+                hit.score = (hit.score / settings.tanh_factor as f64).tanh();
+                if let Some(explanation) = hit.explanation.take() {
+                    hit.explanation = Some(nazo_state::native::search::ScoreExplanation {
+                        description: format!(
+                            "Final Normalized BM25 : tanh(stretch factor 1/{} * Final BM25 {original:.2})",
+                            settings.tanh_factor
+                        ),
+                        children: vec![explanation],
+                    });
+                }
             }
         }
     }
-    Ok(())
 }
 pub(super) fn execute(
     db: &impl Engine,
@@ -1001,12 +1125,12 @@ fn prepare<'a>(
     schema: &Schema,
 ) -> io::Result<PreparedQuery<'a>> {
     let expression = c.get()?;
-    let mut opt = options(&mut c)?;
+    let mut opt = options(&mut c, settings)?;
     let timeout = opt.timeout.unwrap_or(settings.timeout);
     opt.deadline = (timeout != 0)
         .then(|| std::time::Instant::now().checked_add(std::time::Duration::from_millis(timeout)))
         .flatten();
-    let dialect = *opt.dialect.get_or_insert(settings.dialect);
+    let dialect = opt.dialect;
     validate_filters(&opt, dialect)?;
     settings.limit(opt.skip, opt.limit.unwrap_or(0), false)?;
     let (filter, knn, label) = parse(expression, dialect, &opt.params)?;
@@ -1023,7 +1147,7 @@ fn prepare<'a>(
                 "SEARCH_VALUE_BAD EXPAND format is only supported with JSON",
             ));
         }
-        opt.dialect = Some(opt.dialect.unwrap().max(3));
+        opt.dialect = dialect.max(3);
     }
     if let Some((by, _)) = opt.sort
         && by != label
@@ -1114,28 +1238,9 @@ fn execute_mode(
         .as_ref()
         .filter(|vector| vector.range.is_none())
         .map(|vector| vector.count);
-    #[cfg(feature = "cluster")]
-    let sort_distance = !label.is_empty() && opt.sort.is_some_and(|(by, _)| by == label);
+    let sort_key = SortKey::new(opt.sort, &label, schema);
     if let Some(batch) = shard.as_deref_mut() {
-        let page = opt
-            .skip
-            .checked_add(opt.limit.unwrap_or(10))
-            .ok_or_else(|| invalid("SEARCH_LIMIT_OVER LIMIT exceeds service limit"))?;
-        // A shard must not discard a possible global neighbour by applying
-        // the user's score/field page first. A zero page still runs the native
-        // query, including vector validation and range counting.
-        let limit = if page == 0 { 0 } else { k.unwrap_or(page) };
-        opt.skip = 0;
-        opt.limit = Some(limit.min(settings.max_search));
-        if let Some(deadline) = batch.deadline {
-            opt.deadline = Some(opt.deadline.map_or(deadline, |query| query.min(deadline)));
-        }
-        #[cfg(feature = "cluster")]
-        {
-            batch.hits.clear();
-            batch.distances.clear();
-        }
-        batch.total = 0;
+        prepare_shard(batch, &mut opt, k, settings.max_search)?;
     }
     let vector_order = knn.is_some();
     if let Some(trace) = profile.as_deref_mut() {
@@ -1143,9 +1248,8 @@ fn execute_mode(
     }
     let mut timed_out = false;
     let mut query_options = native_options(&opt, settings);
-    // The coordinator ranks un-sorted shard candidates even when the public
-    // response omits scores. Keep local optimizer/order choices unchanged.
-    if clustered && opt.sort.is_none() {
+    // The coordinator needs scores to rank shard hits without an explicit SORTBY.
+    if clustered && matches!(sort_key, SortKey::None) {
         query_options.scores_requested = true;
     }
     let report = match index.query_with_parameters(
@@ -1178,33 +1282,167 @@ fn execute_mode(
     let rank_by_score = report.rank_by_score;
     let text_matches = report.text_matches;
     let mut results = report.matches;
+    filter_and_score(&mut results, &opt, settings);
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Filter and score", results.len());
+    }
+    let SortedHits {
+        results,
+        mut current_sort_values,
+    } = sort_hits(
+        db,
+        id,
+        index,
+        results,
+        &opt,
+        sort_key,
+        vector_order,
+        rank_by_score,
+        clustered,
+    )?;
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Sort", results.len());
+    }
+    let LoadedPage {
+        hits,
+        mut total,
+        timed_out,
+    } = load_page(
+        db,
+        id,
+        index,
+        results,
+        &opt,
+        &label,
+        v,
+        settings,
+        text_matches.as_ref(),
+        timed_out,
+    )?;
+    if let Some(trace) = profile.as_deref_mut() {
+        trace.mark("Load", total);
+    }
+    let count = hits.len();
+    if opt.count == Some(false) || opt.count.is_none() && opt.dialect == 4 {
+        total = count;
+    }
+    if let Some(batch) = shard.as_deref_mut() {
+        // WITHOUTCOUNT contributes the bounded candidate count from each shard.
+        batch.total = total;
+        batch.prefix_limited = prefix_expansions_limited;
+        batch.timed_out = timed_out;
+    }
+    reply_shape(&opt).header(out, v, count, total);
+    for (hit, fields) in hits {
+        let sort_value = if current_sort_values.is_empty() {
+            None
+        } else {
+            current_sort_values.remove(&hit.sequence)
+        };
+        #[cfg(feature = "cluster")]
+        let row_start = out.len();
+        emit_hit(
+            out,
+            v,
+            &hit,
+            fields,
+            &opt,
+            schema,
+            sort_key,
+            sort_value.as_ref(),
+        )?;
+        #[cfg(feature = "cluster")]
+        if let Some(batch) = shard.as_deref_mut() {
+            let sort_distance = matches!(sort_key, SortKey::Distance { .. });
+            if k.is_some() && !sort_distance {
+                batch.distances.push(
+                    hit.distance
+                        .ok_or_else(|| invalid("ERR missing Search neighbour distance"))?,
+                );
+            }
+            batch.hits.push(crate::search_cluster::query::Hit {
+                name: hit.name.to_vec(),
+                score: hit.score,
+                sort: if sort_distance {
+                    hit.distance.map(super::expression::Value::Number)
+                } else {
+                    sort_value.flatten()
+                },
+                body: row_start..out.len(),
+            });
+        }
+    }
+    crate::search_cluster::query::Shape::footer(
+        out,
+        v,
+        total,
+        prefix_expansions_limited,
+        timed_out,
+    );
+    if let Some(trace) = profile {
+        trace.mark("Serialize", count);
+    }
+    Ok(())
+}
+
+fn prepare_shard(
+    batch: &mut crate::search_cluster::query::Batch,
+    opt: &mut Options<'_>,
+    k: Option<usize>,
+    max_search: usize,
+) -> io::Result<()> {
+    let page = opt
+        .skip
+        .checked_add(opt.limit.unwrap_or(10))
+        .ok_or_else(|| invalid("SEARCH_LIMIT_OVER LIMIT exceeds service limit"))?;
+    // A shard must not discard a possible global neighbour by applying
+    // the user's score/field page first. A zero page still runs the native
+    // query, including vector validation and range counting.
+    let limit = if page == 0 { 0 } else { k.unwrap_or(page) };
+    opt.skip = 0;
+    opt.limit = Some(limit.min(max_search));
+    if let Some(deadline) = batch.deadline {
+        opt.deadline = Some(opt.deadline.map_or(deadline, |query| query.min(deadline)));
+    }
+    #[cfg(feature = "cluster")]
+    {
+        batch.hits.clear();
+        batch.distances.clear();
+    }
+    batch.total = 0;
+    Ok(())
+}
+
+fn filter_and_score(
+    results: &mut Vec<SearchMatch<'_>>,
+    opt: &Options<'_>,
+    settings: &super::config::Settings,
+) {
     if let Some(keys) = &opt.keys {
         results.retain(|hit| keys.contains(hit.name));
     }
-    apply_scorer(&mut results, opt.scorer.or(Some(settings.scorer)), settings)?;
-    if opt
-        .scorer
-        .is_some_and(|scorer| scorer.eq_ignore_ascii_case(b"HAMMING"))
-    {
-        for hit in &mut results {
+    let scorer = opt.scorer;
+    apply_scorer(results, scorer, settings);
+    if scorer.mode == ScoreMode::Hamming {
+        for hit in results {
             let matching = hit
                 .payload
                 .zip(opt.payload)
                 .filter(|(document, query)| !document.is_empty() && document.len() == query.len());
-            let description;
-            if let Some((document, query)) = matching {
+            let description = if let Some((document, query)) = matching {
                 let bits: usize = document
                     .iter()
                     .zip(query)
                     .map(|(a, b)| (a ^ b).count_ones() as usize)
                     .sum();
                 hit.score = 1. / (bits as f64 + 1.);
-                description = opt.explain_scores.then(||format!("String length is {}. Bit count is {bits}. Result is (1 / count + 1) = {:.2}", document.len(), hit.score));
+                opt.explain_scores.then(|| {
+                    format!("String length is {}. Bit count is {bits}. Result is (1 / count + 1) = {:.2}", document.len(), hit.score)
+                })
             } else {
-                description = opt
-                    .explain_scores
-                    .then(|| "Payloads provided to scorer vary in length".to_owned());
-            }
+                opt.explain_scores
+                    .then(|| "Payloads provided to scorer vary in length".to_owned())
+            };
             hit.explanation =
                 description.map(|description| nazo_state::native::search::ScoreExplanation {
                     description,
@@ -1212,53 +1450,136 @@ fn execute_mode(
                 });
         }
     }
-    if let Some(trace) = profile.as_deref_mut() {
-        trace.mark("Filter and score", results.len());
-    }
-    if opt.sort.is_none() {
-        if vector_order {
-            results.sort_by(|a, b| {
-                b.score
-                    .total_cmp(&a.score)
-                    .then(a.sequence.cmp(&b.sequence))
-            });
-        } else if rank_by_score {
-            results.sort_by(|a, b| b.score.total_cmp(&a.score));
+}
+
+#[derive(Clone, Copy)]
+enum SortKey<'a> {
+    None,
+    Distance {
+        desc: bool,
+    },
+    Field {
+        desc: bool,
+        name: &'a [u8],
+        retained: bool,
+        prefix: u8,
+    },
+}
+
+impl<'a> SortKey<'a> {
+    fn new(sort: Option<(&'a [u8], bool)>, label: &[u8], schema: &Schema) -> Self {
+        let Some((name, desc)) = sort else {
+            return Self::None;
+        };
+        if !label.is_empty() && name == label {
+            return Self::Distance { desc };
+        }
+        let field = schema.fields.iter().find(|field| field.name == name);
+        Self::Field {
+            name,
+            desc,
+            retained: field.is_some_and(|field| field.options.sortable),
+            prefix: if field.is_some_and(|field| matches!(field.kind, FieldKind::Numeric)) {
+                b'#'
+            } else {
+                b'$'
+            },
         }
     }
-    let mut current_sort_values = std::collections::BTreeMap::new();
-    let mut sort_retained = false;
-    if let Some((by, desc)) = opt.sort {
-        if by == label && !label.is_empty() {
+
+    fn render(
+        self,
+        hit: &SearchMatch<'_>,
+        schema: &Schema,
+        dialect: u8,
+        cached: Option<&Option<super::expression::Value<'_>>>,
+    ) -> io::Result<Option<Vec<u8>>> {
+        let (name, retained, prefix) = match self {
+            Self::None => return Ok(None),
+            Self::Distance { .. } => {
+                return Ok(hit
+                    .distance
+                    .map(|value| format!("#{}", score(value)).into_bytes()));
+            }
+            Self::Field {
+                name,
+                retained,
+                prefix,
+                ..
+            } => (name, retained, prefix),
+        };
+        let projected;
+        let value = match cached {
+            // Retained JSON may project differently under the fixed reply dialect.
+            Some(value) if !retained || schema.source != DocumentKind::Json || dialect >= 3 => {
+                value.as_ref()
+            }
+            _ => {
+                projected = hit.project_expression(schema, name, 3, true)?;
+                projected.as_ref()
+            }
+        };
+        let Some(bytes) = value.and_then(super::expression::Value::output_ref) else {
+            return Ok(None);
+        };
+        let mut key = Vec::with_capacity(1 + bytes.len());
+        key.push(prefix);
+        key.extend_from_slice(&bytes);
+        Ok(Some(key))
+    }
+}
+
+struct SortedHits<'a> {
+    results: Vec<SearchMatch<'a>>,
+    current_sort_values: BTreeMap<u64, Option<super::expression::Value<'static>>>,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn sort_hits<'a>(
+    db: &impl Engine,
+    id: nazo_state::DatabaseId,
+    index: &SearchIndex,
+    mut results: Vec<SearchMatch<'a>>,
+    opt: &Options<'_>,
+    sort_key: SortKey<'_>,
+    vector_order: bool,
+    rank_by_score: bool,
+    clustered: bool,
+) -> io::Result<SortedHits<'a>> {
+    let schema = index.schema();
+    let mut current_sort_values = BTreeMap::new();
+    match sort_key {
+        SortKey::None => {
+            if vector_order {
+                results.sort_by(|a, b| {
+                    b.score
+                        .total_cmp(&a.score)
+                        .then(a.sequence.cmp(&b.sequence))
+                });
+            } else if rank_by_score {
+                results.sort_by(|a, b| b.score.total_cmp(&a.score));
+            }
+        }
+
+        SortKey::Distance { desc } => {
             if desc {
                 results.reverse();
             }
-        } else {
-            let retained = schema
-                .fields
-                .iter()
-                .any(|field| field.name == by && field.options.sortable);
-            sort_retained = retained;
+        }
+        SortKey::Field {
+            name: by,
+            desc,
+            retained,
+            ..
+        } => {
             let mut keyed = results
                 .into_iter()
                 .map(|doc| {
                     let field = if retained {
-                        doc.project_expression(
-                            schema,
-                            by,
-                            opt.dialect.unwrap_or(settings.dialect),
-                            true,
-                        )?
-                        .map(super::expression::Value::into_owned)
+                        doc.project_expression(schema, by, opt.dialect, true)?
+                            .map(super::expression::Value::into_owned)
                     } else {
-                        super::loader::project(
-                            db,
-                            id,
-                            schema,
-                            &doc,
-                            by,
-                            opt.dialect.unwrap_or(settings.dialect),
-                        )?
+                        super::loader::project(db, id, schema, &doc, by, opt.dialect)?
                     };
                     Ok((field, doc))
                 })
@@ -1293,9 +1614,32 @@ fn execute_mode(
                 .collect();
         }
     }
-    if let Some(trace) = profile.as_deref_mut() {
-        trace.mark("Sort", results.len());
-    }
+    Ok(SortedHits {
+        results,
+        current_sort_values,
+    })
+}
+
+struct LoadedPage<'a> {
+    hits: Vec<(SearchMatch<'a>, Option<Vec<u8>>)>,
+    total: usize,
+    timed_out: bool,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn load_page<'a>(
+    db: &impl Engine,
+    id: nazo_state::DatabaseId,
+    index: &SearchIndex,
+    results: Vec<SearchMatch<'a>>,
+    opt: &Options<'_>,
+    label: &[u8],
+    v: RespVersion,
+    settings: &super::config::Settings,
+    text_matches: Option<&nazo_state::native::search::TextMatches>,
+    mut timed_out: bool,
+) -> io::Result<LoadedPage<'a>> {
+    let schema = index.schema();
     let limit = opt.limit.unwrap_or(10);
     let mut hits = Vec::with_capacity(
         results
@@ -1335,10 +1679,10 @@ fn execute_mode(
                 &hit.with_fields(&fields),
                 &hit,
                 schema,
-                &label,
-                &opt,
+                label,
+                opt,
                 index,
-                text_matches.as_ref(),
+                text_matches,
             );
             match result {
                 Ok(()) => {
@@ -1363,166 +1707,95 @@ fn execute_mode(
         }
         total += 1;
     }
-    if let Some(trace) = profile.as_deref_mut() {
-        trace.mark("Load", total);
-    }
-    let count = hits.len();
-    if opt.count == Some(false) || opt.count.is_none() && opt.dialect == Some(4) {
-        total = count;
-    }
-    if let Some(batch) = shard.as_deref_mut() {
-        // A distributed count is the sum of shard counts. WITHOUTCOUNT keeps
-        // each shard's bounded candidate count, not the final merged page size.
-        batch.total = total;
-        batch.prefix_limited = prefix_expansions_limited;
-        batch.timed_out = timed_out;
-    }
+    Ok(LoadedPage {
+        hits,
+        total,
+        timed_out,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn emit_hit(
+    out: &mut Vec<u8>,
+    v: RespVersion,
+    hit: &SearchMatch<'_>,
+    fields: Option<Vec<u8>>,
+    opt: &Options<'_>,
+    schema: &Schema,
+    sort_key: SortKey<'_>,
+    sort_value: Option<&Option<super::expression::Value<'_>>>,
+) -> io::Result<()> {
     let modern = v == RespVersion::Resp3;
-    reply_shape(&opt).header(out, v, count, total);
-    for (hit, fields) in hits {
-        #[cfg(feature = "cluster")]
-        let captured = clustered.then(|| {
-            (
-                hit.name.to_vec(),
-                hit.score,
-                if sort_distance {
-                    hit.distance.map(super::expression::Value::Number)
-                } else {
-                    current_sort_values.get(&hit.sequence).cloned().flatten()
-                },
-            )
-        });
-        #[cfg(feature = "cluster")]
-        let row_start = out.len();
+    if modern {
+        header(
+            out,
+            b'%',
+            (if opt.no_content { 2 } else { 3 })
+                + usize::from(opt.with_scores)
+                + usize::from(opt.with_payloads)
+                + usize::from(opt.with_sortkeys),
+        );
+        out.extend_from_slice(b"+id\r\n");
+    }
+    if out.len().saturating_add(hit.name.len()) > crate::limits::MAX_FRAME {
+        return Err(invalid("ERR search reply exceeds service limit"));
+    }
+    bulk(out, Some(hit.name));
+    if opt.with_scores {
+        let score = if hit.score.is_nan() {
+            "nan".to_owned()
+        } else {
+            hit.score.to_string()
+        };
         if modern {
-            header(
-                out,
-                b'%',
-                (if opt.no_content { 2 } else { 3 })
-                    + usize::from(opt.with_scores)
-                    + usize::from(opt.with_payloads)
-                    + usize::from(opt.with_sortkeys),
-            );
-            out.extend_from_slice(b"+id\r\n");
+            out.extend_from_slice(b"+score\r\n");
         }
-        if out.len().saturating_add(hit.name.len()) > crate::limits::MAX_FRAME {
+        if opt.explain_scores {
+            header(out, b'*', 2);
+        }
+        if modern {
+            out.push(b',');
+            out.extend_from_slice(score.as_bytes());
+            out.extend_from_slice(b"\r\n");
+        } else {
+            bulk(out, Some(score.as_bytes()));
+        }
+        if opt.explain_scores {
+            if let Some(explanation) = &hit.explanation {
+                emit_score_explanation(out, explanation)?;
+            } else {
+                out.extend_from_slice(b"+Irrelevant token -> score is 0\r\n");
+            }
+        }
+    }
+    if opt.with_payloads {
+        if modern {
+            out.extend_from_slice(b"+payload\r\n");
+        }
+        if hit.payload.is_none() {
+            out.extend_from_slice(crate::resp::nil(v));
+        } else {
+            bulk(out, hit.payload);
+        }
+    }
+    if opt.with_sortkeys {
+        if modern {
+            out.extend_from_slice(b"+sortkey\r\n");
+        }
+        if let Some(rendered) = &sort_key.render(hit, schema, opt.dialect, sort_value)? {
+            bulk(out, Some(rendered));
+        } else {
+            out.extend_from_slice(crate::resp::nil(v));
+        }
+    }
+    if let Some(fields) = fields {
+        if out.len().saturating_add(fields.len()) > crate::limits::MAX_FRAME {
             return Err(invalid("ERR search reply exceeds service limit"));
         }
-        bulk(out, Some(hit.name));
-        if opt.with_scores {
-            let score = if hit.score.is_nan() {
-                "nan".to_owned()
-            } else {
-                hit.score.to_string()
-            };
-            if modern {
-                out.extend_from_slice(b"+score\r\n");
-            }
-            if opt.explain_scores {
-                header(out, b'*', 2);
-            }
-            if modern {
-                out.push(b',');
-                out.extend_from_slice(score.as_bytes());
-                out.extend_from_slice(b"\r\n");
-            } else {
-                bulk(out, Some(score.as_bytes()));
-            }
-            if opt.explain_scores {
-                if let Some(explanation) = &hit.explanation {
-                    emit_score_explanation(out, explanation)?;
-                } else {
-                    out.extend_from_slice(b"+Irrelevant token -> score is 0\r\n");
-                }
-            }
-        }
-        if opt.with_payloads {
-            if modern {
-                out.extend_from_slice(b"+payload\r\n");
-            }
-            if hit.payload.is_none() {
-                out.extend_from_slice(crate::resp::nil(v));
-            } else {
-                bulk(out, hit.payload);
-            }
-        }
-        if opt.with_sortkeys {
-            if modern {
-                out.extend_from_slice(b"+sortkey\r\n");
-            }
-            let mut rendered = None;
-            if let Some((by, _)) = opt.sort {
-                if by == label && !label.is_empty() {
-                    rendered = hit
-                        .distance
-                        .map(|value| format!("#{}", score(value)).into_bytes());
-                } else if let Some(value) = if let Some(value) = (!sort_retained)
-                    .then(|| current_sort_values.remove(&hit.sequence))
-                    .flatten()
-                {
-                    value.map(|value| {
-                        value
-                            .into_logical()
-                            .output()
-                            .map_or(ReturnedValue::Null, |value| {
-                                ReturnedValue::Bytes(Cow::Owned(value))
-                            })
-                    })
-                } else {
-                    sorting_value(&hit, schema, by)?
-                } && let Some(value) = value.as_bytes()
-                {
-                    let numeric = schema
-                        .fields
-                        .iter()
-                        .any(|field| field.name == by && matches!(field.kind, FieldKind::Numeric));
-                    let mut key = Vec::with_capacity(value.len() + 1);
-                    key.push(if numeric { b'#' } else { b'$' });
-                    key.extend_from_slice(value);
-                    rendered = Some(key);
-                }
-            }
-            if let Some(rendered) = &rendered {
-                bulk(out, Some(rendered));
-            } else {
-                out.extend_from_slice(crate::resp::nil(v));
-            }
-        }
-        if let Some(fields) = fields {
-            if out.len().saturating_add(fields.len()) > crate::limits::MAX_FRAME {
-                return Err(invalid("ERR search reply exceeds service limit"));
-            }
-            out.extend_from_slice(&fields);
-        }
-        if modern {
-            out.extend_from_slice(b"+values\r\n*0\r\n");
-        }
-        #[cfg(feature = "cluster")]
-        if let Some((name, score, sort)) = captured {
-            let batch = shard.as_deref_mut().unwrap();
-            if k.is_some() && !sort_distance {
-                batch.distances.push(
-                    hit.distance
-                        .ok_or_else(|| invalid("ERR missing Search neighbour distance"))?,
-                );
-            }
-            batch.hits.push(crate::search_cluster::query::Hit {
-                name,
-                score,
-                sort,
-                body: row_start..out.len(),
-            });
-        }
+        out.extend_from_slice(&fields);
     }
-    crate::search_cluster::query::Shape::footer(
-        out,
-        v,
-        total,
-        prefix_expansions_limited,
-        timed_out,
-    );
-    if let Some(trace) = profile {
-        trace.mark("Serialize", count);
+    if modern {
+        out.extend_from_slice(b"+values\r\n*0\r\n");
     }
     Ok(())
 }
@@ -1576,3 +1849,7 @@ fn emit_score_explanation(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/search/query_options.rs"]
+mod query_options_tests;

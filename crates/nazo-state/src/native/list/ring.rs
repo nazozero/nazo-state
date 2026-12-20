@@ -403,11 +403,12 @@ pub(crate) fn encode(values: &[impl AsRef<[u8]>]) -> io::Result<Vec<u8>> {
 pub(super) fn push(
     raw: Option<&[u8]>,
     values: &[&[u8]],
-    left: bool,
-    exists: bool,
+    end: super::End,
+    condition: super::PushCondition,
 ) -> io::Result<(ByteEdit, usize)> {
     let mut h = Head::open(raw)?;
-    if exists && h.count == 0 {
+    let left = end == super::End::Left;
+    if condition == super::PushCondition::RequireExisting && h.count == 0 {
         return Ok((Change::Keep.into(), 0));
     }
     if values.is_empty() {

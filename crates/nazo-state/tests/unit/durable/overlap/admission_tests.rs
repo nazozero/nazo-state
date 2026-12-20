@@ -232,8 +232,7 @@ fn group(
             if index == 0 && fault == Fault::Panic {
                 let payload = result
                     .as_ref()
-                    .err()
-                    .expect("leader must unwind at the actual append boundary");
+                    .expect_err("leader must unwind at the actual append boundary");
                 assert_eq!(
                     payload.downcast_ref::<&str>(),
                     Some(&"opaque queue fixture before append")

@@ -21,28 +21,26 @@ pub enum Scorer {
 }
 impl Scorer {
     pub fn parse(name: &[u8]) -> Option<Self> {
-        Some(
-            if name.eq_ignore_ascii_case(b"BM25STD")
-                || name.eq_ignore_ascii_case(b"BM25STD.NORM")
-                || name.eq_ignore_ascii_case(b"BM25STD.TANH")
-            {
-                Self::Bm25Std
-            } else if name.eq_ignore_ascii_case(b"BM25") {
-                Self::Bm25
-            } else if name.eq_ignore_ascii_case(b"TFIDF") {
-                Self::TfIdf
-            } else if name.eq_ignore_ascii_case(b"TFIDF.DOCNORM") {
-                Self::TfIdfDocNorm
-            } else if name.eq_ignore_ascii_case(b"DISMAX") {
-                Self::DisMax
-            } else if name.eq_ignore_ascii_case(b"DOCSCORE")
-                || name.eq_ignore_ascii_case(b"HAMMING")
-            {
-                Self::DocScore
-            } else {
-                return None;
-            },
-        )
+        Self::resolve(name).map(|(_, scorer)| scorer)
+    }
+
+    /// Retain the canonical name for callers that also apply score normalization.
+    pub fn resolve(name: &[u8]) -> Option<(&'static [u8], Self)> {
+        const SCORERS: &[(&[u8], Scorer)] = &[
+            (b"BM25STD", Scorer::Bm25Std),
+            (b"BM25STD.NORM", Scorer::Bm25Std),
+            (b"BM25STD.TANH", Scorer::Bm25Std),
+            (b"BM25", Scorer::Bm25),
+            (b"TFIDF", Scorer::TfIdf),
+            (b"TFIDF.DOCNORM", Scorer::TfIdfDocNorm),
+            (b"DISMAX", Scorer::DisMax),
+            (b"DOCSCORE", Scorer::DocScore),
+            (b"HAMMING", Scorer::DocScore),
+        ];
+        SCORERS
+            .iter()
+            .copied()
+            .find(|(key, _)| name.eq_ignore_ascii_case(key))
     }
 }
 pub struct ScoreExplanation {

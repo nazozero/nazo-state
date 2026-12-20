@@ -181,11 +181,7 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
     ) -> io::Result<R> {
         let apply = |read: &dyn nazo_state::TransactionRead| {
-            let (edits, result) = run(read)?;
-            for (key, edit) in &edits {
-                nazo_state::native::note_subexpiry_edit(self.store, key, edit);
-            }
-            Ok((edits, result))
+            Ok(crate::engine::scoped_edits(self.store, run(read)?))
         };
         if crate::replay::replaying() {
             self.store
@@ -211,11 +207,11 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         store.transaction_observed_with_publish(
             keys,
             |entries, expired| {
-                let (edits, result) = run(entries, expired)?;
-                for (key, edit) in keys.iter().zip(&edits) {
-                    nazo_state::native::note_subexpiry_edit(&*store, key, edit);
-                }
-                Ok((edits, result))
+                Ok(crate::engine::observed_edits(
+                    self.store,
+                    keys,
+                    run(entries, expired)?,
+                ))
             },
             crate::client::tracking::published,
         )

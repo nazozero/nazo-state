@@ -718,3 +718,79 @@ fn stream_transaction_reads_patched_pages_with_hash_and_db_switch() {
         b"*2\r\n:1\r\n$5\r\ndoc:a\r\n"
     );
 }
+
+#[test]
+fn normalized_scorers_handle_empty_and_zero_score_results_and_preserve_explanations() {
+    let store = ByteStore::new(8);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut connection = runtime.connect(RespVersion::Resp2);
+    assert_eq!(
+        connection
+            .command(&[
+                b"FT.CREATE",
+                b"i",
+                b"SCORE",
+                b"0",
+                b"SCHEMA",
+                b"title",
+                b"TEXT"
+            ])
+            .unwrap(),
+        b"+OK\r\n"
+    );
+    let query = |scorer: &[u8], conn: &mut nazo_state_server::EmbeddedConnection<'_, '_>| {
+        String::from_utf8(
+            conn.command(&[
+                b"FT.SEARCH",
+                b"i",
+                b"cat",
+                b"NOCONTENT",
+                b"WITHSCORES",
+                b"EXPLAINSCORE",
+                b"SCORER",
+                scorer,
+            ])
+            .unwrap(),
+        )
+        .unwrap()
+    };
+    for scorer in [b"BM25STD.NORM", b"BM25STD.TANH"] {
+        assert_eq!(query(scorer, &mut connection), "*1\r\n:0\r\n");
+    }
+    Keyspace::select(&store, 0)
+        .hset(b"doc", b"title", b"cat")
+        .unwrap();
+    let base = query(b"BM25STD", &mut connection);
+    let norm = query(b"bm25std.norm", &mut connection);
+    let tanh = query(b"bm25std.tanh", &mut connection);
+    let (prefix, tree) = base.split_once("+Final BM25 :").unwrap();
+    assert!(prefix.contains("$1\r\n0\r\n"));
+    let (_, children) = tree.split_once("\r\n").unwrap();
+    assert_eq!(
+        norm,
+        format!(
+            "{prefix}+Final BM25STD.NORM: 0.00 = Original Score: 0.00 / Max Score: 0.00\r\n{children}"
+        )
+    );
+    assert!(tanh.starts_with(&format!("{prefix}+Final Normalized BM25 : tanh(")));
+    assert!(tanh.ends_with(&format!("\r\n*1\r\n*2\r\n+Final BM25 :{tree}")));
+    assert_eq!(
+        connection
+            .command(&[b"FT.CONFIG", b"SET", b"DEFAULT_SCORER", b"BM25STD.TANH"])
+            .unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        connection
+            .command(&[
+                b"FT.SEARCH",
+                b"i",
+                b"cat",
+                b"NOCONTENT",
+                b"WITHSCORES",
+                b"EXPLAINSCORE"
+            ])
+            .unwrap(),
+        tanh.as_bytes()
+    );
+}

@@ -1,4 +1,5 @@
 use super::*;
+use crate::rdb::length;
 
 #[test]
 fn full_binary_member_and_counter_state_survive_export() {

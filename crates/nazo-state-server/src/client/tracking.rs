@@ -670,10 +670,8 @@ impl Hub {
             );
         }
     }
-    pub(crate) fn complete(&self, client: i64, client_command: bool, in_multi: bool) {
-        if !client_command
-            && !in_multi
-            && self.enabled.load(Ordering::Relaxed)
+    fn complete(&self, client: i64) {
+        if self.enabled.load(Ordering::Relaxed)
             && let Some(client) = self.state.lock().unwrap().clients.get_mut(&client)
         {
             client.caching = false;
@@ -753,12 +751,31 @@ impl Hub {
             }
         }
     }
+    fn collect_invalidation(
+        state: &mut State,
+        key: &[u8],
+        origin: Origin,
+        deferred: Option<i64>,
+        pending: &mut Vec<Option<Key>>,
+        output: &mut Vec<Delivery>,
+        broadcast: &mut Broadcast,
+    ) {
+        Self::ordinary(state, key, origin, deferred, pending, output);
+        Self::collect_broadcast(state, key, origin.last, broadcast);
+    }
     fn invalidate(&self, key: &[u8], origin: Origin, broadcast: &mut Broadcast) {
         let mut output = Vec::new();
         {
             let mut state = self.state.lock().unwrap();
-            Self::ordinary(&mut state, key, origin, None, &mut Vec::new(), &mut output);
-            Self::collect_broadcast(&state, key, origin.last, broadcast);
+            Self::collect_invalidation(
+                &mut state,
+                key,
+                origin,
+                None,
+                &mut Vec::new(),
+                &mut output,
+                broadcast,
+            );
             self.update_enabled(&mut state);
         }
         deliver(output);
@@ -785,15 +802,15 @@ impl Hub {
             if !flushed {
                 for (key, origin) in log.physical {
                     if !writes.contains(&key) {
-                        Self::ordinary(
+                        Self::collect_invalidation(
                             &mut state,
                             &key,
                             origin,
                             Some(record.id),
                             &mut pending,
                             &mut output,
+                            broadcast,
                         );
-                        Self::collect_broadcast(&state, &key, origin.last, broadcast);
                     }
                 }
             }
@@ -807,15 +824,15 @@ impl Hub {
                         }
                     }
                     Event::Write(key, origin) => {
-                        Self::ordinary(
+                        Self::collect_invalidation(
                             &mut state,
                             &key,
                             origin,
                             Some(record.id),
                             &mut pending,
                             &mut output,
+                            broadcast,
                         );
-                        Self::collect_broadcast(&state, &key, origin.last, broadcast);
                     }
                     Event::Configure(next) => state.configure(record.id, next),
                     Event::Ignored(_) => {}
@@ -1251,6 +1268,18 @@ pub(super) struct Queue {
     bytes: usize,
     frames: VecDeque<Arc<[u8]>>,
 }
+pub(crate) struct TrackingCompletion {
+    pub(crate) client_command: bool,
+    pub(crate) in_multi: bool,
+}
+
+impl TrackingCompletion {
+    pub(crate) const ORDINARY: Self = Self {
+        client_command: false,
+        in_multi: false,
+    };
+}
+
 impl Record {
     pub(crate) fn tracking_description(&self) -> Option<(bool, bool, i64)> {
         self.tracker.get().and_then(Weak::upgrade).and_then(|hub| {
@@ -1277,14 +1306,14 @@ impl Record {
             hub.disable(self.id);
         }
     }
-    pub(crate) fn complete_tracking(&self, client_command: bool, in_multi: bool) {
+    pub(crate) fn complete_tracking(&self, context: TrackingCompletion) {
         // Only this connection's completed ordinary commands consume CACHING.
         // Atomic configuration publishes tracking before command completion.
-        if client_command || in_multi || !self.tracking.load(Ordering::Relaxed) {
+        if context.client_command || context.in_multi || !self.tracking.load(Ordering::Relaxed) {
             return;
         }
         if let Some(hub) = self.tracker.get().and_then(Weak::upgrade) {
-            hub.complete(self.id, client_command, in_multi);
+            hub.complete(self.id);
         }
     }
     pub(super) fn push(&self, frame: Arc<[u8]>) {

@@ -125,6 +125,19 @@ struct DatabaseRead<'a> {
     inner: &'a dyn nazo_state::TransactionRead,
     id: DatabaseId,
 }
+impl DatabaseRead<'_> {
+    fn apply<R>(
+        &self,
+        run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
+    ) -> io::Result<crate::engine::ScopeEdits<R>> {
+        let (edits, result) = run(self)?;
+        let edits = edits
+            .into_iter()
+            .map(|(key, edit)| (self.id.with_key(&key, <[u8]>::to_vec), edit))
+            .collect();
+        Ok((edits, result))
+    }
+}
 impl nazo_state::TransactionRead for DatabaseRead<'_> {
     fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
         self.id.with_key(key, |key| self.inner.entry(key))
@@ -471,20 +484,14 @@ impl<E: Engine> Engine for Database<'_, E> {
     }
     fn command_scope<R>(
         &self,
-        run: impl FnOnce(
-            &dyn nazo_state::TransactionRead,
-        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
+        run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
     ) -> io::Result<R> {
         self.engine.command_scope(|read| {
-            let (edits, result) = run(&DatabaseRead {
+            DatabaseRead {
                 inner: read,
                 id: self.id,
-            })?;
-            let edits = edits
-                .into_iter()
-                .map(|(key, edit)| (self.id.with_key(&key, |physical| physical.to_vec()), edit))
-                .collect();
-            Ok((edits, result))
+            }
+            .apply(run)
         })
     }
 
@@ -502,21 +509,15 @@ impl<E: Engine> Engine for Database<'_, E> {
         &self,
         now_ms: u64,
         written_keys: &[&[u8]],
-        run: impl FnOnce(
-            &dyn nazo_state::TransactionRead,
-        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
+        run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
     ) -> io::Result<R> {
         self.id.with_keys(written_keys, |written_keys| {
             self.engine.indexed_scope(now_ms, written_keys, |read| {
-                let (edits, result) = run(&DatabaseRead {
+                DatabaseRead {
                     inner: read,
                     id: self.id,
-                })?;
-                let edits = edits
-                    .into_iter()
-                    .map(|(key, edit)| (self.id.with_key(&key, |physical| physical.to_vec()), edit))
-                    .collect();
-                Ok((edits, result))
+                }
+                .apply(run)
             })
         })
     }

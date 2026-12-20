@@ -59,11 +59,7 @@ fn numeric(out: &mut Vec<u8>, value: f64, ver: RespVersion) {
     out.extend_from_slice(value.as_bytes());
     out.extend_from_slice(b"\r\n");
 }
-fn simple(out: &mut Vec<u8>, text: &str) {
-    out.push(b'+');
-    out.extend_from_slice(text.as_bytes());
-    out.extend_from_slice(b"\r\n");
-}
+use crate::resp::simple;
 fn sample(out: &mut Vec<u8>, value: Option<Sample>, v: RespVersion) {
     if let Some((t, n)) = value {
         count(out, b'*', 2);
@@ -78,7 +74,18 @@ struct Options {
     policy: Option<Duplicate>,
     time: Option<u64>,
 }
-fn options(a: Args<'_>, mut at: usize, add: bool, inc: bool) -> io::Result<Options> {
+enum OptionMode {
+    Configure,
+    Add,
+    Increment,
+}
+
+fn options(a: Args<'_>, mode: OptionMode) -> io::Result<Options> {
+    let mut at = match mode {
+        OptionMode::Configure => 2,
+        OptionMode::Add => 4,
+        OptionMode::Increment => 3,
+    };
     let mut series = SeriesOptions::default();
     let mut policy = None;
     let mut time = None;
@@ -113,9 +120,9 @@ fn options(a: Args<'_>, mut at: usize, add: bool, inc: bool) -> io::Result<Optio
             series.chunk_size = Some(u32::try_from(unsigned(value)?).map_err(|_| syntax())?);
         } else if eq(token, b"DUPLICATE_POLICY") {
             series.duplicate = Some(Duplicate::parse(value)?);
-        } else if add && eq(token, b"ON_DUPLICATE") {
+        } else if matches!(mode, OptionMode::Add) && eq(token, b"ON_DUPLICATE") {
             policy = Some(Duplicate::parse(value)?);
-        } else if inc && eq(token, b"TIMESTAMP") {
+        } else if matches!(mode, OptionMode::Increment) && eq(token, b"TIMESTAMP") {
             time = Some(timestamp(value)?);
         } else if eq(token, b"IGNORE") {
             let delay = unsigned(value)?;
@@ -389,7 +396,7 @@ impl Selection {
     fn rows(&self, view: &TimeSeries<'_>, lo: u64, hi: u64, rev: bool) -> io::Result<Vec<Sample>> {
         let floor = lo.max(view.cutoff());
         let mut rows = Vec::new();
-        let latest = self.latest.then_some(view.meta.latest).flatten();
+        let latest = if self.latest { view.meta.latest } else { None };
         for row in view.samples().chain(latest.map(Ok)) {
             let (ts, val) = row?;
             if ts < view.cutoff()
@@ -644,36 +651,41 @@ pub(super) fn execute<E: Engine>(
             out.extend_from_slice(resp::OK);
         }
         b"TS.CREATE" | b"TS.ALTER" if n >= 2 => {
-            let o = options(a, 2, false, false)?;
-            db.ts_configure(key(), &o.series, verb == b"TS.CREATE")?;
+            let options = options(a, OptionMode::Configure)?;
+            db.ts_configure(key(), &options.series, verb == b"TS.CREATE")?;
             out.extend_from_slice(resp::OK);
         }
         b"TS.ADD" if n >= 4 => {
-            let o = options(a, 4, true, false)?;
+            let options = options(a, OptionMode::Add)?;
             int(
                 out,
                 db.ts_add(
                     key(),
                     (timestamp(a.at(2))?, num(a.at(3))?),
-                    &o.series,
-                    o.policy,
+                    &options.series,
+                    options.policy,
                     SeriesWrite::Add,
                 )? as i64,
             );
         }
         b"TS.INCRBY" | b"TS.DECRBY" if n >= 3 => {
-            let o = options(a, 3, false, true)?;
-            let val = num(a.at(2))?;
-            let ts = match o.time {
-                Some(t) => t,
+            let options = options(a, OptionMode::Increment)?;
+            let amount = num(a.at(2))?;
+            let delta = if verb == b"TS.DECRBY" {
+                -amount
+            } else {
+                amount
+            };
+            let timestamp_ms = match options.time {
+                Some(timestamp) => timestamp,
                 None => timestamp(b"*")?,
             };
             int(
                 out,
                 db.ts_add(
                     key(),
-                    (ts, if verb == b"TS.DECRBY" { -val } else { val }),
-                    &o.series,
+                    (timestamp_ms, delta),
+                    &options.series,
                     None,
                     SeriesWrite::Increment,
                 )? as i64,

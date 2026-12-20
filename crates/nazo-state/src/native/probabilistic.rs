@@ -1,5 +1,39 @@
 //! Probabilistic values use the same key lifetime and atomic native update as
 //! other collections. Hashing and statistical state are independent of TCP.
+/// Sketch failures for which commands have distinct reply semantics.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SketchError {
+    WrongType,
+    Exists,
+    Full,
+}
+
+impl SketchError {
+    #[cold]
+    fn invalid(self) -> io::Error {
+        io::Error::new(io::ErrorKind::InvalidInput, self)
+    }
+
+    pub fn matches(self, error: &io::Error) -> bool {
+        error
+            .get_ref()
+            .and_then(|cause| cause.downcast_ref::<Self>())
+            == Some(&self)
+    }
+}
+
+impl std::fmt::Display for SketchError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::WrongType => "WRONGTYPE Operation against a key holding the wrong kind of value",
+            Self::Exists => "ERR item exists",
+            Self::Full => "Filter is full",
+        })
+    }
+}
+
+impl std::error::Error for SketchError {}
+
 mod bloom;
 mod countmin;
 mod cuckoo;
@@ -38,9 +72,7 @@ impl<'a> Sketch<'a> {
             .strip_prefix(&[super::ESC])
             .and_then(|b| b.split_first())
         else {
-            return Err(invalid(
-                "WRONGTYPE Operation against a key holding the wrong kind of value",
-            ));
+            return Err(SketchError::WrongType.invalid());
         };
         let mut rd = Reader(body);
         let value = match tag {
@@ -50,9 +82,7 @@ impl<'a> Sketch<'a> {
             b'K' => Self::TopK(TopK::decode(&mut rd)?),
             b'T' => Self::Digest(Digest::decode(&mut rd)?),
             _ => {
-                return Err(invalid(
-                    "WRONGTYPE Operation against a key holding the wrong kind of value",
-                ));
+                return Err(SketchError::WrongType.invalid());
             }
         };
         if !rd.0.is_empty() {
@@ -150,9 +180,7 @@ impl<B: NativeBackend> Native<B> {
         self.0.native_read(key, |value| {
             let sketch = value.map(Sketch::open).transpose()?;
             if sketch.as_ref().is_some_and(|v| v.kind() != kind) {
-                return Err(invalid(
-                    "WRONGTYPE Operation against a key holding the wrong kind of value",
-                ));
+                return Err(SketchError::WrongType.invalid());
             }
             read(sketch)
         })?
@@ -160,7 +188,7 @@ impl<B: NativeBackend> Native<B> {
     pub fn sketch_create(&self, key: &[u8], value: Sketch<'_>) -> io::Result<()> {
         self.edit(key, |old| {
             if old.is_some() {
-                return Err(invalid("ERR item exists"));
+                return Err(SketchError::Exists.invalid());
             }
             Ok((Change::set(value.encode()?), ()))
         })
@@ -178,9 +206,7 @@ impl<B: NativeBackend> Native<B> {
                 None => new()?,
             };
             if sketch.kind() != kind {
-                return Err(invalid(
-                    "WRONGTYPE Operation against a key holding the wrong kind of value",
-                ));
+                return Err(SketchError::WrongType.invalid());
             }
             let result = update(&mut sketch)?;
             Ok((Change::set(sketch.encode()?), result))
@@ -233,36 +259,43 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         read: impl FnOnce(&Digest<'_>) -> io::Result<R>,
     ) -> io::Result<R> {
-        let mut read = Some(read);
-        let ready = self.0.native_read(key, |value| -> io::Result<Option<R>> {
+        self.digest_query(key, || Ok(()), |d, ()| read(d))
+    }
+
+    pub fn digest_query<P, R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce() -> io::Result<P>,
+        read: impl FnOnce(&Digest<'_>, P) -> io::Result<R>,
+    ) -> io::Result<R> {
+        use std::ops::ControlFlow::{Break, Continue};
+        let state = self.0.native_read(key, |value| {
             let Some(raw) = value else {
                 return Err(invalid("ERR T-Digest: key does not exist"));
             };
             let Sketch::Digest(digest) = Sketch::open(raw)? else {
-                return Err(invalid(
-                    "WRONGTYPE Operation against a key holding the wrong kind of value",
-                ));
+                return Err(SketchError::WrongType.invalid());
             };
+            let args = prepare()?;
             if digest.unmerged_weight != 0 {
-                return Ok(None);
+                return Ok(Continue((read, args)));
             }
-            read.take().expect("one query")(&digest).map(Some)
+            read(&digest, args).map(Break)
         })??;
-        if let Some(result) = ready {
-            return Ok(result);
-        }
+        let (read, args) = match state {
+            Break(result) => return Ok(result),
+            Continue(query) => query,
+        };
         self.0.native_transaction(&[key], |entries| {
             let Some(entry) = entries[0] else {
                 return Err(invalid("ERR T-Digest: key does not exist"));
             };
             let Sketch::Digest(mut digest) = Sketch::open(entry.value)? else {
-                return Err(invalid(
-                    "WRONGTYPE Operation against a key holding the wrong kind of value",
-                ));
+                return Err(SketchError::WrongType.invalid());
             };
             let changed = digest.unmerged_weight != 0;
             digest.compress();
-            let result = read.take().expect("one query")(&digest)?;
+            let result = read(&digest, args)?;
             let change = if changed {
                 crate::TransactionEdit::Representation {
                     value: Sketch::Digest(digest).encode()?,
@@ -286,32 +319,68 @@ impl<B: NativeBackend> Native<B> {
         keys.sort_unstable();
         keys.dedup();
         self.0.native_transaction(&keys, |entries| {
-            let mut values = entries.iter().map(|entry| entry.map(|entry| {
-                let Sketch::Digest(value) = Sketch::open(entry.value)? else {
-                    return Err(invalid("WRONGTYPE Operation against a key holding the wrong kind of value"));
-                };
-                Ok(value)
-            }).transpose()).collect::<io::Result<Vec<_>>>()?;
+            let mut values = entries
+                .iter()
+                .map(|entry| {
+                    entry
+                        .map(|entry| {
+                            let Sketch::Digest(value) = Sketch::open(entry.value)? else {
+                                return Err(SketchError::WrongType.invalid());
+                            };
+                            Ok(value)
+                        })
+                        .transpose()
+                })
+                .collect::<io::Result<Vec<_>>>()?;
             let index = keys.binary_search(&dest).expect("destination");
-            let indices: Vec<_> = sources.iter().map(|key| keys.binary_search(key).expect("source")).collect();
-            if indices.iter().any(|i| values[*i].is_none()) { return Err(invalid("ERR T-Digest: key does not exist")); }
-            let desired = compression.or_else(|| (!replace).then(|| values[index].as_ref().map(|d| d.compression)).flatten())
-                .unwrap_or_else(|| indices.iter().map(|&i| values[i].as_ref().expect("present").compression).max().unwrap_or(100));
+            let indices: Vec<_> = sources
+                .iter()
+                .map(|key| keys.binary_search(key).expect("source"))
+                .collect();
+            if indices.iter().any(|i| values[*i].is_none()) {
+                return Err(invalid("ERR T-Digest: key does not exist"));
+            }
+            let inherited = if replace {
+                None
+            } else {
+                values[index].as_ref().map(|digest| digest.compression)
+            };
+            let desired = compression.or(inherited).unwrap_or_else(|| {
+                indices
+                    .iter()
+                    .map(|&i| values[i].as_ref().expect("present").compression)
+                    .max()
+                    .unwrap_or(100)
+            });
             let mut result = Digest::new(desired)?;
-            let mut changes: Vec<crate::TransactionEdit> = (0..keys.len()).map(|_| Change::Keep.into()).collect();
+            let mut changes: Vec<crate::TransactionEdit> =
+                (0..keys.len()).map(|_| Change::Keep.into()).collect();
             for (i, digest) in values.iter_mut().enumerate() {
-                if let Some(digest) = digest && digest.unmerged_weight != 0 {
+                if let Some(digest) = digest
+                    && digest.unmerged_weight != 0
+                {
                     digest.compress();
                     if i != index {
                         let mut encoded = vec![super::ESC, b'T'];
                         digest.encode(&mut encoded)?;
-                        changes[i] = crate::TransactionEdit::Representation { value: encoded, expires_at: entries[i].and_then(|e| e.expires_at) };
+                        changes[i] = crate::TransactionEdit::Representation {
+                            value: encoded,
+                            expires_at: entries[i].and_then(|e| e.expires_at),
+                        };
                     }
                 }
             }
-            if !replace && let Some(current) = &values[index] { result.append_digest(current)?; }
-            for i in indices { result.append_digest(values[i].as_ref().expect("source exists"))?; }
-            changes[index] = Change::Put { value: Sketch::Digest(result).encode()?, expires_at: entries[index].and_then(|e| e.expires_at) }.into();
+            if !replace && let Some(current) = &values[index] {
+                result.append_digest(current)?;
+            }
+            for i in indices {
+                result.append_digest(values[i].as_ref().expect("source exists"))?;
+            }
+            changes[index] = Change::Put {
+                value: Sketch::Digest(result).encode()?,
+                expires_at: entries[index].and_then(|e| e.expires_at),
+            }
+            .into();
             Ok((changes, ()))
         })
     }

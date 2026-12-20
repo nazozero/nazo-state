@@ -596,12 +596,13 @@ impl ByteStore {
                     if let crate::Change::Put { value, expires_at } = &mut change {
                         *expires_at = deadline;
                         if let Some(append) = commit {
+                            let state = if add {
+                                MemberState::Permanent
+                            } else {
+                                MemberState::Absent
+                            };
                             let edit = MemberEdit {
-                                state: if add {
-                                    MemberState::Permanent
-                                } else {
-                                    MemberState::Absent
-                                },
+                                state,
                                 member,
                                 before: raw.len(),
                                 after: value.len(),
@@ -712,15 +713,16 @@ impl ByteStore {
                 r
             }
         }?;
-        if result.is_err() {
-            return Some(result);
-        }
+        let changed = match result {
+            Ok(changed) => changed,
+            Err(error) => return Some(Err(error)),
+        };
         t.observe_set(b);
-        if matches!(result, Ok(1..)) {
+        if changed > 0 {
             t.modified(b);
             t.touch(key);
         }
-        Some(result)
+        Some(Ok(changed))
     }
 }
 

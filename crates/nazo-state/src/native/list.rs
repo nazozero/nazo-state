@@ -7,6 +7,18 @@ mod ring;
 mod tests;
 pub(super) use ring::{View as ListView, encode as encode_list};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum End {
+    Left,
+    Right,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PushCondition {
+    CreateIfMissing,
+    RequireExisting,
+}
+
 impl<B: NativeBackend> Native<B> {
     pub fn llen(&self, key: &[u8]) -> io::Result<usize> {
         self.0.native_set_read(key, |v| match v {
@@ -16,30 +28,27 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn lpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize> {
-        if let Some(res) = self.push_pages(key, values, true, false) {
-            return res;
-        }
-
-        self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
-            ring::push(raw, values, true, false)
-        })
+        self.push(key, values, End::Left, PushCondition::CreateIfMissing)
     }
     pub fn rpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize> {
-        if let Some(res) = self.push_pages(key, values, false, false) {
-            return res;
-        }
-
-        self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
-            ring::push(raw, values, false, false)
-        })
+        self.push(key, values, End::Right, PushCondition::CreateIfMissing)
     }
     pub fn lpush_exists(&self, key: &[u8], values: &[&[u8]], left: bool) -> io::Result<usize> {
-        if let Some(res) = self.push_pages(key, values, left, true) {
-            return res;
+        let end = if left { End::Left } else { End::Right };
+        self.push(key, values, end, PushCondition::RequireExisting)
+    }
+    fn push(
+        &self,
+        key: &[u8],
+        values: &[&[u8]],
+        end: End,
+        condition: PushCondition,
+    ) -> io::Result<usize> {
+        if let Some(result) = self.push_pages(key, values, end, condition) {
+            return result;
         }
-
         self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
-            ring::push(raw, values, left, true)
+            ring::push(raw, values, end, condition)
         })
     }
     pub fn visit_lrange(

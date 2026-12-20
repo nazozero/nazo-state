@@ -2,9 +2,7 @@
 use super::{Aggregate, Args, Native, NativeBackend, RespVersion, int, invalid, io, resp};
 use nazo_state::native::SuggestionQuery;
 
-fn argument_error(message: impl Into<String>) -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidInput, message.into())
-}
+use crate::search::invalid as argument_error;
 
 fn maximum(value: &[u8]) -> io::Result<usize> {
     let number = nazo_state::native::parse_float(value).map_err(|_| {

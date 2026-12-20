@@ -27,7 +27,7 @@ impl TimeoutPolicy {
 #[derive(Clone, Copy)]
 pub(crate) struct Settings {
     pub dialect: u8,
-    pub scorer: &'static [u8],
+    pub scorer: super::query::Scoring,
     pub max_search: usize,
     pub max_aggregate: usize,
     pub max_groups: usize,
@@ -45,7 +45,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             dialect: 1,
-            scorer: b"BM25STD",
+            scorer: super::query::Scoring::DEFAULT,
             max_search: 1_000_000,
             max_aggregate: UNLIMITED,
             max_groups: 1_000_000,
@@ -206,7 +206,7 @@ impl Settings {
     }
     pub(super) fn query(self, dialect: Option<u8>) -> QueryOptions {
         QueryOptions {
-            scorer: nazo_state::native::search::Scorer::parse(self.scorer).unwrap_or_default(),
+            scorer: self.scorer.base,
             dialect: dialect.unwrap_or(self.dialect),
             min_prefix: self.min_prefix,
             max_expansions: self.max_expansions,
@@ -256,20 +256,10 @@ impl Settings {
                 self.dialect = value as u8;
             }
             b"DEFAULT_SCORER" => {
-                self.scorer = [
-                    b"BM25STD".as_slice(),
-                    b"BM25STD.NORM",
-                    b"BM25STD.TANH",
-                    b"BM25",
-                    b"TFIDF",
-                    b"TFIDF.DOCNORM",
-                    b"DISMAX",
-                    b"DOCSCORE",
-                    b"HAMMING",
-                ]
-                .into_iter()
-                .find(|s| *s == raw)
-                .ok_or_else(|| invalid("SEARCH_VALUE_BAD Invalid default scorer value"))?;
+                self.scorer = super::query::Scoring::parse(raw)
+                    .ok()
+                    .filter(|s| s.name == raw)
+                    .ok_or_else(|| invalid("SEARCH_VALUE_BAD Invalid default scorer value"))?;
             }
             b"MAXSEARCHRESULTS" | b"MAXAGGREGATERESULTS" => {
                 let number = integer(raw, i64::MIN)?;
@@ -340,7 +330,7 @@ impl Settings {
         let value = match name {
             b"TIMEOUT" => return self.timeout.to_string().into_bytes(),
             b"ON_TIMEOUT" => return self.on_timeout.bytes().to_vec(),
-            b"DEFAULT_SCORER" => return self.scorer.to_vec(),
+            b"DEFAULT_SCORER" => return self.scorer.name.to_vec(),
             b"DEFAULT_DIALECT" => self.dialect as usize,
             b"MAXSEARCHRESULTS" => self.max_search,
             b"MAXAGGREGATERESULTS" => self.max_aggregate,

@@ -134,11 +134,7 @@ impl Engine for Memory {
         ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
     ) -> io::Result<R> {
         let apply = |read: &dyn nazo_state::TransactionRead| {
-            let (edits, result) = run(read)?;
-            for (key, edit) in &edits {
-                nazo_state::native::note_subexpiry_edit(self, key, edit);
-            }
-            Ok((edits, result))
+            Ok(crate::engine::scoped_edits(self, run(read)?))
         };
         if crate::replay::replaying() {
             self.transaction_replay_scope_with_publish(apply, crate::client::tracking::published)
@@ -161,11 +157,11 @@ impl Engine for Memory {
         self.transaction_observed_with_publish(
             keys,
             |entries, expired| {
-                let (edits, result) = run(entries, expired)?;
-                for (key, edit) in keys.iter().zip(&edits) {
-                    nazo_state::native::note_subexpiry_edit(self, key, edit);
-                }
-                Ok((edits, result))
+                Ok(crate::engine::observed_edits(
+                    self,
+                    keys,
+                    run(entries, expired)?,
+                ))
             },
             crate::client::tracking::published,
         )

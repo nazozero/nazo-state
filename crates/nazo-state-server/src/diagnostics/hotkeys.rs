@@ -105,10 +105,13 @@ impl Session {
             ranges(slots)
         } else {
             #[cfg(feature = "cluster")]
-            let local = cluster.map(|cluster| ranges(&cluster.local_slots()));
+            let local = cluster.map_or_else(
+                || vec![(0, 16383)],
+                |cluster| ranges(&cluster.local_slots()),
+            );
             #[cfg(not(feature = "cluster"))]
-            let local: Option<Vec<(u16, u16)>> = None;
-            local.unwrap_or_else(|| vec![(0, 16383)])
+            let local = vec![(0, 16383)];
+            local
         };
         array(out, ranges.len());
         for (start, end) in ranges {

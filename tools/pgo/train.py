@@ -1,6 +1,6 @@
 """Local, isolated server workloads for the official release."""
 from collections import Counter
-from contextlib import closing
+from contextlib import ExitStack, closing
 from itertools import chain
 import json
 import os
@@ -56,7 +56,7 @@ def hot(c):
                         ops.clear()
 
 
-def pipeline(c, ops):
+def send_batch(c, ops):
     buf = bytearray()
     for op in ops:
         buf.extend(b"*%d\r\n" % len(op))
@@ -64,9 +64,17 @@ def pipeline(c, ops):
             b = str(part).encode()
             buf.extend(b"$%d\r\n%s\r\n" % (len(b), b))
     c.sock.sendall(buf)
+
+
+def drain_batch(c, ops):
     for op in ops:
         if c.read()[0] == "-":
             raise RuntimeError(op)
+
+
+def pipeline(c, ops):
+    send_batch(c, ops)
+    drain_batch(c, ops)
 
 
 def common(c):
@@ -102,8 +110,12 @@ def common(c):
 
 def sweep(c):
     catalog = json.loads((ROOT / "crates/nazo-state-server/src/commands/catalog.json").read_bytes())
-    groups = set("@keyspace @string @hash @set @list @sortedset @stream @bitmap @geo @hyperloglog @array @json @bloom @cuckoo @tdigest @topk @cms @timeseries @search".split())
-    blocked = set("@admin @dangerous @blocking".split())
+    groups = {
+        "@keyspace", "@string", "@hash", "@set", "@list", "@sortedset", "@stream",
+        "@bitmap", "@geo", "@hyperloglog", "@array", "@json", "@bloom", "@cuckoo",
+        "@tdigest", "@topk", "@cms", "@timeseries", "@search",
+    }
+    blocked = {"@admin", "@dangerous", "@blocking"}
     names = {k.split("|")[0] for k, row in catalog.items()
              if (groups.intersection(row[6]) or k.startswith("v") and not row[6])
              and not blocked.intersection(row[6])
@@ -173,8 +185,36 @@ def train(binary, out):
         run(binary, out, durable, mode)
 
 
+def train_layout(binary, out):
+    # These profiles only order the existing machine code. Keep them out of
+    # the weighted compiler profile so they cannot change inlining decisions.
+    def point(c):
+        for _ in range(8):
+            pipeline(c, [("SET", "k", "data"), ("GET", "k")] * 16)
+
+    def writers(c):
+        with ExitStack() as stack:
+            clients = [c] + [stack.enter_context(closing(Connection(c.port))) for _ in range(3)]
+            for _ in range(8):
+                for op, *args in (("SET", "data"), ("HSET", "field", "data"), ("SADD", "value")):
+                    batches = [[(op, f"{op}{i}", *args)] * 16 for i in range(len(clients))]
+                    # Let every connection submit before waiting on any one reply.
+                    for client, batch in zip(clients, batches, strict=True):
+                        send_batch(client, batch)
+                    for client, batch in zip(clients, batches, strict=True):
+                        drain_batch(client, batch)
+
+    run(binary, out, point, "point")
+    run(binary, out, writers, "writers")
+    run(binary, out, writers, "everysec")
+
+
 def smoke(binary, out):
     run(binary, out, sweep, "check")
+
+
+class StartupTimeout(TimeoutError):
+    """The training server did not start listening within the startup budget."""
 
 
 def run(binary, out, workload, phase):
@@ -185,6 +225,8 @@ def run(binary, out, workload, phase):
     args = [binary, f"127.0.0.1:{port}", "64"]
     if phase in ("write", "sync"):
         args.extend([out / phase, "--appendfsync", "no" if phase == "write" else "always"])
+    elif phase == "everysec":
+        args.extend([out / phase, "--appendfsync", "everysec", "--ack-after-write", "no"])
     with subprocess.Popen(args, env=env, cwd=out) as proc:
         try:
             for _ in range(500):
@@ -196,7 +238,7 @@ def run(binary, out, workload, phase):
                 except ConnectionRefusedError:
                     time.sleep(0.01)
             else:
-                raise TimeoutError("Training server did not start")
+                raise StartupTimeout("Training server did not start")
             with closing(client) as c:
                 if c.request("PING")[1] != "PONG":
                     raise RuntimeError("No PONG")

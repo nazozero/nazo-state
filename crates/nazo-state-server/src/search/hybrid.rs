@@ -532,9 +532,13 @@ pub(super) fn execute_profile(
         ));
     }
     let mut query_options = settings.query(Some(settings.dialect.max(2)));
-    query_options.scorer =
-        nazo_state::native::search::Scorer::parse(opt.scorer.unwrap_or(settings.scorer))
-            .unwrap_or_default();
+    // Hybrid reports text query errors before an unknown scorer.
+    let scorer = opt
+        .scorer
+        .map_or(Ok(settings.scorer), query::Scoring::parse);
+    query_options.scorer = scorer
+        .as_ref()
+        .map_or_else(|_| Default::default(), |s| s.base);
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Parse arguments", 0);
     }
@@ -547,7 +551,7 @@ pub(super) fn execute_profile(
         );
     }
     let mut text = text_report.matches;
-    query::apply_scorer(&mut text, opt.scorer.or(Some(settings.scorer)), settings)?;
+    query::apply_scorer(&mut text, scorer?, settings);
     text.sort_by(|a, b| b.score.total_cmp(&a.score));
     text.truncate(opt.window);
     if let Some(trace) = profile.as_deref_mut() {

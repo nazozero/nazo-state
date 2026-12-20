@@ -1,9 +1,6 @@
 """Global logical-key counts and read-only key memory introspection across EXEC."""
-import argparse
+from compat_support import compare_modes
 from contextlib import closing
-import json
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from matrix import reference
 from streams import server
 from wire import Connection
@@ -11,8 +8,8 @@ from wire import Connection
 
 def field(reply,name):
     values=reply[1]
-    pairs=values if reply[0]=='%' else zip(values[::2],values[1::2])
-    return dict((bytes.fromhex(k[1]).decode(),v) for k,v in pairs)[name]
+    pairs=values if reply[0]=='%' else zip(values[::2],values[1::2], strict=True)
+    return {bytes.fromhex(k[1]).decode(): v for k,v in pairs}[name]
 
 
 def exercise(port,version):
@@ -36,16 +33,7 @@ def exercise(port,version):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--redis-server',required=True);p.add_argument('--nazo-server');p.add_argument('--output',type=Path,required=True);a=p.parse_args();rows=[];checks=differences=0
-    for version in (2,3):
-        with reference(a,'bare') as port:expected=exercise(port,version)
-        if not a.nazo_server:rows.append(dict(version=version,reference=expected));continue
-        for mode in (None,'write','sync'):
-            with TemporaryDirectory() as directory:
-                with server(a.nazo_server,Path(directory),mode) as port:actual=exercise(port,version)
-            for index,(left,right) in enumerate(zip(expected,actual)):
-                checks+=1
-                if left!=right:differences+=1;print(json.dumps(dict(version=version,mode=mode,index=index,reference=left,candidate=right)),flush=True)
-            rows.append(dict(version=version,mode=mode or 'memory',reference=expected,candidate=actual))
-    a.output.write_text(json.dumps(dict(checks=checks,differences=differences,rows=rows),separators=(',',':'))+'\n');print(json.dumps(dict(checks=checks,differences=differences)));raise SystemExit(bool(differences))
+    compare_modes(__doc__, reference, server, exercise)
+
+
 if __name__=='__main__':main()

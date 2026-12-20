@@ -24,13 +24,19 @@ def recording():
         _observations.reset(token)
 
 
+UNORDERED_CASES = (
+    'collection sort unordered set output',
+    'set member expiry unordered output',
+    'administration unordered names',
+)
+
+
 def equivalent(case, expected, actual):
     from hybrid_cases import equivalent as hybrid_equivalent
     hybrid = hybrid_equivalent(case, expected, actual)
     if hybrid is not None:
         return hybrid
-    if case in ('collection sort unordered set output', 'set member expiry unordered output',
-                'administration unordered names'):
+    if case in UNORDERED_CASES:
         # SORT BY a constant preserves the set's unspecified iteration order.
         # Keep both raw replies in the evidence and compare the complete multiset.
         return (expected[0] == actual[0] and expected[0] in ('*', '~') and isinstance(expected[1], list)

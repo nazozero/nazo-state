@@ -238,7 +238,7 @@ impl Drop for Scope<'_> {
     }
 }
 
-fn invalid(message: impl Into<String>) -> io::Error {
+pub(crate) fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.into())
 }
 
@@ -257,6 +257,13 @@ pub(crate) fn error_reply(out: &mut Vec<u8>, error: &io::Error) {
             .map(|c| if matches!(c, b'\r' | b'\n') { b' ' } else { c }),
     );
     out.extend_from_slice(b"\r\n");
+}
+
+fn unknown_argument(raw: &[u8], position: usize) -> io::Error {
+    invalid(format!(
+        "SEARCH_ARG_UNRECOGNIZED Unknown argument `{}` at position {position} for <main>",
+        String::from_utf8_lossy(raw)
+    ))
 }
 
 fn parse_usize(raw: &[u8]) -> io::Result<usize> {
@@ -304,9 +311,7 @@ impl<'a> Cursor<'a> {
             .ok_or_else(|| invalid("ERR invalid argument count"))
     }
 }
-fn header(out: &mut Vec<u8>, marker: u8, n: usize) {
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], marker, n as i64));
-}
+use crate::resp::aggregate_header as header;
 fn missing(name: &[u8]) -> io::Error {
     invalid(format!(
         "SEARCH_INDEX_NOT_FOUND Index not found: {}",
@@ -615,8 +620,7 @@ fn execute<E: Engine>(
                 {
                     terms
                 } else {
-                    schema.synonyms.push((group.to_vec(), Vec::new()));
-                    &mut schema.synonyms.last_mut().unwrap().1
+                    &mut schema.synonyms.push_mut((group.to_vec(), Vec::new())).1
                 };
                 for term in a.tail(if skip_scan { 4 } else { 3 }) {
                     let term = term.to_ascii_lowercase();

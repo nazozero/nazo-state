@@ -136,7 +136,11 @@ fn update_destination(
                             Some((previous, rule.state.context.value(rule.aggregation))),
                         );
                     }
-                    let seed = had_valid.then(|| rule.state.context.previous()).flatten();
+                    let seed = if had_valid {
+                        rule.state.context.previous()
+                    } else {
+                        None
+                    };
                     rule.state.context.reset(rule.aggregation)?;
                     rule.state.context.set_bounds(bucket, rule.end(bucket));
                     if let Some(sample) = seed {

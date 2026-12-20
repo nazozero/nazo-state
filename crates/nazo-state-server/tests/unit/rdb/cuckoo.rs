@@ -1,4 +1,5 @@
 use super::*;
+use crate::rdb::length;
 
 #[test]
 fn layered_fingerprints_survive_import_and_compaction() {

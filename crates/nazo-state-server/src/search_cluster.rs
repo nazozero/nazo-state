@@ -20,15 +20,12 @@ use std::{
     sync::{
         Arc, Mutex, OnceLock, Weak,
         atomic::{AtomicUsize, Ordering},
-        mpsc::{self, SyncSender},
     },
     time::{Duration, Instant},
 };
 
 #[cfg(feature = "cluster")]
 const LOCAL: &[u8] = b"_FT._LOCAL";
-#[cfg(feature = "cluster")]
-const MAX_PENDING_BYTES: usize = 2 * resp::MAX_FRAME;
 #[cfg(feature = "cluster")]
 const DEADLINE: Duration = Duration::from_secs(5);
 #[cfg(feature = "cluster")]
@@ -203,30 +200,17 @@ impl Progress {
 pub(crate) struct Coordinator {
     cluster: OnceLock<Weak<crate::cluster::Cluster>>,
     execute: OnceLock<Arc<Execute>>,
-    queue: Mutex<Option<SyncSender<Task>>>,
+    queue: crate::query_queue::Queue<Task>,
     bytes: Arc<AtomicUsize>,
-}
-#[cfg(feature = "cluster")]
-struct Reservation {
-    bytes: Arc<AtomicUsize>,
-    size: usize,
-}
-#[cfg(feature = "cluster")]
-impl Drop for Reservation {
-    fn drop(&mut self) {
-        self.bytes.fetch_sub(self.size, Ordering::AcqRel);
-    }
 }
 #[cfg(feature = "cluster")]
 struct Task {
-    data: Vec<u8>,
-    spans: Vec<(usize, usize)>,
     auth: Auth,
     version: RespVersion,
     client: Weak<Record>,
     reply: Arc<Mutex<Progress>>,
     deadline: Instant,
-    _reservation: Reservation,
+    args: crate::query_queue::QueuedArgs,
 }
 #[cfg(feature = "cluster")]
 pub(crate) struct Pending {
@@ -240,10 +224,11 @@ impl Pending {
     }
     #[cfg(feature = "replication")]
     pub(crate) fn offset(&self) -> Option<i64> {
-        self.reply.lock().unwrap().own_offset
+        crate::query_queue::lock_reply(&self.reply).own_offset
     }
     pub(crate) fn poll(&mut self, out: &mut Vec<u8>) -> bool {
-        if let Some(result) = self.reply.lock().unwrap().reply.take() {
+        let ready = crate::query_queue::lock_reply(&self.reply).reply.take();
+        if let Some(result) = ready {
             out.extend_from_slice(&result.reply);
             true
         } else if Instant::now() >= self.deadline {
@@ -262,7 +247,7 @@ impl Coordinator {
             .cluster
             .get()
             .and_then(Weak::upgrade)
-            .and_then(|cluster| cluster.search_topology())
+            .and_then(|cluster| cluster.query_topology())
         {
             return topology;
         }
@@ -308,84 +293,38 @@ impl Coordinator {
         let Some(execute) = self.execute.get() else {
             return Ok(None);
         };
-        let size = args.tail(0).map(<[u8]>::len).sum::<usize>();
-        let reserved = args
-            .len()
-            .checked_mul(std::mem::size_of::<(usize, usize)>())
-            .and_then(|spans| size.checked_add(spans))
-            .filter(|&n| n <= MAX_PENDING_BYTES)
+        let queued = crate::query_queue::QueuedArgs::capture(args, &self.bytes)
             .ok_or_else(|| io::Error::other("Search command queue is full"))?;
-        self.bytes
-            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
-                current
-                    .checked_add(reserved)
-                    .filter(|&n| n <= MAX_PENDING_BYTES)
-            })
-            .map_err(|_| io::Error::other("Search command queue is full"))?;
-        let reservation = Reservation {
-            bytes: self.bytes.clone(),
-            size: reserved,
-        };
-        let mut data = Vec::with_capacity(size);
-        let spans = args
-            .tail(0)
-            .map(|part| {
-                let start = data.len();
-                data.extend_from_slice(part);
-                (start, data.len())
-            })
-            .collect();
         let reply = Arc::new(Mutex::new(Progress::default()));
         let deadline = Instant::now() + DEADLINE;
         let task = Task {
-            data,
-            spans,
             auth,
             version,
             client: Arc::downgrade(client),
             reply: reply.clone(),
             deadline,
-            _reservation: reservation,
+            args: queued,
         };
-        let mut queue = self.queue.lock().unwrap();
-        if queue.is_none() {
-            let (send, receive) = mpsc::sync_channel::<Task>(64);
-            let receive = Arc::new(Mutex::new(receive));
-            for index in 0..4 {
-                let receive = receive.clone();
+        self.queue.submit(
+            task,
+            "nazo-search",
+            || {
                 let execute = execute.clone();
-                std::thread::Builder::new()
-                    .name(format!("nazo-search-{index}"))
-                    .spawn(move || {
-                        loop {
-                            let Ok(task) = receive.lock().unwrap().recv() else {
-                                break;
-                            };
-                            let reply = task.reply.clone();
-                            let client = task.client.clone();
-                            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                                execute(task)
-                            }))
-                            .is_err()
-                            {
-                                reply
-                                    .lock()
-                                    .unwrap()
-                                    .complete(Outcome::error("-ERR Search worker failed"));
-                                if let Some(client) = client.upgrade() {
-                                    client.wake();
-                                }
-                            }
-                        }
-                    })?;
-            }
-            *queue = Some(send);
-        }
-        queue
-            .as_ref()
-            .unwrap()
-            .try_send(task)
-            .map_err(|_| io::Error::other("Search command queue is full"))?;
+                move |task: Task| {
+                    let reply = task.reply.clone();
+                    let client = task.client.clone();
+                    crate::query_queue::run_worker(
+                        || execute(task),
+                        client,
+                        || {
+                            crate::query_queue::lock_reply(&reply)
+                                .complete(Outcome::error("-ERR Search worker failed"));
+                        },
+                    );
+                }
+            },
+            || io::Error::other("Search command queue is full"),
+        )?;
         Ok(Some(Pending { reply, deadline }))
     }
 
@@ -421,7 +360,8 @@ impl Coordinator {
                             let raw = self.call(shard, command, deadline)?;
                             let reply = Outcome::decode(&raw)?;
                             if own {
-                                progress.lock().unwrap().record_offset(reply.offset);
+                                crate::query_queue::lock_reply(progress)
+                                    .record_offset(reply.offset);
                             }
                             Ok((raw.len(), reply))
                         })
@@ -574,7 +514,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                 return;
             }
             db.with_engine(|db| {
-                let args = Args::from_spans(&task.data, &task.spans);
+                let args = task.args.as_args();
                 let _authority = task.auth.enter();
                 let _clock = crate::command_clock::CommandClock::enter();
                 let _diagnostics =
@@ -611,7 +551,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                     }
                 };
                 observation.finish(args, &result.reply, 0);
-                task.reply.lock().unwrap().complete(result);
+                crate::query_queue::lock_reply(&task.reply).complete(result);
                 client.wake();
             });
         }))

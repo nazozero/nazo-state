@@ -1,5 +1,5 @@
 """Cross-load Stream nodes, deleted records, consumer groups and producer state."""
-import argparse
+from compat_support import check_snapshots
 from contextlib import closing, ExitStack
 import json
 from pathlib import Path
@@ -27,7 +27,7 @@ def mapping(response):
         pairs = response[1]
     else:
         assert response[0] == '*', response
-        pairs = zip(response[1][::2], response[1][1::2])
+        pairs = zip(response[1][::2], response[1][1::2], strict=True)
     return {bytes.fromhex(key[1]).decode(): value for key, value in pairs}
 
 
@@ -217,13 +217,7 @@ def full_snapshot(args, reverse):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('redis-server', 'nazo-server'):
-        parser.add_argument('--' + name, required=True, type=lambda p: Path(p).resolve())
-    args = parser.parse_args()
-    cross_load(args)
-    full_snapshot(args, False)
-    full_snapshot(args, True)
+    check_snapshots(__doc__, cross_load, full_snapshot)
 
 
 if __name__ == '__main__':

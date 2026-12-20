@@ -286,8 +286,29 @@ impl PreparedConfig {
             target: target.to_owned(),
             renamed: false,
         };
-        let nodes=state.nodes().map(|n|serde_json::json!({"id":n.id,"shard_id":n.shard_id,"address":n.address.to_string(),"bus":n.bus,"epoch":n.epoch,"master":n.master,"slots":(0..16384).filter(|s|super::owns(n,*s)).collect::<Vec<_>>()})).collect::<Vec<_>>();
-        let value = serde_json::json!({"self":state.own.id,"epoch":state.epoch,"voted_epoch":state.voted_epoch,"nodes":nodes});
+        let nodes = state
+            .nodes()
+            .map(|node| {
+                let slots = (0..16384)
+                    .filter(|slot| super::owns(node, *slot))
+                    .collect::<Vec<_>>();
+                serde_json::json!({
+                    "id": node.id,
+                    "shard_id": node.shard_id,
+                    "address": node.address.to_string(),
+                    "bus": node.bus,
+                    "epoch": node.epoch,
+                    "master": node.master,
+                    "slots": slots
+                })
+            })
+            .collect::<Vec<_>>();
+        let value = serde_json::json!({
+            "self": state.own.id,
+            "epoch": state.epoch,
+            "voted_epoch": state.voted_epoch,
+            "nodes": nodes
+        });
         let mut file = std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)

@@ -4,6 +4,50 @@ use native_io::{Poller, READ, accept_retry, raw_socket, resource_pressure};
 
 pub(super) const MAINTENANCE: Duration = Duration::from_millis(50);
 
+struct PeerSlot<'a, T> {
+    index: usize,
+    entry: &'a mut Option<T>,
+    free: &'a mut Vec<usize>,
+}
+
+impl<'a, T> PeerSlot<'a, T> {
+    fn reserve(
+        free: &'a mut Vec<usize>,
+        peers: &'a mut Vec<Option<T>>,
+        queued: &mut Vec<bool>,
+        pending: &mut Vec<i16>,
+    ) -> Self {
+        let index = free.pop().unwrap_or_else(|| {
+            let index = peers.len();
+            peers.push(None);
+            queued.push(false);
+            pending.push(0);
+            index
+        });
+        Self {
+            index,
+            entry: &mut peers[index],
+            free,
+        }
+    }
+
+    fn install(self, peer: T) {
+        *self.entry = Some(peer);
+    }
+}
+
+impl<T> Drop for PeerSlot<'_, T> {
+    fn drop(&mut self) {
+        if self.entry.is_none() {
+            self.free.push(self.index);
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "../tests/unit/reactor_slot.rs"]
+mod slot_tests;
+
 fn schedule(
     index: usize,
     mask: i16,
@@ -441,39 +485,29 @@ pub(super) fn run<E: Engine>(
                             admission::reject(socket);
                             continue;
                         }
-                        if free.is_empty() {
-                            free.push(peers.len());
-                            peers.push(None);
-                            queued.push(false);
-                            pending.push(0);
-                        }
-                        if let Some(index) = free.pop() {
-                            match Connection::new(socket) {
-                                Ok(mut peer) => {
-                                    peer.session.bind_authority(&waiters.acl);
-                                    waiters.clients.register(&peer.session.record);
-                                    peer.session.record.attach_tracking(&waiters.tracking);
-                                    peer.session
-                                        .record
-                                        .bind_notification(&pubsub.notifier()?, index);
-                                    if let Err(e) = poller.add(
-                                        raw_socket(&peer.socket),
-                                        index,
-                                        peer.interests(),
-                                    ) {
-                                        free.push(index);
-                                        if !resource_pressure(&e) {
-                                            return Err(e);
-                                        }
-                                        poller.delete(source.fd(), 0)?;
-                                        accept_resume = Some(Instant::now() + MAINTENANCE);
-                                        break;
-                                    }
-                                    peers[index] = Some((peer, permit));
-                                }
-                                Err(_) => free.push(index),
+                        let slot =
+                            PeerSlot::reserve(&mut free, &mut peers, &mut queued, &mut pending);
+                        let index = slot.index;
+                        let Ok(mut peer) = Connection::new(socket) else {
+                            continue;
+                        };
+                        peer.session.bind_authority(&waiters.acl);
+                        waiters.clients.register(&peer.session.record);
+                        peer.session.record.attach_tracking(&waiters.tracking);
+                        peer.session
+                            .record
+                            .bind_notification(&pubsub.notifier()?, index);
+                        if let Err(e) =
+                            poller.add(raw_socket(&peer.socket), index, peer.interests())
+                        {
+                            if !resource_pressure(&e) {
+                                return Err(e);
                             }
+                            poller.delete(source.fd(), 0)?;
+                            accept_resume = Some(Instant::now() + MAINTENANCE);
+                            break;
                         }
+                        slot.install((peer, permit));
                     }
                     Err(e) if accept_retry(&e) => continue,
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,

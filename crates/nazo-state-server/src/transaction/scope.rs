@@ -2,7 +2,7 @@ use super::{AtomicRows, Keys, Transaction, Watches, client_control};
 use crate::{
     blocking_list::Operation,
     database::Database,
-    engine::{Engine, execute_version},
+    engine::Engine,
     pipeline::{Rows, Staged},
     resp,
     resp_codec::RespVersion,
@@ -31,7 +31,157 @@ pub(crate) struct ScopeRows<'a> {
     rows: AtomicRows<'a>,
 }
 
+impl super::Command {
+    #[allow(clippy::too_many_arguments)]
+    fn execute_in_scope(
+        &self,
+        staged: &impl Engine,
+        waiters: &Waiters,
+        selected: u64,
+        version: RespVersion,
+        connection: &mut crate::session::controls::Controls<'_>,
+        imported: Option<&mut crate::himport::Fieldsets>,
+        search: Option<&crate::search::Scope<'_>>,
+        reply: &mut Vec<u8>,
+        reply_start: usize,
+    ) -> io::Result<()> {
+        let args = self.args();
+        let database = Database::new(staged, selected).with_waiters(waiters);
+        if connection.command(staged, selected, waiters, args, reply)? {
+            return Ok(());
+        }
+        if args.at(0).eq_ignore_ascii_case(b"INFO") {
+            crate::session::info::run(staged, waiters, args, version, reply)?;
+        } else if args.at(0).eq_ignore_ascii_case(b"ROLE") {
+            let clustered = {
+                #[cfg(feature = "cluster")]
+                {
+                    waiters
+                        .cluster
+                        .as_ref()
+                        .is_some_and(|cluster| cluster.scoped_role(reply))
+                }
+                #[cfg(not(feature = "cluster"))]
+                {
+                    false
+                }
+            };
+            if !clustered {
+                waiters.role(args, reply);
+            }
+        } else if matches!(self.keys, Keys::HashImport) {
+            imported
+                .expect("queued hash import has transaction fieldsets")
+                .execute(&database, args, reply)?;
+        } else if let Some(search) = search.filter(|_| crate::search::is_command(args.at(0))) {
+            search.run(staged, DatabaseId(selected), args, version, reply)?;
+        } else if matches!(self.keys, Keys::BlockingList) {
+            match Operation::parse(args) {
+                Ok(operation) => operation.immediate_engine(&database, args, version, reply)?,
+                Err(error) => resp::error(reply, error),
+            }
+        } else if self.execute_on(&database, version, reply, reply_start)? {
+            return Err(io::Error::other("connection control in transaction"));
+        }
+        Ok(())
+    }
+}
+
+fn scope_control(
+    db: &impl Engine,
+    waiters: &Waiters,
+    args: resp::Args<'_>,
+    version: RespVersion,
+    reply: &mut Vec<u8>,
+) -> io::Result<bool> {
+    #[cfg(feature = "cluster")]
+    if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERINFO") {
+        resp::error(
+            reply,
+            "-ERR Blocking module command called from transaction",
+        );
+        return Ok(true);
+    }
+    #[cfg(feature = "cluster")]
+    if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERREFRESH") {
+        reply.extend_from_slice(resp::OK);
+        return Ok(true);
+    }
+    #[cfg(feature = "timeseries")]
+    if waiters.timeseries.command(
+        args,
+        reply,
+        Some("-ERR Blocking module command called from transaction"),
+    ) {
+        return Ok(true);
+    }
+    Ok(args.at(0).eq_ignore_ascii_case(b"CONFIG")
+        && waiters.config.command(db, waiters, args, version, reply)?)
+}
+
 impl<'a> ScopeRows<'a> {
+    #[allow(clippy::too_many_arguments)]
+    fn execute_transfer(
+        &mut self,
+        db: &impl Engine,
+        waiters: &Waiters,
+        publications: &dyn crate::pubsub::Source,
+        selected: u64,
+        args: resp::Args<'_>,
+        reply: &mut Vec<u8>,
+        reply_start: usize,
+    ) -> io::Result<()> {
+        #[cfg(all(feature = "search", not(feature = "replication")))]
+        let _ = reply_start;
+        match crate::transfer::Transfer::parse(
+            args,
+            selected,
+            waiters.databases,
+            waiters.cluster_mode(),
+        ) {
+            Ok(operation) => {
+                DatabaseId(operation.source.0).with_key(operation.source.1, |source| {
+                    DatabaseId(operation.destination.0).with_key(
+                        operation.destination.1,
+                        |destination| {
+                            let pair = [source, destination];
+                            let keys = if source == destination {
+                                &pair[..1]
+                            } else {
+                                &pair[..]
+                            };
+                            let staged = Staged::new(&[], self)
+                                .with_publications(publications)
+                                .with_transaction_config(db, waiters);
+                            #[cfg(feature = "replication")]
+                            let mut effects = crate::replication::effects::Command::begin(
+                                &staged, selected, args,
+                            );
+                            #[cfg(feature = "replication")]
+                            effects.observe(&staged, destination);
+                            let pushed = operation.commit(&staged, keys, |entries| {
+                                let mut values = AtomicRows::new(entries, staged.command_time());
+                                operation.apply(&mut values, 0, keys.len() - 1, reply)?;
+                                Ok((values.changes, !values.list_pushes.is_empty()))
+                            });
+                            #[cfg(not(feature = "search"))]
+                            let pushed = crate::indexing::reply(pushed, reply, reply_start, false);
+                            let pushed = pushed?;
+                            if pushed {
+                                staged.list_pushed(destination);
+                            }
+                            #[cfg(feature = "replication")]
+                            effects.finish(&staged, selected, args, &reply[reply_start..]);
+                            Ok::<_, io::Error>(())
+                        },
+                    )
+                })?;
+            }
+            Err(error) => resp::error(reply, error),
+        }
+        Ok(())
+    }
+
     pub(crate) fn new(read: &'a dyn TransactionRead) -> Self {
         Self {
             read,
@@ -301,6 +451,12 @@ impl Rows for ScopeRows<'_> {
     }
 }
 
+pub(super) struct ConnectionState<'a> {
+    pub(super) connection_db: &'a mut u64,
+    pub(super) fieldsets: &'a mut crate::himport::Fieldsets,
+    pub(super) connection_replies: &'a mut crate::client::ReplyState,
+}
+
 impl Transaction {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn execute_scoped(
@@ -308,15 +464,18 @@ impl Transaction {
         candidates: &[(Vec<u8>, super::RowUse)],
         bound: usize,
         db: &impl Engine,
-        connection_db: &mut u64,
-        fieldsets: &mut crate::himport::Fieldsets,
-        connection_replies: &mut crate::client::ReplyState,
+        state: ConnectionState<'_>,
         connection: &mut crate::session::controls::Controls<'_>,
         watches: Option<&Watches>,
         waiters: &Waiters,
         subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
+        let ConnectionState {
+            connection_db,
+            fieldsets,
+            connection_replies,
+        } = state;
         let _capture = nazo_state::AccessSnapshot::enter();
         let version = connection.version();
         let mut reply = Vec::new();
@@ -351,10 +510,7 @@ impl Transaction {
         let mut cluster_pending = None;
         let _tracking = crate::client::tracking::atomic();
         let result = db.command_scope(|read| {
-            if watches.is_some_and(|w| {
-                w.0.iter()
-                    .any(|(_, token)| !token.unchanged_at(read.command_time()))
-            }) {
+            if watches.is_some_and(|w| w.changed_at(read.command_time())) {
                 return Ok((Vec::new(), (false, Vec::new())));
             }
             #[cfg(feature = "cluster")]
@@ -495,12 +651,7 @@ impl Transaction {
                     continue;
                 }
                 if matches!(command.keys, Keys::Select) {
-                    let selected_id = if waiters.cluster_mode() {
-                        crate::hash_slot::select_database(args.at(1)).map(|()| 0)
-                    } else {
-                        waiters.databases.select(args.at(1))
-                    };
-                    match selected_id {
+                    match super::selected_database(args, waiters) {
                         Ok(id) => {
                             selected = id;
                             monitor.database(selected);
@@ -511,101 +662,18 @@ impl Transaction {
                     continue;
                 }
                 if matches!(command.keys, Keys::Transfer) {
-                    match crate::transfer::Transfer::parse(
-                        args,
+                    rows.execute_transfer(
+                        db,
+                        waiters,
+                        &publications,
                         selected,
-                        waiters.databases,
-                        waiters.cluster_mode(),
-                    ) {
-                        Ok(operation) => {
-                            DatabaseId(operation.source.0).with_key(
-                                operation.source.1,
-                                |source| {
-                                    DatabaseId(operation.destination.0).with_key(
-                                        operation.destination.1,
-                                        |destination| {
-                                            let pair = [source, destination];
-                                            let keys = if source == destination {
-                                                &pair[..1]
-                                            } else {
-                                                &pair[..]
-                                            };
-                                            let staged = Staged::new(&[], &mut rows)
-                                                .with_publications(&publications)
-                                                .with_lazy_expiry(db.lazy_expiry_enabled())
-                                                .with_array_config(db.array_config())
-                                                .with_index_state(db)
-                                                .with_memory_view(db.memory_view())
-                                                .with_stream_config(db.stream_config())
-                                                .with_bitmap_roaring(db.bitmap_roaring())
-                                                .with_bitmap_max_bytes(db.bitmap_max_bytes())
-                                                .with_cluster_mode(waiters.cluster_mode());
-                                            #[cfg(feature = "replication")]
-                                            let mut effects =
-                                                crate::replication::effects::Command::begin(
-                                                    &staged, selected, args,
-                                                );
-                                            #[cfg(feature = "replication")]
-                                            effects.observe(&staged, destination);
-                                            let pushed =
-                                                operation.commit(&staged, keys, |entries| {
-                                                    let mut values = AtomicRows::new(
-                                                        entries,
-                                                        staged.command_time(),
-                                                    );
-                                                    operation.apply(
-                                                        &mut values,
-                                                        0,
-                                                        keys.len() - 1,
-                                                        &mut reply,
-                                                    )?;
-                                                    Ok((
-                                                        values.changes,
-                                                        !values.list_pushes.is_empty(),
-                                                    ))
-                                                });
-                                            #[cfg(not(feature = "search"))]
-                                            let pushed = crate::indexing::reply(
-                                                pushed,
-                                                &mut reply,
-                                                reply_start,
-                                                false,
-                                            );
-                                            let pushed = pushed?;
-                                            if pushed {
-                                                staged.list_pushed(destination);
-                                            }
-                                            #[cfg(feature = "replication")]
-                                            effects.finish(
-                                                &staged,
-                                                selected,
-                                                args,
-                                                &reply[reply_start..],
-                                            );
-                                            Ok::<_, io::Error>(())
-                                        },
-                                    )
-                                },
-                            )?;
-                        }
-                        Err(error) => resp::error(&mut reply, error),
-                    }
-                    continue;
-                }
-                if crate::acknowledgement::is_wait(args.at(0)) {
-                    crate::acknowledgement::wait(
                         args,
-                        false,
-                        #[cfg(feature = "replication")]
-                        Some(waiters.primary.clone()),
-                        #[cfg(feature = "replication")]
-                        self.write_offset,
                         &mut reply,
-                    );
+                        reply_start,
+                    )?;
                     continue;
                 }
-                if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
-                    reply.extend_from_slice(resp::OK);
+                if self.execute_session_command(args, waiters, &mut reply) {
                     continue;
                 }
                 #[cfg(feature = "replication")]
@@ -613,115 +681,27 @@ impl Transaction {
                     waiters.failover.command(waiters, args, &mut reply)?;
                     continue;
                 }
-                #[cfg(feature = "cluster")]
-                if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERINFO") {
-                    resp::error(
-                        &mut reply,
-                        "-ERR Blocking module command called from transaction",
-                    );
-                    replies.filter(&mut reply, reply_start);
-                    continue;
-                }
-                #[cfg(feature = "cluster")]
-                if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERREFRESH") {
-                    reply.extend_from_slice(resp::OK);
-                    replies.filter(&mut reply, reply_start);
-                    continue;
-                }
-                #[cfg(feature = "timeseries")]
-                if waiters.timeseries.command(
-                    args,
-                    &mut reply,
-                    Some("-ERR Blocking module command called from transaction"),
-                ) {
-                    replies.filter(&mut reply, reply_start);
-                    continue;
-                }
-                if args.at(0).eq_ignore_ascii_case(b"CONFIG")
-                    && waiters
-                        .config
-                        .command(db, waiters, args, version, &mut reply)?
-                {
-                    replies.filter(&mut reply, reply_start);
+                if scope_control(db, waiters, args, version, &mut reply)? {
                     continue;
                 }
                 let staged = Staged::new(&[], &mut rows)
                     .with_set(sets.backend())
                     .with_publications(&publications)
-                    .with_lazy_expiry(db.lazy_expiry_enabled())
-                    .with_array_config(db.array_config())
-                    .with_index_state(db)
-                    .with_memory_view(db.memory_view())
-                    .with_stream_config(db.stream_config())
-                    .with_bitmap_roaring(db.bitmap_roaring())
-                    .with_bitmap_max_bytes(db.bitmap_max_bytes())
-                    .with_cluster_mode(waiters.cluster_mode());
-                let database = Database::new(&staged, selected).with_waiters(waiters);
-                if connection.command(&staged, selected, waiters, args, &mut reply)? {
-                    // Connection changes take effect before the following child.
-                } else if args.at(0).eq_ignore_ascii_case(b"INFO") {
-                    crate::session::info::run(&staged, waiters, args, version, &mut reply)?;
-                } else if args.at(0).eq_ignore_ascii_case(b"ROLE") {
-                    let clustered = {
-                        #[cfg(feature = "cluster")]
-                        {
-                            waiters
-                                .cluster
-                                .as_ref()
-                                .is_some_and(|cluster| cluster.scoped_role(&mut reply))
-                        }
-                        #[cfg(not(feature = "cluster"))]
-                        {
-                            false
-                        }
-                    };
-                    if !clustered {
-                        waiters.role(args, &mut reply);
-                    }
-                } else if matches!(command.keys, Keys::HashImport) {
-                    imported
-                        .as_mut()
-                        .unwrap()
-                        .execute(&database, args, &mut reply)?;
-                } else if search
-                    .as_ref()
-                    .is_some_and(|_| crate::search::is_command(args.at(0)))
-                {
-                    search.as_ref().unwrap().run(
-                        &staged,
-                        DatabaseId(selected),
-                        args,
-                        version,
-                        &mut reply,
-                    )?;
-                } else if matches!(command.keys, Keys::BlockingList) {
-                    match Operation::parse(args) {
-                        Ok(operation) => {
-                            operation.immediate_engine(&database, args, version, &mut reply)?
-                        }
-                        Err(error) => resp::error(&mut reply, error),
-                    }
-                } else {
-                    match execute_version(&database, args, &mut reply, version) {
-                        Err(e)
-                            if matches!(command.keys, Keys::ReadBytes)
-                                && e.kind() == io::ErrorKind::InvalidInput =>
-                        {
-                            reply.truncate(reply_start);
-                            crate::commands::native_error(&mut reply, &e);
-                        }
-                        Ok(true) => {
-                            return Err(io::Error::other("connection control in transaction"));
-                        }
-                        result => {
-                            result?;
-                        }
-                    }
-                }
+                    .with_transaction_config(db, waiters);
+                command.execute_in_scope(
+                    &staged,
+                    waiters,
+                    selected,
+                    version,
+                    connection,
+                    imported.as_mut(),
+                    search.as_ref(),
+                    &mut reply,
+                    reply_start,
+                )?;
                 #[cfg(feature = "search")]
                 sets.project_documents(&crate::commands::Adapter(&staged))?;
-                replies.filter(&mut reply, reply_start);
-                if reply.len() > resp::MAX_FRAME {
+                if super::reply_exceeds_limit(&replies, &reply, reply_start) {
                     return Err(io::Error::other("transaction result exceeds service limit"));
                 }
             }

@@ -8,7 +8,12 @@ use crate::{
 };
 use nazo_state::native::RowUse;
 use nazo_state::{Change, DatabaseId, EntryRef, KeyWatch, TransactionEdit};
-use std::{borrow::Cow, collections::BTreeMap, io, time::Instant};
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, HashSet},
+    io,
+    time::Instant,
+};
 
 mod scope;
 #[cfg(all(test, feature = "replication"))]
@@ -32,27 +37,36 @@ pub(super) struct Transaction {
 
 // WATCH stores physical keys because SELECT outside MULTI does not unwatch.
 #[derive(Default)]
-pub(super) struct Watches(Vec<(Vec<u8>, Watched)>);
+pub(super) struct Watches(indexmap::IndexMap<Vec<u8>, KeyWatch>);
 
-enum Watched {
-    Native(KeyWatch),
-}
-impl Watched {
-    fn unchanged_at(&self, at: Instant) -> bool {
-        match self {
-            Self::Native(token) => token.unchanged_at(at),
-        }
-    }
+// Both EXEC loops filter the previous reply at the next iteration or at exit.
+// Only bytes surviving suppression count toward the frame limit.
+fn reply_exceeds_limit(state: &crate::client::ReplyState, out: &[u8], start: usize) -> bool {
+    out.len() > resp::MAX_FRAME && (state.enabled() || start > resp::MAX_FRAME)
 }
 
 impl Watches {
-    pub(crate) fn pending(&self, id: u64, args: Args<'_>) -> Vec<Vec<u8>> {
+    fn changed_at(&self, at: Instant) -> bool {
+        self.0.values().any(|token| !token.unchanged_at(at))
+    }
+
+    fn pending(&self, id: u64, args: Args<'_>) -> Vec<Vec<u8>> {
+        let db = DatabaseId(id);
+        let keys = args.tail(1);
         let mut pending = Vec::<Vec<u8>>::new();
-        for key in args.tail(1) {
-            DatabaseId(id).with_key(key, |physical| {
-                if !self.0.iter().any(|(key, _)| key == physical)
-                    && !pending.iter().any(|key| key == physical)
-                {
+        // Only a large incoming batch needs a scratch index. Existing registrations
+        // are indexed by physical key across WATCH calls and database changes.
+        let mut seen = (keys.len() > nazo_state::MAX_WRITE_KEYS).then(HashSet::new);
+        for key in keys {
+            db.with_key(key, |physical| {
+                if self.0.contains_key(physical) {
+                    return;
+                }
+                let unique = match &mut seen {
+                    Some(seen) => seen.insert(key),
+                    None => !pending.iter().any(|k| k == physical),
+                };
+                if unique {
                     pending.push(physical.to_vec());
                 }
             });
@@ -60,17 +74,168 @@ impl Watches {
         pending
     }
 
+    fn lock_keys<'a>(&'a self, physical: &[&'a [u8]]) -> Vec<&'a [u8]> {
+        // Command rows keep their indices. Watch registrations are already unique.
+        let mut locked = physical.to_vec();
+        let extra = self.0.keys().map(Vec::as_slice);
+        if physical.len() > 1 && physical.len() + self.0.len() > nazo_state::MAX_WRITE_KEYS {
+            let planned: HashSet<_> = physical.iter().copied().collect();
+            locked.extend(extra.filter(|key| !planned.contains(key)));
+        } else {
+            locked.extend(extra.filter(|key| !physical.contains(key)));
+        }
+        locked
+    }
+
     pub(super) fn register(&mut self, db: &impl Engine, id: u64, args: Args<'_>) -> io::Result<()> {
         let pending = self.pending(id, args);
 
         let refs: Vec<_> = pending.iter().map(Vec::as_slice).collect();
-        let tokens: Vec<_> = db
-            .watch_keys(&refs)?
-            .into_iter()
-            .map(Watched::Native)
-            .collect();
+        let tokens = db.watch_keys(&refs)?;
         self.0.extend(pending.into_iter().zip(tokens));
         Ok(())
+    }
+}
+
+struct KeyPlan<'a> {
+    qualified: Vec<(u64, &'a [u8])>,
+    declarations: Vec<Declaration<'a>>,
+    query_scope: bool,
+    blocking: Vec<(usize, u64, Result<Operation, &'static str>)>,
+}
+
+struct LockedAttempt<'a> {
+    selected: u64,
+    reply: Vec<u8>,
+    replies: crate::client::ReplyState,
+    pause: crate::client::pause::Pending,
+    delayed: Vec<(usize, Args<'a>, bool)>,
+}
+
+impl<'a> LockedAttempt<'a> {
+    fn new(
+        selected: u64,
+        replies: crate::client::ReplyState,
+        waiters: &crate::session::Waiters,
+        count: usize,
+    ) -> Self {
+        let mut reply = Vec::new();
+        let pause = waiters.clients.pause_snapshot();
+        if replies.enabled() {
+            reply.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', count as i64));
+        }
+        Self {
+            selected,
+            reply,
+            replies,
+            pause,
+            delayed: Vec::new(),
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn execute_locked(
+        &mut self,
+        transaction: &'a Transaction,
+        db: &impl Engine,
+        waiters: &crate::session::Waiters,
+        ver: RespVersion,
+        qualified: &[(u64, &[u8])],
+        keys: &[&[u8]],
+        blocking: &[(usize, u64, Result<Operation, &'static str>)],
+        mut rows: AtomicRows<'_>,
+    ) -> io::Result<(Vec<TransactionEdit>, Vec<usize>)> {
+        let at = rows.at;
+        let mut blocking = blocking.iter().map(|(_, _, op)| op);
+        let mut current = self.selected;
+        let mut range = rows.select_database(qualified, current);
+        let mut reply_start = self.reply.len();
+        for command in &transaction.commands {
+            self.replies.filter(&mut self.reply, reply_start);
+            reply_start = self.reply.len();
+            let args = command.args();
+            if !crate::acl::current_multi(args, &mut self.reply) {
+                continue;
+            }
+            let monitor = crate::client::monitor::Command::enter(args, current);
+            if self.replies.command(args, &mut self.reply) {
+                continue;
+            }
+            if crate::client::pause::control(args)
+                && self.pause.command(args, db.command_time(), &mut self.reply)
+            {
+                continue;
+            }
+            #[cfg(feature = "replication")]
+            let replica_control = matches!(command.keys, Keys::Replica);
+            #[cfg(not(feature = "replication"))]
+            let replica_control = false;
+            if replica_control || client_control(args) || crate::persistence::deferred(args) {
+                self.delayed
+                    .push((self.reply.len(), args, self.replies.enabled()));
+                continue;
+            }
+            if args.at(0).eq_ignore_ascii_case(b"CONFIG")
+                && waiters
+                    .config
+                    .command(db, waiters, args, ver, &mut self.reply)?
+            {
+                continue;
+            }
+            match command.keys {
+                Keys::Select => {
+                    match selected_database(args, waiters) {
+                        Ok(id) => {
+                            current = id;
+                            monitor.database(id);
+                            range = rows.select_database(qualified, id);
+                            self.reply.extend_from_slice(resp::OK);
+                        }
+                        Err(reason) => error(&mut self.reply, reason),
+                    }
+                    continue;
+                }
+                Keys::Transfer => {
+                    rows.execute_transfer(args, current, waiters, qualified, &mut self.reply)?;
+                    continue;
+                }
+                _ => {}
+            }
+            let keys = &keys[range.clone()];
+            if transaction.execute_session_command(args, waiters, &mut self.reply) {
+                continue;
+            }
+            let close = if matches!(command.keys, Keys::BlockingList) {
+                match blocking.next().expect("planned blocking operation") {
+                    Ok(op) => op.immediate(
+                        args,
+                        keys,
+                        &mut rows,
+                        (at, db.memory_view(), db.lazy_expiry_enabled()),
+                        ver,
+                        &mut self.reply,
+                    )?,
+                    Err(reason) => error(&mut self.reply, reason),
+                }
+                false
+            } else {
+                command.execute_staged(
+                    db,
+                    waiters,
+                    ver,
+                    keys,
+                    &mut rows,
+                    &mut self.reply,
+                    reply_start,
+                )?
+            };
+            if close || reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
+                return Err(io::Error::other("transaction result exceeds service limit"));
+            }
+        }
+        self.replies.filter(&mut self.reply, reply_start);
+        self.selected = current;
+        Ok((rows.finish_edits(), rows.list_pushes))
     }
 }
 
@@ -623,7 +788,236 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     valid.then_some(keys).ok_or("wrong number of arguments")
 }
 
+#[cfg(feature = "timeseries")]
+fn missing_compaction_target(
+    qualified: &[(u64, &[u8])],
+    original: &[Option<EntryRef<'_, [u8]>>],
+) -> io::Result<Option<(u64, Vec<u8>)>> {
+    for ((db, _), entry) in qualified.iter().zip(original) {
+        let Some(row) = entry else { continue };
+        for dest in nazo_state::native::timeseries::TimeSeries::related(row.value)? {
+            if qualified.binary_search(&(*db, dest)).is_err() {
+                return Ok(Some((*db, dest.to_vec())));
+            }
+        }
+    }
+    Ok(None)
+}
+
 impl Transaction {
+    fn apply_deferred(
+        &self,
+        db: &impl Engine,
+        waiters: &crate::session::Waiters,
+        ver: RespVersion,
+        delayed: Vec<(usize, Args<'_>, bool)>,
+        reply: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        let mut controls = Vec::with_capacity(delayed.len());
+        let deferred_jobs = crate::persistence::Batch::enter();
+        for (at, args, emit) in delayed {
+            let mut control_reply = Vec::new();
+            if client_control(args) {
+                let current = self
+                    .client
+                    .clone()
+                    .unwrap_or_else(|| crate::client::Record::new(-1));
+                waiters.clients.command(&current, args, &mut control_reply);
+            } else if crate::persistence::deferred(args) {
+                if !waiters
+                    .persistence
+                    .command(db, waiters, args, ver, &mut control_reply)?
+                {
+                    waiters
+                        .config
+                        .command(db, waiters, args, ver, &mut control_reply)?;
+                }
+            } else {
+                #[cfg(feature = "replication")]
+                waiters.follower.command(args, &mut control_reply);
+            }
+            controls.push((at, emit, control_reply));
+        }
+        for (at, emit, control_reply) in controls.into_iter().rev() {
+            if emit {
+                reply.splice(at..at, control_reply);
+            }
+        }
+        drop(deferred_jobs);
+        Ok(())
+    }
+
+    fn plan_keys<'a>(
+        &'a self,
+        connection_db: u64,
+        waiters: &crate::session::Waiters,
+        mut qualified: Vec<(u64, &'a [u8])>,
+    ) -> KeyPlan<'a> {
+        let mut query_scope = false;
+        // Keep each declaration tied to the same parsed SELECT / ACL decision
+        // as lock acquisition, including identical names in different DBs.
+        let mut declarations = Vec::new();
+        let has_members = self.commands.iter().any(|cmd| {
+            matches!(
+                cmd.keys,
+                Keys::Members(_)
+                    | Keys::PagedSequence
+                    | Keys::Scores(_)
+                    | Keys::Fields(_)
+                    | Keys::PurgeFields
+                    | Keys::SetMove
+                    | Keys::Intersection
+                    | Keys::Store { .. }
+                    | Keys::Remove
+                    | Keys::Metadata
+                    | Keys::ReadBytes
+            )
+        });
+        let mut selected = connection_db;
+        let mut blocking = Vec::new();
+        // An invalid queued SELECT is an execution-time error. Later commands
+        // retain the previous DB. Compute the same route before taking locks.
+        for (i, command) in self.commands.iter().enumerate() {
+            let args = command.args();
+            if !crate::acl::current_allowed(args) {
+                continue;
+            }
+            let start = qualified.len();
+            match command.keys {
+                Keys::Select => {
+                    let selected_id = selected_database(args, waiters);
+                    if let Ok(id) = selected_id {
+                        selected = id;
+                    }
+                }
+                Keys::Transfer => {
+                    if let Ok(op) = crate::transfer::Transfer::parse(
+                        args,
+                        selected,
+                        waiters.databases,
+                        waiters.cluster_mode(),
+                    ) {
+                        qualified.extend([op.source, op.destination]);
+                    }
+                }
+                Keys::DocumentQuery => query_scope = true,
+                Keys::None | Keys::HashImport | Keys::Scope => {}
+                #[cfg(feature = "replication")]
+                Keys::Replica => {}
+                Keys::SketchMerge => {
+                    qualified.push((selected, args.at(1)));
+                    if let Ok(n) = crate::commands::integer::<usize>(args.at(2))
+                        && n <= args.len().saturating_sub(3)
+                    {
+                        qualified.extend(args.tail(3).take(n).map(|k| (selected, k)));
+                    }
+                }
+                #[cfg(feature = "timeseries")]
+                Keys::Numbered => {
+                    if let Ok(n) = crate::commands::integer::<usize>(args.at(1))
+                        && n <= args.len().saturating_sub(4)
+                    {
+                        qualified.extend(args.tail(2).take(n).map(|k| (selected, k)));
+                    }
+                }
+                Keys::Pair => qualified.extend(args.tail(1).take(2).map(|key| (selected, key))),
+                Keys::Geo => {
+                    qualified.push((selected, args.at(1)));
+                    if let Some(target) = crate::commands::geo::destination(args.at(0), args) {
+                        qualified.push((selected, target));
+                    }
+                }
+                Keys::Members(_)
+                | Keys::PagedSequence
+                | Keys::Scores(_)
+                | Keys::Fields(_)
+                | Keys::PurgeFields
+                | Keys::Deadline
+                | Keys::Store { .. }
+                | Keys::ReadBytes => qualified.push((selected, args.at(1))),
+                Keys::One(index) => qualified.push((selected, args.at(index))),
+                Keys::Metadata | Keys::Remove | Keys::Intersection | Keys::All => {
+                    qualified.extend(args.tail(1).map(|key| (selected, key)))
+                }
+                #[cfg(feature = "json")]
+                Keys::AllButLast => {
+                    qualified.extend(args.tail(1).take(args.len() - 2).map(|key| (selected, key)))
+                }
+                #[cfg(any(feature = "json", feature = "timeseries"))]
+                Keys::Triples => {
+                    qualified.extend(args.tail(1).step_by(3).map(|key| (selected, key)))
+                }
+                Keys::Bitmap => qualified.extend(args.tail(2).map(|key| (selected, key))),
+                Keys::SetMove => qualified.extend(args.tail(1).take(2).map(|k| (selected, k))),
+                Keys::Counted => {
+                    use nazo_state::Codec;
+                    if let Ok(n) = nazo_state::DecimalI64::decode(args.at(1))
+                        && n > 0
+                    {
+                        qualified.extend(args.tail(2).take(n as usize).map(|k| (selected, k)));
+                    }
+                }
+                Keys::CountedPairs => {
+                    if let Ok(n) = crate::engine::multi_set::count(args) {
+                        qualified
+                            .extend(args.tail(2).step_by(2).take(n).map(|key| (selected, key)));
+                    }
+                }
+                Keys::Alternating => {
+                    qualified.extend(args.tail(1).step_by(2).map(|key| (selected, key)));
+                }
+
+                Keys::Streams => {
+                    if args.at(0).eq_ignore_ascii_case(b"XREAD") {
+                        if let Ok(req) = crate::commands::PlainRead::parse(args) {
+                            qualified.extend(req.keys.into_iter().map(|key| (selected, key)));
+                        }
+                    } else if let Ok(req) = crate::commands::groups::Read::parse(args) {
+                        qualified.extend(req.keys().map(|key| (selected, key)));
+                    }
+                }
+                Keys::BlockingList => blocking.push((i, selected, Operation::parse(args))),
+            }
+            if has_members {
+                declarations.extend(qualified[start..].iter().map(|&id| (id, &command.keys)));
+            }
+        }
+        KeyPlan {
+            qualified,
+            declarations,
+            query_scope,
+            blocking,
+        }
+    }
+
+    fn execute_session_command(
+        &self,
+        args: Args<'_>,
+        waiters: &crate::session::Waiters,
+        reply: &mut Vec<u8>,
+    ) -> bool {
+        if crate::acknowledgement::is_wait(args.at(0)) {
+            self.wait(args, waiters, reply);
+        } else if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
+            reply.extend_from_slice(resp::OK);
+        } else {
+            return false;
+        }
+        true
+    }
+
+    fn wait(&self, args: Args<'_>, _waiters: &crate::session::Waiters, reply: &mut Vec<u8>) {
+        crate::acknowledgement::wait(
+            args,
+            false,
+            #[cfg(feature = "replication")]
+            Some(_waiters.primary.clone()),
+            #[cfg(feature = "replication")]
+            self.write_offset,
+            reply,
+        );
+    }
+
     pub(super) fn prepare_tracking(
         &mut self,
         hub: &std::sync::Arc<crate::client::tracking::Hub>,
@@ -892,9 +1286,11 @@ impl Transaction {
                 &[],
                 0,
                 db,
-                connection_db,
-                fieldsets,
-                connection_replies,
+                scope::ConnectionState {
+                    connection_db,
+                    fieldsets,
+                    connection_replies,
+                },
                 connection,
                 watches,
                 waiters,
@@ -912,145 +1308,29 @@ impl Transaction {
                 .is_some_and(|p| p.eq_ignore_ascii_case(b"TS."))
         });
 
+        #[cfg_attr(
+            not(feature = "timeseries"),
+            expect(
+                clippy::never_loop,
+                reason = "only compaction can discover additional transaction keys"
+            )
+        )]
         loop {
             #[cfg(feature = "timeseries")]
             let mut missing = None;
-            let mut delayed = Vec::new();
-            let mut qualified = Vec::new();
-            let mut query_scope = false;
-            // Keep each declaration tied to the same parsed SELECT / ACL decision
-            // as lock acquisition, including identical names in different DBs.
-            let mut declarations = Vec::new();
-            let has_members = self.commands.iter().any(|cmd| {
-                matches!(
-                    cmd.keys,
-                    Keys::Members(_)
-                        | Keys::PagedSequence
-                        | Keys::Scores(_)
-                        | Keys::Fields(_)
-                        | Keys::PurgeFields
-                        | Keys::SetMove
-                        | Keys::Intersection
-                        | Keys::Store { .. }
-                        | Keys::Remove
-                        | Keys::Metadata
-                        | Keys::ReadBytes
-                )
-            });
             #[cfg(feature = "timeseries")]
-            qualified.extend(discovered.iter().map(|(id, key)| (*id, key.as_slice())));
-            let mut selected = *connection_db;
-            let mut blocking = Vec::new();
-            // An invalid queued SELECT is an execution-time error. Later commands
-            // retain the previous DB. Compute the same route before taking locks.
-            for (i, command) in self.commands.iter().enumerate() {
-                let args = command.args();
-                if !crate::acl::current_allowed(args) {
-                    continue;
-                }
-                let start = qualified.len();
-                match command.keys {
-                    Keys::Select => {
-                        let selected_id = if waiters.cluster_mode() {
-                            crate::hash_slot::select_database(args.at(1)).map(|()| 0)
-                        } else {
-                            waiters.databases.select(args.at(1))
-                        };
-                        if let Ok(id) = selected_id {
-                            selected = id;
-                        }
-                    }
-                    Keys::Transfer => {
-                        if let Ok(op) = crate::transfer::Transfer::parse(
-                            args,
-                            selected,
-                            waiters.databases,
-                            waiters.cluster_mode(),
-                        ) {
-                            qualified.extend([op.source, op.destination]);
-                        }
-                    }
-                    Keys::DocumentQuery => query_scope = true,
-                    Keys::None | Keys::HashImport | Keys::Scope => {}
-                    #[cfg(feature = "replication")]
-                    Keys::Replica => {}
-                    Keys::SketchMerge => {
-                        qualified.push((selected, args.at(1)));
-                        if let Ok(n) = crate::commands::integer::<usize>(args.at(2))
-                            && n <= args.len().saturating_sub(3)
-                        {
-                            qualified.extend(args.tail(3).take(n).map(|k| (selected, k)));
-                        }
-                    }
-                    #[cfg(feature = "timeseries")]
-                    Keys::Numbered => {
-                        if let Ok(n) = crate::commands::integer::<usize>(args.at(1))
-                            && n <= args.len().saturating_sub(4)
-                        {
-                            qualified.extend(args.tail(2).take(n).map(|k| (selected, k)));
-                        }
-                    }
-                    Keys::Pair => qualified.extend(args.tail(1).take(2).map(|key| (selected, key))),
-                    Keys::Geo => {
-                        qualified.push((selected, args.at(1)));
-                        if let Some(target) = crate::commands::geo::destination(args.at(0), args) {
-                            qualified.push((selected, target));
-                        }
-                    }
-                    Keys::Members(_)
-                    | Keys::PagedSequence
-                    | Keys::Scores(_)
-                    | Keys::Fields(_)
-                    | Keys::PurgeFields
-                    | Keys::Deadline
-                    | Keys::Store { .. }
-                    | Keys::ReadBytes => qualified.push((selected, args.at(1))),
-                    Keys::One(index) => qualified.push((selected, args.at(index))),
-                    Keys::Metadata | Keys::Remove | Keys::Intersection | Keys::All => {
-                        qualified.extend(args.tail(1).map(|key| (selected, key)))
-                    }
-                    #[cfg(feature = "json")]
-                    Keys::AllButLast => qualified
-                        .extend(args.tail(1).take(args.len() - 2).map(|key| (selected, key))),
-                    #[cfg(any(feature = "json", feature = "timeseries"))]
-                    Keys::Triples => {
-                        qualified.extend(args.tail(1).step_by(3).map(|key| (selected, key)))
-                    }
-                    Keys::Bitmap => qualified.extend(args.tail(2).map(|key| (selected, key))),
-                    Keys::SetMove => qualified.extend(args.tail(1).take(2).map(|k| (selected, k))),
-                    Keys::Counted => {
-                        use nazo_state::Codec;
-                        if let Ok(n) = nazo_state::DecimalI64::decode(args.at(1))
-                            && n > 0
-                        {
-                            qualified.extend(args.tail(2).take(n as usize).map(|k| (selected, k)));
-                        }
-                    }
-                    Keys::CountedPairs => {
-                        if let Ok(n) = crate::engine::multi_set::count(args) {
-                            qualified
-                                .extend(args.tail(2).step_by(2).take(n).map(|key| (selected, key)));
-                        }
-                    }
-                    Keys::Alternating => {
-                        qualified.extend(args.tail(1).step_by(2).map(|key| (selected, key)));
-                    }
-
-                    Keys::Streams => {
-                        if args.at(0).eq_ignore_ascii_case(b"XREAD") {
-                            if let Ok(req) = crate::commands::PlainRead::parse(args) {
-                                qualified.extend(req.keys.into_iter().map(|key| (selected, key)));
-                            }
-                        } else if let Ok(req) = crate::commands::groups::Read::parse(args) {
-                            qualified.extend(req.keys().map(|key| (selected, key)));
-                        }
-                    }
-                    Keys::BlockingList => blocking.push((i, selected, Operation::parse(args))),
-                }
-                if has_members {
-                    declarations.extend(qualified[start..].iter().map(|&id| (id, &command.keys)));
-                }
-            }
+            let qualified = discovered
+                .iter()
+                .map(|(id, key)| (*id, key.as_slice()))
+                .collect();
+            #[cfg(not(feature = "timeseries"))]
+            let qualified = Vec::new();
+            let KeyPlan {
+                mut qualified,
+                mut declarations,
+                query_scope,
+                blocking,
+            } = self.plan_keys(*connection_db, waiters, qualified);
             for (i, db, op) in &blocking {
                 if let Ok(op) = op {
                     qualified.extend(op.declare(self.commands[*i].args()).map(|key| (*db, key)));
@@ -1061,47 +1341,19 @@ impl Transaction {
             }
             qualified.sort_unstable();
             qualified.dedup();
-            let wide = qualified.len() > nazo_state::MAX_WRITE_KEYS
-                || watches.is_some_and(|watched| {
-                    let spare = nazo_state::MAX_WRITE_KEYS.saturating_sub(qualified.len());
-                    watched
-                        .0
-                        .iter()
-                        .filter(|(physical, _)| {
-                            !qualified.iter().any(|&(id, key)| {
-                                DatabaseId(id).with_key(key, |key| key == physical.as_slice())
-                            })
-                        })
-                        .take(spare + 1)
-                        .count()
-                        > spare
-                });
             let keys: Vec<_> = qualified.iter().map(|&(_, key)| key).collect();
-            let mut reply = Vec::new();
-            let mut replies = *connection_replies;
-            let mut pause = waiters.clients.pause_snapshot();
-            if replies.enabled() {
-                reply.extend_from_slice(resp::numeric_line(
-                    &mut [0; 24],
-                    b'*',
-                    self.commands.len() as i64,
-                ));
-            }
-            let mut reply_start = reply.len();
-            let mut final_db = *connection_db;
+            let mut attempt = LockedAttempt::new(
+                *connection_db,
+                *connection_replies,
+                waiters,
+                self.commands.len(),
+            );
             let mut needs_scope = false;
             let mut commit = |physical: &[&[u8]]| {
-                let mut locked = Vec::new();
-                let physical = if watches.is_some() {
-                    locked.extend_from_slice(physical);
-                    if let Some(watches) = watches {
-                        for (key, _) in &watches.0 {
-                            if !locked.contains(&key.as_slice()) {
-                                locked.push(key);
-                            }
-                        }
-                    }
-                    &locked
+                let locked;
+                let physical = if let Some(watches) = watches {
+                    locked = watches.lock_keys(physical);
+                    &locked[..]
                 } else {
                     physical
                 };
@@ -1124,8 +1376,7 @@ impl Transaction {
                     let at = Instant::now();
                     // All watched keys, including those in other DBs and not
                     // mentioned by any queued command, are locked here.
-                    if watches.is_some_and(|w| w.0.iter().any(|(_, token)| !token.unchanged_at(at)))
-                    {
+                    if watches.is_some_and(|w| w.changed_at(at)) {
                         return Ok((
                             (0..original.len()).map(|_| Change::Keep.into()).collect(),
                             (false, Vec::new()),
@@ -1135,177 +1386,22 @@ impl Transaction {
                     // before any queued command has observable effects.
                     #[cfg(feature = "timeseries")]
                     if has_series {
-                        for ((db, _), entry) in qualified.iter().zip(original) {
-                            if let Some(row) = entry {
-                                for dest in
-                                    nazo_state::native::timeseries::TimeSeries::related(row.value)?
-                                {
-                                    if qualified.binary_search(&(*db, dest)).is_err() {
-                                        missing = Some((*db, dest.to_vec()));
-                                        return Ok((
-                                            (0..original.len())
-                                                .map(|_| Change::Keep.into())
-                                                .collect(),
-                                            (false, Vec::new()),
-                                        ));
-                                    }
-                                }
-                            }
+                        missing = missing_compaction_target(&qualified, original)?;
+                        if missing.is_some() {
+                            return Ok((
+                                (0..original.len()).map(|_| Change::Keep.into()).collect(),
+                                (false, Vec::new()),
+                            ));
                         }
                     }
                     let mut rows = AtomicRows::new(original, at)
                         .with_expired(expired)
                         .with_tracking(&keys);
                     rows.members = set;
-                    let mut blocking = blocking.iter().map(|(_, _, op)| op);
-                    let mut current = *connection_db;
-                    let mut range = db_range(&qualified, current);
-                    rows.offset = range.start;
-                    if let Some(set) = set {
-                        set.select_rows(range.clone());
-                    }
-                    for command in &self.commands {
-                        replies.filter(&mut reply, reply_start);
-                        reply_start = reply.len();
-                        let args = command.args();
-                        if !crate::acl::current_multi(args, &mut reply) {
-                            continue;
-                        }
-                        let monitor = crate::client::monitor::Command::enter(args, current);
-                        if replies.command(args, &mut reply) {
-                            continue;
-                        }
-                        if crate::client::pause::control(args)
-                            && pause.command(args, db.command_time(), &mut reply)
-                        {
-                            continue;
-                        }
-                        #[cfg(feature = "replication")]
-                        let replica_control = matches!(command.keys, Keys::Replica);
-                        #[cfg(not(feature = "replication"))]
-                        let replica_control = false;
-                        if replica_control
-                            || client_control(args)
-                            || crate::persistence::deferred(args)
-                        {
-                            delayed.push((reply.len(), args, replies.enabled()));
-                            continue;
-                        }
-                        if args.at(0).eq_ignore_ascii_case(b"CONFIG")
-                            && waiters.config.command(db, waiters, args, ver, &mut reply)?
-                        {
-                            replies.filter(&mut reply, reply_start);
-                            continue;
-                        }
-                        if matches!(command.keys, Keys::Select) {
-                            let selected_id = if waiters.cluster_mode() {
-                                crate::hash_slot::select_database(args.at(1)).map(|()| 0)
-                            } else {
-                                waiters.databases.select(args.at(1))
-                            };
-                            match selected_id {
-                                Ok(id) => {
-                                    current = id;
-                                    monitor.database(current);
-                                    range = db_range(&qualified, current);
-                                    if let Some(set) = set {
-                                        set.select_rows(range.clone());
-                                    }
-                                    rows.offset = range.start;
-                                    reply.extend_from_slice(resp::OK);
-                                }
-                                Err(reason) => error(&mut reply, reason),
-                            }
-                            continue;
-                        }
-                        if matches!(command.keys, Keys::Transfer) {
-                            match crate::transfer::Transfer::parse(
-                                args,
-                                current,
-                                waiters.databases,
-                                waiters.cluster_mode(),
-                            ) {
-                                Ok(op) => {
-                                    rows.offset = 0;
-                                    op.apply(
-                                        &mut rows,
-                                        qualified.binary_search(&op.source).unwrap(),
-                                        qualified.binary_search(&op.destination).unwrap(),
-                                        &mut reply,
-                                    )?;
-                                    rows.offset = range.start;
-                                }
-                                Err(e) => error(&mut reply, e),
-                            }
-                            continue;
-                        }
-                        let keys = &keys[range.clone()];
-                        if crate::acknowledgement::is_wait(args.at(0)) {
-                            crate::acknowledgement::wait(
-                                args,
-                                false,
-                                #[cfg(feature = "replication")]
-                                Some(waiters.primary.clone()),
-                                #[cfg(feature = "replication")]
-                                self.write_offset,
-                                &mut reply,
-                            );
-                            continue;
-                        }
-                        if args.at(0).eq_ignore_ascii_case(b"UNWATCH") {
-                            reply.extend_from_slice(resp::OK);
-                            continue;
-                        }
-                        let close = if matches!(command.keys, Keys::BlockingList) {
-                            match blocking.next().expect("planned blocking operation") {
-                                Ok(op) => op.immediate(
-                                    args,
-                                    keys,
-                                    &mut rows,
-                                    (at, db.memory_view(), db.lazy_expiry_enabled()),
-                                    ver,
-                                    &mut reply,
-                                )?,
-                                Err(reason) => error(&mut reply, reason),
-                            }
-                            false
-                        } else {
-                            match execute_version(
-                                &Staged::new(keys, &mut rows)
-                                    .with_set(set)
-                                    .with_lazy_expiry(db.lazy_expiry_enabled())
-                                    .with_array_config(db.array_config())
-                                    .with_index_state(db)
-                                    .with_memory_view(db.memory_view())
-                                    .with_stream_config(db.stream_config())
-                                    .with_bitmap_roaring(db.bitmap_roaring())
-                                    .with_bitmap_max_bytes(db.bitmap_max_bytes())
-                                    .with_cluster_mode(waiters.cluster_mode()),
-                                args,
-                                &mut reply,
-                                ver,
-                            ) {
-                                Err(e)
-                                    if matches!(command.keys, Keys::ReadBytes)
-                                        && e.kind() == io::ErrorKind::InvalidInput =>
-                                {
-                                    reply.truncate(reply_start);
-                                    crate::commands::native_error(&mut reply, &e);
-                                    false
-                                }
-                                result => result?,
-                            }
-                        };
-                        replies.filter(&mut reply, reply_start);
-                        if close || reply.len() > resp::MAX_FRAME {
-                            return Err(io::Error::other(
-                                "transaction result exceeds service limit",
-                            ));
-                        }
-                    }
-                    replies.filter(&mut reply, reply_start);
-                    final_db = current;
-                    Ok((rows.finish_edits(), (true, rows.list_pushes)))
+                    let (edits, pushes) = attempt.execute_locked(
+                        &self, db, waiters, ver, &qualified, &keys, &blocking, rows,
+                    )?;
+                    Ok((edits, (true, pushes)))
                 };
                 let mut staged_result = None;
                 if !keys.is_empty()
@@ -1345,7 +1441,7 @@ impl Transaction {
                 }
                 // Wide transactions cannot use the bounded owned-row API.
                 // No command has run if the resident overlay declined.
-                if wide {
+                if physical.len() > nazo_state::MAX_WRITE_KEYS {
                     needs_scope = true;
                     return Ok((false, Vec::new()));
                 }
@@ -1379,9 +1475,11 @@ impl Transaction {
                     &candidates,
                     limit,
                     db,
-                    connection_db,
-                    fieldsets,
-                    connection_replies,
+                    scope::ConnectionState {
+                        connection_db,
+                        fieldsets,
+                        connection_replies,
+                    },
                     connection,
                     watches,
                     waiters,
@@ -1395,43 +1493,10 @@ impl Transaction {
                 continue;
             }
             if committed {
-                waiters.clients.publish_pause(db, pause);
-                let mut controls = Vec::with_capacity(delayed.len());
-                let deferred_jobs = crate::persistence::Batch::enter();
-                for (at, args, emit) in delayed {
-                    let mut control_reply = Vec::new();
-                    if client_control(args) {
-                        let current = self
-                            .client
-                            .clone()
-                            .unwrap_or_else(|| crate::client::Record::new(-1));
-                        waiters.clients.command(&current, args, &mut control_reply);
-                    } else if crate::persistence::deferred(args) {
-                        if !waiters.persistence.command(
-                            db,
-                            waiters,
-                            args,
-                            ver,
-                            &mut control_reply,
-                        )? {
-                            waiters
-                                .config
-                                .command(db, waiters, args, ver, &mut control_reply)?;
-                        }
-                    } else {
-                        #[cfg(feature = "replication")]
-                        waiters.follower.command(args, &mut control_reply);
-                    }
-                    controls.push((at, emit, control_reply));
-                }
-                for (at, emit, control_reply) in controls.into_iter().rev() {
-                    if emit {
-                        reply.splice(at..at, control_reply);
-                    }
-                }
-                drop(deferred_jobs);
-                *connection_db = final_db;
-                *connection_replies = replies;
+                waiters.clients.publish_pause(db, attempt.pause);
+                self.apply_deferred(db, waiters, ver, attempt.delayed, &mut attempt.reply)?;
+                *connection_db = attempt.selected;
+                *connection_replies = attempt.replies;
                 // Wake only after the one atomic store operation has returned.
                 // A later staged pop/delete may have consumed the list already;
                 // the broker always rechecks availability before serving.
@@ -1442,7 +1507,7 @@ impl Transaction {
                         .lists
                         .pushed(DatabaseId(qualified[index].0), keys[index]);
                 }
-                out.extend_from_slice(&reply);
+                out.extend_from_slice(&attempt.reply);
             } else if connection_replies.enabled() {
                 out.extend_from_slice(match ver {
                     RespVersion::Resp2 => b"*-1\r\n",
@@ -1578,11 +1643,81 @@ fn member_plan(
     roles.iter().any(|&r| r != Bytes).then_some((roles, bound))
 }
 
+fn selected_database(
+    args: Args<'_>,
+    waiters: &crate::session::Waiters,
+) -> Result<u64, &'static str> {
+    if waiters.cluster_mode() {
+        crate::hash_slot::select_database(args.at(1)).map(|()| 0)
+    } else {
+        waiters.databases.select(args.at(1))
+    }
+}
+
 fn db_range(keys: &[(u64, &[u8])], db: u64) -> std::ops::Range<usize> {
     keys.partition_point(|&(id, _)| id < db)..keys.partition_point(|&(id, _)| id <= db)
 }
 
+impl<'a, B: Rows> Staged<'a, B> {
+    fn with_transaction_config(
+        self,
+        db: &'a impl Engine,
+        waiters: &crate::session::Waiters,
+    ) -> Self {
+        self.with_lazy_expiry(db.lazy_expiry_enabled())
+            .with_array_config(db.array_config())
+            .with_index_state(db)
+            .with_memory_view(db.memory_view())
+            .with_stream_config(db.stream_config())
+            .with_bitmap_roaring(db.bitmap_roaring())
+            .with_bitmap_max_bytes(db.bitmap_max_bytes())
+            .with_cluster_mode(waiters.cluster_mode())
+    }
+}
+
 impl Command {
+    #[allow(clippy::too_many_arguments)]
+    fn execute_staged(
+        &self,
+        db: &impl Engine,
+        waiters: &crate::session::Waiters,
+        ver: RespVersion,
+        keys: &[&[u8]],
+        rows: &mut AtomicRows<'_>,
+        reply: &mut Vec<u8>,
+        reply_start: usize,
+    ) -> io::Result<bool> {
+        let rows_members = rows.members;
+        self.execute_on(
+            &Staged::new(keys, rows)
+                .with_set(rows_members)
+                .with_transaction_config(db, waiters),
+            ver,
+            reply,
+            reply_start,
+        )
+    }
+
+    fn execute_on(
+        &self,
+        db: &impl Engine,
+        ver: RespVersion,
+        reply: &mut Vec<u8>,
+        reply_start: usize,
+    ) -> io::Result<bool> {
+        match execute_version(db, self.args(), reply, ver) {
+            Err(e)
+                if matches!(self.keys, Keys::ReadBytes)
+                    && e.kind() == io::ErrorKind::InvalidInput =>
+            {
+                reply.truncate(reply_start);
+                crate::commands::native_error(reply, &e);
+                Ok(false)
+            }
+            result => result,
+        }
+    }
+
     fn args(&self) -> Args<'_> {
         Args::from_spans(&self.data, &self.spans)
     }
@@ -1606,6 +1741,49 @@ pub(super) struct AtomicRows<'a> {
 }
 
 impl<'a> AtomicRows<'a> {
+    fn select_database(
+        &mut self,
+        qualified: &[(u64, &[u8])],
+        selected: u64,
+    ) -> std::ops::Range<usize> {
+        let range = db_range(qualified, selected);
+        if let Some(set) = self.members {
+            set.select_rows(range.clone());
+        }
+        self.offset = range.start;
+        range
+    }
+
+    fn execute_transfer(
+        &mut self,
+        args: Args<'_>,
+        current: u64,
+        waiters: &crate::session::Waiters,
+        qualified: &[(u64, &[u8])],
+        reply: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        match crate::transfer::Transfer::parse(
+            args,
+            current,
+            waiters.databases,
+            waiters.cluster_mode(),
+        ) {
+            Ok(op) => {
+                let offset = std::mem::replace(&mut self.offset, 0);
+                let result = op.apply(
+                    self,
+                    qualified.binary_search(&op.source).unwrap(),
+                    qualified.binary_search(&op.destination).unwrap(),
+                    reply,
+                );
+                self.offset = offset;
+                result?;
+            }
+            Err(e) => error(reply, e),
+        }
+        Ok(())
+    }
+
     pub(super) fn new(original: &'a [Option<EntryRef<'a, [u8]>>], at: Instant) -> Self {
         Self {
             members: None,

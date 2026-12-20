@@ -685,3 +685,50 @@ fn indexed_scope_moves_to_compact_peer_and_queries_only_documents() {
         b":0\r\n"
     );
 }
+
+#[cfg(feature = "json")]
+#[test]
+fn legacy_json_path_misses_are_errors_only_for_single_document_reads() {
+    let memory = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&memory);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    assert_eq!(
+        c.command(&[b"JSON.SET", b"doc", b"$", b"{}"]).unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        c.command(&[b"JSON.GET", b"doc", b".x"]).unwrap(),
+        b"-ERR Path does not exist\r\n"
+    );
+    assert_eq!(
+        c.command(&[b"JSON.MGET", b"doc", b"absent", b".x"])
+            .unwrap(),
+        b"*2\r\n$-1\r\n$-1\r\n"
+    );
+    assert_eq!(
+        c.command(&[b"JSON.MGET", b"doc", b"absent", b"$.x"])
+            .unwrap(),
+        b"*2\r\n$2\r\n[]\r\n$-1\r\n"
+    );
+}
+
+#[cfg(feature = "probabilistic")]
+#[test]
+fn sketch_commands_keep_their_distinct_replies_for_an_incompatible_key() {
+    let memory = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&memory);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    assert_eq!(c.command(&[b"SET", b"x", b"value"]).unwrap(), b"+OK\r\n");
+    assert_eq!(
+        c.command(&[b"CF.MEXISTS", b"x", b"a", b"b"]).unwrap(),
+        b"*2\r\n:0\r\n:0\r\n"
+    );
+    assert_eq!(
+        c.command(&[b"CF.DEBUG", b"x"]).unwrap(),
+        b"-WRONGTYPE Operation against a key holding the wrong kind of value\r\n"
+    );
+    assert_eq!(
+        c.command(&[b"CMS.INITBYDIM", b"x", b"8", b"2"]).unwrap(),
+        b"-CMS: key already exists\r\n"
+    );
+}

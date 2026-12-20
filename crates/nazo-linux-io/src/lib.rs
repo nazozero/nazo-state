@@ -9,6 +9,10 @@ use std::{
 /// Request writeback of a completed range in an unpublished checkpoint.
 /// Returns false if the hint is unavailable. Callers still synchronize
 /// the complete file before publishing it.
+///
+/// # Errors
+/// Returns an error for an empty, reversed, or unrepresentable range, or if
+/// the kernel reports a writeback error other than an unavailable hint.
 pub fn start_writeback(fd: BorrowedFd<'_>, range: std::ops::Range<u64>) -> io::Result<bool> {
     let invalid = || io::Error::new(io::ErrorKind::InvalidInput, "invalid writeback range");
     let offset = i64::try_from(range.start).map_err(|_| invalid())?;
@@ -28,7 +32,7 @@ pub fn start_writeback(fd: BorrowedFd<'_>, range: std::ops::Range<u64>) -> io::R
         }
         let error = io::Error::last_os_error();
         match error.raw_os_error() {
-            Some(libc::EINTR) => continue,
+            Some(libc::EINTR) => {}
             Some(libc::ENOSYS | libc::EOPNOTSUPP | libc::EINVAL | libc::EPERM) => return Ok(false),
             _ => return Err(error),
         }
@@ -51,10 +55,10 @@ pub fn prefault_cold(bytes: &mut [std::mem::MaybeUninit<u8>]) {
 fn prefault_interior(bytes: &mut [std::mem::MaybeUninit<u8>]) {
     use std::sync::atomic::{AtomicBool, Ordering};
     static UNSUPPORTED: AtomicBool = AtomicBool::new(false);
+    static PAGE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     if UNSUPPORTED.load(Ordering::Relaxed) {
         return;
     }
-    static PAGE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     let page = *PAGE.get_or_init(|| {
         // SAFETY: sysconf reads a process configuration value and takes no pointer.
         let n = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
@@ -79,7 +83,7 @@ fn prefault_interior(bytes: &mut [std::mem::MaybeUninit<u8>]) {
     unsafe {
         let start = ptr.add(offset);
         let middle = start.add((len / page / 2) * page);
-        if libc::mincore(middle.cast(), page, &mut resident) == 0
+        if libc::mincore(middle.cast(), page, &raw mut resident) == 0
             && resident & 1 == 0
             && libc::madvise(start.cast(), len, libc::MADV_POPULATE_WRITE) != 0
             && matches!(
@@ -94,6 +98,7 @@ fn prefault_interior(bytes: &mut [std::mem::MaybeUninit<u8>]) {
 }
 
 /// A memory-only filesystem has no device flush to share between callers.
+#[must_use]
 pub fn is_memory_filesystem(fd: BorrowedFd<'_>) -> bool {
     // linux/magic.h. libc does not expose RAMFS_MAGIC on every target.
     const RAMFS_MAGIC: u32 = 0x8584_58f6;
@@ -107,6 +112,10 @@ pub fn is_memory_filesystem(fd: BorrowedFd<'_>) -> bool {
 }
 
 /// Monotonic ticks for whole-second access ages, never command deadlines.
+///
+/// # Panics
+/// Panics if the selected clock and the monotonic fallback both fail.
+#[must_use]
 #[inline]
 pub fn monotonic_tick() -> std::time::Duration {
     use std::sync::atomic::{AtomicI32, Ordering};

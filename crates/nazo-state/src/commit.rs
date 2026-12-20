@@ -148,15 +148,11 @@ impl<const SYNC: bool> Committer<SYNC> {
     }
 }
 pub(crate) fn capture<R>(id: usize, run: impl FnOnce() -> R) -> (R, Cut) {
-    struct Reset;
-    impl Drop for Reset {
-        fn drop(&mut self) {
-            ACTIVE.set(0);
-            CUT.set(Cut::EMPTY);
-        }
-    }
     assert_eq!(ACTIVE.get(), 0);
-    let _reset = Reset;
+    let _reset = std::mem::DropGuard::new((), |()| {
+        ACTIVE.set(0);
+        CUT.set(Cut::EMPTY);
+    });
     lanes::collect();
     ACTIVE.set(id);
     let result = run();

@@ -13,23 +13,32 @@ python3 -B tools/pgo/release.py
 ```
 
 * The native path builds the locked server with the normal feature set and
-  the legacy layout script disabled. It runs isolated Memory, Write and Sync servers on
+  the legacy layout script disabled. It runs isolated in-memory and persistent servers on
   ephemeral loopback ports. No external database or production data is used.
 * The repeated pipeline mix has weight 16. Startup, compact and promoted
-  collection lifecycles, and a light sweep of data commands have weight 1 each. Short Write and Sync pipelines each use
-  weight 1 and private temporary directories.
+  collection lifecycles, a light sweep of data commands and short pipelines
+  with appendfsync no and always each have weight 1. Each persistent server
+  uses a private temporary directory.
   The sweep selects roots from the command catalog, reuses RESP fixtures
   and fills gaps with small valid sequences. It skips blocking operations,
   replication and administrative workloads. Check the printed coverage and
   missing roots when changing the catalog. This is training, not a test oracle.
 * P1 uses merged LLVM profiles and linker call graph sorting. Pass
   `--p1` to stop there. P2 uses the highest instrumented block count as a
-  frequency estimate, places hot paths first, groups startup and common data
-  paths before journal paths and the extended sweep, and leaves unobserved functions unordered.
+  frequency estimate. Three extra runs guide only the final link. They cover
+  point reads and writes, then the same four-client writes in memory and
+  with `appendfsync everysec` and `ack-after-write no`. Grouping the shared
+  code before the extra WAL code keeps both close to startup without
+  interleaving bulk operations. The broader workloads follow. Unobserved
+  functions stay unordered.
   It replays the current LLD inputs and checks the address order of all
   selected distinct symbols. No symbol file is needed in the checkout.
+  The layout writers send all four batches before draining any replies.
 * Missing llvm-nm, failed linker capture or failed order verification falls
-  back to P1 with diagnostics. Both paths run the data sweep on the final
+  back to P1 with diagnostics. Layout-only startup and shutdown timeouts
+  also fall back to P1. An unexpected server exit, bad PING reply or command
+  error fails the release. Required profile training and the final smoke
+  test never use this fallback. Both paths run the data sweep on the final
   executable before replacing `target/official/nazo-state-server`.
   Temporary profiles, link inputs and symbol names are discarded on exit.
   A failed run may leave an older official binary. Check the exit code and

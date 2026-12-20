@@ -73,22 +73,11 @@ pub fn replace_many<B: NativeBackend + ?Sized>(
 }
 
 pub fn remove_many<B: NativeBackend + ?Sized>(backend: &B, keys: &[&[u8]]) -> io::Result<usize> {
-    let unique: BTreeSet<_> = keys.iter().copied().collect();
-    let keys: Vec<_> = unique.into_iter().collect();
-    transaction(backend, &keys, |rows| {
-        let count = rows.iter().filter(|row| row.is_some()).count();
-        let edits = rows
-            .iter()
-            .map(|row| {
-                if row.is_some() {
-                    Change::Delete.into()
-                } else {
-                    Change::Keep.into()
-                }
-            })
-            .collect();
-        Ok((edits, count))
-    })
+    transaction(
+        backend,
+        &crate::native::unique_remove_keys(keys),
+        crate::native::remove_edits,
+    )
 }
 
 pub fn flushes(_selected: Option<DatabaseId>, key: &[u8]) -> bool {
@@ -1678,6 +1667,20 @@ fn transaction_mode_inner<B: NativeBackend + ?Sized>(
     })
 }
 
+fn apply_if_unindexed<'a, V, R>(
+    cache: &Cache,
+    generation: u64,
+    key: &[u8],
+    edit: &mut Option<impl FnOnce(Option<EntryRef<'a, [u8]>>) -> (Change<V>, R)>,
+    entry: Option<EntryRef<'a, [u8]>>,
+) -> (Change<V>, Option<R>) {
+    if cache.generation() != generation || (generation != 0 && cache.matches(key)) {
+        return (Change::Keep, None);
+    }
+    let (change, result) = edit.take().unwrap()(entry);
+    (change, Some(result))
+}
+
 pub fn update<B: NativeBackend + ?Sized, R>(
     backend: &B,
     key: &[u8],
@@ -1692,11 +1695,7 @@ pub fn update<B: NativeBackend + ?Sized, R>(
     let plan = cache.plan(key);
     if plan.is_none() {
         let result = backend.native_update(key, |entry| {
-            if cache.generation() != generation || (generation != 0 && cache.matches(key)) {
-                return (Change::Keep, None);
-            }
-            let (change, result) = edit.take().unwrap()(entry);
-            (change, Some(result))
+            apply_if_unindexed(cache, generation, key, &mut edit, entry)
         })?;
         if let Some(result) = result {
             return Ok(result);
@@ -1820,11 +1819,7 @@ pub fn borrowed_update<'a, B: NativeBackend + ?Sized, R>(
     let mut edit = Some(edit);
     if !cache.matches(key) {
         let result = backend.native_update_borrowed(key, |entry| {
-            if cache.generation() != generation || (generation != 0 && cache.matches(key)) {
-                return (Change::Keep, None);
-            }
-            let (change, result) = edit.take().unwrap()(entry);
-            (change, Some(result))
+            apply_if_unindexed(cache, generation, key, &mut edit, entry)
         })?;
         if let Some(result) = result {
             return Ok(result);

@@ -369,6 +369,36 @@ struct Counter {
     failures: AtomicU64,
     rejected: AtomicU64,
 }
+pub(crate) struct InfoSections {
+    pub(crate) commands: bool,
+    pub(crate) latency: bool,
+    pub(crate) stats: bool,
+}
+
+fn write_command_stat(
+    text: &mut String,
+    name: &str,
+    calls: u64,
+    nanos: u64,
+    rejected: u64,
+    failures: u64,
+) {
+    use std::fmt::Write;
+    let _ = write!(
+        text,
+        "cmdstat_{name}:calls={},usec={},usec_per_call={:.2},rejected_calls={},failed_calls={}\r\n",
+        calls,
+        nanos / 1000,
+        if calls == 0 {
+            0.0
+        } else {
+            nanos as f64 / 1000.0 / calls as f64
+        },
+        rejected,
+        failures
+    );
+}
+
 #[derive(Default)]
 struct Totals {
     calls: u64,
@@ -551,6 +581,16 @@ impl ThreadShard {
     }
 
     #[inline]
+    fn fast_counter(&self, slot: usize) -> &LocalCounter {
+        let bit = 1_u32 << slot;
+        let mask = self.touched_fast.load(Relaxed);
+        if (mask & bit) == 0 {
+            self.touched_fast.store(mask | bit, Release);
+        }
+        &self.fast[slot]
+    }
+
+    #[inline]
     fn extra_counter(&self, cmd_id: u16) -> Option<&LocalCounter> {
         let index = usize::from(cmd_id);
         let b = index >> EXTRA_SHIFT;
@@ -612,15 +652,13 @@ struct LocalRegistry {
     retired: Vec<(usize, RetiredCounter)>,
 }
 
-impl LocalRegistry {
-    fn retired_entry(&mut self, index: usize) -> &mut RetiredCounter {
-        if let Some(pos) = self.retired.iter().position(|(id, _)| *id == index) {
-            return &mut self.retired[pos].1;
-        }
-        self.retired.push((index, RetiredCounter::default()));
-        &mut self.retired.last_mut().unwrap().1
+fn entry<T: Default>(rows: &mut Vec<(usize, T)>, index: usize) -> &mut T {
+    if let Some(pos) = rows.iter().position(|(id, _)| *id == index) {
+        return &mut rows[pos].1;
     }
+    &mut rows.push_mut((index, T::default())).1
 }
+
 #[derive(Clone)]
 pub(crate) struct Options {
     pub slow_us: i64,
@@ -894,7 +932,7 @@ impl Stats {
                 let i = mask.trailing_zeros() as usize;
                 mask &= mask - 1;
                 let cmd_id = crate::engine::FAST_CMD_IDS[i];
-                let entry = locals.retired_entry(usize::from(cmd_id));
+                let entry = entry(&mut locals.retired, usize::from(cmd_id));
                 shard.fast[i].fold_into_retired(entry);
             }
             if let Some(extra) = shard.extra.get() {
@@ -908,7 +946,7 @@ impl Stats {
                             let s = smask.trailing_zeros() as usize;
                             smask &= smask - 1;
                             let cmd_id = (b << EXTRA_SHIFT) | s;
-                            let entry = locals.retired_entry(cmd_id);
+                            let entry = entry(&mut locals.retired, cmd_id);
                             block.counters[s].fold_into_retired(entry);
                         }
                     }
@@ -930,6 +968,19 @@ impl Stats {
     }
 
     #[inline(always)]
+    fn recording_shard<'a>(
+        self: &'a Arc<Self>,
+        cached: Option<&'a ThreadShard>,
+    ) -> Option<&'a ThreadShard> {
+        let shard = cached.or_else(|| self.current_thread_shard())?;
+        let generation = self.reset_gen.load(Relaxed);
+        if shard.generation.load(Relaxed) != generation {
+            shard.reset_for_gen(generation);
+        }
+        Some(shard)
+    }
+
+    #[inline(always)]
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn record_fast_ticks(
         self: &Arc<Self>,
@@ -944,36 +995,20 @@ impl Stats {
         cpu_start: Option<cpu::Sample>,
         cached_shard: Option<&ThreadShard>,
     ) -> Option<cpu::Sample> {
-        let shard = match cached_shard {
-            Some(s) => s,
-            None => match self.current_thread_shard() {
-                Some(s) => s,
-                None => {
-                    self.record_fallback(
-                        client,
-                        args,
-                        Duration::from_nanos(clock::ticks_to_nanos(delta_ticks)),
-                        reply,
-                        extra_reply_bytes,
-                        cpu_start,
-                    );
-                    return CPU.get();
-                }
-            },
+        let Some(shard) = self.recording_shard(cached_shard) else {
+            return self.record_fallback_ticks(
+                client,
+                args,
+                delta_ticks,
+                reply,
+                extra_reply_bytes,
+                cpu_start,
+            );
         };
-        let target_gen = self.reset_gen.load(Relaxed);
-        if shard.generation.load(Relaxed) != target_gen {
-            shard.reset_for_gen(target_gen);
-        }
-        let slot = cmd.slot();
-        let bit = 1_u32 << slot;
-        let mask = shard.touched_fast.load(Relaxed);
-        if (mask & bit) == 0 {
-            shard.touched_fast.store(mask | bit, Release);
-        }
+        let c = shard.fast_counter(cmd.slot());
         if reply.first() == Some(&b'-') {
             return self.record_fast_failed(
-                &shard.fast[slot],
+                c,
                 cmd.id(),
                 delta_ticks,
                 true,
@@ -983,7 +1018,6 @@ impl Stats {
                 cpu_start,
             );
         }
-        let c = &shard.fast[slot];
         LocalCounter::add_relaxed(&c.ticks, delta_ticks);
         if (flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0 && delta_ticks < ticks_2us {
             if (flags & OBS_TRACKING) != 0 {
@@ -1020,37 +1054,18 @@ impl Stats {
         cpu_start: Option<cpu::Sample>,
         cached_shard: Option<&ThreadShard>,
     ) -> Option<cpu::Sample> {
-        let shard = match cached_shard {
-            Some(s) => s,
-            None => match self.current_thread_shard() {
-                Some(s) => s,
-                None => {
-                    self.record_fallback(
-                        client,
-                        args,
-                        Duration::from_nanos(clock::ticks_to_nanos(delta_ticks)),
-                        reply,
-                        extra_reply_bytes,
-                        cpu_start,
-                    );
-                    return CPU.get();
-                }
-            },
-        };
-        let target_gen = self.reset_gen.load(Relaxed);
-        if shard.generation.load(Relaxed) != target_gen {
-            shard.reset_for_gen(target_gen);
-        }
-        let Some(c) = shard.extra_counter(cmd_id) else {
-            self.record_fallback(
+        let Some(c) = self
+            .recording_shard(cached_shard)
+            .and_then(|shard| shard.extra_counter(cmd_id))
+        else {
+            return self.record_fallback_ticks(
                 client,
                 args,
-                Duration::from_nanos(clock::ticks_to_nanos(delta_ticks)),
+                delta_ticks,
                 reply,
                 extra_reply_bytes,
                 cpu_start,
             );
-            return CPU.get();
         };
         if reply.first() == Some(&b'-') {
             return self.record_fast_failed(
@@ -1097,22 +1112,10 @@ impl Stats {
         client: &Record,
         cpu_start: Option<cpu::Sample>,
     ) -> Option<cpu::Sample> {
-        let Some(shard) = self.current_thread_shard() else {
-            self.record_fallback(
-                client,
-                args,
-                Duration::from_nanos(nanos),
-                reply,
-                extra_reply_bytes,
-                cpu_start,
-            );
-            return CPU.get();
-        };
-        let target_gen = self.reset_gen.load(Relaxed);
-        if shard.generation.load(Relaxed) != target_gen {
-            shard.reset_for_gen(target_gen);
-        }
-        let Some(c) = shard.extra_counter(cmd_id) else {
+        let Some(c) = self
+            .recording_shard(None)
+            .and_then(|shard| shard.extra_counter(cmd_id))
+        else {
             self.record_fallback(
                 client,
                 args,
@@ -1161,7 +1164,7 @@ impl Stats {
         client: &Record,
         cpu_start: Option<cpu::Sample>,
     ) -> Option<cpu::Sample> {
-        let Some(shard) = self.current_thread_shard() else {
+        let Some(shard) = self.recording_shard(None) else {
             self.record_fallback(
                 client,
                 args,
@@ -1172,19 +1175,10 @@ impl Stats {
             );
             return CPU.get();
         };
-        let target_gen = self.reset_gen.load(Relaxed);
-        if shard.generation.load(Relaxed) != target_gen {
-            shard.reset_for_gen(target_gen);
-        }
-        let slot = cmd.slot();
-        let bit = 1_u32 << slot;
-        let mask = shard.touched_fast.load(Relaxed);
-        if (mask & bit) == 0 {
-            shard.touched_fast.store(mask | bit, Release);
-        }
+        let c = shard.fast_counter(cmd.slot());
         if reply.first() == Some(&b'-') {
             return self.record_fast_failed(
-                &shard.fast[slot],
+                c,
                 cmd.id(),
                 nanos,
                 false,
@@ -1195,7 +1189,6 @@ impl Stats {
             );
         }
         let flags = self.obs_flags.load(Relaxed);
-        let c = &shard.fast[slot];
         LocalCounter::add_relaxed(&c.nanos, nanos);
         if (flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0 && nanos < 2_000 {
             if (flags & OBS_TRACKING) != 0 {
@@ -1217,6 +1210,26 @@ impl Stats {
         )
     }
 
+    #[cold]
+    fn record_fallback_ticks(
+        &self,
+        client: &Record,
+        args: Args<'_>,
+        ticks: u64,
+        reply: &[u8],
+        extra_reply_bytes: usize,
+        cpu_start: Option<cpu::Sample>,
+    ) -> Option<cpu::Sample> {
+        self.record_fallback(
+            client,
+            args,
+            Duration::from_nanos(clock::ticks_to_nanos(ticks)),
+            reply,
+            extra_reply_bytes,
+            cpu_start,
+        );
+        CPU.get()
+    }
     #[cold]
     fn record_fallback(
         &self,
@@ -1564,13 +1577,12 @@ impl Stats {
         }
         *errors.entry(name).or_default() += 1;
     }
-    pub(crate) fn error_info(&self) -> String {
+    pub(crate) fn write_error_info(&self, out: &mut String) {
         use std::fmt::Write;
-        let mut out = String::from("# Errorstats\r\n");
+        out.push_str("# Errorstats\r\n");
         for (name, count) in self.errors.lock().unwrap().iter() {
             let _ = write!(out, "errorstat_{name}:count={count}\r\n");
         }
-        out
     }
     #[cold]
     pub(crate) fn event(&self, name: &str, millis: u64) {
@@ -1648,13 +1660,6 @@ impl Stats {
     fn summaries(&self) -> Vec<(&'static str, Summary)> {
         let catalog = names();
         let mut rows: Vec<(usize, Summary)> = Vec::new();
-        fn entry<T: Default>(rows: &mut Vec<(usize, T)>, index: usize) -> &mut T {
-            if let Some(pos) = rows.iter().position(|(id, _)| *id == index) {
-                return &mut rows[pos].1;
-            }
-            rows.push((index, T::default()));
-            &mut rows.last_mut().unwrap().1
-        }
         {
             let locals = self.locals.lock().unwrap();
             let target_gen = self.reset_gen.load(Acquire);
@@ -1758,13 +1763,6 @@ impl Stats {
     ) -> Vec<(&'static str, Totals)> {
         let catalog = names();
         let mut combined: Vec<(usize, Totals)> = Vec::new();
-        fn entry<T: Default>(rows: &mut Vec<(usize, T)>, index: usize) -> &mut T {
-            if let Some(pos) = rows.iter().position(|(id, _)| *id == index) {
-                return &mut rows[pos].1;
-            }
-            rows.push((index, T::default()));
-            &mut rows.last_mut().unwrap().1
-        }
         {
             let locals = self.locals.lock().unwrap();
             let target_gen = self.reset_gen.load(Acquire);
@@ -1877,70 +1875,46 @@ impl Stats {
         self.slow_max.store(0, Relaxed);
         self.off_cpu_events.store(0, Relaxed);
     }
-    pub(crate) fn info(&self, commands: bool, latency: bool, stats: bool) -> String {
-        use std::fmt::Write;
-        if !commands && !latency && !stats {
-            return String::new();
-        }
+    #[cfg(test)]
+    pub(crate) fn info(&self, sections: InfoSections) -> String {
         let mut text = String::new();
-        if stats && !commands && !latency {
-            let calls = self.total_calls_only();
-            let failures = self.error_count.load(Relaxed);
-            let _ = write!(
-                text,
-                "# Stats\r\ntotal_commands_processed:{calls}\r\ntotal_error_replies:{failures}\r\n"
-            );
-            let _ = write!(
-                text,
-                "slowlog_commands_count:{}\r\nslowlog_commands_time_ms_max:{:.2}\r\nslowlog_commands_time_ms_sum:{:.2}\r\nslow_command_off_cpu_events:{}\r\n",
-                self.slow_count.load(Relaxed),
-                self.slow_max.load(Relaxed) as f64 / 1000.0,
-                self.slow_sum.load(Relaxed) as f64 / 1000.0,
-                self.off_cpu_events.load(Relaxed)
-            );
-            return text;
+        self.write_info(&mut text, sections);
+        text
+    }
+    pub(crate) fn write_info(&self, text: &mut String, sections: InfoSections) {
+        use std::fmt::Write;
+        let InfoSections {
+            commands,
+            latency,
+            stats,
+        } = sections;
+        if !commands && !latency && !stats {
+            return;
         }
-        if !latency {
-            let summaries = self.summaries();
-            if stats {
-                let calls = summaries.iter().map(|(_, t)| t.calls).sum::<u64>();
-                let failures = self.error_count.load(Relaxed);
-                let _ = write!(
-                    text,
-                    "# Stats\r\ntotal_commands_processed:{calls}\r\ntotal_error_replies:{failures}\r\n"
-                );
-                let _ = write!(
-                    text,
-                    "slowlog_commands_count:{}\r\nslowlog_commands_time_ms_max:{:.2}\r\nslowlog_commands_time_ms_sum:{:.2}\r\nslow_command_off_cpu_events:{}\r\n",
-                    self.slow_count.load(Relaxed),
-                    self.slow_max.load(Relaxed) as f64 / 1000.0,
-                    self.slow_sum.load(Relaxed) as f64 / 1000.0,
-                    self.off_cpu_events.load(Relaxed)
-                );
-            }
-            if commands {
-                text.push_str("# Commandstats\r\n");
-                for (name, t) in &summaries {
-                    let _ = write!(
-                        text,
-                        "cmdstat_{name}:calls={},usec={},usec_per_call={:.2},rejected_calls={},failed_calls={}\r\n",
-                        t.calls,
-                        t.nanos / 1000,
-                        if t.calls == 0 {
-                            0.0
-                        } else {
-                            t.nanos as f64 / 1000.0 / t.calls as f64
-                        },
-                        t.rejected,
-                        t.failures
-                    );
-                }
-            }
-            return text;
-        }
-        let totals = self.totals(latency, |_| true);
+        let totals = if latency {
+            self.totals(true, |_| true)
+        } else {
+            Vec::new()
+        };
+        let summaries = if commands && !latency {
+            self.summaries()
+        } else {
+            Vec::new()
+        };
+        let rows = summaries
+            .iter()
+            .map(|(name, t)| (*name, t.calls, t.nanos, t.rejected, t.failures))
+            .chain(
+                totals
+                    .iter()
+                    .map(|(name, t)| (*name, t.calls, t.nanos, t.rejected, t.failures)),
+            );
         if stats {
-            let calls = totals.iter().map(|(_, t)| t.calls).sum::<u64>();
+            let calls = if commands || latency {
+                rows.clone().map(|row| row.1).sum()
+            } else {
+                self.total_calls_only()
+            };
             let failures = self.error_count.load(Relaxed);
             let _ = write!(
                 text,
@@ -1957,20 +1931,8 @@ impl Stats {
         }
         if commands {
             text.push_str("# Commandstats\r\n");
-            for (name, t) in &totals {
-                let _ = write!(
-                    text,
-                    "cmdstat_{name}:calls={},usec={},usec_per_call={:.2},rejected_calls={},failed_calls={}\r\n",
-                    t.calls,
-                    t.nanos / 1000,
-                    if t.calls == 0 {
-                        0.0
-                    } else {
-                        t.nanos as f64 / 1000.0 / t.calls as f64
-                    },
-                    t.rejected,
-                    t.failures
-                );
+            for (name, calls, nanos, rejected, failures) in rows {
+                write_command_stat(text, name, calls, nanos, rejected, failures);
             }
         }
         if latency && self.tracking.load(Relaxed) {
@@ -2001,7 +1963,6 @@ impl Stats {
                 text.push_str("\r\n");
             }
         }
-        text
     }
     pub(crate) fn command(
         &self,
@@ -2233,9 +2194,7 @@ fn unix_millis() -> u64 {
 fn number(out: &mut Vec<u8>, value: u64) {
     resp::int(out, value.min(i64::MAX as u64) as i64);
 }
-fn array(out: &mut Vec<u8>, n: usize) {
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', n as i64));
-}
+use crate::resp::array;
 fn map(out: &mut Vec<u8>, v: RespVersion, n: usize) {
     out.extend_from_slice(resp::numeric_line(
         &mut [0; 24],

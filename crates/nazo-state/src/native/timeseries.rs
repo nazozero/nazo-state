@@ -31,6 +31,23 @@ pub enum Duplicate {
     Sum,
 }
 impl Duplicate {
+    // None keeps the previous sample, including its original NaN representation.
+    fn resolve(self, previous: f64, incoming: f64) -> io::Result<Option<f64>> {
+        if incoming.is_nan() && !previous.is_nan() && matches!(self, Self::First | Self::Last) {
+            return Ok(None);
+        }
+        match self {
+            Self::Block => Err(invalid(BLOCKED)),
+            Self::First if previous.is_nan() => Ok(Some(incoming)),
+            Self::First => Ok(None),
+            Self::Last => Ok(Some(incoming)),
+            _ if previous.is_nan() || incoming.is_nan() => Err(invalid(BLOCKED)),
+            Self::Min => Ok(Some(previous.min(incoming))),
+            Self::Max => Ok(Some(previous.max(incoming))),
+            Self::Sum => Ok(Some(previous + incoming)),
+        }
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             Self::Block => "block",
@@ -558,60 +575,92 @@ impl<B: NativeBackend> Native<B> {
         write: SeriesWrite,
     ) -> io::Result<u64> {
         let ts = sample.0;
-        self.ts_edit(key,rules::SampleEdit::Add(ts),|v|{
-            let mut value=sample.1;
-            let mut view=if let Some(data)=v{TimeSeries::open(data).map_err(|err| if err.kind()==io::ErrorKind::InvalidInput {invalid(NOT_SERIES)} else {err})?}
-                else if matches!(write,SeriesWrite::Existing){return Err(invalid(NOT_SERIES));}
-                else {let mut series=TimeSeries::empty();series.meta.apply(options)?;series.chunks=vec![Chunk::new(u64::from(series.meta.chunk_size),series.meta.compressed)];series};
-            let inc=matches!(write,SeriesWrite::Increment);
-            if inc && view.last.is_some_and(|s|s.0>ts){return Err(invalid("TSDB: timestamp must be equal to or higher than the maximum existing timestamp"));}
-            if ts<view.cutoff(){return Err(invalid("ERR TSDB: Timestamp is older than retention"));}
-            let policy=policy.unwrap_or(view.meta.duplicate);
-            if inc {
-                if !value.is_finite(){return Err(invalid("ERR TSDB: invalid increase/decrease value"));}
-                if view.last.is_some_and(|s|s.1.is_nan()){return Err(invalid("ERR TSDB: cannot increment/decrement NaN value"));}
-                value+=view.last.map_or(0.,|s|s.1);
-            }
-            if !inc && policy==Duplicate::Last && let Some((last,v))=view.last && ts>=last && ts-last<=view.meta.ignore.0 && (value-v).abs()<=view.meta.ignore.1 {
-                return Ok((Change::Keep,last));
-            }
-            if view.last.is_none_or(|s|ts>s.0) {
-                view.append((ts,value))?;
-                return Ok((Change::set(view.encode()?),ts));
-            }
-            let mut samples=view.samples().collect::<io::Result<Vec<_>>>()?;
-            match samples.binary_search_by_key(&ts,|s|s.0){
-                Ok(i) if inc=>samples[i].1=value,
-                Ok(i)=>{
-                    let prev=samples[i].1;
-                    if value.is_nan() && !prev.is_nan() && matches!(policy,Duplicate::First | Duplicate::Last){return Ok((Change::Keep,ts));}
-                    samples[i].1=match policy{
-                        Duplicate::Block=>return Err(invalid(BLOCKED)),
-                        Duplicate::First if prev.is_nan() => value,
-                        Duplicate::First=>return Ok((Change::Keep,ts)),
-                        Duplicate::Last=>value,
-                        _ if prev.is_nan() || value.is_nan()=>return Err(invalid(BLOCKED)),
-                        Duplicate::Min=>prev.min(value),Duplicate::Max=>prev.max(value),Duplicate::Sum=>prev+value,
-                    };
+        self.ts_edit(key, rules::SampleEdit::Add(ts), |raw| {
+            let mut view = match raw {
+                Some(data) => TimeSeries::open(data).map_err(|err| match err.kind() {
+                    io::ErrorKind::InvalidInput => invalid(NOT_SERIES),
+                    _ => err,
+                })?,
+                None if matches!(write, SeriesWrite::Existing) => return Err(invalid(NOT_SERIES)),
+                None => {
+                    let mut series = TimeSeries::empty();
+                    series.meta.apply(options)?;
+                    series.chunks = vec![Chunk::new(
+                        u64::from(series.meta.chunk_size), series.meta.compressed,
+                    )];
+                    series
                 }
-                Err(i)=>samples.insert(i,(ts,value)),
+            };
+            let increment = matches!(write, SeriesWrite::Increment);
+            if increment && view.last.is_some_and(|(last, _)| last > ts) {
+                return Err(invalid(
+                    "TSDB: timestamp must be equal to or higher than the maximum existing timestamp",
+                ));
             }
-            // Upserts change only the selected chunk, preserving import and
-            // later append geometry as well as already allocated capacity.
-            let sample = samples[samples.binary_search_by_key(&ts, |s| s.0).map_err(|_| corrupt())?];
-            view.upsert(sample)?;
-            Ok((Change::set(view.encode()?),ts))
+            if ts < view.cutoff() {
+                return Err(invalid("ERR TSDB: Timestamp is older than retention"));
+            }
+            let policy = policy.unwrap_or(view.meta.duplicate);
+            let mut value = sample.1;
+            if increment {
+                if !value.is_finite() {
+                    return Err(invalid("ERR TSDB: invalid increase/decrease value"));
+                }
+                if view.last.is_some_and(|(_, last)| last.is_nan()) {
+                    return Err(invalid("ERR TSDB: cannot increment/decrement NaN value"));
+                }
+                value += view.last.map_or(0., |(_, last)| last);
+            } else if policy == Duplicate::Last
+                && let Some((last, previous)) = view.last
+                && ts >= last && ts - last <= view.meta.ignore.0
+                && (value - previous).abs() <= view.meta.ignore.1
+            {
+                return Ok((Change::Keep, last));
+            }
+
+            if view.last.is_none_or(|(last, _)| ts > last) {
+                view.append((ts, value))?;
+            } else {
+                // Validate the complete series before editing the selected chunk.
+                // upsert owns insertion and preserves the imported chunk geometry.
+                let mut previous = None;
+                for sample in view.samples() {
+                    let (timestamp, previous_value) = sample?;
+                    if !increment && timestamp == ts {
+                        previous = Some(previous_value);
+                    }
+                }
+                if let Some(previous) = previous {
+                    let Some(resolved) = policy.resolve(previous, value)? else {
+                        return Ok((Change::Keep, ts));
+                    };
+                    value = resolved;
+                }
+                view.upsert((ts, value))?;
+            }
+            Ok((Change::set(view.encode()?), ts))
         })
     }
     pub fn ts_del(&self, key: &[u8], from: u64, to: u64) -> io::Result<usize> {
         self.ts_edit(key, rules::SampleEdit::Delete(from, to), |v| {
             let mut view = TimeSeries::open(v.ok_or_else(|| invalid(NO_KEY))?)?;
             let floor = view.cutoff();
-            if !view.meta.rules.is_empty() && (from < floor || view.meta.rules.iter().any(|r| r.bucket(from) < floor)) {
-                return Err(invalid("ERR TSDB: When a series has compactions, deleting samples or compaction buckets beyond the series retention period is not possible"));
+            let rules = &view.meta.rules;
+            if !rules.is_empty()
+                && (from < floor || rules.iter().any(|rule| rule.bucket(from) < floor))
+            {
+                return Err(invalid(concat!(
+                    "ERR TSDB: When a series has compactions, deleting samples or compaction ",
+                    "buckets beyond the series retention period is not possible",
+                )));
             }
-            let n = view.delete(from, to)?;
-            Ok((if n == 0 { Change::Keep } else { Change::set(view.encode()?) }, n))
+            let removed = view.delete(from, to)?;
+            let change = if removed == 0 {
+                Change::Keep
+            } else {
+                Change::set(view.encode()?)
+            };
+            Ok((change, removed))
         })
     }
 }

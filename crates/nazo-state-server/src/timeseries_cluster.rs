@@ -16,16 +16,11 @@ use std::{
     collections::BTreeMap,
     io::{self, Read, Write},
     net::{TcpStream, ToSocketAddrs},
-    sync::{
-        Arc, Mutex, OnceLock, Weak,
-        atomic::{AtomicUsize, Ordering},
-        mpsc::{self, SyncSender},
-    },
+    sync::{Arc, Mutex, OnceLock, Weak, atomic::AtomicUsize},
     time::{Duration, Instant},
 };
 
 const QUERY: &[u8] = include_bytes!("timeseries_cluster/query.lua");
-const MAX_PENDING_BYTES: usize = 2 * resp::MAX_FRAME;
 const MAX_QUERY_BYTES: usize = 2 * resp::MAX_FRAME;
 /// Retained query data is bounded across local rows and all remote batches.
 /// Each of the four concurrent decoders has the same independent bound.
@@ -82,28 +77,17 @@ pub struct Coordinator {
     cluster: OnceLock<Weak<crate::cluster::Cluster>>,
     settings: OnceLock<Weak<Waiters>>,
     execute: OnceLock<Arc<Execute>>,
-    queue: Mutex<Option<SyncSender<Task>>>,
+    queue: crate::query_queue::Queue<Task>,
     bytes: Arc<AtomicUsize>,
-}
-struct Budget {
-    bytes: Arc<AtomicUsize>,
-    size: usize,
-}
-impl Drop for Budget {
-    fn drop(&mut self) {
-        self.bytes.fetch_sub(self.size, Ordering::AcqRel);
-    }
 }
 struct Task {
-    data: Vec<u8>,
-    spans: Vec<(usize, usize)>,
     database: u64,
     version: RespVersion,
     auth: Auth,
     client: Weak<Record>,
     reply: Arc<Mutex<Option<Vec<u8>>>>,
     deadline: Instant,
-    _budget: Budget,
+    args: crate::query_queue::QueuedArgs,
 }
 pub(crate) struct Pending {
     reply: Arc<Mutex<Option<Vec<u8>>>>,
@@ -114,7 +98,8 @@ impl Pending {
         self.deadline
     }
     pub(crate) fn poll(&mut self, out: &mut Vec<u8>) -> bool {
-        if let Some(reply) = self.reply.lock().unwrap().take() {
+        let ready = crate::query_queue::lock_reply(&self.reply).take();
+        if let Some(reply) = ready {
             out.extend_from_slice(&reply);
             true
         } else if Instant::now() >= self.deadline {
@@ -244,7 +229,7 @@ impl Coordinator {
                     })
                 },
                 |cluster| {
-                    let mut topology = cluster.timeseries_topology().ok_or_else(|| {
+                    let mut topology = cluster.query_topology().ok_or_else(|| {
                         error(crate::cluster::CLUSTER_DOWN.trim_start_matches('-'))
                     })?;
                     let password = password.unwrap_or_else(|| {
@@ -338,80 +323,37 @@ impl Coordinator {
         };
         let reply = Arc::new(Mutex::new(None));
         let deadline = Instant::now() + Duration::from_secs(5);
-        let size = args.tail(0).map(<[u8]>::len).sum::<usize>();
-        let reserved = size
-            .checked_add(args.len() * std::mem::size_of::<(usize, usize)>())
-            .filter(|size| *size <= MAX_PENDING_BYTES)
+        let queued = crate::query_queue::QueuedArgs::capture(args, &self.bytes)
             .ok_or_else(|| error("ERR Time-series query queue is full"))?;
-        self.bytes
-            .try_update(Ordering::AcqRel, Ordering::Acquire, |pending| {
-                pending
-                    .checked_add(reserved)
-                    .filter(|next| *next <= MAX_PENDING_BYTES)
-            })
-            .map_err(|_| error("ERR Time-series query queue is full"))?;
-        let budget = Budget {
-            bytes: self.bytes.clone(),
-            size: reserved,
-        };
-        let mut data = Vec::with_capacity(size);
-        let spans = args
-            .tail(0)
-            .map(|part| {
-                let start = data.len();
-                data.extend_from_slice(part);
-                (start, data.len())
-            })
-            .collect();
         let task = Task {
-            data,
-            spans,
             database,
             version,
             auth,
             client: Arc::downgrade(client),
             reply: reply.clone(),
             deadline,
-            _budget: budget,
+            args: queued,
         };
-        let mut queue = self.queue.lock().unwrap();
-        if queue.is_none() {
-            let (send, receive) = mpsc::sync_channel::<Task>(64);
-            let receive = Arc::new(Mutex::new(receive));
-            for index in 0..4 {
-                let receive = receive.clone();
+        self.queue.submit(
+            task,
+            "nazo-ts-query",
+            || {
                 let execute = execute.clone();
-                std::thread::Builder::new()
-                    .name(format!("nazo-ts-query-{index}"))
-                    .spawn(move || {
-                        loop {
-                            let task = receive.lock().unwrap().recv();
-                            let Ok(task) = task else {
-                                break;
-                            };
-                            let reply = task.reply.clone();
-                            let client = task.client.clone();
-                            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                                execute(task)
-                            }))
-                            .is_err()
-                            {
-                                *reply.lock().unwrap() =
-                                    Some(b"-ERR Time-series query worker failed\r\n".to_vec());
-                                if let Some(client) = client.upgrade() {
-                                    client.wake();
-                                }
-                            }
-                        }
-                    })?;
-            }
-            *queue = Some(send);
-        }
-        queue
-            .as_ref()
-            .unwrap()
-            .try_send(task)
-            .map_err(|_| error("ERR Time-series query queue is full"))?;
+                move |task: Task| {
+                    let reply = task.reply.clone();
+                    let client = task.client.clone();
+                    crate::query_queue::run_worker(
+                        || execute(task),
+                        client,
+                        || {
+                            *crate::query_queue::lock_reply(&reply) =
+                                Some(b"-ERR Time-series query worker failed\r\n".to_vec());
+                        },
+                    );
+                }
+            },
+            || error("ERR Time-series query queue is full"),
+        )?;
         Ok(Some(Pending { reply, deadline }))
     }
     pub(crate) fn collect(
@@ -420,14 +362,14 @@ impl Coordinator {
         request: &Request,
         budget: &mut QueryBudget,
     ) -> io::Result<Vec<Row>> {
+        if !topology.distributed() {
+            return Ok(Vec::new());
+        }
         let peers = topology
             .shards
             .iter()
             .filter(|s| s.id != topology.own)
             .collect::<Vec<_>>();
-        if !topology.distributed() {
-            return Ok(Vec::new());
-        }
         let deadline = DEADLINE
             .get()
             .unwrap_or_else(|| Instant::now() + Duration::from_secs(5));
@@ -597,7 +539,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                 let _clock = crate::command_clock::CommandClock::enter();
                 let database =
                     crate::database::Database::new(db, task.database).with_waiters(&shared);
-                let args = Args::from_spans(&task.data, &task.spans);
+                let args = task.args.as_args();
                 let _diagnostics = crate::diagnostics::enter(
                     &shared.clients,
                     &client,
@@ -625,7 +567,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                     resp::error(&mut out, &format!("-ERR {error}"));
                 }
                 observation.finish(args, &out, 0);
-                *task.reply.lock().unwrap() = Some(out);
+                *crate::query_queue::lock_reply(&task.reply) = Some(out);
                 client.wake();
             });
         }))
