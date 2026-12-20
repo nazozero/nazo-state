@@ -17,7 +17,7 @@ sentinel = []
 vector = ["nazo-state/vector"]
 timeseries = ["nazo-state/timeseries"]
 probabilistic = ["nazo-state/probabilistic"]
-lua = ["dep:omnilua"]
+lua = ["dep:omnilua", "serde_json/float_roundtrip"]
 research-uring = ["dep:io-uring"]
 
 [[example]]

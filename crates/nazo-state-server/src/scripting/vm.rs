@@ -11,6 +11,7 @@ pub(crate) const MAX_BYTES: usize = 1024 * 1024;
 pub(super) struct Script {
     lua: Lua,
     function: Function,
+    json_budget: super::cjson::JsonBudget,
 }
 
 pub(super) fn invalid(reason: &str) -> Error {
@@ -58,6 +59,7 @@ impl Script {
         }
         let (lua, _) = bootstrap()?;
         super::bit::install(&lua)?;
+        let json_budget = super::cjson::install(&lua)?;
         for (name, values) in [("KEYS", keys), ("ARGV", args)] {
             let table = lua.create_table()?;
             for (index, value) in values.iter().enumerate() {
@@ -66,7 +68,11 @@ impl Script {
             lua.globals().raw_set(name, table)?;
         }
         let function = lua.load(source).set_name("user_script").into_function()?;
-        Ok(Self { lua, function })
+        Ok(Self {
+            lua,
+            function,
+            json_budget,
+        })
     }
 
     pub(super) fn run<T>(
@@ -74,6 +80,7 @@ impl Script {
         mut call: impl FnMut(&Lua, &[Vec<u8>], RespVersion) -> omnilua::Result<Value>,
         finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
     ) -> omnilua::Result<T> {
+        self.json_budget.reset();
         let redis = self.lua.create_table()?;
         self.lua.globals().raw_set("redis", redis.clone())?;
         run_with_hooks(

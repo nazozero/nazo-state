@@ -22,6 +22,13 @@ version. The prototype implements the status/error and SHA1-hex helpers.
 The Lua 5.1 `bit` library uses signed 32-bit results during EVAL and function execution, not
 FUNCTION LOAD; numeric strings are capped at 128 bytes and variadic folds at 128
 operands to bound native work.
+`cjson.encode`, `cjson.decode` and `cjson.null` cover the bounded standard-JSON
+subset in EVAL and function execution. Null is distinct from Lua nil; default
+array shape and 14-digit number output follow the tested Redis behavior.
+Each invocation has a cumulative 256 KiB conversion budget (counting encoded
+inputs and output) and 8,192 nodes, with at most 32 levels of nesting. The
+decoder accepts standard UTF-8 JSON only; Lua CJSON configuration functions,
+metatable-marked arrays and nonstandard numbers are not implemented.
 
 The host bridge admits GET, MGET, STRLEN, TYPE, TTL, PTTL, EXPIRETIME, PEXPIRETIME,
 EXISTS, SET, DEL, GETDEL, GETEX, INCR, DECR, INCRBY, DECRBY, PERSIST, EXPIRE,

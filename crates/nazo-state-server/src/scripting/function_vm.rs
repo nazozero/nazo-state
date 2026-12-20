@@ -16,6 +16,7 @@ pub(super) struct LibraryVm {
     source: Vec<u8>,
     functions: BTreeMap<Vec<u8>, Registered>,
     sandbox: Sandbox,
+    json_budget: super::cjson::JsonBudget,
     lua: Lua,
 }
 
@@ -145,6 +146,7 @@ impl LibraryVm {
             return Err(invalid("no functions registered"));
         }
         super::bit::install(&lua)?;
+        let json_budget = super::cjson::install(&lua)?;
         let redis = lua.create_table()?;
         for name in [
             "call",
@@ -167,6 +169,7 @@ impl LibraryVm {
             source: source.to_vec(),
             functions,
             sandbox,
+            json_budget,
             lua,
         })
     }
@@ -216,6 +219,7 @@ impl LibraryVm {
             return Err(invalid("function argument budget exceeded"));
         }
         self.sandbox.reset();
+        self.json_budget.reset();
         let table = |values: &[&[u8]]| -> omnilua::Result<Table> {
             let table = self.lua.create_table()?;
             for (index, value) in values.iter().enumerate() {
