@@ -771,7 +771,7 @@ impl Snapshot {
         budget: &mut usize,
     ) -> Result<(), String> {
         let when = MODULE.unsigned(input)?;
-        if id >> 10 == INDEX >> 10 {
+        if super::module::matches_id(id, INDEX) {
             if id != INDEX || when != 1 || self.indices_seen {
                 return Err("Unsupported or duplicate Search index AUX record".into());
             }
@@ -785,7 +785,7 @@ impl Snapshot {
                     .extend(aliases.into_iter().map(|alias| (alias, name.clone())));
                 self.stored.0.push((name, schema));
             }
-        } else if id >> 10 == DICTIONARY >> 10 {
+        } else if super::module::matches_id(id, DICTIONARY) {
             if id != DICTIONARY || !matches!(when, 1 | 2) || when == 2 && self.dictionaries_seen {
                 return Err("Unsupported or duplicate Search dictionary AUX record".into());
             }

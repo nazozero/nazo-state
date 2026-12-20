@@ -9,7 +9,7 @@ const MODULE: Module = Module("t-digest");
 const ID: u64 = 0x4c32_12f9_360f_1000;
 
 pub(super) fn matches(id: u64) -> bool {
-    id >> 10 == ID >> 10
+    super::module::matches_id(id, ID)
 }
 
 pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {

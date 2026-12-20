@@ -532,7 +532,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                 return;
             }
             db.with_engine(|db| {
-                let args = task.args.args();
+                let args = task.args.as_args();
                 let _authority = task.auth.enter();
                 let _clock = crate::command_clock::CommandClock::enter();
                 let _diagnostics =

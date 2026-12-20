@@ -28,7 +28,7 @@ const AGGREGATES: [&[u8]; 15] = [
 ];
 
 pub(super) fn matches(id: u64) -> bool {
-    id >> 10 == ID >> 10
+    super::module::matches_id(id, ID)
 }
 
 fn read_context(

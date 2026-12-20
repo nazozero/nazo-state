@@ -121,7 +121,8 @@ def build(work, target, simple):
         try:
             train_layout(generator, work)
             return relink(work, first)
-        except (OSError, ValueError, KeyError, subprocess.CalledProcessError, tarfile.TarError) as err:
+        except (OSError, ValueError, KeyError, subprocess.CalledProcessError,
+                subprocess.TimeoutExpired, tarfile.TarError) as err:
             print(f"P2 unavailable, using P1: {err}", file=sys.stderr)
     print("P1: profile-use")
     return first

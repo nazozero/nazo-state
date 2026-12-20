@@ -59,7 +59,7 @@ impl QueuedArgs {
         })
     }
 
-    pub(crate) fn args(&self) -> Args<'_> {
+    pub(crate) fn as_args(&self) -> Args<'_> {
         Args::from_spans(&self.data, &self.spans)
     }
 }

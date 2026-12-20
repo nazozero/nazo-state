@@ -1,6 +1,6 @@
 //! RedisBloom MBbloomCF module encodings zero through four.
-use super::module::{Module, put_unsigned};
-use super::{len, string, string_out};
+use super::len;
+use super::module::{Module, put_bytes, put_unsigned};
 use nazo_state::native::probabilistic::{Cuckoo, Sketch};
 use std::{borrow::Cow, io};
 
@@ -9,7 +9,7 @@ const MODULE: Module = Module("Cuckoo");
 const ID: u64 = 0x3016_e5a2_8982_1404;
 
 pub(super) fn matches(id: u64) -> bool {
-    id >> 10 == ID >> 10
+    super::module::matches_id(id, ID)
 }
 
 pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
@@ -32,8 +32,7 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     }
     for layer in filter.filters() {
         put_unsigned(out, (layer.len() / filter.bucket_size as usize) as u64);
-        len(out, 5);
-        string_out(out, layer);
+        put_bytes(out, layer);
     }
     len(out, 0);
     Ok(())
@@ -80,8 +79,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
         let size = layer_buckets
             .checked_mul(u64::from(bucket_size))
             .ok_or("Cuckoo filter size overflow")?;
-        MODULE.opcode(input, 5)?;
-        let bytes = string(input, budget)?;
+        let bytes = MODULE.bytes(input, budget)?;
         if bytes.len() as u64 != size {
             return Err("Invalid Cuckoo subfilter size".into());
         }

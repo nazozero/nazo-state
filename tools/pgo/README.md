@@ -33,8 +33,12 @@ python3 -B tools/pgo/release.py
   functions stay unordered.
   It replays the current LLD inputs and checks the address order of all
   selected distinct symbols. No symbol file is needed in the checkout.
+  The layout writers send all four batches before draining any replies.
 * Missing llvm-nm, failed linker capture or failed order verification falls
-  back to P1 with diagnostics. Both paths run the data sweep on the final
+  back to P1 with diagnostics. Layout-only startup and shutdown timeouts
+  also fall back to P1. An unexpected server exit, bad PING reply or command
+  error fails the release. Required profile training and the final smoke
+  test never use this fallback. Both paths run the data sweep on the final
   executable before replacing `target/official/nazo-state-server`.
   Temporary profiles, link inputs and symbol names are discarded on exit.
   A failed run may leave an older official binary. Check the exit code and

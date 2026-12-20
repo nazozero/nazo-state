@@ -13,7 +13,7 @@ const ID: u64 = 0xbde7_2da2_bb1e_b400;
 const MAX_PARAMS: usize = 2 + 17 * (2 + 4096 * 4 + 1) + 1;
 
 pub(super) fn matches(id: u64) -> bool {
-    id >> 10 == ID >> 10
+    super::module::matches_id(id, ID)
 }
 
 pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
@@ -102,14 +102,11 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     Ok(())
 }
 
-fn number(input: &mut &[u8]) -> Result<usize, String> {
-    Ok(MODULE.unsigned(input)? as usize)
-}
 fn parameter(input: &mut &[u8], remaining: &mut usize) -> Result<u64, String> {
     *remaining = remaining
         .checked_sub(1)
         .ok_or("Truncated vector node parameters")?;
-    number(input).map(|value| value as u64)
+    MODULE.unsigned(input)
 }
 
 struct Node {
@@ -126,9 +123,9 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
     if id != ID {
         return Err("Unsupported vectorset RDB encoding version".into());
     }
-    let dimensions = number(input)?;
-    let count = number(input)?;
-    let hnsw = number(input)?;
+    let dimensions = MODULE.count(input)?;
+    let count = MODULE.count(input)?;
+    let hnsw = MODULE.count(input)?;
     let encoding = match hnsw & 255 {
         0 => Quantization::Float,
         1 => Quantization::Q8,
@@ -142,8 +139,12 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
     if !(1..=MAX_VECTOR_DIMENSIONS).contains(&dimensions) || count > input.len() / 12 {
         return Err("Invalid vector set dimensions or cardinality".into());
     }
-    let flags = number(input)?;
-    let input_dimensions = if flags & 1 != 0 { number(input)? } else { 0 };
+    let flags = MODULE.count(input)?;
+    let input_dimensions = if flags & 1 != 0 {
+        MODULE.count(input)?
+    } else {
+        0
+    };
     let projection = if flags & 1 != 0 {
         if !(dimensions..=MAX_VECTOR_DIMENSIONS).contains(&input_dimensions) {
             return Err("Invalid vector projection dimensions".into());
@@ -178,7 +179,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
         if vector.len() != vector_bytes {
             return Err("Invalid vector byte length".into());
         }
-        let mut remaining = number(input)?;
+        let mut remaining = MODULE.count(input)?;
         if remaining > MAX_PARAMS || remaining > input.len() / 2 {
             return Err("Invalid vector node parameter count".into());
         }

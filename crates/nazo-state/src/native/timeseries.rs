@@ -623,12 +623,16 @@ impl<B: NativeBackend> Native<B> {
             } else {
                 // Validate the complete series before editing the selected chunk.
                 // upsert owns insertion and preserves the imported chunk geometry.
-                let samples = view.samples().collect::<io::Result<Vec<_>>>()?;
-                if !increment && let Ok(i) = samples.binary_search_by_key(&ts, |s| s.0) {
-                    let Some(resolved) = policy.resolve(samples[i].1, value)? else {
-                        return Ok((Change::Keep, ts));
-                    };
-                    value = resolved;
+                if increment {
+                    view.samples().try_for_each(|sample| sample.map(drop))?;
+                } else {
+                    let samples = view.samples().collect::<io::Result<Vec<_>>>()?;
+                    if let Ok(i) = samples.binary_search_by_key(&ts, |s| s.0) {
+                        let Some(resolved) = policy.resolve(samples[i].1, value)? else {
+                            return Ok((Change::Keep, ts));
+                        };
+                        value = resolved;
+                    }
                 }
                 view.upsert((ts, value))?;
             }
@@ -639,11 +643,22 @@ impl<B: NativeBackend> Native<B> {
         self.ts_edit(key, rules::SampleEdit::Delete(from, to), |v| {
             let mut view = TimeSeries::open(v.ok_or_else(|| invalid(NO_KEY))?)?;
             let floor = view.cutoff();
-            if !view.meta.rules.is_empty() && (from < floor || view.meta.rules.iter().any(|r| r.bucket(from) < floor)) {
-                return Err(invalid("ERR TSDB: When a series has compactions, deleting samples or compaction buckets beyond the series retention period is not possible"));
+            let rules = &view.meta.rules;
+            if !rules.is_empty()
+                && (from < floor || rules.iter().any(|rule| rule.bucket(from) < floor))
+            {
+                return Err(invalid(concat!(
+                    "ERR TSDB: When a series has compactions, deleting samples or compaction ",
+                    "buckets beyond the series retention period is not possible",
+                )));
             }
-            let n = view.delete(from, to)?;
-            Ok((if n == 0 { Change::Keep } else { Change::set(view.encode()?) }, n))
+            let removed = view.delete(from, to)?;
+            let change = if removed == 0 {
+                Change::Keep
+            } else {
+                Change::set(view.encode()?)
+            };
+            Ok((change, removed))
         })
     }
 }

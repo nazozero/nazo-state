@@ -1,6 +1,6 @@
 //! RedisBloom CMSk-TYPE module encodings zero and one.
-use super::module::Module;
-use super::{len, string, string_out};
+use super::len;
+use super::module::{Module, put_bytes, put_unsigned};
 use nazo_state::native::probabilistic::{CountMin, Sketch};
 use std::{borrow::Cow, io};
 
@@ -9,7 +9,7 @@ const MODULE: Module = Module("count-min");
 const ID: u64 = 0x08c4_a4f9_360f_1001;
 
 pub(super) fn matches(id: u64) -> bool {
-    id >> 10 == ID >> 10
+    super::module::matches_id(id, ID)
 }
 
 pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
@@ -24,11 +24,9 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
         sketch.count,
         u64::from(sketch.cell_size),
     ] {
-        len(out, 2);
-        len(out, value);
+        put_unsigned(out, value);
     }
-    len(out, 5);
-    string_out(out, sketch.cells());
+    put_bytes(out, sketch.cells());
     len(out, 0);
     Ok(())
 }
@@ -46,8 +44,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
     } else {
         u32::try_from(MODULE.unsigned(input)?).map_err(|error| error.to_string())?
     };
-    MODULE.opcode(input, 5)?;
-    let cells = string(input, budget)?;
+    let cells = MODULE.bytes(input, budget)?;
     MODULE.opcode(input, 0)?;
     let sketch = CountMin::from_parts(width, depth, cell_size, count, Cow::Owned(cells))
         .map_err(|error| error.to_string())?;

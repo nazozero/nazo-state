@@ -1,8 +1,8 @@
 //! RedisBloom MBbloom-- module encodings zero through four.
 //! Keep the original bit arrays and hash domains; replaying members cannot
 //! reproduce false positives or recover data absent from a Bloom filter.
-use super::module::{Module, put_double, put_unsigned};
-use super::{len, string, string_out};
+use super::len;
+use super::module::{Module, put_bytes, put_double, put_unsigned};
 use nazo_state::native::probabilistic::{Bloom, BloomFilter, Sketch};
 use std::{borrow::Cow, io};
 
@@ -11,7 +11,7 @@ const MODULE: Module = Module("Bloom");
 const ID: u64 = 0x3016_e5a2_89be_f804;
 
 pub(super) fn matches(id: u64) -> bool {
-    id >> 10 == ID >> 10
+    super::module::matches_id(id, ID)
 }
 
 pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
@@ -31,8 +31,7 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
         put_double(out, layer.bits_per_element);
         put_unsigned(out, layer.data.len() as u64 * 8);
         put_unsigned(out, u64::from(layer.power));
-        len(out, 5);
-        string_out(out, &layer.data);
+        put_bytes(out, &layer.data);
         put_unsigned(out, layer.items);
     }
     len(out, 0);
@@ -87,8 +86,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
                 u8::try_from(MODULE.unsigned(input)?).map_err(|e| e.to_string())?,
             )
         };
-        MODULE.opcode(input, 5)?;
-        let data = string(input, budget)?;
+        let data = MODULE.bytes(input, budget)?;
         if (data.len() as u64).checked_mul(8) != Some(bits) {
             return Err("Invalid Bloom bit count".into());
         }

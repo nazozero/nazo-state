@@ -56,7 +56,7 @@ def hot(c):
                         ops.clear()
 
 
-def pipeline(c, ops):
+def send_batch(c, ops):
     buf = bytearray()
     for op in ops:
         buf.extend(b"*%d\r\n" % len(op))
@@ -64,9 +64,17 @@ def pipeline(c, ops):
             b = str(part).encode()
             buf.extend(b"$%d\r\n%s\r\n" % (len(b), b))
     c.sock.sendall(buf)
+
+
+def drain_batch(c, ops):
     for op in ops:
         if c.read()[0] == "-":
             raise RuntimeError(op)
+
+
+def pipeline(c, ops):
+    send_batch(c, ops)
+    drain_batch(c, ops)
 
 
 def common(c):
@@ -185,8 +193,12 @@ def train_layout(binary, out):
             clients = [c] + [stack.enter_context(closing(Connection(c.port))) for _ in range(3)]
             for _ in range(8):
                 for op, *args in (("SET", "data"), ("HSET", "field", "data"), ("SADD", "value")):
-                    for i, client in enumerate(clients):
-                        pipeline(client, [(op, f"{op}{i}", *args)] * 16)
+                    batches = [[(op, f"{op}{i}", *args)] * 16 for i in range(len(clients))]
+                    # Let every connection submit before waiting on any one reply.
+                    for client, batch in zip(clients, batches, strict=True):
+                        send_batch(client, batch)
+                    for client, batch in zip(clients, batches, strict=True):
+                        drain_batch(client, batch)
 
     run(binary, out, point, "point")
     run(binary, out, writers, "writers")

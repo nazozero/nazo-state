@@ -1,6 +1,6 @@
 //! RedisBloom TopK-TYPE module encoding zero.
-use super::module::{Module, put_unsigned};
-use super::{len, length, string, string_out, take};
+use super::len;
+use super::module::{Module, put_bytes, put_double, put_unsigned};
 use nazo_state::native::probabilistic::{Sketch, TopK, TopKMember};
 use std::{borrow::Cow, io};
 
@@ -9,7 +9,7 @@ const MODULE: Module = Module("TopK");
 const ID: u64 = 0x4e8a_4af9_360f_1000;
 
 pub(super) fn matches(id: u64) -> bool {
-    id >> 10 == ID >> 10
+    super::module::matches_id(id, ID)
 }
 
 pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
@@ -21,10 +21,8 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     for value in [sketch.k, sketch.width, sketch.depth] {
         put_unsigned(out, u64::from(value));
     }
-    len(out, 4);
-    out.extend(sketch.decay.to_le_bytes());
-    len(out, 5);
-    string_out(out, sketch.counters());
+    put_double(out, sketch.decay);
+    put_bytes(out, sketch.counters());
     // The module's 64-bit ABI has fp, itemlen, pointer, count and padding.
     // Its loader ignores pointers and recomputes item lengths. Never export
     // process addresses or padding from our own representation.
@@ -52,8 +50,7 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
 }
 
 fn read_unsigned(input: &mut &[u8]) -> Result<u32, String> {
-    MODULE.opcode(input, 2)?;
-    u32::try_from(length(input)?).map_err(|e| e.to_string())
+    u32::try_from(MODULE.count(input)?).map_err(|e| e.to_string())
 }
 
 pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
@@ -63,13 +60,11 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
     let k = read_unsigned(input)?;
     let width = read_unsigned(input)?;
     let depth = read_unsigned(input)?;
-    MODULE.opcode(input, 4)?;
-    let decay = f64::from_le_bytes(take(input, 8)?.try_into().unwrap());
+    let decay = MODULE.double(input)?;
     if k == 0 || width == 0 || depth == 0 || !(0. < decay && decay <= 1.) {
         return Err("Invalid TopK parameters".into());
     }
-    MODULE.opcode(input, 5)?;
-    let counters = string(input, budget)?;
+    let counters = MODULE.bytes(input, budget)?;
     if (width as usize)
         .checked_mul(depth as usize)
         .and_then(|n| n.checked_mul(8))
@@ -77,8 +72,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
     {
         return Err("Invalid TopK counter array size".into());
     }
-    MODULE.opcode(input, 5)?;
-    let heap = string(input, budget)?;
+    let heap = MODULE.bytes(input, budget)?;
     let size = heap
         .len()
         .checked_div(k as usize)
@@ -100,8 +94,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
         let fingerprint = u32::from_le_bytes(slot[..4].try_into().unwrap());
         let count_at = if size == 24 { 16 } else { 12 };
         let count = u32::from_le_bytes(slot[count_at..count_at + 4].try_into().unwrap());
-        MODULE.opcode(input, 5)?;
-        let mut item = string(input, budget)?;
+        let mut item = MODULE.bytes(input, budget)?;
         if item.pop() != Some(0) || item.len() > u32::MAX as usize {
             return Err("Invalid TopK item string".into());
         }

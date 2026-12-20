@@ -560,7 +560,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                 let _clock = crate::command_clock::CommandClock::enter();
                 let database =
                     crate::database::Database::new(db, task.database).with_waiters(&shared);
-                let args = task.args.args();
+                let args = task.args.as_args();
                 let _diagnostics = crate::diagnostics::enter(
                     &shared.clients,
                     &client,

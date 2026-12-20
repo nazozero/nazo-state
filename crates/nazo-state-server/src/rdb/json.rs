@@ -1,6 +1,6 @@
 //! RedisJSON ReJSON-RL objects, including the current typed CBOR representation.
-use super::module::Module;
-use super::{len, string_out, take};
+use super::len;
+use super::module::{Module, put_bytes};
 use nazo_state::native::{json_from_cbor, json_from_document, json_to_cbor, json_write};
 use serde_json::Value;
 use std::io;
@@ -10,7 +10,7 @@ const MODULE: Module = Module("JSON");
 const ID: u64 = 0x45e2_5238_df91_2c04;
 
 pub(super) fn matches(id: u64) -> bool {
-    id >> 10 == ID >> 10
+    super::module::matches_id(id, ID)
 }
 
 fn legacy(input: &mut &[u8], budget: &mut usize, depth: usize) -> Result<Value, String> {
@@ -23,8 +23,7 @@ fn legacy(input: &mut &[u8], budget: &mut usize, depth: usize) -> Result<Value, 
             String::from_utf8(MODULE.bytes(input, budget)?).map_err(|error| error.to_string())?,
         ),
         4 => {
-            MODULE.opcode(input, 4)?;
-            let value = f64::from_le_bytes(take(input, 8)?.try_into().unwrap());
+            let value = MODULE.double(input)?;
             Value::Number(
                 serde_json::Number::from_f64(value).ok_or("Non-finite legacy JSON number")?,
             )
@@ -99,8 +98,7 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     let body = json_to_cbor(raw)?;
     out.push(7);
     len(out, ID);
-    len(out, 5);
-    string_out(out, &body);
+    put_bytes(out, &body);
     len(out, 0);
     Ok(())
 }

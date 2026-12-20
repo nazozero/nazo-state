@@ -1,6 +1,6 @@
 //! Redis trietype0 module-object serialization shared by DUMP and replication.
-use super::module::Module;
-use super::{len, length, string, take};
+use super::len;
+use super::module::{Module, put_double, put_unsigned};
 use nazo_state::native::{Suggestion, encode_suggestions, visit_suggestions};
 use std::io;
 
@@ -9,7 +9,7 @@ const MODULE: Module = Module("suggestion");
 pub(super) const ID: u64 = 0xb6b8_9eb7_2a5e_d002;
 
 pub(super) fn matches(id: u64) -> bool {
-    id >> 10 == ID >> 10
+    super::module::matches_id(id, ID)
 }
 
 fn terminated(out: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
@@ -28,16 +28,13 @@ fn terminated(out: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
 pub(super) fn save(raw: &[u8], count: usize, out: &mut Vec<u8>) -> io::Result<()> {
     out.push(7);
     len(out, ID);
-    len(out, 2);
-    len(out, count as u64);
+    put_unsigned(out, count as u64);
     let mut written = 0;
     visit_suggestions(raw, |entry| {
         terminated(out, entry.text)?;
-        len(out, 4);
-        out.extend_from_slice(&entry.score.to_le_bytes());
+        put_double(out, entry.score);
         terminated(out, entry.payload.unwrap_or_default())?;
-        len(out, 2);
-        len(out, 0);
+        put_unsigned(out, 0);
         written += 1;
         Ok(())
     })?;
@@ -51,8 +48,7 @@ pub(super) fn save(raw: &[u8], count: usize, out: &mut Vec<u8>) -> io::Result<()
 }
 
 fn text(input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    MODULE.opcode(input, 5)?;
-    let mut value = string(input, budget)?;
+    let mut value = MODULE.bytes(input, budget)?;
     if value.pop() != Some(0) {
         return Err("Unterminated suggestion RDB string".into());
     }
@@ -64,8 +60,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
     if !matches(id) || version > 2 {
         return Err("Unsupported suggestion RDB encoding version".into());
     }
-    MODULE.opcode(input, 2)?;
-    let count = length(input)?;
+    let count = MODULE.count(input)?;
     if count > input.len() / 10 {
         return Err("Invalid suggestion RDB cardinality".into());
     }
@@ -75,16 +70,14 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
         .map_err(|error| error.to_string())?;
     for _ in 0..count {
         let word = text(input, budget)?;
-        MODULE.opcode(input, 4)?;
-        let score = f64::from_le_bytes(take(input, 8)?.try_into().unwrap());
+        let score = MODULE.double(input)?;
         let payload = if version >= 1 {
             Some(text(input, budget)?)
         } else {
             None
         };
         if version >= 2 {
-            MODULE.opcode(input, 2)?;
-            length(input)?;
+            MODULE.count(input)?;
         }
         entries.push((word, score, payload));
     }

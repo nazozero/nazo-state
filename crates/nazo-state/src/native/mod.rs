@@ -814,6 +814,13 @@ fn finish_change<V: AsRef<[u8]>>(
     change
 }
 
+#[inline]
+fn note_subexpiry_edits(db: &impl NativeBackend, keys: &[&[u8]], edits: &[crate::TransactionEdit]) {
+    for (key, edit) in keys.iter().zip(edits) {
+        note_subexpiry_edit(db, key, edit);
+    }
+}
+
 // Both concrete stores implement the same guarded edits. Expand against their
 // inherent commit methods so memory never acquires a journal dependency and
 // third-party NativeBackend implementations retain their opt-in defaults.
@@ -856,9 +863,7 @@ macro_rules! store_transactions {
                                 .checked_shl(index as u32)
                                 .is_some_and(|mask| expired & mask != 0)
                     })?;
-                    for (key, edit) in keys.iter().zip(&edits) {
-                        note_subexpiry_edit(self, key, edit);
-                    }
+                    note_subexpiry_edits(self, keys, &edits);
                     Ok((edits, result))
                 },
                 || {},
@@ -882,9 +887,7 @@ macro_rules! store_transactions {
                 keys,
                 |entries, expired| {
                     let (edits, result) = edit(entries, expired & (1u64 << observed_index) != 0)?;
-                    for (key, edit) in keys.iter().zip(&edits) {
-                        note_subexpiry_edit(self, key, edit);
-                    }
+                    note_subexpiry_edits(self, keys, &edits);
                     Ok((edits, result))
                 },
                 || {},
@@ -913,9 +916,7 @@ macro_rules! store_transactions {
                         {
                             *edit = Change::Delete.into();
                         }
-                        for (key, edit) in keys.iter().zip(&edits) {
-                            note_subexpiry_edit(self, key, edit);
-                        }
+                        note_subexpiry_edits(self, keys, &edits);
                         Ok((edits, result))
                     },
                     published,
@@ -925,9 +926,7 @@ macro_rules! store_transactions {
                 keys,
                 |rows| {
                     let (edits, result) = edit(rows)?;
-                    for (key, edit) in keys.iter().zip(&edits) {
-                        note_subexpiry_edit(self, key, edit);
-                    }
+                    note_subexpiry_edits(self, keys, &edits);
                     Ok((edits, result))
                 },
                 published,
