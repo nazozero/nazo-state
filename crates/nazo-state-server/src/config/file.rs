@@ -74,7 +74,8 @@ pub(crate) fn load(
             auth.users.push(b'\n');
             continue;
         }
-        if words.len() != if name == "replicaof" { 2 } else { 1 } {
+        let arity = if name == "replicaof" { 2 } else { 1 };
+        if words.len() != arity {
             return Err(format!("wrong number of arguments for {name}").into());
         }
         if !flags.contains(name.as_bytes()) {

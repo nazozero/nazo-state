@@ -208,59 +208,62 @@ fn fail(out: &mut Vec<u8>, msg: &str) {
     resp::error(out, msg);
 }
 impl State {
-    fn node_line(&self, n: &Node, slots: &[(u16, u16, String)], timeout: Duration) -> String {
-        let mut text = String::new();
-
-        let ranges = slots
-            .iter()
-            .filter(|(_, _, id)| n.master.is_none() && id == &n.id)
-            .map(|(start, end, _)| {
-                if start == end {
-                    start.to_string()
-                } else {
-                    format!("{start}-{end}")
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(" ");
-        let status = if n.failed {
-            ",fail"
-        } else if n.id != self.own.id && n.last.elapsed() >= timeout {
-            ",fail?"
+    fn write_node(
+        &self,
+        text: &mut String,
+        node: &Node,
+        slots: &[(u16, u16, String)],
+        timeout: Duration,
+    ) {
+        use std::fmt::Write;
+        let local = node.id == self.own.id;
+        let connected = local || node.last.elapsed() < timeout;
+        let prefix = if local { "myself," } else { "" };
+        let role = if node.master.is_some() {
+            "slave"
         } else {
-            ""
+            "master"
         };
-        text.push_str(&format!(
-            "{} {}@{} {}{}{status} {} 0 0 {} {}{}{}",
-            n.id,
-            n.address,
-            n.bus,
-            if n.id == self.own.id { "myself," } else { "" },
-            if n.master.is_some() {
-                "slave"
-            } else {
-                "master"
-            },
-            n.master.as_deref().unwrap_or("-"),
-            n.epoch,
-            if n.id == self.own.id || n.last.elapsed() < timeout {
-                "connected"
-            } else {
-                "disconnected"
-            },
-            if ranges.is_empty() { "" } else { " " },
-            ranges
-        ));
-        if n.id == self.own.id {
-            for (slot, id) in &self.migrating {
-                text.push_str(&format!(" [{slot}->-{id}]"));
-            }
-            for (slot, id) in &self.importing {
-                text.push_str(&format!(" [{slot}-<-{id}]"));
+        let status = if node.failed {
+            ",fail"
+        } else if connected {
+            ""
+        } else {
+            ",fail?"
+        };
+        let link = if connected {
+            "connected"
+        } else {
+            "disconnected"
+        };
+        write!(
+            text,
+            "{} {}@{} {prefix}{role}{status} {} 0 0 {} {link}",
+            node.id,
+            node.address,
+            node.bus,
+            node.master.as_deref().unwrap_or("-"),
+            node.epoch
+        )
+        .unwrap();
+        if node.master.is_none() {
+            for (first, last, owner) in slots {
+                if owner == &node.id {
+                    write!(text, " {first}").unwrap();
+                    if first != last {
+                        write!(text, "-{last}").unwrap();
+                    }
+                }
             }
         }
-
-        text
+        if local {
+            for (slot, id) in &self.migrating {
+                write!(text, " [{slot}->-{id}]").unwrap();
+            }
+            for (slot, id) in &self.importing {
+                write!(text, " [{slot}-<-{id}]").unwrap();
+            }
+        }
     }
 
     fn new_secret() -> io::Result<[u8; 40]> {
@@ -1059,7 +1062,7 @@ impl Cluster {
             let slots = s.ranges();
             let mut text = String::new();
             for node in s.nodes() {
-                text.push_str(&s.node_line(node, &slots, self.timeout));
+                s.write_node(&mut text, node, &slots, self.timeout);
                 text.push('\n');
             }
             crate::client::text_reply(out, text.as_bytes(), v);
@@ -1081,11 +1084,11 @@ impl Cluster {
                             .filter(|node| node.master.as_deref() == Some(id.as_ref()))
                     };
                     array(out, replicas().count());
+                    let mut line = String::new();
                     for replica in replicas() {
-                        resp::bulk(
-                            out,
-                            Some(s.node_line(replica, &[], self.timeout).as_bytes()),
-                        );
+                        line.clear();
+                        s.write_node(&mut line, replica, &[], self.timeout);
+                        resp::bulk(out, Some(line.as_bytes()));
                     }
                 }
             }

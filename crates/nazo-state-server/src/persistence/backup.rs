@@ -104,6 +104,63 @@ impl Job {
         }
     }
 
+    fn start(&mut self, options: &Options, db: &impl Engine) -> Result<(), String> {
+        match self.state() {
+            "incrementing" => {
+                return Err("-ERR A backup is already in progress, ABORT it first".into());
+            }
+            "sealed" => return Err("-ERR A sealed backup exists, CLEANUP it first".into()),
+            _ if !self.files.is_empty() => return Err("-ERR CLEANUP failed backup first".into()),
+            _ => {}
+        }
+        let parent =
+            fs::canonicalize(&options.directory).map_err(|_| "-ERR Can't open backup parent")?;
+        let next = Job {
+            directory: parent.join(&options.backup_dir),
+            started: now(),
+            files: Vec::with_capacity(FILES.len()),
+            ended: 0,
+            error: "",
+            timer: None,
+        };
+        if ensure_directory(&next.directory).is_err() || next.check_directory().is_err() {
+            return Err("-ERR Can't create backup directory".into());
+        }
+        if !fs::read_dir(&next.directory).is_ok_and(|mut entries| entries.next().is_none()) {
+            return Err(format!(
+                "-ERR Backup directory {} is not empty, CLEANUP it first",
+                options.backup_dir.replace(['\r', '\n'], "?")
+            ));
+        }
+        *self = next;
+        self.publish(|file| crate::rdb::write_snapshot(db, file))
+            .map_err(String::from)
+    }
+
+    fn publish(
+        &mut self,
+        write: impl FnOnce(&mut File) -> io::Result<()>,
+    ) -> Result<(), &'static str> {
+        self.create(write).map_err(|_| {
+            self.fail("backup write failed");
+            "-ERR Can't write backup"
+        })
+    }
+
+    fn seal(&mut self, db: &impl Engine) -> Result<(), &'static str> {
+        if self.state() != "incrementing" {
+            return Err("-ERR No backup ready to seal (must be in the incrementing state)");
+        }
+        if !matches!(self.owns(0), Ok(true)) {
+            self.fail("backup base missing or replaced");
+            return Err("-ERR Backup base missing or replaced");
+        }
+        self.publish(|file| crate::rdb::write_snapshot(db, file))?;
+        self.publish(|file| file.write_all(MANIFEST))?;
+        self.ended = now();
+        Ok(())
+    }
+
     fn status(&self, version: RespVersion, out: &mut Vec<u8>) {
         match version {
             RespVersion::Resp2 => resp::array(out, 8),
@@ -216,73 +273,16 @@ impl Persistence {
                 return resp::error(out, "-ERR Can't remove backup files");
             }
             *job = Job::default();
-        } else if sub.eq_ignore_ascii_case(b"START") || sub.eq_ignore_ascii_case(b"SEAL") {
-            let seal = sub.eq_ignore_ascii_case(b"SEAL");
-            if seal {
-                if job.state() != "incrementing" {
-                    return resp::error(
-                        out,
-                        "-ERR No backup ready to seal (must be in the incrementing state)",
-                    );
-                }
-            } else {
-                match job.state() {
-                    "incrementing" => {
-                        return resp::error(
-                            out,
-                            "-ERR A backup is already in progress, ABORT it first",
-                        );
-                    }
-                    "sealed" => {
-                        return resp::error(out, "-ERR A sealed backup exists, CLEANUP it first");
-                    }
-                    _ if !job.files.is_empty() => {
-                        return resp::error(out, "-ERR CLEANUP failed backup first");
-                    }
-                    _ => {}
-                }
-                let options = self.options();
-                let Ok(parent) = fs::canonicalize(&options.directory) else {
-                    return resp::error(out, "-ERR Can't open backup parent");
-                };
-                let directory = parent.join(&options.backup_dir);
-                let next = Job {
-                    directory,
-                    started: now(),
-                    files: Vec::with_capacity(FILES.len()),
-                    ended: 0,
-                    error: "",
-                    timer: None,
-                };
-                if ensure_directory(&next.directory).is_err() || next.check_directory().is_err() {
-                    return resp::error(out, "-ERR Can't create backup directory");
-                }
-                if !fs::read_dir(&next.directory).is_ok_and(|mut entries| entries.next().is_none())
-                {
-                    return resp::error(
-                        out,
-                        &format!(
-                            "-ERR Backup directory {} is not empty, CLEANUP it first",
-                            options.backup_dir.replace(['\r', '\n'], "?")
-                        ),
-                    );
-                }
-                *job = next;
+        } else if sub.eq_ignore_ascii_case(b"START") {
+            if let Err(error) = job.start(&self.options(), db) {
+                return resp::error(out, &error);
             }
-            if seal && !matches!(job.owns(0), Ok(true)) {
-                job.fail("backup base missing or replaced");
-                return resp::error(out, "-ERR Backup base missing or replaced");
+        } else if sub.eq_ignore_ascii_case(b"SEAL") {
+            if let Err(error) = job.seal(db) {
+                return resp::error(out, error);
             }
-            let result = job.create(|file| crate::rdb::write_snapshot(db, file));
-            if result.is_err() || seal && job.create(|file| file.write_all(MANIFEST)).is_err() {
-                job.fail("backup write failed");
-                return resp::error(out, "-ERR Can't write backup");
-            }
-            if seal {
-                job.ended = now();
-                drop(job);
-                self.schedule_cleanup();
-            }
+            drop(job);
+            self.schedule_cleanup();
         } else {
             return resp::unknown_command(out, a);
         }

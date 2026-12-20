@@ -278,18 +278,10 @@ impl Default for Persistence {
 
 #[cfg(feature = "replication")]
 pub(crate) fn unlocked(a: Args<'_>) -> bool {
-    [
-        b"SAVE".as_slice(),
-        b"SHUTDOWN",
-        b"BGSAVE",
-        b"BGREWRITEAOF",
-        b"BACKUP",
-        b"LASTSAVE",
-        b"MODULE",
-        b"CONFIG",
-    ]
-    .iter()
-    .any(|v| a.at(0).eq_ignore_ascii_case(v))
+    let name = a.at(0);
+    is_command(name)
+        || name.eq_ignore_ascii_case(b"SHUTDOWN")
+        || name.eq_ignore_ascii_case(b"CONFIG")
 }
 pub(crate) fn is_command(name: &[u8]) -> bool {
     [
