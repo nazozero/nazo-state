@@ -141,19 +141,32 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
     locked.dedup();
     let now = engine.command_time();
     let mut apply = |rows: &[Option<EntryRef<'_, [u8]>>]| -> io::Result<(Vec<nazo_state::TransactionEdit>, ())> {
-        let mut edits = (0..rows.len()).map(|_| Change::Keep.into()).collect::<Vec<_>>();
-        let present = requested.iter().filter_map(|&key| {
-            let index = locked.binary_search(&key).unwrap();
-            let entry = rows[index]?;
-            if entry.expires_at.is_some_and(|at| at < now) { return None; }
-            Some((key, index, entry))
-        }).collect::<Vec<_>>();
-        if present.is_empty() { out.extend_from_slice(b"+NOKEY\r\n"); return Ok((edits, ())); }
+        let mut edits = (0..rows.len())
+            .map(|_| Change::Keep.into())
+            .collect::<Vec<_>>();
+        let present = requested
+            .iter()
+            .filter_map(|&key| {
+                let index = locked.binary_search(&key).unwrap();
+                let entry = rows[index]?;
+                if entry.expires_at.is_some_and(|at| at < now) {
+                    return None;
+                }
+                Some(Transfer { key, index, entry })
+            })
+            .collect::<Vec<_>>();
+        if present.is_empty() {
+            out.extend_from_slice(b"+NOKEY\r\n");
+            return Ok((edits, ()));
+        }
         let cache = engine.migration_cache();
         for attempt in 0..2 {
             let cached = cache.and_then(|cache| cache.take(a.at(1), a.at(2)));
             let (mut socket, previous_database) = match cached {
-                Some(cached) => (cached.socket, cached.database),
+                Some(cached) => {
+                    configure_timeouts(&cached.socket, timeout)?;
+                    (cached.socket, cached.database)
+                }
                 None => match connect(a.at(1), a.at(2), timeout) {
                     Ok(socket) => (socket, None),
                     Err(_) => {
@@ -162,79 +175,79 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
                     }
                 },
             };
-            configure_timeouts(&socket, timeout)?;
             let select = previous_database != Some(database);
             let retryable = |error: &io::Error| {
-                attempt == 0 && !matches!(error.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock)
+                attempt == 0
+                    && !matches!(
+                        error.kind(),
+                        io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
+                    )
             };
             // Serialize under the same source write boundary as the later deletes.
             // A concurrent SET cannot be acknowledged and then lost by the move.
-            let send = (|| -> io::Result<()> {
-                let mut writer = BufWriter::with_capacity(64 * 1024, &mut socket);
-                if let Some(password) = password {
-                    if let Some(username) = username { command(&mut writer, &[b"AUTH", username, password])?; }
-                    else { command(&mut writer, &[b"AUTH", password])?; }
-                }
-                if select { command(&mut writer, &[b"SELECT", database.to_string().as_bytes()])?; }
-                for &(key, _, entry) in &present {
-                    let ttl = entry.expires_at.map_or(0, |at| at.saturating_duration_since(now).as_millis().max(1));
-                    let mut dump = crate::rdb::object_at(entry.value, key, false)?;
-                    dump.extend_from_slice(&17_u16.to_le_bytes());
-                    dump.extend_from_slice(&crate::rdb::crc64(&dump).to_le_bytes());
-                    let verb: &[u8] = if engine.cluster_mode() { b"RESTORE-ASKING" } else { b"RESTORE" };
-                    let ttl = ttl.to_string();
-                    let mut args = vec![verb, key, ttl.as_bytes(), dump.as_slice()];
-                    if replace { args.push(b"REPLACE"); }
-                    command(&mut writer, &args)?;
-                }
-                writer.flush()
-            })();
+            let send = send_commands(
+                &mut socket,
+                password.map(|p| (username, p)),
+                select.then_some(database),
+                &present,
+                now,
+                replace,
+                engine.cluster_mode(),
+            );
             if let Err(error) = send {
-                if retryable(&error) { continue; }
+                if retryable(&error) {
+                    continue;
+                }
                 resp::error(out, "-IOERR error or timeout writing to target instance");
                 return Ok((edits, ()));
             }
             let mut reader = BufReader::new(socket);
-            let mut rejected = None;
-            let setup = (|| -> io::Result<()> {
-                if password.is_some() { rejected = reply(&mut reader)?; }
-                if select {
-                    let selected = reply(&mut reader)?;
-                    if rejected.is_none() { rejected = selected; }
+            let progress = receive(
+                &mut reader,
+                password.is_some(),
+                select,
+                present.len(),
+                |position| {
+                    if !copy {
+                        edits[present[position].index] = Change::Delete.into();
+                    }
+                },
+            );
+            let Received {
+                replies,
+                rejected,
+                read_failed,
+            } = match progress {
+                Ok(progress) => progress,
+                Err(error) if retryable(&error) => continue,
+                Err(_) => {
+                    resp::error(out, "-IOERR error or timeout reading to target instance");
+                    return Ok((edits, ()));
                 }
-                Ok(())
-            })();
-            if let Err(error) = setup {
-                if retryable(&error) { continue; }
-                resp::error(out, "-IOERR error or timeout reading to target instance");
-                return Ok((edits, ()));
-            }
-            let setup_failed = rejected.is_some();
-            let mut read_failed = None;
-            let mut replies = 0;
-            for &(_, index, _) in &present {
-                match reply(&mut reader) {
-                    Ok(None) if !setup_failed => { if !copy { edits[index] = Change::Delete.into(); } }
-                    Ok(Some(error)) if rejected.is_none() => rejected = Some(error),
-                    Ok(_) => {}
-                    Err(error) => { read_failed = Some(error); break; }
-                }
-                replies += 1;
-            }
+            };
             if replies == 0 && rejected.is_none() && read_failed.as_ref().is_some_and(retryable) {
                 continue;
             }
-            if read_failed.is_none() && let Some(cache) = cache {
+            if read_failed.is_none()
+                && let Some(cache) = cache
+            {
                 cache.put(Cached {
-                    host: a.at(1).to_vec(), port: a.at(2).to_vec(), socket: reader.into_inner(),
-                    database: rejected.is_none().then_some(database), used: Instant::now(),
+                    host: a.at(1).to_vec(),
+                    port: a.at(2).to_vec(),
+                    socket: reader.into_inner(),
+                    database: rejected.is_none().then_some(database),
+                    used: Instant::now(),
                 });
             }
             if let Some(rejected) = rejected {
                 out.extend_from_slice(b"-ERR Target instance replied with error: ");
-                out.extend_from_slice(&rejected); out.extend_from_slice(b"\r\n");
-            } else if read_failed.is_some() { resp::error(out, "-IOERR error or timeout reading to target instance"); }
-            else { out.extend_from_slice(resp::OK); }
+                out.extend_from_slice(&rejected);
+                out.extend_from_slice(b"\r\n");
+            } else if read_failed.is_some() {
+                resp::error(out, "-IOERR error or timeout reading to target instance");
+            } else {
+                out.extend_from_slice(resp::OK);
+            }
             return Ok((edits, ()));
         }
         unreachable!("the second transport failure returns an error reply")
@@ -255,6 +268,92 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
             ))
         })
     }
+}
+
+struct Transfer<'a> {
+    key: &'a [u8],
+    index: usize,
+    entry: EntryRef<'a, [u8]>,
+}
+
+fn send_commands(
+    socket: &mut TcpStream,
+    auth: Option<(Option<&[u8]>, &[u8])>,
+    database: Option<i64>,
+    present: &[Transfer<'_>],
+    now: Instant,
+    replace: bool,
+    cluster: bool,
+) -> io::Result<()> {
+    let mut writer = BufWriter::with_capacity(64 * 1024, socket);
+    if let Some((username, password)) = auth {
+        if let Some(username) = username {
+            command(&mut writer, &[b"AUTH", username, password])?;
+        } else {
+            command(&mut writer, &[b"AUTH", password])?;
+        }
+    }
+    if let Some(database) = database {
+        command(&mut writer, &[b"SELECT", database.to_string().as_bytes()])?;
+    }
+    let verb: &[u8] = if cluster {
+        b"RESTORE-ASKING"
+    } else {
+        b"RESTORE"
+    };
+    for &Transfer { key, entry, .. } in present {
+        let ttl = entry
+            .expires_at
+            .map_or(0, |at| at.saturating_duration_since(now).as_millis().max(1))
+            .to_string();
+        let mut dump = crate::rdb::object_at(entry.value, key, false)?;
+        dump.extend_from_slice(&17_u16.to_le_bytes());
+        dump.extend_from_slice(&crate::rdb::crc64(&dump).to_le_bytes());
+        let args = [verb, key, ttl.as_bytes(), dump.as_slice(), b"REPLACE"];
+        command(&mut writer, &args[..if replace { 5 } else { 4 }])?;
+    }
+    writer.flush()
+}
+
+struct Received {
+    replies: usize,
+    rejected: Option<Vec<u8>>,
+    read_failed: Option<io::Error>,
+}
+
+fn receive(
+    reader: &mut impl BufRead,
+    auth: bool,
+    select: bool,
+    count: usize,
+    mut acknowledged: impl FnMut(usize),
+) -> io::Result<Received> {
+    let mut rejected = None;
+    for _ in 0..usize::from(auth) + usize::from(select) {
+        let response = reply(reader)?;
+        if rejected.is_none() {
+            rejected = response;
+        }
+    }
+    let setup_ok = rejected.is_none();
+    let mut progress = Received {
+        replies: 0,
+        rejected,
+        read_failed: None,
+    };
+    for position in 0..count {
+        match reply(reader) {
+            Ok(None) if setup_ok => acknowledged(position),
+            Ok(Some(error)) if progress.rejected.is_none() => progress.rejected = Some(error),
+            Ok(_) => {}
+            Err(error) => {
+                progress.read_failed = Some(error);
+                break;
+            }
+        }
+        progress.replies += 1;
+    }
+    Ok(progress)
 }
 
 fn command(writer: &mut impl Write, arguments: &[&[u8]]) -> io::Result<()> {
@@ -328,3 +427,7 @@ fn reply(reader: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
     }
     Ok((line[0] == b'-').then(|| line[1..line.len() - 2].to_vec()))
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/migrate.rs"]
+mod tests;

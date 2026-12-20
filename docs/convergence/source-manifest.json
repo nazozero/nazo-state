@@ -290,8 +290,8 @@
       "sha256": "3cdbe8d743a4ce6b6f59364d9affd91727b9f66c35a7ba7d36103290dce839fd"
     },
     "crates/nazo-state-server/src/commands/help.rs": {
-      "bytes": 3999,
-      "sha256": "77c2cc3432ca4e577451a82c8791973ae1058399cb87922f5c8fefedbe4214d9"
+      "bytes": 3998,
+      "sha256": "26632700d493e391a8fdd7ad7f29d4f7a80d8ec9aaa669a25b6861faceba5909"
     },
     "crates/nazo-state-server/src/commands/hfield.rs": {
       "bytes": 14796,
@@ -322,16 +322,16 @@
       "sha256": "7d461cd99493569645fdbeaa6d461d38630ed4772dd921996777e7e03e31f6f8"
     },
     "crates/nazo-state-server/src/commands/migrate.rs": {
-      "bytes": 13526,
-      "sha256": "3aab52c44a78e89422eb64c3f123f1cf05a33341a548ac75792565b58c87f9d2"
+      "bytes": 15170,
+      "sha256": "1cd7e505b7b239179516afe12d195fc97b5cb8b308cc199d94b229c365a9702e"
     },
     "crates/nazo-state-server/src/commands/module_number.rs": {
       "bytes": 1375,
       "sha256": "17948002c45e46eed5b8e26e2e8449064c4bac7a41558b42dc50143bdb16ee2c"
     },
     "crates/nazo-state-server/src/commands/multi_sorted.rs": {
-      "bytes": 9431,
-      "sha256": "3d03256e37bb22068e061b63a6d7b4e95c0ff4a67d2f96e8b9c752c4c50204d5"
+      "bytes": 9360,
+      "sha256": "5c97f78df690f1910f61cc1fa59a0d019ff7d47079337f12a951db0ddcf66873"
     },
     "crates/nazo-state-server/src/commands/probabilistic.rs": {
       "bytes": 32327,
@@ -802,8 +802,8 @@
       "sha256": "de4c87e78d107bb10d20db2bdcae2e8c9a71e270a3bc3043ad94efa99cbdd6c5"
     },
     "crates/nazo-state-server/src/sentinel/monitor.rs": {
-      "bytes": 35270,
-      "sha256": "8706680cc53120bb4bc8533b3bfb079589186b9993827bc44ac200dc29b04f61"
+      "bytes": 35285,
+      "sha256": "3dae56da4446e4ad631499cf6c68c3807aeea28b58c8351a60201af178d7fa54"
     },
     "crates/nazo-state-server/src/sentinel/scripts.rs": {
       "bytes": 5047,
@@ -1184,6 +1184,10 @@
     "crates/nazo-state-server/tests/unit/memory_controls/initialization_tests.rs": {
       "bytes": 10927,
       "sha256": "5b93afb81f102b936e374ddcbfcf86701537695b692e0e5771ade334cbab9521"
+    },
+    "crates/nazo-state-server/tests/unit/migrate.rs": {
+      "bytes": 3352,
+      "sha256": "2032aa6c05b7cc1b2e6c801b8084d1a56da638ac076257aa52ef0dfef6f01f1f"
     },
     "crates/nazo-state-server/tests/unit/native_io/linux/ring.rs": {
       "bytes": 1771,

@@ -170,6 +170,21 @@ fn combine<'a>(
     result
 }
 
+fn compute<'a>(
+    values: &[Option<&'a [u8]>],
+    a: Args<'_>,
+    start: usize,
+    operation: Operation,
+    output: Output,
+) -> io::Result<(BTreeMap<&'a [u8], f64>, Options)> {
+    let sources = values
+        .iter()
+        .map(|value| sorted_set_members(*value, true))
+        .collect::<io::Result<Vec<_>>>()?;
+    let options = Options::parse(a, start, values.len(), operation, output)?;
+    Ok((combine(&sources, operation, &options), options))
+}
+
 pub(super) fn run<E: Engine>(
     engine: &E,
     name: &[u8],
@@ -202,21 +217,11 @@ pub(super) fn run<E: Engine>(
             ),
         ));
     }
-    let length = length as usize;
+    let length = usize::try_from(length).map_err(|_| invalid("ERR syntax error"))?;
     if length > a.len() - number - 1 {
         return Err(invalid("ERR syntax error"));
     }
     let source: Vec<_> = a.tail(number + 1).take(length).collect();
-    let compute = |values: &[Option<&[u8]>]| -> io::Result<(Change<Vec<u8>>, usize)> {
-        let sources = values
-            .iter()
-            .map(|value| sorted_set_members(*value, true))
-            .collect::<io::Result<Vec<_>>>()?;
-        let options = Options::parse(a, number + 1 + length, length, operation, output)?;
-        let result = combine(&sources, operation, &options);
-        let size = result.len();
-        Ok((encode_sorted_set(result)?, size))
-    };
     if output == Output::Store {
         let mut keys = source.clone();
         keys.push(a.at(1));
@@ -227,7 +232,9 @@ pub(super) fn run<E: Engine>(
                 .iter()
                 .map(|key| original[keys.binary_search(key).unwrap()].map(|row| row.value))
                 .collect();
-            let (change, size) = compute(&values)?;
+            let (result, _) = compute(&values, a, number + 1 + length, operation, output)?;
+            let size = result.len();
+            let change = encode_sorted_set(result)?;
             let index = keys.binary_search(&a.at(1)).unwrap();
             let mut edits: Vec<_> = original.iter().map(|_| Change::Keep.into()).collect();
             if size != 0 || original[index].is_some() {
@@ -241,12 +248,7 @@ pub(super) fn run<E: Engine>(
         int(out, size as i64);
     } else {
         engine.read_many_dyn(&source, |values| -> io::Result<()> {
-            let sources = values
-                .iter()
-                .map(|value| sorted_set_members(*value, true))
-                .collect::<io::Result<Vec<_>>>()?;
-            let options = Options::parse(a, number + 1 + length, length, operation, output)?;
-            let result = combine(&sources, operation, &options);
+            let (result, options) = compute(values, a, number + 1 + length, operation, output)?;
             if output == Output::Cardinality {
                 int(
                     out,

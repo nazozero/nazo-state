@@ -85,7 +85,6 @@ fn definition(a: Args<'_>) -> Option<(&'static [&'static str], &'static [u8])> {
     }
     let (lines, name) = match a.at(0) {
         verb if verb.eq_ignore_ascii_case(b"CLIENT") => (CLIENT, b"client|help".as_slice()),
-
         verb if verb.eq_ignore_ascii_case(b"CONFIG") => (CONFIG, b"config|help".as_slice()),
         _ => return None,
     };
@@ -104,10 +103,10 @@ pub(crate) fn run(a: Args<'_>, out: &mut Vec<u8>) -> bool {
     let Some((lines, name)) = definition(a) else {
         return false;
     };
-    if a.len() != 2 {
-        resp::wrong_arity(out, name);
-    } else {
+    if a.len() == 2 {
         resp::help(out, lines);
+    } else {
+        resp::wrong_arity(out, name);
     }
     true
 }
