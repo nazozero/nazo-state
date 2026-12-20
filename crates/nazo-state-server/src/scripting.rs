@@ -364,10 +364,13 @@ fn execute_nested(
         b"PTTL",
         b"EXPIRETIME",
         b"PEXPIRETIME",
+        b"HLEN",
     ]
     .into_iter()
     .any(is);
-    let (read, key_count) = if one_key_read && rest.len() == 1 {
+    let (read, key_count) = if (one_key_read && rest.len() == 1)
+        || ((is(b"HGET") || is(b"HEXISTS")) && rest.len() == 2)
+    {
         (true, 1)
     } else if (is(b"EXISTS") || is(b"MGET")) && !rest.is_empty() {
         (true, rest.len())
@@ -376,6 +379,7 @@ fn execute_nested(
     } else if (is(b"INCR") && rest.len() == 1)
         || (is(b"SET") && rest.len() >= 2)
         || (is(b"EXPIRE") && rest.len() == 2)
+        || (is(b"HDEL") && rest.len() >= 2)
     {
         (false, 1)
     } else {

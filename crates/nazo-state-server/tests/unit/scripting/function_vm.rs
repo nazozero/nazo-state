@@ -642,3 +642,63 @@ fn lua_mget_accounts_for_duplicate_payloads_and_framing_before_serialization() {
         .unwrap();
     assert_eq!(error, b"$33\r\nscript accessed an undeclared key\r\n");
 }
+
+#[test]
+fn lua_hash_read_and_delete_keep_declared_key_and_nested_acl_checks() {
+    use crate::{EmbeddedCommands, resp_codec::RespVersion};
+    use nazo_state::ByteStore;
+
+    let store = ByteStore::new(4);
+    let app = EmbeddedCommands::memory(&store);
+    let mut admin = app.connect(RespVersion::Resp2);
+    let mut actor = app.connect(RespVersion::Resp2);
+    let key = b"lua:hash";
+    let field = b"not-a-declared-key";
+    assert_eq!(
+        admin.command(&[b"HSET", key, field, b"kept"]).unwrap(),
+        b":1\r\n"
+    );
+    let undeclared = b"return redis.pcall('HGET',ARGV[1],ARGV[2]).err";
+    assert_eq!(
+        admin
+            .command(&[b"EVAL_RO", undeclared, b"0", key, field])
+            .unwrap(),
+        b"$33\r\nscript accessed an undeclared key\r\n"
+    );
+    assert_eq!(
+        admin
+            .command(&[
+                b"ACL",
+                b"SETUSER",
+                b"hash-reader",
+                b"on",
+                b">pw",
+                b"+eval",
+                b"+eval_ro",
+                b"+hget",
+                b"~*",
+            ])
+            .unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        actor.command(&[b"AUTH", b"hash-reader", b"pw"]).unwrap(),
+        b"+OK\r\n"
+    );
+    let read = b"return redis.call('HGET',KEYS[1],ARGV[1])";
+    assert_eq!(
+        actor
+            .command(&[b"EVAL_RO", read, b"1", key, field])
+            .unwrap(),
+        b"$4\r\nkept\r\n"
+    );
+    let remove = b"return redis.pcall('HDEL',KEYS[1],ARGV[1]).err";
+    assert_eq!(
+        actor.command(&[b"EVAL", remove, b"1", key, field]).unwrap(),
+        b"$25\r\nACL denied script command\r\n"
+    );
+    assert_eq!(
+        admin.command(&[b"HGET", key, field]).unwrap(),
+        b"$4\r\nkept\r\n"
+    );
+}
