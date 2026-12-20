@@ -669,7 +669,9 @@ impl TableWrite<'_> {
     }
     // Reuse the same owner and bucket as a single SET. Once a structural
     // edit has armed the guard, its final snapshot includes later resizes.
-    #[inline]
+    // Every pair position and both lock orders share the same width dispatch.
+    // Keep it out of the unrolled batch so all positions use one copy.
+    #[inline(never)]
     pub(super) fn replace_bytes(
         &mut self,
         hash: &super::RandomState,

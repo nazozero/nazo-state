@@ -285,7 +285,9 @@ fn overwrite_payload(dest: &mut [u8], value: &[u8]) {
     debug_assert_eq!(dest.len(), value.len());
     let (dest, value) = if let Some((bytes, tail)) = value.split_first_chunk::<64>() {
         let (slot, rest) = dest.split_first_chunk_mut::<64>().unwrap();
-        if slot != bytes {
+        // The prefix is normally on the key's already-read cache line. For
+        // changing values avoid fetching the tail for comparison before stores.
+        if slot[..8] != bytes[..8] || slot[8..] != bytes[8..] {
             *slot = *bytes;
         }
         (rest, tail)

@@ -423,3 +423,16 @@ fn equal_width_overwrites_preserve_the_key_and_update_each_part_independently() 
         bank.assert_accounting();
     }
 }
+
+#[test]
+fn overwrite_detects_a_single_change_after_an_identical_prefix() {
+    for len in [7, 8, 9, 63, 64, 65, 96] {
+        let mut dest = vec![0; len];
+        let mut expected = dest.clone();
+        for offset in 0..len {
+            expected[offset] = 1;
+            overwrite_payload(&mut dest, &expected);
+            assert_eq!(dest, expected);
+        }
+    }
+}
