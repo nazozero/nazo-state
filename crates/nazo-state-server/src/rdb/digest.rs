@@ -4,13 +4,9 @@ use super::module::{Module, put_double, put_unsigned};
 use nazo_state::native::probabilistic::{Digest, Sketch};
 use std::{borrow::Cow, io};
 
-const MODULE: Module = Module("t-digest");
+pub(super) const MODULE: Module = Module("t-digest", ID);
 
 const ID: u64 = 0x4c32_12f9_360f_1000;
-
-pub(super) fn matches(id: u64) -> bool {
-    super::module::matches_id(id, ID)
-}
 
 pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     let Sketch::Digest(mut digest) = Sketch::open(raw)? else {
@@ -55,8 +51,20 @@ fn read_weight(input: &mut &[u8]) -> Result<u64, String> {
     Ok(weight as u64)
 }
 
-pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    if !matches(id) || id & 1023 != 0 {
+#[cfg(test)]
+fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
+    let version = MODULE
+        .version(id)
+        .ok_or("Unsupported t-digest RDB encoding version")?;
+    load_version(version, input, budget)
+}
+
+pub(super) fn load_version(
+    version: u64,
+    input: &mut &[u8],
+    budget: &mut usize,
+) -> Result<Vec<u8>, String> {
+    if version != 0 {
         return Err("Unsupported t-digest RDB encoding version".into());
     }
     let compression = MODULE.double(input)?;

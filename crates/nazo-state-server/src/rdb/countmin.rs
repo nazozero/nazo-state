@@ -4,13 +4,9 @@ use super::module::{Module, put_bytes, put_unsigned};
 use nazo_state::native::probabilistic::{CountMin, Sketch};
 use std::{borrow::Cow, io};
 
-const MODULE: Module = Module("count-min");
+pub(super) const MODULE: Module = Module("count-min", ID);
 
 const ID: u64 = 0x08c4_a4f9_360f_1001;
-
-pub(super) fn matches(id: u64) -> bool {
-    super::module::matches_id(id, ID)
-}
 
 pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     let Sketch::CountMin(sketch) = Sketch::open(raw)? else {
@@ -31,19 +27,18 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     Ok(())
 }
 
-pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    let version = id & 1023;
-    if !matches(id) || version > 1 {
+pub(super) fn load_version(
+    version: u64,
+    input: &mut &[u8],
+    budget: &mut usize,
+) -> Result<Vec<u8>, String> {
+    if version > 1 {
         return Err("Unsupported count-min RDB encoding version".into());
     }
-    let width = u32::try_from(MODULE.unsigned(input)?).map_err(|error| error.to_string())?;
-    let depth = u32::try_from(MODULE.unsigned(input)?).map_err(|error| error.to_string())?;
+    let width = MODULE.u32(input)?;
+    let depth = MODULE.u32(input)?;
     let count = MODULE.unsigned(input)?;
-    let cell_size = if version == 0 {
-        4
-    } else {
-        u32::try_from(MODULE.unsigned(input)?).map_err(|error| error.to_string())?
-    };
+    let cell_size = if version == 0 { 4 } else { MODULE.u32(input)? };
     let cells = MODULE.bytes(input, budget)?;
     MODULE.opcode(input, 0)?;
     let sketch = CountMin::from_parts(width, depth, cell_size, count, Cow::Owned(cells))

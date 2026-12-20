@@ -4,13 +4,9 @@ use super::module::{Module, put_bytes, put_unsigned};
 use nazo_state::native::probabilistic::{Cuckoo, Sketch};
 use std::{borrow::Cow, io};
 
-const MODULE: Module = Module("Cuckoo");
+pub(super) const MODULE: Module = Module("Cuckoo", ID);
 
 const ID: u64 = 0x3016_e5a2_8982_1404;
-
-pub(super) fn matches(id: u64) -> bool {
-    super::module::matches_id(id, ID)
-}
 
 pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     let Sketch::Cuckoo(filter) = Sketch::open(raw)? else {
@@ -38,20 +34,31 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     Ok(())
 }
 
-pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    let version = id & 1023;
-    if !matches(id) || version > 4 {
+#[cfg(test)]
+fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
+    let version = MODULE
+        .version(id)
+        .ok_or("Unsupported Cuckoo RDB encoding version")?;
+    load_version(version, input, budget)
+}
+
+pub(super) fn load_version(
+    version: u64,
+    input: &mut &[u8],
+    budget: &mut usize,
+) -> Result<Vec<u8>, String> {
+    if version > 4 {
         return Err("Unsupported Cuckoo RDB encoding version".into());
     }
-    let count = usize::try_from(MODULE.unsigned(input)?).map_err(|e| e.to_string())?;
+    let count = MODULE.count(input)?;
     let buckets = MODULE.unsigned(input)?;
     let items = MODULE.unsigned(input)?;
     let (deleted, bucket_size, iterations, expansion) = if version >= 4 {
         (
             MODULE.unsigned(input)?,
-            u32::try_from(MODULE.unsigned(input)?).map_err(|e| e.to_string())?,
-            u32::try_from(MODULE.unsigned(input)?).map_err(|e| e.to_string())?,
-            u32::try_from(MODULE.unsigned(input)?).map_err(|e| e.to_string())?,
+            MODULE.u32(input)?,
+            MODULE.u32(input)?,
+            MODULE.u32(input)?,
         )
     } else {
         // Historical snapshots used the receiver's module defaults.

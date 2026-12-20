@@ -602,40 +602,40 @@ fn value(
     if op == 7 {
         let _id = length(s)? as u64;
         #[cfg(feature = "search")]
-        if suggestion::matches(_id) {
-            return suggestion::load(_id, s, budget);
+        if let Some(version) = suggestion::MODULE.version(_id) {
+            return suggestion::load_version(version, s, budget);
         }
         #[cfg(feature = "probabilistic")]
-        if countmin::matches(_id) {
-            return countmin::load(_id, s, budget);
+        if let Some(version) = countmin::MODULE.version(_id) {
+            return countmin::load_version(version, s, budget);
         }
         #[cfg(feature = "probabilistic")]
-        if bloom::matches(_id) {
-            return bloom::load(_id, s, budget);
+        if let Some(version) = bloom::MODULE.version(_id) {
+            return bloom::load_version(version, s, budget);
         }
         #[cfg(feature = "probabilistic")]
-        if cuckoo::matches(_id) {
-            return cuckoo::load(_id, s, budget);
+        if let Some(version) = cuckoo::MODULE.version(_id) {
+            return cuckoo::load_version(version, s, budget);
         }
         #[cfg(feature = "probabilistic")]
-        if topk::matches(_id) {
-            return topk::load(_id, s, budget);
+        if let Some(version) = topk::MODULE.version(_id) {
+            return topk::load_version(version, s, budget);
         }
         #[cfg(feature = "probabilistic")]
-        if digest::matches(_id) {
-            return digest::load(_id, s, budget);
+        if let Some(version) = digest::MODULE.version(_id) {
+            return digest::load_version(version, s, budget);
         }
         #[cfg(feature = "timeseries")]
-        if timeseries::matches(_id) {
-            return timeseries::load(_id, s, budget);
+        if let Some(version) = timeseries::MODULE.version(_id) {
+            return timeseries::load_version(version, s, budget);
         }
         #[cfg(feature = "json")]
-        if json::matches(_id) {
-            return json::load(_id, s, budget);
+        if let Some(version) = json::MODULE.version(_id) {
+            return json::load_version(version, s, budget);
         }
         #[cfg(feature = "vector")]
-        if vector::matches(_id) {
-            return vector::load(_id, s, budget);
+        if let Some(version) = vector::MODULE.version(_id) {
+            return vector::load_version(version, s, budget);
         }
         return Err("Unsupported Redis module data type".into());
     }

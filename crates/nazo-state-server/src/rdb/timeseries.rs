@@ -6,7 +6,7 @@ use nazo_state::native::timeseries::context::{Context, OpenBucket, TimeWeighted}
 use nazo_state::native::timeseries::{Chunk, Duplicate, Rule, SeriesMeta, TimeSeries};
 use std::{borrow::Cow, io};
 
-const MODULE: Module = Module("time-series");
+pub(super) const MODULE: Module = Module("time-series", ID);
 
 const ID: u64 = 0x4d20_c1f9_360f_1009;
 const AGGREGATES: [&[u8]; 15] = [
@@ -26,10 +26,6 @@ const AGGREGATES: [&[u8]; 15] = [
     b"countnan",
     b"countall",
 ];
-
-pub(super) fn matches(id: u64) -> bool {
-    super::module::matches_id(id, ID)
-}
 
 fn read_context(
     input: &mut &[u8],
@@ -233,9 +229,12 @@ pub(super) fn save(
     Ok(())
 }
 
-pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    let version = id & 1023;
-    if !matches(id) || version > 9 {
+pub(super) fn load_version(
+    version: u64,
+    input: &mut &[u8],
+    budget: &mut usize,
+) -> Result<Vec<u8>, String> {
+    if version > 9 {
         return Err("Unsupported time-series RDB encoding version".into());
     }
     let _self_name = MODULE.bytes(input, budget)?;
@@ -289,7 +288,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
     } else {
         (0, 0.)
     };
-    let label_count = usize::try_from(MODULE.unsigned(input)?).map_err(|e| e.to_string())?;
+    let label_count = MODULE.count(input)?;
     if label_count > input.len() / 4 {
         return Err("Invalid time-series label count".into());
     }
@@ -297,7 +296,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
     for _ in 0..label_count {
         labels.push((MODULE.bytes(input, budget)?, MODULE.bytes(input, budget)?));
     }
-    let rule_count = usize::try_from(MODULE.unsigned(input)?).map_err(|e| e.to_string())?;
+    let rule_count = MODULE.count(input)?;
     if rule_count > input.len() / 10 {
         return Err("Invalid time-series rule count".into());
     }
@@ -336,7 +335,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
             },
         ));
     }
-    let chunk_count = usize::try_from(MODULE.unsigned(input)?).map_err(|e| e.to_string())?;
+    let chunk_count = MODULE.count(input)?;
     if chunk_count > input.len() / 2 {
         return Err("Invalid time-series chunk count".into());
     }

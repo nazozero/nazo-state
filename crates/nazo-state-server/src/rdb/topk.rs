@@ -4,13 +4,9 @@ use super::module::{Module, put_bytes, put_double, put_unsigned};
 use nazo_state::native::probabilistic::{Sketch, TopK, TopKMember};
 use std::{borrow::Cow, io};
 
-const MODULE: Module = Module("TopK");
+pub(super) const MODULE: Module = Module("TopK", ID);
 
 const ID: u64 = 0x4e8a_4af9_360f_1000;
-
-pub(super) fn matches(id: u64) -> bool {
-    super::module::matches_id(id, ID)
-}
 
 pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     let Sketch::TopK(sketch) = Sketch::open(raw)? else {
@@ -49,17 +45,25 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     Ok(())
 }
 
-fn read_unsigned(input: &mut &[u8]) -> Result<u32, String> {
-    u32::try_from(MODULE.count(input)?).map_err(|e| e.to_string())
+#[cfg(test)]
+fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
+    let version = MODULE
+        .version(id)
+        .ok_or("Unsupported TopK RDB encoding version")?;
+    load_version(version, input, budget)
 }
 
-pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    if !matches(id) || id & 1023 != 0 {
+pub(super) fn load_version(
+    version: u64,
+    input: &mut &[u8],
+    budget: &mut usize,
+) -> Result<Vec<u8>, String> {
+    if version != 0 {
         return Err("Unsupported TopK RDB encoding version".into());
     }
-    let k = read_unsigned(input)?;
-    let width = read_unsigned(input)?;
-    let depth = read_unsigned(input)?;
+    let k = MODULE.u32(input)?;
+    let width = MODULE.u32(input)?;
+    let depth = MODULE.u32(input)?;
     let decay = MODULE.double(input)?;
     if k == 0 || width == 0 || depth == 0 || !(0. < decay && decay <= 1.) {
         return Err("Invalid TopK parameters".into());

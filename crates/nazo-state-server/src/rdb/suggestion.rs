@@ -1,29 +1,12 @@
 //! Redis trietype0 module-object serialization shared by DUMP and replication.
 use super::len;
-use super::module::{Module, put_double, put_unsigned};
+use super::module::{Module, put_double, put_terminated, put_unsigned};
 use nazo_state::native::{Suggestion, encode_suggestions, visit_suggestions};
 use std::io;
 
-const MODULE: Module = Module("suggestion");
+pub(super) const MODULE: Module = Module("suggestion", ID);
 
 pub(super) const ID: u64 = 0xb6b8_9eb7_2a5e_d002;
-
-pub(super) fn matches(id: u64) -> bool {
-    super::module::matches_id(id, ID)
-}
-
-fn terminated(out: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
-    let size = value
-        .len()
-        .checked_add(1)
-        .ok_or_else(|| io::Error::other("RDB string length overflow"))?;
-    len(out, 5);
-    len(out, size as u64);
-    out.try_reserve(size).map_err(io::Error::other)?;
-    out.extend_from_slice(value);
-    out.push(0);
-    Ok(())
-}
 
 pub(super) fn save(raw: &[u8], count: usize, out: &mut Vec<u8>) -> io::Result<()> {
     out.push(7);
@@ -31,9 +14,9 @@ pub(super) fn save(raw: &[u8], count: usize, out: &mut Vec<u8>) -> io::Result<()
     put_unsigned(out, count as u64);
     let mut written = 0;
     visit_suggestions(raw, |entry| {
-        terminated(out, entry.text)?;
+        put_terminated(out, entry.text)?;
         put_double(out, entry.score);
-        terminated(out, entry.payload.unwrap_or_default())?;
+        put_terminated(out, entry.payload.unwrap_or_default())?;
         put_unsigned(out, 0);
         written += 1;
         Ok(())
@@ -55,9 +38,12 @@ fn text(input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
     Ok(value)
 }
 
-pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    let version = id & 1023;
-    if !matches(id) || version > 2 {
+pub(super) fn load_version(
+    version: u64,
+    input: &mut &[u8],
+    budget: &mut usize,
+) -> Result<Vec<u8>, String> {
+    if version > 2 {
         return Err("Unsupported suggestion RDB encoding version".into());
     }
     let count = MODULE.count(input)?;

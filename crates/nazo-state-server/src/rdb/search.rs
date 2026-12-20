@@ -1,6 +1,6 @@
 //! Redis Search RAM index definitions. Ordinary RDBs rebuild postings from DB 0;
 //! native WAL document identities and calibrated graphs are deliberately absent.
-use super::module::{Module, put_bytes, put_double, put_unsigned};
+use super::module::{Module, put_bytes, put_double, put_terminated, put_unsigned};
 use super::{Image, len};
 use nazo_state::{
     Change, EntryRef, TransactionEdit, TransactionRead, TransactionVisitor,
@@ -15,7 +15,8 @@ use std::{
     time::Instant,
 };
 
-const MODULE: Module = Module("Search");
+const DICTIONARY_MODULE: Module = Module("Search", DICTIONARY);
+const MODULE: Module = Module("Search", INDEX);
 
 const INDEX: u64 = 0x7edf_e29d_d7b1_d01d; // ft_index0, encoding 29
 const DICTIONARY: u64 = 0xb1c7_6dca_97b4_d001; // scdtype00, encoding 1
@@ -110,7 +111,7 @@ fn text(input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
     Ok(text)
 }
 fn count(input: &mut &[u8], maximum: usize) -> Result<usize, String> {
-    let value = usize::try_from(MODULE.unsigned(input)?).map_err(|e| e.to_string())?;
+    let value = MODULE.count(input)?;
     if value > maximum || value > input.len() / 2 {
         return Err("Search RDB collection exceeds limit".into());
     }
@@ -127,11 +128,7 @@ fn put_text(out: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
     if value.contains(&0) {
         return Err(io::Error::other("Search RDB text contains a NUL"));
     }
-    len(out, 5);
-    len(out, value.len() as u64 + 1);
-    out.extend_from_slice(value);
-    out.push(0);
-    Ok(())
+    put_terminated(out, value)
 }
 
 fn vector(input: &mut &[u8]) -> Result<(VectorField, bool), String> {
@@ -159,7 +156,7 @@ fn vector(input: &mut &[u8]) -> Result<(VectorField, bool), String> {
         5 => (Precision::Uint8, 1),
         _ => return Err("Unsupported Search vector precision".into()),
     };
-    let dim = usize::try_from(MODULE.unsigned(input)?).map_err(|e| e.to_string())?;
+    let dim = MODULE.count(input)?;
     if dim.checked_mul(width).map(|n| n as u64) != Some(blob_size) {
         return Err("Invalid Search vector blob size".into());
     }
@@ -435,7 +432,7 @@ fn schema(input: &mut &[u8], budget: &mut usize) -> Result<(Schema, Vec<Vec<u8>>
     let payload_field = optional_text()?;
     let default_score = MODULE.double(input)?.to_bits();
     let language = LANGUAGES
-        .get(MODULE.unsigned(input)? as usize)
+        .get(MODULE.count(input)?)
         .ok_or("Invalid Search language")?
         .to_string();
     if flag(input)? {
@@ -771,7 +768,7 @@ impl Snapshot {
         budget: &mut usize,
     ) -> Result<(), String> {
         let when = MODULE.unsigned(input)?;
-        if super::module::matches_id(id, INDEX) {
+        if MODULE.matches(id) {
             if id != INDEX || when != 1 || self.indices_seen {
                 return Err("Unsupported or duplicate Search index AUX record".into());
             }
@@ -785,7 +782,7 @@ impl Snapshot {
                     .extend(aliases.into_iter().map(|alias| (alias, name.clone())));
                 self.stored.0.push((name, schema));
             }
-        } else if super::module::matches_id(id, DICTIONARY) {
+        } else if DICTIONARY_MODULE.matches(id) {
             if id != DICTIONARY || !matches!(when, 1 | 2) || when == 2 && self.dictionaries_seen {
                 return Err("Unsupported or duplicate Search dictionary AUX record".into());
             }

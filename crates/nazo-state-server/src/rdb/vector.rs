@@ -7,14 +7,10 @@ use nazo_state::native::{
 };
 use std::io;
 
-const MODULE: Module = Module("vectorset");
+pub(super) const MODULE: Module = Module("vectorset", ID);
 
 const ID: u64 = 0xbde7_2da2_bb1e_b400;
 const MAX_PARAMS: usize = 2 + 17 * (2 + 4096 * 4 + 1) + 1;
-
-pub(super) fn matches(id: u64) -> bool {
-    super::module::matches_id(id, ID)
-}
 
 pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     let snapshot = VectorSnapshot::open(raw)?;
@@ -102,11 +98,11 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     Ok(())
 }
 
-fn parameter(input: &mut &[u8], remaining: &mut usize) -> Result<u64, String> {
+fn parameter_count(input: &mut &[u8], remaining: &mut usize) -> Result<usize, String> {
     *remaining = remaining
         .checked_sub(1)
         .ok_or("Truncated vector node parameters")?;
-    MODULE.unsigned(input)
+    MODULE.count(input)
 }
 
 struct Node {
@@ -119,8 +115,20 @@ struct Node {
     links: Vec<Vec<u64>>,
 }
 
-pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    if id != ID {
+#[cfg(test)]
+fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
+    let version = MODULE
+        .version(id)
+        .ok_or("Unsupported vectorset RDB encoding version")?;
+    load_version(version, input, budget)
+}
+
+pub(super) fn load_version(
+    version: u64,
+    input: &mut &[u8],
+    budget: &mut usize,
+) -> Result<Vec<u8>, String> {
+    if version != 0 {
         return Err("Unsupported vectorset RDB encoding version".into());
     }
     let dimensions = MODULE.count(input)?;
@@ -140,12 +148,8 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
         return Err("Invalid vector set dimensions or cardinality".into());
     }
     let flags = MODULE.count(input)?;
-    let input_dimensions = if flags & 1 != 0 {
-        MODULE.count(input)?
-    } else {
-        0
-    };
-    let projection = if flags & 1 != 0 {
+    let (input_dimensions, projection) = if flags & 1 != 0 {
+        let input_dimensions = MODULE.count(input)?;
         if !(dimensions..=MAX_VECTOR_DIMENSIONS).contains(&input_dimensions) {
             return Err("Invalid vector projection dimensions".into());
         }
@@ -157,9 +161,9 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
         if matrix.len() != size {
             return Err("Invalid vector projection length".into());
         }
-        Some(matrix)
+        (input_dimensions, Some(matrix))
     } else {
-        None
+        (0, None)
     };
     let vector_bytes = match encoding {
         Quantization::Float => dimensions * 4,
@@ -183,8 +187,8 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
         if remaining > MAX_PARAMS || remaining > input.len() / 2 {
             return Err("Invalid vector node parameter count".into());
         }
-        let id = parameter(input, &mut remaining)?;
-        let format = parameter(input, &mut remaining)?;
+        let id = parameter_count(input, &mut remaining)? as u64;
+        let format = parameter_count(input, &mut remaining)? as u64;
         let version = (format >> 24) & 255;
         let level = (format & 255) as usize;
         if version > 1 || level >= 16 {
@@ -192,10 +196,8 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
         }
         let mut links = Vec::new();
         for layer in 0..=level {
-            let count =
-                usize::try_from(parameter(input, &mut remaining)?).map_err(|e| e.to_string())?;
-            let capacity =
-                usize::try_from(parameter(input, &mut remaining)?).map_err(|e| e.to_string())?;
+            let count = parameter_count(input, &mut remaining)?;
+            let capacity = parameter_count(input, &mut remaining)?;
             if count > capacity
                 || capacity > m * if layer == 0 { 3 } else { 2 }
                 || count > remaining
@@ -207,17 +209,17 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
                 .try_reserve_exact(count)
                 .map_err(|e| e.to_string())?;
             for _ in 0..count {
-                neighbors.push(parameter(input, &mut remaining)?);
+                neighbors.push(parameter_count(input, &mut remaining)? as u64);
             }
             if version == 1 {
-                let worst = parameter(input, &mut remaining)? as u32 as usize;
+                let worst = parameter_count(input, &mut remaining)? as u32 as usize;
                 if count != 0 && worst >= count {
                     return Err("Invalid vector worst-link index".into());
                 }
             }
             links.push(neighbors);
         }
-        let parameters = parameter(input, &mut remaining)?;
+        let parameters = parameter_count(input, &mut remaining)? as u64;
         if remaining != 0 {
             return Err("Unexpected vector node parameters".into());
         }

@@ -5,13 +5,9 @@ use nazo_state::native::{json_from_cbor, json_from_document, json_to_cbor, json_
 use serde_json::Value;
 use std::io;
 
-const MODULE: Module = Module("JSON");
+pub(super) const MODULE: Module = Module("JSON", ID);
 
 const ID: u64 = 0x45e2_5238_df91_2c04;
-
-pub(super) fn matches(id: u64) -> bool {
-    super::module::matches_id(id, ID)
-}
 
 fn legacy(input: &mut &[u8], budget: &mut usize, depth: usize) -> Result<Value, String> {
     if depth > 128 {
@@ -67,11 +63,12 @@ fn legacy(input: &mut &[u8], budget: &mut usize, depth: usize) -> Result<Value, 
     })
 }
 
-pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    if !matches(id) {
-        return Err("Invalid JSON module type".into());
-    }
-    let result = match id & 1023 {
+pub(super) fn load_version(
+    version: u64,
+    input: &mut &[u8],
+    budget: &mut usize,
+) -> Result<Vec<u8>, String> {
+    let result = match version {
         0 => {
             let value = legacy(input, budget, 1)?;
             let mut raw = Vec::new();
@@ -80,7 +77,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
         }
         2 | 3 => {
             let raw = MODULE.bytes(input, budget)?;
-            if id & 1023 == 2 && MODULE.unsigned(input)? != 0 {
+            if version == 2 && MODULE.unsigned(input)? != 0 {
                 MODULE.bytes(input, budget)?;
                 MODULE.bytes(input, budget)?;
             }
