@@ -31,6 +31,93 @@ pub(crate) struct ScopeRows<'a> {
     rows: AtomicRows<'a>,
 }
 
+impl super::Command {
+    #[allow(clippy::too_many_arguments)]
+    fn execute_in_scope(
+        &self,
+        staged: &impl Engine,
+        waiters: &Waiters,
+        selected: u64,
+        version: RespVersion,
+        connection: &mut crate::session::controls::Controls<'_>,
+        imported: Option<&mut crate::himport::Fieldsets>,
+        search: Option<&crate::search::Scope<'_>>,
+        reply: &mut Vec<u8>,
+        reply_start: usize,
+    ) -> io::Result<()> {
+        let args = self.args();
+        let database = Database::new(staged, selected).with_waiters(waiters);
+        if connection.command(staged, selected, waiters, args, reply)? {
+            // Connection changes take effect before the following child.
+        } else if args.at(0).eq_ignore_ascii_case(b"INFO") {
+            crate::session::info::run(staged, waiters, args, version, reply)?;
+        } else if args.at(0).eq_ignore_ascii_case(b"ROLE") {
+            let clustered = {
+                #[cfg(feature = "cluster")]
+                {
+                    waiters
+                        .cluster
+                        .as_ref()
+                        .is_some_and(|cluster| cluster.scoped_role(reply))
+                }
+                #[cfg(not(feature = "cluster"))]
+                {
+                    false
+                }
+            };
+            if !clustered {
+                waiters.role(args, reply);
+            }
+        } else if matches!(self.keys, Keys::HashImport) {
+            imported
+                .expect("queued hash import has transaction fieldsets")
+                .execute(&database, args, reply)?;
+        } else if let Some(search) = search.filter(|_| crate::search::is_command(args.at(0))) {
+            search.run(staged, DatabaseId(selected), args, version, reply)?;
+        } else if matches!(self.keys, Keys::BlockingList) {
+            match Operation::parse(args) {
+                Ok(operation) => operation.immediate_engine(&database, args, version, reply)?,
+                Err(error) => resp::error(reply, error),
+            }
+        } else if self.execute_on(&database, version, reply, reply_start)? {
+            return Err(io::Error::other("connection control in transaction"));
+        }
+        Ok(())
+    }
+}
+
+fn scope_control(
+    db: &impl Engine,
+    waiters: &Waiters,
+    args: resp::Args<'_>,
+    version: RespVersion,
+    reply: &mut Vec<u8>,
+) -> io::Result<bool> {
+    #[cfg(feature = "cluster")]
+    if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERINFO") {
+        resp::error(
+            reply,
+            "-ERR Blocking module command called from transaction",
+        );
+        return Ok(true);
+    }
+    #[cfg(feature = "cluster")]
+    if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERREFRESH") {
+        reply.extend_from_slice(resp::OK);
+        return Ok(true);
+    }
+    #[cfg(feature = "timeseries")]
+    if waiters.timeseries.command(
+        args,
+        reply,
+        Some("-ERR Blocking module command called from transaction"),
+    ) {
+        return Ok(true);
+    }
+    Ok(args.at(0).eq_ignore_ascii_case(b"CONFIG")
+        && waiters.config.command(db, waiters, args, version, reply)?)
+}
+
 impl<'a> ScopeRows<'a> {
     #[allow(clippy::too_many_arguments)]
     fn execute_transfer(
@@ -64,14 +151,7 @@ impl<'a> ScopeRows<'a> {
                             };
                             let staged = Staged::new(&[], self)
                                 .with_publications(publications)
-                                .with_lazy_expiry(db.lazy_expiry_enabled())
-                                .with_array_config(db.array_config())
-                                .with_index_state(db)
-                                .with_memory_view(db.memory_view())
-                                .with_stream_config(db.stream_config())
-                                .with_bitmap_roaring(db.bitmap_roaring())
-                                .with_bitmap_max_bytes(db.bitmap_max_bytes())
-                                .with_cluster_mode(waiters.cluster_mode());
+                                .with_transaction_config(db, waiters);
                             #[cfg(feature = "replication")]
                             let mut effects = crate::replication::effects::Command::begin(
                                 &staged, selected, args,
@@ -603,101 +683,27 @@ impl Transaction {
                     waiters.failover.command(waiters, args, &mut reply)?;
                     continue;
                 }
-                #[cfg(feature = "cluster")]
-                if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERINFO") {
-                    resp::error(
-                        &mut reply,
-                        "-ERR Blocking module command called from transaction",
-                    );
-                    replies.filter(&mut reply, reply_start);
-                    continue;
-                }
-                #[cfg(feature = "cluster")]
-                if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERREFRESH") {
-                    reply.extend_from_slice(resp::OK);
-                    replies.filter(&mut reply, reply_start);
-                    continue;
-                }
-                #[cfg(feature = "timeseries")]
-                if waiters.timeseries.command(
-                    args,
-                    &mut reply,
-                    Some("-ERR Blocking module command called from transaction"),
-                ) {
-                    replies.filter(&mut reply, reply_start);
-                    continue;
-                }
-                if args.at(0).eq_ignore_ascii_case(b"CONFIG")
-                    && waiters
-                        .config
-                        .command(db, waiters, args, version, &mut reply)?
-                {
-                    replies.filter(&mut reply, reply_start);
+                if scope_control(db, waiters, args, version, &mut reply)? {
                     continue;
                 }
                 let staged = Staged::new(&[], &mut rows)
                     .with_set(sets.backend())
                     .with_publications(&publications)
-                    .with_lazy_expiry(db.lazy_expiry_enabled())
-                    .with_array_config(db.array_config())
-                    .with_index_state(db)
-                    .with_memory_view(db.memory_view())
-                    .with_stream_config(db.stream_config())
-                    .with_bitmap_roaring(db.bitmap_roaring())
-                    .with_bitmap_max_bytes(db.bitmap_max_bytes())
-                    .with_cluster_mode(waiters.cluster_mode());
-                let database = Database::new(&staged, selected).with_waiters(waiters);
-                if connection.command(&staged, selected, waiters, args, &mut reply)? {
-                    // Connection changes take effect before the following child.
-                } else if args.at(0).eq_ignore_ascii_case(b"INFO") {
-                    crate::session::info::run(&staged, waiters, args, version, &mut reply)?;
-                } else if args.at(0).eq_ignore_ascii_case(b"ROLE") {
-                    let clustered = {
-                        #[cfg(feature = "cluster")]
-                        {
-                            waiters
-                                .cluster
-                                .as_ref()
-                                .is_some_and(|cluster| cluster.scoped_role(&mut reply))
-                        }
-                        #[cfg(not(feature = "cluster"))]
-                        {
-                            false
-                        }
-                    };
-                    if !clustered {
-                        waiters.role(args, &mut reply);
-                    }
-                } else if matches!(command.keys, Keys::HashImport) {
-                    imported
-                        .as_mut()
-                        .unwrap()
-                        .execute(&database, args, &mut reply)?;
-                } else if search
-                    .as_ref()
-                    .is_some_and(|_| crate::search::is_command(args.at(0)))
-                {
-                    search.as_ref().unwrap().run(
-                        &staged,
-                        DatabaseId(selected),
-                        args,
-                        version,
-                        &mut reply,
-                    )?;
-                } else if matches!(command.keys, Keys::BlockingList) {
-                    match Operation::parse(args) {
-                        Ok(operation) => {
-                            operation.immediate_engine(&database, args, version, &mut reply)?
-                        }
-                        Err(error) => resp::error(&mut reply, error),
-                    }
-                } else if command.execute_on(&database, version, &mut reply, reply_start)? {
-                    return Err(io::Error::other("connection control in transaction"));
-                }
+                    .with_transaction_config(db, waiters);
+                command.execute_in_scope(
+                    &staged,
+                    waiters,
+                    selected,
+                    version,
+                    connection,
+                    imported.as_mut(),
+                    search.as_ref(),
+                    &mut reply,
+                    reply_start,
+                )?;
                 #[cfg(feature = "search")]
                 sets.project_documents(&crate::commands::Adapter(&staged))?;
-                replies.filter(&mut reply, reply_start);
-                if reply.len() > resp::MAX_FRAME {
+                if super::reply_exceeds_limit(&replies, &reply, reply_start) {
                     return Err(io::Error::other("transaction result exceeds service limit"));
                 }
             }

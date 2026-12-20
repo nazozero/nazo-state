@@ -611,7 +611,7 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
         Ok(())
     }
     fn filter<'r>(
-        &mut self,
+        &self,
         rows: Vec<Row<'r>>,
         expr: Expr,
         names: &[&[u8]],

@@ -150,3 +150,38 @@ fn invalid_acknowledgement_preserves_unconfirmed_source_keys_without_retry() -> 
     }
     Ok(())
 }
+
+#[test]
+fn key_planning_and_execution_skip_credentials_named_keys() {
+    use super::Args;
+    use crate::engine::Memory;
+    let args: &[&[u8]] = &[
+        b"MIGRATE",
+        b"localhost",
+        b"1",
+        b"",
+        b"0",
+        b"1",
+        b"AUTH2",
+        b"KEYS",
+        b"KEYS",
+        b"AUTH",
+        b"KEYS",
+        b"KEYS",
+        b"one",
+        b"two",
+    ];
+    let mut command = vec![b"COMMAND".as_slice(), b"GETKEYS"];
+    command.extend_from_slice(args);
+    assert_eq!(super::keys(Args::Borrowed(&command), 2), [b"one", b"two"]);
+    let mut out = Vec::new();
+    super::run(&Memory::new(2), Args::Borrowed(args), &mut out).unwrap();
+    assert_eq!(out, b"+NOKEY\r\n");
+    let incomplete: &[&[u8]] = &[
+        b"MIGRATE", b"h", b"1", b"k", b"invalid", b"1", b"AUTH2", b"KEYS",
+    ];
+    assert_eq!(super::keys(Args::Borrowed(incomplete), 0), [b"k"]);
+    out.clear();
+    super::run(&Memory::new(2), Args::Borrowed(incomplete), &mut out).unwrap();
+    assert_eq!(out, b"-ERR syntax error\r\n");
+}

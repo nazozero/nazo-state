@@ -269,3 +269,47 @@ fn stopped_idle_claim_preserves_rejected_pending_and_leaves_new_messages_unread(
         1
     );
 }
+
+#[test]
+fn bounded_claim_keeps_unowned_priority_fifo_and_next_deadline() {
+    let store = crate::ByteStore::new(1);
+    let db = Native::new(&store);
+    for id in 1..=10 {
+        db.xadd(b"s", format!("{id}-0").as_bytes(), &[(b"f", b"v")])
+            .unwrap();
+    }
+    db.xgroup_create(b"s", b"g", b"0", false).unwrap();
+    let read = |consumer, count| StreamDelivery {
+        group: b"g",
+        consumer,
+        after: b">",
+        count,
+        no_ack: false,
+    };
+    db.visit_xreadgroup(b"s", read(b"old", 10), |_, _| Ok(()))
+        .unwrap();
+    db.edit(b"s", |value| {
+        let (meta, records) = open(value)?;
+        let mut groups = open_directory(split(value)?.1)?;
+        let g = groups.get_mut(b"g".as_slice()).unwrap();
+        for (&(id, _), p) in &mut g.pending {
+            p.at_ms = if id == 10 { u64::MAX } else { 1 };
+            p.order = 11 - id;
+            if id == 9 {
+                p.at_ms = 0;
+                p.consumer = None;
+            }
+        }
+        Ok((Change::set(encode(meta, records, &groups)?), ()))
+    })
+    .unwrap();
+    let mut seen = Vec::new();
+    let result = db
+        .visit_xreadgroup_bounded(b"s", read(b"new", 2), false, Some(100), |id, _, _| {
+            seen.push(id.to_vec());
+            Ok(true)
+        })
+        .unwrap();
+    assert_eq!(seen, [b"9-0", b"8-0"]);
+    assert_eq!(result, (2, Some(100)));
+}

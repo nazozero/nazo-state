@@ -212,18 +212,32 @@ fn topk_increment(raw: &[u8]) -> io::Result<u32> {
         .filter(|n| *n <= 100_000)
         .ok_or_else(|| invalid(INVALID_INCREMENT))
 }
+#[derive(Clone, Copy)]
+enum TopKUpdate {
+    Add,
+    Increment,
+}
+
+impl TopKUpdate {
+    fn stride(self) -> usize {
+        match self {
+            Self::Add => 1,
+            Self::Increment => 2,
+        }
+    }
+}
 type TopKReply = io::Result<Option<Vec<u8>>>;
 fn apply_topk(
     t: &mut TopK<'_>,
     a: Args<'_>,
     first: usize,
-    stride: usize,
+    update: TopKUpdate,
     seed: u64,
 ) -> Vec<TopKReply> {
     t.set_seed(seed);
     let mut rows = Vec::new();
-    for i in (first..a.len()).step_by(stride) {
-        let amount = if stride == 2 {
+    for i in (first..a.len()).step_by(update.stride()) {
+        let amount = if matches!(update, TopKUpdate::Increment) {
             match topk_increment(a.at(i + 1)) {
                 Ok(amount) => amount,
                 Err(error) => {
@@ -239,19 +253,25 @@ fn apply_topk(
     rows
 }
 #[cfg(feature = "replication")]
-fn replicate_topk_prefix(a: Args<'_>, first: usize, stride: usize, seed: u64, rows: &[TopKReply]) {
+fn replicate_topk_prefix(
+    a: Args<'_>,
+    first: usize,
+    update: TopKUpdate,
+    seed: u64,
+    rows: &[TopKReply],
+) {
     // Updates stop at the first rejected increment, so only the last row can fail.
     let accepted = rows.len() - usize::from(rows.last().is_some_and(Result::is_err));
     if accepted != 0 {
-        let command = if stride == 2 {
-            b"TOPK._INCRBY_SEEDED".as_slice()
-        } else {
-            b"TOPK._ADD_SEEDED".as_slice()
+        let command: &[u8] = match update {
+            TopKUpdate::Add => b"TOPK._ADD_SEEDED",
+            TopKUpdate::Increment => b"TOPK._INCRBY_SEEDED",
         };
+        let arguments = accepted * update.stride();
         let seed = seed.to_string();
-        let mut args = Vec::with_capacity(3 + accepted * stride);
+        let mut args = Vec::with_capacity(3 + arguments);
         args.extend([command, a.at(1), seed.as_bytes()]);
-        args.extend(a.tail(first).take(accepted * stride));
+        args.extend(a.tail(first).take(arguments));
         crate::replication::effects::canonical(&args);
     }
 }
@@ -291,10 +311,13 @@ fn topk<E: Engine>(
             out.extend_from_slice(resp::OK);
         }
         b"TOPK.ADD" | b"TOPK.INCRBY" | b"TOPK._ADD_SEEDED" | b"TOPK._INCRBY_SEEDED" => {
-            let incr = matches!(verb, b"TOPK.INCRBY" | b"TOPK._INCRBY_SEEDED");
+            let update = if matches!(verb, b"TOPK.INCRBY" | b"TOPK._INCRBY_SEEDED") {
+                TopKUpdate::Increment
+            } else {
+                TopKUpdate::Add
+            };
             let first = 2 + usize::from(seeded);
-            let stride = 1 + usize::from(incr);
-            if n <= first || !(n - first).is_multiple_of(stride) {
+            if n <= first || !(n - first).is_multiple_of(update.stride()) {
                 resp::wrong_arity(out, a.at(0));
                 return Ok(true);
             }
@@ -316,12 +339,12 @@ fn topk<E: Engine>(
                 || Err(invalid("TopK: key does not exist")),
                 |s| {
                     let Sketch::TopK(t) = s else { unreachable!() };
-                    Ok(apply_topk(t, a, first, stride, seed))
+                    Ok(apply_topk(t, a, first, update, seed))
                 },
             )?;
             #[cfg(feature = "replication")]
             if engine.replication_active() {
-                replicate_topk_prefix(a, first, stride, seed, &rows);
+                replicate_topk_prefix(a, first, update, seed, &rows);
             }
             count(out, b'*', rows.len());
             for row in rows {

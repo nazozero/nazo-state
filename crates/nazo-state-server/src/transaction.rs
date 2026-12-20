@@ -8,7 +8,12 @@ use crate::{
 };
 use nazo_state::native::RowUse;
 use nazo_state::{Change, DatabaseId, EntryRef, KeyWatch, TransactionEdit};
-use std::{borrow::Cow, collections::BTreeMap, io, time::Instant};
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, HashSet},
+    io,
+    time::Instant,
+};
 
 mod scope;
 #[cfg(all(test, feature = "replication"))]
@@ -45,19 +50,54 @@ impl Watched {
     }
 }
 
+// Both EXEC loops filter the previous reply at the next iteration or at exit.
+// Only bytes surviving suppression count toward the frame limit.
+fn reply_exceeds_limit(state: &crate::client::ReplyState, out: &[u8], start: usize) -> bool {
+    out.len() > resp::MAX_FRAME && (state.enabled() || start > resp::MAX_FRAME)
+}
+
 impl Watches {
-    pub(crate) fn pending(&self, id: u64, args: Args<'_>) -> Vec<Vec<u8>> {
+    fn pending(&self, id: u64, args: Args<'_>) -> Vec<Vec<u8>> {
+        let db = DatabaseId(id);
+        let keys = args.tail(1);
         let mut pending = Vec::<Vec<u8>>::new();
-        for key in args.tail(1) {
-            DatabaseId(id).with_key(key, |physical| {
-                if !self.0.iter().any(|(key, _)| key == physical)
-                    && !pending.iter().any(|key| key == physical)
-                {
-                    pending.push(physical.to_vec());
+        if keys.len() > 1 && self.0.len() + keys.len() > nazo_state::MAX_WRITE_KEYS {
+            // A physical prefix can live on the stack. Borrow logical keys in this DB only.
+            let mut seen: HashSet<_> = self
+                .0
+                .iter()
+                .filter_map(|(physical, _)| db.logical_key(physical))
+                .collect();
+            for key in keys {
+                if seen.insert(key) {
+                    pending.push(db.with_key(key, |physical| physical.to_vec()));
                 }
-            });
+            }
+        } else {
+            for key in keys {
+                db.with_key(key, |physical| {
+                    if !self.0.iter().any(|(key, _)| key == physical)
+                        && !pending.iter().any(|key| key == physical)
+                    {
+                        pending.push(physical.to_vec());
+                    }
+                });
+            }
         }
         pending
+    }
+
+    fn lock_keys<'a>(&'a self, physical: &[&'a [u8]]) -> Vec<&'a [u8]> {
+        // Command rows keep their indices. Watch registrations are already unique.
+        let mut locked = physical.to_vec();
+        let extra = self.0.iter().map(|(key, _)| key.as_slice());
+        if physical.len() > 1 && physical.len() + self.0.len() > nazo_state::MAX_WRITE_KEYS {
+            let planned: HashSet<_> = physical.iter().copied().collect();
+            locked.extend(extra.filter(|key| !planned.contains(key)));
+        } else {
+            locked.extend(extra.filter(|key| !physical.contains(key)));
+        }
+        locked
     }
 
     pub(super) fn register(&mut self, db: &impl Engine, id: u64, args: Args<'_>) -> io::Result<()> {
@@ -157,7 +197,6 @@ impl<'a> LockedAttempt<'a> {
                     .config
                     .command(db, waiters, args, ver, &mut self.reply)?
             {
-                self.replies.filter(&mut self.reply, reply_start);
                 continue;
             }
             match command.keys {
@@ -207,8 +246,7 @@ impl<'a> LockedAttempt<'a> {
                     reply_start,
                 )?
             };
-            self.replies.filter(&mut self.reply, reply_start);
-            if close || self.reply.len() > resp::MAX_FRAME {
+            if close || reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
                 return Err(io::Error::other("transaction result exceeds service limit"));
             }
         }
@@ -1320,21 +1358,6 @@ impl Transaction {
             }
             qualified.sort_unstable();
             qualified.dedup();
-            let wide = qualified.len() > nazo_state::MAX_WRITE_KEYS
-                || watches.is_some_and(|watched| {
-                    let spare = nazo_state::MAX_WRITE_KEYS.saturating_sub(qualified.len());
-                    watched
-                        .0
-                        .iter()
-                        .filter(|(physical, _)| {
-                            !qualified.iter().any(|&(id, key)| {
-                                DatabaseId(id).with_key(key, |key| key == physical.as_slice())
-                            })
-                        })
-                        .take(spare + 1)
-                        .count()
-                        > spare
-                });
             let keys: Vec<_> = qualified.iter().map(|&(_, key)| key).collect();
             let mut attempt = LockedAttempt::new(
                 *connection_db,
@@ -1344,17 +1367,10 @@ impl Transaction {
             );
             let mut needs_scope = false;
             let mut commit = |physical: &[&[u8]]| {
-                let mut locked = Vec::new();
-                let physical = if watches.is_some() {
-                    locked.extend_from_slice(physical);
-                    if let Some(watches) = watches {
-                        for (key, _) in &watches.0 {
-                            if !locked.contains(&key.as_slice()) {
-                                locked.push(key);
-                            }
-                        }
-                    }
-                    &locked
+                let locked;
+                let physical = if let Some(watches) = watches {
+                    locked = watches.lock_keys(physical);
+                    &locked[..]
                 } else {
                     physical
                 };
@@ -1443,7 +1459,7 @@ impl Transaction {
                 }
                 // Wide transactions cannot use the bounded owned-row API.
                 // No command has run if the resident overlay declined.
-                if wide {
+                if physical.len() > nazo_state::MAX_WRITE_KEYS {
                     needs_scope = true;
                     return Ok((false, Vec::new()));
                 }
@@ -1660,6 +1676,23 @@ fn db_range(keys: &[(u64, &[u8])], db: u64) -> std::ops::Range<usize> {
     keys.partition_point(|&(id, _)| id < db)..keys.partition_point(|&(id, _)| id <= db)
 }
 
+impl<'a, B: Rows> Staged<'a, B> {
+    fn with_transaction_config(
+        self,
+        db: &'a impl Engine,
+        waiters: &crate::session::Waiters,
+    ) -> Self {
+        self.with_lazy_expiry(db.lazy_expiry_enabled())
+            .with_array_config(db.array_config())
+            .with_index_state(db)
+            .with_memory_view(db.memory_view())
+            .with_stream_config(db.stream_config())
+            .with_bitmap_roaring(db.bitmap_roaring())
+            .with_bitmap_max_bytes(db.bitmap_max_bytes())
+            .with_cluster_mode(waiters.cluster_mode())
+    }
+}
+
 impl Command {
     #[allow(clippy::too_many_arguments)]
     fn execute_staged(
@@ -1676,14 +1709,7 @@ impl Command {
         self.execute_on(
             &Staged::new(keys, rows)
                 .with_set(rows_members)
-                .with_lazy_expiry(db.lazy_expiry_enabled())
-                .with_array_config(db.array_config())
-                .with_index_state(db)
-                .with_memory_view(db.memory_view())
-                .with_stream_config(db.stream_config())
-                .with_bitmap_roaring(db.bitmap_roaring())
-                .with_bitmap_max_bytes(db.bitmap_max_bytes())
-                .with_cluster_mode(waiters.cluster_mode()),
+                .with_transaction_config(db, waiters),
             ver,
             reply,
             reply_start,

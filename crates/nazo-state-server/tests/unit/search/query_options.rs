@@ -37,3 +37,30 @@ fn counted_options_reject_truncated_lists() {
         assert_eq!(error.to_string(), "ERR invalid argument count");
     }
 }
+
+#[test]
+fn sort_key_bytes_match_expression_output_without_expanding_dual_values() {
+    use nazo_state::native::search::expression::{DualValue, Value};
+    use std::borrow::Cow;
+
+    for value in [
+        Value::Missing,
+        Value::Null,
+        Value::Number(-f64::NAN),
+        Value::Number(-0.0),
+        Value::Bytes(Cow::Borrowed(b"text")),
+        Value::Array(Vec::new()),
+        Value::Map(Vec::new()),
+        Value::Dual(Box::new(DualValue {
+            value: Value::Bytes(Cow::Borrowed(b"first")),
+            rendered: Cow::Borrowed(br#"["first", "second"]"#),
+            render_first: false,
+        })),
+    ] {
+        let expected = value.clone().into_logical().output();
+        assert_eq!(
+            super::logical_sort_bytes(&value).as_deref(),
+            expected.as_deref()
+        );
+    }
+}

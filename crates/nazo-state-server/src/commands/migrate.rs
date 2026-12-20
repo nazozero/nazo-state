@@ -45,24 +45,49 @@ impl Cache {
     }
 }
 
+enum MigrationOption<'a> {
+    Copy,
+    Replace,
+    Auth(&'a [u8]),
+    Auth2(&'a [u8], &'a [u8]),
+    Keys,
+    Invalid,
+}
+
+fn next_option<'a>(a: Args<'a>, index: &mut usize) -> Option<MigrationOption<'a>> {
+    let word = a.get(*index)?;
+    *index += 1;
+    Some(if word.eq_ignore_ascii_case(b"COPY") {
+        MigrationOption::Copy
+    } else if word.eq_ignore_ascii_case(b"REPLACE") {
+        MigrationOption::Replace
+    } else if word.eq_ignore_ascii_case(b"AUTH") {
+        let password = a.get(*index);
+        *index += 1;
+        password.map_or(MigrationOption::Invalid, MigrationOption::Auth)
+    } else if word.eq_ignore_ascii_case(b"AUTH2") {
+        let credentials = a.get(*index).zip(a.get(*index + 1));
+        *index += 2;
+        credentials.map_or(MigrationOption::Invalid, |(u, p)| {
+            MigrationOption::Auth2(u, p)
+        })
+    } else if word.eq_ignore_ascii_case(b"KEYS") {
+        MigrationOption::Keys
+    } else {
+        MigrationOption::Invalid
+    })
+}
+
 pub(super) fn keys(a: Args<'_>, base: usize) -> Vec<&[u8]> {
     let mut index = base + 6;
-    while index < a.len() {
-        let word = a.at(index);
-        if word.eq_ignore_ascii_case(b"KEYS") {
+    while let Some(option) = next_option(a, &mut index) {
+        if matches!(option, MigrationOption::Keys) {
             return if a.at(base + 3).is_empty() {
-                a.tail(index + 1).collect()
+                a.tail(index).collect()
             } else {
                 Vec::new()
             };
         }
-        index += if word.eq_ignore_ascii_case(b"AUTH2") {
-            3
-        } else if word.eq_ignore_ascii_case(b"AUTH") {
-            2
-        } else {
-            1
-        };
     }
     vec![a.at(base + 3)]
 }
@@ -101,33 +126,30 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
     let (mut copy, mut replace, mut username, mut password) = (false, false, None, None);
     let mut requested = vec![a.at(3)];
     let mut index = 6;
-    while index < a.len() {
-        let option = a.at(index);
-        index += 1;
-        if option.eq_ignore_ascii_case(b"COPY") {
-            copy = true;
-        } else if option.eq_ignore_ascii_case(b"REPLACE") {
-            replace = true;
-        } else if option.eq_ignore_ascii_case(b"AUTH") && index < a.len() {
-            password = Some(a.at(index));
-            index += 1;
-        } else if option.eq_ignore_ascii_case(b"AUTH2") && index + 1 < a.len() {
-            username = Some(a.at(index));
-            password = Some(a.at(index + 1));
-            index += 2;
-        } else if option.eq_ignore_ascii_case(b"KEYS") {
-            if !a.at(3).is_empty() {
-                resp::error(
-                    out,
-                    "-ERR When using MIGRATE KEYS option, the key argument must be set to the empty string",
-                );
+    while let Some(option) = next_option(a, &mut index) {
+        match option {
+            MigrationOption::Copy => copy = true,
+            MigrationOption::Replace => replace = true,
+            MigrationOption::Auth(p) => password = Some(p),
+            MigrationOption::Auth2(u, p) => {
+                username = Some(u);
+                password = Some(p);
+            }
+            MigrationOption::Keys => {
+                if !a.at(3).is_empty() {
+                    resp::error(
+                        out,
+                        "-ERR When using MIGRATE KEYS option, the key argument must be set to the empty string",
+                    );
+                    return Ok(());
+                }
+                requested = a.tail(index).collect();
+                break;
+            }
+            MigrationOption::Invalid => {
+                resp::error(out, "-ERR syntax error");
                 return Ok(());
             }
-            requested = a.tail(index).collect();
-            break;
-        } else {
-            resp::error(out, "-ERR syntax error");
-            return Ok(());
         }
     }
     let (Ok(timeout), Ok(database)) = (DecimalI64::decode(a.at(5)), DecimalI64::decode(a.at(4)))

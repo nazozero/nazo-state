@@ -1107,6 +1107,12 @@ struct IdleCandidate<'a> {
     fields: StreamFieldsRef<'a>,
 }
 
+impl IdleCandidate<'_> {
+    fn priority(&self) -> (bool, u64, u64) {
+        (self.owned, self.delivered_at, self.order)
+    }
+}
+
 #[derive(Clone, Copy)]
 enum ReadMode {
     Pending(Id),
@@ -1155,26 +1161,46 @@ where
         // returned to the caller are reordered by PEL time and FIFO.
         let mut raw = self.records;
         let mut ready = Vec::new();
+        let mut cutoff = None;
+        let batch = remaining.saturating_mul(2);
         for (&id, p) in &self.group.pending {
             let Some(fields) = raw.fields(id)? else {
                 continue;
             };
             let idle = self.at.saturating_sub(p.at_ms);
             if idle >= min_idle {
-                ready.push(IdleCandidate {
+                let candidate = IdleCandidate {
                     owned: p.consumer.is_some(),
                     delivered_at: p.at_ms,
                     order: p.order,
                     id,
                     fields,
-                });
+                };
+                if cutoff.is_some_and(|limit| candidate.priority() >= limit) {
+                    continue;
+                }
+                ready.push(candidate);
+                // Keep the best COUNT entries per batch. Still scan the entire PEL
+                // for earlier deliveries and for the next blocked-read deadline.
+                if ready.len() == batch {
+                    let (_, last, _) =
+                        ready.select_nth_unstable_by_key(remaining - 1, IdleCandidate::priority);
+                    cutoff = Some(last.priority());
+                    ready.truncate(remaining);
+                }
             } else {
                 let delay = min_idle - idle;
                 next_delay = Some(next_delay.map_or(delay, |old: u64| old.min(delay)));
             }
         }
-        ready.sort_unstable_by_key(|entry| (entry.owned, entry.delivered_at, entry.order));
-        for entry in ready.into_iter().take(remaining) {
+        if ready.len() > remaining {
+            if !ready.is_sorted_by_key(IdleCandidate::priority) {
+                ready.select_nth_unstable_by_key(remaining, IdleCandidate::priority);
+            }
+            ready.truncate(remaining);
+        }
+        ready.sort_unstable_by_key(IdleCandidate::priority);
+        for entry in ready {
             let p = self
                 .group
                 .pending

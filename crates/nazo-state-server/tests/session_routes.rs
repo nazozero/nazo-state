@@ -116,3 +116,33 @@ fn native_reads_keep_tracking_across_control_transitions() {
         assert!(reader.drain_pushes().unwrap().is_empty());
     }
 }
+
+#[test]
+fn wide_watch_deduplicates_only_within_the_selected_database() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let mut other = runtime.connect(RespVersion::Resp2);
+    let keys: Vec<_> = (0..128).map(|i| format!("k{i}")).collect();
+    let mut watch: Vec<&[u8]> = vec![b"WATCH", b"\xffkey"];
+    watch.extend(keys.iter().chain(keys.iter().rev()).map(String::as_bytes));
+    for conflict in [false, true] {
+        for db in [b"1", b"0"] {
+            assert_eq!(client.command(&[b"SELECT", db]).unwrap(), b"+OK\r\n");
+            for _ in 0..2 {
+                assert_eq!(client.command(&watch).unwrap(), b"+OK\r\n");
+            }
+        }
+        if conflict {
+            other.command(&[b"SET", b"\xffkey", b"value"]).unwrap();
+        }
+        client.command(&[b"MULTI"]).unwrap();
+        client.command(&[b"GET", b"k1"]).unwrap();
+        let reply = client.command(&[b"EXEC"]).unwrap();
+        if conflict {
+            assert_eq!(reply, b"*-1\r\n");
+        } else {
+            assert_eq!(reply, b"*1\r\n$-1\r\n");
+        }
+    }
+}

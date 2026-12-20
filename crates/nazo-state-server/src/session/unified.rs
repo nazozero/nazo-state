@@ -47,6 +47,46 @@ pub(crate) struct UnifiedCtx<'a> {
     pub embedded_tick: Option<&'a mut EmbeddedClock>,
 }
 
+// Fields drop in declaration order: release monitor ownership before ending activity.
+struct UnifiedAdmission<'a> {
+    _monitor: Option<crate::client::pause::MonitorToken<'a>>,
+    _activity: crate::client::pause::FastActivity<'a>,
+    active: u32,
+}
+
+#[inline(always)]
+fn admit_unified<'a>(
+    db: &impl Engine,
+    waiters: &'a Waiters,
+    record: &'a crate::client::Record,
+    membarrier: bool,
+    touches_storage: impl FnOnce() -> bool,
+) -> io::Result<Option<UnifiedAdmission<'a>>> {
+    let activity = waiters.clients.fast_activity_with(record, membarrier);
+    let mut active = waiters.modes.raw();
+    let mut monitor = None;
+    if active != 0 {
+        if active & modes::MEM_UNINIT != 0 {
+            init_memory_cold(db, waiters)?;
+            active = waiters.modes.raw();
+        }
+        if active & modes::SLOW_MODES != 0 {
+            return Ok(None);
+        }
+        if active & modes::MONITOR != 0 && touches_storage() {
+            let Some(token) = waiters.clients.try_acquire_monitor() else {
+                return Ok(None);
+            };
+            monitor = Some(token);
+        }
+    }
+    Ok(Some(UnifiedAdmission {
+        _monitor: monitor,
+        _activity: activity,
+        active,
+    }))
+}
+
 impl Session {
     /// Attempt to execute `args` through the unified low-overhead execution path.
     ///
@@ -87,30 +127,11 @@ impl Session {
             id: client_id,
             ..
         } = self;
-        let activity = waiters.clients.fast_activity_with(record, ctx.membarrier);
-        let mut active = waiters.modes.raw();
-        let monitor_token = if active != 0 {
-            if (active & modes::MEM_UNINIT) != 0 {
-                init_memory_cold(db, waiters)?;
-                active = waiters.modes.raw();
-            }
-            if (active & modes::SLOW_MODES) != 0 {
-                drop(activity);
-                return Ok(false);
-            }
-            if (active & modes::MONITOR) != 0 && cmd.touches_storage() {
-                match waiters.clients.try_acquire_monitor() {
-                    Some(token) => Some(token),
-                    None => {
-                        drop(activity);
-                        return Ok(false);
-                    }
-                }
-            } else {
-                None
-            }
-        } else {
-            None
+        let Some(admission) = admit_unified(db, waiters, record, ctx.membarrier, || {
+            cmd.touches_storage()
+        })?
+        else {
+            return Ok(false);
         };
         let result = execute_unified_admitted::<IS_TCP, E>(
             record,
@@ -124,11 +145,10 @@ impl Session {
             args,
             out,
             ctx,
-            active,
+            admission.active,
             emit,
         );
-        drop(monitor_token);
-        drop(activity);
+        drop(admission);
         result
     }
 
@@ -183,30 +203,8 @@ impl Session {
             id: client_id,
             ..
         } = self;
-        let activity = waiters.clients.fast_activity_with(record, ctx.membarrier);
-        let mut active = waiters.modes.raw();
-        let monitor_token = if active != 0 {
-            if (active & modes::MEM_UNINIT) != 0 {
-                init_memory_cold(db, waiters)?;
-                active = waiters.modes.raw();
-            }
-            if (active & modes::SLOW_MODES) != 0 {
-                drop(activity);
-                return Ok(false);
-            }
-            if (active & modes::MONITOR) != 0 {
-                match waiters.clients.try_acquire_monitor() {
-                    Some(token) => Some(token),
-                    None => {
-                        drop(activity);
-                        return Ok(false);
-                    }
-                }
-            } else {
-                None
-            }
-        } else {
-            None
+        let Some(admission) = admit_unified(db, waiters, record, ctx.membarrier, || true)? else {
+            return Ok(false);
         };
         let mut emit_once = Some(emit);
         let direct = std::cell::Cell::new(0_usize);
@@ -231,12 +229,11 @@ impl Session {
             args,
             out,
             ctx,
-            active,
+            admission.active,
             &mut dyn_emit,
             &direct,
         );
-        drop(monitor_token);
-        drop(activity);
+        drop(admission);
         result
     }
 }
@@ -503,26 +500,21 @@ fn check_inline_modes<E: Engine>(
         deny_oom,
     } = command;
     let client_tracks = (active & modes::TRACKING) != 0 && record.tracking.load(Ordering::Relaxed);
-    let rejected = if (active & modes::ACL_RESTRICTED) != 0 && !auth.unrestricted() {
+    let acl_denied = (active & modes::ACL_RESTRICTED) != 0 && !auth.unrestricted() && {
         auth.set_client_id(client_id);
         !auth.authorize(&waiters.acl, args, out)
-    } else {
-        false
     };
-    let rejected = if !rejected
+    let oom_denied = !acl_denied
         && (active & modes::MEMORY_LIMIT) != 0
         && waiters.memory.preflight(db, waiters)?.oom()
-        && deny_oom
-    {
+        && deny_oom;
+    if oom_denied {
         crate::resp::error(
             out,
             "-OOM command not allowed when used memory > 'maxmemory'.",
         );
-        true
-    } else {
-        rejected
-    };
-    if rejected {
+    }
+    if acl_denied || oom_denied {
         waiters
             .clients
             .diagnostics
