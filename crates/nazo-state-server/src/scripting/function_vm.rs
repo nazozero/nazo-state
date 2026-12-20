@@ -282,6 +282,7 @@ enum Job {
         version: RespVersion,
         reply: std::sync::mpsc::SyncSender<Vec<u8>>,
     },
+    Counts(std::sync::mpsc::SyncSender<(usize, usize)>),
     Call {
         name: Vec<u8>,
         keys: Vec<Vec<u8>>,
@@ -324,6 +325,12 @@ impl Worker {
                         } => {
                             let out = catalog::list(&libraries, pattern.as_deref(), code, version);
                             let _ = reply.send(out);
+                        }
+                        Job::Counts(reply) => {
+                            let _ = reply.send((
+                                libraries.len(),
+                                libraries.values().map(|library| library.functions.len()).sum(),
+                            ));
                         }
                         Job::Call {
                             mut name,
@@ -391,6 +398,21 @@ impl Worker {
             worker: self,
             _admission: admission,
         })
+    }
+
+    pub(super) fn counts(&self) -> std::io::Result<Option<(usize, usize)>> {
+        use std::sync::TryLockError;
+        let _admission = match self.admitted.try_lock() {
+            Ok(guard) => guard,
+            Err(TryLockError::WouldBlock) => return Ok(None),
+            Err(TryLockError::Poisoned(_)) => {
+                return Err(std::io::Error::other("Lua function owner unavailable"));
+            }
+        };
+        let (reply, output) = std::sync::mpsc::sync_channel(0);
+        let offline = || std::io::Error::other("Lua function owner exited");
+        self.queue.send(Job::Counts(reply)).map_err(|_| offline())?;
+        output.recv().map(Some).map_err(|_| offline())
     }
 
     pub(super) fn list(

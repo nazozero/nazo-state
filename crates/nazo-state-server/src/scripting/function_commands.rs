@@ -66,6 +66,57 @@ impl Functions {
     }
 }
 
+fn help(out: &mut Vec<u8>) {
+    const LINES: &[&str] = &[
+        "FUNCTION <subcommand> [<arg> [value] [opt] ...]. Subcommands are:",
+        "LOAD [REPLACE] <FUNCTION CODE>",
+        "    Register a Lua library.",
+        "DELETE <LIBRARY NAME>",
+        "    Remove a library and its functions.",
+        "LIST [LIBRARYNAME PATTERN] [WITHCODE]",
+        "    List matching libraries and their functions.",
+        "STATS",
+        "    Report library and function counts while the Lua owner is idle.",
+        "FLUSH [ASYNC|SYNC]",
+        "    Remove all libraries.",
+        "DUMP",
+        "    Export library source in a Redis function bundle.",
+        "RESTORE <PAYLOAD> [FLUSH|APPEND|REPLACE]",
+        "    Import a bundle; APPEND is the default.",
+        "HELP",
+        "    Print this help.",
+    ];
+    resp::array(out, LINES.len());
+    for text in LINES {
+        resp::simple(out, text);
+    }
+}
+
+fn stats(out: &mut Vec<u8>, version: RespVersion, libraries: usize, functions: usize) {
+    let map = |out: &mut Vec<u8>, count| match version {
+        RespVersion::Resp2 => resp::array(out, 2 * count),
+        RespVersion::Resp3 => resp::aggregate_header(out, b'%', count),
+    };
+    let label = |out: &mut Vec<u8>, key: &[u8]| {
+        resp::bulk(out, Some(key));
+    };
+    map(out, 2);
+    label(out, b"running_script");
+    out.extend_from_slice(if version == RespVersion::Resp3 {
+        b"_\r\n"
+    } else {
+        resp::NIL
+    });
+    label(out, b"engines");
+    map(out, 1);
+    label(out, b"LUA");
+    map(out, 2);
+    label(out, b"libraries_count");
+    resp::int(out, libraries as i64);
+    label(out, b"functions_count");
+    resp::int(out, functions as i64);
+}
+
 pub(super) fn dispatch(
     db: &impl Engine,
     database: u64,
@@ -81,6 +132,19 @@ pub(super) fn dispatch(
     }
     if a.at(0).eq_ignore_ascii_case(b"FUNCTION") {
         let sub = a.get(1).unwrap_or_default();
+        if a.len() == 2 {
+            if sub.eq_ignore_ascii_case(b"HELP") {
+                help(out);
+                return Ok(());
+            }
+            if sub.eq_ignore_ascii_case(b"STATS") {
+                match waiters.functions.worker(db)?.counts()? {
+                    Some((libraries, functions)) => stats(out, version, libraries, functions),
+                    None => resp::error(out, "-BUSY Lua function owner is busy"),
+                }
+                return Ok(());
+            }
+        }
         if sub.eq_ignore_ascii_case(b"DUMP") && a.len() == 2 {
             let data = match catalog(db)? {
                 Some(data) => data,

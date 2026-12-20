@@ -436,3 +436,22 @@ redis.register_function{
         b":1\r\n"
     );
 }
+
+#[test]
+fn function_counts_do_not_mistake_reserved_owner_for_idle() {
+    use super::Worker;
+
+    let worker = Worker::start().unwrap();
+    assert_eq!(worker.counts().unwrap(), Some((0, 0)));
+    worker
+        .load(
+            b"#!lua name=counts\nredis.register_function('a',function() end)\nredis.register_function('b',function() end)".to_vec(),
+            false,
+        )
+        .unwrap();
+    {
+        let _invocation = worker.reserve().unwrap();
+        assert_eq!(worker.counts().unwrap(), None);
+    }
+    assert_eq!(worker.counts().unwrap(), Some((1, 2)));
+}

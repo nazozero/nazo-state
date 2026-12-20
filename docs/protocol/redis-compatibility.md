@@ -37,7 +37,10 @@ Lua registration accepts positional or named arguments. The named form
 supports descriptions and `no-writes`: only functions registered with it
 can be called by `FCALL_RO`, and neither call form allows such a function
 to write. Function names are case-insensitive; library names retain case.
-Other registration flags, FUNCTION KILL/STATS/HELP, Write/Sync, cluster
+`FUNCTION HELP` lists the available subcommands. `FUNCTION STATS` reports
+library and function counts while idle; it returns BUSY if the Lua owner
+is busy rather than reporting an incorrect idle snapshot. Running-script
+metadata, FUNCTION KILL, other registration flags, Write/Sync, cluster
 and live replication are not supported. The dedicated thread owns library
 VMs; nested commands run in the caller's transaction and use its ACL.
 Function library sources (not closure heaps) enter the protected catalog

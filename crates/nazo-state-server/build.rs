@@ -63,6 +63,8 @@ fn main() {
                                 | "function|restore"
                                 | "function|flush"
                                 | "function|list"
+                                | "function|help"
+                                | "function|stats"
                                 | "fcall"
                                 | "fcall_ro"
                         );

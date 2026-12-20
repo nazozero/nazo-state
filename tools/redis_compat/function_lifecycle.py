@@ -39,6 +39,14 @@ def exercise(port, protocol, *, redis_config=False):
     try:
         command("empty", ["FUNCTION", "FLUSH", "SYNC"], "+", "OK")
         snapshot("empty dump")
+        stats_tag = "%" if protocol == 3 else "*"
+        command("stats empty", ["FUNCTION", "STATS"], stats_tag)
+        help_rows = command("help", ["FUNCTION", "HELP"], "*")
+        assert all(x[0] == "+" for x in help_rows), help_rows
+        assert all(any(x[1].startswith(verb) for x in help_rows)
+                   for verb in ("LOAD", "RESTORE", "STATS", "DUMP", "LIST")), help_rows
+        command("stats syntax", ["FUNCTION", "STATS", "extra"], "-")
+        command("help syntax", ["FUNCTION", "HELP", "extra"], "-")
         if redis_config:
             command("uncompressed oracle", ["CONFIG", "SET", "rdbcompression", "no"], "+", "OK")
         command("load", ["FUNCTION", "LOAD", ORIGINAL], "$", "66")
@@ -60,6 +68,7 @@ def exercise(port, protocol, *, redis_config=False):
         command("load closure", ["FUNCTION", "LOAD", STATEFUL], "$", "737461746566756c")
         call("advance", 1, "first closure call")
         call("advance", 2, "second closure call")
+        command("stats two libraries", ["FUNCTION", "STATS"], stats_tag)
         multi = snapshot("two libraries dump")
         command("restore flush", ["FUNCTION", "RESTORE", multi, "FLUSH"], "+", "OK")
         call("g", 7, "restored first library")
@@ -71,6 +80,7 @@ def exercise(port, protocol, *, redis_config=False):
         compressed = snapshot("compressible dump")
         command("compressed restore", ["FUNCTION", "RESTORE", compressed, "FLUSH"], "+", "OK")
         call("long", 13, "call after compressed restore")
+        command("stats one library", ["FUNCTION", "STATS"], stats_tag)
         rows["source lengths"] = [len(x) for x in (ORIGINAL, STATEFUL, COMPRESSED)]
         return rows
     finally:
@@ -246,12 +256,15 @@ def main():
                 for key, want in reference_ro.items():
                     got = candidate_ro[key]
                     assert (got[0] == "-" if want[0] == "-" else got == want), (protocol, key, got, want)
+                candidate_rows = exercise(candidate, protocol)
+                for key in ("stats empty", "stats two libraries", "stats one library"):
+                    assert candidate_rows[key] == reference_rows[key], (protocol, key, candidate_rows[key], reference_rows[key])
                 reports[protocol] = {
                     "readonly_reference": reference_ro,
                     "readonly_candidate": candidate_ro,
                     "reference": reference_rows,
                     "reference_restart": restart,
-                    "candidate": exercise(candidate, protocol),
+                    "candidate": candidate_rows,
                     "redis_to_nazo": exchange(oracle, candidate, protocol),
                     "nazo_to_redis": exchange(candidate, oracle, protocol),
                     "redis_compressed_to_nazo": import_compressed(candidate, protocol, reference_rows),
