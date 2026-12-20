@@ -671,3 +671,37 @@ fn aggregate_reduces_only_the_global_nearest_documents() {
         b"*2\r\n:1\r\n*2\r\n$1\r\nn\r\n$2\r\n14\r\n"
     );
 }
+
+#[test]
+fn shard_scores_retain_normalization_in_the_transported_hits() {
+    let store = seed(&[(b"doc:a", b"cat", b"1")]);
+    let (_, norm) = shard(
+        &store,
+        &[b"FT.SEARCH", b"idx", b"cat", b"SCORER", b"bm25std.norm"],
+        RespVersion::Resp2,
+    );
+    assert_eq!(norm.hits.len(), 1);
+    assert_eq!(norm.hits[0].score, 1.);
+    let (_, tanh) = shard(
+        &store,
+        &[b"FT.SEARCH", b"idx", b"cat", b"SCORER", b"bm25std.tanh"],
+        RespVersion::Resp2,
+    );
+    assert_eq!(tanh.hits.len(), 1);
+    assert!(tanh.hits[0].score > 0. && tanh.hits[0].score < 1.);
+    let waiters = Waiters::default();
+    with_args(
+        &[b"FT.SEARCH", b"idx", b"cat", b"SCORER", b"other"],
+        |args| {
+            let error = waiters
+                .search
+                .query_plan(&store, args, RespVersion::Resp2)
+                .err()
+                .unwrap();
+            assert_eq!(
+                error.to_string(),
+                "SEARCH_SCORER_UNRECOGNIZED Unknown scorer type"
+            );
+        },
+    );
+}

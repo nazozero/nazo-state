@@ -174,6 +174,38 @@ pub(super) fn fields(name: &[u8], c: &mut Cursor<'_>, schema: &mut Schema) -> io
     Ok(())
 }
 
+fn validate_vector_options(
+    algorithm: Algorithm,
+    precision: Option<Precision>,
+    compressed: bool,
+    threshold: Option<usize>,
+) -> io::Result<()> {
+    if algorithm == Algorithm::Vamana
+        && precision.is_some_and(|p| !matches!(p, Precision::Float16 | Precision::Float32))
+    {
+        return Err(invalid(
+            "SEARCH_PARSE_ARGS Not supported data type is given. Expected: FLOAT16, FLOAT32",
+        ));
+    }
+    if threshold.is_some() && !compressed {
+        return Err(invalid(
+            "SEARCH_QUERY_BAD TRAINING_THRESHOLD is irrelevant when compression was not requested",
+        ));
+    }
+    if algorithm == Algorithm::Vamana && threshold.is_some_and(|n| n < 1024) {
+        return Err(invalid(
+            "SEARCH_PARSE_ARGS Invalid TRAINING_THRESHOLD: cannot be lower than DEFAULT_BLOCK_SIZE (1024)",
+        ));
+    }
+    if compressed && !matches!(precision, Some(Precision::Float32 | Precision::Float16)) {
+        return Err(invalid("ERR compression requires FLOAT32 or FLOAT16"));
+    }
+    if threshold == Some(0) {
+        return Err(invalid("ERR invalid vector training threshold"));
+    }
+    Ok(())
+}
+
 fn vector(c: &mut Cursor<'_>) -> io::Result<VectorField> {
     let algorithm = if c.eat(b"FLAT") {
         Algorithm::Flat
@@ -186,19 +218,17 @@ fn vector(c: &mut Cursor<'_>) -> io::Result<VectorField> {
     };
     let n = c.number()?;
     let end = c.end(n)?;
-    if n % 2 != 0 {
+    if !n.is_multiple_of(2) {
         return Err(invalid("ERR invalid vector parameter count"));
     }
     let (mut precision, mut dim, mut metric) = (None, None, None);
-    let (mut m, mut ef_build, mut ef_search) = (
-        if algorithm == Algorithm::Vamana {
-            32
-        } else {
-            16
-        },
-        200,
-        10,
-    );
+    let mut m = if algorithm == Algorithm::Vamana {
+        32
+    } else {
+        16
+    };
+    let mut ef_build = 200;
+    let mut ef_search = 10;
     let (mut compressed, mut threshold) = (false, None);
     while c.i < end {
         if c.eat(b"TYPE") {
@@ -228,29 +258,7 @@ fn vector(c: &mut Cursor<'_>) -> io::Result<VectorField> {
             return Err(invalid("ERR unsupported vector index parameter"));
         }
     }
-    if algorithm == Algorithm::Vamana
-        && precision.is_some_and(|p| !matches!(p, Precision::Float16 | Precision::Float32))
-    {
-        return Err(invalid(
-            "SEARCH_PARSE_ARGS Not supported data type is given. Expected: FLOAT16, FLOAT32",
-        ));
-    }
-    if threshold.is_some() && !compressed {
-        return Err(invalid(
-            "SEARCH_QUERY_BAD TRAINING_THRESHOLD is irrelevant when compression was not requested",
-        ));
-    }
-    if algorithm == Algorithm::Vamana && threshold.is_some_and(|n| n < 1024) {
-        return Err(invalid(
-            "SEARCH_PARSE_ARGS Invalid TRAINING_THRESHOLD: cannot be lower than DEFAULT_BLOCK_SIZE (1024)",
-        ));
-    }
-    if compressed && !matches!(precision, Some(Precision::Float32 | Precision::Float16)) {
-        return Err(invalid("ERR compression requires FLOAT32 or FLOAT16"));
-    }
-    if threshold == Some(0) {
-        return Err(invalid("ERR invalid vector training threshold"));
-    }
+    validate_vector_options(algorithm, precision, compressed, threshold)?;
     Ok(VectorField {
         algorithm,
         training: compressed.then(|| threshold.unwrap_or(10240)),

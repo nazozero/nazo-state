@@ -308,7 +308,7 @@ impl Expr {
                     }
                 })
                 .ok_or_else(|| {
-                    io::Error::new(io::ErrorKind::InvalidInput, MissingProperty(name.to_vec()))
+                    io::Error::new(io::ErrorKind::InvalidInput, MissingProperty(name.clone()))
                 }),
             Self::Not(a) => Ok(Value::Number(f64::from(
                 !a.evaluate_with(get, allocated)?.truth(),

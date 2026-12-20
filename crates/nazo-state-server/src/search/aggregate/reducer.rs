@@ -408,6 +408,77 @@ fn compare(a: Option<&Value<'_>>, b: Option<&Value<'_>>, descending: bool) -> Or
     if descending { order.reverse() } else { order }
 }
 
+fn collect_number(raw: &[u8]) -> Option<usize> {
+    std::str::from_utf8(raw).ok()?.parse().ok()
+}
+
+fn collect_sort<'a>(args: &[&'a [u8]], at: &mut usize) -> io::Result<Vec<(&'a [u8], bool)>> {
+    let mut sort = Vec::new();
+    let strict = |key: &'a [u8]| {
+        key.strip_prefix(b"@").ok_or_else(|| {
+            invalid(format!(
+                "SEARCH_PARSE_ARGS Missing prefix: name requires '@' prefix ({})",
+                text(key)
+            ))
+        })
+    };
+    if *at == args.len() {
+        return Err(invalid(
+            "SEARCH_PARSE_ARGS Bad arguments for COLLECT: SORTBY: Failed to parse the argument count",
+        ));
+    }
+    let n = collect_number(args[*at])
+        .filter(|n| (1..=64).contains(n))
+        .ok_or_else(|| {
+            invalid("SEARCH_PARSE_ARGS Bad arguments for COLLECT: SORTBY: Invalid argument count")
+        })?;
+    *at += 1;
+    let end = at.checked_add(n).filter(|end| *end <= args.len())
+        .ok_or_else(|| invalid(
+            "SEARCH_PARSE_ARGS Bad arguments for COLLECT: SORTBY: Not enough arguments were provided based on argument count"
+        ))?;
+    while *at < end {
+        let key = strict(args[*at])?;
+        *at += 1;
+        let desc = *at < end && args[*at].eq_ignore_ascii_case(b"DESC");
+        if desc || *at < end && args[*at].eq_ignore_ascii_case(b"ASC") {
+            *at += 1;
+        }
+        sort.push((key, desc));
+    }
+    if sort.len() > 32 {
+        return Err(invalid(
+            "SEARCH_LIMIT_OVER SORTBY exceeds maximum of 32 fields",
+        ));
+    }
+
+    Ok(sort)
+}
+
+fn collect_limit(args: &[&[u8]], at: &mut usize) -> io::Result<(usize, usize)> {
+    if args.len() - *at < 2 {
+        return Err(invalid(
+            "SEARCH_PARSE_ARGS Bad arguments for COLLECT: LIMIT: Not enough arguments were provided",
+        ));
+    }
+    let offset = collect_number(args[*at])
+        .ok_or_else(|| invalid("SEARCH_PARSE_ARGS LIMIT offset must be a non-negative integer"))?;
+    let count = collect_number(args[*at + 1])
+        .filter(|n| *n != 0)
+        .ok_or_else(|| invalid("SEARCH_PARSE_ARGS LIMIT count must be a positive integer"))?;
+    *at += 2;
+    if offset
+        .checked_add(count)
+        .is_none_or(|n| n > i64::MAX as usize)
+    {
+        return Err(invalid(
+            "SEARCH_PARSE_ARGS Invalid LIMIT offset + count value",
+        ));
+    }
+
+    Ok((offset, count))
+}
+
 fn collect_options<'a>(args: &[&'a [u8]]) -> io::Result<Operation<'a>> {
     const PREFIX: &str = "SEARCH_PARSE_ARGS Bad arguments for COLLECT: ";
     if !args
@@ -423,14 +494,6 @@ fn collect_options<'a>(args: &[&'a [u8]]) -> io::Result<Operation<'a>> {
             "{PREFIX}FIELDS: Expected an argument, but none provided"
         ))
     })?;
-    let strict = |key: &'a [u8]| {
-        key.strip_prefix(b"@").ok_or_else(|| {
-            invalid(format!(
-                "SEARCH_PARSE_ARGS Missing prefix: name requires '@' prefix ({})",
-                text(key)
-            ))
-        })
-    };
     let mut at = 2;
     let fields = if *first == b"*" {
         None
@@ -447,7 +510,7 @@ fn collect_options<'a>(args: &[&'a [u8]]) -> io::Result<Operation<'a>> {
             ));
         }
         let n = n as usize;
-        let values = args.get(at..at+n).ok_or_else(|| invalid(
+        let values = args.get(at..at + n).ok_or_else(|| invalid(
             "SEARCH_PARSE_ARGS Not enough arguments were provided based on argument count for FIELDS"
         ))?;
         at += n;
@@ -465,91 +528,36 @@ fn collect_options<'a>(args: &[&'a [u8]]) -> io::Result<Operation<'a>> {
         Some(fields)
     };
     let (mut sort, mut offset, mut count, mut distinct) = (Vec::new(), 0, usize::MAX, false);
-    let mut options = BTreeSet::new();
-    while at < args.len() {
-        let name = args[at].to_ascii_uppercase();
-        if !options.insert(name.clone()) {
-            return Err(invalid(format!(
-                "{PREFIX}{}: Argument specified multiple times",
-                text(&name)
-            )));
-        }
+    let (mut sorted, mut limited) = (false, false);
+    while let Some(&name) = args.get(at) {
         at += 1;
-        match name.as_slice() {
-            b"DISTINCT" => distinct = true,
-            b"SORTBY" => {
-                if at == args.len() {
-                    return Err(invalid(format!(
-                        "{PREFIX}SORTBY: Failed to parse the argument count"
-                    )));
-                }
-                let n = args
-                    .get(at)
-                    .and_then(|v| std::str::from_utf8(v).ok())
-                    .and_then(|v| v.parse::<usize>().ok())
-                    .filter(|n| (1..=64).contains(n))
-                    .ok_or_else(|| invalid(format!("{PREFIX}SORTBY: Invalid argument count")))?;
-                at += 1;
-                let end = at.checked_add(n).filter(|end| *end <= args.len())
-                    .ok_or_else(|| invalid(format!("{PREFIX}SORTBY: Not enough arguments were provided based on argument count")))?;
-                while at < end {
-                    let key = strict(args[at])?;
-                    at += 1;
-                    let desc = at < end && args[at].eq_ignore_ascii_case(b"DESC");
-                    if desc || at < end && args[at].eq_ignore_ascii_case(b"ASC") {
-                        at += 1;
-                    }
-                    sort.push((key, desc));
-                }
-                if sort.len() > 32 {
-                    return Err(invalid(
-                        "SEARCH_LIMIT_OVER SORTBY exceeds maximum of 32 fields",
-                    ));
-                }
+        let once = |seen: &mut bool, label: &str| {
+            if std::mem::replace(seen, true) {
+                Err(invalid(format!(
+                    "{PREFIX}{label}: Argument specified multiple times"
+                )))
+            } else {
+                Ok(())
             }
-            b"LIMIT" => {
-                if args.len() - at < 2 {
-                    return Err(invalid(format!(
-                        "{PREFIX}LIMIT: Not enough arguments were provided"
-                    )));
-                }
-                offset = args
-                    .get(at)
-                    .and_then(|v| std::str::from_utf8(v).ok())
-                    .and_then(|v| v.parse::<usize>().ok())
-                    .ok_or_else(|| {
-                        invalid("SEARCH_PARSE_ARGS LIMIT offset must be a non-negative integer")
-                    })?;
-                count = args
-                    .get(at + 1)
-                    .and_then(|v| std::str::from_utf8(v).ok())
-                    .and_then(|v| v.parse::<usize>().ok())
-                    .filter(|n| *n != 0)
-                    .ok_or_else(|| {
-                        invalid("SEARCH_PARSE_ARGS LIMIT count must be a positive integer")
-                    })?;
-                at += 2;
-                if offset
-                    .checked_add(count)
-                    .is_none_or(|n| n > i64::MAX as usize)
-                {
-                    return Err(invalid(
-                        "SEARCH_PARSE_ARGS Invalid LIMIT offset + count value",
-                    ));
-                }
-            }
-            b"FIELDS" => {
-                return Err(invalid(format!(
-                    "{PREFIX}{}: Unknown argument",
-                    text(args.get(at).copied().unwrap_or(b"FIELDS"))
-                )));
-            }
-            _ => {
-                return Err(invalid(format!(
-                    "{PREFIX}{}: Unknown argument",
-                    text(args[at - 1])
-                )));
-            }
+        };
+        if name.eq_ignore_ascii_case(b"DISTINCT") {
+            once(&mut distinct, "DISTINCT")?;
+        } else if name.eq_ignore_ascii_case(b"SORTBY") {
+            once(&mut sorted, "SORTBY")?;
+            sort = collect_sort(args, &mut at)?;
+        } else if name.eq_ignore_ascii_case(b"LIMIT") {
+            once(&mut limited, "LIMIT")?;
+            (offset, count) = collect_limit(args, &mut at)?;
+        } else {
+            let unknown = if name.eq_ignore_ascii_case(b"FIELDS") {
+                args.get(at).copied().unwrap_or(b"FIELDS")
+            } else {
+                name
+            };
+            return Err(invalid(format!(
+                "{PREFIX}{}: Unknown argument",
+                text(unknown)
+            )));
         }
     }
     Ok(Operation::Collect {

@@ -132,7 +132,8 @@ pub(super) fn parse_with<'a>(
     while c.more() {
         if extension(c)? {
             continue;
-        } else if c.eat(b"LOAD") {
+        }
+        if c.eat(b"LOAD") {
             if c.eat(b"*") {
                 steps.push(Step::LoadAll);
             } else {
@@ -265,14 +266,7 @@ pub(super) fn parse_with<'a>(
                 index_limit: settings.cursor_limit,
             });
         } else if c.eat(b"PARAMS") {
-            let n = c.number()?;
-            let end = c.end(n)?;
-            if n % 2 != 0 {
-                return Err(invalid("ERR invalid PARAMS count"));
-            }
-            while c.i < end {
-                params.insert(c.get()?, c.get()?);
-            }
+            query::parameters(c, &mut params)?;
         } else if c.eat(b"DIALECT") {
             dialect = query::dialect(c)?;
         } else {
@@ -526,6 +520,289 @@ pub(super) fn evaluate(
     pipeline(db, id, schema, rows, steps, options, charged)
 }
 
+struct PipelineStages<'a, E> {
+    db: &'a E,
+    id: nazo_state::DatabaseId,
+    schema: &'a Schema,
+    dialect: u8,
+    distributed: bool,
+    expose_implicit: bool,
+    available: BTreeSet<Vec<u8>>,
+    loaded_names: BTreeSet<Vec<u8>>,
+    charged: usize,
+}
+impl<E: crate::engine::Engine> PipelineStages<'_, E> {
+    fn load_all<'r>(&mut self, rows: Vec<Row<'r>>) -> io::Result<Vec<Row<'r>>> {
+        let mut selected = Vec::with_capacity(rows.len());
+        for mut row in rows {
+            if let Some(source) = row.source.hit() {
+                let Some(fields) =
+                    super::loader::load(self.db, self.id, self.schema.source, source)?
+                else {
+                    continue;
+                };
+                let current = source.with_fields(&fields);
+                for (name, raw) in fields.iter()? {
+                    let value = projected(&current, self.schema, name, self.dialect, false)?
+                        .map(Value::into_owned)
+                        .unwrap_or_else(|| Value::Bytes(Cow::Owned(raw.to_vec())));
+                    charge(&mut self.charged, name.len() * 2 + value.size() + 96)?;
+                    row.insert(name, value, true);
+                    self.available.insert(name.to_vec());
+                    self.loaded_names.insert(name.to_vec());
+                }
+            } else {
+                #[cfg(feature = "cluster")]
+                if matches!(row.source, Source::Remote(_)) {
+                    self.available.extend(row.visible.iter().cloned());
+                    self.loaded_names.extend(row.visible.iter().cloned());
+                }
+            }
+            selected.push(row);
+        }
+
+        Ok(selected)
+    }
+    fn apply(&mut self, rows: &mut [Row<'_>], expr: Expr, name: &[u8]) -> io::Result<()> {
+        expr.validate(&self.available)?;
+        let properties = if self.expose_implicit {
+            expr.properties()
+        } else {
+            Vec::new()
+        };
+        self.available.insert(name.to_vec());
+        self.loaded_names.insert(name.to_vec());
+        for row in rows {
+            // A self.distributed projection is exposed before any implicit
+            // inputs, but explicitly loaded fields retain their slots.
+            #[cfg(feature = "cluster")]
+            if matches!(row.source, Source::Remote(_)) && !row.visible.iter().any(|key| key == name)
+            {
+                row.visible.push(name.to_vec());
+            }
+            for property in &properties {
+                if !row.visible.contains(property) {
+                    row.visible.push(property.clone());
+                }
+            }
+            let value = expr
+                .evaluate(&|name| row.get(name).map(Value::borrowed))?
+                .into_owned();
+            charge(&mut self.charged, name.len() * 2 + value.size() + 96)?;
+            row.insert(name, value, true);
+        }
+        Ok(())
+    }
+    fn filter<'r>(
+        &mut self,
+        rows: Vec<Row<'r>>,
+        expr: Expr,
+        names: &[&[u8]],
+        has_candidates: bool,
+    ) -> io::Result<Vec<Row<'r>>> {
+        expr.validate(&self.available)?;
+        let properties = if self.expose_implicit {
+            expr.properties()
+        } else {
+            Vec::new()
+        };
+
+        let mut selected = Vec::new();
+        for mut row in rows {
+            if self.distributed && has_candidates {
+                for field in names {
+                    if row.get(field).is_some() && !row.visible.iter().any(|key| key == field) {
+                        row.visible.push(field.to_vec());
+                    }
+                }
+            }
+            for property in &properties {
+                if !row.visible.contains(property) {
+                    row.visible.push(property.clone());
+                }
+            }
+            if expr
+                .evaluate(&|name| row.get(name).map(Value::borrowed))?
+                .truth()
+            {
+                selected.push(row);
+            }
+        }
+
+        Ok(selected)
+    }
+    fn load<'r>(
+        &mut self,
+        rows: Vec<Row<'r>>,
+        fields: &[(&[u8], &[u8])],
+    ) -> io::Result<Vec<Row<'r>>> {
+        self.available
+            .extend(fields.iter().map(|(_, alias)| alias.to_vec()));
+        let plan: Vec<_> = fields
+            .iter()
+            .map(|&(source, alias)| {
+                let existing = if self.loaded_names.contains(alias) {
+                    Some(alias)
+                } else if query::sortable_value(self.schema, source) {
+                    Some(source)
+                } else {
+                    None
+                };
+                (source, alias, existing)
+            })
+            .collect();
+        self.loaded_names
+            .extend(fields.iter().map(|(_, alias)| alias.to_vec()));
+        let needs_document = plan.iter().any(|(_, _, existing)| existing.is_none());
+        let mut selected = Vec::with_capacity(rows.len());
+        for mut row in rows {
+            let current_fields = if needs_document && let Some(source) = row.source.hit() {
+                let Some(content) =
+                    super::loader::load(self.db, self.id, self.schema.source, source)?
+                else {
+                    continue;
+                };
+                Some(content)
+            } else {
+                None
+            };
+            for &(source, alias, existing) in &plan {
+                let value = if let Some(source) = existing {
+                    row.get(source)
+                        .map(|value| loaded(value.borrowed()).into_owned())
+                } else if let (Some(hit), Some(content)) =
+                    (row.source.hit(), current_fields.as_ref())
+                {
+                    projected(
+                        &hit.with_fields(content),
+                        self.schema,
+                        source,
+                        self.dialect,
+                        false,
+                    )?
+                    .map(Value::into_owned)
+                } else {
+                    row.get(source)
+                        .map(|value| loaded(value.borrowed()).into_owned())
+                };
+                if let Some(value) = value {
+                    charge(&mut self.charged, alias.len() * 2 + value.size() + 96)?;
+                    row.insert(alias, value, true);
+                }
+            }
+            selected.push(row);
+        }
+
+        Ok(selected)
+    }
+    fn group<'r>(
+        &mut self,
+        rows: Vec<Row<'r>>,
+        keys: &[&[u8]],
+        reducers: &[Reducer<'_>],
+        max_groups: usize,
+    ) -> io::Result<Vec<Row<'r>>> {
+        for name in keys
+            .iter()
+            .copied()
+            .chain(reducers.iter().flat_map(Reducer::keys))
+        {
+            if !self.available.contains(name) && !self.schema.fields.iter().any(|f| f.name == name)
+            {
+                if self.distributed {
+                    let property = String::from_utf8_lossy(name);
+                    return Err(invalid(if keys.contains(&name) {
+                        format!("SEARCH_PROP_NOT_FOUND No such property `{property}`")
+                    } else {
+                        format!(
+                            "SEARCH_PROP_NOT_FOUND Property not loaded nor in pipeline: `{property}`"
+                        )
+                    }));
+                }
+                return Err(property_missing(name));
+            }
+        }
+        self.available = keys
+            .iter()
+            .map(|n| n.to_vec())
+            .chain(reducers.iter().map(|r| r.alias.clone()))
+            .collect();
+        self.loaded_names = self.available.clone();
+        group(rows, keys, reducers, &mut self.charged, max_groups)
+    }
+    fn sort(
+        &mut self,
+        rows: &mut Vec<Row<'_>>,
+        keys: &[(&[u8], bool)],
+        max: Option<usize>,
+    ) -> io::Result<()> {
+        for &(name, _) in keys {
+            if !self.available.contains(name) {
+                if !self.schema.fields.iter().any(|f| f.name == name) {
+                    if self.distributed {
+                        return Err(invalid(format!(
+                            "SEARCH_PROP_NOT_FOUND Property `{}` not loaded nor in schema",
+                            String::from_utf8_lossy(name)
+                        )));
+                    }
+                    return Err(property_missing(name));
+                }
+                for row in &mut *rows {
+                    let Some(hit) = row.source.hit() else {
+                        continue;
+                    };
+                    let Some(value) = super::loader::project(
+                        self.db,
+                        self.id,
+                        self.schema,
+                        hit,
+                        name,
+                        self.dialect,
+                    )?
+                    else {
+                        row.values.retain(|(key, _)| key != name);
+                        continue;
+                    };
+                    charge(&mut self.charged, name.len() * 2 + value.size() + 96)?;
+                    row.insert(name, value, false);
+                }
+                self.available.insert(name.to_vec());
+                self.loaded_names.insert(name.to_vec());
+            }
+            if self.expose_implicit {
+                for row in &mut *rows {
+                    if row.get(name).is_some() && !row.visible.iter().any(|key| key == name) {
+                        row.visible.push(name.to_vec());
+                    }
+                }
+            }
+        }
+        let mut sort_error = None;
+        rows.sort_by(|a, b| {
+            keys.iter()
+                .map(|(key, descending)| {
+                    let (a, b) = (a.get(key), b.get(key));
+                    if a.is_none() || b.is_none() {
+                        return a.is_none().cmp(&b.is_none());
+                    }
+                    let cmp = a.unwrap().sort_compare(b.unwrap()).unwrap_or_else(|error| {
+                        sort_error.get_or_insert(error);
+                        std::cmp::Ordering::Equal
+                    });
+                    if *descending { cmp.reverse() } else { cmp }
+                })
+                .find(|r| !r.is_eq())
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        if let Some(error) = sort_error {
+            return Err(error);
+        }
+        if let Some(n) = max {
+            rows.truncate(n);
+        }
+        Ok(())
+    }
+}
 fn pipeline(
     db: &impl crate::engine::Engine,
     id: nazo_state::DatabaseId,
@@ -533,7 +810,7 @@ fn pipeline(
     mut rows: Vec<Row<'_>>,
     mut steps: Vec<Step<'_>>,
     options: Evaluation<'_>,
-    mut charged: usize,
+    charged: usize,
 ) -> io::Result<Results> {
     let Evaluation {
         page,
@@ -598,103 +875,32 @@ fn pipeline(
         .map(|field| field.name.clone())
         .collect::<BTreeSet<_>>();
     loaded_names.extend(names.iter().map(|name| name.to_vec()));
+    let mut stages = PipelineStages {
+        db,
+        id,
+        schema,
+        dialect,
+        distributed,
+        expose_implicit,
+        available,
+        loaded_names,
+        charged,
+    };
     let mut steps = steps.into_iter().peekable();
     while let Some(step) = steps.next() {
         match step {
             Step::LoadAll => {
-                let mut selected = Vec::with_capacity(rows.len());
-                for mut row in rows {
-                    if let Some(source) = row.source.hit() {
-                        let Some(fields) = super::loader::load(db, id, schema.source, source)?
-                        else {
-                            continue;
-                        };
-                        let current = source.with_fields(&fields);
-                        for (name, raw) in fields.iter()? {
-                            let value = projected(&current, schema, name, dialect, false)?
-                                .map(Value::into_owned)
-                                .unwrap_or_else(|| Value::Bytes(Cow::Owned(raw.to_vec())));
-                            charge(&mut charged, name.len() * 2 + value.size() + 96)?;
-                            row.insert(name, value, true);
-                            available.insert(name.to_vec());
-                            loaded_names.insert(name.to_vec());
-                        }
-                    } else {
-                        #[cfg(feature = "cluster")]
-                        if matches!(row.source, Source::Remote(_)) {
-                            available.extend(row.visible.iter().cloned());
-                            loaded_names.extend(row.visible.iter().cloned());
-                        }
-                    }
-                    selected.push(row);
-                }
-                rows = selected;
+                rows = stages.load_all(rows)?;
                 if !distributed {
                     total = rows.len();
                 }
             }
             Step::Apply(expr, name) => {
-                expr.validate(&available)?;
-                let properties = if expose_implicit {
-                    expr.properties()
-                } else {
-                    Vec::new()
-                };
-                available.insert(name.to_vec());
-                loaded_names.insert(name.to_vec());
-                for row in &mut rows {
-                    // A distributed projection is exposed before any implicit
-                    // inputs, but explicitly loaded fields retain their slots.
-                    #[cfg(feature = "cluster")]
-                    if matches!(row.source, Source::Remote(_))
-                        && !row.visible.iter().any(|key| key == name)
-                    {
-                        row.visible.push(name.to_vec());
-                    }
-                    for property in &properties {
-                        if !row.visible.contains(property) {
-                            row.visible.push(property.clone());
-                        }
-                    }
-                    let value = expr
-                        .evaluate(&|name| row.get(name).map(Value::borrowed))?
-                        .into_owned();
-                    charge(&mut charged, name.len() * 2 + value.size() + 96)?;
-                    row.insert(name, value, true);
-                }
+                stages.apply(&mut rows, expr, name)?;
             }
             Step::Filter(expr) => {
-                expr.validate(&available)?;
-                let properties = if expose_implicit {
-                    expr.properties()
-                } else {
-                    Vec::new()
-                };
                 let initial = rows.len();
-                let mut selected = Vec::new();
-                for mut row in rows {
-                    if distributed && candidates.is_some() {
-                        for field in names {
-                            if row.get(field).is_some()
-                                && !row.visible.iter().any(|key| key == field)
-                            {
-                                row.visible.push(field.to_vec());
-                            }
-                        }
-                    }
-                    for property in &properties {
-                        if !row.visible.contains(property) {
-                            row.visible.push(property.clone());
-                        }
-                    }
-                    if expr
-                        .evaluate(&|name| row.get(name).map(Value::borrowed))?
-                        .truth()
-                    {
-                        selected.push(row);
-                    }
-                }
-                rows = selected;
+                rows = stages.filter(rows, expr, names, candidates.is_some())?;
                 if !distributed {
                     total = rows.len();
                 } else if !count_only {
@@ -702,85 +908,13 @@ fn pipeline(
                 }
             }
             Step::Load(fields) => {
-                available.extend(fields.iter().map(|(_, alias)| alias.to_vec()));
-                let plan: Vec<_> = fields
-                    .iter()
-                    .map(|&(source, alias)| {
-                        let existing = if loaded_names.contains(alias) {
-                            Some(alias)
-                        } else if query::sortable_value(schema, source) {
-                            Some(source)
-                        } else {
-                            None
-                        };
-                        (source, alias, existing)
-                    })
-                    .collect();
-                loaded_names.extend(fields.iter().map(|(_, alias)| alias.to_vec()));
-                let needs_document = plan.iter().any(|(_, _, existing)| existing.is_none());
-                let mut selected = Vec::with_capacity(rows.len());
-                for mut row in rows {
-                    let current_fields = if needs_document && let Some(source) = row.source.hit() {
-                        let Some(content) = super::loader::load(db, id, schema.source, source)?
-                        else {
-                            continue;
-                        };
-                        Some(content)
-                    } else {
-                        None
-                    };
-                    for &(source, alias, existing) in &plan {
-                        let value = if let Some(source) = existing {
-                            row.get(source)
-                                .map(|value| loaded(value.borrowed()).into_owned())
-                        } else if let (Some(hit), Some(content)) =
-                            (row.source.hit(), current_fields.as_ref())
-                        {
-                            projected(&hit.with_fields(content), schema, source, dialect, false)?
-                                .map(Value::into_owned)
-                        } else {
-                            row.get(source)
-                                .map(|value| loaded(value.borrowed()).into_owned())
-                        };
-                        if let Some(value) = value {
-                            charge(&mut charged, alias.len() * 2 + value.size() + 96)?;
-                            row.insert(alias, value, true);
-                        }
-                    }
-                    selected.push(row);
-                }
-                rows = selected;
+                rows = stages.load(rows, &fields)?;
                 if !distributed {
                     total = rows.len();
                 }
             }
             Step::Group(keys, reducers) => {
-                for name in keys
-                    .iter()
-                    .copied()
-                    .chain(reducers.iter().flat_map(Reducer::keys))
-                {
-                    if !available.contains(name) && !schema.fields.iter().any(|f| f.name == name) {
-                        if distributed {
-                            let property = String::from_utf8_lossy(name);
-                            return Err(invalid(if keys.contains(&name) {
-                                format!("SEARCH_PROP_NOT_FOUND No such property `{property}`")
-                            } else {
-                                format!(
-                                    "SEARCH_PROP_NOT_FOUND Property not loaded nor in pipeline: `{property}`"
-                                )
-                            }));
-                        }
-                        return Err(property_missing(name));
-                    }
-                }
-                available = keys
-                    .iter()
-                    .map(|n| n.to_vec())
-                    .chain(reducers.iter().map(|r| r.alias.clone()))
-                    .collect();
-                loaded_names = available.clone();
-                rows = group(rows, &keys, &reducers, &mut charged, settings.max_groups)?;
+                rows = stages.group(rows, &keys, &reducers, settings.max_groups)?;
                 total = rows.len();
                 materialized = true;
             }
@@ -807,65 +941,7 @@ fn pipeline(
                     }).map(|shard| shard.len().min(cap)).sum();
                 }
                 materialized = true;
-                for &(name, _) in &keys {
-                    if !available.contains(name) {
-                        if !schema.fields.iter().any(|f| f.name == name) {
-                            if distributed {
-                                return Err(invalid(format!(
-                                    "SEARCH_PROP_NOT_FOUND Property `{}` not loaded nor in schema",
-                                    String::from_utf8_lossy(name)
-                                )));
-                            }
-                            return Err(property_missing(name));
-                        }
-                        for row in &mut rows {
-                            let Some(hit) = row.source.hit() else {
-                                continue;
-                            };
-                            let Some(value) =
-                                super::loader::project(db, id, schema, hit, name, dialect)?
-                            else {
-                                row.values.retain(|(key, _)| key != name);
-                                continue;
-                            };
-                            charge(&mut charged, name.len() * 2 + value.size() + 96)?;
-                            row.insert(name, value, false);
-                        }
-                        available.insert(name.to_vec());
-                        loaded_names.insert(name.to_vec());
-                    }
-                    if expose_implicit {
-                        for row in &mut rows {
-                            if row.get(name).is_some() && !row.visible.iter().any(|key| key == name)
-                            {
-                                row.visible.push(name.to_vec());
-                            }
-                        }
-                    }
-                }
-                let mut sort_error = None;
-                rows.sort_by(|a, b| {
-                    keys.iter()
-                        .map(|(key, descending)| {
-                            let (a, b) = (a.get(key), b.get(key));
-                            if a.is_none() || b.is_none() {
-                                return a.is_none().cmp(&b.is_none());
-                            }
-                            let cmp = a.unwrap().sort_compare(b.unwrap()).unwrap_or_else(|error| {
-                                sort_error.get_or_insert(error);
-                                std::cmp::Ordering::Equal
-                            });
-                            if *descending { cmp.reverse() } else { cmp }
-                        })
-                        .find(|r| !r.is_eq())
-                        .unwrap_or(std::cmp::Ordering::Equal)
-                });
-                if let Some(error) = sort_error {
-                    return Err(error);
-                }
-                if let Some(n) = max {
-                    rows.truncate(n);
-                }
+                stages.sort(&mut rows, &keys, max)?;
             }
         }
     }
@@ -880,8 +956,8 @@ fn pipeline(
             rows,
             schema,
             steps,
-            available,
-            loaded_names,
+            stages.available,
+            stages.loaded_names,
             boundary.map(|_| total),
             dialect,
         )?;

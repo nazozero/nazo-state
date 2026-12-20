@@ -1132,6 +1132,54 @@ pub struct IndexDocument<'a> {
     pub field_deadline: Option<u64>,
 }
 pub type ShardVisit<'a> = dyn FnMut(usize, Option<IndexDocument<'_>>) -> io::Result<bool> + 'a;
+fn validate_sortable_array(values: &[Value], field: &Field, i: usize) -> io::Result<()> {
+    if values.is_empty() && field.options.sortable {
+        return Err(statistics::rejected(
+            i,
+            "SEARCH_GENERIC Failed to get value from iterator",
+        ));
+    }
+    Ok(())
+}
+
+fn append_numeric_values(
+    strings: &mut Vec<Vec<u8>>,
+    mut values: Vec<Value>,
+    field: &Field,
+    i: usize,
+) -> io::Result<()> {
+    // A direct array and a multi-match path both index every
+    // number. Nulls are skipped; a non-numeric member rejects
+    // the complete document, never just that array element.
+    let (values, multi_value) = match values.as_mut_slice() {
+        [Value::Array(items)] => {
+            validate_sortable_array(items, field, i)?;
+            (std::mem::take(items), true)
+        }
+        _ => {
+            let multi_match = values.len() > 1;
+            (values, multi_match)
+        }
+    };
+    for value in values {
+        match value {
+            Value::Number(number) => strings.push(number.to_string().into_bytes()),
+            Value::Null => {}
+            value => {
+                return Err(if multi_value {
+                    statistics::rejected(
+                        i,
+                        "SEARCH_VALUE_BAD NUMERIC fields can only contain numeric or nulls",
+                    )
+                } else {
+                    statistics::json_type(i, &value)
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
 fn append_text_value(
     strings: &mut Vec<Vec<u8>>,
     value: Value,
@@ -1142,7 +1190,7 @@ fn append_text_value(
     match value {
         Value::String(s) => strings.push(s.into_bytes()),
         Value::Bool(value) if !multi_value && matches!(field.kind, FieldKind::Tag(_)) => {
-            strings.push(value.to_string().into_bytes())
+            strings.push(value.to_string().into_bytes());
         }
         Value::Null => {}
         value => {
@@ -1434,51 +1482,12 @@ impl SearchIndex {
                         value => return Err(statistics::json_type(i, &value)),
                     }
                 } else if matches!(field.kind, FieldKind::Numeric) {
-                    // A direct array and a multi-match path both index every
-                    // number. Nulls are skipped; a non-numeric member rejects
-                    // the complete document, never just that array element.
-                    let direct_array = values.len() == 1 && values[0].is_array();
-                    let multi_value = direct_array || values.len() > 1;
-                    let values = if direct_array {
-                        match values.into_iter().next().unwrap() {
-                            Value::Array(values) => values,
-                            _ => unreachable!(),
-                        }
-                    } else {
-                        values
-                    };
-                    if direct_array && values.is_empty() && field.options.sortable {
-                        return Err(statistics::rejected(
-                            i,
-                            "SEARCH_GENERIC Failed to get value from iterator",
-                        ));
-                    }
-                    for value in values {
-                        match value {
-                            Value::Number(number) => strings.push(number.to_string().into_bytes()),
-                            Value::Null => {}
-                            value => {
-                                return Err(if multi_value {
-                                    statistics::rejected(
-                                        i,
-                                        "SEARCH_VALUE_BAD NUMERIC fields can only contain numeric or nulls",
-                                    )
-                                } else {
-                                    statistics::json_type(i, &value)
-                                });
-                            }
-                        }
-                    }
+                    append_numeric_values(&mut strings, values, field, i)?;
                 } else {
                     let multi_match = values.len() > 1;
                     for value in values {
                         if let Value::Array(values) = value {
-                            if values.is_empty() && field.options.sortable {
-                                return Err(statistics::rejected(
-                                    i,
-                                    "SEARCH_GENERIC Failed to get value from iterator",
-                                ));
-                            }
+                            validate_sortable_array(&values, field, i)?;
                             for value in values {
                                 append_text_value(&mut strings, value, field, i, true)?;
                             }

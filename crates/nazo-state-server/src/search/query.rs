@@ -23,8 +23,8 @@ struct Options<'a> {
     with_sortkeys: bool,
     explain_scores: bool,
     payload: Option<&'a [u8]>,
-    scorer: Option<&'a [u8]>,
-    dialect: Option<u8>,
+    scorer: Scoring,
+    dialect: u8,
     verbatim: bool,
     no_stopwords: bool,
     slop: Option<usize>,
@@ -184,21 +184,43 @@ fn query_timeout<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()
     Ok(())
 }
 
-fn parameters<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+pub(super) fn parameters<'a>(
+    c: &mut Cursor<'a>,
+    params: &mut BTreeMap<&'a [u8], &'a [u8]>,
+) -> io::Result<()> {
     let n = c.number()?;
     let end = c.end(n)?;
-    if n % 2 != 0 {
+    if !n.is_multiple_of(2) {
         return Err(invalid("ERR invalid PARAMS count"));
     }
     while c.i < end {
-        opt.params.insert(c.get()?, c.get()?);
+        params.insert(c.get()?, c.get()?);
     }
 
     Ok(())
 }
 
-fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
-    let mut opt = Options::default();
+fn option_argument<'a>(c: &mut Cursor<'a>, name: &str) -> io::Result<&'a [u8]> {
+    c.get().map_err(|_| {
+        invalid(format!(
+            "SEARCH_PARSE_ARGS Bad arguments for {name}: Expected an argument, but none provided"
+        ))
+    })
+}
+
+fn slop(c: &mut Cursor<'_>) -> io::Result<Option<usize>> {
+    let raw = option_argument(c, "SLOP")?;
+    let value = std::str::from_utf8(raw).ok().and_then(|raw| raw.parse::<i32>().ok())
+        .ok_or_else(|| invalid("SEARCH_PARSE_ARGS Bad arguments for SLOP: Could not convert argument to expected type"))?;
+    Ok(usize::try_from(value).ok())
+}
+
+fn options<'a>(c: &mut Cursor<'a>, settings: &super::config::Settings) -> io::Result<Options<'a>> {
+    let mut opt = Options {
+        dialect: settings.dialect,
+        scorer: settings.scorer,
+        ..Options::default()
+    };
     let mut language = None;
     while c.more() {
         let position = c.i;
@@ -213,9 +235,7 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
                 opt.presentation.parse(c, false)?;
             }
             word if word.eq_ignore_ascii_case(b"EXPANDER") => {
-                let name = c.get().map_err(|_| invalid(
-                "SEARCH_PARSE_ARGS Bad arguments for EXPANDER: Expected an argument, but none provided"
-            ))?;
+                let name = option_argument(c, "EXPANDER")?;
                 opt.expander = nazo_state::native::search::Expander::parse(name);
             }
             word if word.eq_ignore_ascii_case(b"WITHCOUNT") => {
@@ -236,12 +256,7 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
                 opt.in_order = true;
             }
             word if word.eq_ignore_ascii_case(b"SLOP") => {
-                let raw = c.get().map_err(|_| invalid(
-                "SEARCH_PARSE_ARGS Bad arguments for SLOP: Expected an argument, but none provided"
-            ))?;
-                let value = std::str::from_utf8(raw).ok().and_then(|raw| raw.parse::<i32>().ok())
-                .ok_or_else(|| invalid("SEARCH_PARSE_ARGS Bad arguments for SLOP: Could not convert argument to expected type"))?;
-                opt.slop = usize::try_from(value).ok();
+                opt.slop = slop(c)?;
             }
             word if word.eq_ignore_ascii_case(b"FILTER") => numeric_filter(c, &mut opt)?,
             word if word.eq_ignore_ascii_case(b"GEOFILTER") => {
@@ -250,22 +265,16 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
             word if word.eq_ignore_ascii_case(b"INFIELDS") => {
                 let count = c.number()?;
                 let end = c.end(count)?;
-                let mut fields = Vec::new();
-                while c.i < end {
-                    fields.push(c.get()?);
-                }
-                opt.in_fields = Some(fields);
+                opt.in_fields = Some((c.i..end).map(|i| c.a.at(i)).collect());
+                c.i = end;
             }
             word if word.eq_ignore_ascii_case(b"INKEYS") => {
                 let count = c.number()?;
                 let end = c.end(count)?;
-                let mut keys = BTreeSet::new();
-                while c.i < end {
-                    keys.insert(c.get()?);
-                }
-                opt.keys = Some(keys);
+                opt.keys = Some((c.i..end).map(|i| c.a.at(i)).collect());
+                c.i = end;
             }
-            word if word.eq_ignore_ascii_case(b"PARAMS") => parameters(c, &mut opt)?,
+            word if word.eq_ignore_ascii_case(b"PARAMS") => parameters(c, &mut opt.params)?,
             word if word.eq_ignore_ascii_case(b"RETURN") => {
                 return_fields(c, &mut opt)?;
             }
@@ -291,11 +300,7 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
                 opt.with_scores = true;
             }
             word if word.eq_ignore_ascii_case(b"SCORER") => {
-                let scorer = c.get()?;
-                if nazo_state::native::search::Scorer::parse(scorer).is_none() {
-                    return Err(invalid("SEARCH_SCORER_UNRECOGNIZED Unknown scorer type"));
-                }
-                opt.scorer = Some(scorer);
+                opt.scorer = Scoring::parse(c.get()?)?;
             }
             word if word.eq_ignore_ascii_case(b"NOCONTENT") => {
                 opt.no_content = true;
@@ -304,8 +309,8 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
                 sort_by(c, &mut opt)?;
             }
             word if word.eq_ignore_ascii_case(b"DIALECT") => {
-                opt.dialect = Some(dialect(c)?);
-                if opt.expand && opt.dialect.is_some_and(|dialect| dialect < 3) {
+                opt.dialect = dialect(c)?;
+                if opt.expand && opt.dialect < 3 {
                     return Err(invalid(
                         "SEARCH_LIMIT_OVER EXPAND format requires dialect 3 or greater",
                     ));
@@ -596,7 +601,7 @@ fn native_options(
     opt: &Options<'_>,
     settings: &super::config::Settings,
 ) -> nazo_state::native::search::QueryOptions {
-    let mut query = settings.query(opt.dialect);
+    let mut query = settings.query(Some(opt.dialect));
     query.language = opt.language;
     query.verbatim = opt.verbatim;
     query.expander = opt.expander;
@@ -606,8 +611,7 @@ fn native_options(
     query.no_stopwords = opt.no_stopwords;
     query.slop = opt.slop;
     query.in_order = opt.in_order;
-    query.scorer = nazo_state::native::search::Scorer::parse(opt.scorer.unwrap_or(settings.scorer))
-        .unwrap_or_default();
+    query.scorer = opt.scorer.base;
     query.explain_scores = opt.explain_scores;
     query.scores_requested = opt.with_scores;
     query
@@ -622,7 +626,7 @@ pub(super) fn explain(
 ) -> io::Result<()> {
     use std::fmt::Write;
     let expression = c.get()?;
-    let opt = options(&mut c)?;
+    let opt = options(&mut c, settings)?;
     let options = native_options(&opt, settings);
     validate_filters(&opt, options.dialect)?;
     let (filter, vector, label) = parse(expression, options.dialect, &opt.params)?;
@@ -775,7 +779,7 @@ fn returned_value<'a>(
     }) {
         return Ok(None);
     }
-    let multiple = opt.dialect.is_some_and(|dialect| dialect >= 3);
+    let multiple = opt.dialect >= 3;
     let sorting = matches!(column, ProjectionColumn::SortKey);
     let retained = sortable_value(schema, source);
     let doc = if retained { indexed } else { current };
@@ -824,7 +828,7 @@ fn emit_fields(
     text_matches: Option<&nazo_state::native::search::TextMatches>,
 ) -> io::Result<()> {
     let mut values = Vec::new();
-    let multiple = opt.dialect.is_some_and(|dialect| dialect >= 3);
+    let multiple = opt.dialect >= 3;
     if let Some(fields) = &opt.fields {
         // The vector pipeline registers its computed result before document
         // loaders. RETURN selects that existing output name; AS creates a
@@ -1008,45 +1012,90 @@ fn emit_fields(
     Ok(())
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ScoreMode {
+    Native,
+    Document,
+    Hamming,
+    Norm,
+    Tanh,
+}
+#[derive(Clone, Copy)]
+pub(crate) struct Scoring {
+    pub(super) base: nazo_state::native::search::Scorer,
+    mode: ScoreMode,
+    pub(super) name: &'static [u8],
+}
+impl Default for Scoring {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
+}
+impl Scoring {
+    pub(super) const DEFAULT: Self = Self {
+        base: nazo_state::native::search::Scorer::Bm25Std,
+        mode: ScoreMode::Native,
+        name: b"BM25STD",
+    };
+    pub(super) fn parse(raw: &[u8]) -> io::Result<Self> {
+        let (name, base) = nazo_state::native::search::Scorer::resolve(raw)
+            .ok_or_else(|| invalid("SEARCH_SCORER_UNRECOGNIZED Unknown scorer type"))?;
+        let mode = match name {
+            b"BM25STD.NORM" => ScoreMode::Norm,
+            b"BM25STD.TANH" => ScoreMode::Tanh,
+            b"DOCSCORE" => ScoreMode::Document,
+            b"HAMMING" => ScoreMode::Hamming,
+            _ => ScoreMode::Native,
+        };
+        Ok(Self { name, base, mode })
+    }
+}
 pub(super) fn apply_scorer(
     results: &mut [SearchMatch<'_>],
-    scorer: Option<&[u8]>,
+    scorer: Scoring,
     settings: &super::config::Settings,
-) -> io::Result<()> {
-    let Some(scorer) = scorer else { return Ok(()) };
-    if nazo_state::native::search::Scorer::parse(scorer).is_none() {
-        return Err(invalid("SEARCH_SCORER_UNRECOGNIZED Unknown scorer type"));
-    }
-    let max = results.iter().map(|h| h.score).fold(0., f64::max);
-    for hit in results {
-        if scorer.eq_ignore_ascii_case(b"DOCSCORE") {
-            hit.score = hit.docscore;
-        } else if scorer.eq_ignore_ascii_case(b"HAMMING") {
-            hit.score = 0.;
-        } else if scorer.eq_ignore_ascii_case(b"BM25STD.NORM") {
-            let original = hit.score;
-            hit.score = if max == 0. { 0. } else { hit.score / max };
-            if let Some(explanation) = &mut hit.explanation {
-                explanation.description = format!(
-                    "Final BM25STD.NORM: {:.2} = Original Score: {original:.2} / Max Score: {max:.2}",
-                    hit.score
-                );
+) {
+    match scorer.mode {
+        ScoreMode::Native => {}
+        ScoreMode::Document => {
+            for hit in results {
+                hit.score = hit.docscore;
             }
-        } else if scorer.eq_ignore_ascii_case(b"BM25STD.TANH") {
-            let original = hit.score;
-            hit.score = (hit.score / settings.tanh_factor as f64).tanh();
-            if let Some(explanation) = hit.explanation.take() {
-                hit.explanation = Some(nazo_state::native::search::ScoreExplanation {
-                    description: format!(
-                        "Final Normalized BM25 : tanh(stretch factor 1/{} * Final BM25 {original:.2})",
-                        settings.tanh_factor
-                    ),
-                    children: vec![explanation],
-                });
+        }
+        ScoreMode::Hamming => {
+            for hit in results {
+                hit.score = 0.;
+            }
+        }
+        ScoreMode::Norm => {
+            let max = results.iter().map(|h| h.score).fold(0., f64::max);
+            for hit in results {
+                let original = hit.score;
+                hit.score = if max == 0. { 0. } else { hit.score / max };
+                if let Some(explanation) = &mut hit.explanation {
+                    explanation.description = format!(
+                        "Final BM25STD.NORM: {:.2} = Original Score: {original:.2} / Max Score: {max:.2}",
+                        hit.score
+                    );
+                }
+            }
+        }
+        ScoreMode::Tanh => {
+            for hit in results {
+                let original = hit.score;
+                hit.score = (hit.score / settings.tanh_factor as f64).tanh();
+                if let Some(explanation) = hit.explanation.take() {
+                    hit.explanation = Some(nazo_state::native::search::ScoreExplanation {
+                        description: format!(
+                            "Final Normalized BM25 : tanh(stretch factor 1/{} * Final BM25 {original:.2})",
+                            settings.tanh_factor
+                        ),
+                        children: vec![explanation],
+                    });
+                }
             }
         }
     }
-    Ok(())
 }
 pub(super) fn execute(
     db: &impl Engine,
@@ -1067,12 +1116,12 @@ fn prepare<'a>(
     schema: &Schema,
 ) -> io::Result<PreparedQuery<'a>> {
     let expression = c.get()?;
-    let mut opt = options(&mut c)?;
+    let mut opt = options(&mut c, settings)?;
     let timeout = opt.timeout.unwrap_or(settings.timeout);
     opt.deadline = (timeout != 0)
         .then(|| std::time::Instant::now().checked_add(std::time::Duration::from_millis(timeout)))
         .flatten();
-    let dialect = *opt.dialect.get_or_insert(settings.dialect);
+    let dialect = opt.dialect;
     validate_filters(&opt, dialect)?;
     settings.limit(opt.skip, opt.limit.unwrap_or(0), false)?;
     let (filter, knn, label) = parse(expression, dialect, &opt.params)?;
@@ -1089,7 +1138,7 @@ fn prepare<'a>(
                 "SEARCH_VALUE_BAD EXPAND format is only supported with JSON",
             ));
         }
-        opt.dialect = Some(opt.dialect.unwrap().max(3));
+        opt.dialect = dialect.max(3);
     }
     if let Some((by, _)) = opt.sort
         && by != label
@@ -1247,11 +1296,9 @@ fn execute_mode(
     if let Some(keys) = &opt.keys {
         results.retain(|hit| keys.contains(hit.name));
     }
-    apply_scorer(&mut results, opt.scorer.or(Some(settings.scorer)), settings)?;
-    if opt
-        .scorer
-        .is_some_and(|scorer| scorer.eq_ignore_ascii_case(b"HAMMING"))
-    {
+    let scorer = opt.scorer;
+    apply_scorer(&mut results, scorer, settings);
+    if scorer.mode == ScoreMode::Hamming {
         for hit in &mut results {
             let matching = hit
                 .payload
@@ -1309,22 +1356,10 @@ fn execute_mode(
                 .into_iter()
                 .map(|doc| {
                     let field = if retained {
-                        doc.project_expression(
-                            schema,
-                            by,
-                            opt.dialect.unwrap_or(settings.dialect),
-                            true,
-                        )?
-                        .map(super::expression::Value::into_owned)
+                        doc.project_expression(schema, by, opt.dialect, true)?
+                            .map(super::expression::Value::into_owned)
                     } else {
-                        super::loader::project(
-                            db,
-                            id,
-                            schema,
-                            &doc,
-                            by,
-                            opt.dialect.unwrap_or(settings.dialect),
-                        )?
+                        super::loader::project(db, id, schema, &doc, by, opt.dialect)?
                     };
                     Ok((field, doc))
                 })
@@ -1433,7 +1468,7 @@ fn execute_mode(
         trace.mark("Load", total);
     }
     let count = hits.len();
-    if opt.count == Some(false) || opt.count.is_none() && opt.dialect == Some(4) {
+    if opt.count == Some(false) || opt.count.is_none() && opt.dialect == 4 {
         total = count;
     }
     if let Some(batch) = shard.as_deref_mut() {
@@ -1447,8 +1482,9 @@ fn execute_mode(
     reply_shape(&opt).header(out, v, count, total);
     for (hit, fields) in hits {
         #[cfg(feature = "cluster")]
-        let captured = clustered.then(|| {
+        let captured = shard.as_deref_mut().map(|batch| {
             (
+                batch,
                 hit.name.to_vec(),
                 hit.score,
                 if sort_distance {
@@ -1564,8 +1600,7 @@ fn execute_mode(
             out.extend_from_slice(b"+values\r\n*0\r\n");
         }
         #[cfg(feature = "cluster")]
-        if let Some((name, score, sort)) = captured {
-            let batch = shard.as_deref_mut().unwrap();
+        if let Some((batch, name, score, sort)) = captured {
             if k.is_some() && !sort_distance {
                 batch.distances.push(
                     hit.distance
