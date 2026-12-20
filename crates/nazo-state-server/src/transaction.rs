@@ -2233,3 +2233,40 @@ impl Rows for AtomicRows<'_> {
         Ok(())
     }
 }
+
+/// Run the script against the same declared-row staging used by EXEC. Script
+/// errors are response bytes, not commit errors: successful writes survive.
+#[cfg(feature = "lua")]
+pub(super) fn script_rows(
+    db: &impl Engine,
+    database: u64,
+    waiters: &crate::session::Waiters,
+    keys: &[&[u8]],
+    run: impl FnOnce(&Staged<'_, AtomicRows<'_>>) -> io::Result<Vec<u8>>,
+) -> io::Result<Vec<u8>> {
+    let at = db.command_time();
+    DatabaseId(database).with_keys(keys, |physical| {
+        let _tracking = crate::client::tracking::atomic();
+        db.commit_lookup(physical, |original, expired| {
+            if physical.iter().any(|key| db.search_matches(key)) {
+                return Err(io::Error::other(
+                    "scripts on indexed keys are not supported",
+                ));
+            }
+            if original
+                .iter()
+                .flatten()
+                .any(|row| row.value.len() > crate::scripting::MAX_BYTES)
+            {
+                return Err(io::Error::other(
+                    "script key exceeds the configured value limit",
+                ));
+            }
+            let mut rows = AtomicRows::new(original, at)
+                .with_observed_expiry(expired)
+                .with_tracking(keys);
+            let reply = run(&Staged::new(keys, &mut rows).with_transaction_config(db, waiters))?;
+            Ok((rows.finish_edits(), reply))
+        })
+    })
+}

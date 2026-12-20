@@ -17,6 +17,7 @@ sentinel = []
 vector = ["nazo-state/vector"]
 timeseries = ["nazo-state/timeseries"]
 probabilistic = ["nazo-state/probabilistic"]
+lua = ["dep:omnilua"]
 research-uring = ["dep:io-uring"]
 
 [[example]]
@@ -28,6 +29,7 @@ name = "linux_wal_io"
 required-features = ["research-uring"]
 
 [dependencies]
+omnilua = { version = "=0.7.6", default-features = false, optional = true }
 indexmap = "2"
 sha1 = "0.10"
 sha2 = "0.10"

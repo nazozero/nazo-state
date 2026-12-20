@@ -2,9 +2,12 @@ mod catalog_family;
 mod diagnostics;
 mod json_capability;
 
+#[cfg(not(feature = "lua"))]
 mod no_scripting;
 mod probabilistic_capability;
 mod replication_capability;
+#[cfg(feature = "lua")]
+mod scripting;
 #[cfg(feature = "search")]
 mod search;
 mod search_capability;

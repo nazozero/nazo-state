@@ -46,6 +46,8 @@ pub(super) struct Waiters {
     pub(super) embedded_sweep: std::sync::atomic::AtomicU64,
     pub(super) config: crate::config::Config,
     pub(super) memory: crate::memory_controls::Manager,
+    #[cfg(feature = "lua")]
+    pub(super) scripts: crate::scripting::Cache,
     pub(super) migrations: crate::commands::migrate::Cache,
     pub(super) shutdown: Arc<crate::shutdown::Shutdown>,
     #[cfg(feature = "replication")]
@@ -103,6 +105,8 @@ impl Default for Waiters {
             config: Default::default(),
             memory,
             migrations: Default::default(),
+            #[cfg(feature = "lua")]
+            scripts: Default::default(),
             shutdown: Default::default(),
             #[cfg(feature = "replication")]
             failover: Default::default(),
@@ -1036,6 +1040,12 @@ impl Session {
         }
         let verb = args.at(0);
         let buffered = self.transaction.is_some();
+        #[cfg(feature = "lua")]
+        if buffered && route::classify(verb) == route::Route::Scripting {
+            self.poison();
+            error(out, "-ERR scripting inside MULTI is not supported");
+            return Some(Ok(()));
+        }
         if verb.eq_ignore_ascii_case(b"QUIT") {
             self.transaction = None;
             self.watches = None;
@@ -1225,6 +1235,11 @@ impl Session {
         }
         match route::classify(a.at(0)) {
             Route::Native | Route::Transaction => Ok(false),
+            #[cfg(feature = "lua")]
+            Route::Scripting => {
+                crate::scripting::dispatch(db, self.db, delivery.waiters, self.version, a, out)?;
+                Ok(true)
+            }
             #[cfg(all(feature = "search", feature = "cluster"))]
             Route::LocalCatalog => {
                 if !self.auth.internal() {

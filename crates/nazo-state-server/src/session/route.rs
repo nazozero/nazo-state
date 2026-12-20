@@ -16,6 +16,8 @@ pub(super) enum Route {
     Sentinel,
     Config,
     Persistence,
+    #[cfg(feature = "lua")]
+    Scripting,
     Debug,
     Diagnostics,
     Himport,
@@ -67,6 +69,8 @@ pub(super) fn classify_word(name: &[u8]) -> Route {
         b"INFO" => Route::Info,
         #[cfg(feature = "sentinel")]
         b"SENTINEL" => Route::Sentinel,
+        #[cfg(feature = "lua")]
+        b"EVAL" | b"EVALSHA" | b"EVAL_RO" | b"EVALSHA_RO" | b"SCRIPT" => Route::Scripting,
         b"CONFIG" => Route::Config,
         b"SAVE" | b"BGSAVE" | b"BGREWRITEAOF" | b"LASTSAVE" | b"BACKUP" | b"MODULE" => {
             Route::Persistence

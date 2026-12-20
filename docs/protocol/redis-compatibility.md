@@ -6,16 +6,28 @@ a specification for Nazo-State's storage layout, persistence files, allocator or
 execution model. A command whose contract conflicts with the native architecture
 is explicitly unsupported; it must not silently acquire different guarantees.
 
-## Scripting is outside this build
+## Optional Lua prototype
 
-The TCP and embedded command APIs omit `EVAL`, `EVALSHA`, `FCALL`, their
-`_RO` forms, `SCRIPT`, and `FUNCTION`, including in all-feature builds.
-They are absent from command discovery and cannot run inside `EXEC`.
-The Lua timeout settings are unavailable. No interpreter is linked.
+Default builds do not link an interpreter or expose scripting in command discovery.
+An explicit server build with `--features lua` enables this experimental
+standalone subset: `EVAL`, `EVALSHA`, their read-only variants, and
+`SCRIPT LOAD/EXISTS/FLUSH` (without flush mode arguments). It uses the
+pure-Rust omniLua interpreter in Lua 5.1 mode.
 
-RDB import rejects function records before publishing any data.
-The time-series cluster client still sends a read-only query to remote peers
-using `EVAL_RO`. That path requires a peer with scripting support.
+The first host bridge admits only GET, SET (without options), DEL (one key),
+INCR and EXPIRE (without options), on explicitly declared keys. It uses
+the existing bounded command transaction path. A Lua error preserves a
+successful write prefix; a failed storage commit is not acknowledged.
+Scripting on indexed keys, inside MULTI, in cluster mode or during active
+replication is not supported.
+FUNCTION/FCALL, SCRIPT DEBUG/KILL, Lua timeout configuration, and imported
+RDB function records are not supported. The cache is bounded and in-memory;
+it is not replicated or persisted. The TimeSeries remote EVAL_RO path is
+not qualified by this subset.
+
+This prototype has no performance qualification and does not promise Redis
+scripting compatibility or suitability for untrusted scripts. Do not enable
+it in production until resource and admission boundaries have been verified.
 
 ## Memory observations and admission
 
