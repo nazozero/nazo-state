@@ -309,6 +309,7 @@ impl Worker {
             .name("nazo-lua-functions".into())
             .spawn(move || {
                 let mut libraries = BTreeMap::new();
+                let mut json_precision = super::cjson::Precision::default();
                 while let Ok(job) = jobs.recv() {
                     match job {
                         Job::Mutate {
@@ -316,16 +317,22 @@ impl Worker {
                             reply,
                             commit,
                             published,
-                        } => match stage(&libraries, mutation) {
+                        } => {
+                            let resets_precision = matches!(&mutation, Mutation::Flush { .. });
+                            match stage(&libraries, mutation) {
                             Ok((plan, prepared)) => {
                                 if reply.send(Ok(prepared)).is_ok() && commit.recv() == Ok(true) {
+                                    if resets_precision {
+                                        json_precision = super::cjson::Precision::default();
+                                    }
                                     plan.apply(&mut libraries, published);
                                 }
                             }
                             Err(error) => {
                                 let _ = reply.send(Err(error.to_string()));
                             }
-                        },
+                            }
+                        }
                         Job::List {
                             pattern,
                             code,
@@ -362,6 +369,7 @@ impl Worker {
                                 let keys: Vec<_> = keys.iter().map(Vec::as_slice).collect();
                                 let args: Vec<_> = args.iter().map(Vec::as_slice).collect();
                                 let mut out = Vec::new();
+                                library.json_budget.bind_precision(json_precision.clone());
                                 library.invoke_scoped(
                                     &name,
                                     &keys,

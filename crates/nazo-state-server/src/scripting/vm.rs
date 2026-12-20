@@ -80,9 +80,11 @@ impl Script {
 
     pub(super) fn run<T>(
         &self,
+        json_precision: super::cjson::Precision,
         mut call: impl FnMut(&Lua, &[Vec<u8>], RespVersion) -> omnilua::Result<Value>,
         finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
     ) -> omnilua::Result<T> {
+        self.json_budget.bind_precision(json_precision);
         self.json_budget.reset();
         self.msgpack_budget.reset();
         let redis = self.lua.create_table()?;

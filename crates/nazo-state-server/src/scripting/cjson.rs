@@ -3,7 +3,15 @@ use super::vm::invalid;
 use omnilua::{Lua, Value, Variadic};
 use serde::Deserialize;
 use serde_json::value::RawValue;
-use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
+use std::{
+    cell::RefCell,
+    collections::BTreeMap,
+    rc::Rc,
+    sync::{
+        Arc,
+        atomic::{AtomicU8, Ordering},
+    },
+};
 
 const MAX_BYTES: usize = 256 * 1024;
 const MAX_NODES: usize = 8_192;
@@ -15,7 +23,21 @@ fn null() -> Value {
     Value::LightUserData(std::ptr::from_ref(&NULL).cast_mut().cast())
 }
 
-pub(super) struct JsonBudget(Rc<RefCell<Limits>>);
+#[derive(Clone)]
+pub(super) struct Precision(Arc<AtomicU8>);
+
+impl Default for Precision {
+    fn default() -> Self {
+        Self(Arc::new(AtomicU8::new(14)))
+    }
+}
+
+type ModulePrecision = Rc<RefCell<Precision>>;
+
+pub(super) struct JsonBudget {
+    limits: Rc<RefCell<Limits>>,
+    precision: ModulePrecision,
+}
 
 struct Limits {
     bytes: usize,
@@ -24,8 +46,12 @@ struct Limits {
 }
 
 impl JsonBudget {
+    pub(super) fn bind_precision(&self, precision: Precision) {
+        *self.precision.borrow_mut() = precision;
+    }
+
     pub(super) fn reset(&self) {
-        *self.0.borrow_mut() = Limits {
+        *self.limits.borrow_mut() = Limits {
             bytes: MAX_BYTES,
             nodes: MAX_NODES,
             modules: MAX_MODULES,
@@ -62,17 +88,27 @@ impl Limits {
 }
 
 pub(super) fn install(lua: &Lua) -> omnilua::Result<JsonBudget> {
-    let budget = JsonBudget(Rc::new(RefCell::new(Limits {
-        bytes: 0,
-        nodes: 0,
-        modules: 0,
-    })));
+    let budget = JsonBudget {
+        limits: Rc::new(RefCell::new(Limits {
+            bytes: 0,
+            nodes: 0,
+            modules: 0,
+        })),
+        precision: Rc::default(),
+    };
     budget.reset();
-    lua.globals().raw_set("cjson", module(lua, &budget.0)?)?;
+    lua.globals().raw_set(
+        "cjson",
+        module(lua, &budget.limits, budget.precision.clone())?,
+    )?;
     Ok(budget)
 }
 
-fn module(lua: &Lua, limits: &Rc<RefCell<Limits>>) -> omnilua::Result<omnilua::Table> {
+fn module(
+    lua: &Lua,
+    limits: &Rc<RefCell<Limits>>,
+    precision: ModulePrecision,
+) -> omnilua::Result<omnilua::Table> {
     let cjson = lua.create_table()?;
     let shared = limits.clone();
     cjson.raw_set(
@@ -85,7 +121,7 @@ fn module(lua: &Lua, limits: &Rc<RefCell<Limits>>) -> omnilua::Result<omnilua::T
                     .checked_sub(1)
                     .ok_or_else(|| invalid("cjson module budget exceeded"))?;
             }
-            module(lua, &shared)
+            module(lua, &shared, Rc::default())
         })?,
     )?;
     cjson.raw_set("_NAME", "cjson")?;
@@ -103,6 +139,43 @@ fn module(lua: &Lua, limits: &Rc<RefCell<Limits>>) -> omnilua::Result<omnilua::T
             decode(lua, json(&input)?, limits, 0)
         })?,
     )?;
+    let setting = precision.clone();
+    let option_limits = limits.clone();
+    cjson.raw_set(
+        "encode_number_precision",
+        lua.create_function(move |_, args: Variadic<Value>| {
+            let setting = setting.borrow();
+            if let Some(arg) = args
+                .as_slice()
+                .first()
+                .filter(|arg| !matches!(arg, Value::Nil))
+            {
+                let number = match arg {
+                    Value::Integer(value) => Some(*value as f64),
+                    Value::Number(value) => Some(*value),
+                    Value::String(value) => {
+                        let bytes = option_limits.borrow_mut().string(value)?;
+                        if bytes.len() > 128 {
+                            return Err(invalid("cjson precision argument exceeds byte limit"));
+                        }
+                        std::str::from_utf8(&bytes)
+                            .ok()
+                            .and_then(|s| s.trim().parse().ok())
+                    }
+                    _ => None,
+                };
+                let Some(value) = number.map(f64::trunc).filter(|n| (1.0..=14.0).contains(n))
+                else {
+                    return Err(invalid(
+                        "cjson precision expects an integer between 1 and 14",
+                    ));
+                };
+                setting.0.store(value as u8, Ordering::Relaxed);
+                return Ok(value as i64);
+            }
+            Ok(i64::from(setting.0.load(Ordering::Relaxed)))
+        })?,
+    )?;
     let limits = limits.clone();
     cjson.raw_set(
         "encode",
@@ -113,6 +186,7 @@ fn module(lua: &Lua, limits: &Rc<RefCell<Limits>>) -> omnilua::Result<omnilua::T
             let limits = &mut *limits.borrow_mut();
             let mut encoder = Encoder {
                 output: Vec::new(),
+                precision: precision.borrow().0.load(Ordering::Relaxed),
                 limits,
             };
             encoder.value(value, 0)?;
@@ -180,6 +254,7 @@ fn decode(
 
 struct Encoder<'a> {
     output: Vec<u8>,
+    precision: u8,
     limits: &'a mut Limits,
 }
 
@@ -239,8 +314,8 @@ impl Encoder<'_> {
                 let bytes = self.limits.string(value)?;
                 self.string(&bytes)
             }
-            Value::Integer(value) => self.append(number(*value as f64)?.as_bytes()),
-            Value::Number(value) => self.append(number(*value)?.as_bytes()),
+            Value::Integer(value) => self.append(number(*value as f64, self.precision)?.as_bytes()),
+            Value::Number(value) => self.append(number(*value, self.precision)?.as_bytes()),
             Value::Table(table) => self.table(table, depth),
             _ => Err(invalid("unsupported cjson value")),
         }
@@ -284,8 +359,8 @@ impl Encoder<'_> {
             self.array_separator(index)?;
             let key = match key {
                 Value::String(key) => self.limits.string(&key)?,
-                Value::Integer(key) => number(key as f64)?.into_bytes(),
-                Value::Number(key) => number(key)?.into_bytes(),
+                Value::Integer(key) => number(key as f64, self.precision)?.into_bytes(),
+                Value::Number(key) => number(key, self.precision)?.into_bytes(),
                 _ => return Err(invalid("cjson object key must be a string or number")),
             };
             self.string(&key)?;
@@ -315,16 +390,21 @@ fn array_index(key: &Value) -> Option<usize> {
 
 // Redis cjson defaults to the equivalent of %.14g. Use a rounded scientific
 // mantissa, then choose the decimal form using its post-rounding exponent.
-fn number(value: f64) -> omnilua::Result<String> {
+fn number(value: f64, precision: u8) -> omnilua::Result<String> {
     if !value.is_finite() {
         return Err(invalid("non-finite cjson number"));
     }
-    let formatted = format!("{:.13e}", value.abs());
+    let decimals = usize::from(precision) - 1;
+    let formatted = format!("{:.decimals$e}", value.abs());
     let (mantissa, exponent) = formatted.split_once('e').expect("scientific number");
     let exponent: i32 = exponent.parse().expect("scientific exponent");
     let sign = if value.is_sign_negative() { "-" } else { "" };
-    let mantissa = mantissa.trim_end_matches('0').trim_end_matches('.');
-    if !(-4..14).contains(&exponent) {
+    let mantissa = if mantissa.contains('.') {
+        mantissa.trim_end_matches('0').trim_end_matches('.')
+    } else {
+        mantissa
+    };
+    if !(-4..i32::from(precision)).contains(&exponent) {
         return Ok(format!("{sign}{mantissa}e{exponent:+03}"));
     }
     let digits = mantissa.replace('.', "");

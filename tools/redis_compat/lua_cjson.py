@@ -40,6 +40,46 @@ NEW = r"""
 """
 
 
+def precision(port, version):
+    a, b = Connection(port, version), Connection(port, version)
+    library = ("#!lua name=prec_{}\nredis.register_function('prec_{}',function(_,a) "
+               "if a[1] then cjson.encode_number_precision(a[1]) end; "
+               "return cjson.encode(1/3) end)")
+    def observe(client, command, *args):
+        return client.request(command, *args)
+
+    try:
+        probe = "return {cjson.encode_number_precision(),cjson.encode(1/3),cjson.encode(99999.99)}"
+        return [
+            ("set and apply precision", observe(a, "EVAL",
+                "return {cjson.encode_number_precision(5),cjson.encode(1/3)}", 0)),
+            ("precision shared across EVAL connections", observe(b, "EVAL", probe, 0)),
+            ("new instances have independent precision", observe(b, "EVAL",
+                "local x=cjson.new(); return {x.encode_number_precision(),"
+                "x.encode_number_precision('3'),x.encode(1/3),cjson.encode(1/3),"
+                "pcall(x.encode_number_precision,0) and 1 or 0,"
+                "pcall(x.encode_number_precision,15) and 1 or 0}", 0)),
+            ("precision one and signed zero", observe(b, "EVAL",
+                "local x=cjson.new(); return {x.encode_number_precision(1),x.encode(0),"
+                "x.encode(-tonumber('0')),x.encode(9.99),x.encode(0.000091)}", 0)),
+            ("register precision function A", observe(a, "FUNCTION", "LOAD", library.format("a","a"))),
+            ("register precision function B", observe(b, "FUNCTION", "LOAD", library.format("b","b"))),
+            ("FCALL starts independent of EVAL", observe(a, "FCALL", "prec_a", 0)),
+            ("set precision from function", observe(a, "FCALL", "prec_a", 0, "7")),
+            ("precision shared across libraries", observe(b, "FCALL", "prec_b", 0)),
+            ("FCALL precision leaves EVAL alone", observe(a, "EVAL", probe, 0)),
+            ("flush scripts", observe(b, "SCRIPT", "FLUSH", "SYNC")),
+            ("SCRIPT FLUSH resets EVAL precision", observe(a, "EVAL", probe, 0)),
+            ("SCRIPT FLUSH leaves function precision alone", observe(b, "FCALL", "prec_b", 0)),
+            ("flush functions", observe(a, "FUNCTION", "FLUSH", "SYNC")),
+            ("register after flush", observe(b, "FUNCTION", "LOAD", library.format("a","a"))),
+            ("FUNCTION FLUSH resets precision", observe(a, "FCALL", "prec_a", 0)),
+        ]
+    finally:
+        a.close()
+        b.close()
+
+
 def exercise(port, version):
     client = Connection(port, version)
     try:
@@ -61,7 +101,7 @@ def exercise(port, version):
             ("function roundtrip", client.request("FCALL_RO", "cjson_probe", 0, '[null,{"x":2}]')),
             ("two invocations have independent budgets",
                 [client.request("FCALL_RO", "cjson_length", 0, large_string) for _ in range(2)]),
-        ]
+        ] + precision(port, version)
     finally:
         client.close()
 

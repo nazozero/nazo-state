@@ -39,6 +39,7 @@ struct CachedScript {
 
 #[derive(Default)]
 struct Scripts {
+    json_precision: cjson::Precision,
     entries: BTreeMap<ScriptId, CachedScript>,
     recent: BTreeSet<(u128, ScriptId)>,
     clock: u128,
@@ -300,6 +301,7 @@ pub(super) fn dispatch(
         cached = None;
         a.at(1)
     };
+    let json_precision = waiters.scripts.lock()?.json_precision.clone();
     let script = match Script::compile(source, &keys, &argv) {
         Ok(script) => script,
         Err(error) => {
@@ -323,6 +325,7 @@ pub(super) fn dispatch(
         let mut reply = Vec::new();
         let mut host_error = None;
         let result = script.run(
+            json_precision,
             |lua, args, inner| {
                 if host_error.is_some() {
                     return Err(invalid("script storage error"));

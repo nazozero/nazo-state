@@ -29,8 +29,11 @@ New module tables are independent and share the same null identity and invocatio
 budget; at most 64 new tables can be constructed per invocation.
 Each invocation has a cumulative 256 KiB conversion budget (counting input, structural
 rescans and output) and 8,192 nodes, with at most 32 levels of nesting. The
-decoder accepts standard UTF-8 JSON only; Lua CJSON configuration functions,
-metatable-marked arrays and nonstandard numbers are not implemented.
+decoder accepts standard UTF-8 JSON only. The `encode_number_precision` option
+applies 1–14 significant digits; EVAL shares one setting and function calls
+share another. SYNC/ASYNC flush resets only the corresponding family, and
+new module instances start at 14. Other CJSON options, metatable-marked
+arrays and nonstandard numbers are not implemented.
 
 `cmsgpack.pack`, `unpack`, `unpack_one` and `unpack_limit` support the
 Redis Lua wire subset during EVAL and function execution. Lua strings use
