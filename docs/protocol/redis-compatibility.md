@@ -31,6 +31,15 @@ RDB function records are not supported. The cache is bounded and in-memory;
 it is not replicated or persisted. The TimeSeries remote EVAL_RO path is
 not qualified by this subset.
 
+`tools/redis_compat/function_lifecycle.py` is the Redis 8.12.0 reference
+for the next function-library stage. It verifies failed replacement,
+keyspace flush isolation, persistent closure state during execution, fresh
+closure state after reloading source, and RESTORE policies. A separate
+opt-in test covers the Redis FUNCTION2 DUMP wire format, including real
+compressed payloads. Neither enables FUNCTION or FCALL on the server.
+Function-library restart/backup recovery and bidirectional RESTORE between
+Redis and Nazo-State are separate acceptance gates.
+
 This prototype has no performance qualification and does not promise Redis
 scripting compatibility or suitability for untrusted scripts. Do not enable
 it in production until resource and admission boundaries have been verified.

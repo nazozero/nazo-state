@@ -9,6 +9,8 @@ mod countmin;
 mod cuckoo;
 #[cfg(feature = "probabilistic")]
 mod digest;
+#[cfg(all(feature = "lua", test))]
+mod function_payload;
 #[cfg(feature = "json")]
 mod json;
 #[cfg(test)]

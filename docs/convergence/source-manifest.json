@@ -606,8 +606,8 @@
       "sha256": "8579c03632343bca37b59815d6aed00af389021d3be6c95c0a9a315404067de4"
     },
     "crates/nazo-state-server/src/rdb.rs": {
-      "bytes": 41072,
-      "sha256": "d51b79b1706a4ebdb5f594dbf2e1573a8f0ad803f32f8dbd97c1a6de07f399be"
+      "bytes": 41129,
+      "sha256": "48e0bd1bb82493a3f340f87c4ca1ead65b1e8664465b89b060d52b9dc4a7480d"
     },
     "crates/nazo-state-server/src/rdb/array.rs": {
       "bytes": 3102,
@@ -628,6 +628,10 @@
     "crates/nazo-state-server/src/rdb/digest.rs": {
       "bytes": 4347,
       "sha256": "0349e8e5791e4c87f9d970d252abf876c203a0fa76302e9a92dc58b99e5e216a"
+    },
+    "crates/nazo-state-server/src/rdb/function_payload.rs": {
+      "bytes": 1474,
+      "sha256": "bff07556b535af5885c575ae578f0244cad55f016f1f4efb8ea8adea1bfb4cec"
     },
     "crates/nazo-state-server/src/rdb/json.rs": {
       "bytes": 3561,
@@ -1292,6 +1296,10 @@
     "crates/nazo-state-server/tests/unit/rdb/expired_snapshot_tests.rs": {
       "bytes": 1325,
       "sha256": "dc12df1a602111390fb85211bdab59ae3543ca1285fd9a6498e29b65f7cafa86"
+    },
+    "crates/nazo-state-server/tests/unit/rdb/function_payload.rs": {
+      "bytes": 4980,
+      "sha256": "467c4750691573238023a208e6f8587257bdd6c3076d5a4cab24073b6e932b45"
     },
     "crates/nazo-state-server/tests/unit/rdb/function_snapshot_tests.rs": {
       "bytes": 996,
@@ -2822,8 +2830,8 @@
       "sha256": "1743960996f77f0ab71cd7c8d743c7bad3f6272f132af7cb65eb71d2929ea286"
     },
     "docs/protocol/redis-compatibility.md": {
-      "bytes": 13312,
-      "sha256": "bf1f403b7107d196e7aa87af3ef980b10c54a0a166e0a0ba95e27aea1f4a5ccb"
+      "bytes": 13870,
+      "sha256": "b97e875fdd2a0dcb9e56d8b8883764a4561d18c7339084723d743d13ae34fe30"
     },
     "rust-toolchain.toml": {
       "bytes": 87,
@@ -3076,6 +3084,10 @@
     "tools/redis_compat/failover.py": {
       "bytes": 10610,
       "sha256": "b742342c9d09c6a2507dcb50837ec4977bbe63b3c132605789c76cda9db92f9a"
+    },
+    "tools/redis_compat/function_lifecycle.py": {
+      "bytes": 7534,
+      "sha256": "a9b47646993229105c12b9c7620e8d6fe9ddc10e58ad8bc649ccba21dcbdd3b7"
     },
     "tools/redis_compat/geo_cases.py": {
       "bytes": 7592,
