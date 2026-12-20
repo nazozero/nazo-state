@@ -2,6 +2,7 @@
 #[cfg(all(test, feature = "cluster"))]
 #[path = "../tests/support/timeseries_cluster/fence_tests.rs"]
 pub(crate) mod fence_tests;
+use crate::Transport as TcpStream;
 pub(crate) use crate::topology::{Shard, Topology};
 use crate::{
     acl::Auth,
@@ -15,7 +16,7 @@ use nazo_state::native::timeseries::Sample;
 use std::{
     collections::BTreeMap,
     io::{self, Read, Write},
-    net::{TcpStream, ToSocketAddrs},
+    net::ToSocketAddrs,
     sync::{Arc, Mutex, OnceLock, Weak, atomic::AtomicUsize},
     time::{Duration, Instant},
 };

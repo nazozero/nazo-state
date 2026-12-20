@@ -57,6 +57,10 @@ jobs:
         run: cargo +1.100.0 test -p nazo-state --no-default-features --features persistence --locked
       - run: cargo +1.100.0 test -p nazo-state --features persistence --locked
       - run: cargo +1.100.0 test --workspace --all-features --locked
+      - name: Verify TLS transport and node authentication
+        run: |
+          cargo +1.100.0 build --locked -p nazo-state-server --features tls
+          python3 -B tools/redis_compat/tls_transport.py target/debug/nazo-state-server
       - name: Retain dependency audit
         if: always()
         uses: actions/upload-artifact@v4

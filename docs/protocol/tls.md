@@ -1,0 +1,60 @@
+# TLS transport
+
+Build the server with the optional `tls` feature. The default build uses TCP
+directly and does not link a TLS provider.
+
+```sh
+cargo build --release --locked -p nazo-state-server --features tls
+target/release/nazo-state-server 127.0.0.1:6380 128 \
+  --tls-cert-file node.pem --tls-key-file node.key --tls-ca-cert-file nodes-ca.pem
+redis-cli -h 127.0.0.1 -p 6380 --tls --cacert nodes-ca.pem \
+  --cert client.pem --key client.key PING
+```
+
+The address selects one listener. Supplying TLS options requires all three
+files and makes the listener TLS-only. There is no plaintext fallback. The
+same settings work in a server config file without the leading `--`. Restart
+the process to rotate certificates. CONFIG REWRITE preserves file directives.
+
+## Certificates and trust
+
+Use a PEM chain with the leaf first and an unencrypted PKCS#8 key readable
+only by the service account. ECDSA P-256 is a practical choice. Nodes present
+the same identity as clients and servers, so allow both serverAuth and
+clientAuth. Include every advertised node IP in its certificate's IP subject
+alternative names. Outbound links verify the destination IP after resolution.
+A DNS-only certificate will fail that check.
+
+| Option | Effect |
+| --- | --- |
+| `tls-ca-cert-file` | Trust roots for node connections, outbound servers and incoming clients. Use a private node CA. |
+| `tls-client-ca-cert-file` | Additional application client roots for the RESP listener only. These cannot authorize cluster bus peers. |
+| `tls-auth-clients yes` | Default. Require and verify client certificates. Required to bind off loopback. |
+| `tls-auth-clients optional` | Allow clients without certificates on loopback. Verify any certificate presented. |
+| `tls-auth-clients no` | Server authentication only on loopback. |
+| `tls-hybrid prefer` | Default. Prefer X25519MLKEM768 and allow classical TLS 1.3 groups. |
+| `tls-hybrid require` | Offer and accept only X25519MLKEM768, including on outbound connections. |
+
+TLS certificates authenticate a connection. Configure ACLs and AUTH separately
+for database permissions. A certificate does not select a database user.
+Restrict the bus port to nodes. The cluster bus always requires mutual TLS
+when TLS is configured, even if client authentication is off for RESP.
+The cluster secret and node checks still apply.
+
+## Coverage and interoperability
+
+One process policy covers RESP2/3, replication, Sentinel, MIGRATE, cluster
+gossip and slot transfer, distributed search and time-series peer requests.
+Configure both ends before connecting. The native slot protocol and the
+[remote time-series scripting requirement](redis-compatibility.md) are unchanged.
+
+The server uses rustls with [rustls-pure](https://docs.rs/rustls-pure/).
+It supports TLS 1.3 with ECDSA P-256/P-384 or Ed25519 certificates. RSA
+chains and TLS 1.2 are unsupported. Hybrid key exchange protects session
+key establishment. Certificate signatures remain classical. The provider
+reports no independent security audit. Assess this before deployment.
+
+Run `python3 -B tools/redis_compat/tls_transport.py target/release/nazo-state-server`
+with OpenSSL installed. OpenSSL 3.5 or later also checks the negotiated
+hybrid group. An optional second argument identifies a TLS-enabled Redis
+server for the remote read-only script test.

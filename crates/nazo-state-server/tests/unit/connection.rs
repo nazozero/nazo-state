@@ -112,7 +112,7 @@ fn connection_layout() {
             size_of::<super::Connection>(),
             std::mem::align_of::<super::Connection>()
         ),
-        (bytes, 8)
+        (bytes + if cfg!(feature = "tls") { 16 } else { 0 }, 8)
     );
     assert_eq!(
         (

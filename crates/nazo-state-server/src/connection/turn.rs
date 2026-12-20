@@ -42,6 +42,25 @@ impl Connection {
         if events & native_io::ERROR != 0 {
             return Ok(false);
         }
+        #[cfg(feature = "tls")]
+        let events = if self.socket.encrypted() {
+            if self.socket.wants_write() {
+                match self.socket.flush() {
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => return Ok(true),
+                    result => result?,
+                }
+            }
+            if self.closing && self.tx.is_empty() {
+                return Ok(false);
+            }
+            if self.socket.buffered() {
+                events | native_io::READ
+            } else {
+                events
+            }
+        } else {
+            events
+        };
         let continuation = std::mem::take(&mut self.coalescing);
         if !self.tx.is_empty() && !continuation {
             self.flush()?;
@@ -398,7 +417,7 @@ impl Connection {
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn step_slow_command<E: Engine>(
-    socket: &TcpStream,
+    socket: &Transport,
     release_tx: &mut bool,
     tx: &mut Vec<u8>,
     session: &mut session::Session,

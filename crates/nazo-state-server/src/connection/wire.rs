@@ -1,5 +1,5 @@
 //! Borrowed replies, vectored output and ownership of partial writes.
-use super::{RETAIN_BUFFER, TcpStream, Write, engine, error, io, resp, resp_codec, session};
+use super::{RETAIN_BUFFER, Transport, Write, engine, error, io, resp, resp_codec, session};
 use engine::ReadReply;
 use session::dispatch::Reply;
 
@@ -8,7 +8,7 @@ pub(super) const DIRECT_BULK: usize = 32 * 1024;
 #[allow(clippy::too_many_arguments)]
 #[inline(always)]
 pub(super) fn emit_wire_reply(
-    socket: &TcpStream,
+    socket: &Transport,
     release_tx: &mut bool,
     direct_allowed: bool,
     direct: &mut Option<io::Result<()>>,
@@ -55,7 +55,7 @@ pub(super) fn emit_wire_reply(
 /// Borrow transport state for this turn only. Buffered in-process sessions
 /// need neither a socket nor an inbound pipeline.
 pub(super) struct WireReply<'a> {
-    pub(super) socket: &'a TcpStream,
+    pub(super) socket: &'a Transport,
     pub(super) release_tx: &'a mut bool,
     pub(super) direct_allowed: bool,
     pub(super) enabled: bool,

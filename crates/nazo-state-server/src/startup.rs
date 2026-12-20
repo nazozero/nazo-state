@@ -68,6 +68,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let auth = config::file::load(&mut options)?;
     #[cfg(any(not(feature = "replication"), not(feature = "sentinel")))]
     validate_capability_options(&options)?;
+    #[cfg(feature = "tls")]
+    crate::tls::configure(&mut options)?;
     let mut persistence_options = persistence::arguments(&mut options)?;
     #[cfg(feature = "sentinel")]
     if let Some(index) = options.iter().position(|arg| arg == "--sentinel") {
@@ -178,10 +180,14 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             .ok_or("connection limit encoding")?
             .parse()?;
     }
-    if !address.ip().is_loopback()
-        || initial.max_clients == 0
-        || initial.max_clients > u32::MAX as usize
-    {
+    let address_allowed = address.ip().is_loopback();
+    #[cfg(feature = "tls")]
+    let address_allowed = address_allowed || crate::tls::mutual();
+    if !address_allowed || initial.max_clients == 0 || initial.max_clients > u32::MAX as usize {
+        #[cfg(feature = "tls")]
+        if !address_allowed {
+            return Err("non-loopback requires mutual TLS".into());
+        }
         return Err("address must be loopback, connection limit 1..=4294967295".into());
     }
     for name in [

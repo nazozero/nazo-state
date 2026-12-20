@@ -31,7 +31,7 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def audit(metadata, target_triple):
+def audit(metadata, target_triple, active):
     packages = {package["id"]: package for package in metadata["packages"]}
     nodes = {node["id"]: node for node in metadata["resolve"]["nodes"]}
     roots = sorted(metadata["workspace_members"])
@@ -43,9 +43,18 @@ def audit(metadata, target_triple):
             if not any(kind["kind"] in (None, "build") for kind in dependency["dep_kinds"]):
                 continue
             child = dependency["pkg"]
+            # Metadata can include inactive weak feature edges (e.g. ring?/alloc).
+            # Ask Cargo which packages actually build for this target.
+            package = packages[child]
+            if (package["name"], package["version"]) not in active:
+                continue
             if child not in paths:
                 paths[child] = paths[node] + [child]
                 pending.append(child)
+
+    covered = {(packages[p]["name"], packages[p]["version"]) for p in paths}
+    if not active or active - covered:
+        raise ValueError(f"Cargo tree and metadata disagree on {target_triple}: {active - covered}")
 
     def label(package_id):
         package = packages[package_id]
@@ -113,7 +122,14 @@ def main():
             command.append("--offline")
         if target != "all":
             command += ["--filter-platform", target]
-        results.append(audit(json.loads(subprocess.check_output(command, text=True)), target))
+        tree = ["cargo", "tree", "--workspace", "--locked", "--all-features",
+                "--target", target, "--edges", "normal,build", "--prefix", "none", "--format", "{p}"]
+        if args.offline:
+            tree.append("--offline")
+        rows = subprocess.check_output(tree, text=True).splitlines()
+        active = {(name, version.removeprefix("v")) for name, version, *_ in
+                  (row.split() for row in rows if row.strip())}
+        results.append(audit(json.loads(subprocess.check_output(command, text=True)), target, active))
     result = {"passed": all(row["passed"] for row in results),
               "scope": "the selected native deployment targets only; --target all also audits inactive platform branches",
               "unsupported_platforms": "WASI is not validated: getrandom -> wasip2 -> wit-bindgen currently contains a C component-ABI allocator archive; --target all rejects it",

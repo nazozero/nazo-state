@@ -2,10 +2,11 @@
 use super::{
     Adapter, Args, Change, Duration, Engine, EntryRef, Instant, NativeBackend, invalid, io, resp,
 };
+use crate::Transport as TcpStream;
 use nazo_state::{Codec, DecimalI64};
 use std::{
     io::{BufRead, BufReader, BufWriter, Read, Write},
-    net::{TcpStream, ToSocketAddrs},
+    net::ToSocketAddrs,
     sync::Mutex,
 };
 

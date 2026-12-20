@@ -56,8 +56,14 @@ mod shutdown;
 mod startup;
 #[cfg(feature = "timeseries")]
 mod timeseries_cluster;
+#[cfg(feature = "tls")]
+mod tls;
 #[cfg(any(feature = "timeseries", all(feature = "search", feature = "cluster")))]
 mod topology;
+#[cfg(not(feature = "tls"))]
+use std::net::TcpStream as Transport;
+#[cfg(feature = "tls")]
+use tls::Stream as Transport;
 mod transaction;
 mod transfer;
 

@@ -1,4 +1,5 @@
 //! Actual downstream sessions, byte offsets and bounded PSYNC history.
+use crate::Transport as TcpStream;
 use crate::{database::unpack, identity::new as id, rdb::deadline, resp::command as wire};
 use crate::{
     engine::Engine,
@@ -7,7 +8,7 @@ use crate::{
 use std::{
     collections::{BTreeMap, VecDeque},
     io::{self, Read, Write},
-    net::{Shutdown, SocketAddr, TcpStream},
+    net::{Shutdown, SocketAddr},
     sync::{
         Arc, Mutex, MutexGuard, OnceLock, TryLockError,
         atomic::{AtomicBool, AtomicI64, Ordering},

@@ -397,6 +397,10 @@ pub(super) fn run<E: Engine>(
                                 // reactor round trip for small, complete responses.
                                 let mut ack = [0u8; 32];
                                 let mut len = 0;
+                                // The WAL thread owns only a raw shutdown handle.
+                                // TLS records always leave through the reactor.
+                                #[cfg(feature = "tls")]
+                                let exclusive = exclusive && !peer.socket.encrypted();
                                 if exclusive
                                     && matches!(result, Ok(true))
                                     && !peer.closing
@@ -444,6 +448,8 @@ pub(super) fn run<E: Engine>(
             {
                 input = std::mem::take(&mut peer.rx);
             }
+            #[cfg(feature = "tls")]
+            let result = result.and_then(|live| peer.finish_tls_turn(live));
             if !matches!(result, Ok(true)) {
                 poller.closing(raw_socket(&peer.socket), index)?;
                 peer.unregister_wait_deadline(&mut pubsub, index);

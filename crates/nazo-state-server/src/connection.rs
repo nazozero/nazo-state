@@ -52,7 +52,7 @@ pub(super) struct TurnState<'a> {
 }
 
 pub(super) struct Connection {
-    pub(super) socket: TcpStream,
+    pub(super) socket: Transport,
     pub(super) rx: Vec<u8>,
     pub(super) tx: Vec<u8>,
     decoder: Decoder,
@@ -82,6 +82,8 @@ impl Connection {
         session
             .record
             .attach_socket(socket.try_clone()?, remote, socket.local_addr()?)?;
+        #[cfg(feature = "tls")]
+        let socket = crate::tls::Stream::accept(socket)?;
         Ok(Self {
             socket,
             rx: Vec::new(),
@@ -100,12 +102,47 @@ impl Connection {
             wal_readable: false,
             coalescing: false,
             release_tx: false,
+            #[cfg(feature = "tls")]
+            blocked: crate::tls::enabled().then(Instant::now),
+            #[cfg(not(feature = "tls"))]
             blocked: None,
             partial: None,
         })
     }
 
+    // A successful plaintext write can leave ciphertext pending. Keep the
+    // descriptor registered until the last record (including QUIT) drains.
+    #[cfg(feature = "tls")]
+    pub(super) fn finish_tls_turn(&mut self, live: bool) -> io::Result<bool> {
+        if !self.socket.encrypted() || (!live && !self.closing) {
+            return Ok(live);
+        }
+        if !live
+            && !self.wal_wait
+            && let Err(e) = self.socket.close_notify()
+            && e.kind() != io::ErrorKind::WouldBlock
+        {
+            return Err(e);
+        }
+        let pending = self.socket.wants_write();
+        if pending {
+            self.blocked.get_or_insert_with(Instant::now);
+        } else if self.tx.is_empty() && !self.socket.handshaking() {
+            self.blocked = None;
+        }
+        Ok(live || pending)
+    }
+
     pub(super) fn ready_work(&self) -> bool {
+        #[cfg(feature = "tls")]
+        if self.socket.encrypted() {
+            if self.socket.wants_write() {
+                return false;
+            }
+            if !self.wal_wait && self.tx.is_empty() && self.socket.buffered() {
+                return true;
+            }
+        }
         !self.wal_wait
             && (self.coalescing || ((self.buffered || self.pushes) && self.tx.is_empty()))
     }
@@ -117,6 +154,10 @@ impl Connection {
             } else {
                 0
             };
+        }
+        #[cfg(feature = "tls")]
+        if self.socket.wants_write() {
+            return native_io::WRITE;
         }
         if self.tx.is_empty() || self.coalescing {
             native_io::READ
@@ -187,6 +228,28 @@ impl Connection {
         }
         // recv writes at most size bytes into this allocation. Only the
         // initialized prefix becomes visible, and errors preserve the length.
+        #[cfg(feature = "tls")]
+        if self.socket.encrypted() {
+            self.rx.resize(end, 0);
+            let result = self.socket.read(&mut self.rx[len..]);
+            self.rx
+                .truncate(len + result.as_ref().copied().unwrap_or(0));
+            return match result {
+                Ok(0) => {
+                    self.closing = true;
+                    Ok(0)
+                }
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+                    ) =>
+                {
+                    Ok(0)
+                }
+                other => other,
+            };
+        }
         match native_io::recv(&self.socket, &mut self.rx.spare_capacity_mut()[..size]) {
             Ok(0) => self.closing = true,
             Ok(n) => {
