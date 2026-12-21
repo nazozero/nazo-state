@@ -387,14 +387,26 @@ fn execute_nested(
         b"EXPIRETIME",
         b"PEXPIRETIME",
         b"HLEN",
+        b"LLEN",
+        b"SCARD",
+        b"ZCARD",
+        b"XLEN",
     ]
     .into_iter()
     .any(is);
     let alternating_keys = is(b"MSET") || is(b"MSETNX");
     let (read, key_count) = if (one_key_read && rest.len() == 1)
-        || ([b"HGET".as_slice(), b"HEXISTS", b"HSTRLEN"]
-            .into_iter()
-            .any(is)
+        || ([
+            b"HGET".as_slice(),
+            b"HEXISTS",
+            b"HSTRLEN",
+            b"LINDEX",
+            b"SISMEMBER",
+            b"ZRANK",
+            b"ZREVRANK",
+        ]
+        .into_iter()
+        .any(is)
             && rest.len() == 2)
         || ((is(b"GETRANGE") || is(b"SUBSTR")) && rest.len() == 3)
     {

@@ -57,17 +57,23 @@ return a zero-based offset or -1 at end. There is a separate cumulative
 Packing a table at nesting level 16 writes nil, as in Redis. This is not
 a general MessagePack extension-type decoder.
 
-The host bridge admits GET, MGET, STRLEN, TYPE, TTL, PTTL, EXPIRETIME, PEXPIRETIME,
-EXISTS, SET, SETNX, SETEX, PSETEX, GETSET, MSET, MSETNX, DEL, GETDEL, GETEX, INCR, DECR, INCRBY, DECRBY, PERSIST, EXPIRE,
-PEXPIRE, EXPIREAT, PEXPIREAT, HGET, HEXISTS, HLEN, HSTRLEN, HDEL, HSET, HSETNX
-and HMSET. Expiration conditions use the ordinary parser. SET uses the
-ordinary command parser; qualified options include NX, XX, GET, KEEPTTL and
-EX, PX, EXAT or PXAT.
-Every key must be declared, including all arguments to MGET, EXISTS and DEL.
-MGET preserves request order and duplicate keys; absent or non-string values
-become RESP2 false or RESP3 nil inside Lua. Oversized replies are rejected before
-serialization, counting each repeated value and its framing against the budget.
-Every key must also pass the command ACL before a deletion is staged.
+The host bridge admits a bounded subset of commands:
+
+- Strings: GET, MGET, STRLEN, GETRANGE, SUBSTR, SET, SETNX, SETEX, PSETEX,
+  GETSET, MSET, MSETNX, GETDEL, GETEX, INCR, DECR, INCRBY and DECRBY.
+- Key metadata and expiration: TYPE, EXISTS, DEL, TTL, PTTL, EXPIRETIME,
+  PEXPIRETIME, PERSIST, EXPIRE, PEXPIRE, EXPIREAT and PEXPIREAT.
+- Hashes: HGET, HEXISTS, HLEN, HSTRLEN, HDEL, HSET, HSETNX and HMSET.
+- Other collection reads: LLEN, LINDEX, SCARD, SISMEMBER, ZCARD, ZRANK and
+  ZREVRANK without WITHSCORE, and XLEN.
+
+Expiration conditions use the ordinary parser. SET qualifies NX, XX, GET,
+KEEPTTL and EX, PX, EXAT or PXAT. Every key must be declared, including all
+keys in multi-key commands; non-key arguments are not declarations. Commands
+also have to pass their normal ACLs. MGET preserves request order and
+duplicates; missing or non-string values become RESP2 false or RESP3 nil inside
+Lua. The reply budget includes each repeated value and its framing before
+serialization.
 The bridge uses the existing bounded command transaction path. A Lua error preserves a
 successful write prefix; a failed storage commit is not acknowledged.
 Scripting on indexed keys, inside MULTI, in cluster mode or during active
