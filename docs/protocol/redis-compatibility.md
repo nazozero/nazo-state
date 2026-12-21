@@ -20,10 +20,11 @@ pinned Redis server in RESP2 and RESP3, in each native persistence mode.
 Script-level `redis.setresp` is independent of the client's negotiated RESP
 version. The prototype implements the status/error and SHA1-hex helpers.
 The bounded Lua 5.1 table subset includes `insert`, `remove`, `concat`,
-`getn`, `maxn` and the obsolete `setn` error. Insert uses Lua 5.1 sparse
-indices; shifts and scans are limited to 4,096 entries per call. Concat allows
-up to 512 entries and shares the invocation's 256 KiB string work budget.
-`table.sort`, `table.foreach` and `table.foreachi` are not yet exposed.
+`getn`, `maxn`, `sort`, `foreach`, `foreachi` and the obsolete `setn` error.
+Insert preserves Lua 5.1 sparse indices; shifts and scans are limited to 4,096
+entries per call. Sort and concat accept up to 512 entries and share the
+invocation's 256 KiB string work budget. Sort comparisons and traversal
+callbacks execute inside the metered Lua VM.
 
 The Lua 5.1 `bit` library uses signed 32-bit results during EVAL and function execution, not
 FUNCTION LOAD; numeric strings are capped at 128 bytes and variadic folds at 128

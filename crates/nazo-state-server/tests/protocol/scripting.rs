@@ -556,3 +556,53 @@ fn scripting_legacy_table_functions_match_lua_51() {
         }
     }
 }
+
+#[test]
+fn scripting_table_sort_and_traversal_match_lua_51() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        for (script, expected) in [
+            (b"local t={6,3,3,1,8,-1,2,9,7}; table.sort(t); return t".as_slice(), b"*9\r\n:-1\r\n:1\r\n:2\r\n:3\r\n:3\r\n:6\r\n:7\r\n:8\r\n:9\r\n".as_slice()),
+            (b"local t={'bb','a','cc','aa','b'}; table.sort(t,function(a,b) return a>b end); return t", b"*5\r\n$2\r\ncc\r\n$2\r\nbb\r\n$1\r\nb\r\n$2\r\naa\r\n$1\r\na\r\n"),
+            (b"local t={string.char(65,0,66),string.char(65,0,65),'A'}; table.sort(t); return t", b"*3\r\n$1\r\nA\r\n$3\r\nA\0A\r\n$3\r\nA\0B\r\n"),
+            (b"return {select('#',table.sort({})),select('#',table.sort({7})),pcall(table.sort,{},'bad') and 1 or 0}", b"*3\r\n:0\r\n:0\r\n:0\r\n"),
+            (b"local ok=pcall(table.sort,{1,2,3,4,5,6,7},function()return true end); return ok and 1 or 0", b":0\r\n"),
+            (b"local hits=0; local r=table.foreachi({4,5,6},function(i,v) hits=hits+v; if i==2 then return false end end); return {hits,r==false and 1 or 0}", b"*2\r\n:9\r\n:1\r\n"),
+            (b"local r=table.foreach({chosen=7},function(k,v) return k..v end); return {r,select('#',table.foreach({},function()return 1 end))}", b"*2\r\n$7\r\nchosen7\r\n:0\r\n"),
+            (b"local t={30,20,10}; local r=table.foreachi(t,function(i,v) if i==1 then t[2]=90 elseif i==2 then return v end end); return r", b":90\r\n"),
+        ] {
+            assert_eq!(req(&[b"EVAL_RO",script,b"0"]),expected,"{script:?}");
+        }
+        let script = b"local t={}; for i=1,513 do t[i]=i end; local ok=pcall(table.sort,t); return {ok and 1 or 0,t[1],t[513]}";
+        assert_eq!(
+            req(&[b"EVAL_RO", script, b"0"]),
+            b"*3\r\n:0\r\n:1\r\n:513\r\n"
+        );
+        let script=b"local ok=pcall(table.sort,{ARGV[1],ARGV[2]}); return {ok and 1 or 0,table.concat({'x','y'})}";
+        let mut left = vec![b'x'; 150_000];
+        let mut right = left.clone();
+        left[149_999] = b'z';
+        right[149_999] = b'a';
+        assert_eq!(
+            req(&[b"EVAL_RO", script, b"0", &left, &right]),
+            b"*2\r\n:1\r\n$2\r\nxy\r\n"
+        );
+        let script=b"local ok=pcall(table.sort,{ARGV[1],ARGV[2],ARGV[1]}); return {ok and 1 or 0,table.concat({'x','y'})}";
+        assert_eq!(
+            req(&[b"EVAL_RO", script, b"0", &left, &right]),
+            b"*2\r\n:0\r\n$2\r\nxy\r\n"
+        );
+        let library=b"#!lua name=sorting\nredis.register_function{function_name='sorting',flags={'no-writes'},callback=function(keys,args) table.sort(args); local r={}; table.foreachi(args,function(i,v) r[i]=v end); return r end}";
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", library]),
+            b"$7\r\nsorting\r\n"
+        );
+        assert_eq!(
+            req(&[b"FCALL_RO", b"sorting", b"0", b"c", b"a", b"b"]),
+            b"*3\r\n$1\r\na\r\n$1\r\nb\r\n$1\r\nc\r\n"
+        );
+    }
+}

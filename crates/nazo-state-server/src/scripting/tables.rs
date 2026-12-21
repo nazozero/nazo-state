@@ -4,10 +4,14 @@ use omnilua::{Function, Lua, Table};
 
 pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
     let budget = budget.clone();
-    let charge = lua.create_function(move |_, bytes: usize| {
-        budget
-            .charge(bytes)
-            .ok_or_else(|| invalid("table.concat byte budget exceeded"))
+    let charge = lua.create_function(move |_, (bytes, sorting): (usize, bool)| {
+        budget.charge(bytes).ok_or_else(|| {
+            invalid(if sorting {
+                "table.sort byte budget exceeded"
+            } else {
+                "table.concat byte budget exceeded"
+            })
+        })
     })?;
     let make: Function = lua.load(TABLES).eval()?;
     let table: Table = make.call(charge)?;
@@ -94,6 +98,112 @@ return function(charge)
         return result
     end
 
+    local function checked_callback(fn)
+        if kind(fn) ~= 'function' then error('function expected', 3) end
+    end
+
+    function lib.foreach(t, fn)
+        checked_table(t)
+        checked_callback(fn)
+        local count = 0
+        for key,value in next, t do
+            count = count + 1
+            if count > STEP_LIMIT then error('table.foreach work budget exceeded', 2) end
+            local result = fn(key, value)
+            if result ~= nil then return result end
+        end
+    end
+
+    function lib.foreachi(t, fn)
+        local last = #checked_table(t)
+        checked_callback(fn)
+        for i = 1, last do
+            if i > STEP_LIMIT then error('table.foreachi work budget exceeded', 2) end
+            local result = fn(i, rawget(t, i))
+            if result ~= nil then return result end
+        end
+    end
+
+    function lib.sort(t, fn)
+        local n = #checked_table(t)
+        if fn ~= nil then checked_callback(fn) end
+        if n > JOIN_LIMIT then error('table.sort work budget exceeded', 2) end
+
+        local function less(a,b)
+            if kind(a) == 'string' and kind(b) == 'string' then
+                local a_len,b_len = #a,#b
+                charge(a_len < b_len and a_len or b_len, true)
+            end
+            if fn ~= nil then return fn(a,b) end
+            return a < b
+        end
+        local function ordered(a,b)
+            local x,y = rawget(t,a),rawget(t,b)
+            if less(y,x) then
+                rawset(t,a,y)
+                rawset(t,b,x)
+                return true
+            end
+            return false
+        end
+        local function partition(first,last,pivot)
+            local low,high = first,last-1
+            while true do
+                local x,y
+                repeat
+                    low = low+1
+                    if low > last then error('invalid order function for sorting', 3) end
+                    x = rawget(t,low)
+                until not less(x,pivot)
+                repeat
+                    high = high-1
+                    if high < first then error('invalid order function for sorting', 3) end
+                    y = rawget(t,high)
+                until not less(pivot,y)
+                if high < low then return low end
+                rawset(t,low,y)
+                rawset(t,high,x)
+            end
+        end
+
+        -- Median-of-three partitioning with Lua 5.1's comparison order.
+        -- Keep the native sort disabled; both loops and callbacks run in Lua.
+        local function order(first,last)
+            while first < last do
+                ordered(first,last)
+                if last-first == 1 then return end
+                local mid = floor((first+last)/2)
+                local middle,left = rawget(t,mid),rawget(t,first)
+                if less(middle,left) then
+                    rawset(t,mid,left)
+                    rawset(t,first,middle)
+                else
+                    local right = rawget(t,last)
+                    if less(right,middle) then
+                        rawset(t,mid,right)
+                        rawset(t,last,middle)
+                    end
+                end
+                if last-first == 2 then return end
+                local pivot = rawget(t,mid)
+                rawset(t,mid,rawget(t,last-1))
+                rawset(t,last-1,pivot)
+                local split = partition(first,last,pivot)
+                local x,y = rawget(t,split),rawget(t,last-1)
+                rawset(t,split,y)
+                rawset(t,last-1,x)
+                if split-first < last-split then
+                    order(first,split-1)
+                    first = split+1
+                else
+                    order(split+1,last)
+                    last = split-1
+                end
+            end
+        end
+        order(1,n)
+    end
+
     function lib.concat(t, sep, first, last)
         checked_table(t)
         if sep == nil then sep = '' else sep = text(sep) end
@@ -113,7 +223,7 @@ return function(charge)
         -- before the first join, sharing the invocation's string byte quota.
         local levels, width = 0, 1
         while width < n do levels, width = levels + 1, width * 2 end
-        charge(bytes * (1 + levels))
+        charge(bytes * (1 + levels), false)
         while n > 1 do
             local k = 0
             for i = 1, n, 2 do
