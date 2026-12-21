@@ -1174,3 +1174,99 @@ fn scripting_string_range_writes_preserve_ttl_and_bound_growth() {
         assert_eq!(req(&[b"PEXPIRETIME", key]), b":4102444800000\r\n");
     }
 }
+
+#[test]
+fn scripting_function_catalog_changes_are_visible_in_exec_and_abort_with_watch() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        let mut other = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let catalog = b"#!lua name=catalog_test\nlocal n=0;redis.register_function('counter',function(keys,args) n=n+1;return n end)";
+        let other_catalog = b"#!lua name=catalog_other\nredis.register_function('other',function(keys,args) return 9 end)";
+        assert_eq!(req(&[b"FUNCTION", b"FLUSH", b"SYNC"]), b"+OK\r\n");
+        assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+        for cmd in [
+            [b"FUNCTION".as_slice(), b"LOAD", catalog],
+            [b"FCALL", b"counter", b"0"],
+            [b"FUNCTION", b"LOAD", other_catalog],
+            [b"FCALL", b"counter", b"0"],
+            [b"FCALL", b"other", b"0"],
+            [b"FUNCTION", b"DELETE", b"catalog_other"],
+            [b"FCALL", b"other", b"0"],
+            [b"FCALL", b"counter", b"0"],
+        ] {
+            assert_eq!(req(&cmd), b"+QUEUED\r\n");
+        }
+        assert_eq!(
+            req(&[b"EXEC"]),
+            b"*8\r\n$12\r\ncatalog_test\r\n:1\r\n$13\r\ncatalog_other\r\n:2\r\n:9\r\n+OK\r\n-ERR Function not found\r\n:3\r\n"
+        );
+        assert_eq!(req(&[b"FCALL", b"counter", b"0"]), b":4\r\n");
+        assert_eq!(req(&[b"WATCH", b"catalog-watch"]), b"+OK\r\n");
+        assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+        assert_eq!(req(&[b"FUNCTION", b"FLUSH", b"ASYNC"]), b"+QUEUED\r\n");
+        let value = if version == RespVersion::Resp2 {
+            b"2"
+        } else {
+            b"3"
+        };
+        assert_eq!(
+            request(
+                &mut other,
+                RespVersion::Resp2,
+                &[b"SET", b"catalog-watch", value]
+            ),
+            b"+OK\r\n"
+        );
+        assert_eq!(
+            req(&[b"EXEC"]),
+            if version == RespVersion::Resp2 {
+                b"*-1\r\n".as_slice()
+            } else {
+                b"_\r\n"
+            }
+        );
+        assert_eq!(req(&[b"FCALL", b"counter", b"0"]), b":5\r\n");
+    }
+}
+
+#[test]
+fn scripting_function_catalog_and_data_share_a_persistent_exec() {
+    use super::Directory;
+    for mode in ["write", "sync"] {
+        let directory = Directory::new();
+        let mut server = Server::start_mode(Some(&directory.0), Some(mode));
+        let mut peer = server.connect();
+        let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+        let source = b"#!lua name=atomic_catalog\nredis.register_function('catalog_write',function(k,a) return redis.call('SET',k[1],a[1]) end)";
+        assert_eq!(req(&[b"SELECT", b"1"]), b"+OK\r\n");
+        assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+        assert_eq!(req(&[b"FUNCTION", b"LOAD", source]), b"+QUEUED\r\n");
+        assert_eq!(
+            req(&[b"FCALL", b"catalog_write", b"1", b"marker", b"first"]),
+            b"+QUEUED\r\n"
+        );
+        assert_eq!(req(&[b"FUNCTION", b"DELETE", b"missing"]), b"+QUEUED\r\n");
+        assert_eq!(
+            req(&[b"EXEC"]),
+            b"*3\r\n$14\r\natomic_catalog\r\n+OK\r\n-ERR Library not found\r\n"
+        );
+        drop(peer);
+        server.child.kill().unwrap();
+        server.child.wait().unwrap();
+        drop(server);
+        let server = Server::start_mode(Some(&directory.0), Some(mode));
+        let mut peer = server.connect();
+        let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+        assert_eq!(req(&[b"GET", b"marker"]), b"$-1\r\n");
+        assert_eq!(req(&[b"SELECT", b"1"]), b"+OK\r\n");
+        assert_eq!(req(&[b"GET", b"marker"]), b"$5\r\nfirst\r\n");
+        assert_eq!(
+            req(&[b"FCALL", b"catalog_write", b"1", b"marker", b"second"]),
+            b"+OK\r\n"
+        );
+        assert_eq!(req(&[b"GET", b"marker"]), b"$6\r\nsecond\r\n");
+    }
+}

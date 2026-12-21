@@ -713,3 +713,58 @@ fn lua_hash_read_and_delete_keep_declared_key_and_nested_acl_checks() {
         b"$4\r\nkept\r\n"
     );
 }
+
+#[test]
+fn aborted_catalog_exec_restores_original_closures_after_multiple_edits() {
+    use super::{Mutation, RestorePolicy};
+    use crate::resp_codec::RespVersion::Resp2;
+
+    let worker = super::Worker::start().unwrap();
+    let source = br"#!lua name=keep
+local n=0
+redis.register_function('counter',function() n=n+1;return n end)";
+    let other = br"#!lua name=other
+redis.register_function('other',function() return 20 end)";
+    worker.load(source.to_vec(), false).unwrap();
+    let owner = worker.reserve().unwrap();
+    let call = |name: &[u8]| {
+        owner
+            .call(
+                name.to_vec(),
+                vec![],
+                vec![],
+                Resp2,
+                false,
+                |_, _, _| unreachable!(),
+            )
+            .unwrap()
+    };
+    assert_eq!(call(b"counter").unwrap(), b":1\r\n");
+    {
+        let mut staged = owner.catalog_exec().unwrap();
+        staged
+            .stage(Mutation::Flush { asynchronous: true })
+            .unwrap()
+            .unwrap();
+        assert!(call(b"counter").is_err());
+        staged
+            .stage(Mutation::Restore {
+                sources: vec![other.to_vec()],
+                policy: RestorePolicy::Flush,
+            })
+            .unwrap()
+            .unwrap();
+        assert_eq!(call(b"other").unwrap(), b":20\r\n");
+        staged
+            .stage(Mutation::Load {
+                source: source.to_vec(),
+                replace: false,
+            })
+            .unwrap()
+            .unwrap();
+        assert_eq!(call(b"counter").unwrap(), b":1\r\n");
+    }
+    assert_eq!(call(b"counter").unwrap(), b":2\r\n");
+    assert!(call(b"other").is_err());
+    assert_eq!(owner.counts().unwrap(), (1, 1));
+}

@@ -133,10 +133,11 @@ the cache when its EXEC element runs, without refreshing recency. Standalone
 servers also allow SCRIPT LOAD and SCRIPT FLUSH [SYNC|ASYNC] in both EXEC scopes.
 Subsequent commands in that transaction see the staged cache and JSON settings;
 other connections see the new cache only after the store commits. WATCH aborts
-and storage failures discard the staged changes. Other SCRIPT and FUNCTION controls
-cannot be queued. Whole-store transactions can run the EVAL and FCALL families
-when the scope uses byte rows and has no search commands. Function admission happens before acquiring storage
-locks; a queued call uses the caller authorized for that EXEC element. Scripting
+and storage failures discard the staged changes. Other SCRIPT controls cannot
+be queued. Whole-store transactions can run the EVAL and FCALL families when
+the scope uses byte rows and has no search commands. Function admission happens
+before acquiring storage locks; a queued call uses the caller authorized for
+that EXEC element. Scripting
 on indexed keys, in cluster mode or during active replication is not supported.
 SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The
 script cache is in-memory; it is not replicated or persisted. Up to 500 scripts
@@ -162,10 +163,13 @@ library and function counts while idle; it returns BUSY if the Lua owner
 is busy rather than reporting an incorrect idle snapshot. Read-only
 `FUNCTION HELP`, `LIST`, `STATS` and `DUMP` can queue in standalone
 `MULTI/EXEC`. They observe the catalog at execution time, after WATCH and
-per-command permission checks. Catalog mutations inside EXEC are not
-supported. Running-script
-metadata, FUNCTION KILL, other registration flags, cluster and live
-replication are not supported. The dedicated thread owns library
+per-command permission checks. LOAD, RESTORE, DELETE and FLUSH also queue
+in standalone EXEC. Later commands in the same EXEC see the provisional
+catalog; a rejected child does not erase an earlier successful child.
+The source catalog and key edits share a single native transaction.
+A failed commit restores the original library map without recompiling
+unaffected closures. Running-script metadata, FUNCTION KILL, other
+registration flags, cluster and live replication are not supported. The dedicated thread owns library
 VMs; nested commands run in the caller's transaction and use its ACL.
 Function library sources (not closure heaps) enter the protected catalog
 before the new library is published. In Write and Sync, the live Lua owner
@@ -185,7 +189,8 @@ exercises RESTORE policies, failed mutations and bidirectional DUMP exchange.
 `tools/redis_compat/lua_function_reads_multi.py` compares queued reads,
 WATCH and permission revocation in RESP2 and RESP3.
 `tools/redis_compat/function_wal.py` verifies both persistent modes with
-forced restart and a write error injected before the new WAL frame is written.
+forced restart and write errors injected before a new WAL frame, for both
+direct and queued catalog mutations.
 
 This prototype has no performance qualification and does not promise Redis
 scripting compatibility or suitability for untrusted scripts. Do not enable

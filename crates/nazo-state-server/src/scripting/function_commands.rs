@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use super::{
     execute_nested,
-    function_vm::{Invocation, Mutation, RestorePolicy, Worker},
+    function_vm::{CatalogExec, Invocation, Mutation, RestorePolicy, Worker},
     replies, vm,
 };
 
@@ -31,7 +31,7 @@ fn catalog(db: &impl Engine) -> io::Result<Option<Vec<u8>>> {
     })
 }
 
-fn publish(db: &impl Engine, raw: Vec<u8>) -> io::Result<()> {
+fn write_catalog(db: &impl Engine, raw: Vec<u8>) -> io::Result<()> {
     db.commit_lookup(&[codec::KEY], |_, _| {
         Ok((
             vec![TransactionEdit::Put {
@@ -42,7 +42,11 @@ fn publish(db: &impl Engine, raw: Vec<u8>) -> io::Result<()> {
             }],
             (),
         ))
-    })?;
+    })
+}
+
+fn publish(db: &impl Engine, raw: Vec<u8>) -> io::Result<()> {
+    write_catalog(db, raw)?;
     // The Lua owner must not publish before this turn's WAL write is confirmed.
     db.confirm_current_write()
 }
@@ -265,6 +269,174 @@ impl PreparedRead {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum WriteControl {
+    Load,
+    Restore,
+    Delete,
+    Flush,
+}
+
+impl WriteControl {
+    pub(crate) fn parse(args: Args<'_>) -> Option<Self> {
+        if !args.at(0).eq_ignore_ascii_case(b"FUNCTION") {
+            return None;
+        }
+        let sub = args.get(1)?;
+        [
+            (b"LOAD".as_slice(), Self::Load),
+            (b"RESTORE", Self::Restore),
+            (b"DELETE", Self::Delete),
+            (b"FLUSH", Self::Flush),
+        ]
+        .into_iter()
+        .find_map(|(name, write)| sub.eq_ignore_ascii_case(name).then_some(write))
+    }
+
+    pub(crate) fn arity_error(self, n: usize) -> Option<&'static [u8]> {
+        match self {
+            Self::Load if n < 3 => Some(b"function|load"),
+            Self::Restore if n < 3 => Some(b"function|restore"),
+            Self::Delete if n != 3 => Some(b"function|delete"),
+            _ => None,
+        }
+    }
+
+    fn prepare(self, a: Args<'_>, out: &mut Vec<u8>) -> Option<Mutation> {
+        if let Some(name) = self.arity_error(a.len()) {
+            resp::wrong_arity(out, name);
+            return None;
+        }
+        Some(match self {
+            Self::Load => {
+                let mut replace = false;
+                for option in a.tail(2).take(a.len() - 3) {
+                    if !option.eq_ignore_ascii_case(b"REPLACE") {
+                        replies::line(
+                            out,
+                            b"-ERR Unknown option given: ",
+                            &option[..option.len().min(128)],
+                        );
+                        return None;
+                    }
+                    replace = true;
+                }
+                let source = a.at(a.len() - 1);
+                if source.len() > codec::MAX_SOURCE {
+                    resp::error(out, "-ERR function library source exceeds byte limit");
+                    return None;
+                }
+                Mutation::Load {
+                    source: source.to_vec(),
+                    replace,
+                }
+            }
+            Self::Restore => {
+                if a.len() > 4 {
+                    resp::error(
+                        out,
+                        "-ERR unknown subcommand or wrong number of arguments for 'RESTORE'. Try FUNCTION HELP.",
+                    );
+                    return None;
+                }
+                let policy = match a.get(3).unwrap_or(b"APPEND") {
+                    option if option.eq_ignore_ascii_case(b"APPEND") => RestorePolicy::Append,
+                    option if option.eq_ignore_ascii_case(b"REPLACE") => RestorePolicy::Replace,
+                    option if option.eq_ignore_ascii_case(b"FLUSH") => RestorePolicy::Flush,
+                    _ => {
+                        resp::error(
+                            out,
+                            "-ERR Wrong restore policy given, value should be either FLUSH, APPEND or REPLACE.",
+                        );
+                        return None;
+                    }
+                };
+                let sources = match codec::decode(a.at(2), codec::MAX_LIBRARIES, codec::MAX_BYTES) {
+                    Ok(sources) => sources,
+                    Err(error) => {
+                        replies::line(out, b"-ERR ", error.to_string().as_bytes());
+                        return None;
+                    }
+                };
+                Mutation::Restore { sources, policy }
+            }
+            Self::Delete => {
+                if a.at(2).len() > codec::MAX_SOURCE {
+                    resp::error(out, "-ERR Library not found");
+                    return None;
+                }
+                Mutation::Remove(a.at(2).to_vec())
+            }
+            Self::Flush => {
+                if a.len() > 3 {
+                    resp::error(
+                        out,
+                        "-ERR unknown subcommand or wrong number of arguments for 'FLUSH'. Try FUNCTION HELP.",
+                    );
+                    return None;
+                }
+                let mode = a.get(2).unwrap_or(b"SYNC");
+                let asynchronous = mode.eq_ignore_ascii_case(b"ASYNC");
+                if !asynchronous && !mode.eq_ignore_ascii_case(b"SYNC") {
+                    resp::error(out, "-ERR FUNCTION FLUSH only supports SYNC|ASYNC option");
+                    return None;
+                }
+                Mutation::Flush { asynchronous }
+            }
+        })
+    }
+
+    fn reply(self, result: Result<Vec<u8>, String>, out: &mut Vec<u8>) {
+        match result {
+            Ok(name) if matches!(self, Self::Load) => {
+                resp::bulk(out, Some(&name));
+            }
+            Ok(_) => out.extend_from_slice(resp::OK),
+            Err(error) => replies::line(out, b"-ERR ", error.as_bytes()),
+        }
+    }
+
+    pub(crate) fn queued<'a>(
+        self,
+        store: &impl Engine,
+        waiters: &Waiters,
+        args: Args<'_>,
+        invocation: &'a io::Result<Option<Invocation<'_>>>,
+        transaction: &mut Option<CatalogExec<'a>>,
+        out: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        if let Some(reason) = super::unavailable(waiters) {
+            resp::error(out, reason);
+            return Ok(());
+        }
+        let Some(mutation) = self.prepare(args, out) else {
+            return Ok(());
+        };
+        let Some(owner) = invocation
+            .as_ref()
+            .map_err(|error| io::Error::other(error.to_string()))?
+        else {
+            busy(out);
+            return Ok(());
+        };
+        if transaction.is_none() {
+            *transaction = Some(owner.catalog_exec()?);
+        }
+        let transaction = transaction
+            .as_mut()
+            .expect("initialized catalog transaction");
+        let result = match transaction.stage(mutation)? {
+            Ok(prepared) => {
+                write_catalog(store, prepared.raw)?;
+                Ok(prepared.name)
+            }
+            Err(error) => Err(error),
+        };
+        self.reply(result, out);
+        Ok(())
+    }
+}
+
 pub(super) fn dispatch(
     db: &impl Engine,
     database: u64,
@@ -280,7 +452,6 @@ pub(super) fn dispatch(
         return Ok(());
     }
     if a.at(0).eq_ignore_ascii_case(b"FUNCTION") {
-        let sub = a.get(1).unwrap_or_default();
         if let Some(read) = ReadControl::parse(a) {
             return match read.prepare(a, out) {
                 Some(PreparedRead::Help) => {
@@ -305,80 +476,19 @@ pub(super) fn dispatch(
                 None => Ok(()),
             };
         }
-        if sub.eq_ignore_ascii_case(b"LOAD") {
-            let replace = a.len() == 4 && a.at(2).eq_ignore_ascii_case(b"REPLACE");
-            if !(a.len() == 3 || replace) {
-                resp::error(out, "-ERR invalid FUNCTION LOAD arguments");
-                return Ok(());
+        if let Some(write) = WriteControl::parse(a) {
+            if let Some(mutation) = write.prepare(a, out) {
+                let result = waiters
+                    .functions
+                    .worker(db)?
+                    .mutate(mutation, |raw| publish(db, raw));
+                write.reply(result, out);
             }
-            let source = a.at(if replace { 3 } else { 2 });
-            if source.len() > codec::MAX_SOURCE {
-                resp::error(out, "-ERR function library source exceeds byte limit");
-                return Ok(());
-            }
-            match waiters
-                .functions
-                .worker(db)?
-                .load_with(source.to_vec(), replace, |raw| publish(db, raw))
-            {
-                Ok(name) => {
-                    resp::bulk(out, Some(&name));
-                }
-                Err(error) => replies::line(out, b"-ERR ", error.as_bytes()),
-            }
-            return Ok(());
-        }
-        let mutation = if sub.eq_ignore_ascii_case(b"RESTORE") && (3..=4).contains(&a.len()) {
-            let policy = a.get(3).unwrap_or(b"APPEND");
-            let policy = if policy.eq_ignore_ascii_case(b"APPEND") {
-                RestorePolicy::Append
-            } else if policy.eq_ignore_ascii_case(b"REPLACE") {
-                RestorePolicy::Replace
-            } else if policy.eq_ignore_ascii_case(b"FLUSH") {
-                RestorePolicy::Flush
-            } else {
-                resp::error(
-                    out,
-                    "-ERR Wrong restore policy given, value should be either FLUSH, APPEND or REPLACE.",
-                );
-                return Ok(());
-            };
-            let sources = match codec::decode(a.at(2), codec::MAX_LIBRARIES, codec::MAX_BYTES) {
-                Ok(sources) => sources,
-                Err(error) => {
-                    replies::line(out, b"-ERR ", error.to_string().as_bytes());
-                    return Ok(());
-                }
-            };
-            Mutation::Restore { sources, policy }
-        } else if sub.eq_ignore_ascii_case(b"DELETE") && a.len() == 3 {
-            if a.at(2).len() > codec::MAX_SOURCE {
-                resp::error(out, "-ERR Library not found");
-                return Ok(());
-            }
-            Mutation::Remove(a.at(2).to_vec())
-        } else if sub.eq_ignore_ascii_case(b"FLUSH") && (2..=3).contains(&a.len()) {
-            let mode = a.get(2).unwrap_or(b"SYNC");
-            let asynchronous = mode.eq_ignore_ascii_case(b"ASYNC");
-            if !asynchronous && !mode.eq_ignore_ascii_case(b"SYNC") {
-                resp::error(out, "-ERR invalid FUNCTION FLUSH mode");
-                return Ok(());
-            }
-            Mutation::Flush { asynchronous }
         } else {
             resp::error(
                 out,
                 "-ERR invalid or unsupported FUNCTION subcommand or arguments",
             );
-            return Ok(());
-        };
-        match waiters
-            .functions
-            .worker(db)?
-            .mutate(mutation, |raw| publish(db, raw))
-        {
-            Ok(_) => out.extend_from_slice(resp::OK),
-            Err(error) => replies::line(out, b"-ERR ", error.as_bytes()),
         }
         return Ok(());
     }

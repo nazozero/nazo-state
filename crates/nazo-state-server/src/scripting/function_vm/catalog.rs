@@ -68,6 +68,39 @@ impl Plan {
     }
 }
 
+/// Only the first displaced value of each touched name is needed on abort.
+/// Existing VMs (including their captured upvalues) are never cloned.
+#[derive(Default)]
+pub(super) struct Undo(BTreeMap<Vec<u8>, Option<LibraryVm>>);
+
+impl Undo {
+    pub(super) fn apply(&mut self, libraries: &mut Libraries, plan: Plan) {
+        let removed: Vec<_> = libraries
+            .keys()
+            .filter(|name| !plan.retains(name))
+            .cloned()
+            .collect();
+        for name in removed {
+            let original = libraries.remove(&name);
+            self.0.entry(name).or_insert(original);
+        }
+        for (name, vm) in plan.additions {
+            self.0.entry(name.clone()).or_insert(None);
+            libraries.insert(name, vm);
+        }
+    }
+
+    pub(super) fn rollback(self, libraries: &mut Libraries) {
+        for (name, original) in self.0 {
+            if let Some(vm) = original {
+                libraries.insert(name, vm);
+            } else {
+                libraries.remove(&name);
+            }
+        }
+    }
+}
+
 pub(super) fn compile(sources: &[Vec<u8>]) -> omnilua::Result<Libraries> {
     if sources.len() > codec::MAX_LIBRARIES {
         return Err(invalid("too many function libraries"));

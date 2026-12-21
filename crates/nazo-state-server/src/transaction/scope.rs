@@ -511,6 +511,8 @@ impl Transaction {
         #[cfg(feature = "cluster")]
         let mut cluster_pending = None;
         let _tracking = crate::client::tracking::atomic();
+        #[cfg(feature = "lua")]
+        let mut catalog: Option<crate::scripting::CatalogExec<'_>> = None;
         let result = db.command_scope(|read| {
             if watches.is_some_and(|w| w.changed_at(read.command_time())) {
                 return Ok((Vec::new(), (false, Vec::new())));
@@ -708,6 +710,14 @@ impl Transaction {
                     .with_publications(&publications)
                     .with_transaction_config(db, waiters);
                 #[cfg(feature = "lua")]
+                if let Keys::FunctionWrite(write) = command.keys {
+                    write.queued(&staged, waiters, args, invocation, &mut catalog, &mut reply)?;
+                    if super::reply_exceeds_limit(&replies, &reply, reply_start) {
+                        return Err(io::Error::other("transaction result exceeds service limit"));
+                    }
+                    continue;
+                }
+                #[cfg(feature = "lua")]
                 if matches!(command.keys, Keys::Eval | Keys::Fcall) {
                     // The bounded Lua bridge uses byte rows. Do not hand it
                     // an indexed catalog in flight or resident deltas that it
@@ -800,6 +810,13 @@ impl Transaction {
                 return Err(error);
             }
         };
+        #[cfg(feature = "lua")]
+        if committed && let Some(catalog) = catalog {
+            if catalog.changed() {
+                db.confirm_current_write()?;
+            }
+            catalog.commit()?;
+        }
         #[cfg(feature = "lua")]
         if committed && let Some(scripts) = scripts {
             scripts.publish(db)?;

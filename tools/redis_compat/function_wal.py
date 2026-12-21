@@ -72,7 +72,7 @@ def lifecycle(command, directory, protocol):
     return result
 
 
-def failure(command, directory, protocol, store, probe, mutation):
+def failure(command, directory, protocol, store, probe, mutation, queued=False):
     env = dict(os.environ, LD_PRELOAD=str(probe), NAZO_WRITE_DIR=str(store),
                NAZO_WRITE_PHASE="eio")
     with running(command, directory, crash=True, env=env) as port:
@@ -95,8 +95,12 @@ def failure(command, directory, protocol, store, probe, mutation):
             assert original[0] == "*" and len(original[1]) == 1
             (store / "armed").touch()
             with recording() as failed, closing(Connection(port, protocol)) as client:
+                if queued:
+                    assert client.request("MULTI") == OK
+                    assert client.request("SET", "marker", "must-not-publish") == ["+", "QUEUED"]
+                    assert client.request("FUNCTION", *request) == ["+", "QUEUED"]
                 try:
-                    reply = client.request("FUNCTION", *request)
+                    reply = client.request("EXEC") if queued else client.request("FUNCTION", *request)
                 except (EOFError, ConnectionResetError):
                     pass
                 else:
@@ -184,6 +188,7 @@ def main():
                     (lifecycle, None),
                     (hash_edits, None),
                     *((failure, m) for m in ("load", "restore", "delete", "flush-sync", "flush-async")),
+                    *((failure, f"exec-{m}") for m in ("load", "restore", "delete", "flush-sync", "flush-async")),
                 ):
                     label = mutation or case.__name__
                     directory = root / f"{protocol}-{mode}-{label}"
@@ -191,7 +196,9 @@ def main():
                     store = directory / "store"
                     cmd = [args.nazo_server, "127.0.0.1:0", "32", store, *options]
                     if mutation is not None:
-                        observed = case(cmd, directory, protocol, store, probe, mutation)
+                        queued = mutation.startswith("exec-")
+                        observed = case(cmd, directory, protocol, store, probe,
+                                        mutation.removeprefix("exec-"), queued)
                     elif case is lifecycle:
                         observed = case(cmd, directory, protocol)
                     else:

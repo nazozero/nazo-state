@@ -310,6 +310,8 @@ enum Keys {
     Script(crate::scripting::Control),
     #[cfg(feature = "lua")]
     FunctionRead(crate::scripting::FunctionRead),
+    #[cfg(feature = "lua")]
+    FunctionWrite(crate::scripting::FunctionWrite),
     // Discovers index and document keys, never arbitrary Set payloads.
     DocumentQuery,
     HashImport,
@@ -471,6 +473,10 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         } else {
             Err("wrong number of arguments")
         };
+    }
+    #[cfg(feature = "lua")]
+    if let Some(write) = crate::scripting::FunctionWrite::parse(a) {
+        return Ok(Keys::FunctionWrite(write));
     }
     let one = Keys::One(1);
     let (keys, valid) = match name {
@@ -992,7 +998,7 @@ impl Transaction {
                 }
                 Keys::None | Keys::HashImport | Keys::Scope => {}
                 #[cfg(feature = "lua")]
-                Keys::Script(_) | Keys::FunctionRead(_) => {}
+                Keys::Script(_) | Keys::FunctionRead(_) | Keys::FunctionWrite(_) => {}
                 #[cfg(feature = "replication")]
                 Keys::Replica => {}
                 Keys::SketchMerge => {
@@ -1272,6 +1278,7 @@ impl Transaction {
         if let Some(name) = crate::scripting::Control::parse(args)
             .and_then(|control| control.arity_error(args.len()))
             .or_else(|| crate::scripting::FunctionRead::parse(args)?.arity_error(args.len()))
+            .or_else(|| crate::scripting::FunctionWrite::parse(args)?.arity_error(args.len()))
         {
             self.poisoned = true;
             resp::wrong_arity(out, name);
@@ -1378,6 +1385,10 @@ impl Transaction {
         let replication_scope = crate::replay::replaying();
         let whole_scope = replication_scope
             || self.commands.iter().any(|command| {
+                #[cfg(feature = "lua")]
+                if matches!(command.keys, Keys::FunctionWrite(_)) {
+                    return true;
+                }
                 matches!(command.keys, Keys::HashImport | Keys::Scope)
                     || crate::persistence::deferred(command.args())
             });
@@ -1401,6 +1412,7 @@ impl Transaction {
                             cache_use.get_or_insert(false);
                         }
                     }
+                    Keys::FunctionWrite(_) => calls_function = true,
                     Keys::FunctionRead(read) if read.needs_owner() => {
                         calls_function |=
                             whole_scope || crate::acl::current_allowed(command.args());

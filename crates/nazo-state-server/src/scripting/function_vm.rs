@@ -271,9 +271,16 @@ pub(crate) struct Invocation<'a> {
     _admission: std::sync::MutexGuard<'a, ()>,
 }
 
-struct Prepared {
-    name: Vec<u8>,
-    raw: Vec<u8>,
+pub(super) struct Prepared {
+    pub(super) name: Vec<u8>,
+    pub(super) raw: Vec<u8>,
+}
+
+/// The reservation must outlive all provisional edits and their commit decision.
+pub(crate) struct CatalogExec<'a> {
+    worker: &'a Worker,
+    finished: bool,
+    changed: bool,
 }
 type PreparedReply = std::sync::mpsc::SyncSender<Result<Prepared, String>>;
 type NestedReply = Result<Vec<u8>, &'static str>;
@@ -298,6 +305,12 @@ enum Job {
         reply: PreparedReply,
         commit: std::sync::mpsc::Receiver<bool>,
         published: std::sync::mpsc::SyncSender<()>,
+    },
+    BeginCatalogExec(std::sync::mpsc::SyncSender<std::io::Result<()>>),
+    StageCatalogExec(Mutation, PreparedReply),
+    FinishCatalogExec {
+        commit: bool,
+        reply: std::sync::mpsc::SyncSender<()>,
     },
     List {
         pattern: Option<Vec<u8>>,
@@ -325,6 +338,7 @@ impl Worker {
             .spawn(move || {
                 let mut libraries = BTreeMap::new();
                 let mut json_config = super::cjson::Config::default();
+                let mut transaction = None::<(catalog::Undo, super::cjson::Config, bool)>;
                 while let Ok(job) = jobs.recv() {
                     match job {
                         Job::Mutate {
@@ -346,6 +360,55 @@ impl Worker {
                             Err(error) => {
                                 let _ = reply.send(Err(error.to_string()));
                             }
+                            }
+                        }
+                        Job::BeginCatalogExec(reply) => {
+                            let result = if transaction.is_some() {
+                                Err(std::io::Error::other("Lua catalog transaction already active"))
+                            } else {
+                                json_config.snapshot().map(|snapshot| {
+                                    let original = std::mem::replace(&mut json_config, snapshot);
+                                    transaction = Some((catalog::Undo::default(), original, true));
+                                })
+                            };
+                            if reply.send(result).is_err()
+                                && let Some((undo, original, _)) = transaction.take()
+                            {
+                                undo.rollback(&mut libraries);
+                                json_config = original;
+                            }
+                        }
+                        Job::StageCatalogExec(mutation, reply) => {
+                            let Some((undo, _, asynchronous)) = transaction.as_mut() else {
+                                let _ = reply.send(Err("Lua catalog transaction is not active".into()));
+                                continue;
+                            };
+                            let reset = matches!(&mutation, Mutation::Flush { .. });
+                            let defer_retirement = matches!(&mutation, Mutation::Flush { asynchronous: true });
+                            let result = stage(&libraries, mutation).map(|(plan, prepared)| {
+                                *asynchronous &= defer_retirement;
+                                undo.apply(&mut libraries, plan);
+                                if reset {
+                                    json_config = super::cjson::Config::default();
+                                }
+                                prepared
+                            }).map_err(|error| error.to_string());
+                            let _ = reply.send(result);
+                        }
+                        Job::FinishCatalogExec { commit, reply } => {
+                            if let Some((undo, original, asynchronous)) = transaction.take() {
+                                if !commit {
+                                    undo.rollback(&mut libraries);
+                                    json_config = original;
+                                    let _ = reply.send(());
+                                } else if asynchronous {
+                                    // ASYNC needs only publish before retiring the old VMs.
+                                    let _ = reply.send(());
+                                    drop(undo);
+                                } else {
+                                    drop(undo);
+                                    let _ = reply.send(());
+                                }
                             }
                         }
                         Job::List {
@@ -484,7 +547,62 @@ impl Worker {
     }
 }
 
+impl CatalogExec<'_> {
+    pub(super) fn stage(
+        &mut self,
+        mutation: Mutation,
+    ) -> std::io::Result<Result<Prepared, String>> {
+        let (reply, result) = std::sync::mpsc::sync_channel(0);
+        self.worker
+            .queue
+            .send(Job::StageCatalogExec(mutation, reply))
+            .map_err(|_| std::io::Error::other("Lua function owner exited"))?;
+        let prepared = result
+            .recv()
+            .map_err(|_| std::io::Error::other("Lua function owner exited"))?;
+        self.changed |= prepared.is_ok();
+        Ok(prepared)
+    }
+
+    pub(crate) fn changed(&self) -> bool {
+        self.changed
+    }
+
+    fn finish(&mut self, commit: bool) -> std::io::Result<()> {
+        self.finished = true;
+        let (reply, result) = std::sync::mpsc::sync_channel(0);
+        self.worker
+            .queue
+            .send(Job::FinishCatalogExec { commit, reply })
+            .map_err(|_| std::io::Error::other("Lua function owner exited"))?;
+        result
+            .recv()
+            .map_err(|_| std::io::Error::other("Lua catalog transaction is not active"))
+    }
+
+    pub(crate) fn commit(mut self) -> std::io::Result<()> {
+        self.finish(true)
+    }
+}
+
+impl Drop for CatalogExec<'_> {
+    fn drop(&mut self) {
+        if !self.finished {
+            let _ = self.finish(false);
+        }
+    }
+}
+
 impl Invocation<'_> {
+    pub(super) fn catalog_exec(&self) -> std::io::Result<CatalogExec<'_>> {
+        self.observe(Job::BeginCatalogExec)??;
+        Ok(CatalogExec {
+            worker: self.worker,
+            finished: false,
+            changed: false,
+        })
+    }
+
     fn observe<T>(
         &self,
         job: impl FnOnce(std::sync::mpsc::SyncSender<T>) -> Job,

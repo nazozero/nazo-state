@@ -9,10 +9,10 @@ mod strings;
 mod tables;
 mod transaction_cache;
 pub(super) use function_commands::{
-    Functions, ReadControl as FunctionRead, queued as queued_fcall,
+    Functions, ReadControl as FunctionRead, WriteControl as FunctionWrite, queued as queued_fcall,
 };
-pub(super) use function_vm::Invocation;
 pub(crate) use function_vm::validate_catalog;
+pub(super) use function_vm::{CatalogExec, Invocation};
 pub(crate) use transaction_cache::{Control, ExecCache};
 mod replies;
 mod vm;
