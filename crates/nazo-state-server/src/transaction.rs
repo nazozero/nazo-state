@@ -207,6 +207,14 @@ impl<'a> LockedAttempt<'a> {
                 continue;
             }
             #[cfg(feature = "lua")]
+            if matches!(command.keys, Keys::ScriptExists) {
+                waiters.scripts.exists(args, &mut self.reply)?;
+                if reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
+                    return Err(io::Error::other("transaction result exceeds service limit"));
+                }
+                continue;
+            }
+            #[cfg(feature = "lua")]
             if matches!(command.keys, Keys::Eval | Keys::Fcall) {
                 let staged = Staged::new(keys, &mut rows).with_transaction_config(db, waiters);
                 let indexed = |key: &[u8]| {
@@ -283,6 +291,8 @@ enum Keys {
     Eval,
     #[cfg(feature = "lua")]
     Fcall,
+    #[cfg(feature = "lua")]
+    ScriptExists,
     // Discovers index and document keys, never arbitrary Set payloads.
     DocumentQuery,
     HashImport,
@@ -446,6 +456,8 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"EVAL" | b"EVAL_RO" | b"EVALSHA" | b"EVALSHA_RO" => (Keys::Eval, n >= 3),
         #[cfg(feature = "lua")]
         b"FCALL" | b"FCALL_RO" => (Keys::Fcall, n >= 3),
+        #[cfg(feature = "lua")]
+        b"SCRIPT" if crate::scripting::is_exists(a) => (Keys::ScriptExists, n >= 3),
         b"FLUSHDB" | b"FLUSHALL" => (Keys::Scope, true),
         b"SWAPDB" => (Keys::Scope, n == 3),
         b"SORT" | b"SORT_RO" => (Keys::Scope, n >= 2),
@@ -948,6 +960,8 @@ impl Transaction {
                     }
                 }
                 Keys::None | Keys::HashImport | Keys::Scope => {}
+                #[cfg(feature = "lua")]
+                Keys::ScriptExists => {}
                 #[cfg(feature = "replication")]
                 Keys::Replica => {}
                 Keys::SketchMerge => {
@@ -1221,6 +1235,12 @@ impl Transaction {
             && !crate::commands::validate_family(args, out)
         {
             self.poisoned = true;
+            return;
+        }
+        #[cfg(feature = "lua")]
+        if crate::scripting::is_exists(args) && args.len() < 3 {
+            self.poisoned = true;
+            resp::wrong_arity(out, b"script|exists");
             return;
         }
         let Ok(keys) = plan(args).inspect_err(|reason| {

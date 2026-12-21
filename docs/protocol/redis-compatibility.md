@@ -88,7 +88,10 @@ successful write prefix; a failed storage commit is not acknowledged.
 EVAL, EVAL_RO, EVALSHA, EVALSHA_RO, FCALL and FCALL_RO may queue in scoped-key MULTI/EXEC.
 They share the queued transaction's atomic write scope and database selection.
 Script-level errors occupy one EXEC reply and preserve completed staged writes;
-a failed storage commit publishes none. SCRIPT and FUNCTION controls cannot be queued. Whole-store transactions do not support queued Lua.
+a failed storage commit publishes none. SCRIPT EXISTS can also be queued and reads
+the cache when its EXEC element runs, without refreshing recency. Other SCRIPT
+and FUNCTION controls cannot be queued. Whole-store transactions can query
+SCRIPT EXISTS, but cannot execute scripts or functions.
 Scripting on indexed keys, in cluster mode or during active replication
 is not supported.
 SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The

@@ -175,6 +175,16 @@ impl Cache {
             .map(|entry| entry.source.clone()))
     }
 
+    pub(super) fn exists(&self, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
+        let scripts = self.lock()?;
+        resp::array(out, a.len() - 2);
+        for digest in a.tail(2) {
+            let exists = Self::id(digest).is_some_and(|id| scripts.entries.contains_key(&id));
+            resp::int(out, i64::from(exists));
+        }
+        Ok(())
+    }
+
     fn command(&self, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
         let sub = a.get(1).unwrap_or_default();
         if sub.eq_ignore_ascii_case(b"HELP") && a.len() == 2 {
@@ -203,12 +213,11 @@ impl Cache {
                 }
                 Err(error) => script_error(out, &error),
             }
-        } else if sub.eq_ignore_ascii_case(b"EXISTS") && a.len() > 2 {
-            out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', (a.len() - 2) as i64));
-            let scripts = self.lock()?;
-            for digest in a.tail(2) {
-                let exists = Self::id(digest).is_some_and(|id| scripts.entries.contains_key(&id));
-                resp::int(out, i64::from(exists));
+        } else if sub.eq_ignore_ascii_case(b"EXISTS") {
+            if a.len() < 3 {
+                resp::wrong_arity(out, b"script|exists");
+            } else {
+                self.exists(a, out)?;
             }
         } else if sub.eq_ignore_ascii_case(b"FLUSH") {
             let asynchronous = match a.len() {
@@ -265,6 +274,12 @@ pub(super) fn dispatch(
     })?;
     out.extend_from_slice(&reply);
     Ok(())
+}
+
+pub(super) fn is_exists(a: Args<'_>) -> bool {
+    a.at(0).eq_ignore_ascii_case(b"SCRIPT")
+        && a.get(1)
+            .is_some_and(|sub| sub.eq_ignore_ascii_case(b"EXISTS"))
 }
 
 pub(super) fn is_eval(verb: &[u8]) -> bool {

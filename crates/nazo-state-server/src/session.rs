@@ -1048,6 +1048,8 @@ impl Session {
         if buffered && route::classify(verb) == route::Route::Scripting {
             let reason = if crate::scripting::is_eval(verb) || crate::scripting::is_fcall(verb) {
                 crate::scripting::unavailable(waiters)
+            } else if crate::scripting::is_exists(args) {
+                None
             } else {
                 Some("-ERR scripting inside MULTI is not supported for this command")
             };

@@ -47,6 +47,10 @@ impl super::Command {
     ) -> io::Result<()> {
         let args = self.args();
         #[cfg(feature = "lua")]
+        if matches!(self.keys, Keys::ScriptExists) {
+            return waiters.scripts.exists(args, reply);
+        }
+        #[cfg(feature = "lua")]
         if matches!(self.keys, Keys::Eval | Keys::Fcall) {
             resp::error(
                 reply,
