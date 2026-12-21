@@ -45,3 +45,26 @@ fn an_admitted_old_source_cannot_touch_a_reloaded_generation() {
     assert_eq!(scripts.clock, 1);
     assert_eq!(old.as_ref(), b"return 1");
 }
+
+#[test]
+fn multi_set_admission_checks_every_key_but_not_values() {
+    let db = crate::memory::Memory::new(2);
+    for verb in [b"MSET".as_slice(), b"MSETNX"] {
+        let argv: Vec<_> = [verb, b"a", b"not-a-key", b"b", b"second-value"]
+            .into_iter()
+            .map(<[u8]>::to_vec)
+            .collect();
+        let run = |keys: &[&[u8]], read_only| {
+            execute_nested(&db, keys, read_only, &argv, RespVersion::Resp2).unwrap()
+        };
+        assert_eq!(
+            run(&[b"a"], false),
+            Err("script accessed an undeclared key")
+        );
+        assert_eq!(
+            run(&[b"a", b"b"], true),
+            Err("command is not allowed in this script")
+        );
+        assert!(run(&[b"a", b"b"], false).is_ok());
+    }
+}

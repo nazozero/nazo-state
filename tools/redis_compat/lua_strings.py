@@ -6,6 +6,52 @@ from matrix import reference
 from wire import Connection
 
 
+def writes(client):
+    keys = ("lua:write:a", "lua:write:b", "lua:write:c")
+    lib = ("#!lua name=multi_lua\nredis.register_function('lua_multi',function(keys,args) "
+           "return {redis.call('MSET',keys[1],args[1],keys[2],args[2]).ok,"
+           "redis.call('MSETNX',keys[2],'replacement',keys[3],'miss'),"
+           "redis.call('GET',keys[2]),redis.call('EXISTS',keys[3])} end)")
+    return [
+        ("conditional writes and deadlines", client.request("EVAL", """
+            local a,b=KEYS[1],KEYS[2]
+            local nx=redis.call('SETNX',a,ARGV[1])
+            local again=redis.call('SETNX',a,'not used')
+            local ex=redis.call('SETEX',a,600,'first').ok
+            local ttl=redis.call('TTL',a)
+            local pex=redis.call('PSETEX',b,600000,ARGV[1]).ok
+            local pttl=redis.call('PTTL',b)
+            local prior=redis.call('GETSET',b,'new')
+            local bad=redis.pcall('PSETEX',b,0,'invalid')
+            return {nx,again,ex,ttl>590 and ttl<=600 and 1 or 0,pex,
+                    pttl>590000 and pttl<=600000 and 1 or 0,
+                    prior,redis.call('PTTL',b),bad.err and 1 or 0,redis.call('GET',b)}
+        """, 2, *keys[:2], b"v\x00\xff")),
+        ("multi-key write visibility and MSETNX all or none", client.request("EVAL", """
+            local a,b,c=unpack(KEYS)
+            local nx=redis.call('MSETNX',a,'overwrite',c,'partial')
+            local own=redis.call('GET',a)
+            local missing=redis.call('EXISTS',c)
+            local write=redis.call('MSET',b,'both',a,ARGV[1]).ok
+            local bad=redis.pcall('MSET',a,'not written',b)
+            return {nx,own,missing,write,bad.err and 1 or 0,redis.call('MGET',a,b)}
+        """, 3, *keys, b"write\x00\xff")),
+        ("read-only scripts reject all six write commands", client.request("EVAL_RO", """
+            local a,b=KEYS[1],KEYS[2]
+            return {redis.pcall('SETNX',a,'x').err and 1 or 0,
+                    redis.pcall('SETEX',a,60,'x').err and 1 or 0,
+                    redis.pcall('PSETEX',a,60,'x').err and 1 or 0,
+                    redis.pcall('GETSET',a,'x').err and 1 or 0,
+                    redis.pcall('MSET',a,'x',b,'y').err and 1 or 0,
+                    redis.pcall('MSETNX',a,'x',b,'y').err and 1 or 0,
+                    redis.call('GET',a),redis.call('GET',b)}
+        """, 2, *keys[:2])),
+        ("load callback using multi-key writes", client.request("FUNCTION", "LOAD", lib)),
+        ("callback writes atomically", client.request("FCALL", "lua_multi", 3, *keys, "one", "two")),
+        ("later client sees committed values", client.request("MGET", *keys)),
+    ]
+
+
 def exercise(port, version):
     client = Connection(port, version)
     key, second = "lua:strings", "lua:second"
@@ -68,7 +114,7 @@ def exercise(port, version):
                 return {redis.call('PEXPIREAT',k,1), redis.call('GETEX',k)==nil and 1 or 0,
                         redis.call('PTTL',k)}
             """, 1, key)),
-        ]
+        ] + writes(client)
     finally:
         client.close()
 

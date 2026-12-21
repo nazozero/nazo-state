@@ -58,7 +58,7 @@ Packing a table at nesting level 16 writes nil, as in Redis. This is not
 a general MessagePack extension-type decoder.
 
 The host bridge admits GET, MGET, STRLEN, TYPE, TTL, PTTL, EXPIRETIME, PEXPIRETIME,
-EXISTS, SET, DEL, GETDEL, GETEX, INCR, DECR, INCRBY, DECRBY, PERSIST, EXPIRE,
+EXISTS, SET, SETNX, SETEX, PSETEX, GETSET, MSET, MSETNX, DEL, GETDEL, GETEX, INCR, DECR, INCRBY, DECRBY, PERSIST, EXPIRE,
 PEXPIRE, EXPIREAT, PEXPIREAT, HGET, HEXISTS, HLEN, HSTRLEN, HDEL, HSET, HSETNX
 and HMSET. Expiration conditions use the ordinary parser. SET uses the
 ordinary command parser; qualified options include NX, XX, GET, KEEPTTL and

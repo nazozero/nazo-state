@@ -390,6 +390,7 @@ fn execute_nested(
     ]
     .into_iter()
     .any(is);
+    let alternating_keys = is(b"MSET") || is(b"MSETNX");
     let (read, key_count) = if (one_key_read && rest.len() == 1)
         || ([b"HGET".as_slice(), b"HEXISTS", b"HSTRLEN"]
             .into_iter()
@@ -401,11 +402,17 @@ fn execute_nested(
         (true, rest.len())
     } else if is(b"DEL") && !rest.is_empty() {
         (false, rest.len())
+    } else if alternating_keys && !rest.is_empty() && rest.len().is_multiple_of(2) {
+        (false, rest.len() / 2)
     } else if ([b"INCR".as_slice(), b"DECR", b"GETDEL", b"PERSIST"]
         .into_iter()
         .any(is)
         && rest.len() == 1)
-        || ([b"INCRBY".as_slice(), b"DECRBY"].into_iter().any(is) && rest.len() == 2)
+        || ([b"INCRBY".as_slice(), b"DECRBY", b"GETSET", b"SETNX"]
+            .into_iter()
+            .any(is)
+            && rest.len() == 2)
+        || ([b"SETEX".as_slice(), b"PSETEX"].into_iter().any(is) && rest.len() == 3)
         || (is(b"SET") && rest.len() >= 2)
         || (is(b"GETEX") && !rest.is_empty())
         || ([b"EXPIRE".as_slice(), b"PEXPIRE", b"EXPIREAT", b"PEXPIREAT"]
@@ -423,8 +430,10 @@ fn execute_nested(
     if !read && read_only {
         return Ok(Err("command is not allowed in this script"));
     }
-    if rest[..key_count]
+    if rest
         .iter()
+        .step_by(if alternating_keys { 2 } else { 1 })
+        .take(key_count)
         .any(|key| keys.binary_search(&key.as_slice()).is_err())
     {
         return Ok(Err("script accessed an undeclared key"));
