@@ -52,6 +52,35 @@ def writes(client):
     ]
 
 
+def ranges(client):
+    k, missing, wrong = "lua:range", "lua:range:missing", "lua:range:wrong"
+    callback = ("#!lua name=range_lua\nredis.register_function{function_name='lua_range',"
+                "callback=function(keys,args) return redis.call('GETRANGE',keys[1],-3,-1) end,"
+                "flags={'no-writes'}}")
+    return [
+        ("range from staged binary value", client.request("EVAL", """
+            local k=KEYS[1]
+            redis.call('SET',k,ARGV[1])
+            return {redis.call('getrange',k,1,3),redis.call('SUBSTR',k,-3,-1),
+                    redis.call('GETRANGE',k,-100,-100),redis.call('GETRANGE',k,4,1),
+                    redis.call('GETRANGE',k,100,200)}
+        """, 1, k, b"A\x00\xffZ123")),
+        ("range in read-only script", client.request("EVAL_RO", """
+            local k,missing=KEYS[1],KEYS[2]
+            return {redis.call('GETRANGE',k,-100,100),redis.call('SUBSTR',missing,0,-1),
+                    redis.pcall('GETRANGE',k,'not-an-integer',1).err and 1 or 0,
+                    redis.pcall('SUBSTR',k,0).err and 1 or 0}
+        """, 2, k, missing)),
+        ("range requires string", client.request("EVAL", """
+            redis.call('HSET',KEYS[1],'f','v')
+            local e=redis.pcall('GETRANGE',KEYS[1],0,1)
+            return {string.sub(e.err,1,9),redis.call('HGET',KEYS[1],'f')}
+        """, 1, wrong)),
+        ("load function reading string range", client.request("FUNCTION", "LOAD", callback)),
+        ("read-only function slices binary data", client.request("FCALL_RO", "lua_range", 1, k)),
+    ]
+
+
 def exercise(port, version):
     client = Connection(port, version)
     key, second = "lua:strings", "lua:second"
@@ -114,7 +143,7 @@ def exercise(port, version):
                 return {redis.call('PEXPIREAT',k,1), redis.call('GETEX',k)==nil and 1 or 0,
                         redis.call('PTTL',k)}
             """, 1, key)),
-        ] + writes(client)
+        ] + writes(client) + ranges(client)
     finally:
         client.close()
 

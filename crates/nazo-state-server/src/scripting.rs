@@ -396,6 +396,7 @@ fn execute_nested(
             .into_iter()
             .any(is)
             && rest.len() == 2)
+        || ((is(b"GETRANGE") || is(b"SUBSTR")) && rest.len() == 3)
     {
         (true, 1)
     } else if (is(b"EXISTS") || is(b"MGET")) && !rest.is_empty() {
