@@ -730,8 +730,8 @@
       "sha256": "2b012301b675fa12aa09f0e9382d5b2589b47bab5a607ae71af1dfb165db15cc"
     },
     "crates/nazo-state-server/src/scripting/cjson.rs": {
-      "bytes": 19033,
-      "sha256": "f26cd8b53248499eef7027a9f34a111d79c7b44d367cf117fc265d94248bfcc8"
+      "bytes": 20975,
+      "sha256": "a841d7fd38d9d05006e81b0997ba58acf0b59891e9c4c0b487ec5caf4cfcb680"
     },
     "crates/nazo-state-server/src/scripting/function_commands.rs": {
       "bytes": 22553,
@@ -2938,8 +2938,8 @@
       "sha256": "1743960996f77f0ab71cd7c8d743c7bad3f6272f132af7cb65eb71d2929ea286"
     },
     "docs/protocol/redis-compatibility.md": {
-      "bytes": 28857,
-      "sha256": "81a741e9278c958f43dc87a29926fe3dfba0f0342152e05f36dd3df33540ea01"
+      "bytes": 29039,
+      "sha256": "39aa5fbeded6aedb6763e612b3551ea4b264fbf02fe89a2ff0947bfed0ebc4b4"
     },
     "docs/protocol/tls.md": {
       "bytes": 4219,
@@ -3328,6 +3328,10 @@
     "tools/redis_compat/lua_cjson.py": {
       "bytes": 11720,
       "sha256": "4bae35e99cec01f77d7a939ec4cb3b7bb52abf35b2ee704905fc409e39ae5664"
+    },
+    "tools/redis_compat/lua_cjson_invalid_numbers.py": {
+      "bytes": 2151,
+      "sha256": "a8f5e1cfa51a8f76ca4c907922c2e062419fe36b1cb90eeb0a12903d50763847"
     },
     "tools/redis_compat/lua_cluster_routing.py": {
       "bytes": 8864,

@@ -41,8 +41,16 @@ impl Config {
 }
 
 #[derive(Clone, Copy)]
+enum NonFinite {
+    Reject,
+    Literal,
+    Null,
+}
+
+#[derive(Clone, Copy)]
 struct Options {
     precision: u8,
+    non_finite: NonFinite,
     convert_sparse: bool,
     sparse_ratio: usize,
     sparse_safe: usize,
@@ -54,12 +62,29 @@ impl Default for Options {
     fn default() -> Self {
         Self {
             precision: 14,
+            non_finite: NonFinite::Reject,
             convert_sparse: false,
             sparse_ratio: 2,
             sparse_safe: 10,
             encode_depth: DEFAULT_CONFIG_DEPTH,
             decode_depth: DEFAULT_CONFIG_DEPTH,
         }
+    }
+}
+
+impl Options {
+    fn number(self, value: f64) -> omnilua::Result<String> {
+        if value.is_finite() {
+            return number(value, self.precision);
+        }
+        let token = match self.non_finite {
+            NonFinite::Reject => return Err(invalid("non-finite cjson number")),
+            NonFinite::Null => "null",
+            NonFinite::Literal if value.is_nan() => "nan",
+            NonFinite::Literal if value.is_sign_negative() => "-inf",
+            NonFinite::Literal => "inf",
+        };
+        Ok(token.into())
     }
 }
 
@@ -221,6 +246,34 @@ fn module(
                 options.sparse_ratio as i64,
                 options.sparse_safe as i64,
             ))
+        })?,
+    )?;
+    let setting = config.clone();
+    let option_limits = limits.clone();
+    cjson.raw_set(
+        "encode_invalid_numbers",
+        lua.create_function(move |lua, args: Variadic<Value>| {
+            let binding = setting.borrow();
+            let mut options = binding.options()?;
+            options.non_finite = match args.as_slice() {
+                [] | [Value::Nil] => options.non_finite,
+                [Value::Boolean(false)] => NonFinite::Reject,
+                [Value::Boolean(true)] => NonFinite::Literal,
+                [Value::String(value)] => {
+                    match option_bytes(value, &mut option_limits.borrow_mut())?.as_slice() {
+                        b"off" => NonFinite::Reject,
+                        b"on" => NonFinite::Literal,
+                        b"null" => NonFinite::Null,
+                        _ => return Err(invalid("invalid cjson number policy")),
+                    }
+                }
+                _ => return Err(invalid("cjson number policy expects at most one option")),
+            };
+            Ok(match options.non_finite {
+                NonFinite::Reject => Value::Boolean(false),
+                NonFinite::Literal => Value::Boolean(true),
+                NonFinite::Null => Value::String(lua.create_string(b"null")?),
+            })
         })?,
     )?;
     for (name, encode) in [("encode_max_depth", true), ("decode_max_depth", false)] {
@@ -431,10 +484,8 @@ impl Encoder<'_> {
                 let bytes = self.limits.string(value)?;
                 self.string(&bytes)
             }
-            Value::Integer(value) => {
-                self.append(number(*value as f64, self.options.precision)?.as_bytes())
-            }
-            Value::Number(value) => self.append(number(*value, self.options.precision)?.as_bytes()),
+            Value::Integer(value) => self.append(self.options.number(*value as f64)?.as_bytes()),
+            Value::Number(value) => self.append(self.options.number(*value)?.as_bytes()),
             Value::Table(table) => {
                 check_container_depth(depth, self.options.encode_depth.min(MAX_DEPTH))?;
                 self.table(table, depth)
@@ -473,8 +524,8 @@ impl Encoder<'_> {
             self.array_separator(index)?;
             let key = match key {
                 Value::String(key) => self.limits.string(&key)?,
-                Value::Integer(key) => number(key as f64, self.options.precision)?.into_bytes(),
-                Value::Number(key) => number(key, self.options.precision)?.into_bytes(),
+                Value::Integer(key) => self.options.number(key as f64)?.into_bytes(),
+                Value::Number(key) => self.options.number(key)?.into_bytes(),
                 _ => return Err(invalid("cjson object key must be a string or number")),
             };
             self.string(&key)?;

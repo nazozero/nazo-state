@@ -64,8 +64,10 @@ the ratio and threshold. Disabling the sparsity check keeps the hard node and
 byte limits in effect. `cjson.encode_max_depth` and `cjson.decode_max_depth`
 configure container depth separately. Their Redis-style setting defaults to
 1,000; the effective maximum is the smaller of the setting and the server’s
-32-container hard limit. Other CJSON options, metatable-marked arrays, and
-nonstandard numbers are not implemented.
+32-container hard limit. `cjson.encode_invalid_numbers` defaults to rejecting
+non-finite numbers. Explicitly selecting `true` emits Redis’s `inf`, `-inf`
+and `nan` tokens; `"null"` emits JSON null. Nonstandard number decoding,
+metatable-marked arrays and other CJSON options are not implemented.
 
 `cmsgpack.pack`, `unpack`, `unpack_one` and `unpack_limit` support the
 Redis Lua wire subset during EVAL and function execution. Lua strings use
