@@ -1330,9 +1330,20 @@ fn scripting_standalone_primary_propagates_committed_prefix_to_replica() {
     assert_eq!(src(&[b"EXEC"]), b"*3\r\n+OK\r\n:11\r\n:12\r\n");
     assert_eq!(src(&[b"WAIT", b"1", b"3000"]), b":1\r\n");
     assert_eq!(dst(&[b"GET", b"ordered"]), b"$2\r\n12\r\n");
+    let library = b"#!lua name=replicated\nredis.register_function('bump',function(k) return redis.call('INCR',k[1]) end)\nredis.register_function{function_name='read',callback=function(k) return redis.call('GET',k[1]) end,flags={'no-writes'}}";
+    assert_eq!(
+        src(&[b"FUNCTION", b"LOAD", library]),
+        b"$10\r\nreplicated\r\n"
+    );
     assert_eq!(src(&[b"MULTI"]), b"+OK\r\n");
-    assert!(src(&[b"FCALL", b"not_allowed", b"0"]).starts_with(b"-ERR scripting"));
-    assert!(src(&[b"EXEC"]).starts_with(b"-EXECABORT "));
+    assert_eq!(src(&[b"FCALL", b"bump", b"1", b"ordered"]), b"+QUEUED\r\n");
+    assert_eq!(src(&[b"GET", b"ordered"]), b"+QUEUED\r\n");
+    assert_eq!(src(&[b"EXEC"]), b"*2\r\n:13\r\n$2\r\n13\r\n");
+    assert_eq!(src(&[b"WAIT", b"1", b"3000"]), b":1\r\n");
+    assert_eq!(
+        dst(&[b"FCALL_RO", b"read", b"1", b"ordered"]),
+        b"$2\r\n13\r\n"
+    );
     assert_eq!(
         dst(&[b"CONFIG", b"SET", b"replica-serve-stale-data", b"no"]),
         b"+OK\r\n"

@@ -154,9 +154,7 @@ run in cluster mode after routing admits all declared keys. The Lua
 host still rejects access to undeclared keys. The EVAL family can also
 queue on a cluster connection; EXEC must pass aggregate slot and migration
 routing before the staged scripts run. Indexed keys, cluster FUNCTION/FCALL,
-writable scripts on replicas, and catalog or function execution during
-active replication remain unsupported. Lua execution
-within a replica's own MULTI is also unsupported.
+and writable scripts on replicas remain unsupported.
 The three-primary Redis comparison lives in
 `tools/redis_compat/lua_cluster_routing.py` (Redis server, Redis CLI,
 Nazo-State server).
@@ -189,9 +187,14 @@ in standalone EXEC. Later commands in the same EXEC see the provisional
 catalog; a rejected child does not erase an earlier successful child.
 The source catalog and key edits share a single native transaction.
 A failed commit restores the original library map without recompiling
-unaffected closures. Running-script metadata, FUNCTION KILL, other
-registration flags, cluster and live replication are not supported. The dedicated thread owns library
-VMs; nested commands run in the caller's transaction and use its ACL.
+unaffected closures. A standalone primary also propagates committed FCALL
+afterimages and committed function catalog replacements in order, including
+inside EXEC. A full sync resets the receiving library VM to the source
+catalog; it does not copy Lua closure state. A connected standalone replica
+admits catalog reads and FCALL_RO subject to its ACL and stale-data policy.
+Running-script metadata, FUNCTION KILL, other registration flags and cluster
+function commands are not supported. The dedicated thread owns library VMs;
+nested commands run in the caller's transaction and use its ACL.
 Function library sources (not closure heaps) enter the protected catalog
 before the new library is published. In Write and Sync, the live Lua owner
 waits for the command's configured WAL confirmation before publishing a

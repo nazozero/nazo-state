@@ -269,6 +269,16 @@ pub(super) fn dispatch(
         return waiters.scripts.command(a, out, transaction_cache::reclaim);
     }
 
+    if is_fcall(verb) || verb.eq_ignore_ascii_case(b"FUNCTION") {
+        // The wire entrance already owns primary history, when active.
+        #[cfg(feature = "replication")]
+        let _apply = (!crate::replay::replaying()).then(|| waiters.follower.lua_apply());
+        if let Some(reason) = unavailable_for_function(waiters, a) {
+            resp::error(out, reason);
+            return Ok(());
+        }
+        return function_commands::dispatch(db, database, waiters, version, a, out);
+    }
     let eval = is_eval(verb);
     if let Some(reason) = unavailable_in(
         waiters,
@@ -277,12 +287,6 @@ pub(super) fn dispatch(
     ) {
         resp::error(out, reason);
         return Ok(());
-    }
-    if [b"FUNCTION".as_slice(), b"FCALL", b"FCALL_RO"]
-        .iter()
-        .any(|name| verb.eq_ignore_ascii_case(name))
-    {
-        return function_commands::dispatch(db, database, waiters, version, a, out);
     }
     let _admission = waiters.scripts.admit()?;
     let Some(eval) = Eval::prepare(&waiters.scripts, a, out)? else {
@@ -307,6 +311,35 @@ fn eval_read_only(verb: &[u8]) -> bool {
 
 pub(super) fn is_fcall(verb: &[u8]) -> bool {
     verb.eq_ignore_ascii_case(b"FCALL") || verb.eq_ignore_ascii_case(b"FCALL_RO")
+}
+
+pub(super) fn unavailable_for_function(waiters: &Waiters, args: Args<'_>) -> Option<&'static str> {
+    if waiters.cluster_mode() {
+        return Some("-ERR scripting is not supported in cluster or replay mode");
+    }
+    #[cfg(feature = "replication")]
+    {
+        let catalog_write = FunctionWrite::parse(args).is_some();
+        if crate::replay::upstream() {
+            return (!catalog_write).then_some("-ERR only function catalog writes may replicate");
+        }
+        let read_only =
+            FunctionRead::parse(args).is_some() || args.at(0).eq_ignore_ascii_case(b"FCALL_RO");
+        if waiters.follower.active() && (!read_only || waiters.follower.stale()) {
+            return Some(if read_only {
+                crate::replication::follower::STALE_ERROR
+            } else {
+                "-READONLY You can't write against a read only replica."
+            });
+        }
+        if waiters.primary.active() && !read_only && !crate::replication::effects::collecting() {
+            return Some("-ERR scripting is not supported while replication is active");
+        }
+    }
+    #[cfg(not(feature = "replication"))]
+    let _ = args;
+    crate::replay::replaying()
+        .then_some("-ERR scripting is not supported in cluster or replay mode")
 }
 
 pub(super) fn unavailable(waiters: &Waiters) -> Option<&'static str> {

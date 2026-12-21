@@ -1407,6 +1407,15 @@ impl Transaction {
         // Lazily loading the catalog and reserving its owner must precede
         // storage locks, as for standalone FCALL. Surface a failed admission
         // only if an actual FCALL child runs after WATCH and ACL checks.
+        #[cfg(all(feature = "lua", feature = "replication"))]
+        let _apply = (!crate::replay::replaying()
+            && self.commands.iter().any(|command| {
+                matches!(
+                    command.keys,
+                    Keys::Fcall | Keys::FunctionRead(_) | Keys::FunctionWrite(_)
+                )
+            }))
+        .then(|| waiters.follower.lua_apply());
         #[cfg(feature = "lua")]
         let (scripts, worker) = {
             let mut cache_use = None;
@@ -1423,15 +1432,23 @@ impl Transaction {
                             cache_use.get_or_insert(false);
                         }
                     }
-                    Keys::FunctionWrite(_) => calls_function = true,
-                    Keys::FunctionRead(read) if read.needs_owner() => {
+                    Keys::FunctionWrite(_) => {
                         calls_function |=
-                            whole_scope || crate::acl::current_allowed(command.args());
+                            crate::scripting::unavailable_for_function(waiters, command.args())
+                                .is_none();
+                    }
+                    Keys::FunctionRead(read) if read.needs_owner() => {
+                        calls_function |= (whole_scope
+                            || crate::acl::current_allowed(command.args()))
+                            && crate::scripting::unavailable_for_function(waiters, command.args())
+                                .is_none();
                     }
                     Keys::Fcall if !calls_function => {
                         calls_function = (whole_scope
                             || crate::acl::current_allowed(command.args()))
-                            && crate::scripting::eval_key_count(command.args()).is_ok();
+                            && crate::scripting::eval_key_count(command.args()).is_ok()
+                            && crate::scripting::unavailable_for_function(waiters, command.args())
+                                .is_none();
                     }
                     _ => {}
                 }
@@ -1439,7 +1456,7 @@ impl Transaction {
             let scripts = cache_use
                 .map(|writes| waiters.scripts.stage(writes))
                 .transpose()?;
-            let worker = (calls_function && crate::scripting::unavailable(waiters).is_none())
+            let worker = calls_function
                 .then(|| waiters.functions.worker(db))
                 .transpose();
             (scripts, worker)
@@ -1467,6 +1484,8 @@ impl Transaction {
                 &invocation,
                 #[cfg(feature = "lua")]
                 scripts,
+                #[cfg(all(feature = "lua", feature = "replication"))]
+                _apply,
                 out,
             );
         }
@@ -1671,6 +1690,8 @@ impl Transaction {
                     &invocation,
                     #[cfg(feature = "lua")]
                     scripts,
+                    #[cfg(all(feature = "lua", feature = "replication"))]
+                    _apply,
                     out,
                 );
             }
@@ -1683,6 +1704,8 @@ impl Transaction {
             if committed && let Some(scripts) = scripts {
                 scripts.publish(db)?;
             }
+            #[cfg(all(feature = "lua", feature = "replication"))]
+            drop(_apply);
             if committed {
                 waiters.clients.publish_pause(db, attempt.pause);
                 self.apply_deferred(db, waiters, ver, attempt.delayed, &mut attempt.reply)?;

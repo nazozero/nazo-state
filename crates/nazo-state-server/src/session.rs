@@ -1070,7 +1070,7 @@ impl Session {
                 || crate::scripting::FunctionRead::parse(args).is_some()
                 || crate::scripting::FunctionWrite::parse(args).is_some()
             {
-                crate::scripting::unavailable(waiters)
+                crate::scripting::unavailable_for_function(waiters, args)
             } else if let Some(control) = crate::scripting::Control::parse(args) {
                 if control.writes() {
                     crate::scripting::unavailable(waiters)

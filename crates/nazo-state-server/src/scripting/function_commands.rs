@@ -45,13 +45,31 @@ fn write_catalog(db: &impl Engine, raw: Vec<u8>) -> io::Result<()> {
     })
 }
 
+#[cfg(feature = "replication")]
+fn catalog_effect(bundle: &[u8]) -> [&[u8]; 4] {
+    [b"FUNCTION", b"RESTORE", bundle, b"FLUSH"]
+}
+
 fn publish(db: &impl Engine, raw: Vec<u8>) -> io::Result<()> {
+    #[cfg(feature = "replication")]
+    let canonical = crate::replication::effects::collecting().then(|| raw.clone());
     write_catalog(db, raw)?;
     // The Lua owner must not publish before this turn's WAL write is confirmed.
-    db.confirm_current_write()
+    db.confirm_current_write()?;
+    #[cfg(feature = "replication")]
+    if let Some(bundle) = canonical {
+        crate::replication::effects::force(&catalog_effect(&bundle));
+    }
+    Ok(())
 }
 
 impl Functions {
+    #[cfg(feature = "replication")]
+    pub(crate) fn invalidate(&self) {
+        let retired = self.0.lock().unwrap().take();
+        drop(retired);
+    }
+
     pub(crate) fn worker(&self, db: &impl Engine) -> io::Result<Arc<Worker>> {
         let mut slot = self
             .0
@@ -223,7 +241,7 @@ impl ReadControl {
         invocation: &io::Result<Option<Invocation<'_>>>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
-        if let Some(reason) = super::unavailable(waiters) {
+        if let Some(reason) = super::unavailable_for_function(waiters, args) {
             resp::error(out, reason);
             return Ok(());
         }
@@ -404,20 +422,20 @@ impl WriteControl {
         invocation: &'a io::Result<Option<Invocation<'_>>>,
         transaction: &mut Option<CatalogExec<'a>>,
         out: &mut Vec<u8>,
-    ) -> io::Result<()> {
-        if let Some(reason) = super::unavailable(waiters) {
+    ) -> io::Result<bool> {
+        if let Some(reason) = super::unavailable_for_function(waiters, args) {
             resp::error(out, reason);
-            return Ok(());
+            return Ok(false);
         }
         let Some(mutation) = self.prepare(args, out) else {
-            return Ok(());
+            return Ok(false);
         };
         let Some(owner) = invocation
             .as_ref()
             .map_err(|error| io::Error::other(error.to_string()))?
         else {
             busy(out);
-            return Ok(());
+            return Ok(false);
         };
         if transaction.is_none() {
             *transaction = Some(owner.catalog_exec()?);
@@ -427,13 +445,24 @@ impl WriteControl {
             .expect("initialized catalog transaction");
         let result = match transaction.stage(mutation)? {
             Ok(prepared) => {
+                #[cfg(feature = "replication")]
+                let frame = store.replication_active().then(|| {
+                    let mut frame = Vec::new();
+                    crate::resp::command(&mut frame, &catalog_effect(&prepared.raw));
+                    frame
+                });
                 write_catalog(store, prepared.raw)?;
+                #[cfg(feature = "replication")]
+                if let Some(frame) = frame {
+                    store.replicate_effect(frame, Vec::new(), 0);
+                }
                 Ok(prepared.name)
             }
             Err(error) => Err(error),
         };
+        let changed = result.is_ok();
         self.reply(result, out);
-        Ok(())
+        Ok(changed)
     }
 }
 
@@ -445,8 +474,7 @@ pub(super) fn dispatch(
     a: Args<'_>,
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
-    // The catalog uses the same atomic commit as script data. The caller
-    // has already excluded cluster, replication and replay.
+    // The catalog and script data share the same atomic commit boundary.
     if !db.atomic_commands() {
         resp::error(out, "-ERR Lua functions require standalone atomic commands");
         return Ok(());
@@ -585,7 +613,7 @@ pub(crate) fn queued(
     indexed: impl Fn(&[u8]) -> bool,
     invocation: &io::Result<Option<Invocation<'_>>>,
 ) -> io::Result<()> {
-    if let Some(reason) = super::unavailable(waiters) {
+    if let Some(reason) = super::unavailable_for_function(waiters, args) {
         resp::error(out, reason);
         return Ok(());
     }

@@ -471,6 +471,9 @@ impl Transaction {
         subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
         #[cfg(feature = "lua")] invocation: &io::Result<Option<crate::scripting::Invocation<'_>>>,
         #[cfg(feature = "lua")] scripts: Option<crate::scripting::ExecCache<'_>>,
+        #[cfg(all(feature = "lua", feature = "replication"))] apply: Option<
+            std::sync::MutexGuard<'_, ()>,
+        >,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
         let ConnectionState {
@@ -713,7 +716,9 @@ impl Transaction {
                     .with_transaction_config(db, waiters);
                 #[cfg(feature = "lua")]
                 if let Keys::FunctionWrite(write) = command.keys {
-                    write.queued(&staged, waiters, args, invocation, &mut catalog, &mut reply)?;
+                    let _changed = write.queued(&staged, waiters, args, invocation, &mut catalog, &mut reply)?;
+                    #[cfg(feature = "replication")]
+                    { replicated_script_writes |= _changed; }
                     if super::reply_exceeds_limit(&replies, &reply, reply_start) {
                         return Err(io::Error::other("transaction result exceeds service limit"));
                     }
@@ -734,15 +739,13 @@ impl Transaction {
                         let indexed = |key: &[u8]| {
                             DatabaseId(selected).with_key(key, |physical| db.search_matches(physical))
                         };
+                        #[cfg(feature = "replication")]
+                        let effects = crate::replication::effects::Command::capture(&database, selected, args);
                         if matches!(command.keys, Keys::Fcall) {
                             crate::scripting::queued_fcall(
                                 &database, waiters, version, args, &mut reply, indexed, invocation,
                             )?;
                         } else {
-                            #[cfg(feature = "replication")]
-                            let effects = crate::replication::effects::Command::capture(
-                                &database, selected, args,
-                            );
                             crate::scripting::queued_eval(
                                 &database, waiters, crate::scripting::QueuedEval {
                                     cache: scripts.as_ref().expect("planned script cache").view(),
@@ -750,10 +753,10 @@ impl Transaction {
                                     cluster_routed: self.lua_cluster_admitted && selected == 0,
                                 }, args, &mut reply, indexed,
                             )?;
-                            #[cfg(feature = "replication")]
-                            if let Some(effects) = effects {
-                                replicated_script_writes |= effects.finish_staged_script(&database, selected)?;
-                            }
+                        }
+                        #[cfg(feature = "replication")]
+                        if let Some(effects) = effects {
+                            replicated_script_writes |= effects.finish_staged_script(&database, selected)?;
                         }
                     }
                     if super::reply_exceeds_limit(&replies, &reply, reply_start) {
@@ -849,6 +852,8 @@ impl Transaction {
         if committed {
             subscriptions.commit();
             publications.commit()?;
+            #[cfg(all(feature = "lua", feature = "replication"))]
+            drop(apply);
             waiters.clients.publish_pause(db, pause);
             if let Some(imported) = imported {
                 *fieldsets = imported;
