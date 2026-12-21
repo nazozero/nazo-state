@@ -32,7 +32,8 @@ pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
             prepare_template(lua, &template_budget, value, source, count)
         },
     )?;
-    let make: Function = lua.load(WRAPPERS).eval()?;
+    static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(WRAPPERS);
+    let make = FACTORY.factory(lua)?;
     let wrappers: Table = make.call((private, charge, template))?;
     let strings: Table = lua.globals().raw_get("string")?;
     for name in MATCHERS {

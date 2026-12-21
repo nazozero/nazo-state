@@ -1,6 +1,6 @@
 //! Lua 5.1 table operations whose loops run in the metered VM.
 use super::{strings::Budget, vm::invalid};
-use omnilua::{Function, Lua, Table};
+use omnilua::{Lua, Table};
 
 pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
     let budget = budget.clone();
@@ -13,7 +13,8 @@ pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
             })
         })
     })?;
-    let make: Function = lua.load(TABLES).eval()?;
+    static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(TABLES);
+    let make = FACTORY.factory(lua)?;
     let table: Table = make.call(charge)?;
     lua.globals().raw_set("table", table)
 }

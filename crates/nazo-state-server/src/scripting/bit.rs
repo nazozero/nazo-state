@@ -1,6 +1,6 @@
 //! Redis Lua 5.1's signed 32-bit bit operations.
 use super::vm::{MAX_ARGUMENTS, invalid};
-use omnilua::{Function, Lua, Value, Variadic};
+use omnilua::{Lua, Value, Variadic};
 
 fn word(value: Value) -> omnilua::Result<u32> {
     let number = match value {
@@ -84,7 +84,7 @@ pub(super) fn install(lua: &Lua) -> omnilua::Result<()> {
     )?;
     // Lua closures own the converters and native functions. Do not capture
     // rooted Lua handles in long-lived Rust callbacks: that would retain the VM.
-    let wrap: Function = lua.load(br#"
+    static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(br#"
         local tonumber, type, error, select, unpack = tonumber, type, error, select, unpack
         local function number(value)
             if type(value) == 'string' then
@@ -120,7 +120,8 @@ pub(super) fn install(lua: &Lua) -> omnilua::Result<()> {
             end
             return bit
         end
-    "#).eval()?;
+    "#);
+    let wrap = FACTORY.factory(lua)?;
     let bit: omnilua::Table = wrap.call(bit)?;
     lua.globals().raw_set("bit", bit)
 }

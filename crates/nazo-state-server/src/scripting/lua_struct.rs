@@ -319,7 +319,8 @@ fn unpack(
 
 pub(super) fn install(lua: &Lua, budget: &Budget) -> Result<()> {
     let lib = lua.create_table()?;
-    let coerce: Function = lua.load("return tonumber").eval()?;
+    static COERCE: super::vm::StaticChunk = super::vm::StaticChunk::new(b"return tonumber");
+    let coerce = COERCE.factory(lua)?;
     lua.set_named_registry_value("nazo:struct:scalar", coerce)?;
     let remaining = budget.clone();
     let raw_pack = lua.create_function(
@@ -364,7 +365,7 @@ pub(super) fn install(lua: &Lua, budget: &Budget) -> Result<()> {
                     .ok_or_else(|| invalid("struct size overflow"))
             })
     })?;
-    let wrap: Function = lua.load(br#"
+    static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(br#"
         local tonumber, tostring, type, select, unpack, error, floor = tonumber, tostring, type, select, unpack, error, math.floor
         local function bytes(value)
             if type(value) == 'number' then return tostring(value) end
@@ -396,7 +397,8 @@ pub(super) fn install(lua: &Lua, budget: &Budget) -> Result<()> {
                 return size(fmt, #fmt)
             end
         end
-    "#).eval()?;
+    "#);
+    let wrap = FACTORY.factory(lua)?;
     let (p, u, s): (Function, Function, Function) = wrap.call((raw_pack, raw_unpack, raw_size))?;
     lib.raw_set("pack", p)?;
     lib.raw_set("unpack", u)?;

@@ -4,7 +4,7 @@ use omnilua::{Error, Function, Lua, LuaError, LuaVersion, SandboxConfig, Value, 
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
-    sync::Arc,
+    sync::{Arc, OnceLock},
 };
 
 pub(super) const MAX_SOURCE: usize = 32 * 1024;
@@ -12,6 +12,37 @@ const MAX_COMMANDS: usize = 256;
 const SETRESP: &str = "nazo:redis:setresp";
 pub(super) use crate::script_budget::SCRIPT_ITEMS as MAX_ARGUMENTS;
 pub(crate) use crate::script_budget::SCRIPT_VALUE_BYTES as MAX_BYTES;
+
+/// Trusted source shipped in the server binary. Cache only compiled bytes;
+/// closures, globals and budgets are always bound to the calling VM.
+pub(super) struct StaticChunk {
+    source: &'static [u8],
+    code: OnceLock<Vec<u8>>,
+}
+
+impl StaticChunk {
+    pub(super) const fn new(source: &'static [u8]) -> Self {
+        Self {
+            source,
+            code: OnceLock::new(),
+        }
+    }
+
+    pub(super) fn factory(&self, lua: &Lua) -> omnilua::Result<Function> {
+        if let Some(code) = self.code.get()
+            && let Ok(make) = lua.load(code).eval()
+        {
+            return Ok(make);
+        }
+        let chunk = lua.load(self.source).into_function()?;
+        if self.code.get().is_none()
+            && let Ok(code) = chunk.dump(false)
+        {
+            let _ = self.code.set(code);
+        }
+        chunk.call(())
+    }
+}
 
 pub(super) struct Script {
     pub(super) policy: Policy,
@@ -92,9 +123,8 @@ fn configure(lua: Lua) -> omnilua::Result<(Lua, omnilua::Sandbox)> {
         strings.raw_set(name, Value::Nil)?;
     }
     let sandbox = lua.install_sandbox(limits)?;
-    let setup: Function = lua
-        .load(
-            br#"
+    static FACTORY: StaticChunk = StaticChunk::new(
+        br#"
         local tonumber, type, select, error = tonumber, type, select, error
         return function(set)
             return function(...)
@@ -111,8 +141,8 @@ fn configure(lua: Lua) -> omnilua::Result<(Lua, omnilua::Sandbox)> {
             end
         end
     "#,
-        )
-        .eval()?;
+    );
+    let setup = FACTORY.factory(&lua)?;
     lua.set_named_registry_value(SETRESP, setup)?;
     Ok((lua, sandbox))
 }

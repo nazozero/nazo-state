@@ -216,9 +216,8 @@ pub(super) fn install(lua: &Lua, strings: &Table, budget: &Budget) -> omnilua::R
             normalize(lua, fmt, &fields, &data, &sizes, args.into_vec())
         },
     )?;
-    let wrap: Function = lua
-        .load(
-            br#"
+    static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(
+        br#"
         local type, tostring, select, error = type, tostring, select, error
         return function(guard, format)
             return function(fmt, ...)
@@ -234,7 +233,7 @@ pub(super) fn install(lua: &Lua, strings: &Table, budget: &Budget) -> omnilua::R
             end
         end
     "#,
-        )
-        .eval()?;
+    );
+    let wrap = FACTORY.factory(lua)?;
     strings.raw_set("format", wrap.call::<_, Function>((guard, original))?)
 }

@@ -59,9 +59,8 @@ pub(super) fn install_existing(lua: &Lua, budget: &Budget) -> omnilua::Result<()
     )?;
     // Keep the native callback private. The wrapper supplies the exact byte
     // length without copying, and handles Lua's primitive numeric coercions.
-    let wrap: Function = lua
-        .load(
-            br#"
+    static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(
+        br#"
         local tonumber, tostring, type, error = tonumber, tostring, type, error
         return function(repeat_bytes)
             return function(value, count)
@@ -75,8 +74,8 @@ pub(super) fn install_existing(lua: &Lua, budget: &Budget) -> omnilua::Result<()
             end
         end
     "#,
-        )
-        .eval()?;
+    );
+    let wrap = FACTORY.factory(lua)?;
     let strings: Table = lua.globals().raw_get("string")?;
     strings.raw_set("rep", wrap.call::<_, Function>(repeat)?)?;
     super::lua_format::install(lua, &strings, budget)

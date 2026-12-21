@@ -76,7 +76,7 @@ pub(super) fn install(lua: &Lua, interrupt: HookSlot) -> omnilua::Result<()> {
             .seed(seed);
         Ok(())
     })?;
-    let wrap: Function = lua.load(br#"
+    static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(br#"
         local tonumber, type, select, error, floor, ceil = tonumber, type, select, error, math.floor, math.ceil
         local function integer(v)
             if type(v)=='string' and #v>128 then return nil end
@@ -97,7 +97,8 @@ pub(super) fn install(lua: &Lua, interrupt: HookSlot) -> omnilua::Result<()> {
                 return seed(n)
             end
         end
-    "#).eval()?;
+    "#);
+    let wrap = FACTORY.factory(lua)?;
     let (random, seed): (Function, Function) = wrap.call((raw, raw_seed))?;
     math.raw_set("random", random)?;
     math.raw_set("randomseed", seed)

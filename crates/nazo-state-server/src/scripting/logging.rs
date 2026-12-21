@@ -72,7 +72,7 @@ pub(super) fn prepare(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
             Ok(())
         },
     )?;
-    let wrap: Function = lua.load(br#"
+    static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(br#"
         local tonumber, tostring, type, select, unpack, error, floor, ceil = tonumber, tostring, type, select, unpack, error, math.floor, math.ceil
         return function(emitter)
             return function(level, ...)
@@ -96,6 +96,7 @@ pub(super) fn prepare(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
                 return emitter(level == 3, size, unpack(values))
             end
         end
-    "#).eval()?;
+    "#);
+    let wrap = FACTORY.factory(lua)?;
     lua.set_named_registry_value(ROUTE, wrap.call::<_, Function>(enqueue)?)
 }
