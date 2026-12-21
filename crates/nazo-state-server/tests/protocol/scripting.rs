@@ -433,3 +433,79 @@ fn scripting_oversized_declared_key_is_a_reply_not_a_disconnect() {
         }
     }
 }
+
+#[test]
+fn scripting_collection_reads_respect_inner_resp_and_byte_budget() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        req(&[b"DEL", b"lua:h", b"lua:s", b"lua:l"]);
+        assert_eq!(
+            req(&[b"HSET", b"lua:h", b"a", b"42", b"b", b"43"]),
+            b":2\r\n"
+        );
+        assert_eq!(req(&[b"SADD", b"lua:s", b"a", b"b"]), b":2\r\n");
+        assert_eq!(req(&[b"RPUSH", b"lua:l", b"1", b"2", b"3"]), b":3\r\n");
+
+        for (key, script, expected) in [
+            (b"lua:h".as_slice(), b"local r=redis.call('HGETALL',KEYS[1]); return {#r,r[2]}".as_slice(),
+                b"*2\r\n:4\r\n$2\r\n42\r\n".as_slice()),
+            (b"lua:h", b"redis.setresp(3); local r=redis.call('HGETALL',KEYS[1]); return {r.map.a,r.map.b}",
+                b"*2\r\n$2\r\n42\r\n$2\r\n43\r\n"),
+            (b"lua:h", b"redis.setresp(3); local r=redis.call('HMGET',KEYS[1],'a','none','b'); return {r[1],type(r[2]),r[3]}",
+                b"*3\r\n$2\r\n42\r\n$3\r\nnil\r\n$2\r\n43\r\n"),
+            (b"lua:h", b"local r=redis.call('hkeys',KEYS[1]); if r[1]>r[2] then r[1],r[2]=r[2],r[1] end; return r",
+                b"*2\r\n$1\r\na\r\n$1\r\nb\r\n"),
+            (b"lua:h", b"local r=redis.call('hvals',KEYS[1]); if r[1]>r[2] then r[1],r[2]=r[2],r[1] end; return r",
+                b"*2\r\n$2\r\n42\r\n$2\r\n43\r\n"),
+            (b"lua:s", b"redis.setresp(3); local r=redis.call('SMEMBERS',KEYS[1]); return (r.set.a and r.set.b) and 1 or 0",
+                b":1\r\n"),
+            (b"lua:l", b"return redis.call('LRANGE',KEYS[1],-2,-1)",
+                b"*2\r\n$1\r\n2\r\n$1\r\n3\r\n"),
+            (b"lua:absent", b"return #redis.call('LRANGE',KEYS[1],0,-1)",
+                b":0\r\n"),
+            (b"lua:h", b"local r=redis.pcall('LRANGE',KEYS[1],0,-1); return type(r.err)=='string' and 1 or 0",
+                b":1\r\n"),
+        ] {
+            assert_eq!(req(&[b"EVAL_RO",script,b"1",key]),expected,"{script:?}");
+        }
+        assert_eq!(
+            req(&[b"HSET", b"lua:h", b"wide", &vec![b'x'; 540_000]]),
+            b":1\r\n"
+        );
+        let one = b"return #redis.call('HMGET',KEYS[1],'wide')[1]";
+        let two=b"local r=redis.pcall('HMGET',KEYS[1],'wide','wide'); return (r.err=='ERR script command reply exceeds budget' and redis.call('HLEN',KEYS[1])) or 0";
+        assert_eq!(req(&[b"EVAL_RO", one, b"1", b"lua:h"]), b":540000\r\n");
+        assert_eq!(req(&[b"EVAL_RO", two, b"1", b"lua:h"]), b":3\r\n");
+        assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
+    }
+}
+
+#[test]
+fn scripting_collections_share_function_and_exec_reply_boundaries() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let key = b"lua:many-fields";
+    let fields: Vec<_> = (0..64).map(|i| format!("field:{i}")).collect();
+    let mut write = vec![b"HSET".as_slice(), key];
+    for field in &fields {
+        write.extend([field.as_bytes(), b"x"]);
+    }
+    assert_eq!(req(&write), b":64\r\n");
+    let library = b"#!lua name=aggregates\nredis.register_function{function_name='size_report',flags={'no-writes'},callback=function(keys) redis.setresp(3); local r=redis.pcall('HGETALL',keys[1]); if r.err then return r.err=='ERR script command reply exceeds budget' and -1 or -2 end; return r.map['field:0'] end}";
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", library]),
+        b"$10\r\naggregates\r\n"
+    );
+    assert_eq!(req(&[b"FCALL_RO", b"size_report", b"1", key]), b":-1\r\n");
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(req(&[b"HDEL", key, b"field:63"]), b"+QUEUED\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"size_report", b"1", key]),
+        b"+QUEUED\r\n"
+    );
+    assert_eq!(req(&[b"EXEC"]), b"*2\r\n:1\r\n$1\r\nx\r\n");
+}

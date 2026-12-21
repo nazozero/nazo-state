@@ -18,6 +18,16 @@ mod bitmap;
 pub(crate) mod bless;
 mod catalog;
 mod collections;
+#[cfg(feature = "lua")]
+pub(crate) fn lua_collection_read(
+    engine: &impl Engine,
+    name: &[u8],
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+) -> io::Result<()> {
+    collections::read::<true>(&Native::new(&Adapter(engine)), name, args, out, version)
+}
 
 pub(crate) use catalog::acl_metadata;
 pub(super) use catalog::{key_arguments, replica_write, validate_family};
@@ -293,29 +303,69 @@ fn item(out: &mut Vec<u8>, value: Option<&[u8]>, ver: RespVersion) {
 }
 
 // The count is known after visiting the native range inside one read guard.
-struct Aggregate<'a> {
+struct Aggregate<'a, const LUA: bool = false> {
     out: &'a mut Vec<u8>,
     start: usize,
+    items: usize,
 }
 impl<'a> Aggregate<'a> {
     fn new(out: &'a mut Vec<u8>, marker: u8) -> Self {
+        Self::start(out, marker)
+    }
+}
+
+impl<'a, const LUA: bool> Aggregate<'a, LUA> {
+    fn start(out: &'a mut Vec<u8>, marker: u8) -> Self {
         let start = out.len();
         count(out, marker, 0);
-        Self { out, start }
+        Self {
+            out,
+            start,
+            items: 1,
+        }
     }
     fn room(&self, n: usize) -> io::Result<()> {
-        if n > resp::MAX_FRAME.saturating_sub(self.out.len() - self.start) {
-            Err(invalid("ERR array reply exceeds service limit"))
+        let max = if LUA {
+            crate::limits::SCRIPT_FRAME_BYTES
+        } else {
+            resp::MAX_FRAME
+        };
+        if n > max.saturating_sub(self.out.len() - self.start) {
+            Err(invalid(if LUA {
+                "ERR script command reply exceeds budget"
+            } else {
+                "ERR array reply exceeds service limit"
+            }))
         } else {
             Ok(())
         }
     }
     fn bytes(&mut self, bytes: &[u8]) -> io::Result<()> {
+        if LUA && bytes.len() > crate::limits::SCRIPT_VALUE_BYTES {
+            return Err(invalid("ERR script command reply exceeds budget"));
+        }
         if bytes.len() > resp::MAX_BULK {
             return Err(invalid("ERR value exceeds service limit"));
         }
+        self.item_room()?;
         self.room(bytes.len() + resp::decimal_digits(bytes.len()) + 5)?;
         resp::bulk(self.out, Some(bytes));
+        Ok(())
+    }
+    fn item_room(&mut self) -> io::Result<()> {
+        if LUA {
+            if self.items >= crate::limits::SCRIPT_ITEMS {
+                return Err(invalid("ERR script command reply exceeds budget"));
+            }
+            self.items += 1;
+        }
+        Ok(())
+    }
+    fn missing(&mut self, version: RespVersion) -> io::Result<()> {
+        let nil = resp::nil(version);
+        self.item_room()?;
+        self.room(nil.len())?;
+        self.out.extend_from_slice(nil);
         Ok(())
     }
     fn header(&mut self, n: usize) -> io::Result<()> {
@@ -800,14 +850,7 @@ fn dispatch<E: Engine>(
         b"HEXISTS" if n == 3 => int(out, i64::from(db.hexists(key(), a.at(2))?)),
         b"HDEL" if n >= 3 => int(out, db.hdel(key(), &tail())? as i64),
         b"HLEN" if n == 2 => int(out, db.hlen(key())? as i64),
-        b"HGETALL" if n == 2 => {
-            let mut reply = Aggregate::new(out, if resp3 { b'%' } else { b'*' });
-            let count = db.visit_hgetall(key(), |field, value| {
-                reply.bytes(field)?;
-                reply.bytes(value)
-            })?;
-            reply.finish(if resp3 { count } else { 2 * count })?;
-        }
+        b"HGETALL" if n == 2 => collections::read::<false>(&db, name, a, out, v)?,
         b"LPUSH" if n >= 3 => {
             let len = db.lpush(key(), &tail())?;
             adapter.0.list_pushed(key());
@@ -831,22 +874,12 @@ fn dispatch<E: Engine>(
             }
         }
         b"LLEN" if n == 2 => int(out, db.llen(key())? as i64),
-        b"LRANGE" if n == 4 => {
-            let mut reply = Aggregate::new(out, b'*');
-            let n = db.visit_lrange(key(), integer(a.at(2))?, integer(a.at(3))?, |val| {
-                reply.bytes(val)
-            })?;
-            reply.finish(n)?;
-        }
+        b"LRANGE" if n == 4 => collections::read::<false>(&db, name, a, out, v)?,
         b"SADD" if n >= 3 => int(out, db.sadd(key(), &tail())? as i64),
         b"SREM" if n >= 3 => int(out, db.srem(key(), &tail())? as i64),
         b"SCARD" if n == 2 => int(out, db.scard(key())? as i64),
         b"SISMEMBER" if n == 3 => int(out, i64::from(db.sismember(key(), a.at(2))?)),
-        b"SMEMBERS" if n == 2 => {
-            let mut reply = Aggregate::new(out, if resp3 { b'~' } else { b'*' });
-            let n = db.visit_smembers(key(), |val| reply.bytes(val))?;
-            reply.finish(n)?;
-        }
+        b"SMEMBERS" if n == 2 => collections::read::<false>(&db, name, a, out, v)?,
         b"ZSCORE" if n == 3 => match db.zscore(key(), a.at(2))? {
             Some(s) => float(out, s, v),
             None => item(out, None, v),

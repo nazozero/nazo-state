@@ -14,22 +14,8 @@ pub(super) fn run(
     let n = a.len();
     let key = a.get(1).unwrap_or(b"");
     match name {
-        b"HMGET" if n >= 3 => {
-            let fields: Vec<_> = a.tail(2).collect();
-            db.hread_fields(key, &fields, |values| {
-                count(out, b'*', values.len());
-                for v in values {
-                    item(out, *v, ver)
-                }
-            })?;
-        }
-        b"HKEYS" | b"HVALS" if n == 2 => {
-            let mut aggregate = Aggregate::new(out, b'*');
-            let length = db.visit_hgetall(key, |k, v| {
-                aggregate.bytes(if name == b"HKEYS" { k } else { v })
-            })?;
-            aggregate.finish(length)?;
-        }
+        b"HMGET" if n >= 3 => read::<false>(db, name, a, out, ver)?,
+        b"HKEYS" | b"HVALS" if n == 2 => read::<false>(db, name, a, out, ver)?,
         b"HSTRLEN" if n == 3 => {
             db.hread(key, a.at(2), |v| int(out, v.map_or(0, |v| v.len()) as i64))?;
         }
@@ -192,4 +178,61 @@ pub(super) fn run(
         _ => return Ok(false),
     }
     Ok(true)
+}
+
+#[inline]
+pub(super) fn read<const LUA: bool>(
+    db: &Native<impl NativeBackend>,
+    name: &[u8],
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+) -> io::Result<()> {
+    let key = args.at(1);
+    let resp3 = version == RespVersion::Resp3;
+    if name == b"HMGET" {
+        let fields: Vec<_> = args.tail(2).collect();
+        return db.hread_fields(key, &fields, |values| {
+            if LUA {
+                let mut reply = Aggregate::<LUA>::start(out, b'*');
+                for value in values {
+                    match value {
+                        Some(value) => reply.bytes(value)?,
+                        None => reply.missing(version)?,
+                    }
+                }
+                reply.finish(values.len())
+            } else {
+                count(out, b'*', values.len());
+                for value in values {
+                    item(out, *value, version);
+                }
+                Ok(())
+            }
+        })?;
+    }
+    let marker = match name {
+        b"HGETALL" if resp3 => b'%',
+        b"SMEMBERS" if resp3 => b'~',
+        _ => b'*',
+    };
+    let mut reply = Aggregate::<LUA>::start(out, marker);
+    let len = match name {
+        b"HGETALL" => {
+            let rows = db.visit_hgetall(key, |field, value| {
+                reply.bytes(field)?;
+                reply.bytes(value)
+            })?;
+            if resp3 { rows } else { 2 * rows }
+        }
+        b"HKEYS" | b"HVALS" => db.visit_hgetall(key, |field, value| {
+            reply.bytes(if name == b"HKEYS" { field } else { value })
+        })?,
+        b"LRANGE" => db.visit_lrange(key, integer(args.at(2))?, integer(args.at(3))?, |value| {
+            reply.bytes(value)
+        })?,
+        b"SMEMBERS" => db.visit_smembers(key, |value| reply.bytes(value))?,
+        _ => unreachable!("collection read dispatch"),
+    };
+    reply.finish(len)
 }

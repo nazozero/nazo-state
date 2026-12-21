@@ -33,7 +33,7 @@ use std::{
 
 const MAX_LOADED: usize = 128;
 const MAX_EVAL: usize = 500;
-const MAX_REPLY_FRAME: usize = MAX_BYTES + 64;
+use crate::limits::SCRIPT_FRAME_BYTES as MAX_REPLY_FRAME;
 
 type ScriptId = [u8; 40];
 
@@ -552,6 +552,12 @@ fn execute_nested(
     .any(is)
         && rest.len() >= 3
         || is(b"ZCOUNT") && rest.len() == 3;
+    let collection_read = ([b"HGETALL".as_slice(), b"HKEYS", b"HVALS", b"SMEMBERS"]
+        .into_iter()
+        .any(is)
+        && rest.len() == 1)
+        || (is(b"LRANGE") && rest.len() == 3)
+        || (is(b"HMGET") && rest.len() >= 2);
     let alternating_keys = is(b"MSET") || is(b"MSETNX");
     let (read, key_count) = if (one_key_read && rest.len() == 1)
         || ([
@@ -569,6 +575,7 @@ fn execute_nested(
             && rest.len() == 2)
         || ((is(b"GETRANGE") || is(b"SUBSTR")) && rest.len() == 3)
         || sorted_read
+        || collection_read
         || (is(b"ZMSCORE") && rest.len() >= 2)
         || ((is(b"ZRANK") || is(b"ZREVRANK"))
             && rest.len() == 3
@@ -621,18 +628,22 @@ fn execute_nested(
         return Ok(Err("ACL denied script command"));
     }
     let mut reply = Vec::new();
-    let result = if sorted_read {
+    let result = if sorted_read || collection_read {
         let mut command = [0; 32];
-        let name = engine::command_word(verb, &mut command).expect("admitted sorted command");
-        crate::commands::lua_sorted_read(
-            store,
-            name,
-            args,
-            &mut reply,
-            inner,
-            MAX_REPLY_FRAME,
-            MAX_ARGUMENTS,
-        )
+        let name = engine::command_word(verb, &mut command).expect("admitted collection command");
+        if sorted_read {
+            crate::commands::lua_sorted_read(
+                store,
+                name,
+                args,
+                &mut reply,
+                inner,
+                MAX_REPLY_FRAME,
+                MAX_ARGUMENTS,
+            )
+        } else {
+            crate::commands::lua_collection_read(store, name, args, &mut reply, inner)
+        }
     } else {
         engine::execute_version_with(store, args, &mut reply, inner, |out, read| {
             match read {
@@ -687,6 +698,27 @@ fn frame_to_lua(lua: &Lua, frame: Frame<'_>, inner: RespVersion) -> omnilua::Res
                 table.raw_set(offset + 1, item)?;
             }
             Ok(Value::Table(table))
+        }
+        Frame::Map(entries) => {
+            let map = lua.create_table()?;
+            for (key, value) in entries {
+                map.raw_set(
+                    frame_to_lua(lua, key, inner)?,
+                    frame_to_lua(lua, value, inner)?,
+                )?;
+            }
+            let reply = lua.create_table()?;
+            reply.raw_set("map", map)?;
+            Ok(Value::Table(reply))
+        }
+        Frame::Set(entries) => {
+            let set = lua.create_table()?;
+            for key in entries {
+                set.raw_set(frame_to_lua(lua, key, inner)?, true)?;
+            }
+            let reply = lua.create_table()?;
+            reply.raw_set("set", set)?;
+            Ok(Value::Table(reply))
         }
         Frame::Simple(s) => {
             let table = lua.create_table()?;

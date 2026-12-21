@@ -63,14 +63,18 @@ The host bridge admits a bounded subset of commands:
   GETSET, MSET, MSETNX, GETDEL, GETEX, INCR, DECR, INCRBY and DECRBY.
 - Key metadata and expiration: TYPE, EXISTS, DEL, TTL, PTTL, EXPIRETIME,
   PEXPIRETIME, PERSIST, EXPIRE, PEXPIRE, EXPIREAT and PEXPIREAT.
-- Hashes: HGET, HEXISTS, HLEN, HSTRLEN, HDEL, HSET, HSETNX and HMSET.
-- Other collection reads: LLEN, LINDEX, SCARD, SISMEMBER, ZCARD, ZSCORE,
+- Hashes: HGET, HMGET, HGETALL, HKEYS, HVALS, HEXISTS, HLEN, HSTRLEN, HDEL,
+  HSET, HSETNX and HMSET.
+- Other collection reads: LLEN, LINDEX, LRANGE, SCARD, SISMEMBER, SMEMBERS, ZCARD, ZSCORE,
   ZMSCORE, ZRANK and ZREVRANK (including WITHSCORE), ZRANGE, ZREVRANGE,
   ZRANGEBYSCORE, ZREVRANGEBYSCORE, ZCOUNT, and XLEN. Sorted set scores are
   strings in Lua's RESP2 mode and tables tagged with a numeric `double` field
   in Lua's RESP3 mode. Range reads and ZCOUNT cap the scan at 16,384 entries;
   ranges also enforce the script reply item and byte budgets. These Lua
-  limits do not affect commands issued directly.
+  limits do not affect commands issued directly. Hash, list and set reads
+  enforce the Lua aggregate reply budget before copying each member or value,
+  including repeated fields in HMGET. Under Lua's RESP3 mode HGETALL is a
+  `map`-tagged table and SMEMBERS is a `set`-tagged table.
 
 Expiration conditions use the ordinary parser. SET qualifies NX, XX, GET,
 KEEPTTL and EX, PX, EXAT or PXAT. Every key must be declared, including all

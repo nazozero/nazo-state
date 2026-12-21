@@ -5,8 +5,8 @@ use std::cell::Cell;
 
 pub(super) const MAX_SOURCE: usize = 32 * 1024;
 const MAX_COMMANDS: usize = 256;
-pub(super) const MAX_ARGUMENTS: usize = 128;
-pub(crate) const MAX_BYTES: usize = 1024 * 1024;
+pub(super) use crate::limits::SCRIPT_ITEMS as MAX_ARGUMENTS;
+pub(crate) use crate::limits::SCRIPT_VALUE_BYTES as MAX_BYTES;
 
 pub(super) struct Script {
     lua: Lua,
