@@ -44,12 +44,32 @@ def run(binary,cli,redis):
         read="return {redis.call('GET',KEYS[1]),redis.call('GET',KEYS[2])}"
         results["read"]=a.request("EVAL_RO",read,2,k1,k2)
         results["cached-read"]=a.request("EVALSHA_RO",hashlib.sha1(read.encode()).hexdigest(),2,k1,k2)
-        if not redis:
-            assert a.request("MULTI")==["+","OK"]
-            queued=a.request("EVAL","return 1",1,k1)
-            assert queued[0]=="-" and "cluster" in queued[1],queued
-            aborted=a.request("EXEC")
-            assert aborted[0]=="-" and aborted[1].startswith("EXECABORT"),aborted
+        def execute(*commands):
+            assert a.request("MULTI")==["+", "OK"]
+            admitted=[a.request(*cmd) for cmd in commands]
+            return admitted, a.request("EXEC")
+        results["exec-ordered"]=execute(
+            ("SET", k1, "10"),
+            ("EVAL", "return redis.call('INCR',KEYS[1])", 1, k1),
+            ("GET", k1),
+        )
+        results["exec-cached-read"]=execute(
+            ("EVALSHA_RO", hashlib.sha1(read.encode()).hexdigest(), 2, k1, k2),
+            ("EVAL_RO", "return 7", 0),
+        )
+        queued, executed=execute(
+            ("EVAL", "redis.call('INCR',KEYS[1]);error('txn-prefix')", 1, k1),
+            ("GET", k1),
+        )
+        results["exec-error-prefix"]=[queued, "txn-prefix" in str(executed), a.request("GET", k1)]
+        local_other=next(f"local{n}" for n in range(500) if slot(f"local{n}")<5461 and slot(f"local{n}")!=slot(tag))
+        queued, executed=execute(
+            ("SET", k1, "not-committed"),
+            ("EVAL", "return redis.call('GET',KEYS[1])", 1, "{"+local_other+"}:local"),
+        )
+        if executed[0]=="-":
+            executed=["-",executed[1].split()[0]]
+        results["exec-crossslot"]=[queued, executed, a.request("GET",k1)]
         results["undeclared"]=a.request("EVAL_RO","local e=redis.pcall('GET',ARGV[1]);return e.err and 1 or 0",1,k1,other)
         turn=a.request("EVAL","redis.call('INCR',KEYS[1]);error('committed prefix')",1,k1)
         results["prefix"]=[turn[0],"committed prefix" in turn[1]]
@@ -63,6 +83,10 @@ def run(binary,cli,redis):
         results["ask"]=[asked[0],asked[1].split()[:2]] if asked[0]=="-" else asked
         mixed=a.request("EVAL_RO","return 1",2,k1,absent)
         results["tryagain"]=[mixed[0],mixed[1].split()[0]] if mixed[0]=="-" else mixed
+        assert a.request("MULTI")==["+", "OK"]
+        rejected=a.request("EVAL_RO","return 0",1,absent)
+        aborted=a.request("EXEC")
+        results["exec-asking"]=[rejected[1].split()[:2],aborted[1].split()[:1]]
         assert b.request("ASKING")==["+","OK"]
         results["on-importer"]=b.request("EVAL_RO","return redis.call('EXISTS',KEYS[1])",1,absent)
         return results

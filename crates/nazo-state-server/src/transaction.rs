@@ -29,6 +29,8 @@ pub(super) struct Transaction {
     commands: Vec<Command>,
     bytes: usize,
     poisoned: bool,
+    #[cfg(feature = "lua")]
+    lua_cluster_admitted: bool,
     client: Option<std::sync::Arc<crate::client::Record>>,
     tracking: Option<crate::client::tracking::Registration>,
     #[cfg(feature = "replication")]
@@ -248,8 +250,11 @@ impl<'a> LockedAttempt<'a> {
                     crate::scripting::queued_eval(
                         &staged,
                         waiters,
-                        scripts.expect("planned script cache").view(),
-                        ver,
+                        crate::scripting::QueuedEval {
+                            cache: scripts.expect("planned script cache").view(),
+                            version: ver,
+                            cluster_routed: transaction.lua_cluster_admitted && current == 0,
+                        },
                         args,
                         &mut self.reply,
                         indexed,
@@ -894,6 +899,12 @@ fn missing_compaction_target(
 }
 
 impl Transaction {
+    /// Only the TCP EXEC path can mark its aggregate topology check as passed.
+    #[cfg(feature = "lua")]
+    pub(super) fn admit_cluster_lua(&mut self, admitted: bool) {
+        self.lua_cluster_admitted = admitted;
+    }
+
     fn apply_deferred(
         &self,
         db: &impl Engine,

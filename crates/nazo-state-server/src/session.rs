@@ -1051,6 +1051,7 @@ impl Session {
         out: &mut Vec<u8>,
         delivery: &mut Delivery<'_>,
         slot: usize,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))] cluster_routed: bool,
     ) -> Option<io::Result<()>> {
         let waiters = delivery.waiters;
         if !E::ATOMIC_COMMANDS {
@@ -1061,7 +1062,10 @@ impl Session {
         #[cfg(feature = "lua")]
         if buffered && route::classify(verb) == route::Route::Scripting {
             let reason = if crate::scripting::is_eval(verb) {
-                crate::scripting::unavailable_for_queued_eval(waiters)
+                crate::scripting::unavailable_for_queued_eval(
+                    waiters,
+                    cluster_routed && self.db == 0,
+                )
             } else if crate::scripting::is_fcall(verb)
                 || crate::scripting::FunctionRead::parse(args).is_some()
                 || crate::scripting::FunctionWrite::parse(args).is_some()
@@ -1148,6 +1152,8 @@ impl Session {
                 );
                 let watches = self.watches.take();
                 if is(b"EXEC") {
+                    #[cfg(feature = "lua")]
+                    transaction.admit_cluster_lua(cluster_routed && self.db == 0);
                     let mut subscriptions = pubsub::Context::new(
                         &mut self.sub,
                         &mut self.shard_sub,

@@ -151,9 +151,11 @@ Such transactions must fit the pending replication backlog. If the
 batch cannot be retained whole, none of its storage edits commit.
 Direct client EVAL and EVALSHA, including their read-only forms, also
 run in cluster mode after routing admits all declared keys. The Lua
-host still rejects access to undeclared keys. Cluster Lua inside EXEC,
-indexed keys, writable scripts on replicas, and catalog or function
-execution during active replication remain unsupported. Lua execution
+host still rejects access to undeclared keys. The EVAL family can also
+queue on a cluster connection; EXEC must pass aggregate slot and migration
+routing before the staged scripts run. Indexed keys, cluster FUNCTION/FCALL,
+writable scripts on replicas, and catalog or function execution during
+active replication remain unsupported. Lua execution
 within a replica's own MULTI is also unsupported.
 The three-primary Redis comparison lives in
 `tools/redis_compat/lua_cluster_routing.py` (Redis server, Redis CLI,

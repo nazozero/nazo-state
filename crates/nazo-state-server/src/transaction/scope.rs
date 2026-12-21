@@ -744,8 +744,11 @@ impl Transaction {
                                 &database, selected, args,
                             );
                             crate::scripting::queued_eval(
-                                &database, waiters, scripts.as_ref().expect("planned script cache").view(),
-                                version, args, &mut reply, indexed,
+                                &database, waiters, crate::scripting::QueuedEval {
+                                    cache: scripts.as_ref().expect("planned script cache").view(),
+                                    version,
+                                    cluster_routed: self.lua_cluster_admitted && selected == 0,
+                                }, args, &mut reply, indexed,
                             )?;
                             #[cfg(feature = "replication")]
                             if let Some(effects) = effects {

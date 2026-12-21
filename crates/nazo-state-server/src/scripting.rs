@@ -462,8 +462,17 @@ impl<'a> Eval<'a> {
     }
 }
 
-pub(super) fn unavailable_for_queued_eval(waiters: &Waiters) -> Option<&'static str> {
-    unavailable_in(waiters, Some(false), false)
+pub(super) fn unavailable_for_queued_eval(
+    waiters: &Waiters,
+    cluster_routed: bool,
+) -> Option<&'static str> {
+    unavailable_in(waiters, Some(false), cluster_routed)
+}
+
+pub(super) struct QueuedEval<'a> {
+    pub cache: &'a Cache,
+    pub cluster_routed: bool,
+    pub version: RespVersion,
 }
 
 /// Run inside the existing EXEC commit. Do not re-enter script_rows or use
@@ -471,13 +480,17 @@ pub(super) fn unavailable_for_queued_eval(waiters: &Waiters) -> Option<&'static 
 pub(super) fn queued_eval(
     store: &impl Engine,
     waiters: &Waiters,
-    cache: &Cache,
-    version: RespVersion,
+    context: QueuedEval<'_>,
     a: Args<'_>,
     out: &mut Vec<u8>,
     indexed: impl Fn(&[u8]) -> bool,
 ) -> io::Result<()> {
-    if let Some(reason) = unavailable_for_queued_eval(waiters) {
+    let QueuedEval {
+        cache,
+        cluster_routed,
+        version,
+    } = context;
+    if let Some(reason) = unavailable_for_queued_eval(waiters, cluster_routed) {
         resp::error(out, reason);
         return Ok(());
     }

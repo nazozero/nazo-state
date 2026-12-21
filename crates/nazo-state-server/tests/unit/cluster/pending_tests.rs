@@ -777,7 +777,7 @@ mod save_current {
             }
         }
         let mut delivery = Delivery::new(&waiters.channels, waiters);
-        if let Some(result) = connection.transaction(db, args, out, &mut delivery, 0) {
+        if let Some(result) = connection.transaction(db, args, out, &mut delivery, 0, false) {
             return result;
         }
         if !connection.control(db, args, out, &mut delivery, 0, false)? {

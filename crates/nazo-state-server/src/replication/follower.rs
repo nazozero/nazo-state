@@ -699,7 +699,7 @@ fn receive(
                 acknowledge = true;
             } else {
                 let mut out = Vec::new();
-                if let Some(done) = session.transaction(db, a, &mut out, &mut delivery, 0) {
+                if let Some(done) = session.transaction(db, a, &mut out, &mut delivery, 0, false) {
                     done?;
                 } else if !verb.eq_ignore_ascii_case(b"SELECT")
                     && !verb.eq_ignore_ascii_case(b"PING")

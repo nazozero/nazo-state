@@ -161,7 +161,9 @@ impl Session {
         let mut reply_start = start;
         let mut result = Ok(false);
         if !plain {
-            if let Some(transaction) = self.transaction(db, args, out, delivery, slot) {
+            if let Some(transaction) =
+                self.transaction(db, args, out, delivery, slot, cluster_routed)
+            {
                 control = true;
                 result = transaction.map(|()| false);
                 if result.is_err() {
