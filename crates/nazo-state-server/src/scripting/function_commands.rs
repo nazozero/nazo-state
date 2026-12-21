@@ -553,7 +553,13 @@ pub(super) fn dispatch(
         return Ok(());
     };
     let reply = crate::transaction::script_rows(db, database, waiters, &call.keys, |rows| {
-        call.run(rows, &waiters.scripts.interrupt, &invocation, version)
+        call.run(
+            rows,
+            &waiters.scripts.interrupt,
+            &invocation,
+            version,
+            waiters.cluster_mode(),
+        )
     })?;
     out.extend_from_slice(&reply);
     Ok(())
@@ -607,12 +613,14 @@ impl<'a> Call<'a> {
         registry: &super::interrupt::Registry,
         invocation: &Invocation<'_>,
         version: RespVersion,
+        in_cluster: bool,
     ) -> io::Result<Vec<u8>> {
         use super::interrupt::{BUSY, FunctionFrame, Kind};
         let args = self.args;
         let frame = FunctionFrame {
             argv: args.tail(0).map(<[u8]>::to_vec).collect(),
             key_count: self.count,
+            in_cluster,
         };
         let Some(active) = registry.begin_function(frame) else {
             let mut reply = Vec::new();
@@ -670,7 +678,13 @@ pub(crate) fn queued(
         return Ok(());
     };
     if super::check_queued_keys(store, &call.keys, indexed, out)? {
-        out.extend_from_slice(&call.run(store, &waiters.scripts.interrupt, invocation, version)?);
+        out.extend_from_slice(&call.run(
+            store,
+            &waiters.scripts.interrupt,
+            invocation,
+            version,
+            waiters.cluster_mode(),
+        )?);
     }
     Ok(())
 }

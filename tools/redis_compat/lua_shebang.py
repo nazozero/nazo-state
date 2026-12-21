@@ -49,6 +49,22 @@ def run(binary, redis):
         assert evidence["no_write_rejects_set"] == "-"
         for bad in ("#!other\nreturn 1", "#!lua", "#!lua flags=unknown\nreturn 1"):
             assert c.request("EVAL", bad, 0)[0] == "-"
+        if "--function-flags" in sys.argv:
+            body = """#!lua name=localflag
+redis.register_function{function_name='local_only', flags={'no-cluster','no-writes'}, callback=function() return 71 end}
+"""
+            assert c.request("FUNCTION", "LOAD", body) == ["$", b"localflag".hex()]
+            evidence["local_function_flags"] = c.request("FUNCTION", "LIST", "LIBRARYNAME", "localflag")
+            evidence["local_function_call"] = c.request("FCALL_RO", "local_only", 0)
+            assert evidence["local_function_call"] == [":", "71"]
+            dump = c.request("FUNCTION", "DUMP")
+            assert dump[0] == "$" and dump[1]
+            assert c.request("FUNCTION", "DELETE", "localflag") == ["+", "OK"]
+            assert c.request("FUNCTION", "RESTORE", bytes.fromhex(dump[1])) == ["+", "OK"]
+            restored = c.request("FUNCTION", "LIST", "LIBRARYNAME", "localflag")
+            assert restored == evidence["local_function_flags"], restored
+            assert c.request("FCALL_RO", "local_only", 0) == [":", "71"]
+            evidence["local_function_flags_restored"] = True
         print(json.dumps(evidence, sort_keys=True))
 
 

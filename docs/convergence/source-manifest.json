@@ -734,20 +734,20 @@
       "sha256": "f26cd8b53248499eef7027a9f34a111d79c7b44d367cf117fc265d94248bfcc8"
     },
     "crates/nazo-state-server/src/scripting/function_commands.rs": {
-      "bytes": 22313,
-      "sha256": "ece0ce945ec3c30e699b0ca346b0e2f22f6e1b68057ab1560ae0bb456273c07a"
+      "bytes": 22553,
+      "sha256": "cc15b33a502c3341d69c7c3c39a32683efc3cc45c330d55f8f9ed966ea2c143a"
     },
     "crates/nazo-state-server/src/scripting/function_vm.rs": {
-      "bytes": 31583,
-      "sha256": "e61aaa760979cb8f2f71f0c01c1739b99b6af7baa649b92a4dc07296939de2e7"
+      "bytes": 32248,
+      "sha256": "23a8d8d5eb446fbf9785867416408eda811a29311e8f24fcc88bd9533d0efcd6"
     },
     "crates/nazo-state-server/src/scripting/function_vm/catalog.rs": {
-      "bytes": 8208,
-      "sha256": "405898c1405892a09568dc1c3ac91a3f479a69d2ebc45beb7c0cb039f531de89"
+      "bytes": 8353,
+      "sha256": "afaca0f3bce4497fc774c3a93cec4ca75a1e5f7cc001f66afccbe8595638f98d"
     },
     "crates/nazo-state-server/src/scripting/interrupt.rs": {
-      "bytes": 6246,
-      "sha256": "f2f14ee4e0c7009141131bcb20d549316bf2032c9b1392e3f36167899efcd46d"
+      "bytes": 6279,
+      "sha256": "7401744a011d1f69525f33912c41e6af2ce64330ecf21be2d5d5abded228c482"
     },
     "crates/nazo-state-server/src/scripting/ldb.rs": {
       "bytes": 25838,
@@ -2938,8 +2938,8 @@
       "sha256": "1743960996f77f0ab71cd7c8d743c7bad3f6272f132af7cb65eb71d2929ea286"
     },
     "docs/protocol/redis-compatibility.md": {
-      "bytes": 28803,
-      "sha256": "a4cb261f6f97c3f5d97e7c3bc945e8df8e2552302a3a0620e67608e442af9e13"
+      "bytes": 28857,
+      "sha256": "81a741e9278c958f43dc87a29926fe3dfba0f0342152e05f36dd3df33540ea01"
     },
     "docs/protocol/tls.md": {
       "bytes": 4219,
@@ -3330,8 +3330,8 @@
       "sha256": "4bae35e99cec01f77d7a939ec4cb3b7bb52abf35b2ee704905fc409e39ae5664"
     },
     "tools/redis_compat/lua_cluster_routing.py": {
-      "bytes": 7893,
-      "sha256": "1b765ae03fa3ec0286ab71653fed7593a888304719c7d50a2694918ce1b01c5e"
+      "bytes": 8864,
+      "sha256": "a33e2c1a8ec9296b080a52db551e87ff5e48bcc3895e506a271cf37342ed138e"
     },
     "tools/redis_compat/lua_collection_reads.py": {
       "bytes": 2896,
@@ -3418,8 +3418,8 @@
       "sha256": "37519e26db1c18853b56349a8d2aa92779a83ff1304e58d101b701ae55840435"
     },
     "tools/redis_compat/lua_shebang.py": {
-      "bytes": 2717,
-      "sha256": "4d1341b1c27ef925295ca077df43095f579253fd6856ae4123c38f05c61bee5c"
+      "bytes": 3822,
+      "sha256": "ae54f93e8bc7d0d914147c2a669facd5c09874530a8773e333bcff511b87aaf7"
     },
     "tools/redis_compat/lua_sorted_scores.py": {
       "bytes": 2862,

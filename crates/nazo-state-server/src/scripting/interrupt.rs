@@ -43,6 +43,7 @@ struct Running {
 pub(super) struct FunctionFrame {
     pub(super) argv: Vec<Vec<u8>>,
     pub(super) key_count: usize,
+    pub(super) in_cluster: bool,
 }
 impl FunctionFrame {
     pub(super) fn name(&self) -> &[u8] {

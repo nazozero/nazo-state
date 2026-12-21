@@ -219,7 +219,8 @@ Standalone Memory, Write and Sync support `FUNCTION LOAD [REPLACE]`, `FUNCTION D
 `RESTORE [APPEND|REPLACE|FLUSH]`, `DELETE`, `FLUSH [SYNC|ASYNC]`,
 `LIST [LIBRARYNAME pattern] [WITHCODE]`, `FCALL` and `FCALL_RO`.
 Lua registration accepts positional or named arguments. The named form
-supports descriptions and `no-writes`: only functions registered with it
+supports descriptions, `no-cluster` (deny invocation in a cluster), and
+`no-writes`: only functions registered with the latter
 can be called by `FCALL_RO`, and neither call form allows such a function
 to write. Function names are case-insensitive; library names retain case.
 `FUNCTION HELP` lists the available subcommands. `FUNCTION STATS` reports

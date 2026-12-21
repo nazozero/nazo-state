@@ -31,6 +31,7 @@ struct Registered {
     callback: Function,
     description: Option<Vec<u8>>,
     read_only: bool,
+    no_cluster: bool,
 }
 
 fn valid_name(name: &[u8]) -> bool {
@@ -50,6 +51,7 @@ impl Registered {
                 callback: callback.clone(),
                 description: None,
                 read_only: false,
+                no_cluster: false,
             });
         };
         let (mut name, mut callback, mut description, mut flags) = (None, None, None, None);
@@ -69,27 +71,33 @@ impl Registered {
                 }
                 (b"flags", Value::Table(values)) if flags.is_none() => {
                     let mut read_only = false;
+                    let mut no_cluster = false;
                     for index in 1.. {
-                        match values.raw_get::<_, Value>(index)? {
+                        let flag = match values.raw_get::<_, Value>(index)? {
                             Value::Nil => break,
-                            Value::String(flag)
-                                if flag.as_bytes()?.eq_ignore_ascii_case(b"no-writes") =>
-                            {
-                                read_only = true
-                            }
+                            Value::String(flag) => flag.as_bytes()?,
                             _ => return Err(invalid("unknown or unsupported function flag")),
+                        };
+                        if flag.eq_ignore_ascii_case(b"no-writes") {
+                            read_only = true;
+                        } else if flag.eq_ignore_ascii_case(b"no-cluster") {
+                            no_cluster = true;
+                        } else {
+                            return Err(invalid("unknown or unsupported function flag"));
                         }
                     }
-                    flags = Some(read_only);
+                    flags = Some((read_only, no_cluster));
                 }
                 _ => return Err(invalid("unknown, duplicate or invalid function argument")),
             }
         }
+        let (read_only, no_cluster) = flags.unwrap_or_default();
         Ok(Self {
             name: name.ok_or_else(|| invalid("function name is required"))?,
             callback: callback.ok_or_else(|| invalid("function callback is required"))?,
             description,
-            read_only: flags.unwrap_or_default(),
+            read_only,
+            no_cluster,
         })
     }
 }
@@ -508,6 +516,9 @@ impl Worker {
                                     .values()
                                     .find_map(|library| Some((library, library.functions.get(&name)?)))
                                     .ok_or_else(|| invalid("Function not found"))?;
+                                if function.no_cluster && frame.in_cluster {
+                                    return Err(invalid("Can not run script on cluster, 'no-cluster' flag is set."));
+                                }
                                 let read_only = function.read_only;
                                 if require_read_only && !read_only {
                                     return Err(invalid("Can not execute a script with write flag using *_ro command."));
@@ -726,6 +737,7 @@ impl Invocation<'_> {
             .begin_function(super::interrupt::FunctionFrame {
                 argv,
                 key_count: count,
+                in_cluster: false,
             })
             .unwrap();
         self.call_controlled(version, invocation.token().clone(), host)

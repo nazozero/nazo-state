@@ -102,6 +102,21 @@ def run(binary,cli,redis):
             queued = execute(("EVALSHA_RO", bytes.fromhex(loaded[1]), 1, k1), ("EVAL_RO", allowed, 1, k1))
             results["header-no-cluster-queued"] = queued
             assert queued[1] == ["*", [direct, [":", "47"]]], queued
+        if "--function-flags" in sys.argv:
+            source = """#!lua name=localflag
+redis.register_function{function_name='local_only', flags={'no-cluster','no-writes'}, callback=function(k) return 71 end}
+"""
+            loaded = a.request("FUNCTION", "LOAD", source)
+            assert loaded == ["$", b"localflag".hex()], loaded
+            listed = a.request("FUNCTION", "LIST", "LIBRARYNAME", "localflag")
+            assert listed[0] == "*", listed
+            results["function-local-flag-list"] = listed
+            result = a.request("FCALL_RO", "local_only", 1, k1)
+            assert result == ["-", "ERR Can not run script on cluster, 'no-cluster' flag is set."], result
+            results["function-no-cluster-direct"] = result
+            queued = execute(("FCALL_RO", "local_only", 1, k1), ("EVAL_RO", "return 59", 1, k1))
+            assert queued[1] == ["*", [result, [":", "59"]]], queued
+            results["function-no-cluster-queued"] = queued
         if "--functions" in sys.argv:
             source = """#!lua name=fcroute
 redis.register_function('turn', function(k) return redis.call('INCR',k[1]) end)
