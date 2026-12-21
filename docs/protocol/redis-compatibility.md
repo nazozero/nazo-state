@@ -76,6 +76,13 @@ also have to pass their normal ACLs. MGET preserves request order and
 duplicates; missing or non-string values become RESP2 false or RESP3 nil inside
 Lua. The reply budget includes each repeated value and its framing before
 serialization.
+Scripts and functions can use `redis.acl_check_cmd` to check their caller's
+command, key and channel permissions without executing anything or recording an
+ACL denial. Invalid command names, subcommands and argument counts raise an
+error. The check shares the command and argument-byte budgets with `redis.call`
+and `redis.pcall`; an allowed result does not override scripting admission,
+declared-key boundaries or read-only mode.
+
 The bridge uses the existing bounded command transaction path. A Lua error preserves a
 successful write prefix; a failed storage commit is not acknowledged.
 Scripting on indexed keys, inside MULTI, in cluster mode or during active

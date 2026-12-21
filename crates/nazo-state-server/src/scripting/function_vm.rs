@@ -155,6 +155,7 @@ impl LibraryVm {
         for name in [
             "call",
             "pcall",
+            "acl_check_cmd",
             "setresp",
             "sha1hex",
             "status_reply",
@@ -196,6 +197,7 @@ impl LibraryVm {
             keys,
             args,
             |_, _, _| Err(invalid("Redis command requires an invocation host")),
+            |_| Err(invalid("ACL check requires an invocation host")),
             |value, _| Ok(value),
         )
     }
@@ -206,6 +208,7 @@ impl LibraryVm {
         keys: &[&[u8]],
         args: &[&[u8]],
         call: impl FnMut(&Lua, Vec<Vec<u8>>, RespVersion) -> omnilua::Result<Value>,
+        acl: impl Fn(Vec<Vec<u8>>) -> omnilua::Result<bool>,
         finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
     ) -> omnilua::Result<T> {
         let callback = &self
@@ -242,6 +245,7 @@ impl LibraryVm {
             &self.lua,
             hooks,
             call,
+            acl,
             |_| callback.call((table(keys)?, table(args)?)),
             finish,
         );
@@ -273,6 +277,10 @@ type PreparedReply = std::sync::mpsc::SyncSender<Result<Prepared, String>>;
 type NestedReply = Result<Vec<u8>, &'static str>;
 
 enum Event {
+    CheckAcl {
+        args: Vec<Vec<u8>>,
+        reply: std::sync::mpsc::SyncSender<Result<bool, &'static str>>,
+    },
     Nested {
         args: Vec<Vec<u8>>,
         version: RespVersion,
@@ -392,6 +400,16 @@ impl Worker {
                                             .recv()
                                             .map_err(|_| invalid("function caller disconnected"))?;
                                         super::nested_reply(lua, &result.map_err(invalid)?, version)
+                                    },
+                                    |args| {
+                                        let (reply, result) = std::sync::mpsc::sync_channel(0);
+                                        events
+                                            .send(Event::CheckAcl { args, reply })
+                                            .map_err(|_| invalid("function caller disconnected"))?;
+                                        result
+                                            .recv()
+                                            .map_err(|_| invalid("function caller disconnected"))?
+                                            .map_err(invalid)
                                     },
                                     |value, inner| {
                                         super::replies::write(&mut out, version, inner, value)
@@ -545,6 +563,15 @@ impl Invocation<'_> {
                         .send(result)
                         .map_err(|_| std::io::Error::other("Lua function owner exited"))?;
                 }
+                // The caller thread owns the session authority. The VM owner
+                // does not have the caller's thread-local ACL context.
+                Event::CheckAcl { args, reply } => reply
+                    .send(if host_error.is_some() {
+                        Err("script storage error")
+                    } else {
+                        super::vm::check_command_acl(&args)
+                    })
+                    .map_err(|_| std::io::Error::other("Lua function owner exited"))?,
                 Event::Done(result) => return host_error.map_or(Ok(result), Err),
             }
         }

@@ -68,3 +68,38 @@ fn multi_set_admission_checks_every_key_but_not_values() {
         assert!(run(&[b"a", b"b"], false).is_ok());
     }
 }
+
+#[test]
+fn acl_probe_and_calls_share_a_single_host_budget() {
+    let script = Script::compile(
+        br"
+            for i = 1, 255 do assert(redis.acl_check_cmd('PING')) end
+            redis.call('PING')
+            local ok = pcall(redis.acl_check_cmd, 'PING')
+            assert(not ok)
+            return 1
+        ",
+        &[],
+        &[],
+    )
+    .unwrap();
+    let mut executions = 0;
+    let reply = script
+        .run(
+            cjson::Config::default(),
+            |_, args, _| {
+                assert_eq!(args.len(), 1);
+                assert_eq!(args[0].as_slice(), b"PING");
+                executions += 1;
+                Ok(Value::Integer(1))
+            },
+            |value, inner| {
+                let mut out = Vec::new();
+                replies::write(&mut out, RespVersion::Resp2, inner, value)?;
+                Ok(out)
+            },
+        )
+        .unwrap();
+    assert_eq!(reply, b":1\r\n");
+    assert_eq!(executions, 1);
+}

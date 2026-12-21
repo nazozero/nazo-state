@@ -97,6 +97,7 @@ end)";
                     assert_eq!(args, [b"GET".to_vec(), key.to_vec()]);
                     Ok(Value::String(lua.create_string(key)?))
                 },
+                |_| unreachable!(),
                 |value, protocol| {
                     assert_eq!(protocol, Resp3);
                     Ok(value)
@@ -113,6 +114,7 @@ end)";
         &[b"a"],
         &[],
         |_, _, _| Err(super::invalid("ordinary host error")),
+        |_| unreachable!(),
         |value, _| Ok(value),
     );
     assert!(result.is_err());
@@ -121,6 +123,7 @@ end)";
         &[b"b"],
         &[],
         |_, _, _| Ok(Value::Boolean(false)),
+        |_| unreachable!(),
         |_, protocol| Ok(protocol),
     );
     assert_eq!(result.unwrap(), Resp3);
@@ -128,8 +131,15 @@ end)";
         LibraryVm::load(b"#!lua name=plain\nredis.register_function('g',function() return 7 end)")
             .unwrap();
     assert_eq!(
-        next.invoke_scoped(b"g", &[], &[], |_, _, _| unreachable!(), |_, p| Ok(p))
-            .unwrap(),
+        next.invoke_scoped(
+            b"g",
+            &[],
+            &[],
+            |_, _, _| unreachable!(),
+            |_| unreachable!(),
+            |_, p| Ok(p)
+        )
+        .unwrap(),
         Resp2
     );
 }

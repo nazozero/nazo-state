@@ -97,6 +97,7 @@ impl Script {
             &self.lua,
             redis,
             |lua, args, inner| call(lua, &args, inner),
+            |args| check_command_acl(&args).map_err(invalid),
             |_| self.function.call(()),
             finish,
         )
@@ -107,38 +108,40 @@ pub(super) fn run_with_hooks<T>(
     lua: &Lua,
     hooks: omnilua::Table,
     mut call: impl FnMut(&Lua, Vec<Vec<u8>>, RespVersion) -> omnilua::Result<Value>,
+    acl: impl Fn(Vec<Vec<u8>>) -> omnilua::Result<bool>,
     run: impl FnOnce(&Lua) -> omnilua::Result<Value>,
     finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
 ) -> omnilua::Result<T> {
     let inner = Cell::new(RespVersion::Resp2);
-    let mut calls = 0usize;
-    let mut bytes = 0usize;
-    let dispatch = |lua: &Lua, args: Variadic<Value>, protected: bool| {
-        let result = (|| {
-            calls += 1;
-            if calls > MAX_COMMANDS || args.len() > MAX_ARGUMENTS {
-                return Err(invalid("script command budget exceeded"));
-            }
-            let mut argv = Vec::with_capacity(args.len());
-            for value in args.into_vec() {
-                let arg = match value {
-                    Value::String(s) => s.as_bytes()?,
-                    Value::Integer(n) => n.to_string().into_bytes(),
-                    Value::Number(n) => n.to_string().into_bytes(),
-                    _ => {
-                        return Err(invalid(
-                            "script command arguments must be strings or numbers",
-                        ));
-                    }
-                };
-                bytes = bytes.saturating_add(arg.len());
-                if bytes > MAX_BYTES {
-                    return Err(invalid("script command arguments exceed byte budget"));
+    let calls = Cell::new(0usize);
+    let bytes = Cell::new(0usize);
+    let parse = |args: Variadic<Value>| {
+        calls.set(calls.get() + 1);
+        if calls.get() > MAX_COMMANDS || args.len() > MAX_ARGUMENTS {
+            return Err(invalid("script command budget exceeded"));
+        }
+        let mut argv = Vec::with_capacity(args.len());
+        for value in args.into_vec() {
+            let arg = match value {
+                Value::String(s) => s.as_bytes()?,
+                Value::Integer(n) => n.to_string().into_bytes(),
+                Value::Number(n) => n.to_string().into_bytes(),
+                _ => {
+                    return Err(invalid(
+                        "script command arguments must be strings or numbers",
+                    ));
                 }
-                argv.push(arg);
+            };
+            bytes.set(bytes.get().saturating_add(arg.len()));
+            if bytes.get() > MAX_BYTES {
+                return Err(invalid("script command arguments exceed byte budget"));
             }
-            call(lua, argv, inner.get())
-        })();
+            argv.push(arg);
+        }
+        Ok(argv)
+    };
+    let dispatch = |lua: &Lua, args: Variadic<Value>, protected: bool| {
+        let result = parse(args).and_then(|argv| call(lua, argv, inner.get()));
         if protected && let Err(error) = result {
             let table = lua.create_table()?;
             table.raw_set("err", error.to_string())?;
@@ -163,6 +166,8 @@ pub(super) fn run_with_hooks<T>(
             })?;
             redis.raw_set(name, hook)?;
         }
+        let acl_check = scope.create_function(lua, |_, args| acl(parse(args)?))?;
+        redis.raw_set("acl_check_cmd", acl_check)?;
         let setresp = scope.create_function(lua, |_, version: i32| {
             inner.set(match version {
                 2 => RespVersion::Resp2,
@@ -222,4 +227,28 @@ pub(super) fn run_with_hooks<T>(
         let result = run(lua)?;
         finish(result, inner.get())
     })
+}
+
+/// Match Redis's command lookup and arity before consulting the caller's
+/// ACL. Do not execute the command or use the logging authorization path.
+pub(super) fn check_command_acl(argv: &[Vec<u8>]) -> Result<bool, &'static str> {
+    use crate::commands::metadata::{child, named};
+    use crate::resp::Args;
+    let Some((name, rest)) = argv.split_first() else {
+        return Err("Please specify at least one argument");
+    };
+    let unknown = "Invalid command passed to redis.acl_check_cmd()";
+    let (_, mut command) = named(name).ok_or(unknown)?;
+    if command.family
+        && let Some(subcommand) = rest.first()
+    {
+        (_, command) = child(command, subcommand).ok_or(unknown)?;
+    }
+    let argc = argv.len() as i64;
+    let arity = command.arity;
+    if (arity >= 0 && argc != arity) || (arity < 0 && argc < -arity) {
+        return Err("Wrong number of args for redis.acl_check_cmd()");
+    }
+    let refs: Vec<_> = argv.iter().map(Vec::as_slice).collect();
+    Ok(crate::acl::current_allowed(Args::Borrowed(&refs)))
 }
