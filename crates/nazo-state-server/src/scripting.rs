@@ -402,6 +402,7 @@ fn execute_nested(
             b"HSTRLEN",
             b"LINDEX",
             b"SISMEMBER",
+            b"ZSCORE",
             b"ZRANK",
             b"ZREVRANK",
         ]
@@ -409,6 +410,10 @@ fn execute_nested(
         .any(is)
             && rest.len() == 2)
         || ((is(b"GETRANGE") || is(b"SUBSTR")) && rest.len() == 3)
+        || (is(b"ZMSCORE") && rest.len() >= 2)
+        || ((is(b"ZRANK") || is(b"ZREVRANK"))
+            && rest.len() == 3
+            && rest[2].eq_ignore_ascii_case(b"WITHSCORE"))
     {
         (true, 1)
     } else if (is(b"EXISTS") || is(b"MGET")) && !rest.is_empty() {
@@ -493,6 +498,7 @@ fn nested_reply(lua: &Lua, reply: &[u8], inner: RespVersion) -> omnilua::Result<
     };
     match frame {
         Frame::Integer(n) => Ok(Value::Integer(n)),
+        Frame::Double(n) => nested_double(lua, n),
         Frame::Bulk(s) => Ok(Value::String(lua.create_string(s)?)),
         Frame::NullBulk | Frame::NullArray | Frame::Null => Ok(nested_null(inner)),
         Frame::Array(items) => {
@@ -500,7 +506,9 @@ fn nested_reply(lua: &Lua, reply: &[u8], inner: RespVersion) -> omnilua::Result<
             for (offset, item) in items.into_iter().enumerate() {
                 let item = match item {
                     Frame::Bulk(s) => Value::String(lua.create_string(s)?),
-                    Frame::NullBulk | Frame::Null => nested_null(inner),
+                    Frame::Integer(n) => Value::Integer(n),
+                    Frame::Double(n) => nested_double(lua, n)?,
+                    Frame::NullBulk | Frame::NullArray | Frame::Null => nested_null(inner),
                     _ => return Err(invalid("unsupported script command array item")),
                 };
                 table.raw_set(offset + 1, item)?;
@@ -515,6 +523,12 @@ fn nested_reply(lua: &Lua, reply: &[u8], inner: RespVersion) -> omnilua::Result<
         Frame::Error(s) => replies::tag(lua, "err", s),
         _ => Err(invalid("unsupported script command reply")),
     }
+}
+
+fn nested_double(lua: &Lua, number: f64) -> omnilua::Result<Value> {
+    let table = lua.create_table()?;
+    table.raw_set("double", Value::Number(number))?;
+    Ok(Value::Table(table))
 }
 
 fn nested_null(version: RespVersion) -> Value {

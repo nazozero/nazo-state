@@ -64,8 +64,10 @@ The host bridge admits a bounded subset of commands:
 - Key metadata and expiration: TYPE, EXISTS, DEL, TTL, PTTL, EXPIRETIME,
   PEXPIRETIME, PERSIST, EXPIRE, PEXPIRE, EXPIREAT and PEXPIREAT.
 - Hashes: HGET, HEXISTS, HLEN, HSTRLEN, HDEL, HSET, HSETNX and HMSET.
-- Other collection reads: LLEN, LINDEX, SCARD, SISMEMBER, ZCARD, ZRANK and
-  ZREVRANK without WITHSCORE, and XLEN.
+- Other collection reads: LLEN, LINDEX, SCARD, SISMEMBER, ZCARD, ZSCORE,
+  ZMSCORE, ZRANK and ZREVRANK (including WITHSCORE), and XLEN.
+  Sorted set scores are strings in Lua's RESP2 mode and tables tagged with
+  a numeric `double` field in Lua's RESP3 mode.
 
 Expiration conditions use the ordinary parser. SET qualifies NX, XX, GET,
 KEEPTTL and EX, PX, EXAT or PXAT. Every key must be declared, including all
