@@ -110,6 +110,7 @@ impl Script {
         }
         let (lua, _, interrupt) = bootstrap_interrupt()?;
         let string_budget = super::strings::install(&lua)?;
+        super::logging::prepare(&lua, &string_budget)?;
         super::tables::install(&lua, &string_budget)?;
         super::patterns::install(&lua, &string_budget)?;
         super::lua_struct::install(&lua, &string_budget)?;
@@ -160,6 +161,7 @@ impl Script {
         self.string_budget.reset();
         let redis = self.lua.create_table()?;
         version_fields(&redis)?;
+        super::logging::expose(&self.lua, &redis)?;
         // Redis 8.12 always propagates effects; this deprecated EVAL-only
         // API reports success without changing the commit or WAL policy.
         redis.raw_set(

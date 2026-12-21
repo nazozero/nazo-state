@@ -9,6 +9,10 @@ const MAX_BYTES: usize = 256 * 1024;
 pub(super) struct Budget(Rc<Cell<usize>>);
 
 impl Budget {
+    pub(super) fn new() -> Self {
+        Self(Rc::new(Cell::new(MAX_BYTES)))
+    }
+
     pub(super) fn charge(&self, bytes: usize) -> Option<()> {
         self.0.set(self.0.get().checked_sub(bytes)?);
         Some(())
@@ -20,7 +24,12 @@ impl Budget {
 }
 
 pub(super) fn install(lua: &Lua) -> omnilua::Result<Budget> {
-    let budget = Budget(Rc::new(Cell::new(MAX_BYTES)));
+    let budget = Budget::new();
+    install_existing(lua, &budget)?;
+    Ok(budget)
+}
+
+pub(super) fn install_existing(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
     let remaining = budget.clone();
     let repeat = lua.create_function(
         move |lua, (value, size, count): (LuaString, usize, Value)| {
@@ -70,8 +79,7 @@ pub(super) fn install(lua: &Lua) -> omnilua::Result<Budget> {
         .eval()?;
     let strings: Table = lua.globals().raw_get("string")?;
     strings.raw_set("rep", wrap.call::<_, Function>(repeat)?)?;
-    super::lua_format::install(lua, &strings, &budget)?;
-    Ok(budget)
+    super::lua_format::install(lua, &strings, budget)
 }
 
 #[cfg(test)]

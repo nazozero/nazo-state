@@ -113,9 +113,12 @@ impl LibraryVm {
         }
 
         let (lua, sandbox, interrupt) = bootstrap_interrupt()?;
+        let string_budget = super::strings::Budget::new();
+        super::logging::prepare(&lua, &string_budget)?;
         let mut functions = BTreeMap::new();
         let redis = lua.create_table()?;
         super::vm::version_fields(&redis)?;
+        super::logging::expose(&lua, &redis)?;
         let registration_meta = lua.create_table()?;
         registration_meta.raw_set(
             "__index",
@@ -195,13 +198,14 @@ impl LibraryVm {
         super::bit::install(&lua)?;
         let json_budget = super::cjson::install(&lua)?;
         let msgpack_budget = super::msgpack::install(&lua)?;
-        let string_budget = super::strings::install(&lua)?;
+        super::strings::install_existing(&lua, &string_budget)?;
         super::tables::install(&lua, &string_budget)?;
         super::patterns::install(&lua, &string_budget)?;
         super::lua_struct::install(&lua, &string_budget)?;
         super::random::install(&lua, interrupt.clone())?;
         let redis = lua.create_table()?;
         super::vm::version_fields(&redis)?;
+        super::logging::expose(&lua, &redis)?;
         for name in [
             "call",
             "pcall",

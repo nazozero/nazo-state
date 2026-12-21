@@ -87,6 +87,12 @@ Decimal width and precision use Redis's two-digit limit; binary strings
 and unsigned negative arguments follow the Redis formatting rules.
 Formatting is charged to the existing per-call string budget.
 
+`redis.log` and the four `LOG_*` levels are available during EVAL,
+library registration and function calls. Notice and warning are sent to a
+bounded background logger; debug and verbose are suppressed by default.
+Lines are bounded and dropped when the queue cannot keep up. Logging
+does not participate in datastore transactions.
+
 The host bridge admits a bounded subset of commands:
 
 - Keyless reads: PING, ECHO and TIME.
