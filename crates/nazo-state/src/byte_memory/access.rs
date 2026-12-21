@@ -572,7 +572,18 @@ pub(super) fn shrink<T>(
     hasher: impl Fn(&T) -> u64,
 ) {
     if let Some(access) = access {
-        rehash(rows, access, rows.len(), hasher);
+        // hashbrown 0.17 reserves one empty bucket in small tables and
+        // one eighth elsewhere. Tombstones reduce the usable capacity.
+        let usable = |b: usize| b - b.div_ceil(8);
+        let buckets = rows.num_buckets();
+        let can_shrink = if rows.is_empty() {
+            buckets > 1
+        } else {
+            buckets > 4 && rows.len() <= usable(buckets / 2)
+        };
+        if can_shrink || rows.capacity() < usable(buckets) {
+            rehash(rows, access, rows.len(), hasher);
+        }
     } else {
         rows.shrink_to_fit(hasher);
     }
