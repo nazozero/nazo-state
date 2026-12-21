@@ -205,6 +205,22 @@ impl<'a> LockedAttempt<'a> {
             if transaction.execute_session_command(args, waiters, &mut self.reply) {
                 continue;
             }
+            #[cfg(feature = "lua")]
+            if matches!(command.keys, Keys::Eval) {
+                let staged = Staged::new(keys, &mut rows).with_transaction_config(db, waiters);
+                crate::scripting::queued_eval(
+                    &staged,
+                    waiters,
+                    ver,
+                    args,
+                    &mut self.reply,
+                    |key| DatabaseId(current).with_key(key, |physical| db.search_matches(physical)),
+                )?;
+                if reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
+                    return Err(io::Error::other("transaction result exceeds service limit"));
+                }
+                continue;
+            }
             let close = if matches!(command.keys, Keys::BlockingList) {
                 match blocking.next().expect("planned blocking operation") {
                     Ok(op) => op.immediate(
@@ -247,6 +263,8 @@ struct Command {
 
 enum Keys {
     Scope,
+    #[cfg(feature = "lua")]
+    Eval,
     // Discovers index and document keys, never arbitrary Set payloads.
     DocumentQuery,
     HashImport,
@@ -406,6 +424,8 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"FT.SUGDEL" => (one, n == 3),
         #[cfg(feature = "search")]
         b"FT.SUGLEN" => (one, n == 2),
+        #[cfg(feature = "lua")]
+        b"EVAL" | b"EVAL_RO" | b"EVALSHA" | b"EVALSHA_RO" => (Keys::Eval, n >= 3),
         b"FLUSHDB" | b"FLUSHALL" => (Keys::Scope, true),
         b"SWAPDB" => (Keys::Scope, n == 3),
         b"SORT" | b"SORT_RO" => (Keys::Scope, n >= 2),
@@ -901,6 +921,12 @@ impl Transaction {
                     }
                 }
                 Keys::DocumentQuery => query_scope = true,
+                #[cfg(feature = "lua")]
+                Keys::Eval => {
+                    if let Ok(count) = crate::scripting::eval_key_count(args) {
+                        qualified.extend(args.tail(3).take(count).map(|key| (selected, key)));
+                    }
+                }
                 Keys::None | Keys::HashImport | Keys::Scope => {}
                 #[cfg(feature = "replication")]
                 Keys::Replica => {}

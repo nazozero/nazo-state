@@ -1046,9 +1046,16 @@ impl Session {
         let buffered = self.transaction.is_some();
         #[cfg(feature = "lua")]
         if buffered && route::classify(verb) == route::Route::Scripting {
-            self.poison();
-            error(out, "-ERR scripting inside MULTI is not supported");
-            return Some(Ok(()));
+            let reason = if crate::scripting::is_eval(verb) {
+                crate::scripting::unavailable(waiters)
+            } else {
+                Some("-ERR scripting inside MULTI is not supported for this command")
+            };
+            if let Some(reason) = reason {
+                self.poison();
+                error(out, reason);
+                return Some(Ok(()));
+            }
         }
         if verb.eq_ignore_ascii_case(b"QUIT") {
             self.transaction = None;

@@ -46,6 +46,14 @@ impl super::Command {
         reply_start: usize,
     ) -> io::Result<()> {
         let args = self.args();
+        #[cfg(feature = "lua")]
+        if matches!(self.keys, Keys::Eval) {
+            resp::error(
+                reply,
+                "-ERR scripting is not supported in whole-store transactions",
+            );
+            return Ok(());
+        }
         let database = Database::new(staged, selected).with_waiters(waiters);
         if connection.command(staged, selected, waiters, args, reply)? {
             return Ok(());

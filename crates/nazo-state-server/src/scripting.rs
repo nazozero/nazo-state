@@ -245,19 +245,9 @@ pub(super) fn dispatch(
     if verb.eq_ignore_ascii_case(b"SCRIPT") {
         return waiters.scripts.command(a, out);
     }
-    if waiters.cluster_mode() || crate::replay::replaying() {
-        resp::error(
-            out,
-            "-ERR scripting is not supported in cluster or replay mode",
-        );
-        return Ok(());
-    }
-    #[cfg(feature = "replication")]
-    if waiters.primary.active() || waiters.follower.active() {
-        resp::error(
-            out,
-            "-ERR scripting is not supported while replication is active",
-        );
+
+    if let Some(reason) = unavailable(waiters) {
+        resp::error(out, reason);
         return Ok(());
     }
     if [b"FUNCTION".as_slice(), b"FCALL", b"FCALL_RO"]
@@ -266,72 +256,142 @@ pub(super) fn dispatch(
     {
         return function_commands::dispatch(db, database, waiters, version, a, out);
     }
-    if a.len() < 3 {
-        resp::wrong_arity(out, verb);
-        return Ok(());
-    }
-    let Some(count) = std::str::from_utf8(a.at(2))
-        .ok()
-        .and_then(|s| s.parse::<usize>().ok())
-        .filter(|&n| n <= nazo_state::MAX_WRITE_KEYS && n <= a.len() - 3)
-    else {
-        resp::error(out, "-ERR invalid number of script keys");
+    let Some(eval) = Eval::prepare(waiters, a, out)? else {
         return Ok(());
     };
-    if a.len() - 3 > MAX_ARGUMENTS {
-        resp::error(out, "-ERR too many script arguments");
-        return Ok(());
+    let reply = crate::transaction::script_rows(db, database, waiters, &eval.keys, |store| {
+        eval.run(waiters, store, version)
+    })?;
+    out.extend_from_slice(&reply);
+    Ok(())
+}
+
+pub(super) fn is_eval(verb: &[u8]) -> bool {
+    [b"EVAL".as_slice(), b"EVAL_RO", b"EVALSHA", b"EVALSHA_RO"]
+        .into_iter()
+        .any(|name| verb.eq_ignore_ascii_case(name))
+}
+
+pub(super) fn unavailable(waiters: &Waiters) -> Option<&'static str> {
+    if waiters.cluster_mode() || crate::replay::replaying() {
+        return Some("-ERR scripting is not supported in cluster or replay mode");
     }
-    let keys: Vec<_> = (3..3 + count).map(|i| a.at(i)).collect();
-    let argv: Vec<_> = a.tail(3 + count).collect();
-    let cached;
-    let by_digest =
-        verb.eq_ignore_ascii_case(b"EVALSHA") || verb.eq_ignore_ascii_case(b"EVALSHA_RO");
-    let id = if by_digest { Cache::id(a.at(1)) } else { None };
-    let source = if by_digest {
-        cached = match id {
-            Some(id) => waiters.scripts.get(id)?,
-            None => None,
-        };
-        let Some(s) = cached.as_deref() else {
-            resp::error(out, "-NOSCRIPT No matching script. Please use EVAL.");
-            return Ok(());
-        };
-        s
-    } else {
-        cached = None;
-        a.at(1)
-    };
-    let json_config = waiters.scripts.lock()?.json_config.clone();
-    let script = match Script::compile(source, &keys, &argv) {
-        Ok(script) => script,
-        Err(error) => {
-            script_error(out, &error);
-            return Ok(());
+    #[cfg(feature = "replication")]
+    if waiters.primary.active() || waiters.follower.active() {
+        return Some("-ERR scripting is not supported while replication is active");
+    }
+    None
+}
+
+/// Share the declaration between EXEC planning and invocation. A bad numkeys
+/// is a command error in EXEC, not a queue-time arity error.
+pub(super) fn eval_key_count(a: Args<'_>) -> Result<usize, &'static str> {
+    let n = crate::commands::integer::<i64>(a.at(2))
+        .map_err(|_| "-ERR value is not an integer or out of range")?;
+    let n = usize::try_from(n).map_err(|_| "-ERR Number of keys can't be negative")?;
+    if n > a.len().saturating_sub(3) {
+        return Err("-ERR Number of keys can't be greater than number of args");
+    }
+    if n > nazo_state::MAX_WRITE_KEYS {
+        return Err("-ERR too many script keys");
+    }
+    Ok(n)
+}
+
+struct Eval<'a> {
+    keys: Vec<&'a [u8]>,
+    script: Script,
+    json_config: cjson::Config,
+    cached: Option<(ScriptId, Arc<[u8]>)>,
+    read_only: bool,
+}
+
+impl<'a> Eval<'a> {
+    fn prepare(waiters: &Waiters, a: Args<'a>, out: &mut Vec<u8>) -> io::Result<Option<Self>> {
+        let verb = a.at(0);
+        if a.len() < 3 {
+            resp::wrong_arity(out, verb);
+            return Ok(None);
         }
-    };
-    if !by_digest {
-        waiters.scripts.put(source, Admission::Eval)?;
+        let count = match eval_key_count(a) {
+            Ok(count) => count,
+            Err(reason) => {
+                resp::error(out, reason);
+                return Ok(None);
+            }
+        };
+        if a.len() - 3 > MAX_ARGUMENTS {
+            resp::error(out, "-ERR too many script arguments");
+            return Ok(None);
+        }
+        let mut keys: Vec<_> = a.tail(3).take(count).collect();
+        let argv: Vec<_> = a.tail(3 + count).collect();
+        let by_digest =
+            verb.eq_ignore_ascii_case(b"EVALSHA") || verb.eq_ignore_ascii_case(b"EVALSHA_RO");
+        let cached = if by_digest {
+            let resolved = if let Some(id) = Cache::id(a.at(1)) {
+                waiters.scripts.get(id)?.map(|source| (id, source))
+            } else {
+                None
+            };
+            if resolved.is_none() {
+                resp::error(out, "-NOSCRIPT No matching script. Please use EVAL.");
+                return Ok(None);
+            }
+            resolved
+        } else {
+            None
+        };
+        let source = cached.as_ref().map_or(a.at(1), |(_, s)| s.as_ref());
+        let json_config = waiters.scripts.lock()?.json_config.clone();
+        let script = match Script::compile(source, &keys, &argv) {
+            Ok(script) => script,
+            Err(error) => {
+                script_error(out, &error);
+                return Ok(None);
+            }
+        };
+        if !by_digest {
+            waiters.scripts.put(source, Admission::Eval)?;
+        }
+        keys.sort_unstable();
+        keys.dedup();
+        Ok(Some(Self {
+            keys,
+            script,
+            json_config,
+            cached,
+            read_only: verb.eq_ignore_ascii_case(b"EVAL_RO")
+                || verb.eq_ignore_ascii_case(b"EVALSHA_RO"),
+        }))
     }
-    let read_only =
-        verb.eq_ignore_ascii_case(b"EVAL_RO") || verb.eq_ignore_ascii_case(b"EVALSHA_RO");
-    let mut unique = keys;
-    unique.sort_unstable();
-    unique.dedup();
-    let reply = crate::transaction::script_rows(db, database, waiters, &unique, |store| {
-        if let Some((id, source)) = id.zip(cached.as_ref()) {
-            // A flush or eviction may have replaced this ID since lookup.
-            waiters.scripts.lock()?.refresh(id, Some(source));
+
+    fn run(
+        &self,
+        waiters: &Waiters,
+        store: &impl Engine,
+        version: RespVersion,
+    ) -> io::Result<Vec<u8>> {
+        if let Some((id, source)) = &self.cached {
+            waiters.scripts.lock()?.refresh(*id, Some(source));
         }
         let mut reply = Vec::new();
         let mut host_error = None;
-        let result = script.run(
-            json_config,
+        let result = self.script.run(
+            self.json_config.clone(),
             |lua, args, inner| {
                 if host_error.is_some() {
                     return Err(invalid("script storage error"));
                 }
-                nested(store, &unique, read_only, lua, args, inner, &mut host_error)
+                nested(
+                    store,
+                    &self.keys,
+                    self.read_only,
+                    lua,
+                    args,
+                    inner,
+                    &mut host_error,
+                )
             },
             |value, inner| replies::write(&mut reply, version, inner, value),
         );
@@ -343,8 +403,37 @@ pub(super) fn dispatch(
             script_error(&mut reply, &error);
         }
         Ok(reply)
-    })?;
-    out.extend_from_slice(&reply);
+    }
+}
+
+/// Run inside the existing EXEC commit. Do not re-enter script_rows or use
+/// the real db for nested commands while the transaction holds its locks.
+pub(super) fn queued_eval(
+    store: &impl Engine,
+    waiters: &Waiters,
+    version: RespVersion,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    indexed: impl Fn(&[u8]) -> bool,
+) -> io::Result<()> {
+    if let Some(reason) = unavailable(waiters) {
+        resp::error(out, reason);
+        return Ok(());
+    }
+    let Some(eval) = Eval::prepare(waiters, a, out)? else {
+        return Ok(());
+    };
+    for key in &eval.keys {
+        if indexed(key) {
+            resp::error(out, "-ERR scripts on indexed keys are not supported");
+            return Ok(());
+        }
+        if store.get(key, |row| row.is_some_and(|v| v.len() > MAX_BYTES))? {
+            resp::error(out, "-ERR script key exceeds the configured value limit");
+            return Ok(());
+        }
+    }
+    out.extend_from_slice(&eval.run(waiters, store, version)?);
     Ok(())
 }
 
