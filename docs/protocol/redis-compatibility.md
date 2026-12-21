@@ -91,9 +91,9 @@ Script-level errors occupy one EXEC reply and preserve completed staged writes;
 a failed storage commit publishes none. SCRIPT EXISTS can also be queued and reads
 the cache when its EXEC element runs, without refreshing recency. Other SCRIPT
 and FUNCTION controls cannot be queued. Whole-store transactions can query
-SCRIPT EXISTS, but cannot execute scripts or functions.
-Scripting on indexed keys, in cluster mode or during active replication
-is not supported.
+SCRIPT EXISTS and run the EVAL family when the scope uses byte rows and has
+no search commands. They cannot run FCALL or FCALL_RO. Scripting on indexed
+keys, in cluster mode or during active replication is not supported.
 SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The
 script cache is in-memory; it is not replicated or persisted. Up to 500 scripts
 first seen through EVAL/EVAL_RO survive by execution recency; SCRIPT EXISTS

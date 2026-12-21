@@ -51,7 +51,7 @@ impl super::Command {
             return waiters.scripts.exists(args, reply);
         }
         #[cfg(feature = "lua")]
-        if matches!(self.keys, Keys::Eval | Keys::Fcall) {
+        if matches!(self.keys, Keys::Fcall) {
             resp::error(
                 reply,
                 "-ERR scripting is not supported in whole-store transactions",
@@ -700,6 +700,34 @@ impl Transaction {
                     .with_set(sets.backend())
                     .with_publications(&publications)
                     .with_transaction_config(db, waiters);
+                #[cfg(feature = "lua")]
+                if matches!(command.keys, Keys::Eval) {
+                    // The bounded Lua bridge uses byte rows. Do not hand it
+                    // an indexed catalog in flight or resident deltas that it
+                    // cannot observe through that representation.
+                    if search.is_some() || !candidates.is_empty() {
+                        resp::error(
+                            &mut reply,
+                            "-ERR scripting is not supported with projected rows in whole-store transactions",
+                        );
+                    } else {
+                        let database = Database::new(&staged, selected).with_waiters(waiters);
+                        crate::scripting::queued_eval(
+                            &database,
+                            waiters,
+                            version,
+                            args,
+                            &mut reply,
+                            |key| {
+                                DatabaseId(selected).with_key(key, |physical| db.search_matches(physical))
+                            },
+                        )?;
+                    }
+                    if super::reply_exceeds_limit(&replies, &reply, reply_start) {
+                        return Err(io::Error::other("transaction result exceeds service limit"));
+                    }
+                    continue;
+                }
                 command.execute_in_scope(
                     &staged,
                     waiters,
