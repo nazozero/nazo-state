@@ -2322,8 +2322,8 @@
       "sha256": "c7e9ae0fa3f6a9b55ec117147498e4ab84bd9a34c5a8253af4f26b2422ca43ea"
     },
     "crates/nazo-state/tests/ttl_durable.rs": {
-      "bytes": 14013,
-      "sha256": "be9d962380246635bbd13186c6ef69827239169a5891832b099ae07674325a09"
+      "bytes": 14423,
+      "sha256": "5b707421c0330d57abf925f3ff1d93b25138e4fefbc85c9b7787af5191ecb4b5"
     },
     "crates/nazo-state/tests/typed_access.rs": {
       "bytes": 26951,

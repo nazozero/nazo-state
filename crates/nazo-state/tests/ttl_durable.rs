@@ -301,7 +301,10 @@ fn acknowledged_deadline_changes_survive_process_kill() {
 fn rejecting_a_predicate_across_expiry_retains_the_resident_row_and_wal() {
     let directory = Directory::new();
     let store = nazo_state::WriteStore::open_with_shards(&directory.0, 1).unwrap();
-    let at = Instant::now() + Duration::from_millis(500);
+    // The predicate deliberately crosses the deadline, but insertion and the
+    // WAL snapshot must finish before it starts, including on loaded CI disks.
+    let started = Instant::now();
+    let at = started + Duration::from_secs(5);
     store
         .insert_until(b"k".to_vec(), b"v".to_vec(), at)
         .unwrap();
@@ -313,13 +316,19 @@ fn rejecting_a_predicate_across_expiry_retains_the_resident_row_and_wal() {
                 assert_eq!(observed, Some(at));
                 ran = true;
                 std::thread::sleep(
-                    at.saturating_duration_since(Instant::now()) + Duration::from_millis(2),
+                    at.saturating_duration_since(Instant::now()) + Duration::from_millis(20),
                 );
+                assert!(Instant::now() >= at, "predicate must cross the deadline");
                 false
             })
             .unwrap()
     );
-    assert!(ran);
+    assert!(
+        ran,
+        "predicate was never admitted; elapsed {:?}, deadline {:?} after start",
+        started.elapsed(),
+        at - started
+    );
     assert_eq!(directory.wal(), before);
     // Inspect residency before an observing read can reclaim the expired row.
     assert_eq!(store.resident_len().unwrap(), 1);
