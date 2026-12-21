@@ -204,6 +204,8 @@ impl LibraryVm {
             "call",
             "pcall",
             "acl_check_cmd",
+            "breakpoint",
+            "debug",
             "setresp",
             "sha1hex",
             "status_reply",

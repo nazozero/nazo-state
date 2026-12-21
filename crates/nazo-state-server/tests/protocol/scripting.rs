@@ -1360,3 +1360,49 @@ fn scripting_standalone_primary_propagates_committed_prefix_to_replica() {
     }
     assert!(dst(&[b"EVAL_RO", b"return 1", b"0"]).starts_with(b"-MASTERDOWN"));
 }
+
+#[test]
+fn scripting_loopback_debug_steps_and_respects_commit_mode() {
+    use std::io::Read;
+    let server = Server::start(None);
+    let mut observer = server.connect();
+    let version = RespVersion::Resp2;
+    let program = b"local n = 4\nn = n + 2\nredis.call('SET',KEYS[1],n)\nreturn n";
+    for (mode, key, stored) in [
+        (
+            b"YES".as_slice(),
+            b"ldb:discard".as_slice(),
+            b"$-1\r\n".as_slice(),
+        ),
+        (
+            b"SYNC".as_slice(),
+            b"ldb:sync".as_slice(),
+            b"$1\r\n6\r\n".as_slice(),
+        ),
+    ] {
+        let mut client = server.connect();
+        assert_eq!(
+            request(&mut client, version, &[b"SCRIPT", b"DEBUG", mode]),
+            b"+OK\r\n"
+        );
+        assert_eq!(
+            request(&mut client, version, &[b"EVAL", program, b"1", key]),
+            b"*2\r\n+* Stopped at 1, stop reason = step over\r\n+-> 1   local n = 4\r\n"
+        );
+        assert_eq!(
+            request(&mut client, version, &[b"step"]),
+            b"*2\r\n+* Stopped at 2, stop reason = step over\r\n+-> 2   n = n + 2\r\n"
+        );
+        assert_eq!(
+            request(&mut client, version, &[b"print", b"n"]),
+            b"*1\r\n+<value> 4\r\n"
+        );
+        assert_eq!(
+            request(&mut client, version, &[b"continue"]),
+            b"*1\r\n+<endsession>\r\n"
+        );
+        assert_eq!(message(&mut client, version), b":6\r\n");
+        assert_eq!(client.read(&mut [0u8; 1]).unwrap(), 0);
+        assert_eq!(request(&mut observer, version, &[b"GET", key]), stored);
+    }
+}

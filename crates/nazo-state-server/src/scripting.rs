@@ -4,6 +4,7 @@ mod cjson;
 mod function_commands;
 mod function_vm;
 pub(crate) mod interrupt;
+pub(crate) mod ldb;
 mod msgpack;
 mod patterns;
 mod strings;
@@ -315,7 +316,9 @@ pub(super) fn dispatch(
     Ok(())
 }
 
-pub(super) fn is_eval(verb: &[u8]) -> bool {
+pub(crate) const SOURCE_LIMIT: usize = vm::MAX_SOURCE;
+
+pub(crate) fn is_eval(verb: &[u8]) -> bool {
     [b"EVAL".as_slice(), b"EVAL_RO", b"EVALSHA", b"EVALSHA_RO"]
         .into_iter()
         .any(|name| verb.eq_ignore_ascii_case(name))
@@ -531,6 +534,11 @@ impl<'a> Eval<'a> {
         if killed {
             reply.clear();
             resp::error(&mut reply, interrupt::Kind::Eval.killed_error());
+            return Ok(reply);
+        }
+        if ldb::current().is_some_and(|driver| driver.aborted()) {
+            reply.clear();
+            resp::error(&mut reply, "-ERR Lua debugging aborted");
             return Ok(reply);
         }
         if let Err(error) = result {
@@ -792,6 +800,9 @@ fn execute_nested_controlled(
     let args = Args::Borrowed(&refs);
     if !crate::acl::current_allowed(args) {
         return Ok(Err("ACL denied script command"));
+    }
+    if ldb::current().is_some_and(|driver| driver.aborted()) {
+        return Ok(Err("Lua debugging aborted"));
     }
     if turn.cancelled() || !read && !turn.start_write() {
         return Ok(Err("Script killed by user with SCRIPT KILL..."));

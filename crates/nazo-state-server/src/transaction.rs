@@ -2500,6 +2500,12 @@ pub(super) fn script_rows(
                 .with_observed_expiry(expired)
                 .with_tracking(keys);
             let reply = run(&Staged::new(keys, &mut rows).with_transaction_config(db, waiters))?;
+            if crate::scripting::ldb::discard_writes() {
+                return Ok((
+                    (0..original.len()).map(|_| Change::Keep.into()).collect(),
+                    (reply, Vec::new()),
+                ));
+            }
             #[cfg(feature = "replication")]
             if let Some(images) = &mut images {
                 for (index, ((key, physical), edit)) in

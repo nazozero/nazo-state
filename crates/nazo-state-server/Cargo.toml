@@ -17,7 +17,7 @@ sentinel = []
 vector = ["nazo-state/vector"]
 timeseries = ["nazo-state/timeseries"]
 probabilistic = ["nazo-state/probabilistic"]
-lua = ["dep:omnilua", "serde_json/raw_value"]
+lua = ["dep:omnilua", "dep:lua-types", "dep:lua-vm", "serde_json/raw_value"]
 research-uring = ["dep:io-uring"]
 tls = ["dep:rustls"]
 
@@ -31,6 +31,8 @@ required-features = ["research-uring"]
 
 [dependencies]
 omnilua = { version = "=0.7.6", default-features = false, optional = true }
+lua-types = { version = "=0.7.6", default-features = false, optional = true }
+lua-vm = { version = "=0.7.6", default-features = false, optional = true }
 indexmap = "2"
 sha1 = "0.10"
 sha2 = "0.10"

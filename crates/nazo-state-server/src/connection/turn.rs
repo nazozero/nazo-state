@@ -563,15 +563,78 @@ where
     }
 
     #[cfg(feature = "lua")]
-    if response_start != 0
-        && args.len() == 3
-        && args.at(0).eq_ignore_ascii_case(b"SCRIPT")
-        && args.at(1).eq_ignore_ascii_case(b"DEBUG")
-    {
-        resp::error(tx, "-ERR SCRIPT DEBUG must be called outside a pipeline");
-        session.finish_command(tx, response_start);
-        return Ok(SlowOutcome::Continue);
-    }
+    let debugger = {
+        use crate::scripting::ldb::{Mode, Session as Debugger};
+        let mut debugger = None;
+        let word = args.at(0);
+        let supported = !waiters.cluster_mode()
+            && socket
+                .tcp()
+                .peer_addr()
+                .is_ok_and(|address| address.ip().is_loopback());
+        if word.eq_ignore_ascii_case(b"AUTH") || word.eq_ignore_ascii_case(b"HELLO") {
+            session.lua_debugger = Mode::Off;
+        }
+        #[cfg(feature = "tls")]
+        let supported = supported && socket.tls().is_none();
+        #[cfg(feature = "replication")]
+        let supported = supported && !waiters.primary.active() && !waiters.follower.active();
+        if args.len() == 3
+            && word.eq_ignore_ascii_case(b"SCRIPT")
+            && args.at(1).eq_ignore_ascii_case(b"DEBUG")
+            && !session.has_transaction()
+        {
+            let mode = args.at(2);
+            if response_start != 0 {
+                resp::error(tx, "-ERR SCRIPT DEBUG must be called outside a pipeline");
+            } else if mode.eq_ignore_ascii_case(b"NO") {
+                session.lua_debugger = Mode::Off;
+                tx.extend_from_slice(resp::OK);
+            } else if mode.eq_ignore_ascii_case(b"YES") || mode.eq_ignore_ascii_case(b"SYNC") {
+                if supported {
+                    session.lua_debugger = if mode.eq_ignore_ascii_case(b"SYNC") {
+                        Mode::Sync
+                    } else {
+                        Mode::Discard
+                    };
+                    tx.extend_from_slice(resp::OK);
+                } else {
+                    resp::error(
+                        tx,
+                        "-ERR interactive Lua debugging requires standalone plaintext loopback TCP without replication",
+                    );
+                }
+            } else {
+                resp::error(tx, "-ERR Use SCRIPT DEBUG YES/SYNC/NO");
+            }
+            session.finish_command(tx, response_start);
+            return Ok(SlowOutcome::Continue);
+        }
+        if session.lua_debugger != Mode::Off && crate::scripting::is_eval(word) {
+            let mode = std::mem::take(&mut session.lua_debugger);
+            if !word.eq_ignore_ascii_case(b"EVAL")
+                || !trailing
+                || response_start != 0
+                || !supported
+                || session.has_transaction()
+            {
+                resp::error(
+                    tx,
+                    "-ERR interactive Lua debugging requires a standalone EVAL outside a transaction or pipeline",
+                );
+                session.finish_command(tx, response_start);
+                return Ok(SlowOutcome::Continue);
+            }
+            if args.len() >= 3 && args.at(1).len() <= crate::scripting::SOURCE_LIMIT {
+                debugger = Some(Debugger::start(
+                    socket.tcp().try_clone()?,
+                    mode,
+                    args.at(1),
+                )?);
+            }
+        }
+        debugger
+    };
     #[cfg(feature = "lua")]
     if session.lua_interrupt(waiters, args, tx) {
         session.finish_command(tx, response_start);
@@ -624,6 +687,13 @@ where
         history,
         &mut wire,
     )?;
+    #[cfg(feature = "lua")]
+    let quit = if let Some(debugger) = debugger {
+        debugger.finish()?;
+        quit || debugger.close_after_reply()
+    } else {
+        quit
+    };
     let WireReply {
         direct,
         borrowed_reply,

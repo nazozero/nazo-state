@@ -478,6 +478,8 @@ pub(super) struct Session {
     sub: Option<Box<Subscriber>>,
     shard_sub: Option<Box<Subscriber>>,
     transaction: Option<Box<crate::transaction::Transaction>>,
+    #[cfg(feature = "lua")]
+    pub(super) lua_debugger: crate::scripting::ldb::Mode,
     pub(super) replies: crate::client::ReplyState,
     pub(super) version: RespVersion,
     reply_handled: bool,
@@ -511,6 +513,8 @@ impl Default for Session {
             sub: None,
             shard_sub: None,
             transaction: None,
+            #[cfg(feature = "lua")]
+            lua_debugger: Default::default(),
             wait: None,
             watches: None,
             himports: Default::default(),
@@ -823,6 +827,10 @@ impl Session {
         self
     }
     fn reset(&mut self, _waiters: &Waiters) {
+        #[cfg(feature = "lua")]
+        {
+            self.lua_debugger = Default::default();
+        }
         self.record.forget_tracking();
         _waiters.clients.diagnostics.monitors.disable(&self.record);
         self.record.reset_options();
@@ -1042,6 +1050,11 @@ impl Session {
             &mut subscriptions,
             out,
         )
+    }
+
+    #[cfg(feature = "lua")]
+    pub(crate) fn has_transaction(&self) -> bool {
+        self.transaction.is_some()
     }
 
     #[cfg(feature = "lua")]

@@ -817,6 +817,8 @@ dependencies = [
  "libc",
  "nazo-regex",
  "nazo-state",
+ "lua-types",
+ "lua-vm",
  "omnilua",
  "polling",
  "postcard",

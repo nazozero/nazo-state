@@ -36,13 +36,29 @@ pub(super) type HookSlot = Rc<RefCell<Option<Arc<super::interrupt::Turn>>>>;
 pub(super) fn bootstrap_interrupt() -> omnilua::Result<(Lua, omnilua::Sandbox, HookSlot)> {
     let interrupt = Rc::new(RefCell::new(None::<Arc<super::interrupt::Turn>>));
     let slot = interrupt.clone();
+    let debugger = super::ldb::current();
     let mut runtime =
         omnilua::LuaRuntime::with_hooks_versioned(Default::default(), LuaVersion::V51)?;
-    runtime.state_mut().set_hook(Some(Box::new(move |state, _| {
-        if slot.borrow().as_ref().is_some_and(|turn| turn.cancelled()) {
-            let _ = state.sandbox_charge(u64::MAX);
-        }
-    })));
+    if debugger.is_some() {
+        runtime.state_mut().set_hook_mask(1 << 2); // Lua line hook; sandbox additionally installs count events.
+    }
+    runtime
+        .state_mut()
+        .set_hook(Some(Box::new(move |state, event| {
+            if slot.borrow().as_ref().is_some_and(|turn| turn.cancelled())
+                || debugger.as_ref().is_some_and(|driver| {
+                    driver.aborted()
+                        || (event.event == 2
+                            && !driver.pause(
+                                event.currentline,
+                                |request| super::ldb::inspect_running(state, request),
+                                || slot.borrow().as_ref().is_some_and(|turn| turn.cancelled()),
+                            ))
+                })
+            {
+                let _ = state.sandbox_charge(u64::MAX);
+            }
+        })));
     let (lua, sandbox) = configure(runtime.into_lua())?;
     Ok((lua, sandbox, interrupt))
 }
@@ -148,7 +164,17 @@ impl Script {
             redis,
             |lua, args, inner| call(lua, &args, inner),
             |args| check_command_acl(&args).map_err(invalid),
-            |_| self.function.call(()),
+            |lua| {
+                if super::ldb::current().is_some_and(|driver| {
+                    !driver.entry(
+                        |request| super::ldb::inspect_entry(lua, request),
+                        || turn.cancelled(),
+                    )
+                }) {
+                    return Err(invalid("Lua debugging aborted"));
+                }
+                self.function.call(())
+            },
             finish,
         );
         self.interrupt.replace(None);
@@ -164,6 +190,21 @@ pub(super) fn run_with_hooks<T>(
     run: impl FnOnce(&Lua) -> omnilua::Result<Value>,
     finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
 ) -> omnilua::Result<T> {
+    hooks.raw_set(
+        "breakpoint",
+        lua.create_function(|_, ()| {
+            Ok(super::ldb::current().is_some_and(|driver| driver.breakpoint()))
+        })?,
+    )?;
+    hooks.raw_set(
+        "debug",
+        lua.create_function(|_, args: Variadic<Value>| {
+            if let Some(driver) = super::ldb::current() {
+                driver.debug_values(args)?;
+            }
+            Ok(())
+        })?,
+    )?;
     let inner = Cell::new(RespVersion::Resp2);
     let calls = Cell::new(0usize);
     let bytes = Cell::new(0usize);

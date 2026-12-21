@@ -166,8 +166,15 @@ separately serviced connection before the first admitted write. The host
 uses the existing VM instruction hook; cancellation does not expose Lua's
 debug library or lift script budgets. Calls that have started writing
 reject cancellation and keep their committed prefix. `SCRIPT DEBUG NO`
-keeps interactive debugging disabled; YES, SYNC and Lua timeout
-configuration are not supported. The
+keeps interactive debugging disabled. YES and SYNC start an interactive
+session on the next EVAL over standalone plaintext loopback TCP without
+replication. The bounded debugger supports stepping, breakpoints, source
+listing and local scalar inspection without exposing Lua's debug library.
+YES keeps staged writes private and discards them; SYNC applies its prefix
+through the ordinary commit path. Console `eval` and `redis` execute in
+the same bounded script context, with the existing command ACL, declared
+keys and staged writes. Full stack traces and Lua timeout configuration
+remain unsupported. The
 script cache is in-memory; it is not replicated or persisted. Up to 500 scripts
 first seen through EVAL/EVAL_RO survive by execution recency; SCRIPT EXISTS
 does not refresh them. First admission by SCRIPT LOAD instead uses a separate
