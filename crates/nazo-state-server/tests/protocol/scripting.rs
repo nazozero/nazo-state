@@ -303,3 +303,90 @@ fn scripting_function_reads_share_the_exec_owner() {
         assert_eq!(req(&[b"EXEC"]), expected);
     }
 }
+
+#[test]
+fn scripting_sorted_set_rank_and_score_ranges() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let key = b"lua:ordered";
+        req(&[b"DEL", key]);
+        assert_eq!(
+            req(&[b"ZADD", key, b"1", b"a", b"2", b"b", b"2", b"c"]),
+            b":3\r\n"
+        );
+        for (source, expected) in [
+            (
+                b"return redis.call('zrange', KEYS[1], 0, -1, 'WITHSCORES')".as_slice(),
+                b"*6\r\n$1\r\na\r\n$1\r\n1\r\n$1\r\nb\r\n$1\r\n2\r\n$1\r\nc\r\n$1\r\n2\r\n".as_slice(),
+            ),
+            (
+                b"redis.setresp(3); local r=redis.call('ZRANGE',KEYS[1],0,-1,'WITHSCORES'); return {#r,r[2][1],r[2][2].double}",
+                b"*3\r\n:3\r\n$1\r\nb\r\n:2\r\n",
+            ),
+            (
+                b"return redis.call('ZREVRANGE',KEYS[1],0,1)",
+                b"*2\r\n$1\r\nc\r\n$1\r\nb\r\n",
+            ),
+            (
+                b"return redis.call('ZRANGEBYSCORE',KEYS[1],'(1','+inf','LIMIT',1,1)",
+                b"*1\r\n$1\r\nc\r\n",
+            ),
+            (
+                b"return redis.call('ZREVRANGEBYSCORE',KEYS[1],'+inf','(1','LIMIT',0,1)",
+                b"*1\r\n$1\r\nc\r\n",
+            ),
+            (
+                b"return redis.call('ZCOUNT',KEYS[1],'(1',2)",
+                b":2\r\n",
+            ),
+        ] {
+            assert_eq!(req(&[b"EVAL_RO", source, b"1", key]), expected, "{source:?}");
+        }
+    }
+}
+
+#[test]
+fn scripting_sorted_set_range_checks_reply_budget_and_key_scope() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let key = b"lua:budget";
+    let members: Vec<_> = (0..128).map(|i| format!("member-{i:03}")).collect();
+    let mut add = vec![b"ZADD".as_slice(), key];
+    for member in &members {
+        add.extend([b"1".as_slice(), member.as_bytes()]);
+    }
+    assert_eq!(req(&add), b":128\r\n");
+    let assert_script_error = |source: &[u8], reply: &[u8]| {
+        assert!(reply.starts_with(b"-"), "{source:?}: {reply:?}");
+    };
+    let all = b"return redis.call('ZRANGE',KEYS[1],0,-1)";
+    let reply = req(&[b"EVAL_RO", all, b"1", key]);
+    assert_script_error(all, &reply);
+    assert!(
+        reply
+            .windows(b"exceeds budget".len())
+            .any(|w| w == b"exceeds budget")
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL_RO",
+            b"return #redis.call('ZRANGE',KEYS[1],0,126)",
+            b"1",
+            key,
+        ]),
+        b":127\r\n"
+    );
+    let undeclared = b"return redis.call('ZRANGE',ARGV[1],0,2)";
+    let reply = req(&[b"EVAL_RO", undeclared, b"0", key]);
+    assert_script_error(undeclared, &reply);
+    assert!(
+        reply
+            .windows(b"undeclared key".len())
+            .any(|w| w == b"undeclared key")
+    );
+    assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
+}

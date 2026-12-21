@@ -250,6 +250,77 @@ pub(super) fn run(
     }
     Ok(true)
 }
+#[cfg(feature = "lua")]
+pub(crate) fn lua_read(
+    engine: &impl crate::engine::Engine,
+    name: &[u8],
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    max_bytes: usize,
+    max_items: usize,
+) -> io::Result<()> {
+    let adapter = super::Adapter(engine);
+    let db = Native::new(&adapter);
+    let key = args.at(1);
+    if name == b"ZCOUNT" {
+        let lo = Bound::score(args.at(2))?;
+        let hi = Bound::score(args.at(3))?;
+        let mut count = 0;
+        let mut work = 0;
+        db.visit_zrange(key, 0, -1, |member, score| {
+            work += 1;
+            if work > LUA_SCAN_LIMIT {
+                return Err(invalid(LUA_RANGE_LIMIT));
+            }
+            count += i64::from(lo.accepts(member, score, true) && hi.accepts(member, score, false));
+            Ok(())
+        })?;
+        int(out, count);
+        return Ok(());
+    }
+    let range = RangeSelection::parse(name, args, 2, false)?;
+    let nested = range.withscores && version == RespVersion::Resp3;
+    let items_per_row = if nested {
+        3
+    } else if range.withscores {
+        2
+    } else {
+        1
+    };
+    db.with_sorted_set(key, |iter| {
+        let rows = range.collect_rows::<true>(iter, max_items.saturating_sub(1) / items_per_row)?;
+        count(
+            out,
+            b'*',
+            rows.len() * if range.withscores && !nested { 2 } else { 1 },
+        );
+        for (member, score) in rows {
+            let room = max_bytes.saturating_sub(out.len());
+            let member_size = member.len() + resp::decimal_digits(member.len()) + 5;
+            if member_size > room || member.len() > crate::scripting::MAX_BYTES {
+                return Err(invalid(LUA_RANGE_LIMIT));
+            }
+            if nested {
+                count(out, b'*', 2);
+            }
+            bulk(out, Some(member));
+            if range.withscores {
+                float(out, score, version);
+            }
+            // Only fixed-size framing and a formatted f64 can extend past
+            // the prechecked member. The caller discards an oversized frame.
+            if out.len() > max_bytes {
+                return Err(invalid(LUA_RANGE_LIMIT));
+            }
+        }
+        Ok(())
+    })
+}
+
+const LUA_SCAN_LIMIT: usize = 16_384;
+const LUA_RANGE_LIMIT: &str = "ERR script sorted-set read exceeds budget";
+
 fn rank_range(len: usize, first: i64, last: i64) -> std::ops::Range<usize> {
     let l = len as i128;
     let at = |n: i64| {
@@ -400,17 +471,18 @@ impl<'a> RangeSelection<'a> {
             }
             return Ok(());
         }
-        let rows = self.collect_rows(iter)?;
+        let rows = self.collect_rows::<false>(iter, 0)?;
         emit_borrowed(out, &rows, self.withscores, ver);
         Ok(())
     }
 
     pub(super) fn rows<'v>(&self, value: Option<&'v [u8]>) -> io::Result<Vec<(&'v [u8], f64)>> {
-        self.collect_rows(nazo_state::native::sorted_set_stream(value)?)
+        self.collect_rows::<false>(nazo_state::native::sorted_set_stream(value)?, 0)
     }
-    fn collect_rows<'v>(
+    fn collect_rows<'v, const LUA: bool>(
         &self,
         mut iter: nazo_state::native::SortedSetIter<'v>,
+        max_rows: usize,
     ) -> io::Result<Vec<(&'v [u8], f64)>> {
         if let RangeBounds::Rank(lo, hi) = self.bounds {
             let total = iter.len();
@@ -418,6 +490,10 @@ impl<'a> RangeSelection<'a> {
             let len = range.len();
             if len == 0 {
                 return Ok(Vec::new());
+            }
+            if LUA && (len > max_rows || range.start.min(total - range.end) + len > LUA_SCAN_LIMIT)
+            {
+                return Err(invalid(LUA_RANGE_LIMIT));
             }
             let mut rows = Vec::with_capacity(len);
             if !self.reverse {
@@ -467,8 +543,15 @@ impl<'a> RangeSelection<'a> {
         let mut skip = self.limit.map_or(0usize, |(o, _)| o as usize);
         let take = self.limit.and_then(|(_, c)| (c >= 0).then_some(c as usize));
         let mut rows = Vec::new();
+        let mut work = 0;
         if !self.reverse {
             while let Some((member, score)) = iter.next_entry()? {
+                if LUA {
+                    work += 1;
+                    if work > LUA_SCAN_LIMIT {
+                        return Err(invalid(LUA_RANGE_LIMIT));
+                    }
+                }
                 if !hi.accepts(member, score, false) {
                     if matches!(hi, Bound::Score(_, _)) {
                         break;
@@ -482,6 +565,9 @@ impl<'a> RangeSelection<'a> {
                     skip -= 1;
                     continue;
                 }
+                if LUA && rows.len() == max_rows {
+                    return Err(invalid(LUA_RANGE_LIMIT));
+                }
                 rows.push((member, score));
                 if take.is_some_and(|limit| rows.len() >= limit) {
                     break;
@@ -490,6 +576,12 @@ impl<'a> RangeSelection<'a> {
             return Ok(rows);
         }
         while let Some((member, score)) = iter.prev_entry()? {
+            if LUA {
+                work += 1;
+                if work > LUA_SCAN_LIMIT {
+                    return Err(invalid(LUA_RANGE_LIMIT));
+                }
+            }
             if !lo.accepts(member, score, true) {
                 if matches!(lo, Bound::Score(_, _)) {
                     break;
@@ -502,6 +594,9 @@ impl<'a> RangeSelection<'a> {
             if skip != 0 {
                 skip -= 1;
                 continue;
+            }
+            if LUA && rows.len() == max_rows {
+                return Err(invalid(LUA_RANGE_LIMIT));
             }
             rows.push((member, score));
             if take.is_some_and(|limit| rows.len() >= limit) {

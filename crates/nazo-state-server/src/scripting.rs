@@ -515,6 +515,16 @@ fn execute_nested(
     ]
     .into_iter()
     .any(is);
+    let sorted_read = [
+        b"ZRANGE".as_slice(),
+        b"ZREVRANGE",
+        b"ZRANGEBYSCORE",
+        b"ZREVRANGEBYSCORE",
+    ]
+    .into_iter()
+    .any(is)
+        && rest.len() >= 3
+        || is(b"ZCOUNT") && rest.len() == 3;
     let alternating_keys = is(b"MSET") || is(b"MSETNX");
     let (read, key_count) = if (one_key_read && rest.len() == 1)
         || ([
@@ -531,6 +541,7 @@ fn execute_nested(
         .any(is)
             && rest.len() == 2)
         || ((is(b"GETRANGE") || is(b"SUBSTR")) && rest.len() == 3)
+        || sorted_read
         || (is(b"ZMSCORE") && rest.len() >= 2)
         || ((is(b"ZRANK") || is(b"ZREVRANK"))
             && rest.len() == 3
@@ -583,19 +594,35 @@ fn execute_nested(
         return Ok(Err("ACL denied script command"));
     }
     let mut reply = Vec::new();
-    if let Err(error) = engine::execute_version_with(store, args, &mut reply, inner, |out, read| {
-        match read {
-            ReadReply::Array(values) => match resp::array_size_version(values, inner) {
-                Ok(size) if size <= MAX_REPLY_FRAME && values.len() < MAX_ARGUMENTS => {
-                    resp::append_array(out, values, size, inner);
-                }
-                // Size includes repeated keys and framing. Never build an
-                // oversized intermediate reply, even for repeated large values.
-                _ => resp::error(out, "-ERR script command reply exceeds budget"),
-            },
-            value => value.append(out, inner),
-        }
-    }) {
+    let result = if sorted_read {
+        let mut command = [0; 32];
+        let name = engine::command_word(verb, &mut command).expect("admitted sorted command");
+        crate::commands::lua_sorted_read(
+            store,
+            name,
+            args,
+            &mut reply,
+            inner,
+            MAX_REPLY_FRAME,
+            MAX_ARGUMENTS,
+        )
+    } else {
+        engine::execute_version_with(store, args, &mut reply, inner, |out, read| {
+            match read {
+                ReadReply::Array(values) => match resp::array_size_version(values, inner) {
+                    Ok(size) if size <= MAX_REPLY_FRAME && values.len() < MAX_ARGUMENTS => {
+                        resp::append_array(out, values, size, inner);
+                    }
+                    // Size includes repeated keys and framing. Never build an
+                    // oversized intermediate reply, even for repeated large values.
+                    _ => resp::error(out, "-ERR script command reply exceeds budget"),
+                },
+                value => value.append(out, inner),
+            }
+        })
+        .map(|_| ())
+    };
+    if let Err(error) = result {
         if error.kind() == io::ErrorKind::InvalidInput {
             reply.clear();
             crate::commands::native_error(&mut reply, &error);
@@ -617,6 +644,10 @@ fn nested_reply(lua: &Lua, reply: &[u8], inner: RespVersion) -> omnilua::Result<
     else {
         return Err(invalid("incomplete script command reply"));
     };
+    frame_to_lua(lua, frame, inner)
+}
+
+fn frame_to_lua(lua: &Lua, frame: Frame<'_>, inner: RespVersion) -> omnilua::Result<Value> {
     match frame {
         Frame::Integer(n) => Ok(Value::Integer(n)),
         Frame::Double(n) => nested_double(lua, n),
@@ -625,13 +656,7 @@ fn nested_reply(lua: &Lua, reply: &[u8], inner: RespVersion) -> omnilua::Result<
         Frame::Array(items) => {
             let table = lua.create_table()?;
             for (offset, item) in items.into_iter().enumerate() {
-                let item = match item {
-                    Frame::Bulk(s) => Value::String(lua.create_string(s)?),
-                    Frame::Integer(n) => Value::Integer(n),
-                    Frame::Double(n) => nested_double(lua, n)?,
-                    Frame::NullBulk | Frame::NullArray | Frame::Null => nested_null(inner),
-                    _ => return Err(invalid("unsupported script command array item")),
-                };
+                let item = frame_to_lua(lua, item, inner)?;
                 table.raw_set(offset + 1, item)?;
             }
             Ok(Value::Table(table))

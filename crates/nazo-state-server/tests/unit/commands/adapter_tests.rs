@@ -88,3 +88,25 @@ fn transactions_and_noncopy_outputs_survive() {
             .unwrap()
     );
 }
+
+#[cfg(feature = "lua")]
+#[test]
+fn lua_sorted_range_counts_wire_bytes_before_copying_members() {
+    use super::{Args, RespVersion, lua_sorted_read};
+
+    let db = ByteStore::new(4);
+    let adapter = Adapter(&db);
+    let native = Native::new(&adapter);
+    native.zadd(b"z", b"aaaa", 1.).unwrap();
+    native.zadd(b"z", b"bbbb", 2.).unwrap();
+    let words = [b"ZRANGE".as_slice(), b"z", b"0", b"-1"];
+    let args = Args::Borrowed(&words);
+    let mut out = Vec::new();
+    let error =
+        lua_sorted_read(&db, words[0], args, &mut out, RespVersion::Resp2, 23, 128).unwrap_err();
+    assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+    assert_eq!(out, b"*2\r\n$4\r\naaaa\r\n");
+    out.clear();
+    lua_sorted_read(&db, words[0], args, &mut out, RespVersion::Resp2, 24, 128).unwrap();
+    assert_eq!(out, b"*2\r\n$4\r\naaaa\r\n$4\r\nbbbb\r\n");
+}

@@ -47,6 +47,8 @@ mod sets;
 mod smember;
 mod sort;
 mod sorted;
+#[cfg(feature = "lua")]
+pub(crate) use sorted::lua_read as lua_sorted_read;
 mod sorted_transfer;
 mod strings;
 #[cfg(feature = "search")]

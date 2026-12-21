@@ -65,9 +65,12 @@ The host bridge admits a bounded subset of commands:
   PEXPIRETIME, PERSIST, EXPIRE, PEXPIRE, EXPIREAT and PEXPIREAT.
 - Hashes: HGET, HEXISTS, HLEN, HSTRLEN, HDEL, HSET, HSETNX and HMSET.
 - Other collection reads: LLEN, LINDEX, SCARD, SISMEMBER, ZCARD, ZSCORE,
-  ZMSCORE, ZRANK and ZREVRANK (including WITHSCORE), and XLEN.
-  Sorted set scores are strings in Lua's RESP2 mode and tables tagged with
-  a numeric `double` field in Lua's RESP3 mode.
+  ZMSCORE, ZRANK and ZREVRANK (including WITHSCORE), ZRANGE, ZREVRANGE,
+  ZRANGEBYSCORE, ZREVRANGEBYSCORE, ZCOUNT, and XLEN. Sorted set scores are
+  strings in Lua's RESP2 mode and tables tagged with a numeric `double` field
+  in Lua's RESP3 mode. Range reads and ZCOUNT cap the scan at 16,384 entries;
+  ranges also enforce the script reply item and byte budgets. These Lua
+  limits do not affect commands issued directly.
 
 Expiration conditions use the ordinary parser. SET qualifies NX, XX, GET,
 KEEPTTL and EX, PX, EXAT or PXAT. Every key must be declared, including all
