@@ -455,6 +455,10 @@ impl<'a> Eval<'a> {
     }
 }
 
+pub(super) fn unavailable_for_queued_eval(waiters: &Waiters) -> Option<&'static str> {
+    unavailable_in(waiters, Some(false))
+}
+
 /// Run inside the existing EXEC commit. Do not re-enter script_rows or use
 /// the real db for nested commands while the transaction holds its locks.
 pub(super) fn queued_eval(
@@ -466,7 +470,7 @@ pub(super) fn queued_eval(
     out: &mut Vec<u8>,
     indexed: impl Fn(&[u8]) -> bool,
 ) -> io::Result<()> {
-    if let Some(reason) = unavailable(waiters) {
+    if let Some(reason) = unavailable_for_queued_eval(waiters) {
         resp::error(out, reason);
         return Ok(());
     }
@@ -719,7 +723,9 @@ fn execute_nested(
             crate::commands::lua_collection_read(store, name, args, &mut reply, inner)
         }
     } else {
-        engine::execute_version_with(store, args, &mut reply, inner, |out, read| {
+        // The script's enclosing storage scope owns replication effects, not
+        // individual host commands (which are still independently observed).
+        engine::execute_version_with::<false>(store, args, &mut reply, inner, |out, read| {
             match read {
                 ReadReply::Array(values) => match resp::array_size_version(values, inner) {
                     Ok(size) if size <= MAX_REPLY_FRAME && values.len() < MAX_ARGUMENTS => {

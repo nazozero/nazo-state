@@ -1316,7 +1316,22 @@ fn scripting_standalone_primary_propagates_committed_prefix_to_replica() {
         b"*2\r\n:1\r\n$3\r\nx\0\xff\r\n"
     );
     assert_eq!(src(&[b"MULTI"]), b"+OK\r\n");
-    assert!(src(&[b"EVAL", b"return 1", b"0"]).starts_with(b"-ERR scripting"));
+    assert_eq!(src(&[b"SET", b"ordered", b"10"]), b"+QUEUED\r\n");
+    assert_eq!(
+        src(&[
+            b"EVAL",
+            b"return redis.call('INCR',KEYS[1])",
+            b"1",
+            b"ordered"
+        ]),
+        b"+QUEUED\r\n"
+    );
+    assert_eq!(src(&[b"INCR", b"ordered"]), b"+QUEUED\r\n");
+    assert_eq!(src(&[b"EXEC"]), b"*3\r\n+OK\r\n:11\r\n:12\r\n");
+    assert_eq!(src(&[b"WAIT", b"1", b"3000"]), b":1\r\n");
+    assert_eq!(dst(&[b"GET", b"ordered"]), b"$2\r\n12\r\n");
+    assert_eq!(src(&[b"MULTI"]), b"+OK\r\n");
+    assert!(src(&[b"FCALL", b"not_allowed", b"0"]).starts_with(b"-ERR scripting"));
     assert!(src(&[b"EXEC"]).starts_with(b"-EXECABORT "));
     assert_eq!(
         dst(&[b"CONFIG", b"SET", b"replica-serve-stale-data", b"no"]),

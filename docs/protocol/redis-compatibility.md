@@ -144,9 +144,14 @@ Scripts that exceed the replication batch limit are rejected before their
 data changes publish. Replicas also admit client EVAL_RO and EVALSHA_RO
 outside MULTI under their normal ACL and stale-read policy; the Lua
 allow-stale flag is not implemented. The local Lua cache is not sourced
-from the replication stream. Indexed keys, cluster
-mode, writable scripts on replicas, catalog or function execution during
-active replication, and scripting in a replicated EXEC remain unsupported.
+from the replication stream. On a standalone primary, EVAL and its
+variants can also be queued in a replicated EXEC on byte rows. Each
+script's afterimages appear at its position among other queued commands.
+Such transactions must fit the pending replication backlog. If the
+batch cannot be retained whole, none of its storage edits commit.
+Indexed keys, cluster mode, writable scripts on replicas, and catalog
+or function execution during active replication remain unsupported.
+Lua execution within a replica's own MULTI is not supported.
 SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The
 script cache is in-memory; it is not replicated or persisted. Up to 500 scripts
 first seen through EVAL/EVAL_RO survive by execution recency; SCRIPT EXISTS

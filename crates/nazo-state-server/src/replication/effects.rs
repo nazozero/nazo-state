@@ -246,6 +246,31 @@ impl Command {
         command
     }
 
+    /// Finalize a script child inside EXEC from the staged rows it wrote.
+    /// The enclosing Pending keeps this effect tentative until native commit.
+    #[cfg(feature = "lua")]
+    pub(crate) fn finish_staged_script(mut self, db: &impl Engine, id: u64) -> io::Result<bool> {
+        let Some(previous) = self.previous.take() else {
+            return Ok(false);
+        };
+        let (keys, owner) = CURRENT.with_borrow_mut(|current| {
+            let keys = std::mem::replace(&mut current.keys, previous.0).unwrap();
+            current.replacement = previous.1;
+            (keys, current.owner)
+        });
+        if keys.is_empty() {
+            return Ok(false);
+        }
+        let mut images = ScriptImages::default();
+        for physical in &keys {
+            let (_, key) = crate::database::unpack(physical)?;
+            db.replication_entry(physical, |row| images.push(key, physical, row))??;
+        }
+        let (frame, covered) = images.assemble(id, keys);
+        db.replicate_effect(frame, covered, owner);
+        Ok(true)
+    }
+
     pub(crate) fn finish(self, db: &impl Engine, id: u64, args: Args<'_>, reply: &[u8]) {
         self.finish_to(db, id, args, reply, None);
     }

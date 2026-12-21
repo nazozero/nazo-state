@@ -21,12 +21,12 @@ pub fn execute_version(
     out: &mut Vec<u8>,
     version: RespVersion,
 ) -> io::Result<bool> {
-    execute_version_with(db, args, out, version, |out, reply| {
+    execute_version_with::<true>(db, args, out, version, |out, reply| {
         reply.append(out, version);
     })
 }
 
-pub(crate) fn execute_version_with(
+pub(crate) fn execute_version_with<const CAPTURE: bool>(
     db: &impl Engine,
     args: Args<'_>,
     out: &mut Vec<u8>,
@@ -38,7 +38,7 @@ pub(crate) fn execute_version_with(
     let start = out.len();
     let mut scratch = [0; 32];
     let word = command_word(args.at(0), &mut scratch);
-    let result = execute_observed(db, args, word, out, version, emit);
+    let result = execute_observed::<CAPTURE, _>(db, args, word, out, version, emit);
     observation.finish(args, out.get(start..).unwrap_or_default(), 0);
     result
 }
@@ -58,7 +58,7 @@ pub(crate) fn command_word<'a>(verb: &'a [u8], scratch: &'a mut [u8; 32]) -> Opt
 
 /// The session owns its observation. Nested callers use execute_version
 /// to start a distinct observation for each child command.
-pub(crate) fn execute_observed<E: Engine>(
+pub(crate) fn execute_observed<const CAPTURE: bool, E: Engine>(
     db: &E,
     args: Args<'_>,
     word: Option<&[u8]>,
@@ -68,8 +68,11 @@ pub(crate) fn execute_observed<E: Engine>(
 ) -> io::Result<bool> {
     crate::diagnostics::Probe::set_location(db.replication_database());
     #[cfg(feature = "replication")]
-    let effects =
-        crate::replication::effects::Command::capture(db, db.replication_database(), args);
+    let effects = if CAPTURE {
+        crate::replication::effects::Command::capture(db, db.replication_database(), args)
+    } else {
+        None
+    };
     let read = crate::client::tracking::read(args, db.is_staged());
     let start = out.len();
     let result = match word {

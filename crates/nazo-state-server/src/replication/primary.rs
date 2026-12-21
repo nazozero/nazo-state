@@ -129,6 +129,11 @@ impl Publications {
         }
     }
 
+    #[cfg(feature = "lua")]
+    pub(crate) fn can_publish_script_scope(&self) -> bool {
+        !self.failed && self.omitted == 0 && self.bytes <= BACKLOG
+    }
+
     pub(crate) fn publish(&mut self, channel: &[u8], payload: &[u8], shard: bool) {
         let mut bytes = Vec::new();
         wire(

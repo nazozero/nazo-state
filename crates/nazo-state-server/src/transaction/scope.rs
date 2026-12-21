@@ -616,6 +616,8 @@ impl Transaction {
                 }
             }
             rows.rows.members = sets.backend();
+            #[cfg(all(feature = "lua", feature = "replication"))]
+            let mut replicated_script_writes = false;
             for command in &self.commands {
                 replies.filter(&mut reply, reply_start);
                 reply_start = reply.len();
@@ -737,10 +739,18 @@ impl Transaction {
                                 &database, waiters, version, args, &mut reply, indexed, invocation,
                             )?;
                         } else {
+                            #[cfg(feature = "replication")]
+                            let effects = crate::replication::effects::Command::capture(
+                                &database, selected, args,
+                            );
                             crate::scripting::queued_eval(
                                 &database, waiters, scripts.as_ref().expect("planned script cache").view(),
                                 version, args, &mut reply, indexed,
                             )?;
+                            #[cfg(feature = "replication")]
+                            if let Some(effects) = effects {
+                                replicated_script_writes |= effects.finish_staged_script(&database, selected)?;
+                            }
                         }
                     }
                     if super::reply_exceeds_limit(&replies, &reply, reply_start) {
@@ -772,6 +782,10 @@ impl Transaction {
                         .with_index_state(db)
                         .with_memory_view(db.memory_view()),
                 )?;
+            }
+            #[cfg(all(feature = "lua", feature = "replication"))]
+            if replicated_script_writes && !publications.can_publish_script_scope() {
+                return Err(io::Error::other(crate::scripting::KeyRejection::ReplicationBudget));
             }
             sets.finish(|index, edit| rows.rows.changes[index] = edit)?;
             let (edits, wakes) = rows.finish();
@@ -807,6 +821,14 @@ impl Transaction {
             Ok(result) => result,
             Err(error) => {
                 subscriptions.rollback();
+                #[cfg(all(feature = "lua", feature = "replication"))]
+                if let Some(rejection @ crate::scripting::KeyRejection::ReplicationBudget) = error
+                    .get_ref()
+                    .and_then(|cause| cause.downcast_ref::<crate::scripting::KeyRejection>())
+                {
+                    rejection.reply(out);
+                    return Ok(());
+                }
                 return Err(error);
             }
         };

@@ -166,9 +166,16 @@ impl Session {
         }
         if !control {
             let version = self.version;
-            result = engine::execute_observed(&named, args, word, out, version, |out, value| {
-                direct = reply.emit(out, value, version);
-            });
+            result = engine::execute_observed::<true, _>(
+                &named,
+                args,
+                word,
+                out,
+                version,
+                |out, value| {
+                    direct = reply.emit(out, value, version);
+                },
+            );
         }
         let result = result.or_else(|error| reply.failed(out, reply_start, error));
         #[cfg(feature = "replication")]

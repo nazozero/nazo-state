@@ -98,6 +98,11 @@ impl<'a> Pending<'a> {
         }
         Ok(count)
     }
+    #[cfg(all(feature = "lua", feature = "replication"))]
+    pub(crate) fn can_publish_script_scope(&self) -> bool {
+        self.replications.borrow().can_publish_script_scope()
+    }
+
     /// Called after the data operation has durably published. No subscriber
     /// sees an uncommitted publication, including on a WAL error or WATCH abort.
     pub(crate) fn commit(self) -> io::Result<()> {

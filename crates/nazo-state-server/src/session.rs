@@ -1060,8 +1060,9 @@ impl Session {
         let buffered = self.transaction.is_some();
         #[cfg(feature = "lua")]
         if buffered && route::classify(verb) == route::Route::Scripting {
-            let reason = if crate::scripting::is_eval(verb)
-                || crate::scripting::is_fcall(verb)
+            let reason = if crate::scripting::is_eval(verb) {
+                crate::scripting::unavailable_for_queued_eval(waiters)
+            } else if crate::scripting::is_fcall(verb)
                 || crate::scripting::FunctionRead::parse(args).is_some()
                 || crate::scripting::FunctionWrite::parse(args).is_some()
             {
