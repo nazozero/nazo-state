@@ -1044,6 +1044,31 @@ impl Session {
         )
     }
 
+    #[cfg(feature = "lua")]
+    pub(crate) fn lua_interrupt(
+        &self,
+        waiters: &Waiters,
+        args: Args<'_>,
+        out: &mut Vec<u8>,
+    ) -> bool {
+        if self.transaction.is_some()
+            || args.len() != 2
+            || !args.at(1).eq_ignore_ascii_case(b"KILL")
+        {
+            return false;
+        }
+        use crate::scripting::interrupt::Kind;
+        let kind = if args.at(0).eq_ignore_ascii_case(b"SCRIPT") {
+            Kind::Eval
+        } else if args.at(0).eq_ignore_ascii_case(b"FUNCTION") {
+            Kind::Function
+        } else {
+            return false;
+        };
+        waiters.scripts.interrupt.kill(kind, out);
+        true
+    }
+
     pub(super) fn transaction<E: crate::engine::Engine>(
         &mut self,
         db: &E,

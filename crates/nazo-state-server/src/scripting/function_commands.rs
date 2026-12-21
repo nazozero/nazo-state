@@ -9,7 +9,7 @@ use std::io;
 use std::sync::{Arc, Mutex};
 
 use super::{
-    execute_nested,
+    execute_nested_controlled,
     function_vm::{CatalogExec, Invocation, Mutation, RestorePolicy, Worker},
     replies, vm,
 };
@@ -532,7 +532,7 @@ pub(super) fn dispatch(
         return Ok(());
     };
     let reply = crate::transaction::script_rows(db, database, waiters, &call.keys, |rows| {
-        call.run(rows, &invocation, version)
+        call.run(rows, &waiters.scripts.interrupt, &invocation, version)
     })?;
     out.extend_from_slice(&reply);
     Ok(())
@@ -583,27 +583,42 @@ impl<'a> Call<'a> {
     fn run(
         &self,
         store: &impl Engine,
+        registry: &super::interrupt::Registry,
         invocation: &Invocation<'_>,
         version: RespVersion,
     ) -> io::Result<Vec<u8>> {
+        use super::interrupt::{BUSY, Kind};
+        let Some(active) = registry.begin(Kind::Function) else {
+            let mut reply = Vec::new();
+            resp::error(&mut reply, BUSY);
+            return Ok(reply);
+        };
         let args = self.args;
-        Ok(
-            match invocation.call(
-                args.at(1).to_vec(),
-                args.tail(3).take(self.count).map(<[u8]>::to_vec).collect(),
-                args.tail(3 + self.count).map(<[u8]>::to_vec).collect(),
-                version,
-                args.at(0).eq_ignore_ascii_case(b"FCALL_RO"),
-                |args, inner, read_only| execute_nested(store, &self.keys, read_only, args, inner),
-            )? {
-                Ok(reply) => reply,
-                Err(error) => {
-                    let mut reply = Vec::new();
-                    replies::line(&mut reply, b"-ERR ", error.as_bytes());
-                    reply
-                }
+        let result = invocation.call_controlled(
+            args.at(1).to_vec(),
+            args.tail(3).take(self.count).map(<[u8]>::to_vec).collect(),
+            args.tail(3 + self.count).map(<[u8]>::to_vec).collect(),
+            (version, args.at(0).eq_ignore_ascii_case(b"FCALL_RO")),
+            active.token().clone(),
+            |args, inner, read_only| {
+                execute_nested_controlled(store, &self.keys, read_only, args, inner, active.token())
             },
-        )
+        );
+        let killed = active.finished_cancelled();
+        let result = result?;
+        if killed {
+            let mut reply = Vec::new();
+            resp::error(&mut reply, Kind::Function.killed_error());
+            return Ok(reply);
+        }
+        Ok(match result {
+            Ok(reply) => reply,
+            Err(error) => {
+                let mut reply = Vec::new();
+                replies::line(&mut reply, b"-ERR ", error.as_bytes());
+                reply
+            }
+        })
     }
 }
 
@@ -633,7 +648,7 @@ pub(crate) fn queued(
         return Ok(());
     };
     if super::check_queued_keys(store, &call.keys, indexed, out)? {
-        out.extend_from_slice(&call.run(store, invocation, version)?);
+        out.extend_from_slice(&call.run(store, &waiters.scripts.interrupt, invocation, version)?);
     }
     Ok(())
 }

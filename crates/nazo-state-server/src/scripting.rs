@@ -3,6 +3,7 @@ mod bit;
 mod cjson;
 mod function_commands;
 mod function_vm;
+pub(crate) mod interrupt;
 mod msgpack;
 mod patterns;
 mod strings;
@@ -80,6 +81,7 @@ impl Scripts {
 #[derive(Default)]
 pub(crate) struct Cache {
     admission: RwLock<()>,
+    pub(crate) interrupt: interrupt::Registry,
     state: Mutex<Scripts>,
 }
 
@@ -294,7 +296,7 @@ pub(super) fn dispatch(
         return Ok(());
     };
     let reply = crate::transaction::script_rows(db, database, waiters, &eval.keys, |store| {
-        eval.run(&waiters.scripts, store, version)
+        eval.run(&waiters.scripts, &waiters.scripts.interrupt, store, version)
     })?;
     out.extend_from_slice(&reply);
     Ok(())
@@ -467,32 +469,56 @@ impl<'a> Eval<'a> {
         }))
     }
 
-    fn run(&self, cache: &Cache, store: &impl Engine, version: RespVersion) -> io::Result<Vec<u8>> {
+    fn run(
+        &self,
+        cache: &Cache,
+        registry: &interrupt::Registry,
+        store: &impl Engine,
+        version: RespVersion,
+    ) -> io::Result<Vec<u8>> {
+        let Some(active) = registry.begin(interrupt::Kind::Eval) else {
+            let mut reply = Vec::new();
+            resp::error(&mut reply, interrupt::BUSY);
+            return Ok(reply);
+        };
         if let Some((id, source)) = &self.cached {
             cache.lock()?.refresh(*id, Some(source));
         }
         let mut reply = Vec::new();
         let mut host_error = None;
-        let result = self.script.run(
+        let result = self.script.run_controlled(
+            active.token(),
             self.json_config.clone(),
             |lua, args, inner| {
                 if host_error.is_some() {
                     return Err(invalid("script storage error"));
                 }
-                nested(
+                let response = execute_nested_controlled(
                     store,
                     &self.keys,
                     self.read_only,
-                    lua,
                     args,
                     inner,
-                    &mut host_error,
-                )
+                    active.token(),
+                );
+                match response {
+                    Ok(reply) => nested_reply(lua, &reply.map_err(invalid)?, inner),
+                    Err(error) => {
+                        host_error = Some(error);
+                        Err(invalid("script storage error"))
+                    }
+                }
             },
             |value, inner| replies::write(&mut reply, version, inner, value),
         );
+        let killed = active.finished_cancelled();
         if let Some(error) = host_error {
             return Err(error);
+        }
+        if killed {
+            reply.clear();
+            resp::error(&mut reply, interrupt::Kind::Eval.killed_error());
+            return Ok(reply);
         }
         if let Err(error) = result {
             reply.clear();
@@ -538,7 +564,7 @@ pub(super) fn queued_eval(
         return Ok(());
     };
     if check_queued_keys(store, &eval.keys, indexed, out)? {
-        out.extend_from_slice(&eval.run(cache, store, version)?);
+        out.extend_from_slice(&eval.run(cache, &waiters.scripts.interrupt, store, version)?);
     }
     Ok(())
 }
@@ -593,31 +619,26 @@ fn check_queued_keys(
     Ok(true)
 }
 
-fn nested(
-    store: &impl Engine,
-    keys: &[&[u8]],
-    read_only: bool,
-    lua: &Lua,
-    argv: &[Vec<u8>],
-    inner: RespVersion,
-    host_error: &mut Option<io::Error>,
-) -> omnilua::Result<Value> {
-    let result = match execute_nested(store, keys, read_only, argv, inner) {
-        Ok(result) => result,
-        Err(error) => {
-            *host_error = Some(error);
-            return Err(invalid("script storage error"));
-        }
-    };
-    nested_reply(lua, &result.map_err(invalid)?, inner)
-}
-
+#[cfg(test)]
 fn execute_nested(
     store: &impl Engine,
     keys: &[&[u8]],
     read_only: bool,
     argv: &[Vec<u8>],
     inner: RespVersion,
+) -> io::Result<Result<Vec<u8>, &'static str>> {
+    let registry = interrupt::Registry::default();
+    let turn = registry.begin(interrupt::Kind::Eval).unwrap();
+    execute_nested_controlled(store, keys, read_only, argv, inner, turn.token())
+}
+
+fn execute_nested_controlled(
+    store: &impl Engine,
+    keys: &[&[u8]],
+    read_only: bool,
+    argv: &[Vec<u8>],
+    inner: RespVersion,
+    turn: &interrupt::Turn,
 ) -> io::Result<Result<Vec<u8>, &'static str>> {
     let Some((verb, rest)) = argv.split_first() else {
         return Ok(Err("missing script command"));
@@ -758,6 +779,9 @@ fn execute_nested(
     let args = Args::Borrowed(&refs);
     if !crate::acl::current_allowed(args) {
         return Ok(Err("ACL denied script command"));
+    }
+    if turn.cancelled() || !read && !turn.start_write() {
+        return Ok(Err("Script killed by user with SCRIPT KILL..."));
     }
     let mut reply = Vec::new();
     let result = if string_write {

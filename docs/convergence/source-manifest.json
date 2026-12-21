@@ -178,8 +178,8 @@
       "sha256": "75cde6f23232b17fafb6721eaaa5fe8b769cfdb93ac4e01de3999bd932f15fe4"
     },
     "crates/nazo-state-server/src/admission.rs": {
-      "bytes": 14191,
-      "sha256": "dee60e231b4dc984d7e69736765e2771532cd3836af7902be6e7b53b1f502a58"
+      "bytes": 14476,
+      "sha256": "5873749e2ecba0e23bc024ef69710176b3e0db0f18cc2d912819607af7c4ca04"
     },
     "crates/nazo-state-server/src/blocking_list.rs": {
       "bytes": 36004,
@@ -418,8 +418,8 @@
       "sha256": "8438262588df67291993a0901ba2a7be9b75ab82768605fd4284944b204d4ee7"
     },
     "crates/nazo-state-server/src/connection/turn.rs": {
-      "bytes": 23564,
-      "sha256": "5d6dd2696be059e99aa5351b0dc915f11ca3887c9ddfac71bfcefd63d5a23357"
+      "bytes": 23742,
+      "sha256": "96ac19c3d0fd85357ea82fa581402a877445e713f6132c50656e83e0e5ff9e8c"
     },
     "crates/nazo-state-server/src/connection/wire.rs": {
       "bytes": 6710,
@@ -722,8 +722,8 @@
       "sha256": "6d46e14fc89f9761c5227adcd205f28a56ea3fed0b7c96cee4b2648a1c8399ed"
     },
     "crates/nazo-state-server/src/scripting.rs": {
-      "bytes": 28805,
-      "sha256": "2ce04a1df187ac314be62bfa6ecaef7241d6ce6e1fb425da4296913948a325a6"
+      "bytes": 29837,
+      "sha256": "2865bcc92cd873606798d83282a35b37babc1b59b936a76f207ea164a56542c9"
     },
     "crates/nazo-state-server/src/scripting/bit.rs": {
       "bytes": 5005,
@@ -734,16 +734,20 @@
       "sha256": "f26cd8b53248499eef7027a9f34a111d79c7b44d367cf117fc265d94248bfcc8"
     },
     "crates/nazo-state-server/src/scripting/function_commands.rs": {
-      "bytes": 21109,
-      "sha256": "5a7e67a09986647d76aee567a56c6a500e74b0d4672a2c73019507181e745844"
+      "bytes": 21749,
+      "sha256": "1cfb33a689598bc73bb138b902e3f3c87c2651b3b3309be2c0cd8bbe63a43f20"
     },
     "crates/nazo-state-server/src/scripting/function_vm.rs": {
-      "bytes": 29518,
-      "sha256": "47686c5eebca5c09e13903bbc6031a71c485d5c47f89e674ae71a7fb56b45abe"
+      "bytes": 31192,
+      "sha256": "faf7687e84efc3245c74205416afba2ddfc2857771ee53b2080d2dedf6682303"
     },
     "crates/nazo-state-server/src/scripting/function_vm/catalog.rs": {
       "bytes": 8208,
       "sha256": "405898c1405892a09568dc1c3ac91a3f479a69d2ebc45beb7c0cb039f531de89"
+    },
+    "crates/nazo-state-server/src/scripting/interrupt.rs": {
+      "bytes": 3543,
+      "sha256": "864bb29244934c1df69bbb7fc4def5f14b9a6809531469daca8b8903841ce193"
     },
     "crates/nazo-state-server/src/scripting/msgpack.rs": {
       "bytes": 12581,
@@ -766,12 +770,12 @@
       "sha256": "40e1295089a27299854d1be4fad99ee934ffb6a039fa7ae50463367018e0b60d"
     },
     "crates/nazo-state-server/src/scripting/transaction_cache.rs": {
-      "bytes": 4903,
-      "sha256": "fd782674f6a25e8a1002012428a53e0f8613bf078bb13d220bbb979d9252936e"
+      "bytes": 4946,
+      "sha256": "f60aa21f7aca05de5ce849e632b91f037af02e40fd2e9dcd72b6770ec3d818e4"
     },
     "crates/nazo-state-server/src/scripting/vm.rs": {
-      "bytes": 10745,
-      "sha256": "a97e28eff95802b6acbd752044bd8317c020e1e5b70615c2bdc51e42cfa71cb3"
+      "bytes": 12310,
+      "sha256": "7435b2a337fc422fcc484fcd8d892f6938437018fca0f273f6aeab109802690f"
     },
     "crates/nazo-state-server/src/search.rs": {
       "bytes": 35665,
@@ -898,8 +902,8 @@
       "sha256": "9517a795ff40cfa3440de8ca864779a57d436578f502c1bad6267d5e5524fb90"
     },
     "crates/nazo-state-server/src/session.rs": {
-      "bytes": 65652,
-      "sha256": "2543df75b662bfcfdf0a613058372a1f76fa391c852759d087a8531563eb335b"
+      "bytes": 66348,
+      "sha256": "1c94f9db4001a5bebe29d0504029808d35593f8253e9953b4378ffdb20a68494"
     },
     "crates/nazo-state-server/src/session/controls.rs": {
       "bytes": 10046,
@@ -3324,6 +3328,10 @@
     "tools/redis_compat/lua_hash.py": {
       "bytes": 4356,
       "sha256": "e32a6f5e00521c78cba39affa3c8fb34cce222b48631964c55f7bc81a6dfe876"
+    },
+    "tools/redis_compat/lua_interrupt_smoke.py": {
+      "bytes": 3171,
+      "sha256": "0fd8c8ea30753363624e024838dd8761942e31bb55da86a8d6ff37b2124dd2e4"
     },
     "tools/redis_compat/lua_msgpack.py": {
       "bytes": 3513,

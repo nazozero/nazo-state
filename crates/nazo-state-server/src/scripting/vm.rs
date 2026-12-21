@@ -1,7 +1,11 @@
 //! Optional Lua VM boundary. The host callback is scoped to one invocation.
 use crate::resp_codec::RespVersion;
 use omnilua::{Error, Function, Lua, LuaError, LuaVersion, SandboxConfig, Value, Variadic};
-use std::cell::Cell;
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    sync::Arc,
+};
 
 pub(super) const MAX_SOURCE: usize = 32 * 1024;
 const MAX_COMMANDS: usize = 256;
@@ -10,6 +14,7 @@ pub(crate) use crate::script_budget::SCRIPT_VALUE_BYTES as MAX_BYTES;
 
 pub(super) struct Script {
     lua: Lua,
+    interrupt: HookSlot,
     function: Function,
     json_budget: super::cjson::JsonBudget,
     msgpack_budget: super::msgpack::Budget,
@@ -26,8 +31,28 @@ pub(super) fn version_fields(redis: &omnilua::Table) -> omnilua::Result<()> {
     redis.raw_set("REDIS_VERSION_NUM", 0x0008_0c00)
 }
 
+pub(super) type HookSlot = Rc<RefCell<Option<Arc<super::interrupt::Turn>>>>;
+
+pub(super) fn bootstrap_interrupt() -> omnilua::Result<(Lua, omnilua::Sandbox, HookSlot)> {
+    let interrupt = Rc::new(RefCell::new(None::<Arc<super::interrupt::Turn>>));
+    let slot = interrupt.clone();
+    let mut runtime =
+        omnilua::LuaRuntime::with_hooks_versioned(Default::default(), LuaVersion::V51)?;
+    runtime.state_mut().set_hook(Some(Box::new(move |state, _| {
+        if slot.borrow().as_ref().is_some_and(|turn| turn.cancelled()) {
+            let _ = state.sandbox_charge(u64::MAX);
+        }
+    })));
+    let (lua, sandbox) = configure(runtime.into_lua())?;
+    Ok((lua, sandbox, interrupt))
+}
+
+#[cfg(test)]
 pub(super) fn bootstrap() -> omnilua::Result<(Lua, omnilua::Sandbox)> {
-    let lua = Lua::try_new_versioned(LuaVersion::V51)?;
+    configure(Lua::try_new_versioned(LuaVersion::V51)?)
+}
+
+fn configure(lua: Lua) -> omnilua::Result<(Lua, omnilua::Sandbox)> {
     let mut limits = SandboxConfig::strict();
     limits.instruction_limit = Some(100_000);
     limits.memory_limit_bytes = Some(4 * MAX_BYTES);
@@ -66,7 +91,7 @@ impl Script {
         if bytes.is_none() {
             return Err(invalid("script arguments exceed byte limit"));
         }
-        let (lua, _) = bootstrap()?;
+        let (lua, _, interrupt) = bootstrap_interrupt()?;
         let string_budget = super::strings::install(&lua)?;
         super::tables::install(&lua, &string_budget)?;
         super::patterns::install(&lua, &string_budget)?;
@@ -83,6 +108,7 @@ impl Script {
         let function = lua.load(source).set_name("user_script").into_function()?;
         Ok(Self {
             lua,
+            interrupt,
             function,
             json_budget,
             msgpack_budget,
@@ -90,8 +116,21 @@ impl Script {
         })
     }
 
+    #[cfg(test)]
     pub(super) fn run<T>(
         &self,
+        config: super::cjson::Config,
+        call: impl FnMut(&Lua, &[Vec<u8>], RespVersion) -> omnilua::Result<Value>,
+        finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
+    ) -> omnilua::Result<T> {
+        let registry = super::interrupt::Registry::default();
+        let active = registry.begin(super::interrupt::Kind::Eval).unwrap();
+        self.run_controlled(active.token(), config, call, finish)
+    }
+
+    pub(super) fn run_controlled<T>(
+        &self,
+        turn: &Arc<super::interrupt::Turn>,
         json_config: super::cjson::Config,
         mut call: impl FnMut(&Lua, &[Vec<u8>], RespVersion) -> omnilua::Result<Value>,
         finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
@@ -103,14 +142,17 @@ impl Script {
         let redis = self.lua.create_table()?;
         version_fields(&redis)?;
         self.lua.globals().raw_set("redis", redis.clone())?;
-        run_with_hooks(
+        self.interrupt.replace(Some(turn.clone()));
+        let result = run_with_hooks(
             &self.lua,
             redis,
             |lua, args, inner| call(lua, &args, inner),
             |args| check_command_acl(&args).map_err(invalid),
             |_| self.function.call(()),
             finish,
-        )
+        );
+        self.interrupt.replace(None);
+        result
     }
 }
 

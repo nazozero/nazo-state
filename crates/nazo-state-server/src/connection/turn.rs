@@ -562,6 +562,11 @@ where
         }
     }
 
+    #[cfg(feature = "lua")]
+    if session.lua_interrupt(waiters, args, tx) {
+        session.finish_command(tx, response_start);
+        return Ok(SlowOutcome::Continue);
+    }
     if !session.memory_permits(db, waiters, args, tx)? {
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);

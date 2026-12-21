@@ -82,6 +82,7 @@ impl Cache {
         let scripts = self.lock()?;
         let shadow = Cache {
             admission: RwLock::default(),
+            interrupt: Default::default(),
             state: Mutex::new(Scripts {
                 entries: scripts.entries.clone(),
                 recent: scripts.recent.clone(),

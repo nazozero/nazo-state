@@ -1,5 +1,7 @@
 //! Function registration and execution on the owning thread.
-use super::vm::{MAX_ARGUMENTS, MAX_BYTES, MAX_SOURCE, bootstrap, invalid, run_with_hooks};
+use super::vm::{
+    MAX_ARGUMENTS, MAX_BYTES, MAX_SOURCE, bootstrap_interrupt, invalid, run_with_hooks,
+};
 use crate::resp_codec::RespVersion;
 use omnilua::{Function, Lua, Sandbox, Table, Value, Variadic};
 use std::collections::BTreeMap;
@@ -17,6 +19,7 @@ pub(super) struct LibraryVm {
     source: Vec<u8>,
     functions: BTreeMap<Vec<u8>, Registered>,
     sandbox: Sandbox,
+    interrupt: super::vm::HookSlot,
     json_budget: super::cjson::JsonBudget,
     msgpack_budget: super::msgpack::Budget,
     string_budget: super::strings::Budget,
@@ -109,7 +112,7 @@ impl LibraryVm {
             return Err(invalid("invalid library source"));
         }
 
-        let (lua, sandbox) = bootstrap()?;
+        let (lua, sandbox, interrupt) = bootstrap_interrupt()?;
         let mut functions = BTreeMap::new();
         let redis = lua.create_table()?;
         super::vm::version_fields(&redis)?;
@@ -219,6 +222,7 @@ impl LibraryVm {
             source: source.to_vec(),
             functions,
             sandbox,
+            interrupt,
             json_budget,
             msgpack_budget,
             string_budget,
@@ -237,7 +241,8 @@ impl LibraryVm {
         keys: &[&[u8]],
         args: &[&[u8]],
     ) -> omnilua::Result<Value> {
-        self.invoke_scoped(
+        self.invoke_controlled(
+            None,
             name,
             keys,
             args,
@@ -247,8 +252,23 @@ impl LibraryVm {
         )
     }
 
+    #[cfg(test)]
     fn invoke_scoped<T>(
         &self,
+        name: &[u8],
+        keys: &[&[u8]],
+        args: &[&[u8]],
+        call: impl FnMut(&Lua, Vec<Vec<u8>>, RespVersion) -> omnilua::Result<Value>,
+        acl: impl Fn(Vec<Vec<u8>>) -> omnilua::Result<bool>,
+        finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
+    ) -> omnilua::Result<T> {
+        self.invoke_controlled(None, name, keys, args, call, acl, finish)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn invoke_controlled<T>(
+        &self,
+        turn: Option<std::sync::Arc<super::interrupt::Turn>>,
         name: &[u8],
         keys: &[&[u8]],
         args: &[&[u8]],
@@ -286,6 +306,7 @@ impl LibraryVm {
         let hooks = self.lua.create_table()?;
         self.lua
             .set_named_registry_value(CALLBACKS, hooks.clone())?;
+        self.interrupt.replace(turn);
         let result = run_with_hooks(
             &self.lua,
             hooks,
@@ -294,6 +315,7 @@ impl LibraryVm {
             |_| callback.call((table(keys)?, table(args)?)),
             finish,
         );
+        self.interrupt.replace(None);
         self.lua.unset_named_registry_value(CALLBACKS)?;
         result
     }
@@ -369,6 +391,7 @@ enum Job {
         args: Vec<Vec<u8>>,
         version: RespVersion,
         require_read_only: bool,
+        turn: std::sync::Arc<super::interrupt::Turn>,
         events: std::sync::mpsc::SyncSender<Event>,
     },
 }
@@ -478,6 +501,7 @@ impl Worker {
                             args,
                             version,
                             require_read_only,
+                            turn,
                             events,
                         } => {
                             name.make_ascii_lowercase();
@@ -494,7 +518,8 @@ impl Worker {
                                 let args: Vec<_> = args.iter().map(Vec::as_slice).collect();
                                 let mut out = Vec::new();
                                 library.json_budget.bind_config(json_config.clone());
-                                library.invoke_scoped(
+                                library.invoke_controlled(
+                                    Some(turn),
                                     &name,
                                     &keys,
                                     &args,
@@ -678,15 +703,38 @@ impl Invocation<'_> {
         })
     }
 
+    #[cfg(test)]
     pub(super) fn call(
         &self,
         name: Vec<u8>,
         keys: Vec<Vec<u8>>,
         args: Vec<Vec<u8>>,
         version: RespVersion,
-        require_read_only: bool,
+        read_only: bool,
+        host: impl FnMut(&[Vec<u8>], RespVersion, bool) -> std::io::Result<NestedReply>,
+    ) -> std::io::Result<Result<Vec<u8>, String>> {
+        let registry = super::interrupt::Registry::default();
+        let invocation = registry.begin(super::interrupt::Kind::Function).unwrap();
+        self.call_controlled(
+            name,
+            keys,
+            args,
+            (version, read_only),
+            invocation.token().clone(),
+            host,
+        )
+    }
+
+    pub(super) fn call_controlled(
+        &self,
+        name: Vec<u8>,
+        keys: Vec<Vec<u8>>,
+        args: Vec<Vec<u8>>,
+        mode: (RespVersion, bool),
+        turn: std::sync::Arc<super::interrupt::Turn>,
         mut host: impl FnMut(&[Vec<u8>], RespVersion, bool) -> std::io::Result<NestedReply>,
     ) -> std::io::Result<Result<Vec<u8>, String>> {
+        let (version, require_read_only) = mode;
         let offline = |_| std::io::Error::other("Lua function owner exited");
         let (events, receiver) = std::sync::mpsc::sync_channel(0);
         self.worker
@@ -697,6 +745,7 @@ impl Invocation<'_> {
                 args,
                 version,
                 require_read_only,
+                turn,
                 events,
             })
             .map_err(offline)?;
