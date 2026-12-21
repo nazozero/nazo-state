@@ -159,6 +159,12 @@ impl Script {
         self.string_budget.reset();
         let redis = self.lua.create_table()?;
         version_fields(&redis)?;
+        // Redis 8.12 always propagates effects; this deprecated EVAL-only
+        // API reports success without changing the commit or WAL policy.
+        redis.raw_set(
+            "replicate_commands",
+            self.lua.create_function(|_, _: Variadic<Value>| Ok(true))?,
+        )?;
         self.lua.globals().raw_set("redis", redis.clone())?;
         self.interrupt.replace(Some(turn.clone()));
         let result = run_with_hooks(

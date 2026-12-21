@@ -750,8 +750,8 @@
       "sha256": "f2f14ee4e0c7009141131bcb20d549316bf2032c9b1392e3f36167899efcd46d"
     },
     "crates/nazo-state-server/src/scripting/ldb.rs": {
-      "bytes": 24266,
-      "sha256": "957526b9babfe89a3f036b84ff0f5eb38787e4d2da2549d63ad49035b46bc170"
+      "bytes": 25811,
+      "sha256": "1916a6790657cfebf29a3b427089de7c80c2ae88793b9def88fab6a1be3ee69c"
     },
     "crates/nazo-state-server/src/scripting/lua_struct.rs": {
       "bytes": 14183,
@@ -786,8 +786,8 @@
       "sha256": "f60aa21f7aca05de5ce849e632b91f037af02e40fd2e9dcd72b6770ec3d818e4"
     },
     "crates/nazo-state-server/src/scripting/vm.rs": {
-      "bytes": 13947,
-      "sha256": "9dff1f2f37f1680b177a46136cf44846b7fa69ae864ebc143b5764b9ae6cfae8"
+      "bytes": 14238,
+      "sha256": "707d9fd555b20955b31d6b96a66905f5bbc77eb5663f6e49ef9dd22b84fa1242"
     },
     "crates/nazo-state-server/src/search.rs": {
       "bytes": 35665,
@@ -2930,8 +2930,8 @@
       "sha256": "1743960996f77f0ab71cd7c8d743c7bad3f6272f132af7cb65eb71d2929ea286"
     },
     "docs/protocol/redis-compatibility.md": {
-      "bytes": 27583,
-      "sha256": "aefd0e56129032d7329be5eb450dec4d5b9d1e09c8b67fec9e0bfea8847d88f8"
+      "bytes": 27776,
+      "sha256": "8e98269386f50e59d25f10d3955de62a95878dbb7b5d2a090c7f3241a577435e"
     },
     "docs/protocol/tls.md": {
       "bytes": 4219,
@@ -3353,6 +3353,10 @@
       "bytes": 2820,
       "sha256": "66cab450f99c1806a4896792cd381d894971ec8277f09f7b1ce28c180c42292e"
     },
+    "tools/redis_compat/lua_ldb_stack.py": {
+      "bytes": 1698,
+      "sha256": "04e82ea28f728d8655d7acf3a913eb9040bfaf0da4e1afc635e2b403d373bca5"
+    },
     "tools/redis_compat/lua_live_debug.py": {
       "bytes": 3407,
       "sha256": "db8aa38a679eb4c1af00fb20e5c606e2f348dca203996a83f88aecf3a5d30363"
@@ -3376,6 +3380,10 @@
     "tools/redis_compat/lua_registration_globals.py": {
       "bytes": 2085,
       "sha256": "6fd1df051b685129f7b7af580af3f701fcce543896e5e1057c7edd1f4cc0c571"
+    },
+    "tools/redis_compat/lua_replicate_commands.py": {
+      "bytes": 1641,
+      "sha256": "dbfc5447d961da79c52829bae9eb14928ef4cbd7a87566085ea393a01b57d0cc"
     },
     "tools/redis_compat/lua_script_controls_abort.py": {
       "bytes": 6196,

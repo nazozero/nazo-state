@@ -29,6 +29,7 @@ pub(crate) struct Session {
 
 pub(super) enum Inspect<'a> {
     Print(Option<&'a [u8]>),
+    Trace(&'a Driver, i32),
     Eval(&'a [Vec<u8>]),
     Redis(&'a [Vec<u8>]),
 }
@@ -253,7 +254,9 @@ impl Driver {
                 let refs: Vec<_> = values.iter().map(String::as_str).collect();
                 self.flush(&refs)?;
             } else if is(b"trace") || is(b"t") {
-                self.frame(&["In top level:", &source])?;
+                let values = inspect(Inspect::Trace(self, line));
+                let refs: Vec<_> = values.iter().map(String::as_str).collect();
+                self.frame(&refs)?;
             } else if is(b"list") || is(b"l") || is(b"whole") || is(b"w") {
                 let center = args.get(1).and_then(|v| number(v)).unwrap_or(line);
                 let radius = args
@@ -308,14 +311,19 @@ impl Driver {
             .and_then(|index| self.source.get(index))
             .map(String::as_str)
             .unwrap_or("");
-        let pointer = if n == current { "->" } else { "  " };
+        let pointer = match (n == current, self.breaks.borrow().contains(&n)) {
+            (true, true) => "->#",
+            (true, false) => "-> ",
+            (false, true) => "  #",
+            (false, false) => "   ",
+        };
         // A simple-string trace must not emit a second RESP line.
         let line: String = line
             .chars()
             .take(256)
             .map(|c| if c == '\r' || c == '\n' { ' ' } else { c })
             .collect();
-        format!("{pointer} {n}   {line}")
+        format!("{pointer}{n:<3} {line}")
     }
 
     fn flush(&self, lines: &[&str]) -> io::Result<()> {
@@ -530,6 +538,9 @@ fn render_high(value: omnilua::Value) -> omnilua::Result<String> {
 
 pub(super) fn inspect_entry(lua: &omnilua::Lua, request: Inspect<'_>) -> Vec<String> {
     match request {
+        Inspect::Trace(driver, line) => {
+            vec!["In top level:".into(), driver.source_line(line, line)]
+        }
         Inspect::Print(name) => {
             vec![
                 if name.is_some() {
@@ -598,6 +609,7 @@ pub(super) fn inspect_running(
     let mut lines = Vec::new();
     let (load, label) = match request {
         Inspect::Print(name) => return local_values(state, name),
+        Inspect::Trace(driver, line) => return stack_frames(state, driver, line),
         Inspect::Eval(parts) => {
             let code = eval_source(parts);
             let expr = [b"return ".as_slice(), code.as_slice()].concat();
@@ -692,4 +704,34 @@ fn vm_error(error: lua_types::LuaError) -> String {
         LuaError::Memory => "<error> Lua memory limit reached".into(),
         _ => "<error> Lua debug command failed".into(),
     }
+}
+
+fn stack_frames(state: &mut lua_vm::state::LuaState, driver: &Driver, current: i32) -> Vec<String> {
+    use lua_vm::debug::{LuaDebug, get_info, get_stack};
+    let mut output = Vec::new();
+    for level in 0..32 {
+        let mut debug = LuaDebug::default();
+        if !get_stack(state, level, &mut debug) {
+            break;
+        }
+        if !get_info(state, b"Snl", &mut debug)
+            || !debug
+                .source
+                .as_deref()
+                .is_some_and(|source| source.ends_with(b"user_script"))
+        {
+            continue;
+        }
+        let name = debug
+            .name
+            .as_deref()
+            .map_or("top level".into(), String::from_utf8_lossy);
+        let prefix = if output.is_empty() { "In" } else { "From" };
+        output.push(format!("{prefix} {name}:"));
+        output.push(driver.source_line(debug.currentline, current));
+    }
+    if output.is_empty() {
+        output.push("<error> Can't retrieve Lua stack.".into());
+    }
+    output
 }

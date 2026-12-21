@@ -148,6 +148,8 @@ before acquiring storage locks; a queued call uses the caller authorized for
 that EXEC element. Standalone EVAL, EVALSHA and their read-only variants
 can run on a replication primary. A bounded group of committed afterimages
 is propagated as one transaction; replicas do not evaluate the Lua source.
+Redis's deprecated EVAL-only `redis.replicate_commands()` reports success
+without changing that behavior or the native WAL policy.
 Scripts that exceed the replication batch limit are rejected before their
 data changes publish. Replicas also admit client EVAL_RO and EVALSHA_RO
 outside MULTI under their normal ACL and stale-read policy; the Lua
@@ -181,8 +183,9 @@ listing and local scalar inspection without exposing Lua's debug library.
 YES keeps staged writes private and discards them; SYNC applies its prefix
 through the ordinary commit path. Console `eval` and `redis` execute in
 the same bounded script context, with the existing command ACL, declared
-keys and staged writes. Full stack traces and Lua timeout configuration
-remain unsupported. The
+keys and staged writes. Console `trace` reads up to 32 live call
+frames without enabling guest debug APIs. Lua timeout configuration
+remains unsupported. The
 script cache is in-memory; it is not replicated or persisted. Up to 500 scripts
 first seen through EVAL/EVAL_RO survive by execution recency; SCRIPT EXISTS
 does not refresh them. First admission by SCRIPT LOAD instead uses a separate
