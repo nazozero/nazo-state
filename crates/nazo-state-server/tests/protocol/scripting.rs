@@ -1132,3 +1132,45 @@ fn scripting_numeric_edits_preserve_ttl_replies_and_failed_prefixes() {
         }
     }
 }
+
+#[test]
+fn scripting_string_range_writes_preserve_ttl_and_bound_growth() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let key = b"lua:range-write";
+        let missing = b"lua:range-write-missing";
+        req(&[b"DEL", key, missing]);
+        assert_eq!(req(&[b"SET", key, b"a"]), b"+OK\r\n");
+        assert_eq!(req(&[b"PEXPIREAT", key, b"4102444800000"]), b":1\r\n");
+        let edit = b"return {redis.call('aPpEnD',KEYS[1],ARGV[1]),redis.call('SETRANGE',KEYS[1],4,'z'),redis.call('GET',KEYS[1])}";
+        assert_eq!(
+            req(&[b"EVAL", edit, b"1", key, b"\xff"]),
+            b"*3\r\n:2\r\n:5\r\n$5\r\na\xff\0\0z\r\n"
+        );
+        assert_eq!(req(&[b"PEXPIRETIME", key]), b":4102444800000\r\n");
+        let empty = b"return {redis.call('SETRANGE',KEYS[1],1073741824,''),redis.call('SETRANGE',KEYS[2],1073741824,''),redis.call('EXISTS',KEYS[2])}";
+        assert_eq!(
+            req(&[b"EVAL", empty, b"2", key, missing]),
+            b"*3\r\n:5\r\n:0\r\n:0\r\n"
+        );
+        let guard = b"redis.call('APPEND',KEYS[1],'p');local big=redis.pcall('SETRANGE',KEYS[1],1048576,'x');local neg=redis.pcall('SETRANGE',KEYS[1],-1,'x');local huge=redis.pcall('SETRANGE',KEYS[2],1073741824,'x');return {big.err and 1 or 0,neg.err and 1 or 0,huge.err and 1 or 0,redis.call('STRLEN',KEYS[1]),redis.call('EXISTS',KEYS[2])}";
+        assert_eq!(
+            req(&[b"EVAL", guard, b"2", key, missing]),
+            b"*5\r\n:1\r\n:1\r\n:1\r\n:6\r\n:0\r\n"
+        );
+        let ro = b"local r=redis.pcall('APPEND',KEYS[1],'bad');return r.err and redis.call('STRLEN',KEYS[1]) or 0";
+        assert_eq!(req(&[b"EVAL_RO", ro, b"1", key]), b":6\r\n");
+        let undeclared = b"local r=redis.pcall('APPEND',ARGV[1],'bad');return r.err and 1 or 0";
+        assert_eq!(req(&[b"EVAL", undeclared, b"0", key]), b":1\r\n");
+        let edge = b"local n=redis.call('SETRANGE',KEYS[1],1048575,'x');local r=redis.pcall('APPEND',KEYS[1],'y');return {n,r.err and 1 or 0,redis.call('STRLEN',KEYS[1])}";
+        assert_eq!(
+            req(&[b"EVAL", edge, b"1", key]),
+            b"*3\r\n:1048576\r\n:1\r\n:1048576\r\n"
+        );
+        assert_eq!(req(&[b"GETRANGE", key, b"-2", b"-1"]), b"$2\r\n\0x\r\n");
+        assert_eq!(req(&[b"PEXPIRETIME", key]), b":4102444800000\r\n");
+    }
+}

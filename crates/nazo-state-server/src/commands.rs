@@ -18,6 +18,31 @@ mod bitmap;
 pub(crate) mod bless;
 mod catalog;
 mod collections;
+fn write_range_offset(arg: &[u8]) -> io::Result<usize> {
+    usize::try_from(integer::<i64>(arg)?).map_err(|_| invalid("ERR offset is out of range"))
+}
+
+#[cfg(feature = "lua")]
+pub(crate) fn lua_string_write(
+    engine: &impl Engine,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+) -> io::Result<()> {
+    let (offset, value) = if args.at(0).eq_ignore_ascii_case(b"APPEND") {
+        (None, args.at(2))
+    } else {
+        (Some(write_range_offset(args.at(2))?), args.at(3))
+    };
+    let len = Native::new(&Adapter(engine)).write_range_bounded(
+        args.at(1),
+        offset,
+        value,
+        crate::script_budget::SCRIPT_VALUE_BYTES,
+    )?;
+    int(out, len as i64);
+    Ok(())
+}
+
 #[cfg(feature = "lua")]
 pub(crate) fn lua_collection_read(
     engine: &impl Engine,
@@ -853,8 +878,7 @@ fn dispatch<E: Engine>(
             db.write_range_bounded(key(), None, a.at(2), resp::MAX_BULK)? as i64,
         ),
         b"SETRANGE" if n == 4 => {
-            let offset = usize::try_from(integer::<i64>(a.at(2))?)
-                .map_err(|_| invalid("ERR offset is out of range"))?;
+            let offset = write_range_offset(a.at(2))?;
             int(
                 out,
                 db.write_range_bounded(key(), Some(offset), a.at(3), resp::MAX_BULK)? as i64,

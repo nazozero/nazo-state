@@ -564,6 +564,7 @@ fn execute_nested(
     let list_edit = ([b"LSET".as_slice(), b"LTRIM", b"LREM"].into_iter().any(is)
         && rest.len() == 3)
         || (is(b"LINSERT") && rest.len() == 4);
+    let string_write = is(b"APPEND") && rest.len() == 2 || is(b"SETRANGE") && rest.len() == 3;
     let alternating_keys = is(b"MSET") || is(b"MSETNX");
     let (read, key_count) = if (one_key_read && rest.len() == 1)
         || ([
@@ -628,6 +629,7 @@ fn execute_nested(
         .any(is)
             && rest.len() >= 2)
         || (is(b"ZADD") && rest.len() >= 3)
+        || string_write
         || list_pop
         || list_edit
         || (is(b"HDEL") && rest.len() >= 2)
@@ -663,7 +665,9 @@ fn execute_nested(
         return Ok(Err("ACL denied script command"));
     }
     let mut reply = Vec::new();
-    let result = if sorted_read || collection_read || list_pop || list_edit {
+    let result = if string_write {
+        crate::commands::lua_string_write(store, args, &mut reply)
+    } else if sorted_read || collection_read || list_pop || list_edit {
         let mut command = [0; 32];
         let name = engine::command_word(verb, &mut command).expect("admitted collection command");
         if list_pop {

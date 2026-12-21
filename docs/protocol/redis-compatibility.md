@@ -78,7 +78,10 @@ a general MessagePack extension-type decoder.
 The host bridge admits a bounded subset of commands:
 
 - Strings: GET, MGET, STRLEN, GETRANGE, SUBSTR, SET, SETNX, SETEX, PSETEX,
-  GETSET, MSET, MSETNX, GETDEL, GETEX, INCR, DECR, INCRBY, DECRBY and INCRBYFLOAT.
+  GETSET, MSET, MSETNX, GETDEL, GETEX, INCR, DECR, INCRBY, DECRBY, INCRBYFLOAT,
+  APPEND and SETRANGE. In scripts, APPEND and SETRANGE check the 1 MiB result
+  limit before allocation or mutation. An empty SETRANGE leaves the key
+  unchanged and reports its current length.
 - Key metadata and expiration: TYPE, EXISTS, DEL, TTL, PTTL, EXPIRETIME,
   PEXPIRETIME, PERSIST, EXPIRE, PEXPIRE, EXPIREAT and PEXPIREAT.
 - Hashes: HGET, HMGET, HGETALL, HKEYS, HVALS, HEXISTS, HLEN, HSTRLEN, HDEL,
