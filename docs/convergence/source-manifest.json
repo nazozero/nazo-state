@@ -794,8 +794,8 @@
       "sha256": "f60aa21f7aca05de5ce849e632b91f037af02e40fd2e9dcd72b6770ec3d818e4"
     },
     "crates/nazo-state-server/src/scripting/vm.rs": {
-      "bytes": 16498,
-      "sha256": "5f8a6f261adf9cadb91cc24879de2ce2ff227403111cc97d4331bdc73b42d8e0"
+      "bytes": 17487,
+      "sha256": "05a1c2c51f55586ff039a832c5f493c696ef59064c9a36fdfa7ab8f114b8a4de"
     },
     "crates/nazo-state-server/src/search.rs": {
       "bytes": 35665,
@@ -3416,6 +3416,10 @@
     "tools/redis_compat/lua_script_exists_multi.py": {
       "bytes": 3476,
       "sha256": "37519e26db1c18853b56349a8d2aa92779a83ff1304e58d101b701ae55840435"
+    },
+    "tools/redis_compat/lua_setresp_diff.py": {
+      "bytes": 1764,
+      "sha256": "be73dcd5e03c06a96a48ac9bbadba44d3f398d2cfbf16d140f0661b416401413"
     },
     "tools/redis_compat/lua_shebang.py": {
       "bytes": 3822,

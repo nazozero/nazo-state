@@ -9,6 +9,7 @@ use std::{
 
 pub(super) const MAX_SOURCE: usize = 32 * 1024;
 const MAX_COMMANDS: usize = 256;
+const SETRESP: &str = "nazo:redis:setresp";
 pub(super) use crate::script_budget::SCRIPT_ITEMS as MAX_ARGUMENTS;
 pub(crate) use crate::script_budget::SCRIPT_VALUE_BYTES as MAX_BYTES;
 
@@ -91,6 +92,28 @@ fn configure(lua: Lua) -> omnilua::Result<(Lua, omnilua::Sandbox)> {
         strings.raw_set(name, Value::Nil)?;
     }
     let sandbox = lua.install_sandbox(limits)?;
+    let setup: Function = lua
+        .load(
+            br#"
+        local tonumber, type, select, error = tonumber, type, select, error
+        return function(set)
+            return function(...)
+                if select('#', ...) ~= 1 then error('redis.setresp() requires one argument.') end
+                local value = ...
+                if type(value) == 'string' and #value > 128 then
+                    error('RESP version must be 2 or 3.')
+                end
+                value = tonumber(value)
+                if not value or not (value >= 2 and value < 4) then
+                    error('RESP version must be 2 or 3.')
+                end
+                return set(value < 3 and 2 or 3)
+            end
+        end
+    "#,
+        )
+        .eval()?;
+    lua.set_named_registry_value(SETRESP, setup)?;
     Ok((lua, sandbox))
 }
 
@@ -339,6 +362,8 @@ pub(super) fn run_with_hooks<T>(
             });
             Ok(())
         })?;
+        let setup: Function = lua.named_registry_value(SETRESP)?;
+        let setresp: Function = setup.call(setresp)?;
         redis.raw_set("setresp", setresp)?;
         redis.raw_set(
             "sha1hex",
