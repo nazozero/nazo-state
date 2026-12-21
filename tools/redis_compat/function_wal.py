@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Qualify the Lua function catalog and staged hash edits in Write and Sync modes."""
 import argparse
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -71,34 +72,51 @@ def lifecycle(command, directory, protocol):
     return result
 
 
-def failure(command, directory, protocol, store, probe):
+def failure(command, directory, protocol, store, probe, mutation):
     env = dict(os.environ, LD_PRELOAD=str(probe), NAZO_WRITE_DIR=str(store),
                NAZO_WRITE_PHASE="eio")
     with running(command, directory, crash=True, env=env) as port:
-        before = stage(port, protocol, (
-            (("FUNCTION", "LOAD", SOURCE), NAME_REPLY),
-            (("FCALL", "tick", 1, "marker", "committed"), [":", "1"]),
-        ))
-        (store / "armed").touch()
-        with recording() as failed:
-            client = Connection(port, protocol)
-            try:
+        with closing(Connection(port, protocol)) as peer:
+            # A different, valid bundle lets RESTORE change the live owner, not
+            # just rewrite the same bytes. Build it while the writer is healthy.
+            assert peer.request("FUNCTION", "LOAD", REPLACEMENT) == NAME_REPLY
+            tag, replacement = peer.request("FUNCTION", "DUMP")
+            assert tag == "$" and replacement
+            assert peer.request("FUNCTION", "LOAD", "REPLACE", SOURCE) == NAME_REPLY
+            assert peer.request("FCALL", "tick", 1, "marker", "committed") == [":", "1"]
+            request = {
+                "load": ("LOAD", "REPLACE", REPLACEMENT),
+                "restore": ("RESTORE", bytes.fromhex(replacement), "FLUSH"),
+                "delete": ("DELETE", "loop"),
+                "flush-sync": ("FLUSH", "SYNC"),
+                "flush-async": ("FLUSH", "ASYNC"),
+            }[mutation]
+            original = peer.request("FUNCTION", "LIST", "WITHCODE")
+            assert original[0] == "*" and len(original[1]) == 1
+            (store / "armed").touch()
+            with recording() as failed, closing(Connection(port, protocol)) as client:
                 try:
-                    reply = client.request("FUNCTION", "LOAD", "REPLACE", REPLACEMENT)
+                    reply = client.request("FUNCTION", *request)
                 except (EOFError, ConnectionResetError):
                     pass
                 else:
                     assert reply[0] == "-", reply
-            finally:
-                client.close()
-        event = (store / "events").read_text()
-        assert event == "header-fault\n", event
+            event = (store / "events").read_text()
+            assert event == "header-fault\n", event
+            # LIST is served by the live VM owner, not from the fenced WAL.
+            # Reopening alone would miss an unacknowledged live publication.
+            live = peer.request("FUNCTION", "LIST", "WITHCODE")
+            assert live == original, (
+                f"FUNCTION {mutation} changed the live owner before WAL confirmation",
+                protocol,
+            )
     with running(command, directory, crash=True) as port:
         after = stage(port, protocol, (
             (("GET", "marker"), bulk("committed")),
+            (("FUNCTION", "LIST", "WITHCODE"), original),
             (("FCALL", "tick", 1, "marker", "old-source"), [":", "1"]),
         ))
-    return dict(before=before, failed=failed, after=after, injection=event.strip())
+    return dict(original=original, failed=failed, live=live, after=after, injection=event.strip())
 
 
 def hash_edits(command, directory, protocol, store, probe):
@@ -162,14 +180,23 @@ def main():
                 ("write", ["--appendfsync", "no", "--ack-after-write", "yes"]),
                 ("sync", []),
             ):
-                for case in (lifecycle, failure, hash_edits):
-                    directory = root / f"{protocol}-{mode}-{case.__name__}"
+                for case, mutation in (
+                    (lifecycle, None),
+                    (hash_edits, None),
+                    *((failure, m) for m in ("load", "restore", "delete", "flush-sync", "flush-async")),
+                ):
+                    label = mutation or case.__name__
+                    directory = root / f"{protocol}-{mode}-{label}"
                     directory.mkdir()
                     store = directory / "store"
                     cmd = [args.nazo_server, "127.0.0.1:0", "32", store, *options]
-                    observed = (case(cmd, directory, protocol) if case is lifecycle
-                                else case(cmd, directory, protocol, store, probe))
-                    rows.append(dict(mode=mode, protocol=protocol, case=case.__name__,
+                    if mutation is not None:
+                        observed = case(cmd, directory, protocol, store, probe, mutation)
+                    elif case is lifecycle:
+                        observed = case(cmd, directory, protocol)
+                    else:
+                        observed = case(cmd, directory, protocol, store, probe)
+                    rows.append(dict(mode=mode, protocol=protocol, case=label,
                                      observations=observed))
     args.output.write_text(json.dumps(rows, indent=2) + "\n")
     print(f"{len(rows)} Lua WAL checks passed")

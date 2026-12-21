@@ -124,7 +124,9 @@ metadata, FUNCTION KILL, other registration flags, cluster and live
 replication are not supported. The dedicated thread owns library
 VMs; nested commands run in the caller's transaction and use its ACL.
 Function library sources (not closure heaps) enter the protected catalog
-before the new library is published. Restore validates the complete
+before the new library is published. In Write and Sync, the live Lua owner
+waits for the command's configured WAL confirmation before publishing a
+catalog mutation. Restore validates the complete
 candidate and leaves unaffected closures live. An invalid payload or a
 failed catalog commit does not publish the prepared library or its state.
 The protected catalog is logged in the native WAL in Write and Sync, and

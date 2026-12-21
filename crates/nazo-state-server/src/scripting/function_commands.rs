@@ -42,7 +42,9 @@ fn publish(db: &impl Engine, raw: Vec<u8>) -> io::Result<()> {
             }],
             (),
         ))
-    })
+    })?;
+    // The Lua owner must not publish before this turn's WAL write is confirmed.
+    db.confirm_current_write()
 }
 
 impl Functions {
