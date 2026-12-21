@@ -40,6 +40,7 @@ mod replication;
 mod resp;
 pub mod resp_codec;
 mod runtime;
+mod script_budget;
 #[cfg(feature = "lua")]
 mod scripting;
 pub use embedded::{EmbeddedCommands, EmbeddedConnection};

@@ -326,7 +326,7 @@ impl<'a, const LUA: bool> Aggregate<'a, LUA> {
     }
     fn room(&self, n: usize) -> io::Result<()> {
         let max = if LUA {
-            crate::limits::SCRIPT_FRAME_BYTES
+            crate::script_budget::SCRIPT_FRAME_BYTES
         } else {
             resp::MAX_FRAME
         };
@@ -341,7 +341,7 @@ impl<'a, const LUA: bool> Aggregate<'a, LUA> {
         }
     }
     fn bytes(&mut self, bytes: &[u8]) -> io::Result<()> {
-        if LUA && bytes.len() > crate::limits::SCRIPT_VALUE_BYTES {
+        if LUA && bytes.len() > crate::script_budget::SCRIPT_VALUE_BYTES {
             return Err(invalid("ERR script command reply exceeds budget"));
         }
         if bytes.len() > resp::MAX_BULK {
@@ -354,7 +354,7 @@ impl<'a, const LUA: bool> Aggregate<'a, LUA> {
     }
     fn item_room(&mut self) -> io::Result<()> {
         if LUA {
-            if self.items >= crate::limits::SCRIPT_ITEMS {
+            if self.items >= crate::script_budget::SCRIPT_ITEMS {
                 return Err(invalid("ERR script command reply exceeds budget"));
             }
             self.items += 1;

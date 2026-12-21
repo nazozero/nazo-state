@@ -33,7 +33,7 @@ use std::{
 
 const MAX_LOADED: usize = 128;
 const MAX_EVAL: usize = 500;
-use crate::limits::SCRIPT_FRAME_BYTES as MAX_REPLY_FRAME;
+use crate::script_budget::SCRIPT_FRAME_BYTES as MAX_REPLY_FRAME;
 
 type ScriptId = [u8; 40];
 
