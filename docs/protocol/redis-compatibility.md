@@ -141,9 +141,12 @@ that EXEC element. Standalone EVAL, EVALSHA and their read-only variants
 can run on a replication primary. A bounded group of committed afterimages
 is propagated as one transaction; replicas do not evaluate the Lua source.
 Scripts that exceed the replication batch limit are rejected before their
-data changes publish. Indexed keys, cluster mode, local execution on a
-replica, catalog or function execution during active replication, and
-script execution inside a replicated EXEC remain unsupported.
+data changes publish. Replicas also admit client EVAL_RO and EVALSHA_RO
+outside MULTI under their normal ACL and stale-read policy; the Lua
+allow-stale flag is not implemented. The local Lua cache is not sourced
+from the replication stream. Indexed keys, cluster
+mode, writable scripts on replicas, catalog or function execution during
+active replication, and scripting in a replicated EXEC remain unsupported.
 SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The
 script cache is in-memory; it is not replicated or persisted. Up to 500 scripts
 first seen through EVAL/EVAL_RO survive by execution recency; SCRIPT EXISTS

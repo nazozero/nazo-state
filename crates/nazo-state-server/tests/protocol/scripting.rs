@@ -1274,7 +1274,7 @@ fn scripting_function_catalog_and_data_share_a_persistent_exec() {
 #[cfg(feature = "replication")]
 #[test]
 fn scripting_standalone_primary_propagates_committed_prefix_to_replica() {
-    let primary = Server::start(None);
+    let mut primary = Server::start(None);
     let replica = Server::start(None);
     let mut writer = primary.connect();
     let mut reader = replica.connect();
@@ -1302,8 +1302,35 @@ fn scripting_standalone_primary_propagates_committed_prefix_to_replica() {
     assert_eq!(dst(&[b"HGET", b"h", b"f"]), b"$1\r\nv\r\n");
     assert_eq!(dst(&[b"SELECT", b"0"]), b"+OK\r\n");
     assert_eq!(dst(&[b"GET", b"a"]), b"$-1\r\n");
-    assert!(dst(&[b"EVAL_RO", b"return 1", b"0"]).starts_with(b"-ERR scripting"));
+    assert!(dst(&[b"EVAL", b"return 1", b"0"]).starts_with(b"-ERR scripting"));
+    assert_eq!(dst(&[b"SELECT", b"3"]), b"+OK\r\n");
+    let safe = b"local e=redis.pcall('SET',KEYS[1],'unallowed');return {e.err and 1 or 0,redis.call('GET',KEYS[1])}";
+    assert_eq!(
+        dst(&[b"EVAL_RO", safe, b"1", b"a"]),
+        b"*2\r\n:1\r\n$3\r\nx\0\xff\r\n"
+    );
+    use sha1::{Digest, Sha1};
+    let digest = format!("{:x}", Sha1::digest(safe));
+    assert_eq!(
+        dst(&[b"EVALSHA_RO", digest.as_bytes(), b"1", b"a"]),
+        b"*2\r\n:1\r\n$3\r\nx\0\xff\r\n"
+    );
     assert_eq!(src(&[b"MULTI"]), b"+OK\r\n");
     assert!(src(&[b"EVAL", b"return 1", b"0"]).starts_with(b"-ERR scripting"));
     assert!(src(&[b"EXEC"]).starts_with(b"-EXECABORT "));
+    assert_eq!(
+        dst(&[b"CONFIG", b"SET", b"replica-serve-stale-data", b"no"]),
+        b"+OK\r\n"
+    );
+    primary.child.kill().unwrap();
+    primary.child.wait().unwrap();
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(4);
+    while !dst(&[b"INFO", b"replication"])
+        .windows(b"master_link_status:down".len())
+        .any(|part| part == b"master_link_status:down")
+    {
+        assert!(std::time::Instant::now() < until, "replica link still up");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(dst(&[b"EVAL_RO", b"return 1", b"0"]).starts_with(b"-MASTERDOWN"));
 }

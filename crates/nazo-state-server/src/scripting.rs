@@ -268,7 +268,7 @@ pub(super) fn dispatch(
         return waiters.scripts.command(a, out, transaction_cache::reclaim);
     }
 
-    if let Some(reason) = unavailable_in(waiters, is_eval(verb)) {
+    if let Some(reason) = unavailable_in(waiters, is_eval(verb).then(|| eval_read_only(verb))) {
         resp::error(out, reason);
         return Ok(());
     }
@@ -295,27 +295,45 @@ pub(super) fn is_eval(verb: &[u8]) -> bool {
         .any(|name| verb.eq_ignore_ascii_case(name))
 }
 
+fn eval_read_only(verb: &[u8]) -> bool {
+    verb.eq_ignore_ascii_case(b"EVAL_RO") || verb.eq_ignore_ascii_case(b"EVALSHA_RO")
+}
+
 pub(super) fn is_fcall(verb: &[u8]) -> bool {
     verb.eq_ignore_ascii_case(b"FCALL") || verb.eq_ignore_ascii_case(b"FCALL_RO")
 }
 
 pub(super) fn unavailable(waiters: &Waiters) -> Option<&'static str> {
-    unavailable_in(waiters, false)
+    unavailable_in(waiters, None)
 }
 
 fn unavailable_in(
     waiters: &Waiters,
-    #[cfg_attr(not(feature = "replication"), allow(unused_variables))] standalone_eval: bool,
+    #[cfg_attr(not(feature = "replication"), allow(unused_variables))] standalone_eval: Option<
+        bool,
+    >,
 ) -> Option<&'static str> {
     if waiters.cluster_mode() || crate::replay::replaying() {
         return Some("-ERR scripting is not supported in cluster or replay mode");
     }
     #[cfg(feature = "replication")]
-    if waiters.follower.active()
-        || waiters.primary.active()
-            && !(standalone_eval && crate::replication::effects::collecting())
     {
-        return Some("-ERR scripting is not supported while replication is active");
+        if waiters.follower.active() {
+            if standalone_eval != Some(true) {
+                return Some("-ERR scripting is not supported while replication is active");
+            }
+            // Redis marks the command itself stale-capable for scripts opting in.
+            // This runtime does not expose that script flag; use the normal
+            // replica policy for all client read-only evaluations.
+            if waiters.follower.stale() {
+                return Some(crate::replication::follower::STALE_ERROR);
+            }
+        }
+        if waiters.primary.active()
+            && !(standalone_eval.is_some() && crate::replication::effects::collecting())
+        {
+            return Some("-ERR scripting is not supported while replication is active");
+        }
     }
     None
 }
@@ -398,8 +416,7 @@ impl<'a> Eval<'a> {
             script,
             json_config,
             cached,
-            read_only: verb.eq_ignore_ascii_case(b"EVAL_RO")
-                || verb.eq_ignore_ascii_case(b"EVALSHA_RO"),
+            read_only: eval_read_only(verb),
         }))
     }
 
