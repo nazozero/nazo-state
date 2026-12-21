@@ -972,3 +972,108 @@ fn scripting_list_pop_rejects_count_before_consumption_and_keeps_sync_recovery()
     );
     assert_eq!(req(&[b"GET", b"lua:prefix"]), b"$9\r\nattempted\r\n");
 }
+
+#[test]
+fn scripting_list_edit_preserves_conditional_and_bounded_mutations() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let key = b"lua:list-edit";
+        req(&[b"DEL", key]);
+        assert_eq!(
+            req(&[b"EVAL", b"return {redis.call('LPUSHX',KEYS[1],'x'),redis.call('RPUSHX',KEYS[1],'y'),redis.call('EXISTS',KEYS[1])}", b"1", key]),
+            b"*3\r\n:0\r\n:0\r\n:0\r\n"
+        );
+        assert_eq!(req(&[b"RPUSH", key, b"a", b"b", b"b", b"c"]), b":4\r\n");
+        assert_eq!(req(&[b"PEXPIREAT", key, b"4102444800000"]), b":1\r\n");
+        let edit = b"local a=redis.call('LINSERT',KEYS[1],'AFTER','a','new'); local b=redis.call('LREM',KEYS[1],-1,'b'); redis.call('LSET',KEYS[1],-1,'tail'); redis.call('LTRIM',KEYS[1],1,-1); return {a,b,redis.call('LLEN',KEYS[1])}";
+        assert_eq!(
+            req(&[b"EVAL", edit, b"1", key]),
+            b"*3\r\n:5\r\n:1\r\n:3\r\n"
+        );
+        assert_eq!(
+            req(&[b"LRANGE", key, b"0", b"-1"]),
+            b"*3\r\n$3\r\nnew\r\n$1\r\nb\r\n$4\r\ntail\r\n"
+        );
+        assert_eq!(req(&[b"PEXPIRETIME", key]), b":4102444800000\r\n");
+        let ro = b"local r=redis.pcall('LTRIM',KEYS[1],0,0); return r.err and redis.call('LLEN',KEYS[1]) or 0";
+        assert_eq!(req(&[b"EVAL_RO", ro, b"1", key]), b":3\r\n");
+        let undeclared = b"local r=redis.pcall('LSET',ARGV[1],0,'bad'); return r.err and 1 or 0";
+        assert_eq!(req(&[b"EVAL", undeclared, b"0", key]), b":1\r\n");
+    }
+
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let key = b"lua:list-edit-large";
+    let mut seed = vec![b"RPUSH".as_slice(), key];
+    seed.resize(129, b"x");
+    for i in 1..=129 {
+        assert_eq!(req(&seed), format!(":{}\r\n", 127 * i).as_bytes());
+    }
+    assert_eq!(req(&[b"RPUSH", key, b"x", b"x"]), b":16385\r\n");
+    let check = b"local r=redis.pcall('LREM',KEYS[1],0,'x'); return {r.err or 'mutated',redis.call('LLEN',KEYS[1])}";
+    assert_eq!(
+        req(&[b"EVAL", check, b"1", key]),
+        b"*2\r\n$40\r\nERR script list edit exceeds work budget\r\n:16385\r\n"
+    );
+    assert_eq!(req(&[b"LLEN", key]), b":16385\r\n");
+    assert_eq!(req(&[b"LREM", key, b"0", b"x"]), b":16385\r\n");
+}
+
+#[test]
+fn scripting_list_edit_conditional_push_wakes_after_committed_error_prefix() {
+    let server = Server::start(None);
+    let mut writer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut writer, RespVersion::Resp2, args);
+    let key = b"lua:pushx-source";
+    assert_eq!(req(&[b"RPUSH", key, b"first"]), b":1\r\n");
+    let mut waiter = server.connect();
+    waiter
+        .write_all(
+            &[
+                frame(&[
+                    b"BLMOVEM",
+                    key,
+                    b"lua:pushx-target",
+                    b"LEFT",
+                    b"LEFT",
+                    b"2",
+                    b"EXACTLY",
+                    b"2",
+                    b"OBO",
+                ]),
+                frame(&[b"PING"]),
+            ]
+            .concat(),
+        )
+        .unwrap();
+    let start = std::time::Instant::now();
+    loop {
+        let info = req(&[b"CLIENT", b"LIST"]);
+        if info.windows(b"flags=b".len()).any(|v| v == b"flags=b") {
+            break;
+        }
+        assert!(
+            start.elapsed() < std::time::Duration::from_secs(1),
+            "{info:?}"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    let script = b"redis.call('RPUSHX',KEYS[1],'second'); error('after conditional push')";
+    let reply = req(&[b"EVAL", script, b"1", key]);
+    assert!(
+        reply.starts_with(b"-ERR ")
+            && reply
+                .windows(b"after conditional push".len())
+                .any(|w| w == b"after conditional push"),
+        "{reply:?}"
+    );
+    assert_eq!(
+        message(&mut waiter, RespVersion::Resp2),
+        b"*2\r\n$6\r\nsecond\r\n$5\r\nfirst\r\n"
+    );
+    assert_eq!(message(&mut waiter, RespVersion::Resp2), b"+PONG\r\n");
+    assert_eq!(req(&[b"LLEN", key]), b":0\r\n");
+}

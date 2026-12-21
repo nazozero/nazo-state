@@ -93,12 +93,14 @@ The host bridge admits a bounded subset of commands:
   enforce the Lua aggregate reply budget before copying each member or value,
   including repeated fields in HMGET. Under Lua's RESP3 mode HGETALL is a
   `map`-tagged table and SMEMBERS is a `set`-tagged table.
-- Other collection writes: LPUSH, RPUSH, LPOP, RPOP, SADD, SREM, ZADD and ZREM.
-  A counted pop limits the actual reply to 127 elements (one decoder item is
-  the array header) and checks the byte budget before consuming entries. The
-  normal non-Lua command keeps its own reply limits. List and sorted-set
-  wakeups are published after a successful store commit, including a successful
-  write prefix before a later Lua error.
+- Other collection writes: LPUSH, RPUSH, LPUSHX, RPUSHX, LPOP, RPOP, LSET,
+  LTRIM, LREM, LINSERT, SADD, SREM, ZADD and ZREM. A counted pop limits the
+  actual reply to 127 elements (one decoder item is the array header) and checks
+  the byte budget before consuming entries. LSET, LTRIM, LREM and LINSERT in
+  scripts refuse lists with more than 16,384 elements before editing. These
+  limits do not affect direct non-Lua commands. List and sorted-set wakeups are
+  published after a successful store commit, including a successful write
+  prefix before a later Lua error.
 
 Expiration conditions use the ordinary parser. SET qualifies NX, XX, GET,
 KEEPTTL and EX, PX, EXAT or PXAT. Every key must be declared, including all

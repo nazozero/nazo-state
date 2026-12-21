@@ -47,6 +47,32 @@ pub(crate) fn lua_list_pop(
     )
 }
 
+#[cfg(feature = "lua")]
+pub(crate) fn lua_list_edit(
+    engine: &impl Engine,
+    name: &[u8],
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+) -> io::Result<()> {
+    // Legacy list layouts can scan or copy the full list. Check its size
+    // inside the same staged scope before entering the ordinary edit.
+    const MAX_LIST_EDIT_ITEMS: usize = 16_384;
+    let adapter = Adapter(engine);
+    let db = Native::new(&adapter);
+    match db.llen(args.at(1)) {
+        Ok(len) if len > MAX_LIST_EDIT_ITEMS => {
+            return Err(invalid("ERR script list edit exceeds work budget"));
+        }
+        Ok(_) => {}
+        Err(error) if error.kind() == io::ErrorKind::InvalidInput => {
+            // Preserve normal argument/type error ordering in the parser.
+        }
+        Err(error) => return Err(error),
+    }
+    collections::run(&db, engine, name, args, out, version).map(|_| ())
+}
+
 pub(crate) use catalog::acl_metadata;
 pub(super) use catalog::{key_arguments, replica_write, validate_family};
 
