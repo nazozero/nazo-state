@@ -373,9 +373,18 @@ impl ByteStore {
         let mut t = self.shards[id].table.get_mut();
         let invalid =
             || io::Error::new(io::ErrorKind::InvalidData, "sequence predecessor mismatch");
-        let b = t.find(hash, key).ok_or_else(invalid)?;
+        let mut b = t.find(hash, key).ok_or_else(invalid)?;
         if t.set_deadline_at(b) != at {
             return Err(invalid());
+        }
+        // A checkpoint encodes the logical sequence, not its storage class.
+        // A list that shrank in place may now fit a compact row. Only a
+        // subsequent delta needs the directory back.
+        if matches!(b, Bucket::Short(_)) {
+            let raw = t.physical_entry(b).value.to_vec();
+            t.install_heap(&self.hash, hash, key, raw, at);
+            t.remove(b);
+            b = t.find(hash, key).ok_or_else(invalid)?;
         }
         if t.resident_sequence(b).is_none() {
             let Some(h) = t.prepare_sequence(b, key, &self.totals, false) else {

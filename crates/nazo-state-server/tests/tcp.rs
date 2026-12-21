@@ -603,6 +603,65 @@ fn half_closed_truncated_frame_cannot_execute_a_partial_command() {
 }
 
 #[test]
+fn online_checkpoint_keeps_renames_and_concurrent_transactions_after_kill() {
+    for mode in ["write", "sync"] {
+        for wait_for_publish in [false, true] {
+            let directory = Directory::new();
+            let server = Server::start_mode(Some(&directory.0), Some(mode));
+            let mut writer = server.connect();
+            let mut control = server.connect();
+            // Keep distinct rows live so capture overlaps an independent writer.
+            let value = vec![b'x'; 512 * 1024];
+            for i in 0..32 {
+                expect(
+                    &mut writer,
+                    &[&[b"SET", format!("bulk{i}").as_bytes(), &value]],
+                    b"+OK\r\n",
+                );
+            }
+            expect(
+                &mut writer,
+                &[
+                    &[b"RPUSH", b"old", b"x"],
+                    &[b"RENAME", b"old", b"new"],
+                    &[b"RPUSH", b"new", b"y"],
+                    &[b"NZSYNC"],
+                ],
+                b":1\r\n+OK\r\n:2\r\n+OK\r\n",
+            );
+            control.write_all(&frame(&[b"NZCHECKPOINT"])).unwrap();
+            expect(
+                &mut writer,
+                &[
+                    &[b"MULTI"],
+                    &[b"RPUSH", b"new", b"z"],
+                    &[b"SET", b"receipt", b"yes"],
+                    &[b"EXEC"],
+                    &[b"NZSYNC"],
+                ],
+                b"+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n:3\r\n+OK\r\n+OK\r\n",
+            );
+            if wait_for_publish {
+                let mut reply = [0; 5];
+                control.read_exact(&mut reply).unwrap();
+                assert_eq!(&reply, b"+OK\r\n");
+            }
+            drop(server); // SIGKILL on Unix, no graceful shutdown.
+            let reopened = Server::start_mode(Some(&directory.0), Some(mode));
+            expect(
+                &mut reopened.connect(),
+                &[
+                    &[b"EXISTS", b"old"],
+                    &[b"LRANGE", b"new", b"0", b"-1"],
+                    &[b"GET", b"receipt"],
+                ],
+                b":0\r\n*3\r\n$1\r\nx\r\n$1\r\ny\r\n$1\r\nz\r\n$3\r\nyes\r\n",
+            );
+        }
+    }
+}
+
+#[test]
 fn numeric_databases_share_native_and_tcp_checkpoint_contents() {
     use nazo_state::Keyspace;
     let directory = Directory::new();

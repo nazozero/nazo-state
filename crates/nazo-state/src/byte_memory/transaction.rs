@@ -718,6 +718,11 @@ impl ByteStore {
     }
 
     #[cfg(feature = "persistence")]
+    pub(crate) fn snapshot_shard<R>(&self, index: usize, visit: impl FnOnce(&Table) -> R) -> R {
+        visit(&self.shards[index].table.read())
+    }
+
+    #[cfg(feature = "persistence")]
     pub(crate) fn with_locked_tables<R>(
         &self,
         f: impl FnOnce(&mut Vec<parking_lot::RwLockUpgradableReadGuard<'_, Table>>) -> R,

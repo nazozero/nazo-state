@@ -269,6 +269,18 @@ impl Journal {
         self.file = File::open(self.path.join(WAL_NAME)).unwrap();
     }
 
+    pub(crate) fn end(&mut self) -> io::Result<u64> {
+        self.file.stream_position()
+    }
+
+    pub(crate) fn checkpoint_source(&mut self) -> io::Result<(File, u64)> {
+        // A clone shares the append offset. Open a separate read cursor instead.
+        Ok((
+            File::open(self.path.join(WAL_NAME))?,
+            self.file.stream_position()?,
+        ))
+    }
+
     pub(crate) fn checkpoint_path(&self) -> PathBuf {
         self.path.join(TEMP_NAME)
     }
@@ -278,6 +290,13 @@ impl Journal {
         path: &Path,
         payload: &mut SnapshotPayload<'_>,
     ) -> io::Result<File> {
+        let mut replacement = Self::new_generation(path)?;
+        write_snapshot_frame(&mut replacement, payload, frame_header_from_parts)?;
+        replacement.sync_all()?;
+        Ok(replacement)
+    }
+
+    pub(crate) fn new_generation(path: &Path) -> io::Result<File> {
         let mut replacement = OpenOptions::new()
             .read(true)
             .write(true)
@@ -285,8 +304,6 @@ impl Journal {
             .truncate(true)
             .open(path)?;
         replacement.write_all(MAGIC)?;
-        write_snapshot_frame(&mut replacement, payload, frame_header_from_parts)?;
-        replacement.sync_all()?;
         Ok(replacement)
     }
 
@@ -328,7 +345,7 @@ fn frame_header(payload: &[u8]) -> [u8; FRAME_HEADER_LEN] {
     frame_header_from_parts(payload.len() as u64, crc32fast::hash(payload))
 }
 
-fn frame_header_from_parts(length: u64, checksum: u32) -> [u8; FRAME_HEADER_LEN] {
+pub(crate) fn frame_header_from_parts(length: u64, checksum: u32) -> [u8; FRAME_HEADER_LEN] {
     let mut header = [0; FRAME_HEADER_LEN];
     header[..8].copy_from_slice(&length.to_le_bytes());
     header[8..16].copy_from_slice(&(!length).to_le_bytes());
@@ -472,7 +489,15 @@ pub(crate) fn scan(
         return Err(invalid("invalid journal magic or version"));
     }
 
-    let mut valid_end = MAGIC.len() as u64;
+    scan_frames(&mut reader, MAGIC.len() as u64, length, frame)
+}
+
+pub(crate) fn scan_frames(
+    reader: &mut BufReader<&mut File>,
+    mut valid_end: u64,
+    length: u64,
+    frame: &mut impl FnMut(&mut BufReader<&mut File>, usize, u32, u64) -> io::Result<()>,
+) -> io::Result<Option<u64>> {
     while valid_end < length {
         let remaining = length - valid_end;
         if remaining < FRAME_HEADER_LEN as u64 {
@@ -492,7 +517,7 @@ pub(crate) fn scan(
             .map_err(|_| invalid("journal frame does not fit this address space"))?;
         let checksum = u32::from_le_bytes(header[16..].try_into().unwrap());
         let end = valid_end + FRAME_HEADER_LEN as u64 + frame_length;
-        frame(&mut reader, payload_length, checksum, end)?;
+        frame(reader, payload_length, checksum, end)?;
         valid_end = end;
     }
     Ok((valid_end != length).then_some(valid_end))

@@ -1,3 +1,4 @@
+mod online;
 use super::{
     Bytes, Instant, Operation, PersistentStore, Serialize, WalOp, absolute_deadline, byte_recovery,
     codec_error, io, put_operation,
@@ -114,81 +115,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             }
             let retired = self.journal.checkpoint(&mut |file| {
                 use io::Write;
-                let mut output = SnapshotFile {
-                    file,
-                    crc: crc32fast::Hasher::new(),
-                    bytes: 0,
-                    #[cfg(target_os = "linux")]
-                    writeback: Some((0, Instant::now())),
-                    error: None,
-                    buffer: postcard::to_stdvec(&count).map_err(codec_error)?,
-                };
+                let mut output = SnapshotFile::new(Some(file), count)?;
                 for table in tables.iter() {
                     table.visit_payloads(|key, value, at, no_evict| {
                         if at.is_none_or(|at| at > mono) {
-                            use crate::byte_memory::SnapshotValue;
-                            let value = match value {
-                                SnapshotValue::Bytes(v) => v,
-                                v @ (SnapshotValue::Set(_)
-                                | SnapshotValue::Hash(_)
-                                | SnapshotValue::Sequence(_)
-                                | SnapshotValue::ZSet(_)) => {
-                                    // Postcard Put: variant, key, value length and body, deadline and flag.
-                                    postcard::to_io(&(0u32, key.len()), &mut output.buffer)
-                                        .map_err(codec_error)?;
-                                    output.write_all(key)?;
-                                    let size = match v {
-                                        SnapshotValue::Set(s) => s.canonical_len(),
-                                        SnapshotValue::Hash(s) => s.canonical_len(),
-                                        SnapshotValue::Sequence(s) => s.canonical_len(),
-                                        SnapshotValue::ZSet(s) => s.canonical_len(),
-                                        _ => unreachable!(),
-                                    };
-                                    postcard::to_io(&size, &mut output.buffer)
-                                        .map_err(codec_error)?;
-                                    match v {
-                                        SnapshotValue::Set(s) => s.write_members(&mut output)?,
-                                        SnapshotValue::Hash(s) => s.write_fields(&mut output)?,
-                                        SnapshotValue::Sequence(s) => {
-                                            s.write_sequence(&mut output)?
-                                        }
-                                        SnapshotValue::ZSet(s) => s.write_zset(&mut output)?,
-                                        _ => unreachable!(),
-                                    }
-                                    postcard::to_io(
-                                        &(absolute_deadline(at, wall, mono)?, no_evict),
-                                        &mut output.buffer,
-                                    )
-                                    .map_err(codec_error)?;
-                                    if output.buffer.len() >= byte_recovery::WINDOW {
-                                        output.flush()?;
-                                    }
-                                    return Ok(());
-                                }
-                            };
-                            let put = Operation::Put {
-                                key: Bytes(key),
-                                value: Bytes(value),
-                                expires_at: absolute_deadline(at, wall, mono)?,
-                                no_evict,
-                            };
-                            if key.len().max(value.len()) >= byte_recovery::WINDOW {
-                                // Leave a window-sized field in its borrowed row.
-                                // Only the surrounding Postcard metadata is staged.
-                                let mut encoder = postcard::Serializer {
-                                    output: postcard::ser_flavors::io::WriteFlavor::new(
-                                        &mut output,
-                                    ),
-                                };
-                                put.serialize(&mut encoder).map_err(|error| {
-                                    output.error.take().unwrap_or_else(|| codec_error(error))
-                                })?;
-                            } else {
-                                postcard::to_io(&put, &mut output.buffer).map_err(codec_error)?;
-                            }
-                            if output.buffer.len() >= byte_recovery::WINDOW {
-                                output.flush()?;
-                            }
+                            output.row(key, value, at, no_evict, wall, mono)?;
                         }
                         Ok(())
                     })?;
@@ -230,7 +161,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
 }
 struct SnapshotFile<'a> {
-    file: &'a mut std::fs::File,
+    file: Option<&'a mut std::fs::File>,
     crc: crc32fast::Hasher,
     bytes: u64,
     #[cfg(target_os = "linux")]
@@ -239,10 +170,105 @@ struct SnapshotFile<'a> {
     buffer: Vec<u8>,
 }
 
-impl SnapshotFile<'_> {
+impl<'a> SnapshotFile<'a> {
+    fn new(file: Option<&'a mut std::fs::File>, count: usize) -> io::Result<Self> {
+        Ok(SnapshotFile {
+            file,
+            crc: crc32fast::Hasher::new(),
+            bytes: 0,
+            #[cfg(target_os = "linux")]
+            writeback: Some((0, Instant::now())),
+            error: None,
+            buffer: postcard::to_stdvec(&count).map_err(codec_error)?,
+        })
+    }
+
+    fn row(
+        &mut self,
+        key: &[u8],
+        value: crate::byte_memory::SnapshotValue<'_>,
+        at: Option<Instant>,
+        no_evict: bool,
+        wall: std::time::SystemTime,
+        mono: Instant,
+    ) -> io::Result<()> {
+        use crate::byte_memory::SnapshotValue;
+        use io::Write;
+        let value = match value {
+            SnapshotValue::Bytes(v) => v,
+            v @ (SnapshotValue::Set(_)
+            | SnapshotValue::Hash(_)
+            | SnapshotValue::Sequence(_)
+            | SnapshotValue::ZSet(_)) => {
+                // Postcard Put: variant, key, value length and body, deadline and flag.
+                postcard::to_io(&(0u32, key.len()), &mut self.buffer).map_err(codec_error)?;
+                self.write_all(key)?;
+                let size = match v {
+                    SnapshotValue::Set(s) => s.canonical_len(),
+                    SnapshotValue::Hash(s) => s.canonical_len(),
+                    SnapshotValue::Sequence(s) => s.canonical_len(),
+                    SnapshotValue::ZSet(s) => s.canonical_len(),
+                    _ => unreachable!(),
+                };
+                postcard::to_io(&size, &mut self.buffer).map_err(codec_error)?;
+                match v {
+                    SnapshotValue::Set(s) => s.write_members(&mut *self)?,
+                    SnapshotValue::Hash(s) => s.write_fields(&mut *self)?,
+                    SnapshotValue::Sequence(s) => s.write_sequence(&mut *self)?,
+                    SnapshotValue::ZSet(s) => s.write_zset(&mut *self)?,
+                    _ => unreachable!(),
+                }
+                postcard::to_io(
+                    &(absolute_deadline(at, wall, mono)?, no_evict),
+                    &mut self.buffer,
+                )
+                .map_err(codec_error)?;
+                if self.buffer.len() >= byte_recovery::WINDOW {
+                    self.flush()?;
+                }
+                return Ok(());
+            }
+        };
+        self.put(key, value, absolute_deadline(at, wall, mono)?, no_evict)
+    }
+    fn put(
+        &mut self,
+        key: &[u8],
+        value: &[u8],
+        expires_at: Option<super::WireStamp>,
+        no_evict: bool,
+    ) -> io::Result<()> {
+        use io::Write;
+        let put = Operation::Put {
+            key: Bytes(key),
+            value: Bytes(value),
+            expires_at,
+            no_evict,
+        };
+        if key.len().max(value.len()) >= byte_recovery::WINDOW {
+            // Leave a window-sized field in its borrowed row.
+            // Only the surrounding Postcard metadata is staged.
+            let mut encoder = postcard::Serializer {
+                output: postcard::ser_flavors::io::WriteFlavor::new(&mut *self),
+            };
+            put.serialize(&mut encoder)
+                .map_err(|error| self.error.take().unwrap_or_else(|| codec_error(error)))?;
+        } else {
+            postcard::to_io(&put, &mut self.buffer).map_err(codec_error)?;
+        }
+        if self.buffer.len() >= byte_recovery::WINDOW {
+            self.flush()?;
+        }
+        Ok(())
+    }
+
     fn send(&mut self, field: &[u8]) -> io::Result<()> {
         let prefix = self.buffer.len();
-        crate::journal::write_pair(self.file, &self.buffer, field)?;
+        let Some(file) = self.file.as_deref_mut() else {
+            self.buffer.extend_from_slice(field);
+            return Ok(());
+        };
+        crate::journal::write_pair(file, &self.buffer, field)?;
         self.bytes += prefix as u64 + field.len() as u64;
         #[cfg(target_os = "linux")]
         self.request_writeback()?;
@@ -264,7 +290,8 @@ impl SnapshotFile<'_> {
         let end = self.bytes / CHUNK * CHUNK;
         if end > start {
             let before = Instant::now();
-            let supported = nazo_linux_io::start_writeback(self.file.as_fd(), start..end)?;
+            let supported =
+                nazo_linux_io::start_writeback(self.file.as_ref().unwrap().as_fd(), start..end)?;
             let after = Instant::now();
             // A full writeback queue can make this advisory request block.
             // Stop if it consumed the time spent generating the preceding range.
