@@ -6,7 +6,7 @@ const PRIVATE_MATCHERS: &str = "nazo.script.private_pattern_matchers";
 
 pub(super) fn retain(lua: &Lua, strings: &Table) -> omnilua::Result<()> {
     let private = lua.create_table()?;
-    for name in ["find", "match"] {
+    for name in ["find", "match", "gmatch"] {
         private.raw_set(name, strings.raw_get::<_, Function>(name)?)?;
     }
     lua.set_named_registry_value(PRIVATE_MATCHERS, private)
@@ -15,8 +15,6 @@ pub(super) fn retain(lua: &Lua, strings: &Table) -> omnilua::Result<()> {
 pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
     let private: Table = lua.named_registry_value(PRIVATE_MATCHERS)?;
     lua.unset_named_registry_value(PRIVATE_MATCHERS)?;
-    let find: Function = private.raw_get("find")?;
-    let matches: Function = private.raw_get("match")?;
     let budget = budget.clone();
     let charge = lua.create_function(move |_, bytes: usize| {
         budget
@@ -24,10 +22,11 @@ pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
             .ok_or_else(|| invalid("string pattern work budget exceeded"))
     })?;
     let make: Function = lua.load(WRAPPERS).eval()?;
-    let (find, matches): (Function, Function) = make.call((find, matches, charge))?;
+    let (find, matches, iterate): (Function, Function, Function) = make.call((private, charge))?;
     let strings: Table = lua.globals().raw_get("string")?;
     strings.raw_set("find", find)?;
-    strings.raw_set("match", matches)
+    strings.raw_set("match", matches)?;
+    strings.raw_set("gmatch", iterate)
 }
 
 const WRAPPERS: &[u8] = br#"
@@ -59,7 +58,8 @@ local function start(value, len)
     return value
 end
 
-return function(native_find, native_match, charge)
+return function(native, charge)
+    local native_find, native_match, native_gmatch = native.find, native.match, native.gmatch
     local function prepare(subject, pattern, init, plain, finding)
         subject, pattern = as_string(subject), as_string(pattern)
         local n, m = #subject, #pattern
@@ -98,6 +98,21 @@ return function(native_find, native_match, charge)
     end, function(subject, pattern, init)
         local s, p, offset = prepare(subject, pattern, init, false, false)
         return native_match(s, p, offset)
+    end, function(subject, pattern)
+        local s, p = prepare(subject, pattern, nil, false, false)
+        -- The older API ignores a third argument. Keep the native 5.1
+        -- iterator's capture positions and advance rule for empty matches.
+        local iterator = native_gmatch(s, p)
+        local step = #p + 1
+        local function finish(...)
+            if ... == nil then iterator = nil end
+            return ...
+        end
+        return function()
+            if iterator == nil then return end
+            charge(step)
+            return finish(iterator())
+        end
     end
 end
 "#;

@@ -761,3 +761,60 @@ fn scripting_collection_writes_share_function_and_exec_staging() {
         );
     }
 }
+
+#[test]
+fn scripting_string_gmatch_preserves_lua_51_iteration() {
+    let server = Server::start(None);
+    let cases: &[(&[u8], &[u8])] = &[
+        (b"local r={} for a,b in string.gmatch('a12b3','()(%d+)') do r[#r+1]=a; r[#r+1]=b end return r", b"*4\r\n:2\r\n$2\r\n12\r\n:5\r\n$1\r\n3\r\n"),
+        (b"local r={} for p in string.gmatch('ab','()') do r[#r+1]=p end return r", b"*3\r\n:1\r\n:2\r\n:3\r\n"),
+        (b"local r={} for v in string.gmatch('ab','a*') do r[#r+1]=v end return r", b"*3\r\n$1\r\na\r\n$0\r\n\r\n$0\r\n\r\n"),
+        (b"local it=string.gmatch('a^b','^.'); return it()", b"$2\r\n^b\r\n"),
+        (b"local r={} for v in string.gmatch('a\\000b','.') do r[#r+1]=v end return r", b"*3\r\n$1\r\na\r\n$1\r\n\x00\r\n$1\r\nb\r\n"),
+        (b"local it=string.gmatch('abac','a\\000b'); return {it(),it()}", b"*2\r\n$1\r\na\r\n$1\r\na\r\n"),
+        (b"local it=string.gmatch('12','%d',2); return it()", b"$1\r\n1\r\n"),
+        (b"local it=string.gmatch('12','%d',false); return it()", b"$1\r\n1\r\n"),
+        (b"return ('x12'):gmatch('%d+')()", b"$2\r\n12\r\n"),
+        (b"local it=string.gmatch('abc','z'); return {select('#',it()),select('#',it())}", b"*2\r\n:0\r\n:0\r\n"),
+        (b"local a=string.gmatch('12','%d'); local b=string.gmatch('34','%d'); return {a(),b(),a(),b()}", b"*4\r\n$1\r\n1\r\n$1\r\n3\r\n$1\r\n2\r\n$1\r\n4\r\n"),
+        (b"local it=string.gmatch(123,2); return it()", b"$1\r\n2\r\n"),
+        (b"local it=string.gmatch('x(a(b)c)y','(%b())'); return it()", b"$7\r\n(a(b)c)\r\n"),
+        (b"local n=0 for _ in string.gmatch(string.rep('a',512),'.') do n=n+1 end return n", b":512\r\n"),
+        (b"local it=string.gmatch('','()'); return {it(),select('#',it())}", b"*2\r\n:1\r\n:0\r\n"),
+    ];
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        for &(code, expected) in cases {
+            assert_eq!(req(&[b"EVAL", code, b"0"]), expected, "{code:?}");
+        }
+        let library = b"#!lua name=pattern_iteration\nredis.register_function('all_digits',function(k,a) local r={} for v in string.gmatch(a[1],'%d+') do r[#r+1]=v end return r end)";
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", library]),
+            b"$17\r\npattern_iteration\r\n"
+        );
+        assert_eq!(
+            req(&[b"FCALL", b"all_digits", b"0", b"x12y3"]),
+            b"*2\r\n$2\r\n12\r\n$1\r\n3\r\n"
+        );
+        for (code, message) in [
+            (
+                b"return string.gmatch(string.rep('a',513),'.')()".as_slice(),
+                b"subject exceeds pattern byte limit".as_slice(),
+            ),
+            (
+                b"return string.gmatch('a',string.rep('x',129))()",
+                b"pattern exceeds byte limit",
+            ),
+            (
+                b"local s,p=string.rep('a',512),string.rep('x',128); for i=1,8 do string.gmatch(s,p) end return 1",
+                b"string pattern work budget exceeded",
+            ),
+        ] {
+            let reply = req(&[b"EVAL", code, b"0"]);
+            assert!(reply.starts_with(b"-ERR ") && reply.windows(message.len()).any(|w| w == message), "{reply:?}");
+        }
+        assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
+    }
+}

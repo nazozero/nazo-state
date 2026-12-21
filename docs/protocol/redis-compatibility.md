@@ -26,12 +26,13 @@ entries per call. Sort and concat accept up to 512 entries and share the
 invocation's 256 KiB string work budget. Sort comparisons and traversal
 callbacks execute inside the metered Lua VM.
 
-Lua 5.1 `string.find` and `string.match` accept binary strings and support
-patterns and captures. They share the invocation's string work budget.
-Needles are limited to 128 bytes; subjects are limited to 16 KiB for
-literal search and 512 bytes for pattern search. Pattern matching also
-retains the VM matcher instruction budget. Other pattern functions, such
-as `string.gsub` and `string.gmatch`, are not yet exposed.
+Lua 5.1 `string.find`, `string.match` and `string.gmatch` accept binary strings
+and support patterns and captures. They share the invocation's string work
+budget. Needles are limited to 128 bytes; subjects are limited to 16 KiB for
+literal search and 512 bytes for pattern search. Pattern matching retains the
+VM matcher instruction budget. Each `string.gmatch` iterator advances past an
+empty match using the Lua 5.1 rule and ignores extra arguments. `string.gsub`
+is not yet exposed.
 
 The Lua 5.1 `bit` library uses signed 32-bit results during EVAL and function execution, not
 FUNCTION LOAD; numeric strings are capped at 128 bytes and variadic folds at 128
