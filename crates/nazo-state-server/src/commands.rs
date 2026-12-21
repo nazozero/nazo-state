@@ -22,6 +22,44 @@ fn write_range_offset(arg: &[u8]) -> io::Result<usize> {
     usize::try_from(integer::<i64>(arg)?).map_err(|_| invalid("ERR offset is out of range"))
 }
 
+fn setbit(
+    db: &Native<impl NativeBackend>,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    limit: usize,
+) -> io::Result<()> {
+    let offset = bitmap::offset(args.at(2), limit)?;
+    let bit = match args.at(3) {
+        b"0" => false,
+        b"1" => true,
+        _ => return Err(invalid("ERR bit is not an integer or out of range")),
+    };
+    let limit = if crate::replay::replaying() {
+        usize::MAX
+    } else {
+        limit
+    };
+    let previous = db.setbit_bounded(args.at(1), offset, bit, limit)?;
+    int(out, i64::from(previous));
+    Ok(())
+}
+
+#[cfg(feature = "lua")]
+pub(crate) fn lua_setbit(
+    engine: &impl Engine,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+) -> io::Result<()> {
+    setbit(
+        &Native::new(&Adapter(engine)),
+        args,
+        out,
+        engine
+            .bitmap_max_bytes()
+            .min(crate::script_budget::SCRIPT_VALUE_BYTES),
+    )
+}
+
 #[cfg(feature = "lua")]
 pub(crate) fn lua_string_write(
     engine: &impl Engine,
@@ -1186,25 +1224,7 @@ fn dispatch<E: Engine>(
             int(out, i64::from(db.getbit(key(), offset)?));
         }
         b"SETBIT" if n == 4 => {
-            let offset = bitmap::offset(a.at(2), adapter.0.bitmap_max_bytes())?;
-            let bit = match a.at(3) {
-                b"0" => false,
-                b"1" => true,
-                _ => return Err(invalid("ERR bit is not an integer or out of range")),
-            };
-            int(
-                out,
-                i64::from(db.setbit_bounded(
-                    key(),
-                    offset,
-                    bit,
-                    if crate::replay::replaying() {
-                        usize::MAX
-                    } else {
-                        adapter.0.bitmap_max_bytes()
-                    },
-                )?),
-            );
+            setbit(&db, a, out, adapter.0.bitmap_max_bytes())?;
         }
         b"XREADGROUP" => groups::read(adapter.0, a, out, v)?,
         b"XGROUP" | b"XACK" | b"XNACK" | b"XACKDEL" | b"XDELEX" | b"XPENDING" | b"XCLAIM"

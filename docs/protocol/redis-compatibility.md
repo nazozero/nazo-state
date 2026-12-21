@@ -95,8 +95,10 @@ The host bridge admits a bounded subset of commands:
   APPEND and SETRANGE. In scripts, APPEND and SETRANGE check the 1 MiB result
   limit before allocation or mutation. An empty SETRANGE leaves the key
   unchanged and reports its current length.
-- Key metadata and expiration: TYPE, EXISTS, DEL, TTL, PTTL, EXPIRETIME,
+- Key metadata and expiration: TYPE, EXISTS, TOUCH, DEL, UNLINK, TTL, PTTL, EXPIRETIME,
   PEXPIRETIME, PERSIST, EXPIRE, PEXPIRE, EXPIREAT and PEXPIREAT.
+- Bitmaps: GETBIT, BITCOUNT, BITPOS and SETBIT. SETBIT in a script
+  respects the narrower script value limit before growing the value.
 - Hashes: HGET, HMGET, HGETALL, HKEYS, HVALS, HEXISTS, HLEN, HSTRLEN, HDEL,
   HSET, HSETNX, HMSET, HINCRBY and HINCRBYFLOAT.
 - Other collection reads: LLEN, LINDEX, LRANGE, SCARD, SISMEMBER, SMEMBERS, ZCARD, ZSCORE,

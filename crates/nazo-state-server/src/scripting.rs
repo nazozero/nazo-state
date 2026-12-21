@@ -705,6 +705,10 @@ fn execute_nested_controlled(
         && rest.len() == 3)
         || (is(b"LINSERT") && rest.len() == 4);
     let string_write = is(b"APPEND") && rest.len() == 2 || is(b"SETRANGE") && rest.len() == 3;
+    let bitmap_write = is(b"SETBIT") && rest.len() == 3;
+    let bitmap_read = (is(b"GETBIT") && rest.len() == 2)
+        || (is(b"BITCOUNT") && matches!(rest.len(), 1 | 3 | 4))
+        || (is(b"BITPOS") && (2..=5).contains(&rest.len()));
     let alternating_keys = is(b"MSET") || is(b"MSETNX");
     let no_key_read = (is(b"PING") && rest.len() <= 1)
         || (is(b"ECHO") && rest.len() == 1)
@@ -727,6 +731,7 @@ fn execute_nested_controlled(
             && rest.len() == 2)
         || ((is(b"GETRANGE") || is(b"SUBSTR")) && rest.len() == 3)
         || sorted_read
+        || bitmap_read
         || collection_read
         || (is(b"ZMSCORE") && rest.len() >= 2)
         || ((is(b"ZRANK") || is(b"ZREVRANK"))
@@ -734,9 +739,9 @@ fn execute_nested_controlled(
             && rest[2].eq_ignore_ascii_case(b"WITHSCORE"))
     {
         (true, 1)
-    } else if (is(b"EXISTS") || is(b"MGET")) && !rest.is_empty() {
+    } else if (is(b"EXISTS") || is(b"MGET") || is(b"TOUCH")) && !rest.is_empty() {
         (true, rest.len())
-    } else if is(b"DEL") && !rest.is_empty() {
+    } else if (is(b"DEL") || is(b"UNLINK")) && !rest.is_empty() {
         (false, rest.len())
     } else if alternating_keys && !rest.is_empty() && rest.len().is_multiple_of(2) {
         (false, rest.len() / 2)
@@ -775,6 +780,7 @@ fn execute_nested_controlled(
             && rest.len() >= 2)
         || (is(b"ZADD") && rest.len() >= 3)
         || string_write
+        || bitmap_write
         || list_pop
         || list_edit
         || (is(b"HDEL") && rest.len() >= 2)
@@ -818,6 +824,8 @@ fn execute_nested_controlled(
     let mut reply = Vec::new();
     let result = if string_write {
         crate::commands::lua_string_write(store, args, &mut reply)
+    } else if bitmap_write {
+        crate::commands::lua_setbit(store, args, &mut reply)
     } else if sorted_read || collection_read || list_pop || list_edit {
         let mut command = [0; 32];
         let name = engine::command_word(verb, &mut command).expect("admitted collection command");
