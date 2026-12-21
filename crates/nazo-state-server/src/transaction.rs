@@ -2432,22 +2432,32 @@ pub(super) fn script_rows(
                 .with_observed_expiry(expired)
                 .with_tracking(keys);
             let reply = run(&Staged::new(keys, &mut rows).with_transaction_config(db, waiters))?;
-            Ok((rows.finish_edits(), reply))
+            Ok((rows.finish_edits(), (reply, rows.list_pushes)))
         })
     });
     // Reject inside the commit callback to abort the staged operation. Only
     // the explicit key-admission error becomes a reply after leaving storage.
-    result.or_else(|error| {
-        let Some(rejection) = error
-            .get_ref()
-            .and_then(|error| error.downcast_ref::<KeyRejection>())
-        else {
-            return Err(error);
-        };
-        let mut reply = Vec::new();
-        rejection.reply(&mut reply);
-        Ok(reply)
-    })
+    match result {
+        Ok((reply, mut pushes)) => {
+            pushes.sort_unstable();
+            pushes.dedup();
+            for index in pushes {
+                waiters.lists.pushed(DatabaseId(database), keys[index]);
+            }
+            Ok(reply)
+        }
+        Err(error) => {
+            let Some(rejection) = error
+                .get_ref()
+                .and_then(|error| error.downcast_ref::<KeyRejection>())
+            else {
+                return Err(error);
+            };
+            let mut reply = Vec::new();
+            rejection.reply(&mut reply);
+            Ok(reply)
+        }
+    }
 }
 
 #[cfg(all(test, feature = "lua"))]

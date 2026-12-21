@@ -89,6 +89,9 @@ The host bridge admits a bounded subset of commands:
   enforce the Lua aggregate reply budget before copying each member or value,
   including repeated fields in HMGET. Under Lua's RESP3 mode HGETALL is a
   `map`-tagged table and SMEMBERS is a `set`-tagged table.
+- Other collection writes: LPUSH, RPUSH, SADD, SREM, ZADD and ZREM.
+  List and sorted-set wakeups are published after a successful store commit,
+  including a successful write prefix before a later Lua error.
 
 Expiration conditions use the ordinary parser. SET qualifies NX, XX, GET,
 KEEPTTL and EX, PX, EXAT or PXAT. Every key must be declared, including all

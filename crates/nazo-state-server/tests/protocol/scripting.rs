@@ -651,3 +651,113 @@ fn scripting_string_patterns_match_lua_51() {
         }
     }
 }
+
+#[test]
+fn scripting_collection_writes_keep_their_read_only_and_prefix_contracts() {
+    use super::Directory;
+    let directory = Directory::new();
+    for mode in [None, Some("write"), Some("sync")] {
+        let path = directory.0.join(mode.unwrap_or("memory"));
+        let server = Server::start_mode(mode.map(|_| path.as_path()), mode);
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            let mut peer = server.connect();
+            hello(&mut peer, version);
+            let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+            assert_eq!(req(&[b"SELECT", b"3"]), b"+OK\r\n");
+            assert_eq!(req(&[b"DEL", b"lua:list", b"lua:set", b"lua:z"]), b":0\r\n");
+            let source = b"local l=redis.call('LPUSH',KEYS[1],'a','b'); local r=redis.call('RPUSH',KEYS[1],'c'); local s=redis.call('SADD',KEYS[2],'x','x','y'); local d=redis.call('SREM',KEYS[2],'x'); local z=redis.call('ZADD',KEYS[3],1,'u',2,'v'); local e=redis.call('ZREM',KEYS[3],'u'); return {l,r,s,d,z,e}";
+            let args = [
+                b"EVAL".as_slice(),
+                source,
+                b"3",
+                b"lua:list",
+                b"lua:set",
+                b"lua:z",
+            ];
+            assert_eq!(req(&args), b"*6\r\n:2\r\n:3\r\n:2\r\n:1\r\n:2\r\n:1\r\n");
+            let ro=b"local r=redis.pcall('SADD',KEYS[1],'forbidden'); return (r.err and redis.call('SCARD',KEYS[1])) or 0";
+            assert_eq!(req(&[b"EVAL_RO", ro, b"1", b"lua:set"]), b":1\r\n");
+            let undeclared =
+                b"local r=redis.pcall('ZADD',ARGV[1],4,'intruder'); return r.err and 1 or 0";
+            assert_eq!(req(&[b"EVAL", undeclared, b"0", b"lua:z"]), b":1\r\n");
+            assert_eq!(req(&[b"ZCARD", b"lua:z"]), b":1\r\n");
+            assert_eq!(
+                req(&[b"LRANGE", b"lua:list", b"0", b"-1"]),
+                b"*3\r\n$1\r\nb\r\n$1\r\na\r\n$1\r\nc\r\n"
+            );
+            assert_eq!(req(&[b"DEL", b"lua:list", b"lua:set", b"lua:z"]), b":3\r\n");
+
+            let mut waiter = server.connect();
+            assert_eq!(
+                request(&mut waiter, RespVersion::Resp2, &[b"SELECT", b"3"]),
+                b"+OK\r\n"
+            );
+            waiter
+                .write_all(&[frame(&[b"BLPOP", b"wake", b"2"]), frame(&[b"PING"])].concat())
+                .unwrap();
+            // Observe the parked request, not just a PONG before BLPOP.
+            let started = std::time::Instant::now();
+            loop {
+                let info = req(&[b"CLIENT", b"LIST"]);
+                if info.windows(b"flags=b".len()).any(|v| v == b"flags=b") {
+                    break;
+                }
+                assert!(
+                    started.elapsed() < std::time::Duration::from_secs(1),
+                    "{info:?}"
+                );
+                std::thread::sleep(std::time::Duration::from_millis(2));
+            }
+            let prefix = b"redis.call('RPUSH',KEYS[1],'saved'); error('after push')";
+            assert!(req(&[b"EVAL", prefix, b"1", b"wake"]).starts_with(b"-ERR "));
+            assert_eq!(
+                message(&mut waiter, RespVersion::Resp2),
+                b"*2\r\n$4\r\nwake\r\n$5\r\nsaved\r\n"
+            );
+            assert_eq!(message(&mut waiter, RespVersion::Resp2), b"+PONG\r\n");
+        }
+    }
+}
+
+#[test]
+fn scripting_collection_writes_share_function_and_exec_staging() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let library = b"#!lua name=collections_write\nredis.register_function('push_one', function(k,a) return redis.call('RPUSH', k[1], a[1]) end)";
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", library]),
+            b"$17\r\ncollections_write\r\n"
+        );
+        let key = b"lua:staged:list";
+        req(&[b"DEL", key]);
+        assert_eq!(req(&[b"FCALL", b"push_one", b"1", key, b"a"]), b":1\r\n");
+        assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+        assert_eq!(
+            req(&[b"FCALL", b"push_one", b"1", key, b"b"]),
+            b"+QUEUED\r\n"
+        );
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"redis.call('RPUSH',KEYS[1],'c'); error('after push')",
+                b"1",
+                key,
+            ]),
+            b"+QUEUED\r\n"
+        );
+        assert_eq!(req(&[b"LRANGE", key, b"0", b"-1"]), b"+QUEUED\r\n");
+        let reply = req(&[b"EXEC"]);
+        assert!(reply.starts_with(b"*3\r\n:2\r\n-ERR "), "{reply:?}");
+        assert!(
+            reply.ends_with(b"*3\r\n$1\r\na\r\n$1\r\nb\r\n$1\r\nc\r\n"),
+            "{reply:?}"
+        );
+        assert_eq!(
+            req(&[b"LRANGE", key, b"0", b"-1"]),
+            b"*3\r\n$1\r\na\r\n$1\r\nb\r\n$1\r\nc\r\n"
+        );
+    }
+}

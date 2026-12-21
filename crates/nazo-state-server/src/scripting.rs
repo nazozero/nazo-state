@@ -605,6 +605,11 @@ fn execute_nested(
             .into_iter()
             .any(is)
             && rest.len() >= 2)
+        || ([b"LPUSH".as_slice(), b"RPUSH", b"SADD", b"SREM", b"ZREM"]
+            .into_iter()
+            .any(is)
+            && rest.len() >= 2)
+        || (is(b"ZADD") && rest.len() >= 3)
         || (is(b"HDEL") && rest.len() >= 2)
         || (is(b"HSETNX") && rest.len() == 3)
         || ((is(b"HSET") || is(b"HMSET")) && rest.len() >= 3 && !rest.len().is_multiple_of(2))
