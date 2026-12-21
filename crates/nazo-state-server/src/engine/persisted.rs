@@ -277,6 +277,11 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         self.port
             .map_or(Ok(false), |port| port.finish_buffered(self.store, reply))
     }
+    #[cfg(feature = "lua")]
+    fn confirm_current_write(&self) -> io::Result<()> {
+        self.port
+            .map_or(Ok(()), |port| port.confirm_current_write(self.store))
+    }
     fn finish_local(&self) -> io::Result<()> {
         if let Some(port) = self.port {
             port.finish_local(self.store)?;

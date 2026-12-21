@@ -89,10 +89,13 @@ EVAL, EVAL_RO, EVALSHA, EVALSHA_RO, FCALL and FCALL_RO may queue in scoped-key M
 They share the queued transaction's atomic write scope and database selection.
 Script-level errors occupy one EXEC reply and preserve completed staged writes;
 a failed storage commit publishes none. SCRIPT EXISTS can also be queued and reads
-the cache when its EXEC element runs, without refreshing recency. Other SCRIPT
-and FUNCTION controls cannot be queued. Whole-store transactions can query
-SCRIPT EXISTS and run the EVAL and FCALL families when the scope uses byte rows
-and has no search commands. Function admission happens before acquiring storage
+the cache when its EXEC element runs, without refreshing recency. Standalone
+servers also allow SCRIPT LOAD and SCRIPT FLUSH [SYNC|ASYNC] in both EXEC scopes.
+Subsequent commands in that transaction see the staged cache and JSON settings;
+other connections see the new cache only after the store commits. WATCH aborts
+and storage failures discard the staged changes. Other SCRIPT and FUNCTION controls
+cannot be queued. Whole-store transactions can run the EVAL and FCALL families
+when the scope uses byte rows and has no search commands. Function admission happens before acquiring storage
 locks; a queued call uses the caller authorized for that EXEC element. Scripting
 on indexed keys, in cluster mode or during active replication is not supported.
 SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The

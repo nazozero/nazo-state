@@ -5,9 +5,11 @@ mod function_commands;
 mod function_vm;
 mod msgpack;
 mod strings;
+mod transaction_cache;
 pub(super) use function_commands::{Functions, queued as queued_fcall};
 pub(super) use function_vm::Invocation;
 pub(crate) use function_vm::validate_catalog;
+pub(crate) use transaction_cache::{Control, ExecCache};
 mod replies;
 mod vm;
 use omnilua::{Error, Lua, Value};
@@ -24,7 +26,7 @@ use sha1::{Digest as _, Sha1};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
-    sync::{Arc, Mutex, OnceLock, mpsc},
+    sync::{Arc, Mutex, OnceLock, RwLock, mpsc},
 };
 
 const MAX_LOADED: usize = 128;
@@ -33,6 +35,7 @@ const MAX_REPLY_FRAME: usize = MAX_BYTES + 64;
 
 type ScriptId = [u8; 40];
 
+#[derive(Clone)]
 struct CachedScript {
     source: Arc<[u8]>,
     // No recency for explicitly loaded scripts.
@@ -71,7 +74,10 @@ impl Scripts {
 }
 
 #[derive(Default)]
-pub(super) struct Cache(Mutex<Scripts>);
+pub(crate) struct Cache {
+    admission: RwLock<()>,
+    state: Mutex<Scripts>,
+}
 
 fn retire_scripts(scripts: Scripts) {
     if scripts.entries.is_empty() {
@@ -115,7 +121,7 @@ fn digest(source: &[u8]) -> [u8; 40] {
 
 impl Cache {
     fn lock(&self) -> io::Result<std::sync::MutexGuard<'_, Scripts>> {
-        self.0
+        self.state
             .lock()
             .map_err(|_| io::Error::other("script cache lock poisoned"))
     }
@@ -185,7 +191,12 @@ impl Cache {
         Ok(())
     }
 
-    fn command(&self, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
+    fn command(
+        &self,
+        a: Args<'_>,
+        out: &mut Vec<u8>,
+        reclaim: impl FnOnce(Scripts, bool),
+    ) -> io::Result<()> {
         let sub = a.get(1).unwrap_or_default();
         if sub.eq_ignore_ascii_case(b"HELP") && a.len() == 2 {
             resp::help(
@@ -230,11 +241,7 @@ impl Cache {
                 }
             };
             let retired = std::mem::take(&mut *self.lock()?);
-            if asynchronous {
-                retire_scripts(retired);
-            } else {
-                drop(retired);
-            }
+            reclaim(retired, asynchronous);
             out.extend_from_slice(resp::OK);
         } else {
             resp::error(out, "-ERR invalid SCRIPT subcommand or arguments");
@@ -253,7 +260,8 @@ pub(super) fn dispatch(
 ) -> io::Result<()> {
     let verb = a.at(0);
     if verb.eq_ignore_ascii_case(b"SCRIPT") {
-        return waiters.scripts.command(a, out);
+        let _admission = waiters.scripts.admit()?;
+        return waiters.scripts.command(a, out, transaction_cache::reclaim);
     }
 
     if let Some(reason) = unavailable(waiters) {
@@ -266,20 +274,15 @@ pub(super) fn dispatch(
     {
         return function_commands::dispatch(db, database, waiters, version, a, out);
     }
-    let Some(eval) = Eval::prepare(waiters, a, out)? else {
+    let _admission = waiters.scripts.admit()?;
+    let Some(eval) = Eval::prepare(&waiters.scripts, a, out)? else {
         return Ok(());
     };
     let reply = crate::transaction::script_rows(db, database, waiters, &eval.keys, |store| {
-        eval.run(waiters, store, version)
+        eval.run(&waiters.scripts, store, version)
     })?;
     out.extend_from_slice(&reply);
     Ok(())
-}
-
-pub(super) fn is_exists(a: Args<'_>) -> bool {
-    a.at(0).eq_ignore_ascii_case(b"SCRIPT")
-        && a.get(1)
-            .is_some_and(|sub| sub.eq_ignore_ascii_case(b"EXISTS"))
 }
 
 pub(super) fn is_eval(verb: &[u8]) -> bool {
@@ -327,7 +330,7 @@ struct Eval<'a> {
 }
 
 impl<'a> Eval<'a> {
-    fn prepare(waiters: &Waiters, a: Args<'a>, out: &mut Vec<u8>) -> io::Result<Option<Self>> {
+    fn prepare(cache: &Cache, a: Args<'a>, out: &mut Vec<u8>) -> io::Result<Option<Self>> {
         let verb = a.at(0);
         if a.len() < 3 {
             resp::wrong_arity(out, verb);
@@ -350,7 +353,7 @@ impl<'a> Eval<'a> {
             verb.eq_ignore_ascii_case(b"EVALSHA") || verb.eq_ignore_ascii_case(b"EVALSHA_RO");
         let cached = if by_digest {
             let resolved = if let Some(id) = Cache::id(a.at(1)) {
-                waiters.scripts.get(id)?.map(|source| (id, source))
+                cache.get(id)?.map(|source| (id, source))
             } else {
                 None
             };
@@ -363,7 +366,7 @@ impl<'a> Eval<'a> {
             None
         };
         let source = cached.as_ref().map_or(a.at(1), |(_, s)| s.as_ref());
-        let json_config = waiters.scripts.lock()?.json_config.clone();
+        let json_config = cache.lock()?.json_config.clone();
         let script = match Script::compile(source, &keys, &argv) {
             Ok(script) => script,
             Err(error) => {
@@ -372,7 +375,7 @@ impl<'a> Eval<'a> {
             }
         };
         if !by_digest {
-            waiters.scripts.put(source, Admission::Eval)?;
+            cache.put(source, Admission::Eval)?;
         }
         keys.sort_unstable();
         keys.dedup();
@@ -386,14 +389,9 @@ impl<'a> Eval<'a> {
         }))
     }
 
-    fn run(
-        &self,
-        waiters: &Waiters,
-        store: &impl Engine,
-        version: RespVersion,
-    ) -> io::Result<Vec<u8>> {
+    fn run(&self, cache: &Cache, store: &impl Engine, version: RespVersion) -> io::Result<Vec<u8>> {
         if let Some((id, source)) = &self.cached {
-            waiters.scripts.lock()?.refresh(*id, Some(source));
+            cache.lock()?.refresh(*id, Some(source));
         }
         let mut reply = Vec::new();
         let mut host_error = None;
@@ -431,6 +429,7 @@ impl<'a> Eval<'a> {
 pub(super) fn queued_eval(
     store: &impl Engine,
     waiters: &Waiters,
+    cache: &Cache,
     version: RespVersion,
     a: Args<'_>,
     out: &mut Vec<u8>,
@@ -440,11 +439,11 @@ pub(super) fn queued_eval(
         resp::error(out, reason);
         return Ok(());
     }
-    let Some(eval) = Eval::prepare(waiters, a, out)? else {
+    let Some(eval) = Eval::prepare(cache, a, out)? else {
         return Ok(());
     };
     if check_queued_keys(store, &eval.keys, indexed, out)? {
-        out.extend_from_slice(&eval.run(waiters, store, version)?);
+        out.extend_from_slice(&eval.run(cache, store, version)?);
     }
     Ok(())
 }

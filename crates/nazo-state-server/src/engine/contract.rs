@@ -317,6 +317,11 @@ pub trait Engine {
         Ok(())
     }
 
+    #[cfg(feature = "lua")]
+    fn confirm_current_write(&self) -> io::Result<()> {
+        Ok(())
+    }
+
     fn scan_keys(
         &self,
         _id: u64,

@@ -25,6 +25,14 @@ fn null() -> Value {
 pub(super) struct Config(Arc<Mutex<Options>>);
 
 impl Config {
+    pub(super) fn snapshot(&self) -> std::io::Result<Self> {
+        let options = *self
+            .0
+            .lock()
+            .map_err(|_| std::io::Error::other("cjson configuration lock poisoned"))?;
+        Ok(Self(Arc::new(Mutex::new(options))))
+    }
+
     fn options(&self) -> omnilua::Result<MutexGuard<'_, Options>> {
         self.0
             .lock()

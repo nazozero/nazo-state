@@ -46,10 +46,6 @@ impl super::Command {
         reply_start: usize,
     ) -> io::Result<()> {
         let args = self.args();
-        #[cfg(feature = "lua")]
-        if matches!(self.keys, Keys::ScriptExists) {
-            return waiters.scripts.exists(args, reply);
-        }
         let database = Database::new(staged, selected).with_waiters(waiters);
         if connection.command(staged, selected, waiters, args, reply)? {
             return Ok(());
@@ -474,6 +470,7 @@ impl Transaction {
         waiters: &Waiters,
         subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
         #[cfg(feature = "lua")] invocation: &io::Result<Option<crate::scripting::Invocation<'_>>>,
+        #[cfg(feature = "lua")] scripts: Option<crate::scripting::ExecCache<'_>>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
         let ConnectionState {
@@ -689,6 +686,15 @@ impl Transaction {
                 if scope_control(db, waiters, args, version, &mut reply)? {
                     continue;
                 }
+                #[cfg(feature = "lua")]
+                if let Keys::Script(control) = command.keys {
+                    scripts.as_ref().expect("planned script cache")
+                        .control(control, waiters, args, &mut reply)?;
+                    if super::reply_exceeds_limit(&replies, &reply, reply_start) {
+                        return Err(io::Error::other("transaction result exceeds service limit"));
+                    }
+                    continue;
+                }
                 let staged = Staged::new(&[], &mut rows)
                     .with_set(sets.backend())
                     .with_publications(&publications)
@@ -714,7 +720,8 @@ impl Transaction {
                             )?;
                         } else {
                             crate::scripting::queued_eval(
-                                &database, waiters, version, args, &mut reply, indexed,
+                                &database, waiters, scripts.as_ref().expect("planned script cache").view(),
+                                version, args, &mut reply, indexed,
                             )?;
                         }
                     }
@@ -785,6 +792,10 @@ impl Transaction {
                 return Err(error);
             }
         };
+        #[cfg(feature = "lua")]
+        if committed && let Some(scripts) = scripts {
+            scripts.publish(db)?;
+        }
         if committed {
             subscriptions.commit();
             publications.commit()?;

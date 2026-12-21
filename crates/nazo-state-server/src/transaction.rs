@@ -144,6 +144,7 @@ impl<'a> LockedAttempt<'a> {
         keys: &[&[u8]],
         blocking: &[(usize, u64, Result<Operation, &'static str>)],
         #[cfg(feature = "lua")] invocation: &io::Result<Option<crate::scripting::Invocation<'_>>>,
+        #[cfg(feature = "lua")] scripts: Option<&crate::scripting::ExecCache<'_>>,
         mut rows: AtomicRows<'_>,
     ) -> io::Result<(Vec<TransactionEdit>, Vec<usize>)> {
         let at = rows.at;
@@ -207,8 +208,13 @@ impl<'a> LockedAttempt<'a> {
                 continue;
             }
             #[cfg(feature = "lua")]
-            if matches!(command.keys, Keys::ScriptExists) {
-                waiters.scripts.exists(args, &mut self.reply)?;
+            if let Keys::Script(control) = command.keys {
+                scripts.expect("planned script cache").control(
+                    control,
+                    waiters,
+                    args,
+                    &mut self.reply,
+                )?;
                 if reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
                     return Err(io::Error::other("transaction result exceeds service limit"));
                 }
@@ -234,6 +240,7 @@ impl<'a> LockedAttempt<'a> {
                     crate::scripting::queued_eval(
                         &staged,
                         waiters,
+                        scripts.expect("planned script cache").view(),
                         ver,
                         args,
                         &mut self.reply,
@@ -292,7 +299,7 @@ enum Keys {
     #[cfg(feature = "lua")]
     Fcall,
     #[cfg(feature = "lua")]
-    ScriptExists,
+    Script(crate::scripting::Control),
     // Discovers index and document keys, never arbitrary Set payloads.
     DocumentQuery,
     HashImport,
@@ -439,6 +446,14 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
             .then_some(Keys::Scope)
             .ok_or("wrong number of arguments");
     }
+    #[cfg(feature = "lua")]
+    if let Some(control) = crate::scripting::Control::parse(a) {
+        return if control.arity_error(n).is_none() {
+            Ok(Keys::Script(control))
+        } else {
+            Err("wrong number of arguments")
+        };
+    }
     let one = Keys::One(1);
     let (keys, valid) = match name {
         b"PUBLISH" | b"SPUBLISH" => (Keys::Scope, n == 3),
@@ -456,8 +471,6 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"EVAL" | b"EVAL_RO" | b"EVALSHA" | b"EVALSHA_RO" => (Keys::Eval, n >= 3),
         #[cfg(feature = "lua")]
         b"FCALL" | b"FCALL_RO" => (Keys::Fcall, n >= 3),
-        #[cfg(feature = "lua")]
-        b"SCRIPT" if crate::scripting::is_exists(a) => (Keys::ScriptExists, n >= 3),
         b"FLUSHDB" | b"FLUSHALL" => (Keys::Scope, true),
         b"SWAPDB" => (Keys::Scope, n == 3),
         b"SORT" | b"SORT_RO" => (Keys::Scope, n >= 2),
@@ -961,7 +974,7 @@ impl Transaction {
                 }
                 Keys::None | Keys::HashImport | Keys::Scope => {}
                 #[cfg(feature = "lua")]
-                Keys::ScriptExists => {}
+                Keys::Script(_) => {}
                 #[cfg(feature = "replication")]
                 Keys::Replica => {}
                 Keys::SketchMerge => {
@@ -1238,9 +1251,11 @@ impl Transaction {
             return;
         }
         #[cfg(feature = "lua")]
-        if crate::scripting::is_exists(args) && args.len() < 3 {
+        if let Some(name) = crate::scripting::Control::parse(args)
+            .and_then(|control| control.arity_error(args.len()))
+        {
             self.poisoned = true;
-            resp::wrong_arity(out, b"script|exists");
+            resp::wrong_arity(out, name);
             return;
         }
         let Ok(keys) = plan(args).inspect_err(|reason| {
@@ -1352,13 +1367,37 @@ impl Transaction {
         // storage locks, as for standalone FCALL. Surface a failed admission
         // only if an actual FCALL child runs after WATCH and ACL checks.
         #[cfg(feature = "lua")]
-        let worker = (self.commands.iter().any(|command| {
-            matches!(command.keys, Keys::Fcall)
-                && (whole_scope || crate::acl::current_allowed(command.args()))
-                && crate::scripting::eval_key_count(command.args()).is_ok()
-        }) && crate::scripting::unavailable(waiters).is_none())
-        .then(|| waiters.functions.worker(db))
-        .transpose();
+        let (scripts, worker) = {
+            let mut cache_use = None;
+            let mut calls_function = false;
+            for command in &self.commands {
+                match command.keys {
+                    Keys::Eval => {
+                        cache_use.get_or_insert(false);
+                    }
+                    Keys::Script(control) => {
+                        if control.writes() {
+                            cache_use = Some(true);
+                        } else {
+                            cache_use.get_or_insert(false);
+                        }
+                    }
+                    Keys::Fcall if !calls_function => {
+                        calls_function = (whole_scope
+                            || crate::acl::current_allowed(command.args()))
+                            && crate::scripting::eval_key_count(command.args()).is_ok();
+                    }
+                    _ => {}
+                }
+            }
+            let scripts = cache_use
+                .map(|writes| waiters.scripts.stage(writes))
+                .transpose()?;
+            let worker = (calls_function && crate::scripting::unavailable(waiters).is_none())
+                .then(|| waiters.functions.worker(db))
+                .transpose();
+            (scripts, worker)
+        };
         #[cfg(feature = "lua")]
         let invocation = match &worker {
             Ok(worker) => Ok(worker.as_ref().and_then(|worker| worker.reserve().ok())),
@@ -1380,6 +1419,8 @@ impl Transaction {
                 subscriptions,
                 #[cfg(feature = "lua")]
                 &invocation,
+                #[cfg(feature = "lua")]
+                scripts,
                 out,
             );
         }
@@ -1493,6 +1534,8 @@ impl Transaction {
                         &blocking,
                         #[cfg(feature = "lua")]
                         &invocation,
+                        #[cfg(feature = "lua")]
+                        scripts.as_ref(),
                         rows,
                     )?;
                     Ok((edits, (true, pushes)))
@@ -1580,6 +1623,8 @@ impl Transaction {
                     subscriptions,
                     #[cfg(feature = "lua")]
                     &invocation,
+                    #[cfg(feature = "lua")]
+                    scripts,
                     out,
                 );
             }
@@ -1587,6 +1632,10 @@ impl Transaction {
             if let Some(key) = missing {
                 discovered.push(key);
                 continue;
+            }
+            #[cfg(feature = "lua")]
+            if committed && let Some(scripts) = scripts {
+                scripts.publish(db)?;
             }
             if committed {
                 waiters.clients.publish_pause(db, attempt.pause);

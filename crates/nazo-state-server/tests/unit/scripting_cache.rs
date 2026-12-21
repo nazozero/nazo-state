@@ -103,3 +103,27 @@ fn acl_probe_and_calls_share_a_single_host_budget() {
     assert_eq!(reply, b":1\r\n");
     assert_eq!(executions, 1);
 }
+
+#[test]
+fn staged_cache_requires_successful_publication() {
+    let live = Cache::default();
+    let outside = live.put(b"return 1", Admission::Load).unwrap().unwrap();
+    let candidate = digest(b"return 2");
+    {
+        let txn = live.stage(true).unwrap();
+        assert!(live.admission.try_read().is_err());
+        txn.view().put(b"return 2", Admission::Load).unwrap();
+        assert!(txn.view().get(candidate).unwrap().is_some());
+        // Bypass admission only in this fixture to inspect the untouched live map.
+        assert!(live.get(candidate).unwrap().is_none());
+    }
+    assert!(live.get(candidate).unwrap().is_none());
+    {
+        let txn = live.stage(true).unwrap();
+        txn.view().put(b"return 2", Admission::Load).unwrap();
+        txn.publish(&crate::memory::Memory::new(2)).unwrap();
+    }
+    assert!(live.admission.try_read().is_ok());
+    assert!(live.get(outside).unwrap().is_some());
+    assert!(live.get(candidate).unwrap().is_some());
+}

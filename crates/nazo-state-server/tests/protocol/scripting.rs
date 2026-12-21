@@ -217,3 +217,49 @@ callback=function(keys) return redis.call('GET',keys[1]) end}
     );
     assert_eq!(req(&[b"GET", b"out"]), b"$6\r\nstaged\r\n");
 }
+
+#[test]
+fn scripting_cache_controls_share_exec_order_without_leaking_watch_abort() {
+    let server = Server::start(None);
+    let mut client = server.connect();
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut client, RespVersion::Resp2, args);
+    let loaded = req(&[b"SCRIPT", b"LOAD", b"return 42"]);
+    let id = loaded
+        .strip_prefix(b"$40\r\n")
+        .and_then(|rest| rest.strip_suffix(b"\r\n"))
+        .expect("script digest");
+    assert_eq!(req(&[b"WATCH", b"watched"]), b"+OK\r\n");
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(req(&[b"SCRIPT", b"FLUSH"]), b"+QUEUED\r\n");
+    assert_eq!(
+        request(
+            &mut peer,
+            RespVersion::Resp2,
+            &[b"SET", b"watched", b"changed"]
+        ),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"EXEC"]), b"*-1\r\n");
+    assert_eq!(req(&[b"EVALSHA", id, b"0"]), b":42\r\n");
+
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    let commands: &[&[&[u8]]] = &[
+        &[b"DBSIZE"],
+        &[b"SCRIPT", b"FLUSH", b"ASYNC"],
+        &[b"SCRIPT", b"EXISTS", id],
+        &[b"SCRIPT", b"LOAD", b"return 42"],
+        &[b"EVALSHA", id, b"0"],
+    ];
+    for &args in commands {
+        assert_eq!(req(args), b"+QUEUED\r\n");
+    }
+    let mut expected = b"*5\r\n:1\r\n+OK\r\n*1\r\n:0\r\n".to_vec();
+    expected.extend(&loaded);
+    expected.extend_from_slice(b":42\r\n");
+    assert_eq!(req(&[b"EXEC"]), expected);
+    assert_eq!(
+        request(&mut peer, RespVersion::Resp2, &[b"EVALSHA", id, b"0"]),
+        b":42\r\n"
+    );
+}
