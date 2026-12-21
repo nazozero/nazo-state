@@ -818,3 +818,72 @@ fn scripting_string_gmatch_preserves_lua_51_iteration() {
         assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
     }
 }
+
+#[test]
+fn scripting_string_gsub_preserves_lua_51_replacements() {
+    let server = Server::start(None);
+    let cases: &[(&[u8], &[u8])] = &[
+        (b"return {string.gsub('ab','.', '%q')}", b"*2\r\n$2\r\nqq\r\n:2\r\n"),
+        (b"return {string.gsub('ab','.', '%')}", b"*2\r\n$2\r\n\x00\x00\r\n:2\r\n"),
+        (b"return {string.gsub('ab','(.)', '%%<%0:%1>')}", b"*2\r\n$12\r\n%<a:a>%<b:b>\r\n:2\r\n"),
+        (b"return {string.gsub('x12z','(%a)(%d+)', '%2-%1')}", b"*2\r\n$5\r\n12-xz\r\n:1\r\n"),
+        (b"local ok=pcall(string.gsub,'ab','(.)','%2'); return ok and 1 or 0", b":0\r\n"),
+        (b"return {string.gsub('ab','.', '%1')}", b"*2\r\n$2\r\nab\r\n:2\r\n"),
+        (b"return {string.gsub('ab','()', '%1')}", b"*2\r\n$5\r\n1a2b3\r\n:3\r\n"),
+        (b"return {string.gsub('ab','.', function(c) if c=='a' then return false end end)}", b"*2\r\n$2\r\nab\r\n:2\r\n"),
+        (b"return {string.gsub('ab','.', function(c) if c=='a' then return 12.5 else return 3 end end)}", b"*2\r\n$5\r\n12.53\r\n:2\r\n"),
+        (b"return {string.gsub('a2b4','(.)(%d)',function(a,n) return n..a,'ignored' end)}", b"*2\r\n$4\r\n2a4b\r\n:2\r\n"),
+        (b"local ok=pcall(string.gsub,'a','.',function() return true end); return ok and 1 or 0", b":0\r\n"),
+        (b"return {string.gsub('ab','(.)',setmetatable({a='x'},{__index=function() return 'y' end}))}", b"*2\r\n$2\r\nxy\r\n:2\r\n"),
+        (b"return {string.gsub('ab','()',{[1]='x',[3]='y'})}", b"*2\r\n$4\r\nxaby\r\n:3\r\n"),
+        (b"return {string.gsub('ab','.', '?',1.8)}", b"*2\r\n$2\r\n?b\r\n:1\r\n"),
+        (b"return {string.gsub('ab','.', '?','1')}", b"*2\r\n$2\r\n?b\r\n:1\r\n"),
+        (b"return {string.gsub('ab','.', '?',-1)}", b"*2\r\n$2\r\nab\r\n:0\r\n"),
+        (b"return {string.gsub('ab','^', '?')}", b"*2\r\n$3\r\n?ab\r\n:1\r\n"),
+        (b"return {string.gsub('ab','a*', '?')}", b"*2\r\n$4\r\n??b?\r\n:3\r\n"),
+        (b"return {string.gsub('a\\000b','.', '[%0]\\000')}", b"*2\r\n$12\r\n[a]\x00[\x00]\x00[b]\x00\r\n:3\r\n"),
+        (b"return {string.gsub('aabc','a\\000b','?')}", b"*2\r\n$4\r\n??bc\r\n:2\r\n"),
+        (b"return {string.gsub(123,2,45)}", b"*2\r\n$4\r\n1453\r\n:1\r\n"),
+        (b"return {('fish 42'):gsub('%d+', '[%0]')}", b"*2\r\n$9\r\nfish [42]\r\n:1\r\n"),
+        (b"return {string.gsub('abc','z','?')}", b"*2\r\n$3\r\nabc\r\n:0\r\n"),
+    ];
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        for &(code, expected) in cases {
+            assert_eq!(req(&[b"EVAL", code, b"0"]), expected, "{code:?}");
+        }
+        let library = b"#!lua name=pattern_substitute\nredis.register_function('format_digits',function(k,a) return {string.gsub(a[1],'%d+',function(n) return '['..n..']' end)} end)";
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", library]),
+            b"$18\r\npattern_substitute\r\n"
+        );
+        assert_eq!(
+            req(&[b"FCALL", b"format_digits", b"0", b"x12y3"]),
+            b"*2\r\n$9\r\nx[12]y[3]\r\n:2\r\n"
+        );
+        for (code, message) in [
+            (
+                b"return string.gsub('a','.',string.rep('x',1025))".as_slice(),
+                b"replacement template exceeds byte limit".as_slice(),
+            ),
+            (
+                b"return string.gsub(string.rep('a',512),'.',string.rep('x',512))",
+                b"result exceeds substitution byte budget",
+            ),
+            (
+                b"local x=string.rep('a',65536); return string.gsub('a','.',function() return x end)",
+                b"result exceeds substitution byte budget",
+            ),
+            (
+                b"local x=string.rep('a',4096); return string.gsub(string.rep('a',512),'.',{a=x})",
+                b"result exceeds substitution byte budget",
+            ),
+        ] {
+            let reply = req(&[b"EVAL", code, b"0"]);
+            assert!(reply.starts_with(b"-ERR ") && reply.windows(message.len()).any(|w| w == message), "{reply:?}");
+        }
+        assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
+    }
+}

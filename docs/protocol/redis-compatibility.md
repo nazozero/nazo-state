@@ -32,7 +32,10 @@ budget. Needles are limited to 128 bytes; subjects are limited to 16 KiB for
 literal search and 512 bytes for pattern search. Pattern matching retains the
 VM matcher instruction budget. Each `string.gmatch` iterator advances past an
 empty match using the Lua 5.1 rule and ignores extra arguments. `string.gsub`
-is not yet exposed.
+supports Lua 5.1 replacement templates, functions and tables. Templates are
+limited to 1 KiB. The 64 KiB substitution limit includes retained source
+bytes; template expansion is bounded up front, and replacement callbacks are
+charged before the native matcher can copy their result.
 
 The Lua 5.1 `bit` library uses signed 32-bit results during EVAL and function execution, not
 FUNCTION LOAD; numeric strings are capped at 128 bytes and variadic folds at 128
