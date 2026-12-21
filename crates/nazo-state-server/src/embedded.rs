@@ -340,7 +340,12 @@ impl Client<'_> {
         #[cfg(feature = "replication")]
         let history = waiters.history(db, args);
         let (_, quit) = session.run_command(
-            Command { db, args, slot: 0 },
+            Command {
+                db,
+                args,
+                slot: 0,
+                cluster_routed: false,
+            },
             delivery,
             &mut out,
             #[cfg(feature = "replication")]

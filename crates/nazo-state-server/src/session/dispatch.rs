@@ -25,6 +25,8 @@ pub(crate) struct Command<'a, E> {
     pub db: &'a E,
     pub args: Args<'a>,
     pub slot: usize,
+    /// True only for a TCP command after the configured cluster router admitted it.
+    pub cluster_routed: bool,
 }
 
 #[cfg(feature = "replication")]
@@ -131,7 +133,12 @@ impl Session {
         #[cfg(feature = "replication")] history: Option<History<'_>>,
         reply: &mut impl Reply,
     ) -> io::Result<(bool, bool)> {
-        let Command { db, args, slot } = command;
+        let Command {
+            db,
+            args,
+            slot,
+            cluster_routed,
+        } = command;
         let mut scratch = [0; 32];
         let word = engine::command_word(args.at(0), &mut scratch);
         let plain = self.transaction.is_none()
@@ -161,7 +168,7 @@ impl Session {
                     reply_start = out.len();
                 }
             } else {
-                control = self.control(db, args, out, delivery, slot)?;
+                control = self.control(db, args, out, delivery, slot, cluster_routed)?;
             }
         }
         if !control {

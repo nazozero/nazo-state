@@ -780,7 +780,7 @@ mod save_current {
         if let Some(result) = connection.transaction(db, args, out, &mut delivery, 0) {
             return result;
         }
-        if !connection.control(db, args, out, &mut delivery, 0)? {
+        if !connection.control(db, args, out, &mut delivery, 0, false)? {
             let named = crate::database::Database::new(db, connection.db).with_waiters(waiters);
             crate::engine::execute_version(&named, args, out, connection.version)?;
         }
@@ -1540,4 +1540,31 @@ fn cancel_migration_before_snapshot_never_publishes_the_target_slot() {
     let status = call(&[b"CLUSTER", b"MIGRATION", b"STATUS", b"ID", id]);
     assert!(String::from_utf8(status).unwrap().contains("canceled"));
     assert_eq!(fixture.image(), before);
+}
+
+#[cfg(feature = "lua")]
+#[test]
+fn eval_family_routes_only_declared_keys_and_keeps_write_variants_off_read_replicas() {
+    use super::RouteKeys;
+    use crate::resp::Args;
+
+    for (verb, writes) in [
+        (b"EVAL".as_slice(), true),
+        (b"EVALSHA", true),
+        (b"EVAL_RO", false),
+        (b"EVALSHA_RO", false),
+    ] {
+        let args = [
+            verb,
+            b"script",
+            b"2",
+            b"{owned}:a",
+            b"{owned}:b",
+            b"{else}:not-a-key",
+        ];
+        let keys = RouteKeys::command(Args::Borrowed(&args));
+        assert_eq!(keys.names, &[b"{owned}:a".as_slice(), b"{owned}:b"]);
+        assert_eq!(keys.checked, 2);
+        assert_eq!(keys.writes, writes, "{verb:?}");
+    }
 }

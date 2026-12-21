@@ -261,6 +261,7 @@ pub(super) fn dispatch(
     version: RespVersion,
     a: Args<'_>,
     out: &mut Vec<u8>,
+    cluster_routed: bool,
 ) -> io::Result<()> {
     let verb = a.at(0);
     if verb.eq_ignore_ascii_case(b"SCRIPT") {
@@ -268,7 +269,12 @@ pub(super) fn dispatch(
         return waiters.scripts.command(a, out, transaction_cache::reclaim);
     }
 
-    if let Some(reason) = unavailable_in(waiters, is_eval(verb).then(|| eval_read_only(verb))) {
+    let eval = is_eval(verb);
+    if let Some(reason) = unavailable_in(
+        waiters,
+        eval.then(|| eval_read_only(verb)),
+        eval && cluster_routed,
+    ) {
         resp::error(out, reason);
         return Ok(());
     }
@@ -304,7 +310,7 @@ pub(super) fn is_fcall(verb: &[u8]) -> bool {
 }
 
 pub(super) fn unavailable(waiters: &Waiters) -> Option<&'static str> {
-    unavailable_in(waiters, None)
+    unavailable_in(waiters, None, false)
 }
 
 fn unavailable_in(
@@ -312,8 +318,9 @@ fn unavailable_in(
     #[cfg_attr(not(feature = "replication"), allow(unused_variables))] standalone_eval: Option<
         bool,
     >,
+    routed_eval: bool,
 ) -> Option<&'static str> {
-    if waiters.cluster_mode() || crate::replay::replaying() {
+    if crate::replay::replaying() || (waiters.cluster_mode() && !routed_eval) {
         return Some("-ERR scripting is not supported in cluster or replay mode");
     }
     #[cfg(feature = "replication")]
@@ -456,7 +463,7 @@ impl<'a> Eval<'a> {
 }
 
 pub(super) fn unavailable_for_queued_eval(waiters: &Waiters) -> Option<&'static str> {
-    unavailable_in(waiters, Some(false))
+    unavailable_in(waiters, Some(false), false)
 }
 
 /// Run inside the existing EXEC commit. Do not re-enter script_rows or use

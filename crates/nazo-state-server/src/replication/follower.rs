@@ -705,7 +705,7 @@ fn receive(
                     && !verb.eq_ignore_ascii_case(b"PING")
                 {
                     session.replay_command(db, a, &mut out, &mut delivery)?;
-                } else if !session.control(db, a, &mut out, &mut delivery, 0)? {
+                } else if !session.control(db, a, &mut out, &mut delivery, 0, false)? {
                     let named = Database::new(db, session.db).with_waiters(shared);
                     execute_version(&named, a, &mut out, RespVersion::Resp2)?;
                 }

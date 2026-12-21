@@ -592,8 +592,17 @@ where
         direct: None,
         borrowed_reply: false,
     };
+    #[cfg(feature = "cluster")]
+    let cluster_routed = waiters.cluster.is_some();
+    #[cfg(not(feature = "cluster"))]
+    let cluster_routed = false;
     let (control, quit) = session.run_command(
-        Command { db, args, slot },
+        Command {
+            db,
+            args,
+            slot,
+            cluster_routed,
+        },
         delivery,
         tx,
         #[cfg(feature = "replication")]

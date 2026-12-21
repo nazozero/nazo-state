@@ -149,9 +149,15 @@ variants can also be queued in a replicated EXEC on byte rows. Each
 script's afterimages appear at its position among other queued commands.
 Such transactions must fit the pending replication backlog. If the
 batch cannot be retained whole, none of its storage edits commit.
-Indexed keys, cluster mode, writable scripts on replicas, and catalog
-or function execution during active replication remain unsupported.
-Lua execution within a replica's own MULTI is not supported.
+Direct client EVAL and EVALSHA, including their read-only forms, also
+run in cluster mode after routing admits all declared keys. The Lua
+host still rejects access to undeclared keys. Cluster Lua inside EXEC,
+indexed keys, writable scripts on replicas, and catalog or function
+execution during active replication remain unsupported. Lua execution
+within a replica's own MULTI is also unsupported.
+The three-primary Redis comparison lives in
+`tools/redis_compat/lua_cluster_routing.py` (Redis server, Redis CLI,
+Nazo-State server).
 SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The
 script cache is in-memory; it is not replicated or persisted. Up to 500 scripts
 first seen through EVAL/EVAL_RO survive by execution recency; SCRIPT EXISTS

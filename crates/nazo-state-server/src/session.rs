@@ -1227,11 +1227,12 @@ impl Session {
         out: &mut Vec<u8>,
         delivery: &mut Delivery<'_>,
         slot: usize,
+        cluster_routed: bool,
     ) -> io::Result<bool> {
         let read = crate::client::tracking::read(a, false);
         #[cfg(not(feature = "search"))]
         let start = out.len();
-        let result = self.control_inner(db, a, out, delivery, slot);
+        let result = self.control_inner(db, a, out, delivery, slot, cluster_routed);
         #[cfg(not(feature = "search"))]
         let result = crate::indexing::reply(result, out, start, true);
         read.finish(result.as_ref().is_ok_and(|handled| *handled));
@@ -1244,6 +1245,7 @@ impl Session {
         out: &mut Vec<u8>,
         delivery: &mut Delivery<'_>,
         slot: usize,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))] cluster_routed: bool,
     ) -> io::Result<bool> {
         use route::Route;
         if self.version == RespVersion::Resp2
@@ -1263,7 +1265,15 @@ impl Session {
             Route::Native | Route::Transaction => Ok(false),
             #[cfg(feature = "lua")]
             Route::Scripting => {
-                crate::scripting::dispatch(db, self.db, delivery.waiters, self.version, a, out)?;
+                crate::scripting::dispatch(
+                    db,
+                    self.db,
+                    delivery.waiters,
+                    self.version,
+                    a,
+                    out,
+                    cluster_routed,
+                )?;
                 Ok(true)
             }
             #[cfg(all(feature = "search", feature = "cluster"))]
