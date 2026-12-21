@@ -286,8 +286,8 @@
       "sha256": "747f2ef24ef512dbad0a04b57772bbd1eb68a9924d2819c42fbb72dcc65e6617"
     },
     "crates/nazo-state-server/src/commands/collections.rs": {
-      "bytes": 9995,
-      "sha256": "728c8faf4d49b63825db1bfacdcc76ecc4fe92f87e9995ddaad33ba2fafd0023"
+      "bytes": 10219,
+      "sha256": "1361dd8e10639f4f1e3ac71ef64452bcc4b203e15a94a5cbc1c074d60f703f9d"
     },
     "crates/nazo-state-server/src/commands/documentation.json": {
       "bytes": 332337,
@@ -362,8 +362,8 @@
       "sha256": "d6a15c8212aa7c8344ee939478066401c73df061990c10d7a01659518ccb8fcb"
     },
     "crates/nazo-state-server/src/commands/sets.rs": {
-      "bytes": 5114,
-      "sha256": "7959c6e39912be8b444abfdd25c48440828dd373ba0f611dbe2f3eab14a93594"
+      "bytes": 5265,
+      "sha256": "6650cdbefac6600c08b5d4e6ecda0f00963280b771e060291f145046b2bdf2be"
     },
     "crates/nazo-state-server/src/commands/smember.rs": {
       "bytes": 2384,
@@ -722,8 +722,8 @@
       "sha256": "6d46e14fc89f9761c5227adcd205f28a56ea3fed0b7c96cee4b2648a1c8399ed"
     },
     "crates/nazo-state-server/src/scripting.rs": {
-      "bytes": 32277,
-      "sha256": "516010951dde5b07f91ffb0a4baa5e185d6ef658bef45f450e49a70098020512"
+      "bytes": 32300,
+      "sha256": "bdc98fbb55924e3e6cdc88261674159f556ff5938b16196ffe16bc693eaa919c"
     },
     "crates/nazo-state-server/src/scripting/bit.rs": {
       "bytes": 5064,
@@ -2938,8 +2938,8 @@
       "sha256": "1743960996f77f0ab71cd7c8d743c7bad3f6272f132af7cb65eb71d2929ea286"
     },
     "docs/protocol/redis-compatibility.md": {
-      "bytes": 29039,
-      "sha256": "39aa5fbeded6aedb6763e612b3551ea4b264fbf02fe89a2ff0947bfed0ebc4b4"
+      "bytes": 29051,
+      "sha256": "badd3ff712a7be980f7383cf07d9d5bdd4256663553df45dcee7377f3e8b394b"
     },
     "docs/protocol/tls.md": {
       "bytes": 4219,
@@ -3420,6 +3420,10 @@
     "tools/redis_compat/lua_script_exists_multi.py": {
       "bytes": 3476,
       "sha256": "37519e26db1c18853b56349a8d2aa92779a83ff1304e58d101b701ae55840435"
+    },
+    "tools/redis_compat/lua_set_membership.py": {
+      "bytes": 1406,
+      "sha256": "c01036eaeda71c3124b6d3c5851f14d10b2170847294a6b50e5a06eaa31b3176"
     },
     "tools/redis_compat/lua_setresp_diff.py": {
       "bytes": 1764,

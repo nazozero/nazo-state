@@ -114,7 +114,7 @@ The host bridge admits a bounded subset of commands:
   respects the narrower script value limit before growing the value.
 - Hashes: HGET, HMGET, HGETALL, HKEYS, HVALS, HEXISTS, HLEN, HSTRLEN, HDEL,
   HSET, HSETNX, HMSET, HINCRBY and HINCRBYFLOAT.
-- Other collection reads: LLEN, LINDEX, LRANGE, SCARD, SISMEMBER, SMEMBERS, ZCARD, ZSCORE,
+- Other collection reads: LLEN, LINDEX, LRANGE, SCARD, SISMEMBER, SMISMEMBER, SMEMBERS, ZCARD, ZSCORE,
   ZMSCORE, ZRANK and ZREVRANK (including WITHSCORE), ZRANGE, ZREVRANGE,
   ZRANGEBYSCORE, ZREVRANGEBYSCORE, ZCOUNT, and XLEN. Sorted set scores are
   strings in Lua's RESP2 mode and tables tagged with a numeric `double` field

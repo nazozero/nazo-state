@@ -219,6 +219,11 @@ pub(super) fn read<const LUA: bool>(
     out: &mut Vec<u8>,
     version: RespVersion,
 ) -> io::Result<()> {
+    if name == b"SMISMEMBER" {
+        // Lua has already bounded the command's argument count; the reply
+        // contains one single-digit integer per member.
+        return super::sets::membership(db, args, out);
+    }
     let key = args.at(1);
     let resp3 = version == RespVersion::Resp3;
     if name == b"HMGET" {

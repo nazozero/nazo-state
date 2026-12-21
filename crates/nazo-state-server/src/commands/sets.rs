@@ -4,6 +4,19 @@ use super::{
 };
 use nazo_state::native::{SetOperation, combine_set_values};
 
+pub(super) fn membership(
+    db: &Native<impl NativeBackend>,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+) -> io::Result<()> {
+    let answers = db.smismember(args.at(1), &args.tail(2).collect::<Vec<_>>())?;
+    count(out, b'*', answers.len());
+    for answer in answers {
+        int(out, answer as i64);
+    }
+    Ok(())
+}
+
 pub(super) fn run<E: Engine>(
     engine: &E,
     name: &[u8],
@@ -17,12 +30,7 @@ pub(super) fn run<E: Engine>(
             resp::wrong_arity(out, name);
             return Ok(true);
         }
-        let answers =
-            Native::new(Adapter(engine)).smismember(a.at(1), &a.tail(2).collect::<Vec<_>>())?;
-        count(out, b'*', answers.len());
-        for answer in answers {
-            int(out, answer as i64)
-        }
+        membership(&Native::new(Adapter(engine)), a, out)?;
         return Ok(true);
     }
     if name == b"SMOVE" {

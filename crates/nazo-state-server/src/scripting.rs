@@ -721,7 +721,7 @@ fn execute_nested_controlled(
         .any(is)
         && rest.len() == 1)
         || (is(b"LRANGE") && rest.len() == 3)
-        || (is(b"HMGET") && rest.len() >= 2);
+        || ((is(b"HMGET") || is(b"SMISMEMBER")) && rest.len() >= 2);
     let list_pop = (is(b"LPOP") || is(b"RPOP")) && (1..=2).contains(&rest.len());
     let list_edit = ([b"LSET".as_slice(), b"LTRIM", b"LREM"].into_iter().any(is)
         && rest.len() == 3)
