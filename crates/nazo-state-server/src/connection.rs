@@ -93,6 +93,7 @@ pub(super) struct Connection<S = TcpStream> {
     pub(super) closing: bool,
     pub(super) buffered: bool,
     pub(super) wal_wait: bool,
+    pub(super) control_reply: bool,
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     pub(super) wide_request: bool,
     pub(super) wal_readable: bool,
@@ -127,6 +128,7 @@ impl<S: Channel> Connection<S> {
             closing: false,
             buffered: false,
             wal_wait: false,
+            control_reply: false,
             #[cfg(all(target_os = "linux", target_env = "gnu"))]
             wide_request: false,
             wal_readable: false,

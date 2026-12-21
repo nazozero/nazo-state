@@ -19,7 +19,7 @@ const IDLE: u8 = 0;
 const ACTIVE: u8 = 1;
 const NOTIFIED: u8 = 2;
 
-type Completion = Box<dyn FnOnce(bool) + Send>;
+type Completion = Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>;
 struct Request {
     cut: Cut,
     notify: Option<Completion>,
@@ -33,7 +33,7 @@ impl Request {
 impl Drop for Request {
     fn drop(&mut self) {
         if let Some(notify) = self.notify.take() {
-            notify(false)
+            notify(Err(io::ErrorKind::BrokenPipe))
         }
     }
 }
@@ -100,7 +100,7 @@ impl CheckpointWorker {
                     }
                     for mut request in requests {
                         if let Some(notify) = request.notify.take() {
-                            notify(result.is_ok());
+                            notify(result.as_ref().map(|_| ()).map_err(io::Error::kind));
                         }
                     }
                 }
@@ -354,7 +354,7 @@ impl CommitPort {
                             journal.fence();
                         }
                         if let Some(observer) = request.notify.take() {
-                            observer(result.is_ok())
+                            observer(result.map_err(|_| io::ErrorKind::Other))
                         }
                     }
                 }

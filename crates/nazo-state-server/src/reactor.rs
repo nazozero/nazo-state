@@ -376,7 +376,16 @@ where
                     }
                     client::WAL_FAILED => Ok(false),
                     sent => {
-                        if peer.wal_wait && sent > 1 {
+                        if sent == client::CHECKPOINT_BUSY {
+                            if peer.control_reply {
+                                debug_assert!(peer.tx.ends_with(b"+OK\r\n"));
+                                peer.tx.truncate(peer.tx.len() - b"+OK\r\n".len());
+                                crate::resp::error(
+                                    &mut peer.tx,
+                                    "-TRYAGAIN checkpoint catch-up budget exhausted",
+                                );
+                            }
+                        } else if peer.wal_wait && sent > 1 {
                             peer.sent += usize::from(sent - 1);
                             if peer.sent == peer.tx.len() {
                                 peer.tx.clear();
