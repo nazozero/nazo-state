@@ -704,7 +704,7 @@ impl Transaction {
                 }
                 #[cfg(feature = "lua")]
                 if let Keys::FunctionRead(read) = command.keys {
-                    read.queued(waiters, args, version, invocation, &mut reply)?;
+                    read.queued(waiters, args, version, invocation, &mut reply, self.lua_cluster_admitted && selected == 0)?;
                     if super::reply_exceeds_limit(&replies, &reply, reply_start) {
                         return Err(io::Error::other("transaction result exceeds service limit"));
                     }
@@ -716,7 +716,7 @@ impl Transaction {
                     .with_transaction_config(db, waiters);
                 #[cfg(feature = "lua")]
                 if let Keys::FunctionWrite(write) = command.keys {
-                    let _changed = write.queued(&staged, waiters, args, invocation, &mut catalog, &mut reply)?;
+                    let _changed = write.queued(&staged, waiters, args, invocation, &mut catalog, &mut reply, self.lua_cluster_admitted && selected == 0)?;
                     #[cfg(feature = "replication")]
                     { replicated_script_writes |= _changed; }
                     if super::reply_exceeds_limit(&replies, &reply, reply_start) {
@@ -743,7 +743,7 @@ impl Transaction {
                         let effects = crate::replication::effects::Command::capture(&database, selected, args);
                         if matches!(command.keys, Keys::Fcall) {
                             crate::scripting::queued_fcall(
-                                &database, waiters, version, args, &mut reply, indexed, invocation,
+                                &database, waiters, version, args, &mut reply, indexed, invocation, self.lua_cluster_admitted && selected == 0,
                             )?;
                         } else {
                             crate::scripting::queued_eval(

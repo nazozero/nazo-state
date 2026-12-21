@@ -20,6 +20,12 @@ pub(super) fn invalid(reason: &str) -> Error {
     LuaError::runtime(format_args!("{reason}")).into()
 }
 
+/// Redis API compatibility level, not the Nazo-State release number.
+pub(super) fn version_fields(redis: &omnilua::Table) -> omnilua::Result<()> {
+    redis.raw_set("REDIS_VERSION", "8.12.0")?;
+    redis.raw_set("REDIS_VERSION_NUM", 0x0008_0c00)
+}
+
 pub(super) fn bootstrap() -> omnilua::Result<(Lua, omnilua::Sandbox)> {
     let lua = Lua::try_new_versioned(LuaVersion::V51)?;
     let mut limits = SandboxConfig::strict();
@@ -95,6 +101,7 @@ impl Script {
         self.msgpack_budget.reset();
         self.string_budget.reset();
         let redis = self.lua.create_table()?;
+        version_fields(&redis)?;
         self.lua.globals().raw_set("redis", redis.clone())?;
         run_with_hooks(
             &self.lua,

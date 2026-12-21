@@ -240,8 +240,9 @@ impl ReadControl {
         version: RespVersion,
         invocation: &io::Result<Option<Invocation<'_>>>,
         out: &mut Vec<u8>,
+        routed: bool,
     ) -> io::Result<()> {
-        if let Some(reason) = super::unavailable_for_function(waiters, args) {
+        if let Some(reason) = super::unavailable_for_function(waiters, args, routed) {
             resp::error(out, reason);
             return Ok(());
         }
@@ -414,6 +415,7 @@ impl WriteControl {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn queued<'a>(
         self,
         store: &impl Engine,
@@ -422,8 +424,9 @@ impl WriteControl {
         invocation: &'a io::Result<Option<Invocation<'_>>>,
         transaction: &mut Option<CatalogExec<'a>>,
         out: &mut Vec<u8>,
+        routed: bool,
     ) -> io::Result<bool> {
-        if let Some(reason) = super::unavailable_for_function(waiters, args) {
+        if let Some(reason) = super::unavailable_for_function(waiters, args, routed) {
             resp::error(out, reason);
             return Ok(false);
         }
@@ -604,6 +607,7 @@ impl<'a> Call<'a> {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn queued(
     store: &impl Engine,
     waiters: &Waiters,
@@ -612,8 +616,9 @@ pub(crate) fn queued(
     out: &mut Vec<u8>,
     indexed: impl Fn(&[u8]) -> bool,
     invocation: &io::Result<Option<Invocation<'_>>>,
+    routed: bool,
 ) -> io::Result<()> {
-    if let Some(reason) = super::unavailable_for_function(waiters, args) {
+    if let Some(reason) = super::unavailable_for_function(waiters, args, routed) {
         resp::error(out, reason);
         return Ok(());
     }

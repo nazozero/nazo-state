@@ -10,6 +10,7 @@ pub(super) use catalog::{Mutation, RestorePolicy};
 
 const MAX_FUNCTIONS: usize = 128;
 const CALLBACKS: &str = "nazo-private-lua-function-callbacks";
+const REGISTRATION: &str = "nazo-private-lua-function-registration";
 
 pub(super) struct LibraryVm {
     name: Vec<u8>,
@@ -111,6 +112,7 @@ impl LibraryVm {
         let (lua, sandbox) = bootstrap()?;
         let mut functions = BTreeMap::new();
         let redis = lua.create_table()?;
+        super::vm::version_fields(&redis)?;
         let registration_meta = lua.create_table()?;
         registration_meta.raw_set(
             "__index",
@@ -125,6 +127,42 @@ impl LibraryVm {
         )?;
         registration_meta.raw_set("__metatable", false)?;
         redis.set_metatable(Some(&registration_meta))?;
+        // Registration has a smaller global surface than function execution.
+        // Each registered callback keeps the compiled chunk's environment;
+        // switch that environment to the normal, already sandboxed globals
+        // only after every registration has succeeded.
+        let env = lua.create_table()?;
+        let globals = lua.globals();
+        let meta = lua.create_table()?;
+        let loading = std::rc::Rc::new(std::cell::Cell::new(true));
+        lua.set_named_registry_value(REGISTRATION, redis.clone())?;
+        let index_loading = loading.clone();
+        meta.raw_set(
+            "__index",
+            lua.create_function(
+                move |lua, (_table, key): (Value, omnilua::LuaString)| -> omnilua::Result<Value> {
+                    if index_loading.get() {
+                        let bytes = key.as_bytes()?;
+                        if bytes == b"redis" {
+                            return lua.named_registry_value(REGISTRATION);
+                        }
+                        return Err(invalid(&format!(
+                            "Script attempted to access nonexistent global variable '{}'",
+                            String::from_utf8_lossy(&bytes)
+                        )));
+                    }
+                    lua.globals().raw_get(key)
+                },
+            )?,
+        )?;
+        meta.raw_set(
+            "__newindex",
+            lua.create_function(|_, _: Variadic<Value>| -> omnilua::Result<()> {
+                Err(invalid("Attempt to modify a readonly table"))
+            })?,
+        )?;
+        meta.raw_set("__metatable", false)?;
+        env.set_metatable(Some(&meta))?;
         let result = lua.scope(|scope| {
             let register = scope.create_function_mut(&lua, |_, args: Variadic<Value>| {
                 let function = Registered::parse(&args.into_vec())?;
@@ -139,11 +177,15 @@ impl LibraryVm {
                 Ok(())
             })?;
             redis.raw_set("register_function", register)?;
-            lua.globals().raw_set("redis", redis.clone())?;
-            lua.load(body).set_name("user_function_library").exec()
+            lua.load(body)
+                .set_name("user_function")
+                .set_environment(env)
+                .exec()
         });
         redis.raw_set("register_function", Value::Nil)?;
+        lua.unset_named_registry_value(REGISTRATION)?;
         result?;
+        loading.set(false);
         if functions.is_empty() {
             return Err(invalid("no functions registered"));
         }
@@ -154,6 +196,7 @@ impl LibraryVm {
         super::tables::install(&lua, &string_budget)?;
         super::patterns::install(&lua, &string_budget)?;
         let redis = lua.create_table()?;
+        super::vm::version_fields(&redis)?;
         for name in [
             "call",
             "pcall",
@@ -170,7 +213,7 @@ impl LibraryVm {
             })?;
             redis.raw_set(name, trampoline)?;
         }
-        lua.globals().raw_set("redis", redis)?;
+        globals.raw_set("redis", redis)?;
         Ok(Self {
             name: name.to_vec(),
             source: source.to_vec(),

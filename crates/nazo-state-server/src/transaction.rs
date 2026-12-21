@@ -224,7 +224,14 @@ impl<'a> LockedAttempt<'a> {
             }
             #[cfg(feature = "lua")]
             if let Keys::FunctionRead(read) = command.keys {
-                read.queued(waiters, args, ver, invocation, &mut self.reply)?;
+                read.queued(
+                    waiters,
+                    args,
+                    ver,
+                    invocation,
+                    &mut self.reply,
+                    transaction.lua_cluster_admitted && current == 0,
+                )?;
                 if reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
                     return Err(io::Error::other("transaction result exceeds service limit"));
                 }
@@ -245,6 +252,7 @@ impl<'a> LockedAttempt<'a> {
                         &mut self.reply,
                         indexed,
                         invocation,
+                        transaction.lua_cluster_admitted && current == 0,
                     )?;
                 } else {
                     crate::scripting::queued_eval(
@@ -1433,22 +1441,33 @@ impl Transaction {
                         }
                     }
                     Keys::FunctionWrite(_) => {
-                        calls_function |=
-                            crate::scripting::unavailable_for_function(waiters, command.args())
-                                .is_none();
+                        calls_function |= crate::scripting::unavailable_for_function(
+                            waiters,
+                            command.args(),
+                            self.lua_cluster_admitted,
+                        )
+                        .is_none();
                     }
                     Keys::FunctionRead(read) if read.needs_owner() => {
                         calls_function |= (whole_scope
                             || crate::acl::current_allowed(command.args()))
-                            && crate::scripting::unavailable_for_function(waiters, command.args())
-                                .is_none();
+                            && crate::scripting::unavailable_for_function(
+                                waiters,
+                                command.args(),
+                                self.lua_cluster_admitted,
+                            )
+                            .is_none();
                     }
                     Keys::Fcall if !calls_function => {
                         calls_function = (whole_scope
                             || crate::acl::current_allowed(command.args()))
                             && crate::scripting::eval_key_count(command.args()).is_ok()
-                            && crate::scripting::unavailable_for_function(waiters, command.args())
-                                .is_none();
+                            && crate::scripting::unavailable_for_function(
+                                waiters,
+                                command.args(),
+                                self.lua_cluster_admitted,
+                            )
+                            .is_none();
                     }
                     _ => {}
                 }

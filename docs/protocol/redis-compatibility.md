@@ -153,8 +153,11 @@ Direct client EVAL and EVALSHA, including their read-only forms, also
 run in cluster mode after routing admits all declared keys. The Lua
 host still rejects access to undeclared keys. The EVAL family can also
 queue on a cluster connection; EXEC must pass aggregate slot and migration
-routing before the staged scripts run. Indexed keys, cluster FUNCTION/FCALL,
-and writable scripts on replicas remain unsupported.
+routing before the staged scripts run. Routed FCALL and FCALL_RO use the same
+key routing and EXEC checks. FUNCTION libraries are node-local catalog
+objects: an application that uses several cluster primaries must load each
+target primary. Indexed script keys and writable scripts on replicas remain
+unsupported.
 The three-primary Redis comparison lives in
 `tools/redis_compat/lua_cluster_routing.py` (Redis server, Redis CLI,
 Nazo-State server).
@@ -192,8 +195,10 @@ afterimages and committed function catalog replacements in order, including
 inside EXEC. A full sync resets the receiving library VM to the source
 catalog; it does not copy Lua closure state. A connected standalone replica
 admits catalog reads and FCALL_RO subject to its ACL and stale-data policy.
-Running-script metadata, FUNCTION KILL, other registration flags and cluster
-function commands are not supported. The dedicated thread owns library VMs;
+Running-script metadata, FUNCTION KILL and other registration flags are not
+supported. Lua library registration uses a restricted environment distinct
+from callback execution; the Redis API exposes the 8.12.0 compatibility
+version in both phases. The dedicated thread owns library VMs;
 nested commands run in the caller's transaction and use its ACL.
 Function library sources (not closure heaps) enter the protected catalog
 before the new library is published. In Write and Sync, the live Lua owner

@@ -89,6 +89,23 @@ def run(binary,cli,redis):
         results["exec-asking"]=[rejected[1].split()[:2],aborted[1].split()[:1]]
         assert b.request("ASKING")==["+","OK"]
         results["on-importer"]=b.request("EVAL_RO","return redis.call('EXISTS',KEYS[1])",1,absent)
+        if "--functions" in sys.argv:
+            source = """#!lua name=fcroute
+redis.register_function('turn', function(k) return redis.call('INCR',k[1]) end)
+redis.register_function{function_name='view', flags={'no-writes'},callback=function(k) return redis.call('GET',k[1]) end}
+"""
+            results["function-load-a"] = a.request("FUNCTION", "LOAD", source)
+            results["function-local-catalog"] = last.request("FCALL_RO","view",1,other)
+            results["function-call"] = a.request("FCALL","turn",1,k1)
+            moved = b.request("FCALL_RO","view",1,k1)
+            results["function-moved"] = [moved[0], moved[1].split()[:2]]
+            results["function-crossslot"] = a.request("FCALL","turn",2,k1,other)
+            results["function-exec"] = execute(("FCALL","turn",1,k1), ("FCALL_RO","view",1,k1))
+            cross_queue, cross_reply = execute(("FCALL","turn",1,k1), ("GET",other))
+            assert cross_queue[1] == ["-", f"MOVED {slot(oth)} 127.0.0.1:{ports[2]}"], cross_queue
+            results["function-exec-cross"] = [cross_queue[0], cross_queue[1][1].split()[:2], cross_reply]
+            assert results["function-load-a"] == ["$", b"fcroute".hex()], results
+            assert results["function-local-catalog"] == ["-", "ERR Function not found"], results
         return results
 
 if __name__=="__main__":

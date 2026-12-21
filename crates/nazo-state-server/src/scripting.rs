@@ -273,7 +273,8 @@ pub(super) fn dispatch(
         // The wire entrance already owns primary history, when active.
         #[cfg(feature = "replication")]
         let _apply = (!crate::replay::replaying()).then(|| waiters.follower.lua_apply());
-        if let Some(reason) = unavailable_for_function(waiters, a) {
+        if let Some(reason) = unavailable_for_function(waiters, a, cluster_routed && database == 0)
+        {
             resp::error(out, reason);
             return Ok(());
         }
@@ -313,16 +314,22 @@ pub(super) fn is_fcall(verb: &[u8]) -> bool {
     verb.eq_ignore_ascii_case(b"FCALL") || verb.eq_ignore_ascii_case(b"FCALL_RO")
 }
 
-pub(super) fn unavailable_for_function(waiters: &Waiters, args: Args<'_>) -> Option<&'static str> {
-    if waiters.cluster_mode() {
+pub(super) fn unavailable_for_function(
+    waiters: &Waiters,
+    args: Args<'_>,
+    routed: bool,
+) -> Option<&'static str> {
+    #[cfg(feature = "replication")]
+    if crate::replay::upstream() {
+        return FunctionWrite::parse(args)
+            .is_none()
+            .then_some("-ERR only function catalog writes may replicate");
+    }
+    if waiters.cluster_mode() && !routed {
         return Some("-ERR scripting is not supported in cluster or replay mode");
     }
     #[cfg(feature = "replication")]
     {
-        let catalog_write = FunctionWrite::parse(args).is_some();
-        if crate::replay::upstream() {
-            return (!catalog_write).then_some("-ERR only function catalog writes may replicate");
-        }
         let read_only =
             FunctionRead::parse(args).is_some() || args.at(0).eq_ignore_ascii_case(b"FCALL_RO");
         if waiters.follower.active() && (!read_only || waiters.follower.stale()) {
