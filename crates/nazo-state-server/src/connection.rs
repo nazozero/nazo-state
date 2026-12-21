@@ -201,6 +201,14 @@ impl<S: Channel> Connection<S> {
         }
     }
 
+    pub(super) fn unregister(&self, delivery: &mut session::Delivery<'_>, slot: usize) {
+        self.unregister_wait_deadline(delivery, slot);
+        // PSYNC transfers a live client to the replication thread.
+        if !self.session.detached() {
+            delivery.waiters.clients.unregister(&self.session.record);
+        }
+    }
+
     pub(super) fn unregister_wait_deadline(
         &self,
         delivery: &mut session::Delivery<'_>,

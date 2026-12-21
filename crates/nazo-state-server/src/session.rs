@@ -512,10 +512,18 @@ impl Default for Session {
     }
 }
 
+impl Session {
+    pub(super) fn detached(&self) -> bool {
+        #[cfg(feature = "replication")]
+        return self.settings.as_ref().is_some_and(|s| s.detached);
+        #[cfg(not(feature = "replication"))]
+        false
+    }
+}
+
 impl Drop for Session {
     fn drop(&mut self) {
-        #[cfg(feature = "replication")]
-        if self.settings.as_ref().is_some_and(|s| s.detached) {
+        if self.detached() {
             self.record.forget_tracking();
             return;
         }

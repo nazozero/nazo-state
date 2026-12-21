@@ -20,13 +20,46 @@ impl RetiredJournal<'_> {
     pub(crate) fn remove(self) -> io::Result<()> {
         match self {
             Self::Original(old) => {
-                // Its last close can reclaim the entire unlinked WAL history.
+                #[cfg(target_os = "linux")]
+                retire_unlinked(old);
+                #[cfg(not(target_os = "linux"))]
                 drop(old);
                 Ok(())
             }
             Self::Parallel(old) => old.remove(),
         }
     }
+}
+
+// Linux can spend hundreds of milliseconds reclaiming an unlinked WAL on
+// final close. The replacement and its directory are already durable here.
+// Bound outstanding disk space to one retired file per process. Small files,
+// simultaneous retirements and thread creation failures close on the caller.
+#[cfg(target_os = "linux")]
+fn retire_unlinked(file: File) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    struct Permit;
+    impl Drop for Permit {
+        fn drop(&mut self) {
+            BUSY.store(false, Ordering::Release);
+        }
+    }
+
+    if !file.metadata().is_ok_and(|meta| meta.len() >= 64 << 20)
+        || BUSY.swap(true, Ordering::Acquire)
+    {
+        return;
+    }
+    let permit = Permit;
+    // A failed spawn drops the closure, including the file and permit.
+    let _ = std::thread::Builder::new()
+        .name("nazo-retire".into())
+        .spawn(move || {
+            drop(file);
+            drop(permit);
+        });
 }
 
 pub(crate) enum Committer<const SYNC: bool> {

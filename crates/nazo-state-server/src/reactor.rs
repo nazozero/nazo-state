@@ -210,7 +210,7 @@ where
                             .idle_expired(&p.session.record, waiters.config.timeout()))
                 {
                     poller.closing(raw_socket(p.socket.tcp()), index)?;
-                    p.unregister_wait_deadline(&mut pubsub, index);
+                    p.unregister(&mut pubsub, index);
                     *peer = None;
                     free.push(index);
                 }
@@ -480,7 +480,7 @@ where
             let result = result.and_then(|live| peer.finish_tls_turn(live));
             if !matches!(result, Ok(true)) {
                 poller.closing(raw_socket(peer.socket.tcp()), index)?;
-                peer.unregister_wait_deadline(&mut pubsub, index);
+                peer.unregister(&mut pubsub, index);
                 peers[index] = None;
                 free.push(index);
                 continue;
@@ -494,7 +494,7 @@ where
                     return Err(e);
                 }
                 poller.closing(raw_socket(peer.socket.tcp()), index)?;
-                peer.unregister_wait_deadline(&mut pubsub, index);
+                peer.unregister(&mut pubsub, index);
                 peers[index] = None;
                 free.push(index);
                 continue;
@@ -527,7 +527,6 @@ where
                             continue;
                         };
                         peer.session.bind_authority(&waiters.acl);
-                        waiters.clients.register(&peer.session.record);
                         peer.session.record.attach_tracking(&waiters.tracking);
                         peer.session
                             .record
@@ -542,6 +541,7 @@ where
                             accept_resume = Some(Instant::now() + MAINTENANCE);
                             break;
                         }
+                        waiters.clients.register(&peer.session.record);
                         slot.install((peer, permit));
                     }
                     Err(e) if accept_retry(&e) => continue,
