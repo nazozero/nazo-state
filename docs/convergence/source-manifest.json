@@ -934,12 +934,12 @@
       "sha256": "f18cd7c2524d286562199d8aba0ad05edf747d7256358165537a29ca22010853"
     },
     "crates/nazo-state-server/src/transaction.rs": {
-      "bytes": 91732,
-      "sha256": "11554ed691c58b18737d1e0100b3dcc078b84ef8f2b45ab5672d6529233ef52c"
+      "bytes": 91918,
+      "sha256": "026889885e7c409272247c73024822045ee5de1602b45d9ff5d1f2c8c399aa49"
     },
     "crates/nazo-state-server/src/transaction/scope.rs": {
-      "bytes": 32735,
-      "sha256": "2835d8c5725a29d0e21be8e621a52a9988d734f084f6d45621caf4608b53dfa7"
+      "bytes": 32825,
+      "sha256": "53712a0726963c52a327d42a6780b6595c8a4642865a5112b0045c29effe0c07"
     },
     "crates/nazo-state-server/src/transfer.rs": {
       "bytes": 9035,
@@ -1046,8 +1046,8 @@
       "sha256": "c93ef5d722b8b406d7052c35bcdb9b858b54f33cdd815616a599f4313b000d95"
     },
     "crates/nazo-state-server/tests/protocol/scripting.rs": {
-      "bytes": 6140,
-      "sha256": "86ed4f8d95d581843109740370a8ae1135b722c25b258a9b0eb209ab7b9d8db7"
+      "bytes": 7289,
+      "sha256": "1a7523c920ad6432d91ae2b0ed7409143bfd84b61c0c2cb6afb5636ed33fea72"
     },
     "crates/nazo-state-server/tests/protocol/search.rs": {
       "bytes": 5491,
@@ -2878,8 +2878,8 @@
       "sha256": "1743960996f77f0ab71cd7c8d743c7bad3f6272f132af7cb65eb71d2929ea286"
     },
     "docs/protocol/redis-compatibility.md": {
-      "bytes": 20253,
-      "sha256": "e261f82fbb5653b296e65db87323f49bf7ee780bf16be8cb08a86f8b6f6638f2"
+      "bytes": 20353,
+      "sha256": "3267ff485d99c4fdf2ff46c16f77357eeb745dff4591abce3705d14547194dad"
     },
     "rust-toolchain.toml": {
       "bytes": 87,
@@ -3254,12 +3254,12 @@
       "sha256": "0844b977f01ace5ae127a9b846495499e0a8eeb73bc34ae2b4c5848dfb1b1982"
     },
     "tools/redis_compat/lua_fcall_multi.py": {
-      "bytes": 4079,
-      "sha256": "f4d2ed8dcc695bea0301d88a53b3adb021f0e18a3dc750bb763dfb12363f4841"
+      "bytes": 4916,
+      "sha256": "b41b325f9ff9dde42d5eec7bbec92885848598c31b0bd4fba9ae2cabfa4b5715"
     },
     "tools/redis_compat/lua_fcall_multi_reopen.py": {
-      "bytes": 1973,
-      "sha256": "37e755ad635ccb3c6b4d57f5d786e970b57b8cd0267e4a33a27b3fa63c12ad8c"
+      "bytes": 5047,
+      "sha256": "04791222569a15b2d6d5bdd7bb5d640bdafd1eaae52d3b70080f730f9081d494"
     },
     "tools/redis_compat/lua_hash.py": {
       "bytes": 4356,

@@ -5,11 +5,12 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from lua_boundary import server
 from lua_fcall_multi import SOURCE
 from matrix import running
 from wire import Connection
 
-def reopen(binary, mode, version):
+def reopen(binary, mode, version, *, whole=False):
     with TemporaryDirectory() as tmp:
         directory = Path(tmp)
         command = [str(binary), "127.0.0.1:0", "32", str(directory / "db")]
@@ -18,21 +19,76 @@ def reopen(binary, mode, version):
         with running(command, directory, crash=True) as port, closing(Connection(port, version)) as client:
             assert client.request("FUNCTION", "LOAD", SOURCE) == ["$", "717565756564"]
             assert client.request("MULTI") == ["+", "OK"]
+            if whole:
+                assert client.request("DBSIZE") == ["+", "QUEUED"]
             assert client.request("SET", "f:input", "before") == ["+", "QUEUED"]
             assert client.request("FCALL", "q_write", 2, "f:input", "f:out", "after") == ["+", "QUEUED"]
-            assert client.request("EXEC") == ["*", [["+", "OK"], ["-", "TEST queued function error"]]]
+            prefix = [[":", "0"]] if whole else []
+            assert client.request("EXEC") == ["*", prefix + [["+", "OK"], ["-", "TEST queued function error"]]]
         with running(command, directory) as port, closing(Connection(port, version)) as client:
             # The first post-restart FCALL lazily restores the library outside row locks.
             assert client.request("MULTI") == ["+", "OK"]
+            if whole:
+                assert client.request("DBSIZE") == ["+", "QUEUED"]
             assert client.request("FCALL_RO", "q_read", 1, "f:out") == ["+", "QUEUED"]
-            assert client.request("EXEC") == ["*", [["$", "6166746572"]]]
+            prefix = [[":", "2"]] if whole else []
+            assert client.request("EXEC") == ["*", prefix + [["$", "6166746572"]]]
+
+
+def guards(binary, version):
+    source = """#!lua name=guards
+redis.register_function('g_write',function(keys,args)
+    return redis.call('SET',keys[1] or args[1],'changed')
+end)
+redis.register_function{function_name='g_read',flags={'no-writes'},
+callback=function(keys) return redis.call('STRLEN',keys[1]) end}
+"""
+    with TemporaryDirectory() as tmp, server(str(binary), Path(tmp), None) as port:
+        with closing(Connection(port, version)) as client:
+            assert client.request("FUNCTION", "LOAD", source) == ["$", "677561726473"]
+            assert client.request("FT.CREATE", "idx", "ON", "HASH", "PREFIX", 1, "ix:", "SCHEMA",
+                                  "title", "TEXT") == ["+", "OK"]
+            assert client.request("HSET", "ix:1", "title", "original") == [":", "1"]
+            assert client.request("SET", "huge", b"x" * (1024 * 1024 + 1)) == ["+", "OK"]
+            assert client.request("MULTI") == ["+", "OK"]
+            for call in (
+                ("DBSIZE",),
+                ("FCALL", "g_write", 1, "ix:1"),
+                ("FCALL", "g_write", 0, "missing"),
+                ("FCALL_RO", "g_write", 1, "readonly"),
+                ("FCALL_RO", "g_read", 1, "huge"),
+                ("HGET", "ix:1", "title"),
+            ):
+                assert client.request(*call) == ["+", "QUEUED"], call
+            result = client.request("EXEC")
+            assert result[0] == "*" and len(result[1]) == 6, result
+            for item, reason in zip(result[1][1:5],
+                                    ("indexed keys", "undeclared key", "write flag", "value limit"),
+                                    strict=True):
+                assert item[0] == "-" and reason in item[1], result
+            assert result[1][5] == ["$", "6f726967696e616c"], result
+
+            assert client.request("MULTI") == ["+", "OK"]
+            assert client.request("FT.CREATE", "newidx", "ON", "HASH", "PREFIX", 1,
+                                  "fresh:", "SCHEMA", "title", "TEXT") == ["+", "QUEUED"]
+            assert client.request("FCALL", "g_write", 1, "fresh:1") == ["+", "QUEUED"]
+            result = client.request("EXEC")
+            assert result[0] == "*" and result[1][0] == ["+", "OK"], result
+            assert result[1][1][0] == "-" and "projected rows" in result[1][1][1], result
+            null = ["$", None] if version == 2 else ["_", ""]
+            assert client.request("MGET", "missing", "readonly", "fresh:1") == ["*", [null] * 3]
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--nazo-server", required=True, type=lambda path: Path(path).resolve(strict=True))
+    parser.add_argument("--whole", action="store_true")
     options = parser.parse_args()
+    if options.whole:
+        for version in (2, 3):
+            guards(options.nazo_server, version)
+            print(json.dumps({"protocol": version, "guards": "pass"}))
     for mode in ("write", "sync"):
         for version in (2, 3):
-            reopen(options.nazo_server, mode, version)
+            reopen(options.nazo_server, mode, version, whole=options.whole)
             print(json.dumps({"mode": mode, "protocol": version, "process_reopen": "pass"}))

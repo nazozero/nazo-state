@@ -1342,12 +1342,29 @@ impl Transaction {
         let replication_scope = crate::replay::replaying() || waiters.primary.active();
         #[cfg(not(feature = "replication"))]
         let replication_scope = crate::replay::replaying();
-        if replication_scope
+        let whole_scope = replication_scope
             || self.commands.iter().any(|command| {
                 matches!(command.keys, Keys::HashImport | Keys::Scope)
                     || crate::persistence::deferred(command.args())
-            })
-        {
+            });
+
+        // Lazily loading the catalog and reserving its owner must precede
+        // storage locks, as for standalone FCALL. Surface a failed admission
+        // only if an actual FCALL child runs after WATCH and ACL checks.
+        #[cfg(feature = "lua")]
+        let worker = (self.commands.iter().any(|command| {
+            matches!(command.keys, Keys::Fcall)
+                && (whole_scope || crate::acl::current_allowed(command.args()))
+                && crate::scripting::eval_key_count(command.args()).is_ok()
+        }) && crate::scripting::unavailable(waiters).is_none())
+        .then(|| waiters.functions.worker(db))
+        .transpose();
+        #[cfg(feature = "lua")]
+        let invocation = match &worker {
+            Ok(worker) => Ok(worker.as_ref().and_then(|worker| worker.reserve().ok())),
+            Err(error) => Err(io::Error::other(error.to_string())),
+        };
+        if whole_scope {
             return self.execute_scoped(
                 &[],
                 0,
@@ -1361,28 +1378,11 @@ impl Transaction {
                 watches,
                 waiters,
                 subscriptions,
+                #[cfg(feature = "lua")]
+                &invocation,
                 out,
             );
         }
-        // Lazily loading the catalog and reserving its owner must precede
-        // storage locks, as for standalone FCALL. Surface a failed admission
-        // only if an actual FCALL child runs after WATCH and ACL checks.
-        #[cfg(feature = "lua")]
-        let worker = self
-            .commands
-            .iter()
-            .any(|command| {
-                matches!(command.keys, Keys::Fcall)
-                    && crate::acl::current_allowed(command.args())
-                    && crate::scripting::eval_key_count(command.args()).is_ok()
-            })
-            .then(|| waiters.functions.worker(db))
-            .transpose();
-        #[cfg(feature = "lua")]
-        let invocation = match &worker {
-            Ok(worker) => Ok(worker.as_ref().and_then(|worker| worker.reserve().ok())),
-            Err(error) => Err(io::Error::other(error.to_string())),
-        };
         #[cfg(feature = "timeseries")]
         let mut discovered = Vec::<(u64, Vec<u8>)>::new();
         #[cfg(feature = "timeseries")]
@@ -1578,6 +1578,8 @@ impl Transaction {
                     watches,
                     waiters,
                     subscriptions,
+                    #[cfg(feature = "lua")]
+                    &invocation,
                     out,
                 );
             }

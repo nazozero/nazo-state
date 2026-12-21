@@ -50,14 +50,6 @@ impl super::Command {
         if matches!(self.keys, Keys::ScriptExists) {
             return waiters.scripts.exists(args, reply);
         }
-        #[cfg(feature = "lua")]
-        if matches!(self.keys, Keys::Fcall) {
-            resp::error(
-                reply,
-                "-ERR scripting is not supported in whole-store transactions",
-            );
-            return Ok(());
-        }
         let database = Database::new(staged, selected).with_waiters(waiters);
         if connection.command(staged, selected, waiters, args, reply)? {
             return Ok(());
@@ -481,6 +473,7 @@ impl Transaction {
         watches: Option<&Watches>,
         waiters: &Waiters,
         subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
+        #[cfg(feature = "lua")] invocation: &io::Result<Option<crate::scripting::Invocation<'_>>>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
         let ConnectionState {
@@ -701,7 +694,7 @@ impl Transaction {
                     .with_publications(&publications)
                     .with_transaction_config(db, waiters);
                 #[cfg(feature = "lua")]
-                if matches!(command.keys, Keys::Eval) {
+                if matches!(command.keys, Keys::Eval | Keys::Fcall) {
                     // The bounded Lua bridge uses byte rows. Do not hand it
                     // an indexed catalog in flight or resident deltas that it
                     // cannot observe through that representation.
@@ -712,16 +705,18 @@ impl Transaction {
                         );
                     } else {
                         let database = Database::new(&staged, selected).with_waiters(waiters);
-                        crate::scripting::queued_eval(
-                            &database,
-                            waiters,
-                            version,
-                            args,
-                            &mut reply,
-                            |key| {
-                                DatabaseId(selected).with_key(key, |physical| db.search_matches(physical))
-                            },
-                        )?;
+                        let indexed = |key: &[u8]| {
+                            DatabaseId(selected).with_key(key, |physical| db.search_matches(physical))
+                        };
+                        if matches!(command.keys, Keys::Fcall) {
+                            crate::scripting::queued_fcall(
+                                &database, waiters, version, args, &mut reply, indexed, invocation,
+                            )?;
+                        } else {
+                            crate::scripting::queued_eval(
+                                &database, waiters, version, args, &mut reply, indexed,
+                            )?;
+                        }
                     }
                     if super::reply_exceeds_limit(&replies, &reply, reply_start) {
                         return Err(io::Error::other("transaction result exceeds service limit"));

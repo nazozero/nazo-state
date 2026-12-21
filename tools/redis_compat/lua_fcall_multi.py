@@ -26,7 +26,7 @@ end}
 """
 
 
-def exercise(port, version):
+def exercise(port, version, *, whole=False):
     rows = []
     with closing(Connection(port, version)) as client, closing(Connection(port, version)) as peer:
         def row(label, *args):
@@ -34,8 +34,13 @@ def exercise(port, version):
             rows.append((label, result))
             return result
 
+        def begin(label):
+            row(label, "MULTI")
+            if whole:
+                row("force whole-store scope", "DBSIZE")
+
         row("load function library", "FUNCTION", "LOAD", SOURCE)
-        row("begin transaction", "MULTI")
+        begin("begin transaction")
         row("queue ordinary SET", "SET", "f:input", "before")
         row("queue read of staged value", "FCALL_RO", "q_read", 1, "f:input")
         row("queue function that writes before error", "FCALL", "q_write", 2, "f:input", "f:out", "after")
@@ -44,25 +49,25 @@ def exercise(port, version):
         row("EXEC reads staged values and survives function error", "EXEC")
         row("committed value", "GET", "f:out")
 
-        row("begin with malformed calls", "MULTI")
+        begin("begin with malformed calls")
         row("queue missing function", "FCALL", "not_a_function", 0)
         row("queue too few keys", "FCALL", "q_read", 2, "f:out")
         row("queue read-only misuse", "FCALL_RO", "q_write", 1, "f:out", "no")
         row("queue valid read after errors", "GET", "f:out")
         row("all three errors remain individual EXEC items", "EXEC")
 
-        row("begin with malformed arity", "MULTI")
+        begin("begin with malformed arity")
         row("missing numkeys is queue-time error", "FCALL", "q_read")
         row("malformed arity aborts transaction", "EXEC")
 
         row("watch untouched key", "WATCH", "f:watched")
-        row("begin watched transaction", "MULTI")
+        begin("begin watched transaction")
         row("queue write", "FCALL", "q_write", 1, "f:never", "not written")
         rows.append(("invalidate watch", peer.request("SET", "f:watched", "peer")))
         row("WATCH prevents queued functions", "EXEC")
         row("function did not write", "GET", "f:never")
 
-        row("begin SELECT transaction", "MULTI")
+        begin("begin SELECT transaction")
         row("queue store in db0", "SET", "f:db", "zero")
         row("queue SELECT", "SELECT", 1)
         row("queue store in db1", "SET", "f:db", "one")
@@ -73,17 +78,32 @@ def exercise(port, version):
         row("other DB remains distinct", "GET", "f:db")
 
         row("configure limited caller", "ACL", "SETUSER", "queued-acl", "on",
-            ">fixture", "~f:*", "-@all", "+multi", "+exec", "+fcall_ro", "+get")
+            ">fixture", "~f:*", "-@all", "+multi", "+exec", "+fcall_ro", "+get", "+auth")
+        if whole:
+            row("configure second caller", "ACL", "SETUSER", "queued-swap", "on",
+                ">fixture", "~f:*", "-@all", "+fcall_ro", "+set")
         cases = (
             ("authenticate caller", ("AUTH", "queued-acl", "fixture")),
             ("begin with caller ACL", ("MULTI",)),
+            *([("switch callers with queued AUTH", ("AUTH", "queued-swap", "fixture"))] if whole else []),
             ("queue function checking caller identity", ("FCALL_RO", "q_acl", 0, "f:out")),
             ("run checks as caller, not library loader", ("EXEC",)),
         )
         rows.extend((label, peer.request(*args)) for label, args in cases)
-        row("ACL checks did not mutate key", "GET", "f:out")
+        if whole:
+            row("begin clear", "MULTI")
+            row("queue database clear", "FLUSHDB")
+            row("queue function after clear", "FCALL_RO", "q_read", 1, "f:out")
+            row("clear removes user data but not the function library", "EXEC")
+        else:
+            row("ACL checks did not mutate key", "GET", "f:out")
     return rows
 
 
 if __name__ == "__main__":
-    compare_modes(__doc__, reference, server, exercise)
+    import sys
+
+    whole = "--whole" in sys.argv
+    if whole:
+        sys.argv.remove("--whole")
+    compare_modes(__doc__, reference, server, lambda port, version: exercise(port, version, whole=whole))

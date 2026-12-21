@@ -185,3 +185,35 @@ fn scripting_redis_reply_helpers_and_protected_error_tags() {
         b"$9\r\nWRONGTYPE\r\n"
     );
 }
+
+#[test]
+fn scripting_function_uses_whole_store_transaction_state() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let library = br#"#!lua name=scope
+redis.register_function('prefix',function(keys)
+    local v=redis.call('GET',keys[1])
+    redis.call('SET',keys[2],v)
+    return redis.error_reply('ERR after write')
+end)
+redis.register_function{function_name='read',flags={'no-writes'},
+callback=function(keys) return redis.call('GET',keys[1]) end}
+"#;
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", library]), b"$5\r\nscope\r\n");
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    let commands: &[&[&[u8]]] = &[
+        &[b"SET", b"in", b"staged"],
+        &[b"DBSIZE"],
+        &[b"FCALL", b"prefix", b"2", b"in", b"out"],
+        &[b"FCALL_RO", b"read", b"1", b"out"],
+    ];
+    for &args in commands {
+        assert_eq!(req(args), b"+QUEUED\r\n");
+    }
+    assert_eq!(
+        req(&[b"EXEC"]),
+        b"*4\r\n+OK\r\n:1\r\n-ERR after write\r\n$6\r\nstaged\r\n"
+    );
+    assert_eq!(req(&[b"GET", b"out"]), b"$6\r\nstaged\r\n");
+}
