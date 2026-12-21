@@ -1518,8 +1518,8 @@
       "sha256": "98552a95da1fdcd9034e2c91551e0afc3c844d5b8d1c70d7ba6b365db9a9eca0"
     },
     "crates/nazo-state/src/byte_memory/transaction.rs": {
-      "bytes": 29706,
-      "sha256": "f299999a0219520482bf4bd70965a75a9c01cd8c8ff5c76955bd1e5cd24b94f9"
+      "bytes": 29721,
+      "sha256": "669b5ebcf568db99ffc0de014a6b10b3a423b38b226b2d3829da2ef3e20a3ed5"
     },
     "crates/nazo-state/src/byte_memory/usage.rs": {
       "bytes": 26278,
@@ -1546,8 +1546,8 @@
       "sha256": "dded36897b4efd3d3d4a90ada6c87753eb46b68586ec89ea8f7d29e9ca24e94b"
     },
     "crates/nazo-state/src/commit.rs": {
-      "bytes": 23668,
-      "sha256": "3f8563de30d3c5ef93f56e5fa75b834e7474e3f51c59c68d46ada4cafefe42be"
+      "bytes": 23222,
+      "sha256": "79b58b526460e1094a4d7a8603b528cafd29e91cfb77adf206ef70a0083f2e20"
     },
     "crates/nazo-state/src/commit/lanes.rs": {
       "bytes": 10986,
@@ -1570,8 +1570,8 @@
       "sha256": "e69f186dee53db9d624b165f11ec556d351ec5bdd8eef30a36b76c5b2de01bb1"
     },
     "crates/nazo-state/src/durable/checkpoint.rs": {
-      "bytes": 12988,
-      "sha256": "efe8da4c93f0e9f9615d0190cafc7771606f1989bd7fe5bea34eba1b9dcaa83d"
+      "bytes": 13315,
+      "sha256": "29729bc2ad99bc1f6bb4b3273bf31851778a77825b251c52cb9236b5fe56e2cd"
     },
     "crates/nazo-state/src/durable/edit.rs": {
       "bytes": 6320,
@@ -1634,8 +1634,8 @@
       "sha256": "6f5dea6826466e58e97bd5ac3fcda58aade91e312425e31aae6fe2df695c5533"
     },
     "crates/nazo-state/src/journal.rs": {
-      "bytes": 20502,
-      "sha256": "1c9799f72a60b1b01626c6ca3b5427db22f1e745b9ca7db0bd3dd5e5f7ce6bc3"
+      "bytes": 20425,
+      "sha256": "dc7be36cf68aefd139589d4ede2e51d31990d9967fbfb5536939300df63657b8"
     },
     "crates/nazo-state/src/lib.rs": {
       "bytes": 2264,
@@ -2314,8 +2314,8 @@
       "sha256": "31be357fda97e15ef506bc75f8b50f603e981551ab03aa9dfe827d3798953892"
     },
     "crates/nazo-state/tests/unit/commit.rs": {
-      "bytes": 25627,
-      "sha256": "06c680d7baff56d273b8fda78774cae3e7b39b58330345e965cc87995e54332b"
+      "bytes": 26850,
+      "sha256": "cb836c05fcc1577866f6e8f8b55fd84842abe38dece97c33e02a3b92fe8daeb0"
     },
     "crates/nazo-state/tests/unit/commit_lanes_layout.rs": {
       "bytes": 515,

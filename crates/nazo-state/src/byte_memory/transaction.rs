@@ -720,16 +720,16 @@ impl ByteStore {
     #[cfg(feature = "persistence")]
     pub(crate) fn with_locked_tables<R>(
         &self,
-        f: impl FnOnce(&[parking_lot::RwLockUpgradableReadGuard<'_, Table>]) -> R,
+        f: impl FnOnce(&mut Vec<parking_lot::RwLockUpgradableReadGuard<'_, Table>>) -> R,
     ) -> R {
         // Only one checkpoint can acquire the first upgradable guard. All
         // guards exclude writers while still permitting ordinary readers.
-        let tables: Vec<_> = self
+        let mut tables: Vec<_> = self
             .shards
             .iter()
             .map(|s| s.table.upgradable_read())
             .collect();
-        f(&tables)
+        f(&mut tables)
     }
 
     #[cfg(feature = "persistence")]

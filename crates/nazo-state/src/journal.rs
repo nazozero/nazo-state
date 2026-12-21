@@ -273,8 +273,7 @@ impl Journal {
         self.path.join(TEMP_NAME)
     }
 
-    /// Write and sync only the unpublished inode. A barrier on the active WAL
-    /// can proceed independently until the caller takes ownership for rename.
+    /// Write and sync the unpublished inode before switching the append cursor.
     pub(crate) fn prepare_checkpoint(
         path: &Path,
         payload: &mut SnapshotPayload<'_>,

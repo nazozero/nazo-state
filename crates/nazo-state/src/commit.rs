@@ -466,35 +466,23 @@ impl<const SYNC: bool> Committer<SYNC> {
         leader.finish(result, Some(completed))
     }
 
-    /// The caller excludes all writes and other checkpoints for this store.
+    /// The caller excludes competing checkpoints and holds writers through snapshot capture.
     pub(crate) fn checkpoint(
         &self,
         payload: &mut crate::journal::SnapshotPayload<'_>,
     ) -> io::Result<std::fs::File> {
         let _gate = self.sync_gate.lock();
-        let path = self
-            .checkpoint_state()?
-            .journal
-            .as_ref()
-            .unwrap()
-            .checkpoint_path();
-        // Preparation can fail or unwind while a barrier still owns the old
-        // journal. Fence future admission without taking that descriptor away.
-        let mut fence = PreparationFence(Some(self));
-        let replacement = Journal::prepare_checkpoint(&path, payload)?;
-        let mut state = self.checkpoint_state()?;
-        let journal = state.journal.take();
-        drop(state);
+        // Own the append cursor before snapshot serialization. Once the
+        // encoder releases the shard guards, later tickets may queue, but
+        // cannot reach the old inode or advance the checkpoint's prefix.
         let mut leader = Leadership {
             owner: self,
-            journal,
+            journal: self.checkpoint_state()?.journal.take(),
         };
-        fence.0 = None;
-        let result = leader
-            .journal
-            .as_mut()
-            .unwrap()
-            .publish_checkpoint(&path, replacement);
+        let journal = leader.journal.as_mut().unwrap();
+        let path = journal.checkpoint_path();
+        let replacement = Journal::prepare_checkpoint(&path, payload)?;
+        let result = journal.publish_checkpoint(&path, replacement);
         leader.finish(result, None)
     }
 
@@ -596,16 +584,6 @@ impl<const SYNC: bool> Committer<SYNC> {
             ))
         } else {
             Ok(())
-        }
-    }
-}
-
-struct PreparationFence<'a, const SYNC: bool>(Option<&'a Committer<SYNC>>);
-
-impl<const SYNC: bool> Drop for PreparationFence<'_, SYNC> {
-    fn drop(&mut self) {
-        if let Some(owner) = self.0 {
-            owner.fence();
         }
     }
 }

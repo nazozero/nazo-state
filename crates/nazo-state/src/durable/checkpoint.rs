@@ -123,7 +123,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     error: None,
                     buffer: postcard::to_stdvec(&count).map_err(codec_error)?,
                 };
-                for table in tables {
+                for table in tables.iter() {
                     table.visit_payloads(|key, value, at, no_evict| {
                         if at.is_none_or(|at| at > mono) {
                             use crate::byte_memory::SnapshotValue;
@@ -208,6 +208,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         prefix,
                         first_expiry: first,
                     });
+                }
+                // The ordinary committer owns the append cursor through
+                // rename and directory sync. Release the shards before I/O
+                // waits. Extent snapshots retain their original exclusion.
+                if self.ordinary_wal() {
+                    tables.clear();
                 }
                 Ok((output.bytes, output.crc.finalize()))
             })?;

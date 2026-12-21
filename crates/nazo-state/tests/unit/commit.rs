@@ -637,6 +637,41 @@ fn leader_unwind_returns_ownership_and_wakes_followers() {
 }
 
 #[test]
+fn checkpoint_queues_later_tickets_on_the_replacement_only() {
+    fn check<const SYNC: bool>(fail: bool) {
+        let directory = Directory::new();
+        let wal = Committer::<SYNC>::new(Journal::open(&directory.0, |_| Ok(())).unwrap());
+        wal.append(b"old".to_vec()).unwrap();
+        let mut ticket = 0;
+        let result = wal.checkpoint(&mut |file| {
+            let frame = crate::journal::snapshot_bytes(b"snapshot")(file)?;
+            ticket = wal.queue_visible(vec![b"later".to_vec()])?;
+            assert_eq!(wal.written_prefix()?, 1);
+            if fail {
+                return Err(io::Error::other("snapshot interrupted"));
+            }
+            Ok(frame)
+        });
+        assert_eq!(result.is_err(), fail);
+        assert_eq!(wal.complete_visible(ticket).is_err(), fail);
+        assert_eq!(wal.is_failed(), fail);
+        drop(wal);
+        if fail {
+            assert_eq!(directory.replay(), [b"old".to_vec()]);
+        } else {
+            assert_eq!(
+                directory.replay(),
+                [b"snapshot".to_vec(), b"later".to_vec()]
+            );
+        }
+    }
+    for fail in [false, true] {
+        check::<false>(fail);
+        check::<true>(fail);
+    }
+}
+
+#[test]
 fn checkpoint_and_subsequent_commit_preserve_progress() {
     let directory = Directory::new();
     let committer = directory.committer();
