@@ -237,10 +237,13 @@ impl<const SYNC: bool> Committer<SYNC> {
     fn register(&self) -> Sender {
         let (sender, mailbox) = FIRST.take().unwrap_or_else(channel);
         let mut state = self.state.lock();
+        // Only registration resizes the mailbox array. Keep no capacity
+        // word in the hot state; the journal retains its original layout.
+        let mut lanes = std::mem::take(&mut state.lanes).into_vec();
         // Origin indices are stable until every collected frame has
         // finished I/O, including when an embedded writer owns the journal.
         if state.journal.is_some() && state.pending.is_empty() {
-            state.lanes.retain(|mailbox| {
+            lanes.retain(|mailbox| {
                 let lane = &mailbox.incoming;
                 if !lane.0.is_abandoned() {
                     return true;
@@ -251,7 +254,8 @@ impl<const SYNC: bool> Committer<SYNC> {
                 !lane.0.is_empty()
             });
         }
-        state.lanes.push(mailbox);
+        lanes.push(mailbox);
+        state.lanes = lanes.into_boxed_slice();
         sender
     }
 

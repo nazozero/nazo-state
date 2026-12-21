@@ -151,7 +151,7 @@ impl ByteStore {
         let mut tables: Vec<_> = self.shards.iter().map(|s| s.table.write()).collect();
         let mut obsolete = Vec::new();
         for table in &tables {
-            table.visit_rows(|(key, _, _, _)| {
+            table.visit_payloads(|key, _, _, _| {
                 if entries
                     .binary_search_by(|row| row.key.as_slice().cmp(key))
                     .is_err()
@@ -718,18 +718,23 @@ impl ByteStore {
     }
 
     #[cfg(feature = "persistence")]
+    pub(crate) fn snapshot_shard<R>(&self, index: usize, visit: impl FnOnce(&Table) -> R) -> R {
+        visit(&self.shards[index].table.read())
+    }
+
+    #[cfg(feature = "persistence")]
     pub(crate) fn with_locked_tables<R>(
         &self,
-        f: impl FnOnce(&[parking_lot::RwLockUpgradableReadGuard<'_, Table>]) -> R,
+        f: impl FnOnce(&mut Vec<parking_lot::RwLockUpgradableReadGuard<'_, Table>>) -> R,
     ) -> R {
         // Only one checkpoint can acquire the first upgradable guard. All
         // guards exclude writers while still permitting ordinary readers.
-        let tables: Vec<_> = self
+        let mut tables: Vec<_> = self
             .shards
             .iter()
             .map(|s| s.table.upgradable_read())
             .collect();
-        f(&tables)
+        f(&mut tables)
     }
 
     #[cfg(feature = "persistence")]

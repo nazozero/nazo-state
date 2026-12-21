@@ -1,8 +1,8 @@
 use super::{Address, Master};
+use crate::Transport as TcpStream;
 use crate::resp_codec::{self, Frame, Limits, RespVersion};
 use std::{
     io::{self, Read, Write},
-    net::TcpStream,
     time::Duration,
 };
 

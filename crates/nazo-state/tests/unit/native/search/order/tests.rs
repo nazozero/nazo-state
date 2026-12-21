@@ -4,6 +4,31 @@ use crate::{DurableStore, WriteStore, native::Native};
 use std::{path::PathBuf, time::SystemTime};
 
 #[test]
+fn plain_operations_leave_the_search_catalog_unallocated() {
+    let store = crate::ByteStore::new(4);
+    let cache = store.search_cache();
+    store.set(b"plain", b"value");
+    store
+        .replace_many_slice(&[(b"plain", b"new"), (b"other", b"v")])
+        .unwrap();
+    assert!(!cache.matches(b"plain"));
+    assert!(cache.instance(b"idx").is_none());
+    assert_eq!(
+        cache.indexing_options().min_stem,
+        IndexingOptions::default().min_stem
+    );
+    assert!(cache.state.get().is_none());
+
+    store.set(CATALOG, b"[[],[],[],1]");
+    assert!(cache.has_catalog());
+    let generation = cache.generation();
+    store.delete(CATALOG).unwrap();
+    assert!(!cache.has_catalog());
+    assert_ne!(cache.generation(), generation);
+    assert_ne!(cache.generation(), 0);
+}
+
+#[test]
 fn raw_metadata_keep_and_rejected_callbacks_do_not_publish_a_new_generation() {
     let store = crate::ByteStore::new(4);
     store.set(CATALOG, b"[[],[],[],1]");

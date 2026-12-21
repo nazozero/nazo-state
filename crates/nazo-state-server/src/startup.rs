@@ -55,7 +55,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     // Register private expedited membarrier while the process is still
     // single-threaded so Linux skips multi-thread synchronize_rcu() on first command.
     client::pause::init_membarrier();
-    let mut args = std::env::args_os().skip(1);
+    let mut args = std::env::args_os().skip(1).peekable();
+    #[cfg(feature = "tls")]
+    let require_tls = args.next_if_eq("--require-tls").is_some();
     let address: SocketAddr = args
         .next()
         .ok_or(
@@ -68,6 +70,15 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let auth = config::file::load(&mut options)?;
     #[cfg(any(not(feature = "replication"), not(feature = "sentinel")))]
     validate_capability_options(&options)?;
+    #[cfg(feature = "tls")]
+    {
+        crate::tls::configure(&mut options)?;
+        // The packaged entry and the provider read the file on opposite sides
+        // of exec. A concurrent config replacement must never downgrade TLS.
+        if require_tls && !crate::tls::enabled() {
+            return Err("TLS configuration required by the package entry".into());
+        }
+    }
     let mut persistence_options = persistence::arguments(&mut options)?;
     #[cfg(feature = "sentinel")]
     if let Some(index) = options.iter().position(|arg| arg == "--sentinel") {
@@ -178,10 +189,14 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             .ok_or("connection limit encoding")?
             .parse()?;
     }
-    if !address.ip().is_loopback()
-        || initial.max_clients == 0
-        || initial.max_clients > u32::MAX as usize
-    {
+    let address_allowed = address.ip().is_loopback();
+    #[cfg(feature = "tls")]
+    let address_allowed = address_allowed || crate::tls::mutual();
+    if !address_allowed || initial.max_clients == 0 || initial.max_clients > u32::MAX as usize {
+        #[cfg(feature = "tls")]
+        if !address_allowed {
+            return Err("non-loopback requires mutual TLS".into());
+        }
         return Err("address must be loopback, connection limit 1..=4294967295".into());
     }
     for name in [

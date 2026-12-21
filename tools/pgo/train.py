@@ -29,8 +29,10 @@ def hot(c):
     # Pipeline repeated mixed operations without unbounded collection growth.
     for i in range(2048):
         k = i % 128
+        # Train both repeated and changing overwrites, including a shared key.
+        update = "w" * 64 if i % 2 else value
         ops = [("GET", k+j) for j in range(4)] + [
-            ("SET", k, value), ("MGET", 0, 1, 2, 3), ("MSET", 0, value, 1, value),
+            ("SET", k, value), ("MGET", 0, 1, 2, 3), ("MSET", 0, value, 1, update),
             ("EXPIRE", k, 600), ("TTL", k), ("HGET", "h", k), ("HINCRBY", "h", k, 1),
             ("HDEL", "h", k), ("HSET", "h", k, i), ("SISMEMBER", "s", k),
             ("SADD", "s", k), ("SREM", "s", k), ("SADD", "s", k),
@@ -110,6 +112,10 @@ def common(c):
 
 def sweep(c):
     catalog = json.loads((ROOT / "crates/nazo-state-server/src/commands/catalog.json").read_bytes())
+    kind, commands = c.request("COMMAND", "LIST")
+    if kind != "*" or not commands:
+        raise RuntimeError("Cannot enumerate commands for PGO training")
+    available = {bytes.fromhex(name).decode("ascii").lower() for _, name in commands}
     groups = {
         "@keyspace", "@string", "@hash", "@set", "@list", "@sortedset", "@stream",
         "@bitmap", "@geo", "@hyperloglog", "@array", "@json", "@bloom", "@cuckoo",
@@ -121,6 +127,7 @@ def sweep(c):
              and not blocked.intersection(row[6])
              and ("@search" not in row[6] or {"@read", "@write"}.intersection(row[6]) or k == "ft.create")
              and not k.endswith((".debug", ".loadchunk", ".scandump", ".profile"))}
+    names.intersection_update(available)
     # Keep dependencies in fixture order. Bound repeated and negative cases.
     seen, ok = Counter(), Counter()
     for _, args in chain(commands_for(2), geo_cases(2, 1)):
@@ -150,6 +157,8 @@ def sweep(c):
         "XACKDEL x g IDS 1 1-0", "XDELEX x IDS 1 2-0", "XDEL x 1-0", "XSETID x 3-0",
     ):
         args = op.split()
+        if "." in args[0] and args[0].lower() not in available:
+            continue
         if (reply := c.request(*args))[0] == "-":
             raise RuntimeError((op, reply))
         ok[args[0].lower()] += 1
@@ -185,24 +194,25 @@ def train(binary, out):
         run(binary, out, durable, mode)
 
 
+def writers(c):
+    with ExitStack() as stack:
+        clients = [c] + [stack.enter_context(closing(Connection(c.port))) for _ in range(3)]
+        for _ in range(8):
+            for op, *args in (("SET", "data"), ("HSET", "field", "data"), ("SADD", "value")):
+                batches = [[(op, f"{op}{i}", *args)] * 16 for i in range(len(clients))]
+                # Let every connection submit before waiting on any one reply.
+                for client, batch in zip(clients, batches, strict=True):
+                    send_batch(client, batch)
+                for client, batch in zip(clients, batches, strict=True):
+                    drain_batch(client, batch)
+
+
 def train_layout(binary, out):
     # These profiles only order the existing machine code. Keep them out of
     # the weighted compiler profile so they cannot change inlining decisions.
     def point(c):
         for _ in range(8):
             pipeline(c, [("SET", "k", "data"), ("GET", "k")] * 16)
-
-    def writers(c):
-        with ExitStack() as stack:
-            clients = [c] + [stack.enter_context(closing(Connection(c.port))) for _ in range(3)]
-            for _ in range(8):
-                for op, *args in (("SET", "data"), ("HSET", "field", "data"), ("SADD", "value")):
-                    batches = [[(op, f"{op}{i}", *args)] * 16 for i in range(len(clients))]
-                    # Let every connection submit before waiting on any one reply.
-                    for client, batch in zip(clients, batches, strict=True):
-                        send_batch(client, batch)
-                    for client, batch in zip(clients, batches, strict=True):
-                        drain_batch(client, batch)
 
     run(binary, out, point, "point")
     run(binary, out, writers, "writers")
@@ -217,7 +227,7 @@ class StartupTimeout(TimeoutError):
     """The training server did not start listening within the startup budget."""
 
 
-def run(binary, out, workload, phase):
+def run(binary, out, workload, phase, *, observe=None):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -242,8 +252,12 @@ def run(binary, out, workload, phase):
             with closing(client) as c:
                 if c.request("PING")[1] != "PONG":
                     raise RuntimeError("No PONG")
+                if observe:
+                    observe(proc.pid, False)
                 if workload:
                     workload(c)
+                if observe:
+                    observe(proc.pid, True)
                 c.sock.sendall(b"*2\r\n$8\r\nSHUTDOWN\r\n$6\r\nNOSAVE\r\n")
             if proc.wait(15):
                 raise RuntimeError("Training server failed")

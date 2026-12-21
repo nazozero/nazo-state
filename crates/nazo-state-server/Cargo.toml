@@ -18,6 +18,7 @@ vector = ["nazo-state/vector"]
 timeseries = ["nazo-state/timeseries"]
 probabilistic = ["nazo-state/probabilistic"]
 research-uring = ["dep:io-uring"]
+tls = ["dep:rustls"]
 
 [[example]]
 name = "linux_socket_batch"
@@ -37,6 +38,7 @@ serde = { version = "1", features = ["derive"] }
 smallvec = "1.15"
 nazo-state = { workspace = true, default-features = false, features = ["fixed-clock", "key-watch"] }
 nazo-regex.workspace = true
+rustls = { version = "0.23.49", default-features = false, features = ["std", "aws_lc_rs", "prefer-post-quantum"], optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = "=0.2.191"

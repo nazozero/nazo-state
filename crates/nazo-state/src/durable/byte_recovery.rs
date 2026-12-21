@@ -44,9 +44,17 @@ fn decode_available(
 // before replay, then decode each operation once. If applying an operation
 // fails, still validate the remaining syntax before reporting its error.
 fn visit_buffered(
-    mut payload: &[u8],
+    payload: &[u8],
     checksum: u32,
     mut apply: impl FnMut(BorrowedOperation<'_>) -> io::Result<()>,
+) -> io::Result<()> {
+    visit_encoded(payload, checksum, |op, _| apply(op))
+}
+
+pub(super) fn visit_encoded(
+    mut payload: &[u8],
+    checksum: u32,
+    mut apply: impl FnMut(BorrowedOperation<'_>, &[u8]) -> io::Result<()>,
 ) -> io::Result<()> {
     if crc32fast::hash(payload) != checksum {
         return Err(invalid("journal frame checksum mismatch"));
@@ -58,7 +66,7 @@ fn visit_buffered(
         let (op, rest) =
             postcard::take_from_bytes::<BorrowedOperation>(payload).map_err(codec_error)?;
         if result.is_ok() {
-            result = apply(op);
+            result = apply(op, &payload[..payload.len() - rest.len()]);
         }
         payload = rest;
     }

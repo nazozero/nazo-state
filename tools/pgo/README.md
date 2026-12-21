@@ -29,8 +29,16 @@ python3 -B tools/pgo/release.py
   point reads and writes, then the same four-client writes in memory and
   with `appendfsync everysec` and `ack-after-write no`. Grouping the shared
   code before the extra WAL code keeps both close to startup without
-  interleaving bulk operations. The broader workloads follow. Unobserved
-  functions stay unordered.
+  interleaving bulk operations. The broader workloads follow.
+* On Linux, P2 also checks which executable pages the training processes
+  map at startup and during those four-client writes. Five temporary links
+  keep the profile order and vary the placement of unranked Rust functions.
+  Only symbols on resident pages in every trial qualify for promotion.
+  This reduces the influence of neighbouring pages mapped by the kernel.
+  Page presence is not an instruction count. The builder reads only its own
+  child processes' maps and present bits from procfs. No elevated privileges,
+  tracing agent or server changes are required. If pagemap is restricted,
+  the build logs that fact and retains the LLVM profile order.
   It replays the current LLD inputs and checks the address order of all
   selected distinct symbols. No symbol file is needed in the checkout.
   The layout writers send all four batches before draining any replies.
@@ -50,7 +58,17 @@ python3 -B tools/pgo/release.py
 
 ## Distribution
 
-After a successful build, distribute the printed archive in
+For TLS, add `--tls` and use the separate archive in `target/official/tls/`.
+On native Linux x86-64 PGO builds install `nazo-state-server` and
+`nazo-state-server-tls` together in a trusted, read-only directory. Start
+`nazo-state-server` for both modes. It serves TCP directly, including with
+a plaintext configuration file. Only TLS directives cause it to replace
+itself with the companion using the original arguments. The companion
+requires TLS on this handoff. Missing files or invalid credentials stop
+startup. Cross builds and the ordinary Cargo fallback ship a single
+binary which also maps the provider on plaintext startup.
+
+After a successful default build, distribute the printed archive in
 `target/official/nazo-state-server-<target>.tar.gz`. Both PGO and standard
 Cargo fallback builds package the current executable, `LICENSE` and
 `THIRD_PARTY_NOTICES`. Do not publish an older archive after a failed build.

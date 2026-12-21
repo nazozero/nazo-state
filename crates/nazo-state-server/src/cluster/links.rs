@@ -1,7 +1,8 @@
 use super::{RespVersion, State, array, map, resp};
+use crate::Transport as TcpStream;
 use std::{
     io::{self, Write},
-    net::{Shutdown, TcpStream},
+    net::Shutdown,
     sync::{
         Arc, Mutex, Weak,
         atomic::{AtomicUsize, Ordering},

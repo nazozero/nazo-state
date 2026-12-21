@@ -196,12 +196,16 @@ pub(super) fn replace(
     Ok(out)
 }
 
+pub(super) fn registry_tracked(registry: &[u8]) -> bool {
+    registry.len() > 24
+}
+
 // The scheduler routes only encoded streams here.
 #[inline(never)]
 pub(in crate::native) fn tracked(value: &[u8]) -> bool {
     open(Some(value))
         .and_then(|(_, pack)| nodes::split(pack.data))
-        .is_ok_and(|(_, registry)| registry.len() > 24)
+        .is_ok_and(|(_, registry)| registry_tracked(registry))
 }
 
 pub(in crate::native) fn next_expiration(value: &[u8]) -> io::Result<Option<u64>> {

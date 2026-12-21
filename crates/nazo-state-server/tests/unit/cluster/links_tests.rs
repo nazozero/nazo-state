@@ -5,8 +5,14 @@ use std::{net::TcpListener, path::Path};
 fn links_follow_socket_ownership_and_membership() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
-    let mut outbound = Link::new(TcpStream::connect(address).unwrap(), false);
-    let mut inbound = Link::new(listener.accept().unwrap().0, true);
+    let mut outbound = Link::new(
+        TcpStream::connect_timeout(&address, std::time::Duration::from_secs(3)).unwrap(),
+        false,
+    );
+    let tcp = listener.accept().unwrap().0;
+    #[cfg(feature = "tls")]
+    let tcp = TcpStream::bus(tcp).unwrap();
+    let mut inbound = Link::new(tcp, true);
     let mut state = State::restore(Path::new(""), address, 16379).unwrap();
     let mut peer = state.own.clone();
     peer.id = "b".repeat(40);

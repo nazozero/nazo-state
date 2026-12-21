@@ -470,6 +470,10 @@ impl Mark {
 }
 
 impl Pages {
+    pub(crate) fn has_subexpiry(&self) -> bool {
+        idempotency::registry_tracked(&self.registry)
+    }
+
     pub(crate) fn plan(&self, edit: &mut StreamEdit<'_>) -> io::Result<DeletePlan> {
         if edit.trim.is_some() {
             return Ok(DeletePlan::General);

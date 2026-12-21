@@ -1,9 +1,10 @@
 use super::links::Link;
 use super::{Cluster, Node, State, pending::Effect};
+use crate::Transport as TcpStream;
 use std::{
     collections::BTreeSet,
     io::{self, Read, Write},
-    net::{SocketAddr, TcpListener, TcpStream},
+    net::{SocketAddr, TcpListener},
     sync::{
         Arc, Mutex,
         atomic::{AtomicUsize, Ordering},
@@ -689,6 +690,10 @@ fn start_with_listener(cluster: &Arc<Cluster>, listener: TcpListener) -> io::Res
             let _ = spawn_incoming(&active, move || {
                 let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
                 let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
+                #[cfg(feature = "tls")]
+                let Ok(stream) = crate::tls::Stream::bus(stream) else {
+                    return;
+                };
                 let mut first = [0];
                 if !matches!(stream.peek(&mut first), Ok(1)) {
                     return;

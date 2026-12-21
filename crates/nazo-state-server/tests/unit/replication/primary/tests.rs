@@ -154,11 +154,15 @@ fn worker_unwind_releases_registration_ack_and_client() {
 
 fn sockets() -> (TcpStream, TcpStream) {
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
-    let remote = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let remote =
+        TcpStream::connect_timeout(&listener.local_addr().unwrap(), Duration::from_secs(3))
+            .unwrap();
     remote
         .set_read_timeout(Some(Duration::from_secs(5)))
         .unwrap();
     let (local, _) = listener.accept().unwrap();
+    #[cfg(feature = "tls")]
+    let local = TcpStream::accept(local).unwrap();
     (local, remote)
 }
 

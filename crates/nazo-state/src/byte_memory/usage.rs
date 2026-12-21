@@ -669,6 +669,9 @@ impl TableWrite<'_> {
     }
     // Reuse the same owner and bucket as a single SET. Once a structural
     // edit has armed the guard, its final snapshot includes later resizes.
+    // Every pair position and both lock orders share the same width dispatch.
+    // Keep it out of the unrolled batch so all positions use one copy.
+    #[inline(never)]
     pub(super) fn replace_bytes(
         &mut self,
         hash: &super::RandomState,
@@ -677,7 +680,7 @@ impl TableWrite<'_> {
         v: &[u8],
     ) -> Option<super::table::RetiredPayload> {
         if self.guard.needs_external_observation() {
-            return self.upsert(hash, h, key, v, None);
+            return self.replace_structural(hash, h, key, v, None);
         }
         match self.guard.overwrite_in_place(h, key, v, None, false) {
             Ok((old, _)) => {
@@ -686,7 +689,23 @@ impl TableWrite<'_> {
                 }
                 None
             }
-            Err(pos) => self.put(hash, h, pos, key, v, None),
+            Err(pos) => self.replace_structural(hash, h, key, v, Some(pos)),
+        }
+    }
+
+    // Keep observer and allocation bookkeeping off the in-place batch path.
+    #[inline(never)]
+    fn replace_structural(
+        &mut self,
+        hash: &super::RandomState,
+        h: u64,
+        key: &[u8],
+        v: &[u8],
+        found: Option<Option<super::table::Bucket>>,
+    ) -> Option<super::table::RetiredPayload> {
+        match found {
+            Some(pos) => self.put(hash, h, pos, key, v, None),
+            None => self.upsert(hash, h, key, v, None),
         }
     }
 }

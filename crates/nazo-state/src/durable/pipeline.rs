@@ -32,6 +32,64 @@ impl Drop for Request {
         }
     }
 }
+// Created on first use. The WAL owner must remain available to drain
+// producers while the checkpoint captures and syncs its replacement.
+struct CheckpointWorker {
+    sender: mpsc::Sender<Request>,
+    thread: thread::JoinHandle<()>,
+}
+
+impl CheckpointWorker {
+    #[cold]
+    #[inline(never)]
+    fn submit<const SYNC: bool>(
+        slot: &mut Option<Self>,
+        store: &Arc<PersistentStore<SYNC>>,
+        request: &mut Request,
+    ) -> io::Result<()> {
+        let worker = match slot {
+            Some(worker) => worker,
+            None => slot.insert(Self::start(store.clone())?),
+        };
+        worker
+            .sender
+            .send(Request {
+                cut: request.cut,
+                peers: 0,
+                notify: request.notify.take(),
+            })
+            .map_err(|_| io::Error::other("checkpoint worker stopped"))
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn start<const SYNC: bool>(store: Arc<PersistentStore<SYNC>>) -> io::Result<Self> {
+        let (sender, receiver) = mpsc::channel::<Request>();
+        let thread = thread::Builder::new()
+            .name("nazo-checkpoint".into())
+            .spawn(move || {
+                while let Ok(first) = receiver.recv() {
+                    // Only requests already admitted before the first shard may share this cut.
+                    let requests = std::iter::once(first)
+                        .chain(receiver.try_iter())
+                        .collect::<Vec<_>>();
+                    let result = store.online_checkpoint();
+                    if let Err(e) = &result
+                        && e.kind() != io::ErrorKind::WouldBlock
+                    {
+                        store.ordinary().fence();
+                    }
+                    for mut request in requests {
+                        if let Some(notify) = request.notify.take() {
+                            notify(result.is_ok());
+                        }
+                    }
+                }
+            })?;
+        Ok(Self { sender, thread })
+    }
+}
+
 pub struct CommitPort {
     id: usize,
     queued: Option<Arc<AtomicU8>>,
@@ -125,6 +183,7 @@ impl CommitPort {
                 // Unrelated single-connection work cannot disable its first window.
                 let mut contended = true;
                 let mut retry = None;
+                let mut checkpoint = None;
                 while let Some(first) = if retry.is_some() {
                     // Explicit fences and completion requests must not starve.
                     rx.try_recv().ok().or_else(|| retry.take())
@@ -183,22 +242,7 @@ impl CommitPort {
                         let result = (|| -> io::Result<()> {
                             journal.complete_visible(cut.ticket)?;
                             if cut.checkpoint {
-                                loop {
-                                    journal.drain_visible()?;
-                                    let mut retry = false;
-                                    let result = store.checkpoint_after(|| {
-                                        if journal.caught_up() {
-                                            Ok(())
-                                        } else {
-                                            retry = true;
-                                            Err(io::ErrorKind::WouldBlock.into())
-                                        }
-                                    });
-                                    if !retry {
-                                        result?;
-                                        break;
-                                    }
-                                }
+                                CheckpointWorker::submit(&mut checkpoint, &store, &mut request)?;
                             } else if cut.barrier && !SYNC {
                                 journal.sync_through(cut.ticket)?;
                             }
@@ -211,6 +255,10 @@ impl CommitPort {
                             observer(result.is_ok())
                         }
                     }
+                }
+                if let Some(worker) = checkpoint {
+                    drop(worker.sender);
+                    let _ = worker.thread.join();
                 }
             })?;
         Ok(Some(Self {

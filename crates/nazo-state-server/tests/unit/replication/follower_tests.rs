@@ -119,7 +119,7 @@ impl Engine for SnapshotSignal {
     }
 }
 
-fn request(reader: &mut BufReader<TcpStream>) -> Vec<Vec<u8>> {
+fn request(reader: &mut BufReader<std::net::TcpStream>) -> Vec<Vec<u8>> {
     let count = line(reader)
         .unwrap()
         .strip_prefix('*')

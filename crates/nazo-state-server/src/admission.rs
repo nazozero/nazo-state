@@ -69,6 +69,10 @@ impl Drop for Permit {
 }
 
 pub(super) fn reject(mut stream: TcpStream) {
+    #[cfg(feature = "tls")]
+    if crate::tls::enabled() {
+        return;
+    }
     let _ = stream.write_all(b"-ERR max number of clients reached\r\n");
 }
 

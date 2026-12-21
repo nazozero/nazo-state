@@ -12,41 +12,25 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
 ) -> io::Result<(Arc<E>, Arc<Waiters>)> {
     let db = Arc::new(db);
     let port = address.port();
-    let shards = nazo_state::pubsub::PubSub::default();
-    #[cfg(feature = "replication")]
-    let primary = Arc::<crate::replication::primary::Primary>::default();
-    #[cfg(feature = "replication")]
-    let follower = Arc::<crate::replication::follower::Follower>::default();
+    let service = Waiters::with_channels(broker);
+    #[cfg(any(feature = "cluster", feature = "sentinel"))]
+    let mut service = service;
     #[cfg(feature = "cluster")]
-    let cluster = if crate::cluster::CONFIG.get().is_some() {
-        crate::cluster::Cluster::open(
+    if crate::cluster::CONFIG.get().is_some() {
+        service.cluster = crate::cluster::Cluster::open(
             address,
-            broker.clone(),
-            shards.clone(),
-            primary.clone(),
-            follower.clone(),
-        )?
-    } else {
-        None
-    };
-    let waiters = Arc::new(Waiters {
-        #[cfg(feature = "sentinel")]
-        sentinel: if crate::sentinel::enabled() {
-            crate::sentinel::Sentinel::open(address, broker.clone())?
-        } else {
-            None
-        },
-        channels: broker,
-        #[cfg(feature = "cluster")]
-        cluster,
-        shards,
-        #[cfg(feature = "replication")]
-        primary,
-        #[cfg(feature = "replication")]
-        follower,
-        ..Default::default()
-    });
-    waiters.bind_modes();
+            service.channels.clone(),
+            service.shards.clone(),
+            service.primary.clone(),
+            service.follower.clone(),
+        )?;
+    }
+    #[cfg(feature = "sentinel")]
+    if crate::sentinel::enabled() {
+        service.sentinel = crate::sentinel::Sentinel::open(address, service.channels.clone())?;
+    }
+    service.bind_modes();
+    let waiters = Arc::new(service);
     #[cfg(feature = "cluster")]
     waiters.follower.bind_service(&waiters)?;
     let _ = waiters.server_info.set((crate::identity::new(), port));

@@ -191,14 +191,14 @@ impl TransactionRead for Locked<'_> {
         visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>,
     ) -> io::Result<()> {
         for table in self.tables {
-            table.visit_rows(|(key, _, _, _)| visitor(key))?;
+            table.visit_payloads(|key, _, _, _| visitor(key))?;
         }
         Ok(())
     }
 
     fn visit(&self, visitor: &mut TransactionVisitor<'_>) -> io::Result<()> {
         for table in self.tables {
-            table.visit_rows(|(key, _value, expires_at, _no_evict)| {
+            table.visit_payloads(|key, _, expires_at, _| {
                 if self.physical || expires_at.is_none_or(|at| at > self.at) {
                     let hash = self.store.write_route(key).0;
                     let row = table

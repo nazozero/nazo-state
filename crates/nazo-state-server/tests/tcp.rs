@@ -154,6 +154,38 @@ fn atomic_writes_keep_pipeline_order_and_the_last_duplicate_value() {
 }
 
 #[test]
+fn two_pair_mset_preserves_watch_expiry_and_binary_values() {
+    let directory = Directory::new();
+    for storage in [None, Some(directory.0.as_path())] {
+        let server = Server::start(storage);
+        let mut writer = server.connect();
+        let mut watcher = server.connect();
+        expect(
+            &mut writer,
+            &[&[b"SET", b"k", b"old", b"PX", b"60000"]],
+            b"+OK\r\n",
+        );
+        expect(&mut watcher, &[&[b"WATCH", b"k"]], b"+OK\r\n");
+        expect(
+            &mut writer,
+            &[
+                &[b"MSET", b"k", b"first", b"k", b"\xfflast"],
+                &[b"PTTL", b"k"],
+                &[b"GET", b"k"],
+                &[b"MSET", b"k", b"longer", b"other", b"\xff"],
+                &[b"MGET", b"k", b"other"],
+            ],
+            b"+OK\r\n:-1\r\n$5\r\n\xfflast\r\n+OK\r\n*2\r\n$6\r\nlonger\r\n$1\r\n\xff\r\n",
+        );
+        expect(
+            &mut watcher,
+            &[&[b"MULTI"], &[b"GET", b"k"], &[b"EXEC"]],
+            b"+OK\r\n+QUEUED\r\n*-1\r\n",
+        );
+    }
+}
+
+#[test]
 fn ordered_replies_and_watch_own_write_in_both_modes() {
     let directory = Directory::new();
     for storage in [None, Some(directory.0.as_path())] {
@@ -568,6 +600,65 @@ fn half_closed_truncated_frame_cannot_execute_a_partial_command() {
         &[&[b"MGET", b"complete", b"partial"]],
         b"*2\r\n$2\r\nok\r\n$-1\r\n",
     );
+}
+
+#[test]
+fn online_checkpoint_keeps_renames_and_concurrent_transactions_after_kill() {
+    for mode in ["write", "sync"] {
+        for wait_for_publish in [false, true] {
+            let directory = Directory::new();
+            let server = Server::start_mode(Some(&directory.0), Some(mode));
+            let mut writer = server.connect();
+            let mut control = server.connect();
+            // Keep distinct rows live so capture overlaps an independent writer.
+            let value = vec![b'x'; 512 * 1024];
+            for i in 0..32 {
+                expect(
+                    &mut writer,
+                    &[&[b"SET", format!("bulk{i}").as_bytes(), &value]],
+                    b"+OK\r\n",
+                );
+            }
+            expect(
+                &mut writer,
+                &[
+                    &[b"RPUSH", b"old", b"x"],
+                    &[b"RENAME", b"old", b"new"],
+                    &[b"RPUSH", b"new", b"y"],
+                    &[b"NZSYNC"],
+                ],
+                b":1\r\n+OK\r\n:2\r\n+OK\r\n",
+            );
+            control.write_all(&frame(&[b"NZCHECKPOINT"])).unwrap();
+            expect(
+                &mut writer,
+                &[
+                    &[b"MULTI"],
+                    &[b"RPUSH", b"new", b"z"],
+                    &[b"SET", b"receipt", b"yes"],
+                    &[b"EXEC"],
+                    &[b"NZSYNC"],
+                ],
+                b"+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n:3\r\n+OK\r\n+OK\r\n",
+            );
+            if wait_for_publish {
+                let mut reply = [0; 5];
+                control.read_exact(&mut reply).unwrap();
+                assert_eq!(&reply, b"+OK\r\n");
+            }
+            drop(server); // SIGKILL on Unix, no graceful shutdown.
+            let reopened = Server::start_mode(Some(&directory.0), Some(mode));
+            expect(
+                &mut reopened.connect(),
+                &[
+                    &[b"EXISTS", b"old"],
+                    &[b"LRANGE", b"new", b"0", b"-1"],
+                    &[b"GET", b"receipt"],
+                ],
+                b":0\r\n*3\r\n$1\r\nx\r\n$1\r\ny\r\n$1\r\nz\r\n$3\r\nyes\r\n",
+            );
+        }
+    }
 }
 
 #[test]

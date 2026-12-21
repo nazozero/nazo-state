@@ -61,6 +61,10 @@ pub(crate) fn load(
             _ => i += 1,
         }
     }
+    #[cfg(all(nazo_tls_entry, not(feature = "tls")))]
+    if flags.iter().any(|name| name.starts_with(b"tls-")) {
+        return exec_tls();
+    }
     let Some(path) = path else { return Ok(auth) };
     let mut directives = BTreeMap::new();
     for line in fs::read(&path)?.split(|b| *b == b'\n') {
@@ -81,6 +85,10 @@ pub(crate) fn load(
         if !flags.contains(name.as_bytes()) {
             directives.insert(name, words);
         }
+    }
+    #[cfg(all(nazo_tls_entry, not(feature = "tls")))]
+    if directives.keys().any(|name| name.starts_with("tls-")) {
+        return exec_tls();
     }
     let mut deferred = Vec::new();
     for (name, mut words) in directives {
@@ -112,6 +120,20 @@ pub(crate) fn load(
         .set(Source { path, deferred })
         .map_err(|_| "config already loaded")?;
     Ok(auth)
+}
+
+// Only native TLS packages have a companion. Forward the original argv,
+// never expanded configuration (which can contain credentials).
+#[cfg(all(nazo_tls_entry, not(feature = "tls")))]
+fn exec_tls() -> Result<crate::acl::Options, Box<dyn std::error::Error>> {
+    use std::{env, os::unix::process::CommandExt, process::Command};
+
+    let image = env::current_exe()?.with_file_name("nazo-state-server-tls");
+    Err(Command::new(image)
+        .arg("--require-tls")
+        .args(env::args_os().skip(1))
+        .exec()
+        .into())
 }
 
 pub(super) fn initialize(db: &impl Engine, waiters: &Waiters) -> io::Result<()> {

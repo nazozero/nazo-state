@@ -83,6 +83,7 @@ fn main() -> std::io::Result<()> {
 
 - **Typed and byte views** share keys. Inspect a value in place, take an owned copy or update it atomically. [Embedded guide](docs/integration/embedded.md)
 - **Native collections** include hashes, lists, sets, sorted sets and streams. Compact and resident representations share expiration and transaction semantics. [Command examples](docs/protocol/commands.md)
+- **[TLS 1.3](docs/protocol/tls.md)** is optional. Use mutual authentication for node links and choose preferred or required X25519MLKEM768 hybrid key exchange.
 - **RESP sessions** can run in process or over TCP. The server also offers optional JSON, search, vector and time-series features. Check [Redis compatibility](docs/protocol/redis-compatibility.md) before switching clients. Lua scripting is unsupported.
 
 ## Durability
