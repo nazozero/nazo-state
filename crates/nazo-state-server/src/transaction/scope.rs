@@ -695,6 +695,14 @@ impl Transaction {
                     }
                     continue;
                 }
+                #[cfg(feature = "lua")]
+                if let Keys::FunctionRead(read) = command.keys {
+                    read.queued(waiters, args, version, invocation, &mut reply)?;
+                    if super::reply_exceeds_limit(&replies, &reply, reply_start) {
+                        return Err(io::Error::other("transaction result exceeds service limit"));
+                    }
+                    continue;
+                }
                 let staged = Staged::new(&[], &mut rows)
                     .with_set(sets.backend())
                     .with_publications(&publications)

@@ -119,6 +119,152 @@ fn stats(out: &mut Vec<u8>, version: RespVersion, libraries: usize, functions: u
     resp::int(out, functions as i64);
 }
 
+/// Read-only catalog operations share parsing between standalone and EXEC.
+#[derive(Clone, Copy)]
+pub(crate) enum ReadControl {
+    Help,
+    List,
+    Stats,
+    Dump,
+}
+
+enum PreparedRead {
+    Help,
+    List {
+        pattern: Option<Vec<u8>>,
+        code: bool,
+    },
+    Stats,
+    Dump,
+}
+
+impl ReadControl {
+    pub(crate) fn parse(args: Args<'_>) -> Option<Self> {
+        if !args.at(0).eq_ignore_ascii_case(b"FUNCTION") {
+            return None;
+        }
+        let sub = args.get(1)?;
+        [
+            (b"HELP".as_slice(), Self::Help),
+            (b"LIST", Self::List),
+            (b"STATS", Self::Stats),
+            (b"DUMP", Self::Dump),
+        ]
+        .into_iter()
+        .find_map(|(name, read)| sub.eq_ignore_ascii_case(name).then_some(read))
+    }
+
+    pub(crate) fn arity_error(self, n: usize) -> Option<&'static [u8]> {
+        if n == 2 {
+            return None;
+        }
+        match self {
+            Self::Help => Some(b"function|help"),
+            Self::Stats => Some(b"function|stats"),
+            Self::Dump => Some(b"function|dump"),
+            Self::List => None,
+        }
+    }
+
+    pub(crate) fn needs_owner(self) -> bool {
+        !matches!(self, Self::Help)
+    }
+
+    fn prepare(self, args: Args<'_>, out: &mut Vec<u8>) -> Option<PreparedRead> {
+        if let Some(name) = self.arity_error(args.len()) {
+            resp::wrong_arity(out, name);
+            return None;
+        }
+        Some(match self {
+            Self::Help => PreparedRead::Help,
+            Self::Stats => PreparedRead::Stats,
+            Self::Dump => PreparedRead::Dump,
+            Self::List => {
+                let mut code = false;
+                let mut pattern = None;
+                let mut tail = args.tail(2);
+                while let Some(option) = tail.next() {
+                    if option.len() > codec::MAX_SOURCE {
+                        resp::error(out, "-ERR function library option exceeds byte limit");
+                        return None;
+                    }
+                    if option.eq_ignore_ascii_case(b"WITHCODE") && !code {
+                        code = true;
+                    } else if option.eq_ignore_ascii_case(b"LIBRARYNAME") && pattern.is_none() {
+                        let Some(raw) = tail.next() else {
+                            resp::error(out, "-ERR library name argument was not given");
+                            return None;
+                        };
+                        if raw.len() > codec::MAX_SOURCE {
+                            resp::error(out, "-ERR function library pattern exceeds byte limit");
+                            return None;
+                        }
+                        pattern = Some(raw.to_ascii_lowercase());
+                    } else {
+                        let prefix = option.split(|byte| *byte == 0).next().unwrap_or_default();
+                        replies::line(out, b"-ERR Unknown argument ", prefix);
+                        return None;
+                    }
+                }
+                PreparedRead::List { pattern, code }
+            }
+        })
+    }
+
+    pub(crate) fn queued(
+        self,
+        waiters: &Waiters,
+        args: Args<'_>,
+        version: RespVersion,
+        invocation: &io::Result<Option<Invocation<'_>>>,
+        out: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        if let Some(reason) = super::unavailable(waiters) {
+            resp::error(out, reason);
+            return Ok(());
+        }
+        let Some(read) = self.prepare(args, out) else {
+            return Ok(());
+        };
+        if matches!(read, PreparedRead::Help) {
+            help(out);
+            return Ok(());
+        }
+        let Some(owner) = invocation
+            .as_ref()
+            .map_err(|error| io::Error::other(error.to_string()))?
+        else {
+            busy(out);
+            return Ok(());
+        };
+        read.execute(owner, version, out)
+    }
+}
+
+impl PreparedRead {
+    fn execute(
+        self,
+        owner: &Invocation<'_>,
+        version: RespVersion,
+        out: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        match self {
+            Self::List { pattern, code } => {
+                out.extend_from_slice(&owner.list(pattern, code, version)?)
+            }
+            Self::Stats => {
+                let (libraries, functions) = owner.counts()?;
+                stats(out, version, libraries, functions);
+            }
+            Self::Dump => {
+                resp::bulk(out, Some(&owner.dump()?));
+            }
+            Self::Help => help(out),
+        }
+        Ok(())
+    }
+}
+
 pub(super) fn dispatch(
     db: &impl Engine,
     database: u64,
@@ -135,26 +281,29 @@ pub(super) fn dispatch(
     }
     if a.at(0).eq_ignore_ascii_case(b"FUNCTION") {
         let sub = a.get(1).unwrap_or_default();
-        if a.len() == 2 {
-            if sub.eq_ignore_ascii_case(b"HELP") {
-                help(out);
-                return Ok(());
-            }
-            if sub.eq_ignore_ascii_case(b"STATS") {
-                match waiters.functions.worker(db)?.counts()? {
-                    Some((libraries, functions)) => stats(out, version, libraries, functions),
-                    None => resp::error(out, "-BUSY Lua function owner is busy"),
+        if let Some(read) = ReadControl::parse(a) {
+            return match read.prepare(a, out) {
+                Some(PreparedRead::Help) => {
+                    help(out);
+                    Ok(())
                 }
-                return Ok(());
-            }
-        }
-        if sub.eq_ignore_ascii_case(b"DUMP") && a.len() == 2 {
-            let data = match catalog(db)? {
-                Some(data) => data,
-                None => codec::encode(&[], codec::MAX_LIBRARIES, codec::MAX_BYTES)?,
+                Some(PreparedRead::Dump) => {
+                    let data = match catalog(db)? {
+                        Some(data) => data,
+                        None => codec::encode(&[], codec::MAX_LIBRARIES, codec::MAX_BYTES)?,
+                    };
+                    resp::bulk(out, Some(&data));
+                    Ok(())
+                }
+                Some(read) => match waiters.functions.worker(db)?.reserve() {
+                    Ok(invocation) => read.execute(&invocation, version, out),
+                    Err(_) => {
+                        busy(out);
+                        Ok(())
+                    }
+                },
+                None => Ok(()),
             };
-            resp::bulk(out, Some(&data));
-            return Ok(());
         }
         if sub.eq_ignore_ascii_case(b"LOAD") {
             let replace = a.len() == 4 && a.at(2).eq_ignore_ascii_case(b"REPLACE");
@@ -177,30 +326,6 @@ pub(super) fn dispatch(
                 }
                 Err(error) => replies::line(out, b"-ERR ", error.as_bytes()),
             }
-            return Ok(());
-        }
-        if sub.eq_ignore_ascii_case(b"LIST") {
-            let mut code = false;
-            let mut pattern = None;
-            let mut index = 2;
-            while index < a.len() {
-                let option = a.at(index);
-                index += 1;
-                if option.eq_ignore_ascii_case(b"WITHCODE") && !code {
-                    code = true;
-                } else if option.eq_ignore_ascii_case(b"LIBRARYNAME")
-                    && pattern.is_none()
-                    && let Some(raw) = a.get(index).filter(|p| p.len() <= codec::MAX_SOURCE)
-                {
-                    pattern = Some(raw.to_ascii_lowercase());
-                    index += 1;
-                } else {
-                    resp::error(out, "-ERR invalid FUNCTION LIST arguments");
-                    return Ok(());
-                }
-            }
-            let response = waiters.functions.worker(db)?.list(pattern, code, version)?;
-            out.extend_from_slice(&response);
             return Ok(());
         }
         let mutation = if sub.eq_ignore_ascii_case(b"RESTORE") && (3..=4).contains(&a.len()) {

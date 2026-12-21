@@ -221,6 +221,14 @@ impl<'a> LockedAttempt<'a> {
                 continue;
             }
             #[cfg(feature = "lua")]
+            if let Keys::FunctionRead(read) = command.keys {
+                read.queued(waiters, args, ver, invocation, &mut self.reply)?;
+                if reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
+                    return Err(io::Error::other("transaction result exceeds service limit"));
+                }
+                continue;
+            }
+            #[cfg(feature = "lua")]
             if matches!(command.keys, Keys::Eval | Keys::Fcall) {
                 let staged = Staged::new(keys, &mut rows).with_transaction_config(db, waiters);
                 let indexed = |key: &[u8]| {
@@ -300,6 +308,8 @@ enum Keys {
     Fcall,
     #[cfg(feature = "lua")]
     Script(crate::scripting::Control),
+    #[cfg(feature = "lua")]
+    FunctionRead(crate::scripting::FunctionRead),
     // Discovers index and document keys, never arbitrary Set payloads.
     DocumentQuery,
     HashImport,
@@ -450,6 +460,14 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     if let Some(control) = crate::scripting::Control::parse(a) {
         return if control.arity_error(n).is_none() {
             Ok(Keys::Script(control))
+        } else {
+            Err("wrong number of arguments")
+        };
+    }
+    #[cfg(feature = "lua")]
+    if let Some(read) = crate::scripting::FunctionRead::parse(a) {
+        return if read.arity_error(n).is_none() {
+            Ok(Keys::FunctionRead(read))
         } else {
             Err("wrong number of arguments")
         };
@@ -974,7 +992,7 @@ impl Transaction {
                 }
                 Keys::None | Keys::HashImport | Keys::Scope => {}
                 #[cfg(feature = "lua")]
-                Keys::Script(_) => {}
+                Keys::Script(_) | Keys::FunctionRead(_) => {}
                 #[cfg(feature = "replication")]
                 Keys::Replica => {}
                 Keys::SketchMerge => {
@@ -1253,6 +1271,7 @@ impl Transaction {
         #[cfg(feature = "lua")]
         if let Some(name) = crate::scripting::Control::parse(args)
             .and_then(|control| control.arity_error(args.len()))
+            .or_else(|| crate::scripting::FunctionRead::parse(args)?.arity_error(args.len()))
         {
             self.poisoned = true;
             resp::wrong_arity(out, name);
@@ -1381,6 +1400,10 @@ impl Transaction {
                         } else {
                             cache_use.get_or_insert(false);
                         }
+                    }
+                    Keys::FunctionRead(read) if read.needs_owner() => {
+                        calls_function |=
+                            whole_scope || crate::acl::current_allowed(command.args());
                     }
                     Keys::Fcall if !calls_function => {
                         calls_function = (whole_scope

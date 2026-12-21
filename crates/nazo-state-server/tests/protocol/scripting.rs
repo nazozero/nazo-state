@@ -263,3 +263,43 @@ fn scripting_cache_controls_share_exec_order_without_leaking_watch_abort() {
         b":42\r\n"
     );
 }
+
+#[test]
+fn scripting_function_reads_share_the_exec_owner() {
+    let server = Server::start(None);
+    let mut client = server.connect();
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut client, RespVersion::Resp2, args);
+    let first = b"#!lua name=loop\nredis.register_function('tick',function() return 7 end)";
+    let second = b"#!lua name=loop\nredis.register_function('tick',function() return 11 end)";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", first]), b"$4\r\nloop\r\n");
+    for whole in [false, true] {
+        assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+        if whole {
+            assert_eq!(req(&[b"DBSIZE"]), b"+QUEUED\r\n");
+        }
+        assert_eq!(req(&[b"FUNCTION", b"DUMP"]), b"+QUEUED\r\n");
+        assert_eq!(
+            req(&[b"FUNCTION", b"LIST", b"LIBRARYNAME", b"absent"]),
+            b"+QUEUED\r\n"
+        );
+        assert_eq!(req(&[b"FCALL", b"tick", b"0"]), b"+QUEUED\r\n");
+        assert_eq!(
+            request(
+                &mut peer,
+                RespVersion::Resp2,
+                &[b"FUNCTION", b"LOAD", b"REPLACE", second]
+            ),
+            b"$4\r\nloop\r\n"
+        );
+        let dump = request(&mut peer, RespVersion::Resp2, &[b"FUNCTION", b"DUMP"]);
+        let mut expected = if whole {
+            b"*4\r\n:0\r\n".to_vec()
+        } else {
+            b"*3\r\n".to_vec()
+        };
+        expected.extend_from_slice(&dump);
+        expected.extend_from_slice(b"*0\r\n:11\r\n");
+        assert_eq!(req(&[b"EXEC"]), expected);
+    }
+}

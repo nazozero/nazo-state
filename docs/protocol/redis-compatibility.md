@@ -119,7 +119,11 @@ can be called by `FCALL_RO`, and neither call form allows such a function
 to write. Function names are case-insensitive; library names retain case.
 `FUNCTION HELP` lists the available subcommands. `FUNCTION STATS` reports
 library and function counts while idle; it returns BUSY if the Lua owner
-is busy rather than reporting an incorrect idle snapshot. Running-script
+is busy rather than reporting an incorrect idle snapshot. Read-only
+`FUNCTION HELP`, `LIST`, `STATS` and `DUMP` can queue in standalone
+`MULTI/EXEC`. They observe the catalog at execution time, after WATCH and
+per-command permission checks. Catalog mutations inside EXEC are not
+supported. Running-script
 metadata, FUNCTION KILL, other registration flags, cluster and live
 replication are not supported. The dedicated thread owns library
 VMs; nested commands run in the caller's transaction and use its ACL.
@@ -138,6 +142,8 @@ The ordinary client keyspace cannot address, evict or flush the catalog.
 standalone path with two clients and process restart, including RDB
 exchange with Redis 8.12.0. `tools/redis_compat/function_lifecycle.py`
 exercises RESTORE policies, failed mutations and bidirectional DUMP exchange.
+`tools/redis_compat/lua_function_reads_multi.py` compares queued reads,
+WATCH and permission revocation in RESP2 and RESP3.
 `tools/redis_compat/function_wal.py` verifies both persistent modes with
 forced restart and a write error injected before the new WAL frame is written.
 

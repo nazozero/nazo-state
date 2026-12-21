@@ -452,7 +452,7 @@ fn function_counts_do_not_mistake_reserved_owner_for_idle() {
     use super::Worker;
 
     let worker = Worker::start().unwrap();
-    assert_eq!(worker.counts().unwrap(), Some((0, 0)));
+    assert_eq!(worker.reserve().unwrap().counts().unwrap(), (0, 0));
     worker
         .load(
             b"#!lua name=counts\nredis.register_function('a',function() end)\nredis.register_function('b',function() end)".to_vec(),
@@ -460,10 +460,11 @@ fn function_counts_do_not_mistake_reserved_owner_for_idle() {
         )
         .unwrap();
     {
-        let _invocation = worker.reserve().unwrap();
-        assert_eq!(worker.counts().unwrap(), None);
+        let invocation = worker.reserve().unwrap();
+        assert!(worker.reserve().is_err());
+        assert_eq!(invocation.counts().unwrap(), (1, 2));
     }
-    assert_eq!(worker.counts().unwrap(), Some((1, 2)));
+    assert_eq!(worker.reserve().unwrap().counts().unwrap(), (1, 2));
 }
 
 #[test]

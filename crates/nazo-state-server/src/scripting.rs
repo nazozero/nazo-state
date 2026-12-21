@@ -6,7 +6,9 @@ mod function_vm;
 mod msgpack;
 mod strings;
 mod transaction_cache;
-pub(super) use function_commands::{Functions, queued as queued_fcall};
+pub(super) use function_commands::{
+    Functions, ReadControl as FunctionRead, queued as queued_fcall,
+};
 pub(super) use function_vm::Invocation;
 pub(crate) use function_vm::validate_catalog;
 pub(crate) use transaction_cache::{Control, ExecCache};

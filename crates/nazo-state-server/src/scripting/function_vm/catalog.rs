@@ -150,13 +150,15 @@ pub(super) fn stage(live: &Libraries, mutation: Mutation) -> omnilua::Result<(Pl
             return Err(invalid("function already exists"));
         }
     }
-    let sources: Vec<_> = final_catalog
-        .values()
-        .map(|library| library.source.as_slice())
-        .collect();
-    let raw = codec::encode(&sources, codec::MAX_LIBRARIES, codec::MAX_BYTES)
-        .map_err(|e| invalid(&e.to_string()))?;
+    let raw = encode(final_catalog.values().copied()).map_err(|e| invalid(&e.to_string()))?;
     Ok((plan, Prepared { name, raw }))
+}
+
+pub(super) fn encode<'a>(
+    libraries: impl Iterator<Item = &'a LibraryVm>,
+) -> std::io::Result<Vec<u8>> {
+    let sources: Vec<_> = libraries.map(|library| library.source.as_slice()).collect();
+    codec::encode(&sources, codec::MAX_LIBRARIES, codec::MAX_BYTES)
 }
 
 pub(super) fn list(
