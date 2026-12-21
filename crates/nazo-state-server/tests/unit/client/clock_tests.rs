@@ -74,3 +74,31 @@ fn concurrent_clock_samples_keep_the_newest_client_observation() {
     registry.observe(&client);
     assert!(!registry.idle_expired(&client, 1));
 }
+
+#[test]
+fn unregister_releases_closed_clients_without_a_management_scan() {
+    let registry = Registry::default();
+    for id in 1..=1024 {
+        let record = Record::new(id);
+        registry.register(&record);
+        registry.unregister(&record);
+    }
+    assert!(registry.clients.lock().unwrap().is_empty());
+}
+
+#[test]
+fn unregister_respects_active_commands_and_reused_ids() {
+    let registry = Registry::default();
+    let first = Record::new(1);
+    registry.register(&first);
+    first.executing.store(true, Ordering::SeqCst);
+    registry.unregister(&first);
+    assert_eq!(registry.clients.lock().unwrap().len(), 1);
+    first.executing.store(false, Ordering::SeqCst);
+    let replacement = Record::new(1);
+    registry.register(&replacement);
+    registry.unregister(&first);
+    assert_eq!(registry.live().len(), 1);
+    registry.unregister(&replacement);
+    assert!(registry.clients.lock().unwrap().is_empty());
+}

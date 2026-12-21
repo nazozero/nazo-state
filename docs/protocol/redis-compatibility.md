@@ -254,8 +254,8 @@ CLUSTER MIGRATION CANCEL ALL
 ```
 
 Use two Nazo-State primaries without attached replicas, with matching codecs,
-empty destination slots and enough free memory for the incoming data. Keep
-the cluster bus on a trusted network. The peers check the cluster secret,
+empty destination slots and enough free memory for the incoming data. Use [mutual TLS](tls.md) for node links.
+Keep plaintext cluster buses on a trusted network. The peers check the cluster secret,
 node IDs and slot claims. The transfer uses native records with a checksum,
 absolute deadlines and eviction protection. It cannot exchange Redis
 `SYNCSLOTS` frames. For mixed clusters use `MIGRATE` and `CLUSTER SETSLOT`.

@@ -1,5 +1,6 @@
 //! Per-owner event loop, level-triggered readiness, bounded local work.
 use super::*;
+use connection::Channel;
 use native_io::{Poller, READ, accept_retry, raw_socket, resource_pressure};
 
 pub(super) const MAINTENANCE: Duration = Duration::from_millis(50);
@@ -90,7 +91,7 @@ pub(super) fn serve(
 }
 
 pub(super) fn run<E: Engine>(
-    mut source: admission::Source,
+    source: admission::Source,
     db: &E,
     broker: &nazo_state::pubsub::PubSub,
     waiters: &session::Waiters,
@@ -98,6 +99,33 @@ pub(super) fn run<E: Engine>(
     sweep: bool,
     ready_to_accept: impl FnOnce() -> io::Result<()>,
 ) -> io::Result<()> {
+    #[cfg(feature = "tls")]
+    if crate::tls::enabled() {
+        return run_worker::<E, crate::tls::Stream>(
+            source,
+            db,
+            broker,
+            waiters,
+            limit,
+            sweep,
+            ready_to_accept,
+        );
+    }
+    run_worker::<E, TcpStream>(source, db, broker, waiters, limit, sweep, ready_to_accept)
+}
+
+fn run_worker<E: Engine, S: Channel>(
+    mut source: admission::Source,
+    db: &E,
+    broker: &nazo_state::pubsub::PubSub,
+    waiters: &session::Waiters,
+    limit: usize,
+    sweep: bool,
+    ready_to_accept: impl FnOnce() -> io::Result<()>,
+) -> io::Result<()>
+where
+    for<'a> &'a S: Write,
+{
     // Tokens 0 and 1 belong to admission and notifications. Peer tokens remain
     // stable as CONFIG SET maxclients grows the table.
     if let Some(port) = db.commit_port() {
@@ -106,7 +134,7 @@ pub(super) fn run<E: Engine>(
     let initial = limit.clamp(1, 256) + 2;
     // Keep the readiness batch independent of the number of allocated sessions.
     let slots = initial.min(6);
-    let mut peers: Vec<Option<(Connection, Option<admission::Permit>)>> =
+    let mut peers: Vec<Option<(Connection<S>, Option<admission::Permit>)>> =
         (0..slots).map(|_| None).collect();
     let mut free: Vec<_> = (2..slots).rev().collect();
     let mut ready = Vec::with_capacity(initial);
@@ -181,8 +209,8 @@ pub(super) fn run<E: Engine>(
                             .clients
                             .idle_expired(&p.session.record, waiters.config.timeout()))
                 {
-                    poller.closing(raw_socket(&p.socket), index)?;
-                    p.unregister_wait_deadline(&mut pubsub, index);
+                    poller.closing(raw_socket(p.socket.tcp()), index)?;
+                    p.unregister(&mut pubsub, index);
                     *peer = None;
                     free.push(index);
                 }
@@ -397,6 +425,10 @@ pub(super) fn run<E: Engine>(
                                 // reactor round trip for small, complete responses.
                                 let mut ack = [0u8; 32];
                                 let mut len = 0;
+                                // The WAL thread owns only a raw shutdown handle.
+                                // TLS records always leave through the reactor.
+                                #[cfg(feature = "tls")]
+                                let exclusive = exclusive && peer.socket.tls().is_none();
                                 if exclusive
                                     && matches!(result, Ok(true))
                                     && !peer.closing
@@ -444,22 +476,25 @@ pub(super) fn run<E: Engine>(
             {
                 input = std::mem::take(&mut peer.rx);
             }
+            #[cfg(feature = "tls")]
+            let result = result.and_then(|live| peer.finish_tls_turn(live));
             if !matches!(result, Ok(true)) {
-                poller.closing(raw_socket(&peer.socket), index)?;
-                peer.unregister_wait_deadline(&mut pubsub, index);
+                poller.closing(raw_socket(peer.socket.tcp()), index)?;
+                peer.unregister(&mut pubsub, index);
                 peers[index] = None;
                 free.push(index);
                 continue;
             }
 
             if peer.interests() != before
-                && let Err(e) = poller.modify(raw_socket(&peer.socket), index, peer.interests())
+                && let Err(e) =
+                    poller.modify(raw_socket(peer.socket.tcp()), index, peer.interests())
             {
                 if !resource_pressure(&e) {
                     return Err(e);
                 }
-                poller.closing(raw_socket(&peer.socket), index)?;
-                peer.unregister_wait_deadline(&mut pubsub, index);
+                poller.closing(raw_socket(peer.socket.tcp()), index)?;
+                peer.unregister(&mut pubsub, index);
                 peers[index] = None;
                 free.push(index);
                 continue;
@@ -488,17 +523,16 @@ pub(super) fn run<E: Engine>(
                         let slot =
                             PeerSlot::reserve(&mut free, &mut peers, &mut queued, &mut pending);
                         let index = slot.index;
-                        let Ok(mut peer) = Connection::new(socket) else {
+                        let Ok(mut peer) = Connection::<S>::new(socket) else {
                             continue;
                         };
                         peer.session.bind_authority(&waiters.acl);
-                        waiters.clients.register(&peer.session.record);
                         peer.session.record.attach_tracking(&waiters.tracking);
                         peer.session
                             .record
                             .bind_notification(&pubsub.notifier()?, index);
                         if let Err(e) =
-                            poller.add(raw_socket(&peer.socket), index, peer.interests())
+                            poller.add(raw_socket(peer.socket.tcp()), index, peer.interests())
                         {
                             if !resource_pressure(&e) {
                                 return Err(e);
@@ -507,6 +541,7 @@ pub(super) fn run<E: Engine>(
                             accept_resume = Some(Instant::now() + MAINTENANCE);
                             break;
                         }
+                        waiters.clients.register(&peer.session.record);
                         slot.install((peer, permit));
                     }
                     Err(e) if accept_retry(&e) => continue,

@@ -306,21 +306,21 @@ fn layout_matches_linux_baseline() {
             size_of::<PersistentStore<true>>(),
             align_of::<PersistentStore<true>>()
         ),
-        (536, 8)
+        (480, 8)
     );
     assert_eq!(
         (
             size_of::<PersistentStore<false>>(),
             align_of::<PersistentStore<false>>()
         ),
-        (536, 8)
+        (480, 8)
     );
     assert_eq!(
         (
             size_of::<PublishFirstStore<true>>(),
             align_of::<PublishFirstStore<true>>()
         ),
-        (536, 8)
+        (480, 8)
     );
     assert_eq!(
         (

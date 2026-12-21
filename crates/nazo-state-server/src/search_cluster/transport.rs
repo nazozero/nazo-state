@@ -1,6 +1,8 @@
 //! One authenticated request with a shared whole-operation deadline. Neither
 //! remote response length nor a declared RESP size can grow without a bound.
 #[cfg(feature = "cluster")]
+use crate::Transport as TcpStream;
+#[cfg(feature = "cluster")]
 use crate::resp_codec::RespVersion;
 #[cfg(feature = "cluster")]
 use crate::{
@@ -10,7 +12,7 @@ use crate::{
 #[cfg(feature = "cluster")]
 use std::{
     io::{self, Read, Write},
-    net::{SocketAddr, TcpStream},
+    net::SocketAddr,
     time::{Duration, Instant},
 };
 

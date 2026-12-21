@@ -34,7 +34,7 @@ enum History {
 }
 
 impl Op<'_> {
-    fn key(&self) -> &[u8] {
+    pub(super) fn key(&self) -> &[u8] {
         match self {
             Self::Put { key, .. }
             | Self::Delete { key }

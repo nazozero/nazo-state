@@ -13,6 +13,7 @@ import tarfile
 from tempfile import TemporaryDirectory
 
 from notices import package
+from residency import MappingUnavailable, refine
 from train import ROOT, StartupTimeout, smoke, train, train_layout
 
 BIN = "nazo-state-server"
@@ -53,7 +54,8 @@ def relink(work, first):
     profiles = {k: counts(work / (k + ".profraw")) for k in phases if k != "journal"}
     profiles["journal"] = counts(work / "write.profraw") + counts(work / "sync.profraw")
     ranks = []
-    for name, addr in addresses(first).items():
+    symbols = addresses(first)
+    for name, addr in symbols.items():
         key = re.sub(r"\.llvm\.\d+$", "", name)
         for zone, phase in enumerate(phases):
             hits = profiles[phase][key]
@@ -69,32 +71,44 @@ def relink(work, first):
         names.setdefault(addr, name)
     with tarfile.open(work / "repro.tar") as archive:
         archive.extractall(work, filter="data")
-    link = work / "repro"
-    response = (link / "response.txt").read_text().splitlines()
+    link_dir = work / "repro"
+    response = (link_dir / "response.txt").read_text().splitlines()
     lines = [s for s in response if not s.startswith(("-o ", "--call-graph-profile-sort="))]
-    (link / "pass.rsp").write_text("\n".join(lines) + "\n")
+    (link_dir / "pass.rsp").write_text("\n".join(lines) + "\n")
     second = work / "optimized"
-    ordering = link / "temporary.order"
-    ordering.write_text("\n".join(names.values()) + "\n")
+    ordering = link_dir / "temporary.order"
+
+    def link(sequence):
+        ordering.write_text("\n".join(sequence) + "\n")
+        try:
+            subprocess.run(["rust-lld", "-flavor", "gnu", "@pass.rsp",
+                            "--symbol-ordering-file=temporary.order", "--warn-symbol-ordering",
+                            "-o", "../optimized"], check=True, cwd=link_dir)
+        finally:
+            ordering.unlink(missing_ok=True)
+        return second
+
     try:
-        subprocess.run(["rust-lld", "-flavor", "gnu", "@pass.rsp",
-                        "--symbol-ordering-file=temporary.order", "--warn-symbol-ordering",
-                        "-o", "../optimized"], check=True, cwd=link)
-    finally:
-        ordering.unlink(missing_ok=True)
+        sequence = refine(work, symbols, names, link, addresses)
+    except (MappingUnavailable, StartupTimeout, subprocess.TimeoutExpired) as err:
+        print(f"Resident layout unavailable, using profile order: {err}", file=sys.stderr)
+        sequence = list(names.values())
+    link(sequence)
     actual = addresses(second)
-    offsets = [actual[n] for n in names.values()]
+    offsets = [actual[n] for n in sequence]
     if any(a >= b for a, b in pairwise(offsets)):
         raise ValueError("LLD did not preserve profile order")
-    print(f"P2: {len(names)} distinct addresses verified, {dict(zones)}")
+    print(f"P2: {len(sequence)} distinct addresses verified, {dict(zones)}")
     return second
 
 
-def build(work, target, simple):
+def build(work, target, simple, tls=False, *, entry=False):
     env = dict(os.environ, NAZO_DISABLE_LAYOUT_SCRIPT="1")
-    command = CARGO + ["--target", target]
+    command = CARGO + ["--target", target] + (["--features", "tls"] if tls else [])
 
     def compile_to(directory, flags):
+        if entry:
+            flags = [*flags, "--cfg=nazo_tls_entry"]
         dest = work / directory
         subprocess.run(command, cwd=ROOT, check=True,
                        env=dict(env, CARGO_TARGET_DIR=str(dest), CARGO_ENCODED_RUSTFLAGS="\x1f".join(flags)))
@@ -133,35 +147,63 @@ def build(work, target, simple):
     return first
 
 
+def bundle(directory, target, official):
+    entry = directory / BIN
+    companion = directory / (BIN + "-tls")
+    (directory / "plain" / BIN).replace(entry)
+    (directory / "tls" / BIN).replace(companion)
+    smoke(entry, directory)
+    archive = package(entry, target, official, tls=True, bundled=True)
+    companion.replace(official / companion.name)
+    entry.replace(official / BIN)
+    return archive
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", default=os.environ.get("CARGO_BUILD_TARGET"))
     parser.add_argument("--p1", action="store_true", help="Skip ordering and relinking")
+    parser.add_argument("--tls", action="store_true", help="Build the optional AWS-LC transport")
     args = parser.parse_args()
     host = re.search(r"^host: (.+)$", output("rustc", "-vV"), re.M)[1]
     target = args.target or host
     tools = Path(output("rustc", "--print", "sysroot").strip()) / "lib/rustlib" / host / "bin"
     custom = ["RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_TARGET_" + target.upper().replace("-", "_") + "_LINKER"]
     official = ROOT / "target/official"
+    if args.tls:
+        official /= "tls"
     if (target != host or host != "x86_64-unknown-linux-gnu" or any(os.getenv(k) for k in custom)
             or not all((tools / k).is_file() for k in ("rust-lld", "llvm-profdata"))):
         print("Standard Cargo fallback (no native PGO)", file=sys.stderr)
         # Use the actual Cargo artifact even with a custom target directory.
-        messages = output(*CARGO, "--target", target, "--message-format=json-render-diagnostics")
+        features = ["--features", "tls"] if args.tls else []
+        messages = output(*CARGO, *features, "--target", target, "--message-format=json-render-diagnostics")
         artifacts = [json.loads(line) for line in messages.splitlines()]
         binary, = [Path(m["executable"]) for m in artifacts if m["reason"] == "compiler-artifact"
                    and m["target"]["name"] == BIN and m.get("executable")]
-        print(package(binary, target, official))
+        print(package(binary, target, official, args.tls))
         return
     os.environ["PATH"] = str(tools) + os.pathsep + os.environ["PATH"]
     dest = official / BIN
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=dest.parent) as tmp:
-        binary = build(Path(tmp), target, args.p1 or not (tools / "llvm-nm").is_file())
-        # The relink is only publishable if it can serve real commands.
-        smoke(binary, Path(tmp))
-        archive = package(binary, target, official)
-        binary.replace(dest)
+    simple = args.p1 or not (tools / "llvm-nm").is_file()
+    with TemporaryDirectory(dir=official) as tmp:
+        staging = Path(tmp)
+        for variant in (("plain", "tls") if args.tls else ("plain",)):
+            directory = staging / variant
+            directory.mkdir()
+            with TemporaryDirectory(dir=directory) as scratch:
+                work = Path(scratch)
+                binary = build(work, target, simple, variant == "tls",
+                               entry=args.tls and variant == "plain")
+                smoke(binary, work)
+                binary.replace(directory / BIN)
+        if args.tls:
+            archive = bundle(staging, target, official)
+        else:
+            binary = staging / "plain" / BIN
+            archive = package(binary, target, official)
+            binary.replace(dest)
     print(dest)
     print(archive)
 

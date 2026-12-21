@@ -98,7 +98,38 @@ with the existing deletion semantics.
 
 ## Checkpoint, dependency domains and resource limits
 
-Checkpoint takes one upgradable read guard per shard, in shard order. This
+For ordinary TCP journals, `NZCHECKPOINT` runs on a worker created on
+first use. Each shard is split into two stripes using the low bit of the
+physical key hash. The worker scans the table under a separate read guard
+for each stripe and encodes matching rows directly. This visits the bucket
+array twice but encodes each row once without building a key list or looking
+up values again. Resizes and moves between storage classes do not affect
+stripe membership. The guard covers encoding only. CRC calculation and
+file writes follow after the guard is released.
+
+The encoder splits a stripe at record boundaries and reuses up to two
+1 MiB blocks between stripes. Extra blocks and oversized records are
+released after the stripe is written. A native value can exceed a block
+during encoding. Peak temporary memory still scales with the largest
+encoded stripe and the largest intervening WAL frame.
+
+Each stripe has a WAL frame position sampled under its guard. After the
+last stripe, the worker captures a complete WAL boundary and scans the
+interval once. It retains operations newer than the affected stripe's cut,
+copying their encoded bytes directly when the frame fits the input window.
+Cross-key
+transactions are projected by physical key because their records describe
+the result for each key independently. The unpublished file becomes a consistent prefix only after all shards
+and these corrections are present. The worker copies subsequent complete
+frames verbatim and syncs the temporary generation while appends continue.
+It retries catch-up up to 32 times, leaving the old journal authoritative
+if it cannot catch up. Final publication excludes appends while it copies
+and syncs at most 256 KiB of remaining data, renames the replacement and
+syncs the directory. This limits bytes, not storage latency. Recovery
+opens only the published journal. Peak disk space includes both files.
+A request waits for publication and cleanup before receiving success.
+
+The embedded checkpoint takes one upgradable read guard per shard, in shard order. This
 excludes mutations through durable publication. Ordinary reads
 can continue. The checkpoint captures one time for all expiry decisions and
 converts live finite deadlines to their absolute WAL timestamps. It streams the

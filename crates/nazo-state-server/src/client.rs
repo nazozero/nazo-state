@@ -46,15 +46,18 @@ impl Drop for EmbeddedSlot {
         {
             stats.monitors.disable(record);
         }
-        // Session teardown has already disconnected this client. A concurrent
-        // management scan may have removed the entry first.
-        if let Ok(mut clients) = self.clients.lock()
-            && let std::collections::btree_map::Entry::Occupied(entry) = clients.entry(record.id)
-            && std::ptr::eq(entry.get().as_ptr(), Arc::as_ptr(record))
-            && !record.executing.load(Ordering::SeqCst)
-        {
-            entry.remove();
-        }
+        unregister(&self.clients, record);
+    }
+}
+
+fn unregister(index: &Clients, record: &Arc<Record>) {
+    // A concurrent management scan may have removed the entry first.
+    if let Ok(mut clients) = index.lock()
+        && let std::collections::btree_map::Entry::Occupied(entry) = clients.entry(record.id)
+        && std::ptr::eq(entry.get().as_ptr(), Arc::as_ptr(record))
+        && !record.executing.load(Ordering::SeqCst)
+    {
+        entry.remove();
     }
 }
 
@@ -435,6 +438,9 @@ impl Registry {
             clients: self.clients.clone(),
             record: record.clone(),
         }
+    }
+    pub(super) fn unregister(&self, record: &Arc<Record>) {
+        unregister(&self.clients, record);
     }
     pub(crate) fn register(&self, record: &Arc<Record>) {
         pause::init_membarrier();

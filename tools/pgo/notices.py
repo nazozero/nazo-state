@@ -17,10 +17,16 @@ CHOICES = {
     "Apache-2.0": {"Apache-2.0", "Apache-2.0 OR MIT", "MIT OR Apache-2.0", "MIT/Apache-2.0",
                    "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
                    "BSD-2-Clause OR Apache-2.0 OR MIT", "Zlib OR Apache-2.0 OR MIT",
-                   "MIT OR Apache-2.0 OR LGPL-2.1-or-later", "Apache-2.0 OR BSL-1.0"},
+                   "MIT OR Apache-2.0 OR LGPL-2.1-or-later", "Apache-2.0 OR BSL-1.0",
+                   "CC0-1.0 OR MIT-0 OR Apache-2.0", "Apache-2.0 OR ISC OR MIT"},
+    "ISC AND Apache-2.0": {"ISC AND (Apache-2.0 OR ISC)"},
+    "ISC AND Apache-2.0 AND MIT AND BSD-3-Clause": {
+        "ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND "
+        "(Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)"
+    },
     "MIT": {"MIT", "Unlicense OR MIT"},
     "Apache-2.0 AND Unicode-3.0": {"(MIT OR Apache-2.0) AND Unicode-3.0"},
-    **{x: {x} for x in ("Apache-2.0 WITH LLVM-exception", "0BSD", "BSL-1.0", "Zlib")},
+    **{x: {x} for x in ("ISC", "BSD-3-Clause", "Apache-2.0 WITH LLVM-exception", "0BSD", "BSL-1.0", "Zlib")},
 }
 
 
@@ -28,15 +34,16 @@ def cargo(*args):
     return subprocess.check_output(["cargo", *args], cwd=ROOT, encoding="utf-8")
 
 
-def packages(target):
+def packages(target, tls=False):
     # Cargo tree selects just this binary's package, features and target, including
     # host build dependencies. Metadata supplies the local source paths.
-    data = json.loads(cargo("metadata", "--format-version=1", "--locked"))
+    features = ["--features", SERVER + "/tls"] if tls else []
+    data = json.loads(cargo("metadata", "--format-version=1", "--locked", *features))
     index = {(p["name"], p["version"]): p for p in data["packages"]}
     if len(index) != len(data["packages"]):
         raise ValueError("ambiguous crate version from multiple sources")
     tree = cargo("tree", "--locked", "-p", SERVER, "--target", target,
-                 "--edges", "normal,build", "--prefix", "none", "--format", "{p}")
+                 "--edges", "normal,build", "--prefix", "none", "--format", "{p}", *features)
     for name, version in sorted({tuple(line.split()[:2]) for line in tree.splitlines() if line}):
         p = index[name, version.removeprefix("v")]
         if p["id"] in data["workspace_members"]:
@@ -68,7 +75,7 @@ def dependency(p):
                                     "r-efi-5.3.0", "r-efi-7.2.0"}:
         raise ValueError(f"Missing upstream notice files for {label}")
     texts = [read(f) for f in files]
-    if choice.startswith("Apache-2.0"):
+    if "Apache-2.0" in choice:
         texts.append(read(ROOT / "LICENSE"))
     required = {"MIT": "permission is hereby granted", "BSL-1.0": "boost software license",
                 "0BSD": "permission to use", "Zlib": "as-is",
@@ -79,9 +86,9 @@ def dependency(p):
     return f"{label} ({choice})", texts
 
 
-def generate(target):
+def generate(target, tls=False):
     sections = defaultdict(set)
-    for package in packages(target):
+    for package in packages(target, tls):
         name, texts = dependency(package)
         for text in texts:
             sections[text].add(name)
@@ -106,26 +113,32 @@ def generate(target):
     if "Copyright (c)" not in attribution:
         raise ValueError("Missing Boost.Geometry attribution")
     sections[attribution].add("Boost.Geometry")
-    result = [f"Nazo-State server | {target}\nThird-party notices for the default build, including build tools.\n"
+    variant = "TLS" if tls else "default"
+    result = [f"Nazo-State server | {target}\nThird-party notices for the {variant} build, including build tools.\n"
               "Crate labels indicate the license selected for distribution. Additional upstream texts are retained."]
     for text, names in sections.items():
         result.append("\n".join(sorted(names)) + "\n\n" + text)
     return ("\n\n" + "-" * 72 + "\n\n").join(result).encode() + b"\n"
 
 
-def package(binary, target, output):
+def package(binary, target, output, tls=False, *, bundled=False):
     output.mkdir(parents=True, exist_ok=True)
-    name = f"{SERVER}-{target}.tar.gz"
+    name = f"{SERVER}-{'tls-' if tls else ''}{target}.tar.gz"
     executable = SERVER + (".exe" if "windows" in target else "")
-    files = {"LICENSE": (ROOT / "LICENSE").read_bytes(), "THIRD_PARTY_NOTICES": generate(target)}
+    files = {"LICENSE": (ROOT / "LICENSE").read_bytes(), "THIRD_PARTY_NOTICES": generate(target, tls)}
     with TemporaryDirectory(dir=output) as tmp:
         path = Path(tmp) / name
         with tarfile.open(path, "w:gz") as archive:
-            info = tarfile.TarInfo(executable)
-            info.size = binary.stat().st_size
-            info.mode = 0o755
-            with binary.open("rb") as stream:
-                archive.addfile(info, stream)
+            entries = [executable]
+            if bundled:
+                entries.append(f"{executable}-tls")
+            for entry in entries:
+                source = binary if entry == executable else binary.parent / entry
+                info = tarfile.TarInfo(entry)
+                info.size = source.stat().st_size
+                info.mode = 0o755
+                with source.open("rb") as stream:
+                    archive.addfile(info, stream)
             for entry, data in files.items():
                 info = tarfile.TarInfo(entry)
                 info.size = len(data)
@@ -138,8 +151,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("target")
     parser.add_argument("binary", type=Path, nargs="?")
+    parser.add_argument("--tls", action="store_true")
     args = parser.parse_args()
     if args.binary:
-        print(package(args.binary, args.target, ROOT / "target/official"))
+        print(package(args.binary, args.target, ROOT / "target/official", args.tls))
     else:
-        print(f"{args.target}: {len(generate(args.target))} notice bytes")
+        print(f"{args.target}: {len(generate(args.target, args.tls))} notice bytes")

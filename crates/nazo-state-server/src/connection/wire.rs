@@ -8,7 +8,7 @@ pub(super) const DIRECT_BULK: usize = 32 * 1024;
 #[allow(clippy::too_many_arguments)]
 #[inline(always)]
 pub(super) fn emit_wire_reply(
-    socket: &TcpStream,
+    socket: impl Write,
     release_tx: &mut bool,
     direct_allowed: bool,
     direct: &mut Option<io::Result<()>>,
@@ -54,8 +54,8 @@ pub(super) fn emit_wire_reply(
 
 /// Borrow transport state for this turn only. Buffered in-process sessions
 /// need neither a socket nor an inbound pipeline.
-pub(super) struct WireReply<'a> {
-    pub(super) socket: &'a TcpStream,
+pub(super) struct WireReply<'a, S = TcpStream> {
+    pub(super) socket: &'a S,
     pub(super) release_tx: &'a mut bool,
     pub(super) direct_allowed: bool,
     pub(super) enabled: bool,
@@ -63,7 +63,10 @@ pub(super) struct WireReply<'a> {
     pub(super) borrowed_reply: bool,
 }
 
-impl Reply for WireReply<'_> {
+impl<S> Reply for WireReply<'_, S>
+where
+    for<'a> &'a S: Write,
+{
     fn emit(
         &mut self,
         out: &mut Vec<u8>,

@@ -619,12 +619,18 @@ fn execute_core_extended_inner<E: Engine>(
                     wide::set(db, args, out)?;
                     return Ok(());
                 }
-                let mut pairs = [(&[][..], &[][..]); nazo_state::MAX_WRITE_KEYS / 2];
-                let pairs = &mut pairs[..n / 2];
-                for (i, pair) in pairs.iter_mut().enumerate() {
-                    *pair = (args.at(1 + i * 2), args.at(2 + i * 2));
+                let native = nazo_state::native::Native::new(crate::commands::Adapter(db));
+                let pair = |i: usize| (args.at(1 + i * 2), args.at(2 + i * 2));
+                if n == 5 {
+                    native.mset(&[pair(0), pair(1)])?;
+                } else {
+                    let mut pairs = [(&[][..], &[][..]); nazo_state::MAX_WRITE_KEYS / 2];
+                    let pairs = &mut pairs[..n / 2];
+                    for (i, slot) in pairs.iter_mut().enumerate() {
+                        *slot = pair(i);
+                    }
+                    native.mset(pairs)?;
                 }
-                nazo_state::native::Native::new(crate::commands::Adapter(db)).mset(pairs)?;
                 out.extend_from_slice(OK);
                 return Ok(());
             }

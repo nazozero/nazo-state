@@ -309,5 +309,5 @@ fn engine_layout_matches_linux_baseline() {
     check::<SetOptions>(48, 8);
     check::<ReadReply>(24, 8);
     check::<FastCmd>(1, 1);
-    check::<Memory>(240, 8);
+    check::<Memory>(184, 8);
 }

@@ -27,6 +27,7 @@ impl Controls<'_> {
             resp::error(out, "-ERR syntax error");
             return;
         }
+        let settings = self.settings.get_or_insert_default();
         for i in (1..args.len()).step_by(2) {
             let option = args.at(i);
             let value = args.at(i + 1);
@@ -34,7 +35,7 @@ impl Controls<'_> {
                 let Some(port) = number(value, out) else {
                     return;
                 };
-                *self.replica_port = port;
+                settings.replica_port = port;
             } else if option.eq_ignore_ascii_case(b"ip-address") {
                 if value.len() >= 256 {
                     resp::error(
@@ -46,13 +47,13 @@ impl Controls<'_> {
                     );
                     return;
                 }
-                *self.replica_ip = Some(value.to_vec());
+                settings.replica_ip = Some(value.to_vec());
             } else if option.eq_ignore_ascii_case(b"capa") {
                 if value.eq_ignore_ascii_case(b"eof") {
-                    self.replica_options.eof = true;
+                    settings.replica_options.eof = true;
                 }
                 if value.eq_ignore_ascii_case(b"psync2") {
-                    self.replica_options.psync2 = true;
+                    settings.replica_options.psync2 = true;
                 }
             } else if option.eq_ignore_ascii_case(b"compression") {
                 if number(value, out).is_none() {
@@ -71,17 +72,17 @@ impl Controls<'_> {
                 let Some(enabled) = boolean(value, out) else {
                     return;
                 };
-                self.replica_options.rdb_only = enabled;
+                settings.replica_options.rdb_only = enabled;
             } else if option.eq_ignore_ascii_case(b"rdb-no-compress") {
                 let Some(enabled) = boolean(value, out) else {
                     return;
                 };
-                self.replica_options.no_compress = enabled;
+                settings.replica_options.no_compress = enabled;
             } else if option.eq_ignore_ascii_case(b"rdb-no-checksum") {
                 let Some(enabled) = boolean(value, out) else {
                     return;
                 };
-                self.replica_options.no_checksum = enabled;
+                settings.replica_options.no_checksum = enabled;
             } else if option.eq_ignore_ascii_case(b"rdb-channel") {
                 if boolean(value, out).is_none() {
                     return;
@@ -102,11 +103,11 @@ impl Controls<'_> {
                     resp::error(out, "-ERR Missing rdb-filter-only values");
                     return;
                 };
-                self.replica_options.exclude_data = true;
-                self.replica_options.exclude_functions = true;
+                settings.replica_options.exclude_data = true;
+                settings.replica_options.exclude_functions = true;
                 for filter in filters {
                     if filter.eq_ignore_ascii_case(b"functions") {
-                        self.replica_options.exclude_functions = false;
+                        settings.replica_options.exclude_functions = false;
                     } else {
                         resp::error(
                             out,

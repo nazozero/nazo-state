@@ -11,6 +11,8 @@ target/release/nazo-state-server 127.0.0.1:6380 128
 target/release/nazo-state-server 127.0.0.1:6380 128 ./state
 ```
 
+For encrypted RESP and node connections, build with the optional [TLS feature](../protocol/tls.md). Binding outside loopback requires mutual TLS.
+
 ## Configuration files
 
 Start with an existing file, for example

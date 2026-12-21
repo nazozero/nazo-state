@@ -192,11 +192,27 @@ impl Payload {
     }
 }
 
+impl State {
+    // With the journal idle, every gathered but unwritten frame is pending.
+    fn written_frames(&self) -> u64 {
+        let pending = self
+            .pending
+            .iter()
+            .map(|p| p.segment().0.len() as u64)
+            .sum::<u64>();
+        self.next_ticket
+            .wrapping_add(self.frame_bias)
+            .wrapping_sub(pending)
+    }
+}
 struct State {
     journal: Option<Journal>,
     pending: Vec<Payload>,
-    lanes: Vec<lanes::Mailbox>,
+    lanes: Box<[lanes::Mailbox]>,
     next_ticket: u64,
+    // A modular counter. Only differences within one WAL generation
+    // are used; even an empty frame requires a 20-byte header.
+    frame_bias: u64,
     // For Sync the writer only advances completed after sync_data.
     // For Write completed tracks OS writes and durable tracks explicit cuts.
     completed: u64,
@@ -231,10 +247,11 @@ impl<const SYNC: bool> Committer<SYNC> {
         Self {
             ingress: Ingress::default(),
             state: Mutex::new(State {
-                lanes: Vec::new(),
+                lanes: Box::default(),
                 journal: Some(journal),
                 pending: Vec::new(),
                 next_ticket: 0,
+                frame_bias: 0,
                 completed: 0,
                 durable: 0,
                 queued_bytes: 0,
@@ -349,7 +366,15 @@ impl<const SYNC: bool> Committer<SYNC> {
     ) -> io::Result<u64> {
         self.healthy()?;
         let ticket = self.claim_locked(state, frames)?;
+        // Embedded groups may reserve a weighted budget or one ticket for
+        // several frames. TCP lanes always issue exactly one per frame.
+        let base = state.pending.len();
         state.pending.extend(payloads);
+        let actual = state.pending[base..]
+            .iter()
+            .map(|p| p.segment().0.len() as u64)
+            .sum::<u64>();
+        state.frame_bias = state.frame_bias.wrapping_add(actual).wrapping_sub(frames);
         state.next_ticket = ticket;
         Ok(ticket)
     }
@@ -473,35 +498,23 @@ impl<const SYNC: bool> Committer<SYNC> {
         leader.finish(result, Some(completed))
     }
 
-    /// The caller excludes all writes and other checkpoints for this store.
+    /// The caller excludes competing checkpoints and holds writers through snapshot capture.
     pub(crate) fn checkpoint(
         &self,
         payload: &mut crate::journal::SnapshotPayload<'_>,
     ) -> io::Result<std::fs::File> {
         let _gate = self.sync_gate.lock();
-        let path = self
-            .checkpoint_state()?
-            .journal
-            .as_ref()
-            .unwrap()
-            .checkpoint_path();
-        // Preparation can fail or unwind while a barrier still owns the old
-        // journal. Fence future admission without taking that descriptor away.
-        let mut fence = PreparationFence(Some(self));
-        let replacement = Journal::prepare_checkpoint(&path, payload)?;
-        let mut state = self.checkpoint_state()?;
-        let journal = state.journal.take();
-        drop(state);
+        // Own the append cursor before snapshot serialization. Once the
+        // encoder releases the shard guards, later tickets may queue, but
+        // cannot reach the old inode or advance the checkpoint's prefix.
         let mut leader = Leadership {
             owner: self,
-            journal,
+            journal: self.checkpoint_state()?.journal.take(),
         };
-        fence.0 = None;
-        let result = leader
-            .journal
-            .as_mut()
-            .unwrap()
-            .publish_checkpoint(&path, replacement);
+        let journal = leader.journal.as_mut().unwrap();
+        let path = journal.checkpoint_path();
+        let replacement = Journal::prepare_checkpoint(&path, payload)?;
+        let result = journal.publish_checkpoint(&path, replacement);
         leader.finish(result, None)
     }
 
@@ -532,11 +545,94 @@ impl<const SYNC: bool> Committer<SYNC> {
         Ok(state.completed)
     }
 
-    // Tested while the checkpoint owns the publication guards. A racing
-    // reservation must be drained outside those guards before cutting again.
-    pub(crate) fn caught_up(&self) -> bool {
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn snapshot_position(&self) -> u64 {
         let state = self.state.lock();
-        state.completed == self.issued()
+        self.issued().wrapping_add(state.frame_bias)
+    }
+
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn snapshot_end(&self) -> io::Result<(u64, u64)> {
+        self.complete_visible(self.issued())?;
+        let mut state = self.idle_journal()?;
+        let end = state.journal.as_mut().unwrap().end()?;
+        Ok((end, state.written_frames()))
+    }
+
+    fn idle_journal(&self) -> io::Result<parking_lot::MutexGuard<'_, State>> {
+        let mut state = self.state.lock();
+        while state.journal.is_none() {
+            self.healthy()?;
+            self.ready.wait(&mut state);
+        }
+        self.healthy()?;
+        Ok(state)
+    }
+    // The caller serializes checkpoints. Only the writer owns the append
+    // cursor. Copy from a separate descriptor at complete batch boundaries.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn compact(
+        &self,
+        build: impl FnOnce(std::fs::File, u64, u64, &mut std::fs::File) -> io::Result<u64>,
+    ) -> io::Result<std::fs::File> {
+        use std::io::{Read, Seek, SeekFrom};
+        let (path, input, begin, frames) = {
+            let mut state = self.idle_journal()?;
+            let journal = state.journal.as_mut().unwrap();
+            let (input, end) = journal.checkpoint_source()?;
+            (
+                journal.checkpoint_path(),
+                input,
+                end,
+                state.written_frames(),
+            )
+        };
+        let mut tail = input.try_clone()?;
+        let mut next = Journal::new_generation(&path)?;
+        let mut copied = build(input, begin, frames, &mut next)?;
+        tail.seek(SeekFrom::Start(copied))?;
+        let mut copy = |file: &mut std::fs::File, n: u64| -> io::Result<()> {
+            if io::copy(&mut tail.by_ref().take(n), file)? != n {
+                return Err(io::ErrorKind::UnexpectedEof.into());
+            }
+            Ok(())
+        };
+        // Bound catch-up under sustained overload. The original generation
+        // stays authoritative until the replacement is complete and synced.
+        for _ in 0..32 {
+            let end = self.idle_journal()?.journal.as_mut().unwrap().end()?;
+            copy(&mut next, end - copied)?;
+            copied = end;
+            next.sync_all()?;
+            let _gate = self.sync_gate.lock();
+            let mut state = self.idle_journal()?;
+            let remaining = state.journal.as_mut().unwrap().end()? - copied;
+            if remaining > 256 * 1024 {
+                continue;
+            }
+            let mut leader = Leadership {
+                owner: self,
+                journal: state.journal.take(),
+            };
+            drop(state);
+            if remaining != 0 {
+                copy(&mut next, remaining)?;
+                next.sync_all()?;
+            }
+            let result = leader
+                .journal
+                .as_mut()
+                .unwrap()
+                .publish_checkpoint(&path, next);
+            return leader.finish(result, None);
+        }
+        Err(io::Error::new(
+            io::ErrorKind::WouldBlock,
+            "checkpoint cannot catch up with WAL",
+        ))
     }
 
     pub(crate) fn sync_through(&self, ticket: u64) -> io::Result<()> {
@@ -603,16 +699,6 @@ impl<const SYNC: bool> Committer<SYNC> {
             ))
         } else {
             Ok(())
-        }
-    }
-}
-
-struct PreparationFence<'a, const SYNC: bool>(Option<&'a Committer<SYNC>>);
-
-impl<const SYNC: bool> Drop for PreparationFence<'_, SYNC> {
-    fn drop(&mut self) {
-        if let Some(owner) = self.0 {
-            owner.fence();
         }
     }
 }

@@ -1,4 +1,5 @@
 //! Replica-side PSYNC. Only applied, committed replication bytes enter the resume cursor.
+use crate::Transport as TcpStream;
 use crate::{
     database::Database,
     engine::{Engine, EngineSource, execute_version},
@@ -10,7 +11,7 @@ use crate::{
 use std::sync::Weak;
 use std::{
     io::{self, BufRead, BufReader, Read, Write},
-    net::{Shutdown, SocketAddr, TcpStream},
+    net::{Shutdown, SocketAddr},
     sync::{
         Arc, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
@@ -455,7 +456,7 @@ fn write_command(s: &mut TcpStream, words: &[&[u8]]) -> io::Result<()> {
     }
     s.write_all(&msg)
 }
-fn line(r: &mut BufReader<TcpStream>) -> io::Result<String> {
+fn line(r: &mut BufReader<impl Read>) -> io::Result<String> {
     let mut bytes = Vec::new();
     if r.take(4096).read_until(b'\n', &mut bytes)? == 0 {
         return Err(io::ErrorKind::UnexpectedEof.into());
@@ -482,7 +483,7 @@ fn receive(
     // snapshot can invalidate peer_addr() while the ACK can still be written.
     let remote = sock.peer_addr()?;
     let local = sock.local_addr()?;
-    let transport = sock.try_clone()?;
+    let transport = std::net::TcpStream::try_clone(&sock)?;
     let mut r = BufReader::new(sock);
     let mut tx = r.get_ref().try_clone()?;
     let (id, mut offset, mut selected, failover) = {

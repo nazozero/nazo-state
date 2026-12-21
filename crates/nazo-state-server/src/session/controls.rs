@@ -16,18 +16,8 @@ use std::{
 
 pub(crate) struct Controls<'a> {
     pub(super) auth: &'a mut Auth,
-    pub(super) name: &'a mut Vec<u8>,
+    pub(super) settings: &'a mut Option<Box<super::ClientSettings>>,
     pub(super) version: &'a mut RespVersion,
-    #[cfg(feature = "cluster")]
-    pub(super) asking: &'a mut bool,
-    #[cfg(feature = "cluster")]
-    pub(super) readonly: &'a mut bool,
-    #[cfg(feature = "replication")]
-    pub(super) replica_port: &'a mut i64,
-    #[cfg(feature = "replication")]
-    pub(super) replica_options: &'a mut crate::replication::primary::Options,
-    #[cfg(feature = "replication")]
-    pub(super) replica_ip: &'a mut Option<Vec<u8>>,
     pub(super) record: &'a Arc<Record>,
 }
 impl Controls<'_> {
@@ -40,9 +30,12 @@ impl Controls<'_> {
     pub(crate) fn no_touch(&self) -> bool {
         self.record.no_touch.load(Ordering::Relaxed)
     }
+    fn name(&self) -> &[u8] {
+        self.settings.as_ref().map_or(&[], |s| s.name.as_slice())
+    }
     fn sync(&self, database: u64) {
         self.record
-            .connection_state(self.name, self.auth.name(), database, *self.version);
+            .connection_state(self.name(), self.auth.name(), database, *self.version);
     }
     pub(crate) fn command(
         &mut self,
@@ -104,7 +97,7 @@ impl Controls<'_> {
                 if a.len() != 3 {
                     resp::wrong_arity(out, b"client|setname");
                 } else if name_ok(a.at(2)) {
-                    *self.name = a.at(2).to_vec();
+                    self.settings.get_or_insert_default().name = a.at(2).to_vec();
                     out.extend_from_slice(resp::OK);
                 } else {
                     error(out, "-ERR invalid client name");
@@ -112,10 +105,10 @@ impl Controls<'_> {
             } else if sub.eq_ignore_ascii_case(b"GETNAME") {
                 if a.len() != 2 {
                     resp::wrong_arity(out, b"client|getname");
-                } else if self.name.is_empty() {
+                } else if self.name().is_empty() {
                     out.extend_from_slice(resp::nil(*self.version));
                 } else {
-                    bulk(out, Some(self.name));
+                    bulk(out, Some(self.name()));
                 }
             } else if sub.eq_ignore_ascii_case(b"ID") {
                 if a.len() != 2 {
@@ -149,9 +142,9 @@ impl Controls<'_> {
                 #[cfg(feature = "cluster")]
                 {
                     if is(b"ASKING") {
-                        *self.asking = true;
+                        self.settings.get_or_insert_default().asking = true;
                     } else {
-                        *self.readonly = is(b"READONLY");
+                        self.settings.get_or_insert_default().readonly = is(b"READONLY");
                     }
                 }
                 out.extend_from_slice(resp::OK);
@@ -227,7 +220,7 @@ impl Controls<'_> {
             return;
         }
         if let Some(name) = client_name {
-            *self.name = name.to_vec();
+            self.settings.get_or_insert_default().name = name.to_vec();
         }
         *self.version = version;
         let fields = if waiters.sentinel_mode() { 6 } else { 7 };

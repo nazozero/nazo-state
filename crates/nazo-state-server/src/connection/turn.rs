@@ -18,7 +18,10 @@ enum SlowOutcome {
     },
 }
 
-impl Connection {
+impl<S: Channel> Connection<S>
+where
+    for<'a> &'a S: Write,
+{
     pub(crate) fn step_with_session<E: Engine>(
         &mut self,
         db: &E,
@@ -42,6 +45,25 @@ impl Connection {
         if events & native_io::ERROR != 0 {
             return Ok(false);
         }
+        #[cfg(feature = "tls")]
+        let events = if let Some(mut tls) = self.socket.tls() {
+            if tls.wants_write() {
+                match tls.flush() {
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => return Ok(true),
+                    result => result?,
+                }
+            }
+            if self.closing && self.tx.is_empty() {
+                return Ok(false);
+            }
+            if tls.buffered() {
+                events | native_io::READ
+            } else {
+                events
+            }
+        } else {
+            events
+        };
         let continuation = std::mem::take(&mut self.coalescing);
         if !self.tx.is_empty() && !continuation {
             self.flush()?;
@@ -397,8 +419,8 @@ impl Connection {
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
-fn step_slow_command<E: Engine>(
-    socket: &TcpStream,
+fn step_slow_command<E: Engine, S: Channel>(
+    socket: &S,
     release_tx: &mut bool,
     tx: &mut Vec<u8>,
     session: &mut session::Session,
@@ -409,7 +431,10 @@ fn step_slow_command<E: Engine>(
     response_start: usize,
     delivery: &mut session::Delivery<'_>,
     slot: usize,
-) -> io::Result<SlowOutcome> {
+) -> io::Result<SlowOutcome>
+where
+    for<'a> &'a S: Write,
+{
     let record = session.record.clone();
     let _diagnostics = diagnostics::enter(
         &delivery.waiters.clients,
@@ -424,7 +449,7 @@ fn step_slow_command<E: Engine>(
     }
     let _authority = session.authority_scope();
     #[cfg(feature = "cluster")]
-    let asking = session.asking;
+    let asking = session.asking();
     let waiters = delivery.waiters;
 
     let admission = session.admit(waiters, &record, args);
@@ -432,7 +457,7 @@ fn step_slow_command<E: Engine>(
         client::pause::Admission::Blocked(pause) => {
             #[cfg(feature = "cluster")]
             {
-                session.asking = asking;
+                session.restore_asking(asking);
             }
             if let Some(at) = pause.deadline() {
                 delivery.deadlines.insert((at, slot));
@@ -450,12 +475,12 @@ fn step_slow_command<E: Engine>(
         let before = tx.len();
         let route = cluster.route(
             args,
-            session.asking,
-            session.readonly,
+            session.asking(),
+            session.readonly(),
             session.route_keys(args),
             tx,
         );
-        session.asking = false;
+        session.restore_asking(false);
         match route {
             cluster::Route::Local => {}
             cluster::Route::Migration(migration) => {
@@ -514,13 +539,14 @@ fn step_slow_command<E: Engine>(
             session.finish_command(tx, response_start);
             return Ok(SlowOutcome::Continue);
         }
+        let (port, options, ip) = session.replica_handshake();
         match delivery.waiters.primary.attach(
             db,
             socket,
-            session.replica_port,
+            port,
             args,
-            session.replica_options,
-            session.replica_ip.clone(),
+            options,
+            ip,
             session.record.clone(),
         ) {
             Ok(()) => {
@@ -553,7 +579,7 @@ fn step_slow_command<E: Engine>(
         let pause = cluster.wait();
         delivery.deadlines.insert((pause.deadline(), slot));
         session.wait = Some(Box::new(session::Blocked::Pause(pause)));
-        session.asking = asking;
+        session.restore_asking(asking);
         session.register_wait(args, delivery, slot)?;
         *buffered = false;
         return Ok(SlowOutcome::Break);

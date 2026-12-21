@@ -730,7 +730,11 @@ impl Cluster {
         let Some(config) = CONFIG.get() else {
             return Ok(None);
         };
-        if config.protected {
+        #[cfg(feature = "tls")]
+        let protected = config.protected && !crate::tls::enabled();
+        #[cfg(not(feature = "tls"))]
+        let protected = config.protected;
+        if protected {
             return Err(io::Error::other(
                 "cluster-bus-port-protected-mode is enabled and TLS cluster transport is unavailable",
             ));

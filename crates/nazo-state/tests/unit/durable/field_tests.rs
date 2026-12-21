@@ -475,3 +475,61 @@ fn stream_directories_reopen_without_rewriting_records() -> io::Result<()> {
     }
     std::fs::remove_dir_all(dir)
 }
+
+#[test]
+fn checkpoint_of_shrunken_list_accepts_subsequent_sequence_deltas() -> io::Result<()> {
+    use crate::native::Native;
+    fn check<const SYNC: bool>(timed: bool) -> io::Result<()> {
+        let dir = std::env::temp_dir().join(format!(
+            "nazo-shrunk-list-{SYNC}-{timed}-{}",
+            std::process::id()
+        ));
+        if dir.try_exists()? {
+            std::fs::remove_dir_all(&dir)?;
+        }
+        let deadline = timed.then(|| Instant::now() + Duration::from_secs(3600));
+        let key = b"m0:growl";
+        {
+            let db = PersistentStore::<SYNC>::open_with_shards(&dir, 8)?;
+            let a = Native::new(&db);
+            for i in 0..256 {
+                a.lpush(key, &[i.to_string().as_bytes()])?;
+            }
+            for _ in 0..251 {
+                a.rpop(key)?;
+            }
+            if timed {
+                db.ordered_batch(&[key], |batch| {
+                    batch.expire(0, deadline)?;
+                    batch.finish_command()
+                })?;
+            }
+            db.checkpoint()?;
+            assert_eq!(a.rpop(key)?.as_deref(), Some(b"251".as_slice()));
+            a.lpush(key, &[b"extra"])?;
+        }
+        for _ in 0..2 {
+            let db = PersistentStore::<SYNC>::open_with_shards(&dir, 8)?;
+            let a = Native::new(&db);
+            assert_eq!(db.resident_len()?, 1);
+            match (deadline, db.expiration(key)?) {
+                (Some(at), Some(Some(actual))) => {
+                    assert!(actual.max(at).duration_since(actual.min(at)) < Duration::from_secs(1));
+                }
+                (None, Some(None)) => {}
+                pair => panic!("unexpected list deadline {pair:?}"),
+            }
+            assert_eq!(
+                a.lrange(key, 0, -1)?,
+                [b"extra".as_slice(), b"255", b"254", b"253", b"252"]
+            );
+            db.checkpoint()?;
+        }
+        std::fs::remove_dir_all(dir)
+    }
+    for timed in [false, true] {
+        check::<true>(timed)?;
+        check::<false>(timed)?;
+    }
+    Ok(())
+}

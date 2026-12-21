@@ -633,3 +633,27 @@ fn resident_layout_matches_performance_baseline() {
     assert_eq!(size_of::<NativeZSet>(), 104);
     assert_eq!(size_of::<NativeSequence>(), 192);
 }
+
+#[test]
+fn rebuilding_inactive_indexes_does_not_serialize_resident_values() {
+    let db = ByteStore::new(4);
+    let native = Native::new(&db);
+    let data: Vec<_> = (0u32..512).map(u32::to_be_bytes).collect();
+    let members: Vec<_> = data.iter().map(|x| x.as_slice()).collect();
+    for key in [b"k".as_slice(), b"packed key longer than 16"] {
+        native.sadd(key, &members).unwrap();
+        native.sadd(key, &[b"last"]).unwrap();
+        assert_eq!(
+            db.read_set_index(key, |s| s.image.get().is_none()),
+            Some(true)
+        );
+        #[cfg(all(feature = "search", feature = "persistence"))]
+        db.rebuild_search_cache();
+        db.mark_native_expiry_rebuild();
+        db.sweep_native_expiry(&db, 16).unwrap();
+        assert_eq!(
+            db.read_set_index(key, |s| s.image.get().is_none()),
+            Some(true)
+        );
+    }
+}

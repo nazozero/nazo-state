@@ -326,6 +326,10 @@ pub struct Directory<L> {
     pub(super) totals: Arc<Totals>,
 }
 impl<L> Directory<L> {
+    pub(crate) fn has_terms(&self) -> bool {
+        self.terms.is_some()
+    }
+
     pub(in crate::byte_memory::table) fn allocated(&self) -> usize {
         self.owner_bytes() + self.image.get().map_or(0, |b| b.len())
     }
@@ -490,9 +494,6 @@ impl NativeSet {
     }
     pub(crate) fn contains(&self, x: &[u8]) -> bool {
         self.count != 0 && self.locate(x).1.is_ok()
-    }
-    pub(crate) fn has_terms(&self) -> bool {
-        self.terms.is_some()
     }
     pub(crate) fn deadline(&self, x: &[u8]) -> Option<u64> {
         self.terms.as_ref()?.get(x)

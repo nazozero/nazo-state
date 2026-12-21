@@ -1,11 +1,12 @@
 //! One bounded, authenticated transfer per primary. No migration state is
 //! consulted on the command data path. The normal topology remains authoritative.
 use super::{Args, Cluster, Engine, RespVersion, State, array, fail, map, resp, transfer};
+use crate::Transport as TcpStream;
 use crate::engine::EngineSource;
 use std::{
     collections::VecDeque,
     io::{self, Read, Write},
-    net::{SocketAddr, TcpStream},
+    net::SocketAddr,
     sync::{Arc, Mutex, OnceLock},
     time::{Duration, Instant, SystemTime},
 };
