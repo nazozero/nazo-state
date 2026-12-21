@@ -166,7 +166,7 @@ impl Driver {
             .iter()
             .position(|line| {
                 let text = line.trim();
-                !text.is_empty() && !text.starts_with("--")
+                !text.is_empty() && !text.starts_with("--") && !text.starts_with("#!")
             })
             .and_then(|index| i32::try_from(index + 1).ok())
             .unwrap_or(1);

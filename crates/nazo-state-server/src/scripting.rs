@@ -310,7 +310,7 @@ pub(super) fn dispatch(
         return Ok(());
     }
     let _admission = waiters.scripts.admit()?;
-    let Some(eval) = Eval::prepare(&waiters.scripts, a, out)? else {
+    let Some(eval) = Eval::prepare(&waiters.scripts, a, out, waiters.cluster_mode())? else {
         return Ok(());
     };
     let reply = crate::transaction::script_rows(db, database, waiters, &eval.keys, |store| {
@@ -431,7 +431,12 @@ struct Eval<'a> {
 }
 
 impl<'a> Eval<'a> {
-    fn prepare(cache: &Cache, a: Args<'a>, out: &mut Vec<u8>) -> io::Result<Option<Self>> {
+    fn prepare(
+        cache: &Cache,
+        a: Args<'a>,
+        out: &mut Vec<u8>,
+        in_cluster: bool,
+    ) -> io::Result<Option<Self>> {
         let verb = a.at(0);
         if a.len() < 3 {
             resp::wrong_arity(out, verb);
@@ -475,9 +480,25 @@ impl<'a> Eval<'a> {
                 return Ok(None);
             }
         };
+        if script.policy.no_cluster && in_cluster {
+            resp::error(
+                out,
+                "-ERR Can not run script on cluster, 'no-cluster' flag is set.",
+            );
+            return Ok(None);
+        }
+        let read_only_verb = eval_read_only(verb);
+        if read_only_verb && script.policy.declared && !script.policy.no_writes {
+            resp::error(
+                out,
+                "-ERR Can not execute a script with write flag using *_ro command.",
+            );
+            return Ok(None);
+        }
         if !by_digest {
             cache.put(source, Admission::Eval)?;
         }
+        let read_only = read_only_verb || script.policy.no_writes;
         keys.sort_unstable();
         keys.dedup();
         Ok(Some(Self {
@@ -485,7 +506,7 @@ impl<'a> Eval<'a> {
             script,
             json_config,
             cached,
-            read_only: eval_read_only(verb),
+            read_only,
         }))
     }
 
@@ -585,7 +606,7 @@ pub(super) fn queued_eval(
         resp::error(out, reason);
         return Ok(());
     }
-    let Some(eval) = Eval::prepare(cache, a, out)? else {
+    let Some(eval) = Eval::prepare(cache, a, out, waiters.cluster_mode())? else {
         return Ok(());
     };
     if check_queued_keys(store, &eval.keys, indexed, out)? {

@@ -93,6 +93,11 @@ bounded background logger; debug and verbose are suppressed by default.
 Lines are bounded and dropped when the queue cannot keep up. Logging
 does not participate in datastore transactions.
 
+Plain `#!lua` script headers are parsed without changing script digests or
+source line numbering. `no-writes` and `no-cluster` are enforced in
+direct and queued execution. Other flags are rejected. Replica admission
+still follows the explicit read-only command variant.
+
 The host bridge admits a bounded subset of commands:
 
 - Keyless reads: PING, ECHO and TIME.

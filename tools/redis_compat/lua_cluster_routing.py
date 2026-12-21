@@ -89,6 +89,19 @@ def run(binary,cli,redis):
         results["exec-asking"]=[rejected[1].split()[:2],aborted[1].split()[:1]]
         assert b.request("ASKING")==["+","OK"]
         results["on-importer"]=b.request("EVAL_RO","return redis.call('EXISTS',KEYS[1])",1,absent)
+        if "--header" in sys.argv:
+            disabled = "#!lua flags=no-cluster,no-writes\nreturn 43"
+            allowed = "#!lua flags=no-writes\nreturn 47"
+            direct = a.request("EVAL_RO", disabled, 1, k1)
+            assert direct == ["-","ERR Can not run script on cluster, 'no-cluster' flag is set."], direct
+            results["header-no-cluster-direct"] = direct
+            results["header-no-writes"] = a.request("EVAL_RO", allowed, 1, k1)
+            assert results["header-no-writes"] == [":", "47"]
+            loaded = a.request("SCRIPT", "LOAD", disabled)
+            assert loaded[0] == "$", loaded
+            queued = execute(("EVALSHA_RO", bytes.fromhex(loaded[1]), 1, k1), ("EVAL_RO", allowed, 1, k1))
+            results["header-no-cluster-queued"] = queued
+            assert queued[1] == ["*", [direct, [":", "47"]]], queued
         if "--functions" in sys.argv:
             source = """#!lua name=fcroute
 redis.register_function('turn', function(k) return redis.call('INCR',k[1]) end)

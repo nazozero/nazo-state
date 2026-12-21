@@ -13,6 +13,7 @@ pub(super) use crate::script_budget::SCRIPT_ITEMS as MAX_ARGUMENTS;
 pub(crate) use crate::script_budget::SCRIPT_VALUE_BYTES as MAX_BYTES;
 
 pub(super) struct Script {
+    pub(super) policy: Policy,
     lua: Lua,
     interrupt: HookSlot,
     function: Function,
@@ -93,9 +94,66 @@ fn configure(lua: Lua) -> omnilua::Result<(Lua, omnilua::Sandbox)> {
     Ok((lua, sandbox))
 }
 
+#[derive(Clone, Copy, Default)]
+pub(super) struct Policy {
+    pub(super) declared: bool,
+    pub(super) no_writes: bool,
+    pub(super) no_cluster: bool,
+}
+
+impl Policy {
+    fn split(source: &[u8]) -> omnilua::Result<(Self, &[u8])> {
+        if !source.starts_with(b"#!") {
+            return Ok((Self::default(), source));
+        }
+        let newline = source
+            .iter()
+            .position(|&byte| byte == b'\n')
+            .ok_or_else(|| invalid("Invalid script shebang"))?;
+        let header = source[..newline]
+            .strip_suffix(b"\r")
+            .unwrap_or(&source[..newline]);
+        if header.contains(&0) || header.contains(&b'\r') {
+            return Err(invalid("Invalid symbols in script shebang"));
+        }
+        let mut tokens = header
+            .split(|b| b.is_ascii_whitespace())
+            .filter(|v| !v.is_empty());
+        if tokens.next() != Some(b"#!lua".as_slice()) {
+            return Err(invalid("Unexpected engine in script shebang"));
+        }
+        let mut policy = Self {
+            declared: true,
+            ..Self::default()
+        };
+        for token in tokens {
+            let flags = token
+                .strip_prefix(b"flags=")
+                .ok_or_else(|| invalid("Unknown lua shebang option"))?;
+            if flags.is_empty() {
+                continue;
+            }
+            for flag in flags.split(|&byte| byte == b',') {
+                match flag {
+                    b"no-writes" => policy.no_writes = true,
+                    b"no-cluster" => policy.no_cluster = true,
+                    _ => return Err(invalid("Unsupported script flag")),
+                }
+            }
+        }
+        // Keep the newline so script errors and debugger locations have the
+        // same line numbers as the original text (which stays in the cache).
+        Ok((policy, &source[newline..]))
+    }
+}
+
 impl Script {
     pub(super) fn compile(source: &[u8], keys: &[&[u8]], args: &[&[u8]]) -> omnilua::Result<Self> {
         if source.len() > MAX_SOURCE || source.starts_with(b"\x1b") {
+            return Err(invalid("invalid script source"));
+        }
+        let (policy, source) = Policy::split(source)?;
+        if source.starts_with(b"\x1b") {
             return Err(invalid("invalid script source"));
         }
         if keys.len().saturating_add(args.len()) > MAX_ARGUMENTS {
@@ -127,6 +185,7 @@ impl Script {
         }
         let function = lua.load(source).set_name("user_script").into_function()?;
         Ok(Self {
+            policy,
             lua,
             interrupt,
             function,
