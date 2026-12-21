@@ -78,9 +78,13 @@ a general MessagePack extension-type decoder.
 Lua 5.1 `struct.pack`, `struct.unpack`, and `struct.size` support native and
 explicit byte order, alignment, fixed and length-prefixed binary strings,
 and floating-point fields. Standard script byte and result bounds apply.
+Lua `math.random` uses Redis's deterministic non-cryptographic sequence.
+Scripts and functions on one instance share that sequence; clearing the
+script cache does not reset it.
 
 The host bridge admits a bounded subset of commands:
 
+- Keyless reads: PING, ECHO and TIME.
 - Strings: GET, MGET, STRLEN, GETRANGE, SUBSTR, SET, SETNX, SETEX, PSETEX,
   GETSET, MSET, MSETNX, GETDEL, GETEX, INCR, DECR, INCRBY, DECRBY, INCRBYFLOAT,
   APPEND and SETRANGE. In scripts, APPEND and SETRANGE check the 1 MiB result

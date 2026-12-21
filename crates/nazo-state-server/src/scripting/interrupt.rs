@@ -15,7 +15,10 @@ pub(super) const BUSY: &str =
     "-BUSY Redis is busy running a script. You can only call SCRIPT KILL or SHUTDOWN NOSAVE.";
 
 #[derive(Default)]
-pub(crate) struct Registry(Mutex<Option<Arc<Turn>>>);
+pub(crate) struct Registry {
+    active: Mutex<Option<Arc<Turn>>>,
+    random: Arc<super::random::Sequence>,
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Kind {
@@ -27,6 +30,7 @@ pub(super) struct Turn {
     kind: Kind,
     frame: Option<FunctionFrame>,
     running: OnceLock<Running>,
+    pub(super) random: Arc<super::random::Sequence>,
 }
 
 struct Running {
@@ -71,7 +75,7 @@ impl Registry {
         self.begin_frame(Kind::Function, Some(frame))
     }
     fn begin_frame(&self, kind: Kind, frame: Option<FunctionFrame>) -> Option<Active<'_>> {
-        let mut guard = self.0.lock().unwrap();
+        let mut guard = self.active.lock().unwrap();
         if guard.is_some() {
             return None;
         }
@@ -80,6 +84,7 @@ impl Registry {
             kind,
             frame,
             running: OnceLock::new(),
+            random: self.random.clone(),
         });
         *guard = Some(turn.clone());
         Some(Active {
@@ -94,7 +99,7 @@ impl Registry {
         out: &mut Vec<u8>,
         version: crate::resp_codec::RespVersion,
     ) -> bool {
-        let turn = self.0.lock().unwrap().clone();
+        let turn = self.active.lock().unwrap().clone();
         let Some(turn) = turn.filter(|item| item.state.load(Acquire) < FINISHED) else {
             return false;
         };
@@ -126,7 +131,7 @@ impl Registry {
     }
 
     pub(crate) fn kill(&self, kind: Kind, out: &mut Vec<u8>) {
-        let slot = self.0.lock().unwrap();
+        let slot = self.active.lock().unwrap();
         let Some(turn) = slot.as_ref() else {
             crate::resp::error(out, "-NOTBUSY No scripts in execution right now.");
             return;
@@ -170,7 +175,7 @@ impl Active<'_> {
 
 impl Drop for Active<'_> {
     fn drop(&mut self) {
-        self.registry.0.lock().unwrap().take();
+        self.registry.active.lock().unwrap().take();
     }
 }
 

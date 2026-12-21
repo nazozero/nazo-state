@@ -17,6 +17,7 @@ pub(super) use function_commands::{
 pub(crate) use function_vm::validate_catalog;
 pub(super) use function_vm::{CatalogExec, Invocation};
 pub(crate) use transaction_cache::{Control, ExecCache};
+mod random;
 mod replies;
 mod vm;
 use omnilua::{Error, Lua, Value};
@@ -704,7 +705,12 @@ fn execute_nested_controlled(
         || (is(b"LINSERT") && rest.len() == 4);
     let string_write = is(b"APPEND") && rest.len() == 2 || is(b"SETRANGE") && rest.len() == 3;
     let alternating_keys = is(b"MSET") || is(b"MSETNX");
-    let (read, key_count) = if (one_key_read && rest.len() == 1)
+    let no_key_read = (is(b"PING") && rest.len() <= 1)
+        || (is(b"ECHO") && rest.len() == 1)
+        || (is(b"TIME") && rest.is_empty());
+    let (read, key_count) = if no_key_read {
+        (true, 0)
+    } else if (one_key_read && rest.len() == 1)
         || ([
             b"HGET".as_slice(),
             b"HEXISTS",

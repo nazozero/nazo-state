@@ -112,6 +112,7 @@ impl Script {
         super::tables::install(&lua, &string_budget)?;
         super::patterns::install(&lua, &string_budget)?;
         super::lua_struct::install(&lua, &string_budget)?;
+        super::random::install(&lua, interrupt.clone())?;
         super::bit::install(&lua)?;
         let json_budget = super::cjson::install(&lua)?;
         let msgpack_budget = super::msgpack::install(&lua)?;
