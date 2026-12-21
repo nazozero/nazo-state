@@ -606,3 +606,48 @@ fn scripting_table_sort_and_traversal_match_lua_51() {
         );
     }
 }
+
+#[test]
+fn scripting_string_patterns_match_lua_51() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        for (script, expected) in [
+            (b"return {string.find('a12z','(%d+)')}".as_slice(), b"*3\r\n:2\r\n:3\r\n$2\r\n12\r\n".as_slice()),
+            (b"return {('a.b.c'):find('.',1,true)}", b"*2\r\n:2\r\n:2\r\n"),
+            (b"return {string.find('abc','',99)}", b"*2\r\n:4\r\n:3\r\n"),
+            (b"return {string.find('abc','^b',2)}", b"*2\r\n:2\r\n:2\r\n"),
+            (b"return {('x(a(b)c)y'):match('%b()')}", b"*1\r\n$7\r\n(a(b)c)\r\n"),
+            (b"return {string.find('xx abc','%f[%a]()(abc)')}", b"*4\r\n:4\r\n:6\r\n:4\r\n$3\r\nabc\r\n"),
+            (b"return {string.find('a2a3','%d',-2)}", b"*2\r\n:4\r\n:4\r\n"),
+            (b"local z=string.char(0); return {('a'..z..'.'):find(z..'.')}", b"*2\r\n:2\r\n:3\r\n"),
+            (b"local z=string.char(0); return ('9'..z..'x'):match('%d'..z..'x')", b"$1\r\n9\r\n"),
+            (b"local z=string.char(0); return {('a'..z..'b'):find('%z')}", b"*2\r\n:2\r\n:2\r\n"),
+            (b"return {select('#',string.find('abc','q')),pcall(string.match,'x','[') and 1 or 0}", b"*2\r\n:1\r\n:0\r\n"),
+        ] {
+            assert_eq!(req(&[b"EVAL_RO",script,b"0"]),expected,"{script:?}");
+        }
+        let budget = b"local ok=pcall(string.find,ARGV[1],ARGV[2],1,true); return {ok and 1 or 0,string.match('a1','%d')}";
+        let haystack = vec![b'x'; 8000];
+        let needle = vec![b'y'; 75];
+        assert_eq!(
+            req(&[b"EVAL_RO", budget, b"0", &haystack, &needle]),
+            b"*2\r\n:0\r\n$1\r\n1\r\n"
+        );
+        let limit = b"local ok=pcall(string.match,ARGV[1],'%d'); return ok and 1 or 0";
+        assert_eq!(req(&[b"EVAL_RO", limit, b"0", &haystack]), b":0\r\n");
+        let library = b"#!lua name=patterns\nredis.register_function{function_name='bounded_match',flags={'no-writes'},callback=function(keys,args) return string.match(args[1],args[2]) end}";
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", library]),
+            b"$8\r\npatterns\r\n"
+        );
+        for _ in 0..2 {
+            assert_eq!(
+                req(&[b"FCALL_RO", b"bounded_match", b"0", b"a12z", b"(%d+)"]),
+                b"$2\r\n12\r\n"
+            );
+        }
+    }
+}

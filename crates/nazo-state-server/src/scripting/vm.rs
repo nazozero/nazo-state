@@ -35,6 +35,7 @@ pub(super) fn bootstrap() -> omnilua::Result<(Lua, omnilua::Sandbox)> {
     // String method syntax can retain the original library via its
     // metatable; clear that library before removing the global.
     let strings: omnilua::Table = lua.globals().raw_get("string")?;
+    super::patterns::retain(&lua, &strings)?;
     for name in [
         "rep", "gsub", "gmatch", "find", "match", "format", "dump", "pack", "unpack", "packsize",
     ] {
@@ -62,6 +63,7 @@ impl Script {
         let (lua, _) = bootstrap()?;
         let string_budget = super::strings::install(&lua)?;
         super::tables::install(&lua, &string_budget)?;
+        super::patterns::install(&lua, &string_budget)?;
         super::bit::install(&lua)?;
         let json_budget = super::cjson::install(&lua)?;
         let msgpack_budget = super::msgpack::install(&lua)?;

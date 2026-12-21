@@ -4,6 +4,7 @@ mod cjson;
 mod function_commands;
 mod function_vm;
 mod msgpack;
+mod patterns;
 mod strings;
 mod tables;
 mod transaction_cache;
