@@ -5,6 +5,7 @@ mod function_commands;
 mod function_vm;
 mod msgpack;
 mod strings;
+mod tables;
 mod transaction_cache;
 pub(super) use function_commands::{
     Functions, ReadControl as FunctionRead, queued as queued_fcall,

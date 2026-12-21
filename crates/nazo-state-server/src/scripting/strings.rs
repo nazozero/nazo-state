@@ -5,9 +5,15 @@ use std::{cell::Cell, rc::Rc};
 
 const MAX_BYTES: usize = 256 * 1024;
 
+#[derive(Clone)]
 pub(super) struct Budget(Rc<Cell<usize>>);
 
 impl Budget {
+    pub(super) fn charge(&self, bytes: usize) -> Option<()> {
+        self.0.set(self.0.get().checked_sub(bytes)?);
+        Some(())
+    }
+
     pub(super) fn reset(&self) {
         self.0.set(MAX_BYTES);
     }
@@ -15,7 +21,7 @@ impl Budget {
 
 pub(super) fn install(lua: &Lua) -> omnilua::Result<Budget> {
     let budget = Budget(Rc::new(Cell::new(MAX_BYTES)));
-    let remaining = budget.0.clone();
+    let remaining = budget.clone();
     let repeat = lua.create_function(
         move |lua, (value, size, count): (LuaString, usize, Value)| {
             let count = match count {
@@ -35,11 +41,9 @@ pub(super) fn install(lua: &Lua) -> omnilua::Result<Budget> {
                 .checked_mul(count)
                 .and_then(|output| output.checked_add(size))
                 .ok_or_else(|| invalid("string.rep byte budget exceeded"))?;
-            let left = remaining
-                .get()
-                .checked_sub(cost)
+            remaining
+                .charge(cost)
                 .ok_or_else(|| invalid("string.rep byte budget exceeded"))?;
-            remaining.set(left);
             let bytes = value.as_bytes()?;
             lua.create_string(bytes.repeat(count))
         },

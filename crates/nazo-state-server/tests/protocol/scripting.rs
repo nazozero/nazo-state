@@ -509,3 +509,50 @@ fn scripting_collections_share_function_and_exec_reply_boundaries() {
     );
     assert_eq!(req(&[b"EXEC"]), b"*2\r\n:1\r\n$1\r\nx\r\n");
 }
+
+#[test]
+fn scripting_legacy_table_functions_match_lua_51() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        for (script, expected) in [
+            (b"local t={1,2}; table.insert(t,5,9); return {t[1],t[2],t[5],table.maxn(t)}".as_slice(), b"*4\r\n:1\r\n:2\r\n:9\r\n:5\r\n".as_slice()),
+            (b"local t={1,2}; table.insert(t,0,9); return {t[0],type(t[1]),t[2],t[3]}", b"*4\r\n:9\r\n$3\r\nnil\r\n:1\r\n:2\r\n"),
+            (b"local t={1,2}; table.insert(t,1.9,9); return t", b"*3\r\n:9\r\n:1\r\n:2\r\n"),
+            (b"local t={1,2}; table.insert(t,'3',9); return {table.getn(t),table.remove(t),select('#',table.remove(t,17))}", b"*3\r\n:3\r\n:9\r\n:0\r\n"),
+            (b"local s=table.concat({'a'..string.char(0),12},'|'); return {#s,s}", b"*2\r\n:5\r\n$5\r\na\0|12\r\n"),
+            (b"return table.concat({'a','b'},',',3,2)", b"$0\r\n\r\n"),
+            (b"return table.concat({[0]='a',[1]='b',[2]='c'},'-',0,2)", b"$5\r\na-b-c\r\n"),
+            (b"local t={1,2}; local ok=pcall(table.setn,t,7); return {ok and 1 or 0,table.getn(t),table.maxn({[-1]='x',[3.5]='y'})*2}", b"*3\r\n:0\r\n:2\r\n:7\r\n"),
+        ] {
+            assert_eq!(req(&[b"EVAL_RO",script,b"0"]),expected,"{script:?}");
+        }
+        let body = b"local t={1,2}; local ok=pcall(table.insert,t,-100000,7); return {ok and 1 or 0,t[1],t[2]}";
+        assert_eq!(req(&[b"EVAL_RO", body, b"0"]), b"*3\r\n:0\r\n:1\r\n:2\r\n");
+        let body=b"local ok=pcall(table.concat,{ARGV[1],ARGV[1]}); return {ok and 1 or 0,table.concat({'a','b'},'-')}";
+        let huge = vec![b'n'; 150_000];
+        assert_eq!(
+            req(&[b"EVAL_RO", body, b"0", &huge]),
+            b"*2\r\n:0\r\n$3\r\na-b\r\n"
+        );
+        let registration = b"#!lua name=invalid\nlocal join=table.concat; redis.register_function('invalid',function() return join({'x'}) end)";
+        assert!(req(&[b"FUNCTION", b"LOAD", registration]).starts_with(b"-ERR "));
+        let library=b"#!lua name=sequence\nredis.register_function{function_name='join',flags={'no-writes'},callback=function(keys,args) local t={args[1]}; table.insert(t,'end'); return table.concat(t,':') end}\nredis.register_function{function_name='joined_len',flags={'no-writes'},callback=function(keys,args) return #table.concat({args[1]}) end}";
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", library]),
+            b"$8\r\nsequence\r\n"
+        );
+        assert_eq!(
+            req(&[b"FCALL_RO", b"join", b"0", b"begin"]),
+            b"$9\r\nbegin:end\r\n"
+        );
+        for _ in 0..2 {
+            assert_eq!(
+                req(&[b"FCALL_RO", b"joined_len", b"0", &huge]),
+                b":150000\r\n"
+            );
+        }
+    }
+}

@@ -151,6 +151,7 @@ impl LibraryVm {
         let json_budget = super::cjson::install(&lua)?;
         let msgpack_budget = super::msgpack::install(&lua)?;
         let string_budget = super::strings::install(&lua)?;
+        super::tables::install(&lua, &string_budget)?;
         let redis = lua.create_table()?;
         for name in [
             "call",
