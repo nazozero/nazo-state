@@ -198,6 +198,7 @@ impl LibraryVm {
         let string_budget = super::strings::install(&lua)?;
         super::tables::install(&lua, &string_budget)?;
         super::patterns::install(&lua, &string_budget)?;
+        super::lua_struct::install(&lua, &string_budget)?;
         let redis = lua.create_table()?;
         super::vm::version_fields(&redis)?;
         for name in [

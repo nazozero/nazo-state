@@ -75,6 +75,10 @@ return a zero-based offset or -1 at end. There is a separate cumulative
 Packing a table at nesting level 16 writes nil, as in Redis. This is not
 a general MessagePack extension-type decoder.
 
+Lua 5.1 `struct.pack`, `struct.unpack`, and `struct.size` support native and
+explicit byte order, alignment, fixed and length-prefixed binary strings,
+and floating-point fields. Standard script byte and result bounds apply.
+
 The host bridge admits a bounded subset of commands:
 
 - Strings: GET, MGET, STRLEN, GETRANGE, SUBSTR, SET, SETNX, SETEX, PSETEX,
