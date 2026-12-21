@@ -13,6 +13,7 @@ pub(super) struct Script {
     function: Function,
     json_budget: super::cjson::JsonBudget,
     msgpack_budget: super::msgpack::Budget,
+    string_budget: super::strings::Budget,
 }
 
 pub(super) fn invalid(reason: &str) -> Error {
@@ -59,6 +60,7 @@ impl Script {
             return Err(invalid("script arguments exceed byte limit"));
         }
         let (lua, _) = bootstrap()?;
+        let string_budget = super::strings::install(&lua)?;
         super::bit::install(&lua)?;
         let json_budget = super::cjson::install(&lua)?;
         let msgpack_budget = super::msgpack::install(&lua)?;
@@ -75,6 +77,7 @@ impl Script {
             function,
             json_budget,
             msgpack_budget,
+            string_budget,
         })
     }
 
@@ -87,6 +90,7 @@ impl Script {
         self.json_budget.bind_config(json_config);
         self.json_budget.reset();
         self.msgpack_budget.reset();
+        self.string_budget.reset();
         let redis = self.lua.create_table()?;
         self.lua.globals().raw_set("redis", redis.clone())?;
         run_with_hooks(

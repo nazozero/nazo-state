@@ -18,6 +18,7 @@ pub(super) struct LibraryVm {
     sandbox: Sandbox,
     json_budget: super::cjson::JsonBudget,
     msgpack_budget: super::msgpack::Budget,
+    string_budget: super::strings::Budget,
     lua: Lua,
 }
 
@@ -149,6 +150,7 @@ impl LibraryVm {
         super::bit::install(&lua)?;
         let json_budget = super::cjson::install(&lua)?;
         let msgpack_budget = super::msgpack::install(&lua)?;
+        let string_budget = super::strings::install(&lua)?;
         let redis = lua.create_table()?;
         for name in [
             "call",
@@ -173,6 +175,7 @@ impl LibraryVm {
             sandbox,
             json_budget,
             msgpack_budget,
+            string_budget,
             lua,
         })
     }
@@ -224,6 +227,7 @@ impl LibraryVm {
         self.sandbox.reset();
         self.json_budget.reset();
         self.msgpack_budget.reset();
+        self.string_budget.reset();
         let table = |values: &[&[u8]]| -> omnilua::Result<Table> {
             let table = self.lua.create_table()?;
             for (index, value) in values.iter().enumerate() {
