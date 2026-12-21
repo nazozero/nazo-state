@@ -5,6 +5,7 @@ mod function_commands;
 mod function_vm;
 pub(crate) mod interrupt;
 pub(crate) mod ldb;
+mod lua_format;
 mod lua_struct;
 mod msgpack;
 mod patterns;

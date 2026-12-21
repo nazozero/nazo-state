@@ -82,6 +82,11 @@ Lua `math.random` uses Redis's deterministic non-cryptographic sequence.
 Scripts and functions on one instance share that sequence; clearing the
 script cache does not reset it.
 
+Lua 5.1 `string.format` is available as a function and a string method.
+Decimal width and precision use Redis's two-digit limit; binary strings
+and unsigned negative arguments follow the Redis formatting rules.
+Formatting is charged to the existing per-call string budget.
+
 The host bridge admits a bounded subset of commands:
 
 - Keyless reads: PING, ECHO and TIME.

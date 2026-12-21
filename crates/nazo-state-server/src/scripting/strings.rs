@@ -70,6 +70,7 @@ pub(super) fn install(lua: &Lua) -> omnilua::Result<Budget> {
         .eval()?;
     let strings: Table = lua.globals().raw_get("string")?;
     strings.raw_set("rep", wrap.call::<_, Function>(repeat)?)?;
+    super::lua_format::install(lua, &strings, &budget)?;
     Ok(budget)
 }
 

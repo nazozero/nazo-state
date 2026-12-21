@@ -83,6 +83,7 @@ fn configure(lua: Lua) -> omnilua::Result<(Lua, omnilua::Sandbox)> {
     // metatable; clear that library before removing the global.
     let strings: omnilua::Table = lua.globals().raw_get("string")?;
     super::patterns::retain(&lua, &strings)?;
+    super::lua_format::retain(&lua, &strings)?;
     for name in [
         "rep", "gsub", "gmatch", "find", "match", "format", "dump", "pack", "unpack", "packsize",
     ] {
