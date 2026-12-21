@@ -29,6 +29,24 @@ pub(crate) fn lua_collection_read(
     collections::read::<true>(&Native::new(&Adapter(engine)), name, args, out, version)
 }
 
+#[cfg(feature = "lua")]
+pub(crate) fn lua_list_pop(
+    engine: &impl Engine,
+    name: &[u8],
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+) -> io::Result<()> {
+    collections::list_pop::<true>(
+        &Native::new(&Adapter(engine)),
+        engine,
+        name,
+        args,
+        out,
+        version,
+    )
+}
+
 pub(crate) use catalog::acl_metadata;
 pub(super) use catalog::{key_arguments, replica_write, validate_family};
 

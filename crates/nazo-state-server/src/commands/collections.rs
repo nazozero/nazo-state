@@ -3,6 +3,59 @@ use super::{
     Aggregate, Args, Engine, Native, NativeBackend, RespVersion, bulk, count, int, integer,
     invalid, io, item, resp,
 };
+pub(super) fn list_pop<const LUA: bool>(
+    db: &Native<impl NativeBackend>,
+    engine: &impl Engine,
+    name: &[u8],
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    ver: RespVersion,
+) -> io::Result<()> {
+    let key = a.at(1);
+    let left = name == b"LPOP";
+    let (max_bulk, max_frame) = if LUA {
+        (
+            crate::script_budget::SCRIPT_VALUE_BYTES,
+            crate::script_budget::SCRIPT_FRAME_BYTES,
+        )
+    } else {
+        (resp::MAX_BULK, resp::MAX_FRAME)
+    };
+    if a.len() == 2 {
+        let value = if left {
+            db.lpop_bounded(key, max_bulk)?
+        } else {
+            db.rpop_bounded(key, max_bulk)?
+        };
+        item(out, value.as_deref(), ver);
+        return Ok(());
+    }
+    let limit = integer::<usize>(a.at(2))
+        .map_err(|_| invalid("ERR value is out of range, must be positive"))?;
+    if !engine.contains_key(key)? {
+        out.extend_from_slice(if ver == RespVersion::Resp2 {
+            b"*-1\r\n"
+        } else {
+            resp::nil(ver)
+        });
+        return Ok(());
+    }
+    // The Lua bridge passes a staged engine: the length and bounded
+    // mutation see the same list. One decoder item is the array header.
+    if LUA
+        && limit >= crate::script_budget::SCRIPT_ITEMS
+        && db.llen(key)? >= crate::script_budget::SCRIPT_ITEMS
+    {
+        return Err(invalid("ERR script command reply exceeds budget"));
+    }
+    let values = db.lmpop_bounded(key, left, limit, max_bulk, max_frame - 64)?;
+    count(out, b'*', values.len());
+    for value in values {
+        bulk(out, Some(&value));
+    }
+    Ok(())
+}
+
 pub(super) fn run(
     db: &Native<impl NativeBackend>,
     engine: &impl Engine,
@@ -67,29 +120,7 @@ pub(super) fn run(
             }
             int(out, length as i64);
         }
-        b"LPOP" | b"RPOP" if n == 3 => {
-            let limit = integer::<usize>(a.at(2))
-                .map_err(|_| invalid("ERR value is out of range, must be positive"))?;
-            if !engine.contains_key(key)? {
-                out.extend_from_slice(if ver == RespVersion::Resp2 {
-                    b"*-1\r\n"
-                } else {
-                    resp::nil(ver)
-                })
-            } else {
-                let values = db.lmpop_bounded(
-                    key,
-                    name == b"LPOP",
-                    limit,
-                    resp::MAX_BULK,
-                    resp::MAX_FRAME - 64,
-                )?;
-                count(out, b'*', values.len());
-                for v in values {
-                    bulk(out, Some(&v));
-                }
-            }
-        }
+        b"LPOP" | b"RPOP" if n == 3 => list_pop::<false>(db, engine, name, a, out, ver)?,
         b"LSET" if n == 4 => {
             db.lset(key, integer(a.at(2))?, a.at(3))?;
             out.extend_from_slice(resp::OK)

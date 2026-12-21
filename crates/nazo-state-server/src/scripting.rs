@@ -560,6 +560,7 @@ fn execute_nested(
         && rest.len() == 1)
         || (is(b"LRANGE") && rest.len() == 3)
         || (is(b"HMGET") && rest.len() >= 2);
+    let list_pop = (is(b"LPOP") || is(b"RPOP")) && (1..=2).contains(&rest.len());
     let alternating_keys = is(b"MSET") || is(b"MSETNX");
     let (read, key_count) = if (one_key_read && rest.len() == 1)
         || ([
@@ -610,6 +611,7 @@ fn execute_nested(
             .any(is)
             && rest.len() >= 2)
         || (is(b"ZADD") && rest.len() >= 3)
+        || list_pop
         || (is(b"HDEL") && rest.len() >= 2)
         || (is(b"HSETNX") && rest.len() == 3)
         || ((is(b"HSET") || is(b"HMSET")) && rest.len() >= 3 && !rest.len().is_multiple_of(2))
@@ -635,10 +637,12 @@ fn execute_nested(
         return Ok(Err("ACL denied script command"));
     }
     let mut reply = Vec::new();
-    let result = if sorted_read || collection_read {
+    let result = if sorted_read || collection_read || list_pop {
         let mut command = [0; 32];
         let name = engine::command_word(verb, &mut command).expect("admitted collection command");
-        if sorted_read {
+        if list_pop {
+            crate::commands::lua_list_pop(store, name, args, &mut reply, inner)
+        } else if sorted_read {
             crate::commands::lua_sorted_read(
                 store,
                 name,

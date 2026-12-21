@@ -887,3 +887,88 @@ fn scripting_string_gsub_preserves_lua_51_replacements() {
         assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
     }
 }
+
+#[test]
+fn scripting_list_pop_uses_ordinary_replies_in_staged_scopes() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let key = b"lua:pop";
+        assert_eq!(req(&[b"RPUSH", key, b"a", b"b", b"c", b"d"]), b":4\r\n");
+        assert_eq!(req(&[b"PEXPIREAT", key, b"4102444800000"]), b":1\r\n");
+        assert_eq!(
+            req(&[b"EVAL", b"return redis.call('LPOP',KEYS[1])", b"1", key]),
+            b"$1\r\na\r\n"
+        );
+        let ro = b"local x=redis.pcall('RPOP',KEYS[1]); return x.err and redis.call('LLEN',KEYS[1]) or -1";
+        assert_eq!(req(&[b"EVAL_RO", ro, b"1", key]), b":3\r\n");
+        let undeclared = b"local x=redis.pcall('LPOP',ARGV[1]); return x.err and 1 or 0";
+        assert_eq!(req(&[b"EVAL", undeclared, b"0", key]), b":1\r\n");
+        let nils = b"local a=redis.call('RPOP',KEYS[1],1); redis.setresp(3); local b=redis.call('LPOP',KEYS[1]); return {a==false and 1 or 0,b==nil and 1 or 0}";
+        assert_eq!(
+            req(&[b"EVAL", nils, b"1", b"lua:missing"]),
+            b"*2\r\n:1\r\n:1\r\n"
+        );
+        let library = b"#!lua name=list_pop\nredis.register_function('right_pop', function(k,a) return redis.call('RPOP',k[1],a[1]) end)";
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", library]),
+            b"$8\r\nlist_pop\r\n"
+        );
+        assert_eq!(req(&[b"FCALL", b"right_pop", b"1", key, b"0"]), b"*0\r\n");
+        assert_eq!(
+            req(&[b"FCALL", b"right_pop", b"1", key, b"1"]),
+            b"*1\r\n$1\r\nd\r\n"
+        );
+        assert_eq!(req(&[b"PEXPIRETIME", key]), b":4102444800000\r\n");
+        assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+        assert_eq!(req(&[b"LPUSH", key, b"new"]), b"+QUEUED\r\n");
+        assert_eq!(
+            req(&[b"EVAL", b"return redis.call('LPOP',KEYS[1],900)", b"1", key]),
+            b"+QUEUED\r\n"
+        );
+        assert_eq!(req(&[b"LLEN", key]), b"+QUEUED\r\n");
+        assert_eq!(
+            req(&[b"EXEC"]),
+            b"*3\r\n:3\r\n*3\r\n$3\r\nnew\r\n$1\r\nb\r\n$1\r\nc\r\n:0\r\n"
+        );
+    }
+}
+
+#[test]
+fn scripting_list_pop_rejects_count_before_consumption_and_keeps_sync_recovery() {
+    use super::Directory;
+    let dir = Directory::new();
+    let key = b"lua:bounded:pop";
+    {
+        let server = Server::start_mode(Some(&dir.0), Some("sync"));
+        let mut peer = server.connect();
+        let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+        let mut seed = vec![b"RPUSH".as_slice(), key, b"left", b"middle", b"right"];
+        seed.resize(132, b"x");
+        assert_eq!(req(&seed), b":130\r\n");
+        let denied = b"redis.call('SET',KEYS[2],'attempted'); local r=redis.pcall('LPOP',KEYS[1],128); return {r.err or 'consumed',redis.call('LLEN',KEYS[1]),redis.call('LINDEX',KEYS[1],0)}";
+        assert_eq!(
+            req(&[b"EVAL", denied, b"2", key, b"lua:prefix"]),
+            b"*3\r\n$39\r\nERR script command reply exceeds budget\r\n:130\r\n$4\r\nleft\r\n"
+        );
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"return #redis.call('RPOP',KEYS[1],127)",
+                b"1",
+                key
+            ]),
+            b":127\r\n"
+        );
+    }
+    let reopened = Server::start_mode(Some(&dir.0), Some("sync"));
+    let mut peer = reopened.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[b"LRANGE", key, b"0", b"-1"]),
+        b"*3\r\n$4\r\nleft\r\n$6\r\nmiddle\r\n$5\r\nright\r\n"
+    );
+    assert_eq!(req(&[b"GET", b"lua:prefix"]), b"$9\r\nattempted\r\n");
+}
