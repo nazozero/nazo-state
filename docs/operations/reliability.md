@@ -122,12 +122,41 @@ transactions are projected by physical key because their records describe
 the result for each key independently. The unpublished file becomes a consistent prefix only after all shards
 and these corrections are present. The worker copies subsequent complete
 frames verbatim and syncs the temporary generation while appends continue.
-It retries catch-up up to 32 times, leaving the old journal authoritative
-if it cannot catch up. Final publication excludes appends while it copies
+The worker reuses the same unpublished inode and cursor for up to 96
+catch-up passes. If more than 256 KiB remains after 96 passes or two
+seconds of catch-up, the request fails and the old generation stays
+authoritative. The time budget does not interrupt a pending filesystem call. Final publication excludes appends while it copies
 and syncs at most 256 KiB of remaining data, renames the replacement and
 syncs the directory. This limits bytes, not storage latency. Recovery
 opens only the published journal. Peak disk space includes both files.
 A request waits for publication and cleanup before receiving success.
+
+### Experimental segmented everysec WAL on Linux
+
+Set `NAZO_SEGMENT_EXPERIMENT=1` for an ordinary TCP journal with
+`appendfsync everysec`. The default remains a single file. The rotation
+thread prepares one empty successor in `.nazo-parts/`, persists its
+directory entry, then switches the append cursor on a timer. A FIFO worker
+syncs sealed files in order. A barrier waits for preceding segments before
+syncing the active file. The writer fences on a failed sync, a full queue
+(three waiting files plus one syncing), or an append exceeding the active
+512 MiB unsynced byte budget. A successful explicit sync renews the budget.
+
+Keep the **entire directory**, including hidden entries, on a filesystem
+supporting hard links and directory sync. WAL frames are unchanged. A
+segment starts with the preceding file length and its bitwise complement.
+The hard link `.nazo-parts/base` identifies the generation of `state.wal`.
+A published checkpoint replaces that inode and makes the old chain obsolete.
+Recovery validates the chain and replays a temporary concatenation before
+atomically installing it. Allow disk space for a second copy. An unused
+last spare contributes no frames. Cleanup can continue after publication.
+
+**Do not open a segmented directory with an older binary or copy only
+`state.wal`.** Older readers cannot see the suffix. To downgrade, stop the
+writer, reopen with this Linux build with the experiment unset, complete
+a checkpoint, then shut down cleanly and verify that no segment anchor remains.
+
+### Embedded checkpoint
 
 The embedded checkpoint takes one upgradable read guard per shard, in shard order. This
 excludes mutations through durable publication. Ordinary reads

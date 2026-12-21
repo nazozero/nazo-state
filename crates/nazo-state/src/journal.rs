@@ -9,6 +9,12 @@ use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
+#[cfg(target_os = "linux")]
+pub(crate) mod segments;
+#[cfg(target_os = "linux")]
+pub(crate) use segments::Cursor as CheckpointInput;
+#[cfg(not(target_os = "linux"))]
+pub(crate) type CheckpointInput = File;
 const MAGIC: &[u8; 8] = b"NZSTWAL2";
 const FRAME_HEADER_LEN: usize = 20;
 // A short Write frame uses this much staging space on the I/O leader's
@@ -30,10 +36,55 @@ impl Drop for DirectoryLock {
     }
 }
 
+// Count only successful append bytes. An over-budget write poisons the
+// journal before the underlying syscall. Snapshot output has its own inode.
+struct AppendWriter<'a> {
+    file: &'a mut File,
+    #[cfg(target_os = "linux")]
+    quota: Option<&'a mut usize>,
+}
+impl AppendWriter<'_> {
+    fn check(&self, n: usize) -> io::Result<()> {
+        #[cfg(target_os = "linux")]
+        if self.quota.as_deref().is_some_and(|left| n > *left) {
+            return Err(io::Error::other("everysec byte backlog exceeded"));
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = n;
+        Ok(())
+    }
+    fn account(&mut self, n: usize) -> usize {
+        #[cfg(target_os = "linux")]
+        if let Some(left) = self.quota.as_deref_mut() {
+            *left -= n;
+        }
+        n
+    }
+}
+impl Write for AppendWriter<'_> {
+    fn write(&mut self, b: &[u8]) -> io::Result<usize> {
+        self.check(b.len())?;
+        let n = self.file.write(b)?;
+        Ok(self.account(n))
+    }
+    fn write_vectored(&mut self, b: &[io::IoSlice<'_>]) -> io::Result<usize> {
+        #[cfg(target_os = "linux")]
+        if self.quota.is_some() {
+            self.check(b.iter().map(|v| v.len()).sum())?;
+        }
+        let n = self.file.write_vectored(b)?;
+        Ok(self.account(n))
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.file.flush()
+    }
+}
 pub(crate) struct Journal {
     file: File,
     directory: File,
-    path: PathBuf,
+    path: Box<Path>,
+    #[cfg(target_os = "linux")]
+    pub(crate) segment: Option<Box<segments::Segment>>,
     // Keep a separate inode locked while checkpoint replaces the WAL inode.
     _lock: DirectoryLock,
     poisoned: bool,
@@ -84,6 +135,16 @@ impl Journal {
     ) -> io::Result<Self> {
         let directory = open_directory(&path)?;
         let wal_path = path.join(WAL_NAME);
+        #[cfg(not(target_os = "linux"))]
+        if path.join(".nazo-parts/base").try_exists()? {
+            return Err(invalid(
+                "recover the segmented WAL on Linux before moving the store",
+            ));
+        }
+        #[cfg(target_os = "linux")]
+        if !wal_path.try_exists()? && path.join(".nazo-parts/base").try_exists()? {
+            return Err(invalid("missing segmented WAL root"));
+        }
         let mut file = match OpenOptions::new()
             .read(true)
             .write(true)
@@ -96,8 +157,23 @@ impl Journal {
             }
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
                 let mut file = OpenOptions::new().read(true).write(true).open(&wal_path)?;
+                #[cfg(target_os = "linux")]
+                let merged = segments::recover(&path, &mut file)?;
+                #[cfg(target_os = "linux")]
+                let install = merged.is_some();
+                #[cfg(target_os = "linux")]
+                if let Some(rebuilt) = merged {
+                    file = rebuilt;
+                }
                 if let Some(valid_end) = replay(&mut file)? {
                     file.set_len(valid_end)?;
+                }
+                #[cfg(target_os = "linux")]
+                if install {
+                    file.sync_all()?;
+                    fs::rename(path.join(TEMP_NAME), &wal_path)?;
+                    directory.sync_all()?;
+                    segments::retire(&path)?;
                 }
                 file
             }
@@ -111,7 +187,9 @@ impl Journal {
         Ok(Self {
             file,
             directory,
-            path,
+            path: path.into_boxed_path(),
+            #[cfg(target_os = "linux")]
+            segment: None,
             _lock: lock,
             poisoned: false,
             gathered: None,
@@ -226,11 +304,15 @@ impl Journal {
 
     fn append_with_sync<const SYNC: bool>(
         &mut self,
-        write: impl FnOnce(&mut File) -> io::Result<()>,
+        write: impl FnOnce(&mut AppendWriter<'_>) -> io::Result<()>,
     ) -> io::Result<()> {
         self.check_healthy()?;
         self.poisoned = true;
-        write(&mut self.file)?;
+        write(&mut AppendWriter {
+            file: &mut self.file,
+            #[cfg(target_os = "linux")]
+            quota: self.segment.as_mut().map(|s| &mut s.left),
+        })?;
         if SYNC {
             self.file.sync_data()?;
             #[cfg(test)]
@@ -250,6 +332,12 @@ impl Journal {
         self.check_healthy()?;
         self.poisoned = true;
         self.file.sync_data()?;
+        // An explicit barrier can keep the same segment active across many
+        // timer ticks. Charge only bytes still awaiting durability.
+        #[cfg(target_os = "linux")]
+        if let Some(segment) = &mut self.segment {
+            segment.left = segments::LIMIT;
+        }
         #[cfg(test)]
         {
             self.syncs += 1;
@@ -270,14 +358,22 @@ impl Journal {
     }
 
     pub(crate) fn end(&mut self) -> io::Result<u64> {
-        self.file.stream_position()
+        let pos = self.file.stream_position()?;
+        #[cfg(target_os = "linux")]
+        if let Some(seg) = &self.segment {
+            return Ok(seg.offset + pos);
+        }
+        Ok(pos)
     }
 
-    pub(crate) fn checkpoint_source(&mut self) -> io::Result<(File, u64)> {
+    pub(crate) fn checkpoint_source(&mut self) -> io::Result<(CheckpointInput, u64)> {
         // A clone shares the append offset. Open a separate read cursor instead.
         Ok((
+            #[cfg(target_os = "linux")]
+            segments::Cursor::new(self)?,
+            #[cfg(not(target_os = "linux"))]
             File::open(self.path.join(WAL_NAME))?,
-            self.file.stream_position()?,
+            self.end()?,
         ))
     }
 
@@ -316,6 +412,12 @@ impl Journal {
         self.poisoned = true;
         fs::rename(path, self.path.join(WAL_NAME))?;
         self.directory.sync_all()?;
+        #[cfg(target_os = "linux")]
+        {
+            if self.segment.is_some() {
+                self.segment = Some(segments::Segment::base());
+            }
+        }
         let old = std::mem::replace(&mut self.file, replacement);
         self.poisoned = false;
         Ok(old)
@@ -381,7 +483,7 @@ pub(crate) fn snapshot_bytes(bytes: &[u8]) -> impl FnMut(&mut File) -> io::Resul
 }
 
 /// Write two borrowed fields in order, finishing at the current file offset after a short write.
-pub(crate) fn write_pair(file: &mut File, prefix: &[u8], field: &[u8]) -> io::Result<()> {
+pub(crate) fn write_pair(file: &mut impl Write, prefix: &[u8], field: &[u8]) -> io::Result<()> {
     if field.is_empty() {
         return file.write_all(prefix);
     }
@@ -402,7 +504,7 @@ pub(crate) fn write_pair(file: &mut File, prefix: &[u8], field: &[u8]) -> io::Re
     file.write_all(&field[sent.saturating_sub(prefix.len())..])
 }
 
-fn write_frame<const SYNC: bool>(file: &mut File, payload: &[u8]) -> io::Result<()> {
+fn write_frame<const SYNC: bool>(file: &mut impl Write, payload: &[u8]) -> io::Result<()> {
     if !SYNC && payload.len() <= SMALL_PAYLOAD {
         write_small(file, payload)
     } else if SYNC && !cfg!(target_os = "macos") {
@@ -465,7 +567,7 @@ fn write_group<T: AsRef<[u8]>>(
     }
 }
 
-fn write_small(file: &mut File, payload: &[u8]) -> io::Result<()> {
+fn write_small(file: &mut impl Write, payload: &[u8]) -> io::Result<()> {
     let mut frame = [0; SMALL_FRAME];
     let end = FRAME_HEADER_LEN + payload.len();
     frame[..FRAME_HEADER_LEN].copy_from_slice(&frame_header(payload));
@@ -492,11 +594,11 @@ pub(crate) fn scan(
     scan_frames(&mut reader, MAGIC.len() as u64, length, frame)
 }
 
-pub(crate) fn scan_frames(
-    reader: &mut BufReader<&mut File>,
+pub(crate) fn scan_frames<R: Read>(
+    reader: &mut BufReader<&mut R>,
     mut valid_end: u64,
     length: u64,
-    frame: &mut impl FnMut(&mut BufReader<&mut File>, usize, u32, u64) -> io::Result<()>,
+    frame: &mut impl FnMut(&mut BufReader<&mut R>, usize, u32, u64) -> io::Result<()>,
 ) -> io::Result<Option<u64>> {
     while valid_end < length {
         let remaining = length - valid_end;
