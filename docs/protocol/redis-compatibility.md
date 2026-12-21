@@ -37,7 +37,10 @@ new module instances start at 14.
 `cjson.encode_sparse_array` uses the same configuration lifetimes as number
 precision. It can convert sparse arrays into objects, reject them, or adjust
 the ratio and threshold. Disabling the sparsity check keeps the hard node and
-byte limits in effect. Other CJSON options, metatable-marked arrays, and
+byte limits in effect. `cjson.encode_max_depth` and `cjson.decode_max_depth`
+configure container depth separately. Their Redis-style setting defaults to
+1,000; the effective maximum is the smaller of the setting and the server’s
+32-container hard limit. Other CJSON options, metatable-marked arrays, and
 nonstandard numbers are not implemented.
 
 `cmsgpack.pack`, `unpack`, `unpack_one` and `unpack_limit` support the

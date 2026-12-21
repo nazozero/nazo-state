@@ -95,3 +95,25 @@ fn sparse_config_does_not_expand_beyond_the_node_budget() {
     .exec()
     .unwrap();
 }
+
+#[test]
+fn configured_depth_cannot_raise_the_hard_limit() {
+    let (lua, _) = bootstrap().unwrap();
+    install(&lua).unwrap();
+    lua.load(
+        br#"
+        assert(cjson.encode_max_depth(2000) == 2000)
+        assert(cjson.decode_max_depth(2000) == 2000)
+        local tree, wire = {}, '[]'
+        for _ = 1, 31 do
+            tree, wire = {tree}, '[' .. wire .. ']'
+        end
+        assert(pcall(cjson.encode, tree))
+        assert(pcall(cjson.decode, wire))
+        assert(not pcall(cjson.encode, {tree}))
+        assert(not pcall(cjson.decode, '[' .. wire .. ']'))
+    "#,
+    )
+    .exec()
+    .unwrap();
+}

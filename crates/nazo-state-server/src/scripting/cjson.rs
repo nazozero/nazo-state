@@ -13,6 +13,7 @@ use std::{
 const MAX_BYTES: usize = 256 * 1024;
 const MAX_NODES: usize = 8_192;
 const MAX_DEPTH: usize = 32;
+const DEFAULT_CONFIG_DEPTH: usize = 1_000;
 const MAX_MODULES: usize = 64;
 static NULL: u8 = 0;
 
@@ -37,6 +38,8 @@ struct Options {
     convert_sparse: bool,
     sparse_ratio: usize,
     sparse_safe: usize,
+    encode_depth: usize,
+    decode_depth: usize,
 }
 
 impl Default for Options {
@@ -46,6 +49,8 @@ impl Default for Options {
             convert_sparse: false,
             sparse_ratio: 2,
             sparse_safe: 10,
+            encode_depth: DEFAULT_CONFIG_DEPTH,
+            decode_depth: DEFAULT_CONFIG_DEPTH,
         }
     }
 }
@@ -144,6 +149,7 @@ fn module(
     cjson.raw_set("_VERSION", "2.1.0")?;
     cjson.raw_set("null", null())?;
     let decode_limits = limits.clone();
+    let decode_config = config.clone();
     cjson.raw_set(
         "decode",
         lua.create_function(move |lua, args: Variadic<Value>| {
@@ -152,7 +158,12 @@ fn module(
             };
             let limits = &mut *decode_limits.borrow_mut();
             let input = limits.string(input)?;
-            decode(lua, json(&input)?, limits, 0)
+            let maximum = decode_config
+                .borrow()
+                .options()?
+                .decode_depth
+                .min(MAX_DEPTH);
+            decode(lua, json(&input)?, limits, 0, maximum)
         })?,
     )?;
     let setting = config.clone();
@@ -204,6 +215,30 @@ fn module(
             ))
         })?,
     )?;
+    for (name, encode) in [("encode_max_depth", true), ("decode_max_depth", false)] {
+        let setting = config.clone();
+        let option_limits = limits.clone();
+        cjson.raw_set(
+            name,
+            lua.create_function(move |_, args: Variadic<Value>| {
+                let binding = setting.borrow();
+                let mut options = binding.options()?;
+                let depth = if encode {
+                    &mut options.encode_depth
+                } else {
+                    &mut options.decode_depth
+                };
+                match args.as_slice() {
+                    [] | [Value::Nil] => {}
+                    [arg] => {
+                        *depth = integer_option(arg, 1, i32::MAX, &mut option_limits.borrow_mut())?
+                    }
+                    _ => return Err(invalid("cjson depth expects at most one argument")),
+                }
+                Ok(*depth as i64)
+            })?,
+        )?;
+    }
     let limits = limits.clone();
     cjson.raw_set(
         "encode",
@@ -275,10 +310,14 @@ fn decode(
     value: &RawValue,
     limits: &mut Limits,
     depth: usize,
+    maximum: usize,
 ) -> omnilua::Result<Value> {
     limits.node(depth)?;
     let text = value.get();
     let bytes = text.as_bytes();
+    if matches!(bytes.first(), Some(b'[' | b'{')) {
+        check_container_depth(depth, maximum)?;
+    }
     Ok(match bytes.first() {
         Some(b'n') => null(),
         Some(b't') => Value::Boolean(true),
@@ -293,7 +332,7 @@ fn decode(
             let values: Vec<&RawValue> = json(bytes)?;
             let table = lua.create_table()?;
             for (index, value) in values.into_iter().enumerate() {
-                table.raw_set(index + 1, decode(lua, value, limits, depth + 1)?)?;
+                table.raw_set(index + 1, decode(lua, value, limits, depth + 1, maximum)?)?;
             }
             Value::Table(table)
         }
@@ -304,7 +343,7 @@ fn decode(
             for (key, value) in values {
                 table.raw_set(
                     lua.create_string(key.as_bytes())?,
-                    decode(lua, value, limits, depth + 1)?,
+                    decode(lua, value, limits, depth + 1, maximum)?,
                 )?;
             }
             Value::Table(table)
@@ -388,7 +427,10 @@ impl Encoder<'_> {
                 self.append(number(*value as f64, self.options.precision)?.as_bytes())
             }
             Value::Number(value) => self.append(number(*value, self.options.precision)?.as_bytes()),
-            Value::Table(table) => self.table(table, depth),
+            Value::Table(table) => {
+                check_container_depth(depth, self.options.encode_depth.min(MAX_DEPTH))?;
+                self.table(table, depth)
+            }
             _ => Err(invalid("unsupported cjson value")),
         }
     }
@@ -459,6 +501,14 @@ impl Encoder<'_> {
         }
         Ok(())
     }
+}
+
+// Root containers count as one level; scalars never add a level.
+fn check_container_depth(depth: usize, maximum: usize) -> omnilua::Result<()> {
+    if depth >= maximum {
+        return Err(invalid("cjson container nesting limit exceeded"));
+    }
+    Ok(())
 }
 
 fn array_index(key: &Value) -> Option<usize> {

@@ -726,8 +726,8 @@
       "sha256": "2b012301b675fa12aa09f0e9382d5b2589b47bab5a607ae71af1dfb165db15cc"
     },
     "crates/nazo-state-server/src/scripting/cjson.rs": {
-      "bytes": 16878,
-      "sha256": "b87fe4ed147a68d4a9c3e632cdeb33cc37f9f302a16887840aad5e7573aa6393"
+      "bytes": 18767,
+      "sha256": "d8339fafac1081a6e566bc159264c1053016587d57cb62975774ec519993bcd7"
     },
     "crates/nazo-state-server/src/scripting/function_commands.rs": {
       "bytes": 11257,
@@ -1382,8 +1382,8 @@
       "sha256": "e1a04340d9f32eef79da263d76319419e6bbafabb2762cd5fcf31c201d3d054d"
     },
     "crates/nazo-state-server/tests/unit/scripting/cjson.rs": {
-      "bytes": 2973,
-      "sha256": "19faa521036e72861200fdbbabe3149e3b0bce998fe769b5e0965d51ebe2bbcd"
+      "bytes": 3596,
+      "sha256": "11f02e23e4e91a48ab3336173753112fbdc54043b4ddc864ce227c7aefb27f75"
     },
     "crates/nazo-state-server/tests/unit/scripting/function_vm.rs": {
       "bytes": 22642,
@@ -2870,8 +2870,8 @@
       "sha256": "1743960996f77f0ab71cd7c8d743c7bad3f6272f132af7cb65eb71d2929ea286"
     },
     "docs/protocol/redis-compatibility.md": {
-      "bytes": 18340,
-      "sha256": "af7891423a80d918741cbdbfeda51f15051e193799c374db62da98a28551da70"
+      "bytes": 18573,
+      "sha256": "ac04a21057cb533e41318a1f59197fedb3c302113a734b8484eeff5398eb75b7"
     },
     "rust-toolchain.toml": {
       "bytes": 87,
@@ -3234,8 +3234,8 @@
       "sha256": "4ebbb6e106154750ed043dc9ce1be08ecee07c9e829a0d66c2bbedf45bdcf96b"
     },
     "tools/redis_compat/lua_cjson.py": {
-      "bytes": 9301,
-      "sha256": "8cfbe8da12d25d90c0952a26d87260c018871239df4bf74be92fc07f01990abd"
+      "bytes": 11720,
+      "sha256": "4bae35e99cec01f77d7a939ec4cb3b7bb52abf35b2ee704905fc409e39ae5664"
     },
     "tools/redis_compat/lua_hash.py": {
       "bytes": 4356,

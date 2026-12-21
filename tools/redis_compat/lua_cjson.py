@@ -128,6 +128,46 @@ def sparse(port, version):
         b.close()
 
 
+def depth(port, version):
+    a, b = Connection(port, version), Connection(port, version)
+    probe = "return {cjson.encode_max_depth(),cjson.decode_max_depth()}"
+    lib = ("#!lua name=depth_cfg\nredis.register_function('depth_cfg',function(_,a) "
+           "if a[1] then cjson.encode_max_depth('2'); cjson.decode_max_depth(3) end; "
+           + probe + " end)")
+    try:
+        return [
+            ("depth defaults", a.request("EVAL_RO", probe, 0)),
+            ("set both depth options", a.request("EVAL",
+                "return {cjson.encode_max_depth(1),cjson.decode_max_depth('2')}", 0)),
+            ("depth shared across script connections", b.request("EVAL_RO", probe, 0)),
+            ("encode counts containers, not leaves", b.request("EVAL_RO",
+                "return {cjson.encode({1}),cjson.encode({}),"
+                "pcall(cjson.encode,{{}}) and 1 or 0,pcall(cjson.encode,{a={}}) and 1 or 0}", 0)),
+            ("decode nested array and object boundaries", b.request("EVAL_RO",
+                "local x=cjson.decode('[{\"a\":1}]'); "
+                "return {x[1].a,#cjson.decode('[]'),"
+                "pcall(cjson.decode,'[{\"a\":[]}]') and 1 or 0,"
+                "pcall(cjson.decode,'[[[]]]') and 1 or 0}", 0)),
+            ("new has independent settings; invalid arguments rejected", b.request("EVAL_RO",
+                "local x=cjson.new(); return {x.encode_max_depth(nil),x.decode_max_depth(),"
+                "pcall(x.encode_max_depth,0) and 1 or 0,"
+                "pcall(x.decode_max_depth,2147483648) and 1 or 0,"
+                "pcall(x.encode_max_depth,1,2) and 1 or 0,cjson.encode_max_depth()}", 0)),
+            ("load depth callback", a.request("FUNCTION", "LOAD", lib)),
+            ("function begins independent of script", b.request("FCALL", "depth_cfg", 0)),
+            ("set function depth", b.request("FCALL", "depth_cfg", 0, "set")),
+            ("flush script depth", a.request("SCRIPT", "FLUSH", "SYNC")),
+            ("script depth reset", b.request("EVAL_RO", probe, 0)),
+            ("function depth retained", a.request("FCALL", "depth_cfg", 0)),
+            ("flush function depth", b.request("FUNCTION", "FLUSH", "ASYNC")),
+            ("reload depth callback", a.request("FUNCTION", "LOAD", lib)),
+            ("function depth reset", b.request("FCALL", "depth_cfg", 0)),
+        ]
+    finally:
+        a.close()
+        b.close()
+
+
 def exercise(port, version):
     client = Connection(port, version)
     try:
@@ -149,7 +189,7 @@ def exercise(port, version):
             ("function roundtrip", client.request("FCALL_RO", "cjson_probe", 0, '[null,{"x":2}]')),
             ("two invocations have independent budgets",
                 [client.request("FCALL_RO", "cjson_length", 0, large_string) for _ in range(2)]),
-        ] + precision(port, version) + sparse(port, version)
+        ] + precision(port, version) + sparse(port, version) + depth(port, version)
     finally:
         client.close()
 
