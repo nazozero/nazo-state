@@ -682,8 +682,8 @@
       "sha256": "ea7218270943db4346ba0f7bbdc10140176a0809366637b8fd04fbf1664798e2"
     },
     "crates/nazo-state-server/src/replication/effects.rs": {
-      "bytes": 16535,
-      "sha256": "3d076198e7e29b0c33ea514f1eaa4ddc96de4b67f6769cfcd8ac9ed4b207915c"
+      "bytes": 19310,
+      "sha256": "18152560482af9558aa62d5e2588397793df676321824ed6a9f45d93a3d3cd69"
     },
     "crates/nazo-state-server/src/replication/failover.rs": {
       "bytes": 11097,
@@ -722,8 +722,8 @@
       "sha256": "6d46e14fc89f9761c5227adcd205f28a56ea3fed0b7c96cee4b2648a1c8399ed"
     },
     "crates/nazo-state-server/src/scripting.rs": {
-      "bytes": 25263,
-      "sha256": "2360430ccd75e93d07c72885123af19d2c1d26d12e862f969473600353d0b32d"
+      "bytes": 25774,
+      "sha256": "a69626bee869572e0086fed4d896b989a361f96e996f48d45950c066fdef0fe7"
     },
     "crates/nazo-state-server/src/scripting/bit.rs": {
       "bytes": 5005,
@@ -958,8 +958,8 @@
       "sha256": "f18cd7c2524d286562199d8aba0ad05edf747d7256358165537a29ca22010853"
     },
     "crates/nazo-state-server/src/transaction.rs": {
-      "bytes": 96245,
-      "sha256": "773c65c8dde2a144513ee6f031438d6d0454660620df9e636142953759478bde"
+      "bytes": 97285,
+      "sha256": "3584287d2aafa275ecfead0e24fce17ca186ec86d9567adf73a63452ae252c43"
     },
     "crates/nazo-state-server/src/transaction/scope.rs": {
       "bytes": 34687,
@@ -1070,8 +1070,8 @@
       "sha256": "c93ef5d722b8b406d7052c35bcdb9b858b54f33cdd815616a599f4313b000d95"
     },
     "crates/nazo-state-server/tests/protocol/scripting.rs": {
-      "bytes": 58332,
-      "sha256": "e4f1c0adc5c550fe5513c9865a616a142ff2c17411186307288997fc2aee7073"
+      "bytes": 60274,
+      "sha256": "179f85d08e47305a5388c0fc68e36ebb05084411f92c2c83e90475ea59efedfe"
     },
     "crates/nazo-state-server/tests/protocol/search.rs": {
       "bytes": 5491,
@@ -1374,8 +1374,8 @@
       "sha256": "369c7c2747f6fd2560cb729f3e233d69ddf5bcc0e2a5dddfb3949428313fd73a"
     },
     "crates/nazo-state-server/tests/unit/replication/effects_tests.rs": {
-      "bytes": 12293,
-      "sha256": "5cc684b335665ee6ab7b11fdd6cce0aba7d9e8d0fac47b3a36bd9e67ed9a17c5"
+      "bytes": 13497,
+      "sha256": "d2ff4d5fd0eb5f3acb6e9ec13af2a8b19db2e9dc64287c96f67c903dd153e975"
     },
     "crates/nazo-state-server/tests/unit/replication/failover/lock_tests.rs": {
       "bytes": 11051,
@@ -2914,8 +2914,8 @@
       "sha256": "1743960996f77f0ab71cd7c8d743c7bad3f6272f132af7cb65eb71d2929ea286"
     },
     "docs/protocol/redis-compatibility.md": {
-      "bytes": 24238,
-      "sha256": "82ad0eae1e468faf2e7e86f75fd078afa4c8800a5d834c9d37e4bdfe21168b61"
+      "bytes": 24629,
+      "sha256": "063e61b1fec0cffe5c14c5e97f54e11b9927f4fc48f5300900fda1d07b84a45c"
     },
     "docs/protocol/tls.md": {
       "bytes": 4219,

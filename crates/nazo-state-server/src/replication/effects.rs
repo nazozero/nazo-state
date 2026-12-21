@@ -25,6 +25,8 @@ struct Context {
 enum Replacement {
     Command(Vec<u8>),
     ForcedCommand(Vec<u8>),
+    #[cfg(feature = "lua")]
+    Script(ScriptImages),
     #[cfg(feature = "search")]
     DropIndex(Vec<u8>),
 }
@@ -121,6 +123,68 @@ pub(crate) fn drop_index(canonical: &[u8]) {
     });
 }
 
+/// Bounded afterimages of a private script scope. Append after the storage commit
+/// and use only the physical keys confirmed by the publication observer.
+#[cfg(feature = "lua")]
+#[derive(Default)]
+pub(crate) struct ScriptImages {
+    rows: std::collections::BTreeMap<Vec<u8>, Vec<u8>>,
+    bytes: usize,
+}
+
+#[cfg(feature = "lua")]
+impl ScriptImages {
+    // Leave room for transaction argument/command metadata and framing on replay.
+    const LIMIT: usize = crate::limits::MAX_FRAME / 4;
+
+    pub(crate) fn push(
+        &mut self,
+        key: &[u8],
+        physical: &[u8],
+        row: Option<nazo_state::EntryRef<'_, [u8]>>,
+    ) -> io::Result<()> {
+        let too_large = || io::Error::other(crate::scripting::KeyRejection::ReplicationBudget);
+        if self
+            .bytes
+            .saturating_add(row.map_or(0, |entry| entry.value.len()))
+            > Self::LIMIT
+        {
+            return Err(too_large());
+        }
+        let mut frame = Vec::new();
+        encode_afterimage(&mut frame, key, row)?;
+        self.bytes = self
+            .bytes
+            .checked_add(frame.len())
+            .filter(|&len| len <= Self::LIMIT)
+            .ok_or_else(too_large)?;
+        self.rows.insert(physical.to_vec(), frame);
+        Ok(())
+    }
+
+    pub(crate) fn committed(self) {
+        CURRENT.with_borrow_mut(|current| {
+            if current.keys.is_some() && !self.rows.is_empty() {
+                current.replacement = Some(Replacement::Script(self));
+            }
+        });
+    }
+
+    fn assemble(mut self, database: u64, confirmed: BTreeSet<Vec<u8>>) -> (Vec<u8>, Vec<Vec<u8>>) {
+        let mut frame = Vec::new();
+        let mut covered = Vec::new();
+        select(&mut frame, database);
+        // Primary::refresh wraps publications and fallback effects together.
+        for key in confirmed {
+            if let Some(part) = self.rows.remove(&key) {
+                covered.push(key);
+                frame.extend(part);
+            }
+        }
+        (frame, covered)
+    }
+}
+
 pub(crate) struct Command {
     previous: Option<SavedCommand>,
     owner: Owner,
@@ -210,6 +274,21 @@ impl Command {
         {
             return;
         }
+        #[cfg(feature = "lua")]
+        let replacement = match replacement {
+            Some(Replacement::Script(images)) => {
+                let (frame, covered) = images.assemble(id, keys);
+                if !covered.is_empty() {
+                    if let Some(primary) = primary {
+                        primary.effect(frame, covered, owner);
+                    } else {
+                        db.replicate_effect(frame, covered, owner);
+                    }
+                }
+                return;
+            }
+            other => other,
+        };
         let frame = {
             match replacement {
                 Some(
@@ -225,6 +304,8 @@ impl Command {
                     let mut frame = Vec::new();
                     drop_frame(&mut frame, id, &index, &keys).map(|()| frame)
                 }
+                #[cfg(feature = "lua")]
+                Some(Replacement::Script(_)) => unreachable!("script effects handled above"),
                 None => encode(db, id, args, reply, &keys, &self.absent),
             }
         };
@@ -490,44 +571,50 @@ fn select(out: &mut Vec<u8>, id: u64) {
 fn afterimage(db: &impl Engine, physical: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     let (id, key) = crate::database::unpack(physical)?;
     select(out, id);
-    db.replication_entry(physical, |entry| -> io::Result<()> {
-        if let Some(entry) = entry {
-            let ttl = entry
-                .expires_at
-                .map(|at| {
-                    crate::engine::clock()
-                        .sample_at(at)
-                        .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
-                        .and_then(|time| u64::try_from(time.as_millis()).ok())
-                        .ok_or_else(|| io::Error::other("invalid replication TTL"))
-                })
-                .transpose()?
-                .unwrap_or(0);
-            let body = crate::rdb::object_at(entry.value, key, true)?;
-            let dump = crate::rdb::dump(&body);
-            crate::resp::command(
-                out,
-                &[
-                    b"RESTORE",
-                    key,
-                    ttl.to_string().as_bytes(),
-                    &dump,
-                    b"REPLACE",
-                    b"ABSTTL",
-                ],
-            );
-            crate::resp::command(
-                out,
-                &[
-                    b"BLESS",
-                    if entry.no_evict { b"SET" } else { b"CLEAR" },
-                    key,
-                    b"NO-EVICT",
-                ],
-            );
-        } else {
-            crate::resp::command(out, &[b"DEL", key]);
-        }
-        Ok(())
-    })?
+    db.replication_entry(physical, |entry| encode_afterimage(out, key, entry))?
+}
+
+fn encode_afterimage(
+    out: &mut Vec<u8>,
+    key: &[u8],
+    entry: Option<nazo_state::EntryRef<'_, [u8]>>,
+) -> io::Result<()> {
+    if let Some(entry) = entry {
+        let ttl = entry
+            .expires_at
+            .map(|at| {
+                crate::engine::clock()
+                    .sample_at(at)
+                    .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
+                    .and_then(|time| u64::try_from(time.as_millis()).ok())
+                    .ok_or_else(|| io::Error::other("invalid replication TTL"))
+            })
+            .transpose()?
+            .unwrap_or(0);
+        let body = crate::rdb::object_at(entry.value, key, true)?;
+        let dump = crate::rdb::dump(&body);
+        crate::resp::command(
+            out,
+            &[
+                b"RESTORE",
+                key,
+                ttl.to_string().as_bytes(),
+                &dump,
+                b"REPLACE",
+                b"ABSTTL",
+            ],
+        );
+        crate::resp::command(
+            out,
+            &[
+                b"BLESS",
+                if entry.no_evict { b"SET" } else { b"CLEAR" },
+                key,
+                b"NO-EVICT",
+            ],
+        );
+    } else {
+        crate::resp::command(out, &[b"DEL", key]);
+    }
+    Ok(())
 }

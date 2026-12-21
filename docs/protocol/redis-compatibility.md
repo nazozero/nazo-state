@@ -137,8 +137,13 @@ and storage failures discard the staged changes. Other SCRIPT controls cannot
 be queued. Whole-store transactions can run the EVAL and FCALL families when
 the scope uses byte rows and has no search commands. Function admission happens
 before acquiring storage locks; a queued call uses the caller authorized for
-that EXEC element. Scripting
-on indexed keys, in cluster mode or during active replication is not supported.
+that EXEC element. Standalone EVAL, EVALSHA and their read-only variants
+can run on a replication primary. A bounded group of committed afterimages
+is propagated as one transaction; replicas do not evaluate the Lua source.
+Scripts that exceed the replication batch limit are rejected before their
+data changes publish. Indexed keys, cluster mode, local execution on a
+replica, catalog or function execution during active replication, and
+script execution inside a replicated EXEC remain unsupported.
 SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The
 script cache is in-memory; it is not replicated or persisted. Up to 500 scripts
 first seen through EVAL/EVAL_RO survive by execution recency; SCRIPT EXISTS

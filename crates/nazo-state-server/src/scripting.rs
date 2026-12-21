@@ -268,7 +268,7 @@ pub(super) fn dispatch(
         return waiters.scripts.command(a, out, transaction_cache::reclaim);
     }
 
-    if let Some(reason) = unavailable(waiters) {
+    if let Some(reason) = unavailable_in(waiters, is_eval(verb)) {
         resp::error(out, reason);
         return Ok(());
     }
@@ -300,11 +300,21 @@ pub(super) fn is_fcall(verb: &[u8]) -> bool {
 }
 
 pub(super) fn unavailable(waiters: &Waiters) -> Option<&'static str> {
+    unavailable_in(waiters, false)
+}
+
+fn unavailable_in(
+    waiters: &Waiters,
+    #[cfg_attr(not(feature = "replication"), allow(unused_variables))] standalone_eval: bool,
+) -> Option<&'static str> {
     if waiters.cluster_mode() || crate::replay::replaying() {
         return Some("-ERR scripting is not supported in cluster or replay mode");
     }
     #[cfg(feature = "replication")]
-    if waiters.primary.active() || waiters.follower.active() {
+    if waiters.follower.active()
+        || waiters.primary.active()
+            && !(standalone_eval && crate::replication::effects::collecting())
+    {
         return Some("-ERR scripting is not supported while replication is active");
     }
     None
@@ -456,6 +466,8 @@ pub(super) fn queued_eval(
 pub(super) enum KeyRejection {
     Indexed,
     TooLarge,
+    #[cfg(feature = "replication")]
+    ReplicationBudget,
 }
 
 impl KeyRejection {
@@ -467,6 +479,8 @@ impl KeyRejection {
         match self {
             Self::Indexed => "-ERR scripts on indexed keys are not supported",
             Self::TooLarge => "-ERR script key exceeds the configured value limit",
+            #[cfg(feature = "replication")]
+            Self::ReplicationBudget => "-ERR script effects exceed the replication batch limit",
         }
     }
 }

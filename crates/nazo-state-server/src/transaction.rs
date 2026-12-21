@@ -2427,6 +2427,9 @@ pub(super) fn script_rows(
     use crate::scripting::KeyRejection;
 
     let at = db.command_time();
+    #[cfg(feature = "replication")]
+    let mut images = (waiters.primary.active() && crate::replication::effects::collecting())
+        .then(crate::replication::effects::ScriptImages::default);
     let result = DatabaseId(database).with_keys(keys, |physical| {
         let _tracking = crate::client::tracking::atomic();
         db.commit_lookup(physical, |original, expired| {
@@ -2444,13 +2447,34 @@ pub(super) fn script_rows(
                 .with_observed_expiry(expired)
                 .with_tracking(keys);
             let reply = run(&Staged::new(keys, &mut rows).with_transaction_config(db, waiters))?;
+            #[cfg(feature = "replication")]
+            if let Some(images) = &mut images {
+                for (index, ((key, physical), edit)) in
+                    keys.iter().zip(physical).zip(&rows.changes).enumerate()
+                {
+                    if matches!(
+                        edit,
+                        TransactionEdit::Value(Change::Keep)
+                            | TransactionEdit::Touch
+                            | TransactionEdit::Representation { .. }
+                    ) {
+                        continue;
+                    }
+                    images.push(key, physical, rows.entry(index))?;
+                }
+            }
             Ok((rows.finish_edits(), (reply, rows.list_pushes)))
         })
     });
     // Reject inside the commit callback to abort the staged operation. Only
-    // the explicit key-admission error becomes a reply after leaving storage.
+    // explicit script admission and replication budget errors become ordinary
+    // replies after leaving storage.
     match result {
         Ok((reply, mut pushes)) => {
+            #[cfg(feature = "replication")]
+            if let Some(images) = images {
+                images.committed();
+            }
             pushes.sort_unstable();
             pushes.dedup();
             for index in pushes {

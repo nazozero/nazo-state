@@ -20,6 +20,10 @@ fn snapshot() -> Snapshot {
             .map(|replacement| match replacement {
                 Replacement::Command(frame) => (0, frame.clone()),
                 Replacement::ForcedCommand(frame) => (1, frame.clone()),
+                #[cfg(feature = "lua")]
+                Replacement::Script(images) => {
+                    (3, images.rows.values().flatten().copied().collect())
+                }
                 #[cfg(feature = "search")]
                 Replacement::DropIndex(index) => (2, index.clone()),
             }),
@@ -371,4 +375,31 @@ fn active_effect_scopes_restore_context_before_publication_and_after_all_exits()
         };
         assert_eq!(*db.events.borrow(), expected, "publication after {exit:?}");
     }
+}
+
+#[cfg(feature = "lua")]
+#[test]
+fn script_images_cover_only_confirmed_prepared_keys() {
+    let _context = IsolatedContext::new();
+    let db = Probe::default();
+    let args = Args::Borrowed(&[b"EVAL", b"test", b"0"]);
+    let command = Command::begin(&db, 3, args);
+    let mut batch = ScriptImages::default();
+    batch.push(b"a", b"qualified-a", None).unwrap();
+    batch.push(b"b", b"qualified-b", None).unwrap();
+    written(b"qualified-a");
+    written(b"unrelated-expiry");
+    batch.committed();
+    command.finish(&db, 3, args, b"-ERR error after successful prefix\r\n");
+    let events = db.events.borrow();
+    let [Event::Effect { frame, keys, .. }] = events.as_slice() else {
+        panic!("{events:?}");
+    };
+    assert_eq!(keys, &[b"qualified-a".to_vec()]);
+    let mut expected = Vec::new();
+    for part in [&[b"SELECT".as_slice(), b"3"][..], &[b"DEL", b"a"]] {
+        crate::resp::command(&mut expected, part);
+    }
+    assert_eq!(frame, &expected);
+    assert!(db.entries.borrow().is_empty());
 }

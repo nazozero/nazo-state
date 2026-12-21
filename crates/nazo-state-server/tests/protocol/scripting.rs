@@ -1270,3 +1270,40 @@ fn scripting_function_catalog_and_data_share_a_persistent_exec() {
         assert_eq!(req(&[b"GET", b"marker"]), b"$6\r\nsecond\r\n");
     }
 }
+
+#[cfg(feature = "replication")]
+#[test]
+fn scripting_standalone_primary_propagates_committed_prefix_to_replica() {
+    let primary = Server::start(None);
+    let replica = Server::start(None);
+    let mut writer = primary.connect();
+    let mut reader = replica.connect();
+    let mut src = |a: &[&[u8]]| request(&mut writer, RespVersion::Resp2, a);
+    let mut dst = |a: &[&[u8]]| request(&mut reader, RespVersion::Resp2, a);
+    let port = primary.address.port().to_string();
+    assert_eq!(src(&[b"SELECT", b"3"]), b"+OK\r\n");
+    assert_eq!(dst(&[b"SELECT", b"3"]), b"+OK\r\n");
+    assert_eq!(src(&[b"SET", b"seed", b"0"]), b"+OK\r\n");
+    assert_eq!(
+        dst(&[b"REPLICAOF", b"127.0.0.1", port.as_bytes()]),
+        b"+OK\r\n"
+    );
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(4);
+    while dst(&[b"GET", b"seed"]) != b"$1\r\n0\r\n" {
+        assert!(std::time::Instant::now() < until, "replica did not sync");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let script = b"redis.call('SET',KEYS[1],ARGV[1]); redis.call('PEXPIREAT',KEYS[1],4102444800000); redis.call('HSET',KEYS[2],'f','v');error('prefix')";
+    let error = src(&[b"EVAL", script, b"2", b"a", b"h", b"x\0\xff"]);
+    assert!(error.windows(6).any(|w| w == b"prefix"), "{error:?}");
+    assert_eq!(src(&[b"WAIT", b"1", b"3000"]), b":1\r\n");
+    assert_eq!(dst(&[b"GET", b"a"]), b"$3\r\nx\0\xff\r\n");
+    assert_eq!(dst(&[b"PEXPIRETIME", b"a"]), b":4102444800000\r\n");
+    assert_eq!(dst(&[b"HGET", b"h", b"f"]), b"$1\r\nv\r\n");
+    assert_eq!(dst(&[b"SELECT", b"0"]), b"+OK\r\n");
+    assert_eq!(dst(&[b"GET", b"a"]), b"$-1\r\n");
+    assert!(dst(&[b"EVAL_RO", b"return 1", b"0"]).starts_with(b"-ERR scripting"));
+    assert_eq!(src(&[b"MULTI"]), b"+OK\r\n");
+    assert!(src(&[b"EVAL", b"return 1", b"0"]).starts_with(b"-ERR scripting"));
+    assert!(src(&[b"EXEC"]).starts_with(b"-EXECABORT "));
+}
