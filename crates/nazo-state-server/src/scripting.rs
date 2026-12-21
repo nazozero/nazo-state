@@ -450,6 +450,33 @@ pub(super) fn queued_eval(
     Ok(())
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(super) enum KeyRejection {
+    Indexed,
+    TooLarge,
+}
+
+impl KeyRejection {
+    pub(super) fn reply(self, out: &mut Vec<u8>) {
+        resp::error(out, self.wire_error());
+    }
+
+    fn wire_error(self) -> &'static str {
+        match self {
+            Self::Indexed => "-ERR scripts on indexed keys are not supported",
+            Self::TooLarge => "-ERR script key exceeds the configured value limit",
+        }
+    }
+}
+
+impl std::fmt::Display for KeyRejection {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.wire_error())
+    }
+}
+
+impl std::error::Error for KeyRejection {}
+
 fn check_queued_keys(
     store: &impl Engine,
     keys: &[&[u8]],
@@ -458,11 +485,11 @@ fn check_queued_keys(
 ) -> io::Result<bool> {
     for key in keys {
         if indexed(key) {
-            resp::error(out, "-ERR scripts on indexed keys are not supported");
+            KeyRejection::Indexed.reply(out);
             return Ok(false);
         }
         if store.get(key, |row| row.is_some_and(|v| v.len() > MAX_BYTES))? {
-            resp::error(out, "-ERR script key exceeds the configured value limit");
+            KeyRejection::TooLarge.reply(out);
             return Ok(false);
         }
     }

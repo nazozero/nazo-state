@@ -88,6 +88,10 @@ declared-key boundaries or read-only mode.
 
 The bridge uses the existing bounded command transaction path. A Lua error preserves a
 successful write prefix; a failed storage commit is not acknowledged.
+A declared key exceeding the script value limit, or an indexed key rejected
+by scripting admission, returns an error without running Lua or closing the
+client connection. This is a pre-execution rejection, not an error a script
+can catch with `redis.pcall`.
 EVAL, EVAL_RO, EVALSHA, EVALSHA_RO, FCALL and FCALL_RO may queue in scoped-key MULTI/EXEC.
 They share the queued transaction's atomic write scope and database selection.
 Script-level errors occupy one EXEC reply and preserve completed staged writes;

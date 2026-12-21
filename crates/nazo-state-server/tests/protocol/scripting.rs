@@ -390,3 +390,46 @@ fn scripting_sorted_set_range_checks_reply_budget_and_key_scope() {
     );
     assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
 }
+
+#[test]
+fn scripting_oversized_declared_key_is_a_reply_not_a_disconnect() {
+    use super::Directory;
+
+    let root = Directory::new();
+    for mode in [None, Some("write"), Some("sync")] {
+        let dir = root.0.join(mode.unwrap_or("memory"));
+        let server = Server::start_mode(mode.map(|_| dir.as_path()), mode);
+        for version in [RespVersion::Resp2, RespVersion::Resp3] {
+            let mut peer = server.connect();
+            hello(&mut peer, version);
+            let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+            let key = b"lua:large";
+            let marker = b"lua:marker";
+            let a = vec![b'a'; 540_000];
+            let b = vec![b'b'; 540_000];
+            req(&[b"DEL", key, marker]);
+            assert_eq!(req(&[b"ZADD", key, b"1", &a, b"1", &b]), b":2\r\n");
+            let script = b"redis.call('SET',KEYS[1],'executed'); return 9";
+            let read = b"return 9";
+            let library = b"#!lua name=admission\nredis.register_function('write',function(keys) redis.call('SET',keys[1],'executed'); return 9 end)\nredis.register_function{function_name='read',flags={'no-writes'},callback=function()return 9 end}";
+            assert_eq!(
+                req(&[b"FUNCTION", b"LOAD", b"REPLACE", library]),
+                b"$9\r\nadmission\r\n"
+            );
+            let error = b"-ERR script key exceeds the configured value limit\r\n";
+            for args in [
+                [b"EVAL".as_slice(), script, b"2", marker, key].as_slice(),
+                [b"EVAL_RO".as_slice(), read, b"2", marker, key].as_slice(),
+                [b"FCALL".as_slice(), b"write", b"2", marker, key].as_slice(),
+                [b"FCALL_RO".as_slice(), b"read", b"2", marker, key].as_slice(),
+            ] {
+                assert_eq!(req(args), error, "{mode:?}/{version:?}");
+                assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
+                assert_eq!(req(&[b"EXISTS", marker]), b":0\r\n");
+                assert_eq!(req(&[b"ZCARD", key]), b":2\r\n");
+            }
+            assert_eq!(req(&[b"EVAL_RO", read, b"1", marker]), b":9\r\n");
+            assert_eq!(req(&[b"FCALL_RO", b"read", b"1", marker]), b":9\r\n");
+        }
+    }
+}

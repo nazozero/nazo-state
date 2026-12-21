@@ -2412,23 +2412,21 @@ pub(super) fn script_rows(
     keys: &[&[u8]],
     run: impl FnOnce(&Staged<'_, AtomicRows<'_>>) -> io::Result<Vec<u8>>,
 ) -> io::Result<Vec<u8>> {
+    use crate::scripting::KeyRejection;
+
     let at = db.command_time();
-    DatabaseId(database).with_keys(keys, |physical| {
+    let result = DatabaseId(database).with_keys(keys, |physical| {
         let _tracking = crate::client::tracking::atomic();
         db.commit_lookup(physical, |original, expired| {
             if physical.iter().any(|key| db.search_matches(key)) {
-                return Err(io::Error::other(
-                    "scripts on indexed keys are not supported",
-                ));
+                return Err(io::Error::other(KeyRejection::Indexed));
             }
             if original
                 .iter()
                 .flatten()
                 .any(|row| row.value.len() > crate::scripting::MAX_BYTES)
             {
-                return Err(io::Error::other(
-                    "script key exceeds the configured value limit",
-                ));
+                return Err(io::Error::other(KeyRejection::TooLarge));
             }
             let mut rows = AtomicRows::new(original, at)
                 .with_observed_expiry(expired)
@@ -2436,5 +2434,22 @@ pub(super) fn script_rows(
             let reply = run(&Staged::new(keys, &mut rows).with_transaction_config(db, waiters))?;
             Ok((rows.finish_edits(), reply))
         })
+    });
+    // Reject inside the commit callback to abort the staged operation. Only
+    // the explicit key-admission error becomes a reply after leaving storage.
+    result.or_else(|error| {
+        let Some(rejection) = error
+            .get_ref()
+            .and_then(|error| error.downcast_ref::<KeyRejection>())
+        else {
+            return Err(error);
+        };
+        let mut reply = Vec::new();
+        rejection.reply(&mut reply);
+        Ok(reply)
     })
 }
+
+#[cfg(all(test, feature = "lua"))]
+#[path = "../tests/unit/transaction/script_admission.rs"]
+mod script_admission_tests;

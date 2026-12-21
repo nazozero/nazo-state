@@ -718,8 +718,8 @@
       "sha256": "7addfcdf664496337d2b92c0b33a1a26509ffd2500ba1263bba7902bfafe9f82"
     },
     "crates/nazo-state-server/src/scripting.rs": {
-      "bytes": 22091,
-      "sha256": "46de57456e8d272775b26e56315d2b7f7f117588f3e68b027aaa33be29797464"
+      "bytes": 22686,
+      "sha256": "16c4ef52d18fc67cf543919499fdb7f0eac8844f6d0fb0ac02169a61448ac894"
     },
     "crates/nazo-state-server/src/scripting/bit.rs": {
       "bytes": 5005,
@@ -938,8 +938,8 @@
       "sha256": "f18cd7c2524d286562199d8aba0ad05edf747d7256358165537a29ca22010853"
     },
     "crates/nazo-state-server/src/transaction.rs": {
-      "bytes": 94815,
-      "sha256": "649ece5461569e0b17a29d26c3b3291d200c3fc388d55d4667cb324f30d8f3c6"
+      "bytes": 95334,
+      "sha256": "649f30521cb496093cf303c356ebdbaf9414b6f7c3b31fb0e788d7b041dfe071"
     },
     "crates/nazo-state-server/src/transaction/scope.rs": {
       "bytes": 33904,
@@ -1050,8 +1050,8 @@
       "sha256": "c93ef5d722b8b406d7052c35bcdb9b858b54f33cdd815616a599f4313b000d95"
     },
     "crates/nazo-state-server/tests/protocol/scripting.rs": {
-      "bytes": 13518,
-      "sha256": "081ce706a6b7f861803a4c69bfc52e7e24fd26e2a58f59def0471e9bd572725f"
+      "bytes": 15734,
+      "sha256": "2b10d225f07e6a773d5a5ea3f3552fd4f8485482c27472674a4e2ddd3412c256"
     },
     "crates/nazo-state-server/tests/protocol/search.rs": {
       "bytes": 5491,
@@ -1448,6 +1448,10 @@
     "crates/nazo-state-server/tests/unit/transaction/scope/opaque_tests.rs": {
       "bytes": 9491,
       "sha256": "e64dd87dbf8936afb87d88d4ccae86b80a957fcb823a294256076c8b488a1604"
+    },
+    "crates/nazo-state-server/tests/unit/transaction/script_admission.rs": {
+      "bytes": 709,
+      "sha256": "62bdab2f63956400925ac637785913e5f5d69b928e82d2b7951da4f851f27880"
     },
     "crates/nazo-state-server/tests/unit/turn.rs": {
       "bytes": 266,
@@ -2882,8 +2886,8 @@
       "sha256": "1743960996f77f0ab71cd7c8d743c7bad3f6272f132af7cb65eb71d2929ea286"
     },
     "docs/protocol/redis-compatibility.md": {
-      "bytes": 21352,
-      "sha256": "abf4f9a2b31ab577cdcc856e816fe4483228b1ec529920e56f02ae9456d3dbd8"
+      "bytes": 21610,
+      "sha256": "1a2890304e88fa0da775ab2ceb0f194db3d5dd079b3d6af705fe2cbaf58a7075"
     },
     "rust-toolchain.toml": {
       "bytes": 87,
