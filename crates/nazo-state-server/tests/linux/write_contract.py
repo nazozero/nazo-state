@@ -5,6 +5,7 @@ import contextlib
 import json
 import os
 from pathlib import Path
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -37,6 +38,47 @@ def server(binary, args, env=None):
     finally:
         proc.kill()
         proc.communicate(timeout=5)
+
+
+def checkpoint_lag(binary, shim):
+    temp = Path(tempfile.mkdtemp(prefix="resp-checkpoint-lag-"))
+    directory = temp / "state"
+    args = [str(directory), "--appendfsync", "everysec", "--ack-after-write", "no"]
+    env = dict(os.environ, LD_PRELOAD=str(shim), NAZO_WRITE_DIR=str(directory),
+               NAZO_WRITE_PHASE="checkpoint-lag")
+    with server(binary, args, env) as (proc, address), \
+            socket.create_connection(address, timeout=10) as sock, \
+            socket.create_connection(address, timeout=10) as writer:
+        stream, other = sock.makefile("rb"), writer.makefile("rb")
+        armed = directory / "armed"
+        # A muted checkpoint must not overwrite the preceding SET reply.
+        for mute, value in [(False, b"x"), (True, b"y")]:
+            armed.touch()
+            skip = frame(b"CLIENT", b"REPLY", b"SKIP") if mute else b""
+            sock.sendall(frame(b"SET", b"a", b"before") + skip + frame(b"NZCHECKPOINT") + frame(b"PING"))
+            deadline = time.monotonic() + 5
+            events = directory / "events"
+            while not events.exists():
+                assert proc.poll() is None and time.monotonic() < deadline
+                time.sleep(.005)
+            armed.unlink()
+            events.unlink()
+            writer.sendall(frame(b"SET", b"tail", value * 270000) + frame(b"NZSYNC"))
+            assert reply(other) == reply(other) == b"+OK\r\n"
+            assert reply(stream) == b"+OK\r\n"
+            if not mute:
+                assert reply(stream) == b"-TRYAGAIN checkpoint catch-up budget exhausted\r\n"
+            assert reply(stream) == b"+PONG\r\n"
+        sock.sendall(frame(b"SET", b"a", b"after") + frame(b"GET", b"a") +
+                     frame(b"NZSYNC") + frame(b"NZCHECKPOINT"))
+        assert reply(stream) == b"+OK\r\n" and reply(stream) == b"after"
+        assert reply(stream) == reply(stream) == b"+OK\r\n"
+        writer.sendall(frame(b"PING"))
+        assert reply(other) == b"+PONG\r\n"
+    with server(binary, args) as (_, address), socket.create_connection(address, timeout=10) as sock:
+        sock.sendall(frame(b"MGET", b"a", b"tail"))
+        assert reply(sock.makefile("rb")) == [b"after", b"y" * 270000]
+    shutil.rmtree(temp)
 
 
 def main():
@@ -84,6 +126,7 @@ def main():
         shim=Path(temp)/"probe.so"
         source=Path(__file__).resolve().parents[4]/"tools/acceptance/write_contract_probe.c"
         subprocess.run(["cc","-Wall","-Wextra","-Werror","-shared","-fPIC",str(source),"-o",str(shim)],check=True)
+        checkpoint_lag(a.binary.resolve(), shim)
         env=dict(os.environ,LD_PRELOAD=str(shim),NAZO_WRITE_DIR=str(directory),NAZO_WRITE_PHASE="sync-eio")
         with server(a.binary.resolve(),[str(directory),"--appendfsync","no"],env) as (_,address):
             with socket.create_connection(address,timeout=10) as sock:

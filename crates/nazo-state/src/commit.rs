@@ -569,7 +569,12 @@ impl<const SYNC: bool> Committer<SYNC> {
     #[inline(never)]
     pub(crate) fn compact(
         &self,
-        build: impl FnOnce(std::fs::File, u64, u64, &mut std::fs::File) -> io::Result<u64>,
+        build: impl FnOnce(
+            crate::journal::CheckpointInput,
+            u64,
+            u64,
+            &mut std::fs::File,
+        ) -> io::Result<u64>,
     ) -> io::Result<std::fs::File> {
         use std::io::{Read, Seek, SeekFrom};
         let (path, input, begin, frames) = {
@@ -595,15 +600,37 @@ impl<const SYNC: bool> Committer<SYNC> {
         };
         // Bound catch-up under sustained overload. The original generation
         // stays authoritative until the replacement is complete and synced.
-        for _ in 0..32 {
+        // Keep the same temporary inode and cursor across three former
+        // 32-pass windows. Never interrupt an in-flight sync or publication.
+        const MAX_PASSES: usize = 96;
+        const MAX_CATCHUP: std::time::Duration = std::time::Duration::from_secs(2);
+        let started = std::time::Instant::now();
+        let mut pass = 0;
+        loop {
+            pass += 1;
             let end = self.idle_journal()?.journal.as_mut().unwrap().end()?;
             copy(&mut next, end - copied)?;
             copied = end;
             next.sync_all()?;
+            #[cfg(test)]
+            tests::after_catchup_sync(self, pass)?;
             let _gate = self.sync_gate.lock();
             let mut state = self.idle_journal()?;
             let remaining = state.journal.as_mut().unwrap().end()? - copied;
             if remaining > 256 * 1024 {
+                let elapsed = started.elapsed();
+                #[cfg(test)]
+                let elapsed = tests::catchup_elapsed(elapsed);
+                if elapsed >= MAX_CATCHUP || pass == MAX_PASSES {
+                    drop(state);
+                    drop(_gate);
+                    return Err(io::Error::new(
+                        io::ErrorKind::WouldBlock,
+                        format!(
+                            "checkpoint catch-up exhausted after {pass} passes in {elapsed:?} ({remaining} WAL bytes pending)"
+                        ),
+                    ));
+                }
                 continue;
             }
             let mut leader = Leadership {
@@ -622,10 +649,6 @@ impl<const SYNC: bool> Committer<SYNC> {
                 .publish_checkpoint(&path, next);
             return leader.finish(result, None);
         }
-        Err(io::Error::new(
-            io::ErrorKind::WouldBlock,
-            "checkpoint cannot catch up with WAL",
-        ))
     }
 
     pub(crate) fn sync_through(&self, ticket: u64) -> io::Result<()> {
@@ -638,6 +661,98 @@ impl<const SYNC: bool> Committer<SYNC> {
         drop(state);
         self.sync_prefix()
     }
+    #[cfg(target_os = "linux")]
+    pub(crate) fn start_segments(&self) -> io::Result<()> {
+        self.idle_journal()?.journal.as_mut().unwrap().segment =
+            Some(crate::journal::segments::Segment::base());
+        Ok(())
+    }
+    #[cfg(target_os = "linux")]
+    pub(crate) fn prepare_spare(
+        &self,
+        retire: &mut crate::journal::segments::Retire,
+        spare: &mut Option<(u64, std::fs::File)>,
+    ) -> io::Result<()> {
+        use crate::journal::segments;
+        let _gate = self.sync_gate.lock();
+        let (root, next) = {
+            let state = self.idle_journal()?;
+            let (root, index, _) = state.journal.as_ref().unwrap().location();
+            (root.to_owned(), index + 1)
+        };
+        if spare.as_ref().is_some_and(|(id, _)| *id == next)
+            && (next != 1 || segments::anchored(&root)?)
+        {
+            return Ok(());
+        }
+        drop(spare.take());
+        if next == 1 {
+            retire.detach(&root)?;
+        }
+        let file = segments::prepare(&root, next)?;
+        *spare = Some((next, file));
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) fn rotate(
+        &self,
+        tx: &std::sync::mpsc::SyncSender<(std::fs::File, u64)>,
+        spare: &mut Option<(u64, std::fs::File)>,
+    ) -> io::Result<()> {
+        use crate::journal::segments::{self, Segment};
+        let _gate = self.sync_gate.lock();
+        let (root, next) = {
+            let s = self.idle_journal()?;
+            let (root, index, last) = s.journal.as_ref().unwrap().location();
+            if s.completed <= last.max(s.durable) {
+                return Ok(());
+            }
+            (root.to_owned(), index + 1)
+        };
+        // A concurrent checkpoint has already synced the previous generation.
+        if spare.as_ref().map(|v| v.0) != Some(next) || (next == 1 && !segments::anchored(&root)?) {
+            return Ok(());
+        }
+        let (_, file) = spare.take().unwrap();
+        let mut seg = Box::new(Segment {
+            through: 0,
+            offset: 0,
+            left: segments::LIMIT,
+            index: next,
+        });
+        let mut s = self.idle_journal()?;
+        let through = s.completed;
+        seg.through = through;
+        // No writer can append into a headerless segment. Drop the queue
+        // mutex before writing the boundary. Never fsync with this lease.
+        let mut leader = Leadership {
+            owner: self,
+            journal: s.journal.take(),
+        };
+        drop(s);
+        let result = leader
+            .journal
+            .as_mut()
+            .unwrap()
+            .switch(file, seg)
+            .and_then(|old| {
+                tx.try_send((old, through))
+                    .map_err(|_| io::Error::other("everysec backlog exceeded"))
+            });
+        leader.finish(result, Some(through))
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) fn sealed_sync(&self, file: std::fs::File, through: u64) -> io::Result<()> {
+        self.healthy()?;
+        file.sync_data()?;
+        let mut s = self.state.lock();
+        s.durable = s.durable.max(through);
+        self.ready.notify_all();
+        Ok(())
+    }
+
     // Retain a descriptor to the same inode, but leave the append cursor
     // with the WAL owner. A concurrent append may reach disk too, but only
     // the completed prefix sampled *before* sync_data is proven durable.
@@ -669,6 +784,15 @@ impl<const SYNC: bool> Committer<SYNC> {
         let mut state = self.state.lock();
         loop {
             self.healthy()?;
+            #[cfg(target_os = "linux")]
+            if state
+                .journal
+                .as_ref()
+                .is_some_and(|j| j.location().2 > state.durable)
+            {
+                self.ready.wait(&mut state);
+                continue;
+            }
             if let Some(journal) = state.journal.take() {
                 drop(state);
                 let mut leader = Leadership {

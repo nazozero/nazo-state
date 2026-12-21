@@ -316,7 +316,11 @@ where
                         }
                     }
                 }
-                #[cfg(all(target_os = "linux", target_env = "gnu"))]
+                #[cfg(all(
+                    target_os = "linux",
+                    target_env = "gnu",
+                    not(feature = "server-jemalloc")
+                ))]
                 if E::MAY_BLOCK && self.decoder.wide_frame() {
                     self.wide_request = true;
                 }
@@ -346,6 +350,12 @@ where
                 self.buffered = end < self.rx.len();
                 if self.session.wait.is_some() {
                     self.buffered = false;
+                    break;
+                }
+                if E::MAY_BLOCK && !executed && nazo_state::CommitPort::control_pending() {
+                    // Control ends the turn. CLIENT REPLY may suppress only this
+                    // response, leaving an earlier pipelined +OK at the tail.
+                    self.control_reply = self.tx.len() > response_start;
                     break;
                 }
                 if control {
@@ -379,15 +389,14 @@ where
                     break;
                 }
                 if E::MAY_BLOCK
-                    && ((!executed && nazo_state::CommitPort::control_pending())
-                        || turn_start.is_some_and(|start| {
-                            // Give a byte-heavy Sync turn time to finish a pipeline.
-                            // The command, reply and control boundaries still apply.
-                            let bulk = E::NEEDS_SYNC
-                                && (end.saturating_sub(request_start) >= REPLY_BATCH
-                                    || self.tx.len() >= REPLY_BATCH);
-                            start.elapsed() >= if bulk { SYNC_TURN * 2 } else { SYNC_TURN }
-                        }))
+                    && turn_start.is_some_and(|start| {
+                        // Give a byte-heavy Sync turn time to finish a pipeline.
+                        // The command, reply and control boundaries still apply.
+                        let bulk = E::NEEDS_SYNC
+                            && (end.saturating_sub(request_start) >= REPLY_BATCH
+                                || self.tx.len() >= REPLY_BATCH);
+                        start.elapsed() >= if bulk { SYNC_TURN * 2 } else { SYNC_TURN }
+                    })
                 {
                     break;
                 }

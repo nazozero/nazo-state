@@ -107,6 +107,10 @@ int fsync(int fd) {
     if (same(fd,"checkpoint.tmp")) {
         if (mode("checkpoint-temp-eio")) { event("temp-eio\n"); errno=EIO; return -1; }
         int result=(int)syscall(SYS_fsync,fd);
+        if (mode("checkpoint-lag")) {
+            event("catchup\n");
+            usleep(2100000);
+        }
         if (mode("kill-checkpoint-temp")) { event("temp-synced\n"); raise(SIGSTOP); }
         return result;
     }

@@ -376,7 +376,16 @@ where
                     }
                     client::WAL_FAILED => Ok(false),
                     sent => {
-                        if peer.wal_wait && sent > 1 {
+                        if sent == client::CHECKPOINT_BUSY {
+                            if peer.control_reply {
+                                debug_assert!(peer.tx.ends_with(b"+OK\r\n"));
+                                peer.tx.truncate(peer.tx.len() - b"+OK\r\n".len());
+                                crate::resp::error(
+                                    &mut peer.tx,
+                                    "-TRYAGAIN checkpoint catch-up budget exhausted",
+                                );
+                            }
+                        } else if peer.wal_wait && sent > 1 {
                             peer.sent += usize::from(sent - 1);
                             if peer.sent == peer.tx.len() {
                                 peer.tx.clear();
@@ -460,7 +469,11 @@ where
             // Only a wide command can leave large edit directories in
             // several arenas. Its WAL frame must have left the pipeline
             // before reclamation. Ordinary disconnects never initiate it.
-            #[cfg(all(target_os = "linux", target_env = "gnu"))]
+            #[cfg(all(
+                target_os = "linux",
+                target_env = "gnu",
+                not(feature = "server-jemalloc")
+            ))]
             if E::MAY_BLOCK && peer.wide_request && !peer.wal_wait {
                 peer.wide_request = false;
                 // SAFETY: glibc releases free pages without changing policy.

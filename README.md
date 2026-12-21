@@ -28,6 +28,8 @@ cargo build --release --locked -p nazo-state-server
 target/release/nazo-state-server 127.0.0.1:6380 128
 ```
 
+Linux GNU server binaries use jemalloc by default. Building them requires a C compiler and GNU Make. The embedded crate uses the host allocator. For a system-allocator server with the same command set, append `--no-default-features --features replication,cluster,sentinel,vector,timeseries,probabilistic,json,search`.
+
 In another terminal, write over RESP2 and read over RESP3.
 
 ```sh

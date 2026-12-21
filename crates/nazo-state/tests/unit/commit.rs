@@ -828,3 +828,91 @@ fn concurrent_acknowledgements_survive_process_kill() {
         "a successfully synced ticket was lost"
     );
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn delayed_segment_sync_cannot_advance_a_barrier_across_a_gap() {
+    let dir = Directory::new();
+    let wal = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
+    let (tx, rx) = mpsc::sync_channel(3);
+    for i in 1..=3 {
+        wal.append(vec![i]).unwrap();
+        let mut spare = None;
+        wal.prepare_spare(&mut Default::default(), &mut spare)
+            .unwrap();
+        wal.rotate(&tx, &mut spare).unwrap();
+    }
+    assert_eq!(wal.state.lock().durable, 0);
+    wal.append(vec![4]).unwrap();
+    thread::scope(|scope| {
+        let h = scope.spawn(|| wal.sync_prefix());
+        for i in 1..=3 {
+            let (file, ticket) = rx.try_recv().unwrap();
+            assert_eq!(ticket, i);
+            assert!(!h.is_finished());
+            wal.sealed_sync(file, ticket).unwrap();
+        }
+        h.join().unwrap().unwrap();
+    });
+    assert_eq!(wal.state.lock().durable, 4);
+    drop(wal);
+    assert_eq!(dir.replay(), [vec![1], vec![2], vec![3], vec![4]]);
+}
+
+thread_local! {
+    static CATCHUP_PRESSURE: std::cell::Cell<Option<(usize,Duration)>> = const { std::cell::Cell::new(None) };
+}
+
+pub(super) fn after_catchup_sync<const SYNC: bool>(
+    wal: &Committer<SYNC>,
+    pass: usize,
+) -> io::Result<()> {
+    if CATCHUP_PRESSURE
+        .get()
+        .is_some_and(|(writes, _)| pass <= writes)
+    {
+        wal.append(vec![pass as u8; 256 * 1024 + 1])?;
+    }
+    Ok(())
+}
+
+pub(super) fn catchup_elapsed(real: Duration) -> Duration {
+    CATCHUP_PRESSURE.get().map_or(real, |(_, elapsed)| elapsed)
+}
+
+fn exercise_catchup(writes: usize, elapsed: Duration, exhausted: bool) {
+    let dir = Directory::new();
+    let wal = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
+    CATCHUP_PRESSURE.set(Some((writes, elapsed)));
+    let result = wal.compact(|_, begin, _, _| Ok(begin));
+    CATCHUP_PRESSURE.set(None);
+    if exhausted {
+        let err = result.unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::WouldBlock);
+        assert!(err.to_string().contains(&format!("after {writes} passes")));
+    } else {
+        drop(result.unwrap());
+    }
+    wal.append(b"after".to_vec()).unwrap();
+    wal.sync_prefix().unwrap();
+    drop(wal);
+    let frames = dir.replay();
+    assert_eq!(frames.len(), writes + 1);
+    for (i, data) in frames[..writes].iter().enumerate() {
+        assert_eq!(*data, vec![(i + 1) as u8; 256 * 1024 + 1]);
+    }
+    assert_eq!(frames[writes], b"after");
+}
+
+#[test]
+fn checkpoint_continues_the_same_snapshot_past_two_windows() {
+    exercise_catchup(72, Duration::from_millis(500), false);
+}
+#[test]
+fn checkpoint_time_budget_preserves_the_old_generation() {
+    exercise_catchup(1, Duration::from_secs(2), true);
+}
+#[test]
+fn checkpoint_pass_budget_preserves_the_old_generation() {
+    exercise_catchup(96, Duration::ZERO, true);
+}

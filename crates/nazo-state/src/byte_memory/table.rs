@@ -905,6 +905,12 @@ impl Table {
         });
     }
 
+    pub(super) fn reclaim_sparse_short(&mut self, hash: &RandomState) {
+        if self.short.sparse_for_reclaim() {
+            self.short.shrink_to_fit(hash);
+        }
+    }
+
     pub(super) fn reclaim_idle_deadlines(&mut self) -> bool {
         self.short.reclaim_idle()
     }

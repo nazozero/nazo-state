@@ -28,6 +28,8 @@ cargo build --release --locked -p nazo-state-server
 target/release/nazo-state-server 127.0.0.1:6380 128
 ```
 
+Linux GNU 独立服务默认使用 jemalloc，构建需要 C 编译器和 GNU Make。嵌入式库沿用宿主分配器。若要保留相同的命令集并使用系统分配器，在构建命令后追加 `--no-default-features --features replication,cluster,sentinel,vector,timeseries,probabilistic,json,search`。
+
 在另一个终端用 RESP2 写入，用 RESP3 读取。
 
 ```sh

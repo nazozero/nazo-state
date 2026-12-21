@@ -48,7 +48,7 @@ jobs:
           python3 -B tools/pgo/test_residency.py
       - name: Verify release licenses and archive contents
         run: python3 -B tools/pgo/test_notices.py
-      - name: Audit pure Rust builds and isolated TLS dependencies
+      - name: Audit Rust-only builds and isolated TLS and allocator dependencies
         run: python3 tools/check_rust_dependencies.py --output target/rust-dependencies.json
       - run: cargo +1.100.0 fmt --all -- --check
       - run: cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings
@@ -157,7 +157,7 @@ jobs:
           from pathlib import Path
           import tomllib
 
-          defaults = {"json", "search", "replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic"}
+          defaults = {"server-jemalloc", "json", "search", "replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic"}
           manifest = tomllib.loads(Path("crates/nazo-state-server/Cargo.toml").read_text())
           assert set(manifest["features"]["default"]) == defaults, manifest["features"]["default"]
           use_default = os.environ["CAPABILITY_DEFAULT"] == "true"

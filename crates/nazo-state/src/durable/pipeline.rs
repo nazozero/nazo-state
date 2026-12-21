@@ -19,19 +19,29 @@ const IDLE: u8 = 0;
 const ACTIVE: u8 = 1;
 const NOTIFIED: u8 = 2;
 
-type Completion = Box<dyn FnOnce(bool) + Send>;
+type Completion = Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>;
 struct Request {
     cut: Cut,
     notify: Option<Completion>,
     peers: usize,
 }
+impl Request {
+    fn wake_only(&self) -> bool {
+        self.peers == 0 && !self.cut.barrier && !self.cut.checkpoint && self.notify.is_none()
+    }
+}
 impl Drop for Request {
     fn drop(&mut self) {
         if let Some(notify) = self.notify.take() {
-            notify(false)
+            notify(Err(io::ErrorKind::BrokenPipe))
         }
     }
 }
+enum TimerEvent {
+    Published,
+    Stop,
+}
+
 // Created on first use. The WAL owner must remain available to drain
 // producers while the checkpoint captures and syncs its replacement.
 struct CheckpointWorker {
@@ -45,11 +55,12 @@ impl CheckpointWorker {
     fn submit<const SYNC: bool>(
         slot: &mut Option<Self>,
         store: &Arc<PersistentStore<SYNC>>,
+        refresh: Option<&mpsc::Sender<TimerEvent>>,
         request: &mut Request,
     ) -> io::Result<()> {
         let worker = match slot {
             Some(worker) => worker,
-            None => slot.insert(Self::start(store.clone())?),
+            None => slot.insert(Self::start(store.clone(), refresh.cloned())?),
         };
         worker
             .sender
@@ -63,7 +74,10 @@ impl CheckpointWorker {
 
     #[cold]
     #[inline(never)]
-    fn start<const SYNC: bool>(store: Arc<PersistentStore<SYNC>>) -> io::Result<Self> {
+    fn start<const SYNC: bool>(
+        store: Arc<PersistentStore<SYNC>>,
+        refresh: Option<mpsc::Sender<TimerEvent>>,
+    ) -> io::Result<Self> {
         let (sender, receiver) = mpsc::channel::<Request>();
         let thread = thread::Builder::new()
             .name("nazo-checkpoint".into())
@@ -74,6 +88,11 @@ impl CheckpointWorker {
                         .chain(receiver.try_iter())
                         .collect::<Vec<_>>();
                     let result = store.online_checkpoint();
+                    if result.is_ok()
+                        && let Some(timer) = refresh.as_ref()
+                    {
+                        let _ = timer.send(TimerEvent::Published);
+                    }
                     if let Err(e) = &result
                         && e.kind() != io::ErrorKind::WouldBlock
                     {
@@ -81,7 +100,7 @@ impl CheckpointWorker {
                     }
                     for mut request in requests {
                         if let Some(notify) = request.notify.take() {
-                            notify(result.is_ok());
+                            notify(result.as_ref().map(|_| ()).map_err(io::Error::kind));
                         }
                     }
                 }
@@ -95,12 +114,12 @@ pub struct CommitPort {
     queued: Option<Arc<AtomicU8>>,
     sender: Option<mpsc::Sender<Request>>,
     worker: Option<thread::JoinHandle<()>>,
-    periodic: Option<(mpsc::Sender<()>, thread::JoinHandle<()>)>,
+    periodic: Option<(mpsc::Sender<TimerEvent>, thread::JoinHandle<()>)>,
 }
 impl Drop for CommitPort {
     fn drop(&mut self) {
         if let Some((stop, handle)) = self.periodic.take() {
-            drop(stop);
+            let _ = stop.send(TimerEvent::Stop);
             let _ = handle.join();
         }
         drop(self.sender.take());
@@ -132,6 +151,86 @@ impl CommitPort {
         Self::start(store, everysec, ack_after_write)
     }
 
+    fn timer<const SYNC: bool>(
+        persistent: Arc<PersistentStore<SYNC>>,
+        stopped: mpsc::Receiver<TimerEvent>,
+    ) -> io::Result<thread::JoinHandle<()>> {
+        let handle = thread::Builder::new()
+            .name("nazo-sync".into())
+            .spawn(move || {
+                let journal = persistent.ordinary();
+                let period = Duration::from_secs(1);
+                let mut next = Instant::now() + period;
+                while let Err(mpsc::RecvTimeoutError::Timeout) =
+                    stopped.recv_timeout(next.saturating_duration_since(Instant::now()))
+                {
+                    next = Instant::now() + period;
+                    if journal.sync_dirty().is_err() {
+                        journal.fence();
+                        break;
+                    }
+                }
+            })?;
+        Ok(handle)
+    }
+
+    #[cfg(target_os = "linux")]
+    fn rotation_timer<const SYNC: bool>(
+        persistent: Arc<PersistentStore<SYNC>>,
+        stopped: mpsc::Receiver<TimerEvent>,
+    ) -> io::Result<thread::JoinHandle<()>> {
+        persistent.ordinary().start_segments()?;
+        let (tx, rx) = mpsc::sync_channel(3);
+        let flusher = persistent.clone();
+        let sync = thread::Builder::new()
+            .name("nazo-sync".into())
+            .spawn(move || {
+                let wal = flusher.ordinary();
+                for (file, through) in rx {
+                    if wal.sealed_sync(file, through).is_err() {
+                        wal.fence();
+                        break;
+                    }
+                }
+            })?;
+        let handle = thread::Builder::new()
+            .name("nazo-rotate".into())
+            .spawn(move || {
+                let wal = persistent.ordinary();
+                let mut retire = crate::journal::segments::Retire::default();
+                let mut deadline = Instant::now() + Duration::from_secs(1);
+                let mut spare = None;
+                let prepare_at = Instant::now() + Duration::from_millis(500);
+                loop {
+                    let next = if spare.is_none() {
+                        prepare_at.min(deadline)
+                    } else {
+                        deadline
+                    };
+                    match stopped.recv_timeout(next.saturating_duration_since(Instant::now())) {
+                        Ok(TimerEvent::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                        Err(mpsc::RecvTimeoutError::Timeout) if Instant::now() >= deadline => {
+                            deadline = Instant::now() + Duration::from_secs(1);
+                            if wal.rotate(&tx, &mut spare).is_err() {
+                                wal.fence();
+                                break;
+                            }
+                        }
+                        _ => {}
+                    }
+                    if wal.prepare_spare(&mut retire, &mut spare).is_err() {
+                        wal.fence();
+                        break;
+                    }
+                }
+                drop(tx);
+                if sync.join().is_err() {
+                    wal.fence();
+                }
+            })?;
+        Ok(handle)
+    }
+
     fn start<const SYNC: bool>(
         store: Arc<PersistentStore<SYNC>>,
         everysec: bool,
@@ -151,29 +250,29 @@ impl CommitPort {
         let queued = (!ack_after_write).then(|| Arc::new(AtomicU8::new(IDLE)));
         let wake = queued.clone();
         // Only everysec needs a timer. It never owns the append queue.
+        let segmented = cfg!(target_os = "linux")
+            && everysec
+            && std::env::var_os("NAZO_SEGMENT_EXPERIMENT").is_some_and(|v| v == "1");
         let periodic = if everysec {
             let (stop, stopped) = mpsc::channel();
             let persistent = store.clone();
-            let handle = thread::Builder::new()
-                .name("nazo-sync".into())
-                .spawn(move || {
-                    let journal = persistent.ordinary();
-                    let period = Duration::from_secs(1);
-                    let mut next = Instant::now() + period;
-                    while let Err(mpsc::RecvTimeoutError::Timeout) =
-                        stopped.recv_timeout(next.saturating_duration_since(Instant::now()))
-                    {
-                        next = Instant::now() + period;
-                        if journal.sync_dirty().is_err() {
-                            journal.fence();
-                            break;
-                        }
-                    }
-                })?;
-            Some((stop, handle))
+            #[cfg(target_os = "linux")]
+            if segmented {
+                Some((stop, Self::rotation_timer(persistent, stopped)?))
+            } else {
+                Some((stop, Self::timer(persistent, stopped)?))
+            }
+            #[cfg(not(target_os = "linux"))]
+            {
+                Some((stop, Self::timer(persistent, stopped)?))
+            }
         } else {
             None
         };
+        let refresh = periodic
+            .as_ref()
+            .filter(|_| segmented)
+            .map(|(s, _)| s.clone());
         let worker = thread::Builder::new()
             .name("nazo-wal".into())
             .spawn(move || {
@@ -191,9 +290,7 @@ impl CommitPort {
                     rx.recv().ok()
                 } {
                     if let Some(flag) = &wake
-                        && first.peers == 0
-                        && !first.cut.barrier
-                        && first.notify.is_none()
+                        && first.wake_only()
                     {
                         flag.swap(ACTIVE, Ordering::AcqRel);
                         if journal.drain_visible().is_err() {
@@ -242,7 +339,12 @@ impl CommitPort {
                         let result = (|| -> io::Result<()> {
                             journal.complete_visible(cut.ticket)?;
                             if cut.checkpoint {
-                                CheckpointWorker::submit(&mut checkpoint, &store, &mut request)?;
+                                CheckpointWorker::submit(
+                                    &mut checkpoint,
+                                    &store,
+                                    refresh.as_ref(),
+                                    &mut request,
+                                )?;
                             } else if cut.barrier && !SYNC {
                                 journal.sync_through(cut.ticket)?;
                             }
@@ -252,7 +354,7 @@ impl CommitPort {
                             journal.fence();
                         }
                         if let Some(observer) = request.notify.take() {
-                            observer(result.is_ok())
+                            observer(result.map_err(|_| io::ErrorKind::Other))
                         }
                     }
                 }
