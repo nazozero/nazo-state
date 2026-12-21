@@ -5,7 +5,8 @@ mod function_commands;
 mod function_vm;
 mod msgpack;
 mod strings;
-pub(super) use function_commands::Functions;
+pub(super) use function_commands::{Functions, queued as queued_fcall};
+pub(super) use function_vm::Invocation;
 pub(crate) use function_vm::validate_catalog;
 mod replies;
 mod vm;
@@ -272,6 +273,10 @@ pub(super) fn is_eval(verb: &[u8]) -> bool {
         .any(|name| verb.eq_ignore_ascii_case(name))
 }
 
+pub(super) fn is_fcall(verb: &[u8]) -> bool {
+    verb.eq_ignore_ascii_case(b"FCALL") || verb.eq_ignore_ascii_case(b"FCALL_RO")
+}
+
 pub(super) fn unavailable(waiters: &Waiters) -> Option<&'static str> {
     if waiters.cluster_mode() || crate::replay::replaying() {
         return Some("-ERR scripting is not supported in cluster or replay mode");
@@ -423,18 +428,29 @@ pub(super) fn queued_eval(
     let Some(eval) = Eval::prepare(waiters, a, out)? else {
         return Ok(());
     };
-    for key in &eval.keys {
+    if check_queued_keys(store, &eval.keys, indexed, out)? {
+        out.extend_from_slice(&eval.run(waiters, store, version)?);
+    }
+    Ok(())
+}
+
+fn check_queued_keys(
+    store: &impl Engine,
+    keys: &[&[u8]],
+    indexed: impl Fn(&[u8]) -> bool,
+    out: &mut Vec<u8>,
+) -> io::Result<bool> {
+    for key in keys {
         if indexed(key) {
             resp::error(out, "-ERR scripts on indexed keys are not supported");
-            return Ok(());
+            return Ok(false);
         }
         if store.get(key, |row| row.is_some_and(|v| v.len() > MAX_BYTES))? {
             resp::error(out, "-ERR script key exceeds the configured value limit");
-            return Ok(());
+            return Ok(false);
         }
     }
-    out.extend_from_slice(&eval.run(waiters, store, version)?);
-    Ok(())
+    Ok(true)
 }
 
 fn nested(

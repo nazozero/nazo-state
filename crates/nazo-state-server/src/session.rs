@@ -1046,7 +1046,7 @@ impl Session {
         let buffered = self.transaction.is_some();
         #[cfg(feature = "lua")]
         if buffered && route::classify(verb) == route::Route::Scripting {
-            let reason = if crate::scripting::is_eval(verb) {
+            let reason = if crate::scripting::is_eval(verb) || crate::scripting::is_fcall(verb) {
                 crate::scripting::unavailable(waiters)
             } else {
                 Some("-ERR scripting inside MULTI is not supported for this command")

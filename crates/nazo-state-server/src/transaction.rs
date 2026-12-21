@@ -143,6 +143,7 @@ impl<'a> LockedAttempt<'a> {
         qualified: &[(u64, &[u8])],
         keys: &[&[u8]],
         blocking: &[(usize, u64, Result<Operation, &'static str>)],
+        #[cfg(feature = "lua")] invocation: &io::Result<Option<crate::scripting::Invocation<'_>>>,
         mut rows: AtomicRows<'_>,
     ) -> io::Result<(Vec<TransactionEdit>, Vec<usize>)> {
         let at = rows.at;
@@ -206,16 +207,31 @@ impl<'a> LockedAttempt<'a> {
                 continue;
             }
             #[cfg(feature = "lua")]
-            if matches!(command.keys, Keys::Eval) {
+            if matches!(command.keys, Keys::Eval | Keys::Fcall) {
                 let staged = Staged::new(keys, &mut rows).with_transaction_config(db, waiters);
-                crate::scripting::queued_eval(
-                    &staged,
-                    waiters,
-                    ver,
-                    args,
-                    &mut self.reply,
-                    |key| DatabaseId(current).with_key(key, |physical| db.search_matches(physical)),
-                )?;
+                let indexed = |key: &[u8]| {
+                    DatabaseId(current).with_key(key, |physical| db.search_matches(physical))
+                };
+                if matches!(command.keys, Keys::Fcall) {
+                    crate::scripting::queued_fcall(
+                        &staged,
+                        waiters,
+                        ver,
+                        args,
+                        &mut self.reply,
+                        indexed,
+                        invocation,
+                    )?;
+                } else {
+                    crate::scripting::queued_eval(
+                        &staged,
+                        waiters,
+                        ver,
+                        args,
+                        &mut self.reply,
+                        indexed,
+                    )?;
+                }
                 if reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
                     return Err(io::Error::other("transaction result exceeds service limit"));
                 }
@@ -265,6 +281,8 @@ enum Keys {
     Scope,
     #[cfg(feature = "lua")]
     Eval,
+    #[cfg(feature = "lua")]
+    Fcall,
     // Discovers index and document keys, never arbitrary Set payloads.
     DocumentQuery,
     HashImport,
@@ -426,6 +444,8 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"FT.SUGLEN" => (one, n == 2),
         #[cfg(feature = "lua")]
         b"EVAL" | b"EVAL_RO" | b"EVALSHA" | b"EVALSHA_RO" => (Keys::Eval, n >= 3),
+        #[cfg(feature = "lua")]
+        b"FCALL" | b"FCALL_RO" => (Keys::Fcall, n >= 3),
         b"FLUSHDB" | b"FLUSHALL" => (Keys::Scope, true),
         b"SWAPDB" => (Keys::Scope, n == 3),
         b"SORT" | b"SORT_RO" => (Keys::Scope, n >= 2),
@@ -922,7 +942,7 @@ impl Transaction {
                 }
                 Keys::DocumentQuery => query_scope = true,
                 #[cfg(feature = "lua")]
-                Keys::Eval => {
+                Keys::Eval | Keys::Fcall => {
                     if let Ok(count) = crate::scripting::eval_key_count(args) {
                         qualified.extend(args.tail(3).take(count).map(|key| (selected, key)));
                     }
@@ -1324,6 +1344,25 @@ impl Transaction {
                 out,
             );
         }
+        // Lazily loading the catalog and reserving its owner must precede
+        // storage locks, as for standalone FCALL. Surface a failed admission
+        // only if an actual FCALL child runs after WATCH and ACL checks.
+        #[cfg(feature = "lua")]
+        let worker = self
+            .commands
+            .iter()
+            .any(|command| {
+                matches!(command.keys, Keys::Fcall)
+                    && crate::acl::current_allowed(command.args())
+                    && crate::scripting::eval_key_count(command.args()).is_ok()
+            })
+            .then(|| waiters.functions.worker(db))
+            .transpose();
+        #[cfg(feature = "lua")]
+        let invocation = match &worker {
+            Ok(worker) => Ok(worker.as_ref().and_then(|worker| worker.reserve().ok())),
+            Err(error) => Err(io::Error::other(error.to_string())),
+        };
         #[cfg(feature = "timeseries")]
         let mut discovered = Vec::<(u64, Vec<u8>)>::new();
         #[cfg(feature = "timeseries")]
@@ -1425,7 +1464,16 @@ impl Transaction {
                         .with_tracking(&keys);
                     rows.members = set;
                     let (edits, pushes) = attempt.execute_locked(
-                        &self, db, waiters, ver, &qualified, &keys, &blocking, rows,
+                        &self,
+                        db,
+                        waiters,
+                        ver,
+                        &qualified,
+                        &keys,
+                        &blocking,
+                        #[cfg(feature = "lua")]
+                        &invocation,
+                        rows,
                     )?;
                     Ok((edits, (true, pushes)))
                 };

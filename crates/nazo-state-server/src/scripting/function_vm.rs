@@ -260,11 +260,11 @@ mod tests;
 
 /// Dedicated owner keeps non-Send interpreter handles on their creation thread.
 /// This is internal; the caller owns the nested Redis transaction.
-pub(super) struct Worker {
+pub(crate) struct Worker {
     queue: std::sync::mpsc::SyncSender<Job>,
     admitted: std::sync::Mutex<()>,
 }
-pub(super) struct Invocation<'a> {
+pub(crate) struct Invocation<'a> {
     worker: &'a Worker,
     _admission: std::sync::MutexGuard<'a, ()>,
 }
@@ -428,7 +428,7 @@ impl Worker {
         })
     }
 
-    pub(super) fn reserve(&self) -> std::io::Result<Invocation<'_>> {
+    pub(crate) fn reserve(&self) -> std::io::Result<Invocation<'_>> {
         let admission = self
             .admitted
             .try_lock()

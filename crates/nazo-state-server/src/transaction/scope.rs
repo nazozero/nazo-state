@@ -47,7 +47,7 @@ impl super::Command {
     ) -> io::Result<()> {
         let args = self.args();
         #[cfg(feature = "lua")]
-        if matches!(self.keys, Keys::Eval) {
+        if matches!(self.keys, Keys::Eval | Keys::Fcall) {
             resp::error(
                 reply,
                 "-ERR scripting is not supported in whole-store transactions",

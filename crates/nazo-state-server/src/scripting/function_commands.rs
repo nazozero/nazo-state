@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use super::{
     execute_nested,
-    function_vm::{Mutation, RestorePolicy, Worker},
+    function_vm::{Invocation, Mutation, RestorePolicy, Worker},
     replies, vm,
 };
 
@@ -46,7 +46,7 @@ fn publish(db: &impl Engine, raw: Vec<u8>) -> io::Result<()> {
 }
 
 impl Functions {
-    fn worker(&self, db: &impl Engine) -> io::Result<Arc<Worker>> {
+    pub(crate) fn worker(&self, db: &impl Engine) -> io::Result<Arc<Worker>> {
         let mut slot = self
             .0
             .lock()
@@ -255,60 +255,115 @@ pub(super) fn dispatch(
         }
         return Ok(());
     }
-    if a.len() < 3 {
-        resp::wrong_arity(out, a.at(0));
-        return Ok(());
-    }
-    let Some(count) = std::str::from_utf8(a.at(2))
-        .ok()
-        .and_then(|s| s.parse::<usize>().ok())
-        .filter(|&n| n <= nazo_state::MAX_WRITE_KEYS && n <= a.len() - 3)
-    else {
-        resp::error(out, "-ERR invalid number of function keys");
+    let Some(call) = Call::prepare(a, out) else {
         return Ok(());
     };
-    if a.len() - 3 > vm::MAX_ARGUMENTS
-        || a.tail(3)
-            .try_fold(0usize, |sum, arg| {
-                sum.checked_add(arg.len())
-                    .filter(|size| *size <= vm::MAX_BYTES)
-            })
-            .is_none()
-        || a.at(1).len() > codec::MAX_SOURCE
-    {
-        resp::error(out, "-ERR function arguments exceed budget");
-        return Ok(());
-    }
     let worker = waiters.functions.worker(db)?;
-    let invocation = match worker.reserve() {
-        Ok(invocation) => invocation,
-        Err(_) => {
-            resp::error(out, "-BUSY Lua function owner is busy");
-            return Ok(());
-        }
+    let Ok(invocation) = worker.reserve() else {
+        busy(out);
+        return Ok(());
     };
-    let original: Vec<_> = (3..3 + count).map(|i| a.at(i)).collect();
-    let mut keys = original.clone();
-    keys.sort_unstable();
-    keys.dedup();
-    let reply = crate::transaction::script_rows(db, database, waiters, &keys, |rows| {
-        let result = invocation.call(
-            a.at(1).to_vec(),
-            original.into_iter().map(<[u8]>::to_vec).collect(),
-            a.tail(3 + count).map(<[u8]>::to_vec).collect(),
-            version,
-            a.at(0).eq_ignore_ascii_case(b"FCALL_RO"),
-            |args, inner, read_only| execute_nested(rows, &keys, read_only, args, inner),
-        )?;
-        Ok(match result {
-            Ok(reply) => reply,
-            Err(error) => {
-                let mut reply = Vec::new();
-                replies::line(&mut reply, b"-ERR ", error.as_bytes());
-                reply
-            }
-        })
+    let reply = crate::transaction::script_rows(db, database, waiters, &call.keys, |rows| {
+        call.run(rows, &invocation, version)
     })?;
     out.extend_from_slice(&reply);
+    Ok(())
+}
+
+fn busy(out: &mut Vec<u8>) {
+    resp::error(out, "-BUSY Lua function owner is busy");
+}
+
+struct Call<'a> {
+    args: Args<'a>,
+    count: usize,
+    keys: Vec<&'a [u8]>,
+}
+
+impl<'a> Call<'a> {
+    fn prepare(args: Args<'a>, out: &mut Vec<u8>) -> Option<Self> {
+        if args.len() < 3 {
+            resp::wrong_arity(out, args.at(0));
+            return None;
+        }
+        let count = match super::eval_key_count(args) {
+            Ok(count) => count,
+            Err(reason) => {
+                resp::error(out, reason);
+                return None;
+            }
+        };
+        if args.len() - 3 > vm::MAX_ARGUMENTS
+            || args
+                .tail(3)
+                .try_fold(0usize, |sum, arg| {
+                    sum.checked_add(arg.len())
+                        .filter(|size| *size <= vm::MAX_BYTES)
+                })
+                .is_none()
+            || args.at(1).len() > codec::MAX_SOURCE
+        {
+            resp::error(out, "-ERR function arguments exceed budget");
+            return None;
+        }
+        let mut keys: Vec<_> = args.tail(3).take(count).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        Some(Self { args, count, keys })
+    }
+
+    fn run(
+        &self,
+        store: &impl Engine,
+        invocation: &Invocation<'_>,
+        version: RespVersion,
+    ) -> io::Result<Vec<u8>> {
+        let args = self.args;
+        Ok(
+            match invocation.call(
+                args.at(1).to_vec(),
+                args.tail(3).take(self.count).map(<[u8]>::to_vec).collect(),
+                args.tail(3 + self.count).map(<[u8]>::to_vec).collect(),
+                version,
+                args.at(0).eq_ignore_ascii_case(b"FCALL_RO"),
+                |args, inner, read_only| execute_nested(store, &self.keys, read_only, args, inner),
+            )? {
+                Ok(reply) => reply,
+                Err(error) => {
+                    let mut reply = Vec::new();
+                    replies::line(&mut reply, b"-ERR ", error.as_bytes());
+                    reply
+                }
+            },
+        )
+    }
+}
+
+pub(crate) fn queued(
+    store: &impl Engine,
+    waiters: &Waiters,
+    version: RespVersion,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    indexed: impl Fn(&[u8]) -> bool,
+    invocation: &io::Result<Option<Invocation<'_>>>,
+) -> io::Result<()> {
+    if let Some(reason) = super::unavailable(waiters) {
+        resp::error(out, reason);
+        return Ok(());
+    }
+    let Some(call) = Call::prepare(args, out) else {
+        return Ok(());
+    };
+    let Some(invocation) = invocation
+        .as_ref()
+        .map_err(|error| io::Error::other(error.to_string()))?
+    else {
+        busy(out);
+        return Ok(());
+    };
+    if super::check_queued_keys(store, &call.keys, indexed, out)? {
+        out.extend_from_slice(&call.run(store, invocation, version)?);
+    }
     Ok(())
 }

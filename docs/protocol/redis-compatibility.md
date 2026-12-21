@@ -85,11 +85,10 @@ declared-key boundaries or read-only mode.
 
 The bridge uses the existing bounded command transaction path. A Lua error preserves a
 successful write prefix; a failed storage commit is not acknowledged.
-EVAL, EVAL_RO, EVALSHA and EVALSHA_RO may queue in scoped-key MULTI/EXEC.
+EVAL, EVAL_RO, EVALSHA, EVALSHA_RO, FCALL and FCALL_RO may queue in scoped-key MULTI/EXEC.
 They share the queued transaction's atomic write scope and database selection.
 Script-level errors occupy one EXEC reply and preserve completed staged writes;
-a failed storage commit publishes none. FCALL, FCALL_RO, SCRIPT and FUNCTION
-cannot be queued. Whole-store transactions do not support queued Lua.
+a failed storage commit publishes none. SCRIPT and FUNCTION controls cannot be queued. Whole-store transactions do not support queued Lua.
 Scripting on indexed keys, in cluster mode or during active replication
 is not supported.
 SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The
