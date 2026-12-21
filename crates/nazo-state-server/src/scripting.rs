@@ -215,10 +215,23 @@ impl Cache {
                     "    Remove cached scripts; defaults to synchronous reclamation.",
                     "LOAD <script>",
                     "    Cache a script without executing it.",
+                    "KILL",
+                    "    Cancel an executing script before it writes.",
+                    "DEBUG NO",
+                    "    Leave interactive debugging disabled.",
                     "HELP",
                     "    Print this help.",
                 ],
             );
+        } else if sub.eq_ignore_ascii_case(b"DEBUG") && a.len() == 3 {
+            let mode = a.at(2);
+            if mode.eq_ignore_ascii_case(b"NO") {
+                out.extend_from_slice(resp::OK);
+            } else if mode.eq_ignore_ascii_case(b"YES") || mode.eq_ignore_ascii_case(b"SYNC") {
+                resp::error(out, "-ERR interactive Lua debugging is not supported");
+            } else {
+                resp::error(out, "-ERR Use SCRIPT DEBUG YES/SYNC/NO");
+            }
         } else if sub.eq_ignore_ascii_case(b"LOAD") && a.len() == 3 {
             match Script::compile(a.at(2), &[], &[]) {
                 Ok(_) => {

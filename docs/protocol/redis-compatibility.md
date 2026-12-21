@@ -161,7 +161,13 @@ unsupported.
 The three-primary Redis comparison lives in
 `tools/redis_compat/lua_cluster_routing.py` (Redis server, Redis CLI,
 Nazo-State server).
-SCRIPT DEBUG/KILL and Lua timeout configuration are not supported. The
+`SCRIPT KILL` and `FUNCTION KILL` can interrupt a running call through a
+separately serviced connection before the first admitted write. The host
+uses the existing VM instruction hook; cancellation does not expose Lua's
+debug library or lift script budgets. Calls that have started writing
+reject cancellation and keep their committed prefix. `SCRIPT DEBUG NO`
+keeps interactive debugging disabled; YES, SYNC and Lua timeout
+configuration are not supported. The
 script cache is in-memory; it is not replicated or persisted. Up to 500 scripts
 first seen through EVAL/EVAL_RO survive by execution recency; SCRIPT EXISTS
 does not refresh them. First admission by SCRIPT LOAD instead uses a separate
@@ -181,8 +187,10 @@ supports descriptions and `no-writes`: only functions registered with it
 can be called by `FCALL_RO`, and neither call form allows such a function
 to write. Function names are case-insensitive; library names retain case.
 `FUNCTION HELP` lists the available subcommands. `FUNCTION STATS` reports
-library and function counts while idle; it returns BUSY if the Lua owner
-is busy rather than reporting an incorrect idle snapshot. Read-only
+library and function counts. Through a separately serviced connection it
+also reports the name, command arguments and elapsed time of a running
+function, without waiting for its VM owner. During an EVAL call it
+returns BUSY. Read-only
 `FUNCTION HELP`, `LIST`, `STATS` and `DUMP` can queue in standalone
 `MULTI/EXEC`. They observe the catalog at execution time, after WATCH and
 per-command permission checks. LOAD, RESTORE, DELETE and FLUSH also queue
@@ -195,8 +203,8 @@ afterimages and committed function catalog replacements in order, including
 inside EXEC. A full sync resets the receiving library VM to the source
 catalog; it does not copy Lua closure state. A connected standalone replica
 admits catalog reads and FCALL_RO subject to its ACL and stale-data policy.
-Running-script metadata, FUNCTION KILL and other registration flags are not
-supported. Lua library registration uses a restricted environment distinct
+Other registration flags are not supported. Lua library registration
+uses a restricted environment distinct
 from callback execution; the Redis API exposes the 8.12.0 compatibility
 version in both phases. The dedicated thread owns library VMs;
 nested commands run in the caller's transaction and use its ACL.

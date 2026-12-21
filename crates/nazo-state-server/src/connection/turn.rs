@@ -563,6 +563,16 @@ where
     }
 
     #[cfg(feature = "lua")]
+    if response_start != 0
+        && args.len() == 3
+        && args.at(0).eq_ignore_ascii_case(b"SCRIPT")
+        && args.at(1).eq_ignore_ascii_case(b"DEBUG")
+    {
+        resp::error(tx, "-ERR SCRIPT DEBUG must be called outside a pipeline");
+        session.finish_command(tx, response_start);
+        return Ok(SlowOutcome::Continue);
+    }
+    #[cfg(feature = "lua")]
     if session.lua_interrupt(waiters, args, tx) {
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);

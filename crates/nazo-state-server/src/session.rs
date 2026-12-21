@@ -1051,10 +1051,14 @@ impl Session {
         args: Args<'_>,
         out: &mut Vec<u8>,
     ) -> bool {
-        if self.transaction.is_some()
-            || args.len() != 2
-            || !args.at(1).eq_ignore_ascii_case(b"KILL")
+        if self.transaction.is_some() || args.len() != 2 {
+            return false;
+        }
+        if args.at(0).eq_ignore_ascii_case(b"FUNCTION") && args.at(1).eq_ignore_ascii_case(b"STATS")
         {
+            return waiters.scripts.interrupt.active_stats(out, self.version);
+        }
+        if !args.at(1).eq_ignore_ascii_case(b"KILL") {
             return false;
         }
         use crate::scripting::interrupt::Kind;

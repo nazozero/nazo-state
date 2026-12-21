@@ -100,7 +100,9 @@ fn help(out: &mut Vec<u8>) {
         "LIST [LIBRARYNAME PATTERN] [WITHCODE]",
         "    List matching libraries and their functions.",
         "STATS",
-        "    Report library and function counts while the Lua owner is idle.",
+        "    Report library/function counts and the running function, if any.",
+        "KILL",
+        "    Cancel a running function before it writes.",
         "FLUSH [ASYNC|SYNC]",
         "    Remove all libraries.",
         "DUMP",
@@ -116,7 +118,13 @@ fn help(out: &mut Vec<u8>) {
     }
 }
 
-fn stats(out: &mut Vec<u8>, version: RespVersion, libraries: usize, functions: usize) {
+pub(super) fn stats(
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    libraries: usize,
+    functions: usize,
+    running: Option<(&super::interrupt::FunctionFrame, &[u8], std::time::Duration)>,
+) {
     let map = |out: &mut Vec<u8>, count| match version {
         RespVersion::Resp2 => resp::array(out, 2 * count),
         RespVersion::Resp3 => resp::aggregate_header(out, b'%', count),
@@ -126,11 +134,24 @@ fn stats(out: &mut Vec<u8>, version: RespVersion, libraries: usize, functions: u
     };
     map(out, 2);
     label(out, b"running_script");
-    out.extend_from_slice(if version == RespVersion::Resp3 {
-        b"_\r\n"
+    if let Some((frame, name, elapsed)) = running {
+        map(out, 3);
+        label(out, b"name");
+        label(out, name);
+        label(out, b"command");
+        resp::array(out, frame.argv.len());
+        for arg in &frame.argv {
+            label(out, arg);
+        }
+        label(out, b"duration_ms");
+        resp::int(out, i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX));
     } else {
-        resp::NIL
-    });
+        out.extend_from_slice(if version == RespVersion::Resp3 {
+            b"_\r\n"
+        } else {
+            resp::NIL
+        });
+    }
     label(out, b"engines");
     map(out, 1);
     label(out, b"LUA");
@@ -277,7 +298,7 @@ impl PreparedRead {
             }
             Self::Stats => {
                 let (libraries, functions) = owner.counts()?;
-                stats(out, version, libraries, functions);
+                stats(out, version, libraries, functions, None);
             }
             Self::Dump => {
                 resp::bulk(out, Some(&owner.dump()?));
@@ -587,18 +608,19 @@ impl<'a> Call<'a> {
         invocation: &Invocation<'_>,
         version: RespVersion,
     ) -> io::Result<Vec<u8>> {
-        use super::interrupt::{BUSY, Kind};
-        let Some(active) = registry.begin(Kind::Function) else {
+        use super::interrupt::{BUSY, FunctionFrame, Kind};
+        let args = self.args;
+        let frame = FunctionFrame {
+            argv: args.tail(0).map(<[u8]>::to_vec).collect(),
+            key_count: self.count,
+        };
+        let Some(active) = registry.begin_function(frame) else {
             let mut reply = Vec::new();
             resp::error(&mut reply, BUSY);
             return Ok(reply);
         };
-        let args = self.args;
         let result = invocation.call_controlled(
-            args.at(1).to_vec(),
-            args.tail(3).take(self.count).map(<[u8]>::to_vec).collect(),
-            args.tail(3 + self.count).map(<[u8]>::to_vec).collect(),
-            (version, args.at(0).eq_ignore_ascii_case(b"FCALL_RO")),
+            version,
             active.token().clone(),
             |args, inner, read_only| {
                 execute_nested_controlled(store, &self.keys, read_only, args, inner, active.token())

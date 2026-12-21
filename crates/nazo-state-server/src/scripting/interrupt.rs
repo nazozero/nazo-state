@@ -1,6 +1,6 @@
 //! Server-owned cancellation state. Never expose debug hooks to Lua code.
 use std::sync::{
-    Arc, Mutex,
+    Arc, Mutex, OnceLock,
     atomic::{
         AtomicU8,
         Ordering::{AcqRel, Acquire},
@@ -25,6 +25,31 @@ pub(crate) enum Kind {
 pub(super) struct Turn {
     state: AtomicU8,
     kind: Kind,
+    frame: Option<FunctionFrame>,
+    running: OnceLock<Running>,
+}
+
+struct Running {
+    start: std::time::Instant,
+    libraries: usize,
+    functions: usize,
+    canonical_name: Option<Vec<u8>>,
+}
+
+pub(super) struct FunctionFrame {
+    pub(super) argv: Vec<Vec<u8>>,
+    pub(super) key_count: usize,
+}
+impl FunctionFrame {
+    pub(super) fn name(&self) -> &[u8] {
+        &self.argv[1]
+    }
+    pub(super) fn keys(&self) -> &[Vec<u8>] {
+        &self.argv[3..3 + self.key_count]
+    }
+    pub(super) fn args(&self) -> &[Vec<u8>] {
+        &self.argv[3 + self.key_count..]
+    }
 }
 impl Kind {
     pub(super) fn killed_error(self) -> &'static str {
@@ -40,6 +65,12 @@ pub(super) struct Active<'a> {
 
 impl Registry {
     pub(super) fn begin(&self, kind: Kind) -> Option<Active<'_>> {
+        self.begin_frame(kind, None)
+    }
+    pub(super) fn begin_function(&self, frame: FunctionFrame) -> Option<Active<'_>> {
+        self.begin_frame(Kind::Function, Some(frame))
+    }
+    fn begin_frame(&self, kind: Kind, frame: Option<FunctionFrame>) -> Option<Active<'_>> {
         let mut guard = self.0.lock().unwrap();
         if guard.is_some() {
             return None;
@@ -47,12 +78,51 @@ impl Registry {
         let turn = Arc::new(Turn {
             state: AtomicU8::new(READ),
             kind,
+            frame,
+            running: OnceLock::new(),
         });
         *guard = Some(turn.clone());
         Some(Active {
             registry: self,
             turn,
         })
+    }
+
+    /// Control-plane snapshot: never wait for the worker holding a Lua VM.
+    pub(crate) fn active_stats(
+        &self,
+        out: &mut Vec<u8>,
+        version: crate::resp_codec::RespVersion,
+    ) -> bool {
+        let turn = self.0.lock().unwrap().clone();
+        let Some(turn) = turn.filter(|item| item.state.load(Acquire) < FINISHED) else {
+            return false;
+        };
+        if turn.kind == Kind::Eval {
+            crate::resp::error(out, BUSY);
+            return true;
+        }
+        let Some(snapshot) = turn.running.get() else {
+            return false;
+        };
+        let Some(frame) = turn.frame.as_ref() else {
+            return false;
+        };
+        super::function_commands::stats(
+            out,
+            version,
+            snapshot.libraries,
+            snapshot.functions,
+            Some((
+                frame,
+                snapshot
+                    .canonical_name
+                    .as_deref()
+                    .unwrap_or_else(|| frame.name()),
+                snapshot.start.elapsed(),
+            )),
+        );
+        true
     }
 
     pub(crate) fn kill(&self, kind: Kind, out: &mut Vec<u8>) {
@@ -105,6 +175,19 @@ impl Drop for Active<'_> {
 }
 
 impl Turn {
+    pub(super) fn frame(&self) -> &FunctionFrame {
+        self.frame
+            .as_ref()
+            .expect("function turn owns its validated wire arguments")
+    }
+    pub(super) fn mark_running(&self, name: &[u8], libraries: usize, functions: usize) {
+        let _ = self.running.set(Running {
+            start: std::time::Instant::now(),
+            libraries,
+            functions,
+            canonical_name: (name != self.frame().name()).then(|| name.to_vec()),
+        });
+    }
     pub(super) fn cancelled(&self) -> bool {
         self.state.load(Acquire) == CANCELLED
     }

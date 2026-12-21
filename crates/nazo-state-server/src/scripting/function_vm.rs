@@ -386,11 +386,7 @@ enum Job {
     Counts(std::sync::mpsc::SyncSender<(usize, usize)>),
     Dump(std::sync::mpsc::SyncSender<std::io::Result<Vec<u8>>>),
     Call {
-        name: Vec<u8>,
-        keys: Vec<Vec<u8>>,
-        args: Vec<Vec<u8>>,
         version: RespVersion,
-        require_read_only: bool,
         turn: std::sync::Arc<super::interrupt::Turn>,
         events: std::sync::mpsc::SyncSender<Event>,
     },
@@ -495,17 +491,11 @@ impl Worker {
                         Job::Dump(reply) => {
                             let _ = reply.send(catalog::encode(libraries.values()));
                         }
-                        Job::Call {
-                            mut name,
-                            keys,
-                            args,
-                            version,
-                            require_read_only,
-                            turn,
-                            events,
-                        } => {
-                            name.make_ascii_lowercase();
+                        Job::Call { version, turn, events } => {
                             let result = (|| {
+                                let frame = turn.frame();
+                                let name = frame.name().to_ascii_lowercase();
+                                let require_read_only = frame.argv[0].eq_ignore_ascii_case(b"FCALL_RO");
                                 let (library, function) = libraries
                                     .values()
                                     .find_map(|library| Some((library, library.functions.get(&name)?)))
@@ -514,12 +504,13 @@ impl Worker {
                                 if require_read_only && !read_only {
                                     return Err(invalid("Can not execute a script with write flag using *_ro command."));
                                 }
-                                let keys: Vec<_> = keys.iter().map(Vec::as_slice).collect();
-                                let args: Vec<_> = args.iter().map(Vec::as_slice).collect();
+                                let keys: Vec<_> = frame.keys().iter().map(Vec::as_slice).collect();
+                                let args: Vec<_> = frame.args().iter().map(Vec::as_slice).collect();
+                                turn.mark_running(&function.name, libraries.len(), libraries.values().map(|l| l.functions.len()).sum());
                                 let mut out = Vec::new();
                                 library.json_budget.bind_config(json_config.clone());
                                 library.invoke_controlled(
-                                    Some(turn),
+                                    Some(turn.clone()),
                                     &name,
                                     &keys,
                                     &args,
@@ -714,37 +705,36 @@ impl Invocation<'_> {
         host: impl FnMut(&[Vec<u8>], RespVersion, bool) -> std::io::Result<NestedReply>,
     ) -> std::io::Result<Result<Vec<u8>, String>> {
         let registry = super::interrupt::Registry::default();
-        let invocation = registry.begin(super::interrupt::Kind::Function).unwrap();
-        self.call_controlled(
-            name,
-            keys,
-            args,
-            (version, read_only),
-            invocation.token().clone(),
-            host,
-        )
+        let count = keys.len();
+        let verb = if read_only {
+            b"FCALL_RO".to_vec()
+        } else {
+            b"FCALL".to_vec()
+        };
+        let mut argv = vec![verb, name, count.to_string().into_bytes()];
+        argv.extend(keys);
+        argv.extend(args);
+        let invocation = registry
+            .begin_function(super::interrupt::FunctionFrame {
+                argv,
+                key_count: count,
+            })
+            .unwrap();
+        self.call_controlled(version, invocation.token().clone(), host)
     }
 
     pub(super) fn call_controlled(
         &self,
-        name: Vec<u8>,
-        keys: Vec<Vec<u8>>,
-        args: Vec<Vec<u8>>,
-        mode: (RespVersion, bool),
+        version: RespVersion,
         turn: std::sync::Arc<super::interrupt::Turn>,
         mut host: impl FnMut(&[Vec<u8>], RespVersion, bool) -> std::io::Result<NestedReply>,
     ) -> std::io::Result<Result<Vec<u8>, String>> {
-        let (version, require_read_only) = mode;
         let offline = |_| std::io::Error::other("Lua function owner exited");
         let (events, receiver) = std::sync::mpsc::sync_channel(0);
         self.worker
             .queue
             .send(Job::Call {
-                name,
-                keys,
-                args,
                 version,
-                require_read_only,
                 turn,
                 events,
             })
