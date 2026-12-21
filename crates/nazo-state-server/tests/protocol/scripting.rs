@@ -1077,3 +1077,58 @@ fn scripting_list_edit_conditional_push_wakes_after_committed_error_prefix() {
     assert_eq!(message(&mut waiter, RespVersion::Resp2), b"+PONG\r\n");
     assert_eq!(req(&[b"LLEN", key]), b":0\r\n");
 }
+
+#[test]
+fn scripting_numeric_edits_preserve_ttl_replies_and_failed_prefixes() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |a: &[&[u8]]| request(&mut peer, version, a);
+        let (hash, text, scores, marker) = (b"lua:hash", b"lua:text", b"lua:scores", b"lua:prefix");
+        req(&[b"DEL", hash, text, scores, marker]);
+        assert_eq!(
+            req(&[
+                b"HSET",
+                hash,
+                b"i",
+                b"5",
+                b"f",
+                b"1.25",
+                b"big",
+                b"9223372036854775807"
+            ]),
+            b":3\r\n"
+        );
+        assert_eq!(req(&[b"SET", text, b"1.25"]), b"+OK\r\n");
+        assert_eq!(req(&[b"ZADD", scores, b"1.25", b"m"]), b":1\r\n");
+        for key in [hash.as_slice(), text, scores] {
+            assert_eq!(req(&[b"PEXPIREAT", key, b"4102444800000"]), b":1\r\n");
+        }
+        let edits = b"return {redis.call('HINCRBY',KEYS[1],'i',-2),redis.call('HINCRBYFLOAT',KEYS[1],'f','0.5'),redis.call('INCRBYFLOAT',KEYS[2],'0.5'),redis.call('ZINCRBY',KEYS[3],'0.5','m')}";
+        assert_eq!(
+            req(&[b"EVAL", edits, b"3", hash, text, scores]),
+            b"*4\r\n:3\r\n$4\r\n1.75\r\n$4\r\n1.75\r\n$4\r\n1.75\r\n"
+        );
+        let types = b"redis.setresp(3);local a=redis.call('ZINCRBY',KEYS[1],'0.25','m');local b=redis.call('INCRBYFLOAT',KEYS[2],'0.25');local c=redis.call('HINCRBYFLOAT',KEYS[3],'f','0.25');return {type(a),type(b),type(c),tostring(a.double),b,c}";
+        assert_eq!(
+            req(&[b"EVAL", types, b"3", scores, text, hash]),
+            b"*6\r\n$5\r\ntable\r\n$6\r\nstring\r\n$6\r\nstring\r\n$1\r\n2\r\n$1\r\n2\r\n$1\r\n2\r\n"
+        );
+        let overflow = b"redis.call('SET',KEYS[2],'kept'); local r=redis.pcall('HINCRBY',KEYS[1],'big',1); return {r.err and 1 or 0,redis.call('HGET',KEYS[1],'big'),redis.call('GET',KEYS[2])}";
+        assert_eq!(
+            req(&[b"EVAL", overflow, b"2", hash, marker]),
+            b"*3\r\n:1\r\n$19\r\n9223372036854775807\r\n$4\r\nkept\r\n"
+        );
+        let ro = b"local r=redis.pcall('INCRBYFLOAT',KEYS[1],'.1'); return r.err and redis.call('GET',KEYS[1]) or 'changed'";
+        assert_eq!(req(&[b"EVAL_RO", ro, b"1", text]), b"$1\r\n2\r\n");
+        let undeclared =
+            b"local r=redis.pcall('ZINCRBY',ARGV[1],'.1','m'); return r.err and 1 or 0";
+        assert_eq!(req(&[b"EVAL", undeclared, b"0", scores]), b":1\r\n");
+        let inf = b"local r=redis.pcall('INCRBYFLOAT',KEYS[1],'inf'); return r.err and redis.call('GET',KEYS[1]) or 'changed'";
+        assert_eq!(req(&[b"EVAL", inf, b"1", text]), b"$1\r\n2\r\n");
+        for key in [hash.as_slice(), text, scores] {
+            assert_eq!(req(&[b"PEXPIRETIME", key]), b":4102444800000\r\n");
+        }
+    }
+}

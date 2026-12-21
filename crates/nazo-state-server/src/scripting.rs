@@ -598,9 +598,15 @@ fn execute_nested(
         .into_iter()
         .any(is)
         && rest.len() == 1)
-        || ([b"INCRBY".as_slice(), b"DECRBY", b"GETSET", b"SETNX"]
-            .into_iter()
-            .any(is)
+        || ([
+            b"INCRBY".as_slice(),
+            b"DECRBY",
+            b"INCRBYFLOAT",
+            b"GETSET",
+            b"SETNX",
+        ]
+        .into_iter()
+        .any(is)
             && rest.len() == 2)
         || ([b"SETEX".as_slice(), b"PSETEX"].into_iter().any(is) && rest.len() == 3)
         || (is(b"SET") && rest.len() >= 2)
@@ -625,7 +631,15 @@ fn execute_nested(
         || list_pop
         || list_edit
         || (is(b"HDEL") && rest.len() >= 2)
-        || (is(b"HSETNX") && rest.len() == 3)
+        || ([
+            b"HSETNX".as_slice(),
+            b"HINCRBY",
+            b"HINCRBYFLOAT",
+            b"ZINCRBY",
+        ]
+        .into_iter()
+        .any(is)
+            && rest.len() == 3)
         || ((is(b"HSET") || is(b"HMSET")) && rest.len() >= 3 && !rest.len().is_multiple_of(2))
     {
         (false, 1)
