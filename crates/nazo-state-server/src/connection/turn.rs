@@ -316,7 +316,11 @@ where
                         }
                     }
                 }
-                #[cfg(all(target_os = "linux", target_env = "gnu"))]
+                #[cfg(all(
+                    target_os = "linux",
+                    target_env = "gnu",
+                    not(feature = "server-jemalloc")
+                ))]
                 if E::MAY_BLOCK && self.decoder.wide_frame() {
                     self.wide_request = true;
                 }

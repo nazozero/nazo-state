@@ -31,9 +31,9 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-# These exact packages may contain native code only on the optional Rustls
-# provider path. Audit the graph without TLS separately, including every other
-# workspace feature, so even a second consumer of cc fails the check.
+# The two server-only native paths share cc. Audit all other features
+# separately so a third consumer cannot inherit either exception.
+JEMALLOC_SYS = "tikv-jemalloc-sys@0.8.0+5.4.0-1-g27ab18cd0c6e61b78bd38b900d106509f257fd72"
 TLS_NATIVE = {"aws-lc-rs@1.20.0", "aws-lc-sys@0.48.0", "cc@1.15.0", "cmake@0.1.58"}
 
 
@@ -105,17 +105,23 @@ def audit(metadata, target_triple, active, plain):
                                "sha256": sha256(source)})
     lock = workspace / "Cargo.lock"
     exceptions = []
+    allocator = []
     for finding in violations:
         path = finding["path"]
         if (path[-1] in TLS_NATIVE and path[-1] not in plain
                 and path[0].startswith("nazo-state-server@")
                 and path[1].startswith("rustls@") and "aws-lc-rs@1.20.0" in path):
             exceptions.append(finding)
-    violations = [v for v in violations if v not in exceptions]
-    return {"passed": not violations, "tls_native": exceptions,
+        elif (path[-1] in {JEMALLOC_SYS, "cc@1.15.0"} and path[-1] not in plain
+              and path[0].startswith("nazo-state-server@")
+              and path[1:3] == ["tikv-jemallocator@0.8.0", JEMALLOC_SYS]
+              and target_triple.endswith("-linux-gnu")):
+            allocator.append(finding)
+    violations = [v for v in violations if v not in exceptions and v not in allocator]
+    return {"passed": not violations, "tls_native": exceptions, "allocator_native": allocator,
             "scope": "all workspace members and transitive dependencies; all features; normal and build dependencies",
             "target": target_triple,
-            "os_interface_bindings": "allowed; only the TLS provider may use native code beyond OS interfaces",
+            "os_interface_bindings": "allowed; native exceptions limited to the server TLS provider and Linux GNU allocator",
             "rust_metadata_identities": sorted([list(identity) for identity in RUST_METADATA_IDENTITIES]),
             "excluded": "dev dependency edges and standalone tests, benchmarks, examples, tools, research",
             "cargo_lock_sha256": sha256(lock),
@@ -137,9 +143,12 @@ def main():
         # cargo tree resolves target and host build dependencies separately.
         # Filtering metadata by the target would drop host tools on cross builds.
         metadata = json.loads(subprocess.check_output(command, text=True))
-        features = [f"{p['name']}/{feature}" for p in metadata["packages"]
-                    if p["id"] in metadata["workspace_members"] for feature in p["features"]
-                    if (p["name"], feature) != ("nazo-state-server", "tls")]
+        features = [
+            f"{p['name']}/{feature}"
+            for p in metadata["packages"] if p["id"] in metadata["workspace_members"]
+            for feature in p["features"] if feature != "default"
+            if not (p["name"] == "nazo-state-server" and feature in {"tls", "server-jemalloc"})
+        ]
         tree = ["cargo", "tree", "--workspace", "--locked",
                 "--target", target, "--edges", "normal,build", "--prefix", "none", "--format", "{p}"]
         if args.offline:
@@ -151,9 +160,9 @@ def main():
                     (row.split() for row in rows if row.strip())}
 
         active = graph("--all-features")
-        plain = graph("--features", ",".join(features))
-        if not plain or not plain <= active or any(name == "rustls" for name, _ in plain):
-            raise ValueError(f"Invalid non-TLS graph for {target}")
+        plain = graph("--no-default-features", "--features", ",".join(features))
+        if not plain or not plain <= active or any(name in {"rustls", "tikv-jemallocator", "tikv-jemalloc-sys"} for name, _ in plain):
+            raise ValueError(f"Invalid Rust-only graph for {target}")
         results.append(audit(metadata, target, active, {f"{n}@{v}" for n, v in plain}))
     result = {"passed": all(row["passed"] for row in results),
               "scope": "the selected native deployment targets only; --target all also audits inactive platform branches",

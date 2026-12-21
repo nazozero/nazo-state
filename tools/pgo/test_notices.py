@@ -28,6 +28,8 @@ class ReleaseTests(unittest.TestCase):
                                      "regex-automata-", "LLVM Exceptions"):
                         self.assertIn(expected, text, expected)
                     self.assertNotIn("kevy-embedded-", text)
+                    for marker in ("tikv-jemalloc-sys-", "Jason Evans <jasone@canonware.com>"):
+                        self.assertEqual(marker in text, target.endswith("-linux-gnu"))
 
     def test_tls_bundle_contains_only_entry_and_companion(self):
         with TemporaryDirectory() as tmp:

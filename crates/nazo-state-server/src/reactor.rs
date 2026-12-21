@@ -469,7 +469,11 @@ where
             // Only a wide command can leave large edit directories in
             // several arenas. Its WAL frame must have left the pipeline
             // before reclamation. Ordinary disconnects never initiate it.
-            #[cfg(all(target_os = "linux", target_env = "gnu"))]
+            #[cfg(all(
+                target_os = "linux",
+                target_env = "gnu",
+                not(feature = "server-jemalloc")
+            ))]
             if E::MAY_BLOCK && peer.wide_request && !peer.wal_wait {
                 peer.wide_request = false;
                 // SAFETY: glibc releases free pages without changing policy.

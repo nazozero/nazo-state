@@ -227,7 +227,11 @@ impl Decoder {
 
     // A large argument directory signals temporary decoding and edit
     // storage, unlike a similarly sized pipeline of ordinary bulk values.
-    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    #[cfg(all(
+        target_os = "linux",
+        target_env = "gnu",
+        not(feature = "server-jemalloc")
+    ))]
     pub fn wide_frame(&self) -> bool {
         std::mem::size_of_val(self.spans.as_slice()) > crate::REPLY_BATCH
     }

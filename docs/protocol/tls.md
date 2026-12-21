@@ -51,8 +51,9 @@ Configure both ends before connecting. The native slot protocol and the
 [remote time-series scripting requirement](redis-compatibility.md) are unchanged.
 
 The optional transport uses [rustls with AWS-LC](https://rustls.dev/docs/rustls/manual/_05_defaults/index.html).
-It requires a native toolchain when built with TLS. The default build and
-all non-TLS features keep the Rust-only dependency policy. TLS 1.3 accepts
+TLS requires a native toolchain. The Linux GNU server also builds jemalloc
+by default. Disable both native dependencies for a Rust-only build as
+described in the [build instructions](../../README.md). TLS 1.3 accepts
 RSA, ECDSA and Ed25519 certificates supported by this provider. Hybrid key
 exchange protects session key establishment. Certificate signatures remain
 classical. This build does not enable FIPS mode.

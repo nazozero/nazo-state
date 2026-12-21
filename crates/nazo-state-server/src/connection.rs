@@ -94,7 +94,11 @@ pub(super) struct Connection<S = TcpStream> {
     pub(super) buffered: bool,
     pub(super) wal_wait: bool,
     pub(super) control_reply: bool,
-    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    #[cfg(all(
+        target_os = "linux",
+        target_env = "gnu",
+        not(feature = "server-jemalloc")
+    ))]
     pub(super) wide_request: bool,
     pub(super) wal_readable: bool,
     pub(super) coalescing: bool,
@@ -129,7 +133,11 @@ impl<S: Channel> Connection<S> {
             buffered: false,
             wal_wait: false,
             control_reply: false,
-            #[cfg(all(target_os = "linux", target_env = "gnu"))]
+            #[cfg(all(
+                target_os = "linux",
+                target_env = "gnu",
+                not(feature = "server-jemalloc")
+            ))]
             wide_request: false,
             wal_readable: false,
             coalescing: false,
