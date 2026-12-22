@@ -9,6 +9,9 @@ use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
+#[cfg(target_os = "linux")]
+pub(crate) mod fixed;
+
 const MAGIC: &[u8; 8] = b"NZSTWAL2";
 const FRAME_HEADER_LEN: usize = 20;
 // A short Write frame uses this much staging space on the I/O leader's
@@ -90,25 +93,14 @@ impl Journal {
         }
         let directory = open_directory(&path)?;
         let wal_path = path.join(WAL_NAME);
-        let mut file = match OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create_new(true)
-            .open(&wal_path)
-        {
-            Ok(mut file) => {
-                file.write_all(MAGIC)?;
-                file
-            }
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
-                let mut file = OpenOptions::new().read(true).write(true).open(&wal_path)?;
-                if let Some(valid_end) = replay(&mut file)? {
-                    file.set_len(valid_end)?;
-                }
-                file
-            }
-            Err(error) => return Err(error),
+        #[cfg(target_os = "linux")]
+        let mut file = if let Some(root) = fixed::Root::read(&path)? {
+            fixed::recover(&path, root, replay)?
+        } else {
+            open_ordinary(&wal_path, replay)?
         };
+        #[cfg(not(target_os = "linux"))]
+        let mut file = open_ordinary(&wal_path, replay)?;
         file.seek(SeekFrom::End(0))?;
         file.sync_all()?;
         // Also sync on reopen: a preceding failed open may have created a valid
@@ -527,6 +519,33 @@ pub(crate) fn scan_frames(
         valid_end = end;
     }
     Ok((valid_end != length).then_some(valid_end))
+}
+
+fn open_ordinary(
+    wal_path: &Path,
+    replay: impl FnOnce(&mut File) -> io::Result<Option<u64>>,
+) -> io::Result<File> {
+    Ok(
+        match OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .open(wal_path)
+        {
+            Ok(mut file) => {
+                file.write_all(MAGIC)?;
+                file
+            }
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+                let mut file = OpenOptions::new().read(true).write(true).open(wal_path)?;
+                if let Some(valid_end) = replay(&mut file)? {
+                    file.set_len(valid_end)?;
+                }
+                file
+            }
+            Err(error) => return Err(error),
+        },
+    )
 }
 
 fn invalid(message: &'static str) -> io::Error {
