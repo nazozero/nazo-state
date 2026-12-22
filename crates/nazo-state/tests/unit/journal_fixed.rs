@@ -102,3 +102,59 @@ fn retry_offset_must_be_a_frame_boundary_and_root_is_not_overwritten_on_error() 
     );
     fs::remove_dir_all(d).unwrap();
 }
+
+pub(crate) fn at(stage: &str) -> io::Result<()> {
+    if std::env::var_os("NAZO_TEST_FIXED_KILL").is_some_and(|v| v == stage) {
+        std::process::Command::new("kill")
+            .args(["-KILL", &std::process::id().to_string()])
+            .status()?;
+        panic!("SIGKILL did not terminate child");
+    }
+    Ok(())
+}
+
+#[test]
+fn fixed_publication_crash_matrix() -> io::Result<()> {
+    use std::os::unix::process::ExitStatusExt;
+    if let Some(path) = std::env::var_os("NAZO_TEST_FIXED_CHILD") {
+        let wal =
+            crate::commit::Committer::<false>::new(Journal::open(Path::new(&path), |_| Ok(()))?);
+        wal.append(b"prior".to_vec())?;
+        wal.sync_dirty()?;
+        let (mut plan, _input, mut out) = wal.fixed_plan()?;
+        let (end, _) = wal.seal(&mut plan)?;
+        wal.append(b"later".to_vec())?;
+        wal.sync_dirty()?;
+        write_frame::<false>(&mut out, b"prior")?;
+        at("projecting")?;
+        plan.publish(end, out)?;
+        panic!("missed injection");
+    }
+    for point in [
+        "prebuilt",
+        "intent",
+        "exchanged",
+        "projecting",
+        "synced",
+        "renamed",
+        "published",
+        "retired",
+    ] {
+        let d = fixture(point);
+        fs::remove_dir(d.join(DIR))?;
+        let status = std::process::Command::new(std::env::current_exe()?)
+            .arg("fixed_publication_crash_matrix")
+            .env("NAZO_TEST_FIXED_CHILD", &d)
+            .env("NAZO_TEST_FIXED_KILL", point)
+            .status()?;
+        assert_eq!(status.signal(), Some(9), "{point} {d:?}");
+        let mut expected = vec![b"prior".to_vec()];
+        if !matches!(point, "prebuilt" | "intent" | "exchanged") {
+            expected.push(b"later".to_vec());
+        }
+        assert_eq!(replay(&d)?, expected, "{point} {d:?}");
+        assert_eq!(replay(&d)?, expected);
+        fs::remove_dir_all(d)?;
+    }
+    Ok(())
+}

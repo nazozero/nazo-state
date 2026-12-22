@@ -131,6 +131,34 @@ syncs the directory. This limits bytes, not storage latency. Recovery
 opens only the published journal. Peak disk space includes both files.
 A request waits for publication and cleanup before receiving success.
 
+### Linux fixed-seal checkpoint (experimental)
+
+Set `NAZO_FIXED_SEAL=1` before starting the Linux TCP server to opt in for
+ordinary WAL stores, including always, everysec and no. The default remains
+the bounded catch-up procedure above. Embedded checkpoints, extent storage
+and other operating systems keep their existing algorithms.
+
+The worker prepares one successor at checkpoint time. A directory-synced
+intent references both WALs before the descriptor exchange. The first
+conversion hard-links the old ordinary WAL, so the filesystem must support
+hard links and directory synchronization. Only the append owner writes the
+successor. An everysec or explicit fence waits for the sealed predecessor.
+Always has already synced each completed batch. The worker projects the
+finite scan interval once, then syncs and publishes the snapshot. Publication
+does not acknowledge later writes. A retry with two WALs retains the active
+file and records a complete-frame offset instead of rotating again.
+
+Keep **the entire store directory**, including `.nazo-fixed`. While the
+checksummed `NZSTFIX1` root is in use, copying only `state.wal` is insufficient.
+Older readers reject this magic. To downgrade, restart with this build and
+the flag unset, verify successful recovery and stop cleanly. Startup replays
+a separately reconstructed ordinary WAL before replacing the root and
+reclaiming unreferenced generations. Allow disk space for that additional
+copy. Admission reserves twice the prior snapshot plus active log estimate
+and 256 MiB of headroom. This is a free-space check, not a filesystem quota.
+The foreground log can still grow during a checkpoint. A space refusal
+backs off for one second. Real I/O errors fence the writer.
+
 ### Opening older experimental stores
 
 If the store contains `.nazo-parts/base`, opening it fails to prevent

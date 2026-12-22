@@ -886,3 +886,41 @@ fn checkpoint_time_budget_preserves_the_old_generation() {
 fn checkpoint_pass_budget_preserves_the_old_generation() {
     exercise_catchup(96, Duration::ZERO, true);
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn fixed_cut_counts_frames_not_tickets_and_retries_without_a_third_log() -> std::io::Result<()> {
+    let dir = std::mem::ManuallyDrop::new(Directory::new());
+    let wal = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(()))?);
+    wal.append_frames(vec![vec![1], vec![2]])?;
+    let (mut first, input, tmp) = wal.fixed_plan()?;
+    assert_eq!(first.origin, 2);
+    let pending = wal.queue_visible(vec![vec![3]])?;
+    assert_eq!(wal.state.lock().written_frames(), 2);
+    let (_, frames) = wal.seal(&mut first)?;
+    assert_eq!(frames, 3);
+    assert_eq!(wal.state.lock().durable, pending);
+    drop((first, input, tmp)); // interrupted projection after the descriptor swap
+    wal.append(vec![4])?;
+    let (mut retry, input, mut tmp) = wal.fixed_plan()?;
+    assert!(!crate::journal::fixed::wal(&dir.0, 3).exists());
+    let (end, _) = wal.seal(&mut retry)?;
+    let image = b"snapshot through 4";
+    tmp.write_all(&crate::journal::frame_header_from_parts(
+        image.len() as u64,
+        crc32fast::hash(image),
+    ))?;
+    tmp.write_all(image)?;
+    wal.append(vec![5])?;
+    retry.publish(end, tmp)?;
+    let state = wal.state.lock();
+    assert_eq!(state.durable, pending);
+    assert!(state.completed > state.durable);
+    drop(state);
+    wal.sync_dirty()?;
+    drop((input, wal));
+    assert_eq!(dir.replay(), vec![image.to_vec(), vec![5]]);
+    assert!(!crate::journal::fixed::wal(&dir.0, 2).exists());
+    drop(std::mem::ManuallyDrop::into_inner(dir));
+    Ok(())
+}

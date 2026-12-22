@@ -17,6 +17,51 @@ pub(crate) struct Root {
     pub start: u64,
 }
 
+// Only remove files in our own private namespace, after the ordinary root
+// was replayed successfully and made durable. Ignore unrelated directories.
+pub(crate) fn cleanup(dir: &Path) -> io::Result<()> {
+    let area = dir.join(DIR);
+    if !area.symlink_metadata().is_ok_and(|m| m.is_dir())
+        || fs::read(area.join("owner")).as_deref().ok() != Some(ROOT.as_slice())
+    {
+        return Ok(());
+    }
+    for item in fs::read_dir(&area)? {
+        let entry = item?;
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if matches!(name.as_ref(), "checkpoint.tmp" | "recover.tmp" | "root.tmp")
+            || ["wal-", "snapshot-"].iter().any(|prefix| {
+                name.strip_prefix(prefix)
+                    .is_some_and(|n| n.parse::<u64>().is_ok())
+            })
+        {
+            fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn prepare(dir: &Path) -> io::Result<()> {
+    let area = dir.join(DIR);
+    match fs::create_dir(&area) {
+        Ok(()) => {
+            let mut owner = File::create_new(area.join("owner"))?;
+            owner.write_all(ROOT)?;
+            owner.sync_all()?;
+        }
+        Err(e)
+            if e.kind() == io::ErrorKind::AlreadyExists
+                && area.symlink_metadata()?.is_dir()
+                && fs::read(area.join("owner"))? == ROOT =>
+        {
+            cleanup(dir)?
+        }
+        Err(e) => return Err(e),
+    }
+    fs::hard_link(dir.join(WAL_NAME), wal(dir, 1))
+}
+
 impl Root {
     pub(crate) fn read(dir: &Path) -> io::Result<Option<Self>> {
         let mut f = match File::open(dir.join(WAL_NAME)) {
@@ -28,16 +73,23 @@ impl Root {
             }
             other => other?,
         };
+        let len = f.metadata()?.len();
+        if len < HEADER {
+            return Err(invalid("incomplete journal header"));
+        }
         let mut magic = [0; 8];
         f.read_exact(&mut magic)?;
         if &magic != ROOT {
             return Ok(None);
         }
+        if len != 52 {
+            return Err(invalid("wrong fixed WAL root length"));
+        }
         let mut bytes = [0; 40];
         f.read_exact(&mut bytes)?;
         let mut crc = [0; 4];
         f.read_exact(&mut crc)?;
-        if f.metadata()?.len() != 52 || crc32fast::hash(&bytes) != u32::from_le_bytes(crc) {
+        if crc32fast::hash(&bytes) != u32::from_le_bytes(crc) {
             return Err(invalid("corrupt fixed WAL root"));
         }
         let [snapshot, length, previous, active, start] = std::array::from_fn(|i| {
@@ -74,7 +126,7 @@ impl Root {
         f.write_all(bytes.as_flattened())?;
         f.write_all(&crc32fast::hash(bytes.as_flattened()).to_le_bytes())?;
         f.sync_all()?;
-        install(dir, &tmp)
+        install(dir, &tmp, self.previous == 0)
     }
 }
 
@@ -84,8 +136,12 @@ pub(crate) fn wal(dir: &Path, id: u64) -> PathBuf {
 pub(crate) fn snapshot(dir: &Path, id: u64) -> PathBuf {
     dir.join(DIR).join(format!("snapshot-{id}"))
 }
-fn install(dir: &Path, tmp: &Path) -> io::Result<()> {
+fn install(dir: &Path, tmp: &Path, _final_root: bool) -> io::Result<()> {
     fs::rename(tmp, dir.join(WAL_NAME))?;
+    #[cfg(test)]
+    if _final_root {
+        tests::at("renamed")?;
+    }
     open_directory(dir)?.sync_all()
 }
 
@@ -171,10 +227,10 @@ pub(super) fn recover(
         return Err(invalid("incomplete reconstructed WAL"));
     }
     rebuilt.sync_all()?;
-    install(dir, &tmp)?;
+    install(dir, &tmp, false)?;
     Ok(rebuilt)
 }
 
 #[cfg(test)]
 #[path = "../../tests/unit/journal_fixed.rs"]
-mod tests;
+pub(crate) mod tests;

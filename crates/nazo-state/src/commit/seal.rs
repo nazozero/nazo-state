@@ -8,6 +8,18 @@ use std::{
     path::PathBuf,
 };
 
+fn space(file: &File, estimate: u64) -> io::Result<()> {
+    use std::os::fd::AsFd;
+    let left = nazo_linux_io::available_bytes(file.as_fd())?;
+    if left < estimate.saturating_mul(2).saturating_add(256 << 20) {
+        return Err(io::Error::new(
+            io::ErrorKind::WouldBlock,
+            "fixed checkpoint disk reserve",
+        ));
+    }
+    Ok(())
+}
+
 pub(crate) struct Plan {
     dir: PathBuf,
     intent: Root,
@@ -31,8 +43,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         let current = Root::read(&dir)?;
         let area = dir.join(fixed::DIR);
         if current.is_none() {
-            fs::create_dir(&area)?;
-            fs::hard_link(dir.join("state.wal"), fixed::wal(&dir, 1))?;
+            fixed::prepare(&dir)?;
         }
         let root = current.unwrap_or(Root {
             snapshot: 0,
@@ -42,6 +53,9 @@ impl<const SYNC: bool> Committer<SYNC> {
             start: HEADER,
         });
         let input = File::open(fixed::wal(&dir, root.active))?;
+        // Reserve one more compact image plus recovery headroom. The live
+        // WAL remains authoritative on refusal. No allocator or append hook.
+        space(&input, root.length.saturating_add(input.metadata()?.len()))?;
         let (intent, successor) = if root.previous == 0 {
             let active = root
                 .active
@@ -65,6 +79,8 @@ impl<const SYNC: bool> Committer<SYNC> {
             (root, None)
         };
         let output = Journal::new_generation(&area.join("checkpoint.tmp"))?;
+        #[cfg(test)]
+        fixed::tests::at("prebuilt")?;
         let mut state = self.idle_journal()?;
         let begin = state.journal.as_mut().unwrap().end()?;
         Ok((
@@ -84,12 +100,16 @@ impl<const SYNC: bool> Committer<SYNC> {
     #[cold]
     #[inline(never)]
     pub(crate) fn seal(&self, plan: &mut Plan) -> io::Result<(u64, u64)> {
+        // Recheck after the scan, before publishing an intent.
+        plan.check_reserve()?;
         let Some(next) = plan.successor.take() else {
             return self.snapshot_end();
         };
         // Publish intent before any writer can see the successor. A crash before
         // the exchange leaves an empty (header-only) active file.
         plan.intent.publish(&plan.dir)?;
+        #[cfg(test)]
+        fixed::tests::at("intent")?;
         self.complete_visible(self.issued())?;
         let _gate = self.sync_gate.lock();
         let mut state = self.idle_journal()?;
@@ -99,6 +119,8 @@ impl<const SYNC: bool> Committer<SYNC> {
         let frames = state.written_frames();
         let ticket = state.completed;
         drop(state);
+        #[cfg(test)]
+        fixed::tests::at("exchanged")?;
         // Appends proceed on the new descriptor. Periodic and explicit fences
         // cannot pass this gate until the old prefix is durable. SYNC appends
         // already synchronized every completed batch before the exchange.
@@ -113,8 +135,29 @@ impl<const SYNC: bool> Committer<SYNC> {
 }
 
 impl Plan {
+    fn check_reserve(&self) -> io::Result<()> {
+        let result = space(&File::open(&self.dir)?, 0);
+        if result
+            .as_ref()
+            .is_err_and(|e| e.kind() == io::ErrorKind::WouldBlock)
+        {
+            // Only the unpublished image is disposable. After F the root
+            // still names both files. The next scan must keep that chain.
+            fs::remove_file(self.dir.join(fixed::DIR).join("checkpoint.tmp"))?;
+        }
+        result
+    }
     pub(crate) fn publish(self, end: u64, output: File) -> io::Result<()> {
+        self.check_reserve()?;
+        // Never publish an offset beyond a durable EOF. The retry reuses
+        // the active inode, so persist its covered prefix without advancing
+        // any ticket or holding the Journal. Normal cuts skip this sync.
+        if self.retry {
+            File::open(fixed::wal(&self.dir, self.intent.active))?.sync_data()?;
+        }
         output.sync_all()?;
+        #[cfg(test)]
+        fixed::tests::at("synced")?;
         let id = self.intent.active;
         fs::rename(
             self.dir.join(fixed::DIR).join("checkpoint.tmp"),
@@ -131,7 +174,11 @@ impl Plan {
             start: if self.retry { end } else { HEADER },
         }
         .publish(&self.dir)?;
+        #[cfg(test)]
+        fixed::tests::at("published")?;
         fs::remove_file(fixed::wal(&self.dir, self.intent.previous))?;
+        #[cfg(test)]
+        fixed::tests::at("retired")?;
         if self.intent.snapshot != 0 {
             fs::remove_file(fixed::snapshot(&self.dir, self.intent.snapshot))?;
         }

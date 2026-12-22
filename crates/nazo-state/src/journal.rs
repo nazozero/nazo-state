@@ -106,6 +106,8 @@ impl Journal {
         // Also sync on reopen: a preceding failed open may have created a valid
         // WAL but failed before making its directory entry durable.
         directory.sync_all()?;
+        #[cfg(target_os = "linux")]
+        fixed::cleanup(&path)?;
         Ok(Self {
             file,
             directory,
