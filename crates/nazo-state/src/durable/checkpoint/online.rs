@@ -75,6 +75,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let mut ready = Vec::new();
         let mut spare = None;
         let mut dst = BufWriter::with_capacity(128 * 1024, file);
+        #[cfg(target_os = "linux")]
+        let mut writeback = std::env::var_os("NAZO_CHECKPOINT_SYNC_RANGE_MIB")
+            .is_some_and(|v| v == "4")
+            .then_some(0u64);
         input.seek(SeekFrom::Start(begin))?;
         let mut reader = BufReader::with_capacity(128 * 1024, &mut input);
         let mut window = Vec::new();
@@ -107,8 +111,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         Ok(())
                     })
                 })?;
-                // The shard guard is gone. Keep any future writeback policy here,
-                // separate from the durability fence and foreground append.
                 for (rows, mut bytes) in ready.drain(..) {
                     write_frame(&mut dst, rows, &bytes)?;
                     if bytes.capacity() <= BLOCK && spare.is_none() {
@@ -117,6 +119,23 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     }
                 }
                 write_frame(&mut dst, count, &out.buffer)?;
+                // Outside the shard guard. Only hint complete ranges already
+                // passed to the file, leaving the BufWriter and final fsync alone.
+                #[cfg(target_os = "linux")]
+                if let Some(mut start) = writeback {
+                    use std::os::fd::AsFd;
+                    const CHUNK: u64 = 4 << 20;
+                    let written = dst.get_mut().stream_position()?;
+                    while written - start >= CHUNK {
+                        let end = start + CHUNK;
+                        if !nazo_linux_io::start_writeback(dst.get_ref().as_fd(), start..end)? {
+                            writeback = None;
+                            break;
+                        }
+                        start = end;
+                        writeback = Some(end);
+                    }
+                }
                 if out.buffer.capacity() > BLOCK {
                     out.buffer = Vec::with_capacity(BLOCK);
                 }

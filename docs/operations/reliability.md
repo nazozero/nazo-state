@@ -159,6 +159,16 @@ and 256 MiB of headroom. This is a free-space check, not a filesystem quota.
 The foreground log can still grow during a checkpoint. A space refusal
 backs off for one second. Real I/O errors fence the writer.
 
+### Linux online checkpoint writeback experiment
+
+Set `NAZO_CHECKPOINT_SYNC_RANGE_MIB=4` to request background writeback of
+each complete 4 MiB snapshot range after releasing the shard guard. This
+works with either online checkpoint policy. All other values (including
+the default, 0) and non-Linux builds leave the hint disabled. Unsupported
+or denied hints disable further requests for that scan. Storage errors
+propagate. The kernel may block even a write-only hint under pressure.
+File and directory syncs still determine durability.
+
 ### Opening older experimental stores
 
 If the store contains `.nazo-parts/base`, opening it fails to prevent
