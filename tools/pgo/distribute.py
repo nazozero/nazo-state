@@ -82,12 +82,17 @@ def main(platform, target):
         shutil.copyfile(folder / "THIRD_PARTY_NOTICES", dest / f"THIRD_PARTY_NOTICES-{platform}.txt")
         for doc in ("README.md", "README.zh-CN.md"):
             shutil.copyfile(ROOT / doc, folder / doc)
-        archive = shutil.make_archive(str(dest / name), "zip" if windows else "gztar", root, name)
         check = root / "check"
         if windows:
+            # The input tar uses the Unix epoch. ZIP starts at 1980.
+            archive = dest / (name + ".zip")
+            with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as f:
+                for item in sorted(folder.iterdir()):
+                    f.write(item, item.relative_to(root))
             with zipfile.ZipFile(archive) as f:
                 f.extractall(check)
         else:
+            archive = shutil.make_archive(str(dest / name), "gztar", root, name)
             with tarfile.open(archive) as f:
                 f.extractall(check, filter="data")
         for item in folder.iterdir():

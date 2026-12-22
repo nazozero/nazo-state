@@ -2918,8 +2918,8 @@
       "sha256": "179c9bc61e576cc5867214beb0063a9c9817164e61a406faf162ff9b6868775c"
     },
     "tools/pgo/distribute.py": {
-      "bytes": 3597,
-      "sha256": "124bab7bc2e6e13c4fcfa542470ad954e5c4882ee49f197f583257a4bc693549"
+      "bytes": 3905,
+      "sha256": "7b502b018f4f1373fde16050a2184b4f2e8f112092a703057a861a49943f83e9"
     },
     "tools/pgo/licenses/i_key_sort-0.10.3.txt": {
       "bytes": 1068,
