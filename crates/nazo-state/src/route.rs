@@ -55,7 +55,7 @@ fn retire_unlinked(file: File) {
     let permit = Permit;
     // A failed spawn drops the closure, including the file and permit.
     let _ = std::thread::Builder::new()
-        .name("nazo-retire".into())
+        .name("nazo-wal-close".into())
         .spawn(move || {
             drop(file);
             drop(permit);
