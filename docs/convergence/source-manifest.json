@@ -558,8 +558,8 @@
       "sha256": "8428bf61b84ba53ead82906bb15762608f96ba481bc026bb4fc56d1f45600123"
     },
     "crates/nazo-state-server/src/native_io/linux/ring.rs": {
-      "bytes": 10629,
-      "sha256": "59aede388c45b22a7dfb8ebd9c66c6839c7abd39e74520af71246531328cb191"
+      "bytes": 10339,
+      "sha256": "f2faed39265efe979cf61e67c9ad84a4716ce500f899ae1f1e4f879ca37434d1"
     },
     "crates/nazo-state-server/src/native_io/linux/selection.rs": {
       "bytes": 3113,
@@ -1250,8 +1250,8 @@
       "sha256": "057703e1a2d08658f5fa0a80d62ae521177867c7b9c8f7f9d9a5445ab45e7b32"
     },
     "crates/nazo-state-server/tests/unit/native_io/linux/ring.rs": {
-      "bytes": 3330,
-      "sha256": "0e05ef84d4f4c753c50fe2af0a3ed7e5f8104d2ccde88b2a7cb777ca08ac365e"
+      "bytes": 3234,
+      "sha256": "66fbfc731f312a99a0dae9c015f39075c939b2968dd9479be27f1d680a8e2783"
     },
     "crates/nazo-state-server/tests/unit/native_io/portable.rs": {
       "bytes": 1626,
