@@ -18,16 +18,16 @@ sentinel = []
 vector = ["nazo-state/vector"]
 timeseries = ["nazo-state/timeseries"]
 probabilistic = ["nazo-state/probabilistic"]
-research-uring = ["dep:io-uring"]
+io-uring = ["dep:io-uring"]
 tls = ["dep:rustls"]
 
 [[example]]
 name = "linux_socket_batch"
-required-features = ["research-uring"]
+required-features = ["io-uring"]
 
 [[example]]
 name = "linux_wal_io"
-required-features = ["research-uring"]
+required-features = ["io-uring"]
 
 [dependencies]
 indexmap = "2"

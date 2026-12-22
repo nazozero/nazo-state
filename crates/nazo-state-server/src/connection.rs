@@ -333,7 +333,12 @@ impl<S: Channel> Connection<S> {
         }
         // One send attempt per event. Once a reply is pending, only output
         // readiness is registered and no further request can be executed.
-        match self.socket.write(&self.tx[self.sent..]) {
+        let result = self.socket.write(&self.tx[self.sent..]);
+        self.finish_send(result)
+    }
+
+    pub(super) fn finish_send(&mut self, result: io::Result<usize>) -> io::Result<()> {
+        match result {
             Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
             Ok(n) => {
                 self.sent += n;

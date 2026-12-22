@@ -1,4 +1,4 @@
-//! Runtime selection is compiled only into the Linux research binary.
+//! Select once per owner before registering any descriptor.
 use super::{Epoll, RawSocket, ring::Ring};
 use std::io;
 
@@ -11,20 +11,34 @@ enum Backend {
 
 impl Poller {
     pub(crate) fn new(capacity: usize) -> io::Result<Self> {
-        match std::env::var_os("NAZO_NETWORK_IO").as_deref() {
-            Some(name) if name == "uring" => {
-                return Ring::new(capacity).map(|ring| Self(Backend::Ring(Box::new(ring))));
-            }
-            None => {}
-            Some(name) if name == "epoll" => {}
-            Some(_) => {
+        let backend = std::env::var_os("NAZO_NETWORK_IO");
+        match backend.as_deref().and_then(|s| s.to_str()) {
+            Some("uring") => return Self::uring(capacity),
+            Some("auto") => match Self::uring(capacity) {
+                Ok(poller) => return Ok(poller),
+                Err(error) => eprintln!("io_uring unavailable ({error}), using epoll"),
+            },
+            Some("epoll") => {}
+            None if backend.is_none() => {}
+            _ => {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
-                    "expected epoll or uring",
+                    "expected auto, epoll or uring",
                 ));
             }
         }
         Epoll::open(capacity).map(|ep| Self(Backend::Epoll(ep)))
+    }
+
+    fn uring(capacity: usize) -> io::Result<Self> {
+        Ring::new(capacity).map(|ring| Self(Backend::Ring(Box::new(ring))))
+    }
+
+    pub(crate) fn ring(&mut self) -> Option<&mut Ring> {
+        match &mut self.0 {
+            Backend::Ring(ring) => Some(ring),
+            Backend::Epoll(_) => None,
+        }
     }
 
     pub(crate) fn add(&mut self, fd: RawSocket, index: usize, mask: i16) -> io::Result<()> {

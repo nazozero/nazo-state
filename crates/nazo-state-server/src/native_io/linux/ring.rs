@@ -1,6 +1,7 @@
-//! No user buffer is passed to the kernel. A poll token identifies one
-//! registration, including across socket close and immediate slot/fd reuse.
+//! Poll generations survive descriptor reuse. Socket transfers own their buffers
+//! until completion and drain before the reactor can recycle a peer slot.
 use super::RawSocket;
+use crate::native_io::BATCH_SIZE as BATCH;
 use io_uring::{IoUring, Probe, opcode, squeue, types};
 use std::{io, time::Duration};
 
@@ -11,7 +12,29 @@ struct Slot {
     queued: bool,
 }
 
-pub(super) struct Ring {
+const DATA: u64 = 1 << 63;
+
+struct Transfer {
+    index: usize,
+    buffer: Vec<u8>,
+    result: Option<i32>,
+}
+
+impl Drop for Transfer {
+    fn drop(&mut self) {
+        // Only an unrecoverable driver failure or panic can leave an outstanding
+        // SQE at shutdown. The kernel may still own this bounded allocation.
+        if self.result.is_none() {
+            std::mem::forget(std::mem::take(&mut self.buffer));
+        }
+    }
+}
+
+type Completion = (usize, Vec<u8>, io::Result<usize>);
+
+pub(crate) struct Ring {
+    transfers: Vec<Transfer>,
+    deferred: Vec<io_uring::cqueue::Entry>,
     driver: IoUring,
     slots: Vec<Slot>,
     changes: Vec<usize>,
@@ -21,7 +44,7 @@ pub(super) struct Ring {
 impl Ring {
     pub(super) fn new(capacity: usize) -> io::Result<Self> {
         // Each changed slot needs at most one cancellation and one new poll.
-        let depth = (2 * capacity).next_power_of_two() as u32;
+        let depth = (2 * capacity).max(BATCH).next_power_of_two() as u32;
         let driver = IoUring::new(depth)?;
         let mut probe = Probe::new();
         driver.submitter().register_probe(&mut probe)?;
@@ -29,14 +52,18 @@ impl Ring {
             || !driver.params().is_feature_nodrop()
             || !probe.is_supported(opcode::PollAdd::CODE)
             || !probe.is_supported(opcode::PollRemove::CODE)
+            || !probe.is_supported(opcode::Recv::CODE)
+            || !probe.is_supported(opcode::Send::CODE)
         {
             return Err(io::Error::new(
                 io::ErrorKind::Unsupported,
-                "ring needs timed waits, no-drop completions and poll add/remove",
+                "io_uring requires timed waits, no-drop completions, poll add/remove and recv/send",
             ));
         }
         Ok(Self {
             driver,
+            transfers: Vec::new(),
+            deferred: Vec::new(),
             slots: (0..capacity)
                 .map(|i| Slot {
                     desired: None,
@@ -69,8 +96,8 @@ impl Ring {
 
     fn queue(&mut self, entry: &squeue::Entry) -> io::Result<()> {
         loop {
-            // SAFETY: only pointer-free poll operations enter this queue. The
-            // reactor retains each descriptor until its registration retires.
+            // SAFETY: poll entries have no user pointers. For transfers the
+            // allocation remains exclusively owned until the matching CQE.
             if unsafe { self.driver.submission().push(entry) }.is_ok() {
                 return Ok(());
             }
@@ -84,6 +111,82 @@ impl Ring {
         }
     }
 
+    // Never wait for a remote peer in the completion barrier. EAGAIN returns
+    // ownership to the ordinary readiness loop, as with nonblocking TCP.
+    pub(crate) fn receive(
+        &mut self,
+        index: usize,
+        fd: RawSocket,
+        mut bytes: Vec<u8>,
+        size: usize,
+    ) -> io::Result<()> {
+        assert!(bytes.is_empty());
+        bytes.reserve(size);
+        let op = opcode::Recv::new(types::Fd(fd), bytes.as_mut_ptr(), size.try_into().unwrap())
+            .flags(libc::MSG_DONTWAIT)
+            .build();
+        self.transfer(index, bytes, op)
+    }
+
+    pub(crate) fn send(&mut self, index: usize, fd: RawSocket, bytes: Vec<u8>) -> io::Result<()> {
+        assert!(!bytes.is_empty());
+        let op = opcode::Send::new(
+            types::Fd(fd),
+            bytes.as_ptr(),
+            bytes.len().min(i32::MAX as usize) as u32,
+        )
+        .flags(libc::MSG_DONTWAIT | libc::MSG_NOSIGNAL)
+        .build();
+        self.transfer(index, bytes, op)
+    }
+
+    fn transfer(&mut self, index: usize, bytes: Vec<u8>, op: squeue::Entry) -> io::Result<()> {
+        let token = DATA | self.transfers.len() as u64;
+        self.transfers.push(Transfer {
+            index,
+            buffer: bytes,
+            result: None,
+        });
+        self.queue(&op.user_data(token))
+    }
+
+    pub(crate) fn complete(&mut self) -> io::Result<impl Iterator<Item = Completion> + '_> {
+        let mut left = self.transfers.len();
+        while left != 0 {
+            match self.driver.submit_and_wait(1) {
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                status => {
+                    status?;
+                }
+            }
+            for cq in self.driver.completion() {
+                let token = cq.user_data();
+                if token & DATA == 0 {
+                    self.deferred.push(cq);
+                    continue;
+                }
+                let transfer = &mut self.transfers[(token ^ DATA) as usize];
+                assert!(transfer.result.replace(cq.result()).is_none());
+                left -= 1;
+            }
+        }
+        Ok(self.transfers.drain(..).map(|mut t| {
+            let result = t.result.unwrap();
+            let n = if result < 0 {
+                Err(io::Error::from_raw_os_error(-result))
+            } else {
+                Ok(result as usize)
+            };
+            let mut bytes = std::mem::take(&mut t.buffer);
+            if bytes.is_empty() && result > 0 {
+                assert!(result as usize <= bytes.capacity());
+                // SAFETY: recv completed and initialized precisely this prefix.
+                unsafe { bytes.set_len(result as usize) };
+            }
+            (t.index, bytes, n)
+        }))
+    }
+
     fn prepare(&mut self) -> io::Result<()> {
         let mut changes = std::mem::take(&mut self.changes);
         for index in changes.drain(..) {
@@ -94,10 +197,9 @@ impl Ring {
                 .then(|| opcode::PollRemove::new(slot.token).build().user_data(0));
             slot.armed = false;
             let add = if let Some((fd, mask)) = slot.desired {
-                slot.token = slot
-                    .token
-                    .checked_add(1_u64 << 32)
-                    .ok_or_else(|| io::Error::other("exhausted poll tokens"))?;
+                // The lower word is index + 1, so generation zero is valid.
+                // Cancelled polls are drained each turn, long before wrap.
+                slot.token = (slot.token + (1_u64 << 32)) & !DATA;
                 slot.armed = true;
                 Some(
                     opcode::PollAdd::new(types::Fd(fd), mask as u32)
@@ -120,6 +222,7 @@ impl Ring {
 
     pub(super) fn wait(&mut self, ms: i32) -> io::Result<usize> {
         self.prepare()?;
+        let ms = if self.deferred.is_empty() { ms } else { 0 };
         let status = match ms {
             -1 => self.driver.submit_and_wait(1),
             0 => self.driver.submit(),
@@ -148,7 +251,7 @@ impl Ring {
             }
         }
         self.events.clear();
-        for completion in self.driver.completion() {
+        for completion in self.deferred.drain(..).chain(self.driver.completion()) {
             let token = completion.user_data();
             let result = completion.result();
             if token == 0 {

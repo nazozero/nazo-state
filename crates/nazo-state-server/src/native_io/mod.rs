@@ -20,12 +20,17 @@ mod unix;
 #[cfg(unix)]
 pub(super) use unix::recv;
 
+#[cfg(all(target_os = "linux", feature = "io-uring"))]
+pub(super) const BATCH_SIZE: usize = 32;
+// Internal hint, never registered as a kernel poll mask.
+#[cfg(all(target_os = "linux", feature = "io-uring"))]
+pub(super) const BATCH_SEND: i16 = 1 << 12;
 pub(super) const READ: i16 = 1;
 pub(super) const WRITE: i16 = 4;
 pub(super) const ERROR: i16 = 8;
 pub(super) const HUP: i16 = 16;
 // Asynchronous registration ran out of kernel resources.
-#[cfg(all(target_os = "linux", feature = "research-uring"))]
+#[cfg(all(target_os = "linux", feature = "io-uring"))]
 pub(super) const REGISTER_PRESSURE: i16 = i16::MIN;
 
 #[cfg(unix)]

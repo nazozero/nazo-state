@@ -419,6 +419,10 @@ where
                     == 1)
             })?;
         if !replied && (!E::MAY_BLOCK || !nazo_state::CommitPort::pending()) {
+            #[cfg(all(target_os = "linux", feature = "io-uring"))]
+            if events & native_io::BATCH_SEND != 0 && !self.closing {
+                return Ok(true);
+            }
             self.flush()?;
         }
         Ok(!self.closing || !self.tx.is_empty())

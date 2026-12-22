@@ -1,5 +1,7 @@
 //! Per-owner event loop, level-triggered readiness, bounded local work.
 use super::*;
+#[cfg(all(target_os = "linux", feature = "io-uring"))]
+mod batch;
 use connection::Channel;
 use native_io::{Poller, READ, accept_retry, raw_socket, resource_pressure};
 
@@ -144,6 +146,19 @@ where
     // Drop registrations before their sockets, including on an early error.
     let mut pubsub = session::Delivery::new(broker, waiters);
     let mut poller = Poller::new(initial)?;
+    #[cfg(all(target_os = "linux", feature = "io-uring"))]
+    let mut sends = Vec::new();
+    #[cfg(all(target_os = "linux", feature = "io-uring"))]
+    let batch_tcp = poller.ring().is_some() && {
+        #[cfg(feature = "tls")]
+        {
+            !crate::tls::enabled()
+        }
+        #[cfg(not(feature = "tls"))]
+        {
+            true
+        }
+    };
     let mut registered = false;
     let mut retry_wake_at = None;
     poller.add(source.fd(), 0, READ)?;
@@ -270,10 +285,10 @@ where
             Err(e) => return Err(e),
         };
         let mut accepting = false;
-        #[cfg(all(target_os = "linux", feature = "research-uring"))]
+        #[cfg(all(target_os = "linux", feature = "io-uring"))]
         let mut registration_pressure = false;
         for (index, mask) in poller.events().take(count) {
-            #[cfg(all(target_os = "linux", feature = "research-uring"))]
+            #[cfg(all(target_os = "linux", feature = "io-uring"))]
             if mask == native_io::REGISTER_PRESSURE {
                 if index == 1 {
                     registered = false;
@@ -306,12 +321,16 @@ where
                 schedule(index, mask, &mut pending, &mut queued, &mut ready);
             }
         }
-        #[cfg(all(target_os = "linux", feature = "research-uring"))]
+        #[cfg(all(target_os = "linux", feature = "io-uring"))]
         if registration_pressure && accept_resume.is_none() {
             poller.delete(source.fd(), 0)?;
             accept_resume = Some(Instant::now() + MAINTENANCE);
         }
         std::mem::swap(&mut running, &mut ready);
+        #[cfg(all(target_os = "linux", feature = "io-uring"))]
+        if batch_tcp && running.len() > 1 {
+            batch::receive::<E, S>(&mut poller, &running, &mut peers, &mut pending, &mut input)?;
+        }
         let mut owned_replies = 0;
         let _access_clock = if !running.is_empty() {
             Some(nazo_state::AccessConfig::enter_live_clock())
@@ -499,6 +518,17 @@ where
                 continue;
             }
 
+            #[cfg(all(target_os = "linux", feature = "io-uring"))]
+            if mask & native_io::BATCH_SEND != 0
+                && !peer.wal_wait
+                && !peer.coalescing
+                && !peer.closing
+                && !peer.tx.is_empty()
+                && peer.sent == 0
+            {
+                sends.push(index);
+                continue;
+            }
             if peer.interests() != before
                 && let Err(e) =
                     poller.modify(raw_socket(peer.socket.tcp()), index, peer.interests())
@@ -516,6 +546,13 @@ where
                 owned_replies += usize::from(peer.coalescing);
                 schedule(index, 0, &mut pending, &mut queued, &mut ready);
             }
+        }
+        #[cfg(all(target_os = "linux", feature = "io-uring"))]
+        if !sends.is_empty() {
+            batch::send(&mut poller, &sends, &mut peers, |index, mask| {
+                schedule(index, mask, &mut pending, &mut queued, &mut ready);
+            })?;
+            sends.clear();
         }
         if turn.cpu != initial_turn_cpu {
             cpu.clear();
