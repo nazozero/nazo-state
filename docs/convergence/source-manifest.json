@@ -13,6 +13,10 @@
       "bytes": 23709,
       "sha256": "f4b147934624b244d5e41bbce800ccb4ded3f2b2512f5c2169e9cc96628f2238"
     },
+    ".github/workflows/release.yml": {
+      "bytes": 3748,
+      "sha256": "56b1798912776a6c9b76d3d358d2999f1b0e3dce62ea2a9b1f2eabcc9014f34e"
+    },
     ".gitignore": {
       "bytes": 296,
       "sha256": "10cf3ede22575e246e1d5cf0800a87a3556231085cbc7d6cf56a223636c33d17"
@@ -2829,6 +2833,10 @@
       "bytes": 4287,
       "sha256": "64bd93917cb028e25c40420aabf9fb2d333580f916ef0afcc1a7f4433797d958"
     },
+    "docs/releases/v0.1.0.md": {
+      "bytes": 1917,
+      "sha256": "1dc042caa9622c856ac40bd04255c12e233e9d6d0cb52b1b36214816ac2cb3cf"
+    },
     "rust-toolchain.toml": {
       "bytes": 87,
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
@@ -2909,6 +2917,10 @@
       "bytes": 5628,
       "sha256": "179c9bc61e576cc5867214beb0063a9c9817164e61a406faf162ff9b6868775c"
     },
+    "tools/pgo/distribute.py": {
+      "bytes": 3598,
+      "sha256": "3414c796c75e0f0f958e8f53e0bd1e0e5e377fc16fd3bf77434ce14deb76ce43"
+    },
     "tools/pgo/licenses/i_key_sort-0.10.3.txt": {
       "bytes": 1068,
       "sha256": "47e00f18b265d350a2860d3899f17dd1c7689b966545e929df8ffa7033f5acdc"
@@ -2922,8 +2934,8 @@
       "sha256": "bb3574c11c93378e448aaa97bf24cf937f7c9052a903bf1c825b4abe1f274ee8"
     },
     "tools/pgo/release.py": {
-      "bytes": 9271,
-      "sha256": "a4380ef8c09fc82cea023fdc68d93af32cde65e4f63313f0dfb133660f373a87"
+      "bytes": 9684,
+      "sha256": "7fa0b8466569221fa96b1691d37fade059ee6bcca19a95d9d315c8a6e6241aa9"
     },
     "tools/pgo/residency.py": {
       "bytes": 3514,
@@ -3648,5 +3660,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "e4757a6d2e44a2f509d51b698b60f7cb7b51a592"
+  "upstream_main": "723393f0113926d961ec248cb76a4163bae12949"
 }

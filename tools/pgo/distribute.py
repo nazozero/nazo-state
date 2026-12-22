@@ -1,0 +1,100 @@
+"""Prepare and exercise the exact files shipped by a native release job."""
+from contextlib import closing, contextmanager
+from pathlib import Path
+import shutil
+import ssl
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import tomllib
+import zipfile
+
+from notices import ROOT, SERVER
+
+sys.path.insert(0, str(ROOT / "tools/redis_compat"))
+from tls_transport import HOST, OK, Peer, authority, free_port, identity
+from wire import Connection
+
+
+@contextmanager
+def connect(binary, root, *args, tls=None):
+    port = free_port()
+    proc = subprocess.Popen([binary, f"{HOST}:{port}", "128", *args], cwd=root)
+    try:
+        deadline = time.monotonic() + 30
+        while proc.poll() is None:
+            try:
+                client = Peer(port, tls) if tls else Connection(port)
+                break
+            except ConnectionRefusedError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(.05)
+        else:
+            raise RuntimeError(f"startup failed ({proc.returncode})")
+        with closing(client):
+            assert client.request("PING") == ["+", "PONG"]
+            yield client
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait(timeout=15)
+
+
+def verify(raw, unpacked, root):
+    assert raw.read_bytes() == unpacked.read_bytes()
+    with connect(raw, root) as c:
+        assert c.request("SET", "test", "memory") == OK
+        assert c.request("GET", "test") == ["$", b"memory".hex()]
+    db = root / "db"
+    with connect(raw, root, db) as c:
+        assert c.request("SET", "test", "disk") == OK
+        assert c.request("NZSYNC") == OK
+    with connect(unpacked, root, db) as c:
+        assert c.request("GET", "test") == ["$", b"disk".hex()]
+    ca = authority(root)
+    cert, key = identity(root, "node", HOST)
+    ctx = ssl.create_default_context(cafile=ca)
+    ctx.load_cert_chain(cert, key)
+    with connect(unpacked, root, "--tls-cert-file", cert, "--tls-key-file", key,
+                 "--tls-ca-cert-file", ca, tls=ctx):
+        pass
+
+
+def main(platform, target):
+    version = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
+    dest = ROOT / "dist"
+    dest.mkdir()
+    windows = "windows" in target
+    ext = ".exe" if windows else ""
+    raw = dest / f"{SERVER}-{platform}{ext}"
+    name = f"nazo-state-{version}-{platform}"
+    source = ROOT / "target/official/tls" / f"{SERVER}-tls-{target}.tar.gz"
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        folder = root / name
+        with tarfile.open(source) as tar:
+            tar.extractall(folder, filter="data")
+        exe = folder / (SERVER + ext)
+        shutil.copy2(exe, raw)
+        shutil.copyfile(folder / "THIRD_PARTY_NOTICES", dest / f"THIRD_PARTY_NOTICES-{platform}.txt")
+        for doc in ("README.md", "README.zh-CN.md"):
+            shutil.copyfile(ROOT / doc, folder / doc)
+        archive = shutil.make_archive(str(dest / name), "zip" if windows else "gztar", root, name)
+        check = root / "check"
+        if windows:
+            with zipfile.ZipFile(archive) as f:
+                f.extractall(check)
+        else:
+            with tarfile.open(archive) as f:
+                f.extractall(check, filter="data")
+        for item in folder.iterdir():
+            assert (check / name / item.name).read_bytes() == item.read_bytes()
+        verify(raw, check / name / exe.name, root)
+        print(f"{platform} passed archive, TCP, WAL restart and mTLS checks")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])
