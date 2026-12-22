@@ -164,7 +164,10 @@ def main():
     parser.add_argument("--target", default=os.environ.get("CARGO_BUILD_TARGET"))
     parser.add_argument("--p1", action="store_true", help="Skip ordering and relinking")
     parser.add_argument("--tls", action="store_true", help="Build the optional AWS-LC transport")
+    parser.add_argument("--single-tls", action="store_true", help="Ship TLS in one standalone executable")
     args = parser.parse_args()
+    if args.single_tls:
+        args.tls = True
     host = re.search(r"^host: (.+)$", output("rustc", "-vV"), re.M)[1]
     target = args.target or host
     tools = Path(output("rustc", "--print", "sysroot").strip()) / "lib/rustlib" / host / "bin"
@@ -189,7 +192,10 @@ def main():
     simple = args.p1 or not (tools / "llvm-nm").is_file()
     with TemporaryDirectory(dir=official) as tmp:
         staging = Path(tmp)
-        for variant in (("plain", "tls") if args.tls else ("plain",)):
+        variants = ("plain", "tls") if args.tls else ("plain",)
+        if args.single_tls:
+            variants = ("tls",)
+        for variant in variants:
             directory = staging / variant
             directory.mkdir()
             with TemporaryDirectory(dir=directory) as scratch:
@@ -198,7 +204,11 @@ def main():
                                entry=args.tls and variant == "plain")
                 smoke(binary, work)
                 binary.replace(directory / BIN)
-        if args.tls:
+        if args.single_tls:
+            binary = staging / "tls" / BIN
+            archive = package(binary, target, official, tls=True)
+            binary.replace(dest)
+        elif args.tls:
             archive = bundle(staging, target, official)
         else:
             binary = staging / "plain" / BIN

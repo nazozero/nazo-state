@@ -817,7 +817,7 @@ impl Table {
         self.short.len() + self.heap.rows.len() + self.long.rows.len()
     }
 
-    #[cfg(feature = "persistence")]
+    #[cfg(all(feature = "persistence", target_os = "linux"))]
     pub(crate) fn predecessor(&self, hash: u64, key: &[u8]) -> (Option<Bucket>, bool) {
         self.locate(hash, key, Instant::now)
             .map_or((None, false), |(bucket, entry)| {
@@ -825,13 +825,13 @@ impl Table {
             })
     }
 
-    #[cfg(feature = "persistence")]
+    #[cfg(all(feature = "persistence", target_os = "linux"))]
     pub(crate) fn protected_at(&self, hash: u64, key: &[u8], now: Instant) -> bool {
         self.locate(hash, key, super::clock::fixed(&now))
             .and_then(|(_, row)| row)
             .is_some_and(|row| row.no_evict)
     }
-    #[cfg(feature = "persistence")]
+    #[cfg(all(feature = "persistence", target_os = "linux"))]
     pub(crate) fn overwrite_metadata(&mut self, hash: u64, key: &[u8], no_evict: bool) {
         let bucket = self.find(hash, key).expect("published row");
         self.set_no_evict(bucket, no_evict);
