@@ -6,6 +6,8 @@ use std::{
 };
 
 #[cfg(feature = "io-uring")]
+mod buffers;
+#[cfg(feature = "io-uring")]
 mod ring;
 #[cfg(feature = "io-uring")]
 mod selection;

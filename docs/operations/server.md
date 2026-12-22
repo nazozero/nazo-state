@@ -81,7 +81,9 @@ NAZO_NETWORK_IO=auto target/release/nazo-state-server 127.0.0.1:6380 128
 | `auto` | Each worker tries io_uring at startup. Missing kernel support, sandbox restrictions or setup failure select epoll. A build without the feature uses epoll directly. |
 | `uring` | Require the feature and a usable ring. Startup fails if either is unavailable. |
 
-The worker probes timed waits, no-drop completions, poll registration and cancellation, and socket receive and send. It batches up to 32 eligible plain TCP operations at a time using nonblocking requests. Buffers return to the connection after the matching completion. Partial writes resume on write readiness. Single-ready turns, fragmented requests, direct large replies and durability-sensitive sends retain the existing socket paths. TLS uses the selected readiness backend but keeps encrypted I/O in rustls.
+Each worker requires timed waits, no-drop completions, poll, async and synchronous cancellation, send, multishot receive and a registered buffer ring. Startup tests multishot receive on a socket pair before accepting clients. Single-issuer and cooperative/deferred task execution are optional. TLS keeps socket readiness and encrypted I/O in rustls.
+
+Plain TCP uses 32 shared receive buffers of 4 KiB per worker plus a 4 KiB descriptor area. This 132 KiB mapping excludes the kernel queues and ordinary connection buffers. The worker copies completions into the existing RESP decoder buffer, returns receive slots and rearms exhausted requests. It submits sends in bursts without waiting for a batch to drain. Each peer has at most one outstanding send. Partial sends resume from the unsent suffix. The existing direct large-reply and durable acknowledgement rules still apply.
 
 Fallback occurs before a worker serves clients. A running worker never retries an outstanding send through another backend. Check the server's file descriptors under `/proc/<pid>/fd` for `anon_inode:[io_uring]` to verify actual ring creation. Compare throughput, CPU, tail latency and resident memory on the deployment kernel before switching.
 

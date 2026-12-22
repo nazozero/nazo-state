@@ -20,11 +20,9 @@ mod unix;
 #[cfg(unix)]
 pub(super) use unix::recv;
 
-#[cfg(all(target_os = "linux", feature = "io-uring"))]
-pub(super) const BATCH_SIZE: usize = 32;
 // Internal hint, never registered as a kernel poll mask.
 #[cfg(all(target_os = "linux", feature = "io-uring"))]
-pub(super) const BATCH_SEND: i16 = 1 << 12;
+pub(super) const DEFER_SEND: i16 = 1 << 12;
 pub(super) const READ: i16 = 1;
 pub(super) const WRITE: i16 = 4;
 pub(super) const ERROR: i16 = 8;

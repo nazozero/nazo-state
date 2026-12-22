@@ -15,6 +15,8 @@ impl Connection {
             ),
             0,
             &mut turn,
+            #[cfg(all(target_os = "linux", feature = "io-uring", feature = "replication"))]
+            None,
         )
     }
 }

@@ -64,11 +64,16 @@ impl Poller {
     pub(crate) fn delete(&mut self, fd: RawSocket, index: usize) -> io::Result<()> {
         match &mut self.0 {
             Backend::Epoll(ep) => ep.delete(fd, index),
-            Backend::Ring(ring) => {
-                ring.change(index, None);
-                Ok(())
-            }
+            Backend::Ring(ring) => ring.delete(index),
         }
+    }
+
+    #[cfg(feature = "replication")]
+    pub(crate) fn handoff(&self, index: usize) -> io::Result<()> {
+        if let Backend::Ring(ring) = &self.0 {
+            ring.handoff(index)?;
+        }
+        Ok(())
     }
 
     pub(crate) fn closing(&mut self, fd: RawSocket, index: usize) -> io::Result<()> {

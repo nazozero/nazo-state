@@ -236,6 +236,15 @@ impl<S: Channel> Connection<S> {
             .any(|start| now.duration_since(start) >= WAIT_LIMIT)
     }
 
+    #[cfg(all(target_os = "linux", feature = "io-uring"))]
+    pub(super) fn append_received(&mut self, bytes: &[u8]) {
+        if self.rx.len() + bytes.len() > 1024 * 1024 && self.decoder.start != 0 {
+            self.decoder.compact(&mut self.rx);
+        }
+        self.rx.extend_from_slice(bytes);
+        self.buffered = true;
+    }
+
     fn receive(&mut self) -> io::Result<()> {
         self.receive_chunk(RECEIVE).map(drop)
     }
