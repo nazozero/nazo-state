@@ -5,13 +5,15 @@ use std::{
     os::fd::{AsRawFd, FromRawFd, OwnedFd},
 };
 
-#[cfg(feature = "research-uring")]
+#[cfg(feature = "io-uring")]
+mod buffers;
+#[cfg(feature = "io-uring")]
 mod ring;
-#[cfg(feature = "research-uring")]
+#[cfg(feature = "io-uring")]
 mod selection;
-#[cfg(not(feature = "research-uring"))]
+#[cfg(not(feature = "io-uring"))]
 pub(crate) use Epoll as Poller;
-#[cfg(feature = "research-uring")]
+#[cfg(feature = "io-uring")]
 pub(crate) use selection::Poller;
 
 pub(crate) struct Epoll {
@@ -32,9 +34,10 @@ impl Epoll {
         Ok(())
     }
 
-    #[cfg(not(feature = "research-uring"))]
+    #[cfg(not(feature = "io-uring"))]
     pub(crate) fn new(capacity: usize) -> io::Result<Self> {
-        if std::env::var_os("NAZO_NETWORK_IO").is_some_and(|name| name != "epoll") {
+        if std::env::var_os("NAZO_NETWORK_IO").is_some_and(|name| name != "epoll" && name != "auto")
+        {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "this Linux build supports epoll",
@@ -68,7 +71,7 @@ impl Epoll {
         self.control(libc::EPOLL_CTL_DEL, fd, index, 0)
     }
 
-    #[cfg(not(feature = "research-uring"))]
+    #[cfg(not(feature = "io-uring"))]
     pub(crate) fn closing(&mut self, fd: RawSocket, index: usize) -> io::Result<()> {
         // Connection management and replication retain duplicate descriptors.
         // Retire the token before closing this owner or reusing its slot.
@@ -92,7 +95,7 @@ impl Epoll {
         }
     }
 
-    #[cfg(not(feature = "research-uring"))]
+    #[cfg(not(feature = "io-uring"))]
     pub(crate) fn events(&self) -> impl Iterator<Item = (usize, i16)> + '_ {
         self.events
             .iter()

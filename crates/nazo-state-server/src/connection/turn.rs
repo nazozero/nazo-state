@@ -29,6 +29,8 @@ where
         delivery: &mut session::Delivery<'_>,
         slot: usize,
         turn: &mut TurnState<'_>,
+        #[cfg(all(target_os = "linux", feature = "io-uring", feature = "replication"))]
+        poller: Option<&native_io::Poller>,
     ) -> io::Result<bool> {
         if self
             .session
@@ -289,6 +291,12 @@ where
                         response_start,
                         delivery,
                         slot,
+                        #[cfg(all(
+                            target_os = "linux",
+                            feature = "io-uring",
+                            feature = "replication"
+                        ))]
+                        poller,
                     )? {
                         SlowOutcome::Continue => {
                             self.decoder.consumed(end);
@@ -419,6 +427,10 @@ where
                     == 1)
             })?;
         if !replied && (!E::MAY_BLOCK || !nazo_state::CommitPort::pending()) {
+            #[cfg(all(target_os = "linux", feature = "io-uring"))]
+            if events & native_io::DEFER_SEND != 0 && !self.closing {
+                return Ok(true);
+            }
             self.flush()?;
         }
         Ok(!self.closing || !self.tx.is_empty())
@@ -440,6 +452,9 @@ fn step_slow_command<E: Engine, S: Channel>(
     response_start: usize,
     delivery: &mut session::Delivery<'_>,
     slot: usize,
+    #[cfg(all(target_os = "linux", feature = "io-uring", feature = "replication"))] poller: Option<
+        &native_io::Poller,
+    >,
 ) -> io::Result<SlowOutcome>
 where
     for<'a> &'a S: Write,
@@ -547,6 +562,11 @@ where
             resp::error(tx, &error);
             session.finish_command(tx, response_start);
             return Ok(SlowOutcome::Continue);
+        }
+        // A replica takes over the socket; no receive may race its reader.
+        #[cfg(all(target_os = "linux", feature = "io-uring", feature = "replication"))]
+        if let Some(poller) = poller {
+            poller.handoff(slot)?;
         }
         let (port, options, ip) = session.replica_handshake();
         match delivery.waiters.primary.attach(

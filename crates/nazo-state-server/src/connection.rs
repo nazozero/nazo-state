@@ -236,6 +236,15 @@ impl<S: Channel> Connection<S> {
             .any(|start| now.duration_since(start) >= WAIT_LIMIT)
     }
 
+    #[cfg(all(target_os = "linux", feature = "io-uring"))]
+    pub(super) fn append_received(&mut self, bytes: &[u8]) {
+        if self.rx.len() + bytes.len() > 1024 * 1024 && self.decoder.start != 0 {
+            self.decoder.compact(&mut self.rx);
+        }
+        self.rx.extend_from_slice(bytes);
+        self.buffered = true;
+    }
+
     fn receive(&mut self) -> io::Result<()> {
         self.receive_chunk(RECEIVE).map(drop)
     }
@@ -333,7 +342,12 @@ impl<S: Channel> Connection<S> {
         }
         // One send attempt per event. Once a reply is pending, only output
         // readiness is registered and no further request can be executed.
-        match self.socket.write(&self.tx[self.sent..]) {
+        let result = self.socket.write(&self.tx[self.sent..]);
+        self.finish_send(result)
+    }
+
+    pub(super) fn finish_send(&mut self, result: io::Result<usize>) -> io::Result<()> {
+        match result {
             Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
             Ok(n) => {
                 self.sent += n;

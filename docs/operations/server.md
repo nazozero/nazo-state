@@ -64,7 +64,28 @@ catalog and per-server resources. A build without this feature rejects Sentinel
 startup options before binding a listener or opening a state directory. Its
 ordinary data service and native persistence remain available. Replication has its own feature.
 
-Linux uses epoll, macOS uses an owner-local kqueue, and Windows receives socket notifications through AFD and IOCP. Each platform uses ordinary file operations for the WAL. Windows Write and Sync require permission to open and flush the state directory and its ancestors. Other Unix targets use the portable notification backend or a bounded poll table. The Linux `research-uring` server feature enables an explicit `NAZO_NETWORK_IO=uring` comparison. The default build contains only epoll on Linux. [Native I/O comparisons and reproduction](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/native-io/README.md)
+Linux defaults to epoll. macOS uses an owner-local kqueue and Windows receives socket notifications through AFD and IOCP. Other Unix targets use the portable notification backend or a bounded poll table. All platforms use ordinary filesystem operations for WAL and checkpoint files. Windows persistence requires permission to open and flush the state directory and its ancestors.
+
+### Linux socket I/O
+
+Build the optional network backend and select it at startup.
+
+```sh
+cargo build --release --locked -p nazo-state-server --features io-uring
+NAZO_NETWORK_IO=auto target/release/nazo-state-server 127.0.0.1:6380 128
+```
+
+| `NAZO_NETWORK_IO` | Behavior |
+|---|---|
+| unset or `epoll` | Use epoll without opening a ring. |
+| `auto` | Each worker tries io_uring at startup. Missing kernel support, sandbox restrictions or setup failure select epoll. A build without the feature uses epoll directly. |
+| `uring` | Require the feature and a usable ring. Startup fails if either is unavailable. |
+
+Each worker requires timed waits, no-drop completions, poll, async and synchronous cancellation, send, multishot receive and a registered buffer ring. Startup tests multishot receive on a socket pair before accepting clients. Single-issuer and cooperative/deferred task execution are optional. TLS keeps socket readiness and encrypted I/O in rustls.
+
+Each worker reserves a 1,028 KiB virtual mapping. It publishes 32 shared 4 KiB receive buffers initially and increases the supply with the peer slot high-water mark, up to 256 buffers. The descriptor area uses 4 KiB. Published pages can remain resident until worker shutdown. These limits exclude kernel queues and per-connection buffers. The worker copies completions into the existing RESP decoder buffer, returns receive slots and rearms exhausted requests. When an incomplete request reaches 64 KiB, the worker switches that connection to readiness-driven reads after the terminal receive completion. It submits sends in bursts without waiting for a batch to drain. Each peer has at most one outstanding send. Partial sends resume from the unsent suffix. The existing direct large-reply and durable acknowledgement rules still apply.
+
+Fallback occurs before a worker serves clients. A running worker never retries an outstanding send through another backend. Check the server's file descriptors under `/proc/<pid>/fd` for `anon_inode:[io_uring]` to verify actual ring creation. Compare throughput, CPU, tail latency and resident memory on the deployment kernel before switching.
 
 The embedded crate is the default workspace member. It has no service or
 network dependency. Its default `vector`, `timeseries` and `probabilistic`

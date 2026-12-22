@@ -132,7 +132,19 @@ impl<'a> Peer<'a> {
         };
         assert!(
             self.connection
-                .step_with_session(db, 0, &mut self.delivery, 0, &mut turn)
+                .step_with_session(
+                    db,
+                    0,
+                    &mut self.delivery,
+                    0,
+                    &mut turn,
+                    #[cfg(all(
+                        target_os = "linux",
+                        feature = "io-uring",
+                        feature = "replication"
+                    ))]
+                    None
+                )
                 .unwrap()
         );
     }
