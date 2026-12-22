@@ -45,7 +45,13 @@ impl Ring {
     pub(super) fn new(capacity: usize) -> io::Result<Self> {
         // Each changed slot needs at most one cancellation and one new poll.
         let depth = (2 * capacity).max(BATCH).next_power_of_two() as u32;
-        let driver = IoUring::new(depth)?;
+        let driver = IoUring::builder()
+            .setup_single_issuer()
+            .setup_coop_taskrun()
+            .setup_taskrun_flag()
+            .setup_defer_taskrun()
+            .build(depth)
+            .or_else(|_| IoUring::new(depth))?;
         let mut probe = Probe::new();
         driver.submitter().register_probe(&mut probe)?;
         if !driver.params().is_feature_ext_arg()
@@ -147,7 +153,12 @@ impl Ring {
             buffer: bytes,
             result: None,
         });
-        self.queue(&op.user_data(token))
+        if let Err(error) = self.queue(&op.user_data(token)) {
+            // queue can fail only before this entry is published.
+            self.transfers.pop().unwrap().result = Some(-libc::ECANCELED);
+            return Err(error);
+        }
+        Ok(())
     }
 
     pub(crate) fn complete(&mut self) -> io::Result<impl Iterator<Item = Completion> + '_> {

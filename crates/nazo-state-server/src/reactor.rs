@@ -329,7 +329,7 @@ where
         std::mem::swap(&mut running, &mut ready);
         #[cfg(all(target_os = "linux", feature = "io-uring"))]
         if batch_tcp && running.len() > 1 {
-            batch::receive::<E, S>(&mut poller, &running, &mut peers, &mut pending, &mut input)?;
+            batch::receive::<S>(&mut poller, &running, &mut peers, &mut pending, &mut input)?;
         }
         let mut owned_replies = 0;
         let _access_clock = if !running.is_empty() {

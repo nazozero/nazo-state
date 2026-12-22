@@ -4,7 +4,7 @@ use super::*;
 
 type Peer<S> = Option<(Connection<S>, Option<admission::Permit>)>;
 
-pub(super) fn receive<E: Engine, S: Channel>(
+pub(super) fn receive<S: Channel>(
     poller: &mut Poller,
     running: &[usize],
     peers: &mut [Peer<S>],
@@ -42,19 +42,25 @@ where
         }
         for (index, bytes, result) in ring.complete()? {
             let peer = &mut peers[index].as_mut().unwrap().0;
-            peer.rx = bytes;
+            if bytes.is_empty() && input.capacity() < bytes.capacity() {
+                *input = bytes;
+            } else {
+                peer.rx = bytes;
+            }
             match result {
                 Ok(0) => pending[index] = native_io::HUP,
-                Ok(n) => {
-                    // Durable turns may drain additional available bytes.
-                    peer.buffered = !E::MAY_BLOCK || n < RECEIVE;
+                Ok(_) => {
+                    peer.buffered = true;
                     pending[index] |= native_io::BATCH_SEND;
                 }
                 Err(e)
                     if matches!(
                         e.kind(),
                         io::ErrorKind::Interrupted | io::ErrorKind::WouldBlock
-                    ) => {}
+                    ) =>
+                {
+                    pending[index] &= !READ
+                }
                 Err(_) => pending[index] = native_io::ERROR,
             }
         }
@@ -82,16 +88,23 @@ where
                 std::mem::take(&mut peer.tx),
             )?;
         }
-        for (index, bytes, result) in ring.complete()? {
+        let mut failed = 0_u32;
+        for (pos, (index, bytes, result)) in ring.complete()?.enumerate() {
             let peer = &mut peers[index].as_mut().unwrap().0;
             peer.tx = bytes;
             if peer.finish_send(result).is_err() {
+                failed |= 1 << pos;
                 ready(index, native_io::ERROR);
-            } else if peer.ready_work() {
+                continue;
+            }
+            if peer.ready_work() {
                 ready(index, 0);
             }
         }
-        for &index in chunk {
+        for (pos, &index) in chunk.iter().enumerate() {
+            if failed & (1 << pos) != 0 {
+                continue;
+            }
             let peer = &peers[index].as_ref().unwrap().0;
             if peer.interests() != READ {
                 poller.modify(raw_socket(peer.socket.tcp()), index, peer.interests())?;
