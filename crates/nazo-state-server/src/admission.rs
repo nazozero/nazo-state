@@ -391,12 +391,7 @@ fn dispatch<E: Engine>(
         #[cfg(not(target_os = "linux"))]
         let selected = (0..workers.len())
             .map(|n| (next + n) % workers.len())
-            .filter_map(|i| {
-                let active = workers[i].active.load(SeqCst);
-                Some((i, active))
-            })
-            .min_by_key(|&(_, active)| active)
-            .map(|(i, _)| i);
+            .min_by_key(|&i| workers[i].active.load(SeqCst));
         if let Some(i) = selected {
             next = (i + 1) % workers.len();
             let w = &mut workers[i];
