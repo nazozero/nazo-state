@@ -558,12 +558,12 @@
       "sha256": "68944894eecb1840820149d0d570c21129c7c043a12ca5b246a6ea74fd5c6a86"
     },
     "crates/nazo-state-server/src/native_io/linux/buffers.rs": {
-      "bytes": 2707,
-      "sha256": "bb3b9d139fb808993ddad8878adfa9eea85a616ce4659352d55450f0bdece4bc"
+      "bytes": 3234,
+      "sha256": "332a0b7385d0a32e565517191abdc4f2c6774d61665118a961c7f2257c902ea8"
     },
     "crates/nazo-state-server/src/native_io/linux/ring.rs": {
-      "bytes": 12991,
-      "sha256": "704c367049a2ad10c3113577e4145d89d8d98aa2d4107d2c7db43af1f9d151d1"
+      "bytes": 13727,
+      "sha256": "0ecf1983becae5b11533416284a2198622ee76c150e2d26f83fc38086fd0451c"
     },
     "crates/nazo-state-server/src/native_io/linux/selection.rs": {
       "bytes": 3268,
@@ -674,8 +674,8 @@
       "sha256": "8209e60a50b874b5f97995d0e69388147754403c384ce2f416a7e446fc1a1fef"
     },
     "crates/nazo-state-server/src/reactor.rs": {
-      "bytes": 26688,
-      "sha256": "b5e6244c30a91046ddf14de093fcaba25470d63203f3a986f3f8f564b91c3901"
+      "bytes": 26823,
+      "sha256": "be73a651911c819da51c6773015cc1fad503979e553fc8eeed1dc42892421a03"
     },
     "crates/nazo-state-server/src/reactor/completion.rs": {
       "bytes": 999,
@@ -1254,8 +1254,8 @@
       "sha256": "057703e1a2d08658f5fa0a80d62ae521177867c7b9c8f7f9d9a5445ab45e7b32"
     },
     "crates/nazo-state-server/tests/unit/native_io/linux/ring.rs": {
-      "bytes": 3941,
-      "sha256": "5f4fabb72c85b19f6edbe5b84caf71ff2ae3a01cc6215e54bb07ec988f03523b"
+      "bytes": 5031,
+      "sha256": "865af4ece7a59366743cb9e595ee408125436c7f37265e09f218683a3d79191c"
     },
     "crates/nazo-state-server/tests/unit/native_io/portable.rs": {
       "bytes": 1626,
@@ -2822,8 +2822,8 @@
       "sha256": "3120935cfc6befb1b642c02759a01963e15e87769a7090d521ed326dbc1b7ab6"
     },
     "docs/operations/server.md": {
-      "bytes": 10903,
-      "sha256": "2d7e24ed4788a8a421ae243c230c125aa7179ce06186a6e83188960aadef79fe"
+      "bytes": 11214,
+      "sha256": "bd8f32527eb0b3639d084792c285a11788fa75a36c904cc41baffb471d5eac9c"
     },
     "docs/performance/results.md": {
       "bytes": 4724,

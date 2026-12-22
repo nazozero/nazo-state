@@ -563,6 +563,9 @@ where
             if batch_tcp {
                 let ring = poller.ring().unwrap();
                 let fd = raw_socket(peer.socket.tcp());
+                if !peer.buffered && peer.rx.len() >= 4 * RECEIVE {
+                    ring.use_large_reads(index);
+                }
                 if !peer.wal_wait
                     && !peer.coalescing
                     && !peer.closing

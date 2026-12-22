@@ -129,3 +129,39 @@ fn cancelled_receive_cannot_feed_reused_peer() -> io::Result<()> {
     assert_eq!(data, b"next");
     Ok(())
 }
+
+#[test]
+#[ignore = "requires an io_uring-enabled Linux kernel"]
+fn large_reads_wait_for_receive_cancellation() -> io::Result<()> {
+    use std::io::Read;
+    let mut ring = Ring::new(4)?;
+    ring.plain = true;
+    let (mut socket, mut peer) = UnixStream::pair()?;
+    socket.set_nonblocking(true)?;
+    ring.change(2, Some((socket.as_raw_fd(), READ)));
+    ring.wait(0)?;
+    ring.use_large_reads(2);
+    let mut bytes = Vec::new();
+    peer.write_all(b"first")?;
+    for _ in 0..8 {
+        ring.wait(20)?;
+        ring.inputs(|_, b| bytes.extend_from_slice(b));
+        if ring.slots[2].armed && ring.slots[2].token & RX == 0 {
+            break;
+        }
+    }
+    peer.write_all(b"second")?;
+    for _ in 0..8 {
+        ring.wait(20)?;
+        if ring.events.iter().any(|&(i, m)| i == 2 && m & READ != 0) {
+            let mut suffix = [0; 11];
+            let n = socket.read(&mut suffix)?;
+            bytes.extend_from_slice(&suffix[..n]);
+            if bytes.len() == 11 {
+                break;
+            }
+        }
+    }
+    assert_eq!(bytes, b"firstsecond");
+    Ok(())
+}

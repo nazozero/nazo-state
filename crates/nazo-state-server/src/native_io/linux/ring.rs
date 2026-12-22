@@ -19,6 +19,7 @@ struct Slot {
     armed: bool,
     cancelling: bool,
     queued: bool,
+    large_frame: bool,
     send_id: u64,
     tx: Option<Vec<u8>>,
 }
@@ -142,6 +143,9 @@ impl Ring {
         if s.desired == desired {
             return;
         }
+        if self.plain && s.desired.is_none() && desired.is_some() {
+            self.buffers.provision(index.saturating_sub(1));
+        }
         s.desired = desired;
         if !s.queued {
             s.queued = true;
@@ -166,6 +170,7 @@ impl Ring {
         }
         let s = &mut self.slots[index];
         s.desired = None;
+        s.large_frame = false;
         s.armed = false;
         s.cancelling = false;
         Ok(())
@@ -178,6 +183,20 @@ impl Ring {
             cancel(&self.driver, types::CancelBuilder::user_data(s.token))?;
         }
         Ok(())
+    }
+
+    // Multi-buffer bulk streams would otherwise monopolize the shared pool.
+    // Keep processing already posted receives until the terminal CQE. Only
+    // then can a readiness notification drive a direct receive on this fd.
+    pub(crate) fn use_large_reads(&mut self, index: usize) {
+        let s = &mut self.slots[index];
+        if !s.large_frame {
+            s.large_frame = true;
+            if !s.queued {
+                s.queued = true;
+                self.changes.push(index);
+            }
+        }
     }
 
     pub(crate) fn sending(&self, index: usize) -> bool {
@@ -246,7 +265,7 @@ impl Ring {
             if mask == 0 {
                 continue;
             }
-            let rx = self.plain && i >= 2 && mask == READ;
+            let rx = !s.large_frame && self.plain && i >= 2 && mask == READ;
             s.token = ((s.token + STEP) & (RX - STEP)) | (i as u64 + 1) | if rx { RX } else { 0 };
             s.armed = true;
             let op = if rx {

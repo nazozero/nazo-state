@@ -1,8 +1,8 @@
-//! A worker owns one page of descriptors and 32 4-KiB receive buffers.
+//! A worker owns one page of descriptors and up to 256 4-KiB receive buffers.
 use io_uring::{IoUring, types::BufRingEntry};
 use std::io;
 
-const COUNT: u16 = 32;
+pub(super) const COUNT: u16 = 256;
 const BLOCK: usize = 4096;
 pub(super) const GROUP: u16 = 1;
 const SIZE: usize = (COUNT as usize + 1) * BLOCK;
@@ -10,6 +10,7 @@ const SIZE: usize = (COUNT as usize + 1) * BLOCK;
 pub(super) struct Buffers {
     base: *mut u8,
     tail: u16,
+    supplied: u16,
 }
 
 impl Buffers {
@@ -31,6 +32,7 @@ impl Buffers {
         let mut pool = Self {
             base: base.cast(),
             tail: 0,
+            supplied: 0,
         };
         // SAFETY: COUNT is a power of two, its descriptors fit in the first page.
         if let Err(e) = unsafe {
@@ -41,10 +43,20 @@ impl Buffers {
             pool.release();
             return Err(e);
         }
-        for bid in 0..COUNT {
-            pool.recycle(bid);
-        }
+        pool.provision(32);
         Ok(pool)
+    }
+
+    // Reserve virtual space once. Only publish additional pages as the
+    // worker acquires peers; the kernel cannot touch the unused data pages.
+    pub(super) fn provision(&mut self, peers: usize) {
+        if peers > usize::from(self.supplied) && self.supplied < COUNT {
+            let target = peers.min(usize::from(COUNT)).next_power_of_two() as u16;
+            for id in self.supplied..target {
+                self.recycle(id);
+            }
+            self.supplied = target;
+        }
     }
 
     fn block(&self, bid: u16) -> *mut u8 {
