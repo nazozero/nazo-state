@@ -267,6 +267,16 @@ impl Journal {
         self.file = File::open(self.path.join(WAL_NAME)).unwrap();
     }
 
+    #[cfg(target_os = "linux")]
+    pub(crate) fn directory_path(&self) -> &Path {
+        &self.path
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) fn swap_file(&mut self, next: File) -> File {
+        std::mem::replace(&mut self.file, next)
+    }
+
     pub(crate) fn end(&mut self) -> io::Result<u64> {
         self.file.stream_position()
     }
