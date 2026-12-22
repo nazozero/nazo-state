@@ -6,6 +6,8 @@ use parking_lot::{Condvar, Mutex};
 use std::io;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 pub(crate) mod lanes;
+#[cfg(target_os = "linux")]
+pub(crate) mod seal;
 use lanes::Ingress;
 
 // A TCP turn borrows one specific ordinary journal. Only its final ticket

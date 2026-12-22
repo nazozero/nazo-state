@@ -54,8 +54,8 @@
       "sha256": "90d887048f4c56d8f223611202c01de933b42ac243fa9728781a48267fcfb33a"
     },
     "crates/nazo-linux-io/src/lib.rs": {
-      "bytes": 5505,
-      "sha256": "20a0b9c909fb1e38faade8299d17eb9f2e6edab09ad4ac0786891a826e0c31bd"
+      "bytes": 6068,
+      "sha256": "23e1411e72b9a4f64834684b39276d374fbd460faae4455248636bca0dc1ebc2"
     },
     "crates/nazo-regex/Cargo.toml": {
       "bytes": 503,
@@ -1558,12 +1558,16 @@
       "sha256": "dded36897b4efd3d3d4a90ada6c87753eb46b68586ec89ea8f7d29e9ca24e94b"
     },
     "crates/nazo-state/src/commit.rs": {
-      "bytes": 28031,
-      "sha256": "ee8980b015fe3306c24ef5ebc61303b4f8c27efc0b0d509babd14a6c0c5613fb"
+      "bytes": 28080,
+      "sha256": "d8890c96aa4e8cf28a16430d9723d51682f5a62e9a3dd2e349f8cb7e4ae6923f"
     },
     "crates/nazo-state/src/commit/lanes.rs": {
       "bytes": 11239,
       "sha256": "8fc07108aebd8141de413ec13a2e0932acc90aac5a42e230444ef3380b579784"
+    },
+    "crates/nazo-state/src/commit/seal.rs": {
+      "bytes": 6686,
+      "sha256": "fe35e89c12d2fb04a36644b3d72a72fdab7a375027aeb51a319c0405e61d0f6f"
     },
     "crates/nazo-state/src/contract.rs": {
       "bytes": 6388,
@@ -1586,8 +1590,8 @@
       "sha256": "78f1288302ff94ea8202061446f7183a924e46012c416a1d854d7e9a57bcd96a"
     },
     "crates/nazo-state/src/durable/checkpoint/online.rs": {
-      "bytes": 6354,
-      "sha256": "256e663db18971de216cbd3cfd6469368531831f498e60d11e47a3fe17a133e6"
+      "bytes": 6847,
+      "sha256": "ca83e05f7ed19cafbe4f7d6d90cd7a2529e98ee283f2d9fec41040be1c4e0de2"
     },
     "crates/nazo-state/src/durable/edit.rs": {
       "bytes": 6320,
@@ -1614,8 +1618,8 @@
       "sha256": "0ef5e9c99a7c8cc44ee44d7595e0640a2cea9bff1dd2ad62f919dfce0691438c"
     },
     "crates/nazo-state/src/durable/pipeline.rs": {
-      "bytes": 12847,
-      "sha256": "fc65073d99aed671be7541955474d9796a3469c59093fa47efb969549727ac3e"
+      "bytes": 13591,
+      "sha256": "edc079fc9832a5747bafc3c9ce23e9de85d46673c712a75830626dff03cc81b8"
     },
     "crates/nazo-state/src/durable/publish_first.rs": {
       "bytes": 12579,
@@ -1650,8 +1654,12 @@
       "sha256": "6f5dea6826466e58e97bd5ac3fcda58aade91e312425e31aae6fe2df695c5533"
     },
     "crates/nazo-state/src/journal.rs": {
-      "bytes": 21525,
-      "sha256": "cbbf0fb01f56a9f82e3034d3499475ee41013da98d667432b94d20faa4385d26"
+      "bytes": 22356,
+      "sha256": "8585e0c2c586161a2d3fb3401c2c8e8762620a6a9c9e107e042791157f87cb97"
+    },
+    "crates/nazo-state/src/journal/fixed.rs": {
+      "bytes": 7443,
+      "sha256": "f68cc97239ade82d5fd30b36a8cd7a94618353b4e74b968bfa21e7a67ca0bb13"
     },
     "crates/nazo-state/src/lib.rs": {
       "bytes": 2264,
@@ -2330,8 +2338,8 @@
       "sha256": "31be357fda97e15ef506bc75f8b50f603e981551ab03aa9dfe827d3798953892"
     },
     "crates/nazo-state/tests/unit/commit.rs": {
-      "bytes": 30182,
-      "sha256": "fab8af5665197a0c5d619501306f00f96418ccdf01ec4bf02a13eb6c2c2e8321"
+      "bytes": 31709,
+      "sha256": "b0c5da090c1add2812094890b284bcb41bc4760fb0f7f4881677b573782e4f4d"
     },
     "crates/nazo-state/tests/unit/commit_lanes_layout.rs": {
       "bytes": 515,
@@ -2380,6 +2388,10 @@
     "crates/nazo-state/tests/unit/journal.rs": {
       "bytes": 14021,
       "sha256": "a59749da1fa4ab231aef23881cf5936497db30b5af7881cae20290ecbc02d5fa"
+    },
+    "crates/nazo-state/tests/unit/journal_fixed.rs": {
+      "bytes": 4764,
+      "sha256": "5a0b9bd441b47ed1c0b37122ddfe16a9f7835dade51c0c7163d3ae7cfc3966d8"
     },
     "crates/nazo-state/tests/unit/native/field_expiry.rs": {
       "bytes": 2805,
@@ -2818,8 +2830,8 @@
       "sha256": "b93113bd8095ef9d75c9861b7b17a70f4e35802e5af0424b53bebe065f1bf6d9"
     },
     "docs/operations/reliability.md": {
-      "bytes": 19251,
-      "sha256": "3120935cfc6befb1b642c02759a01963e15e87769a7090d521ed326dbc1b7ab6"
+      "bytes": 20982,
+      "sha256": "b7fbb17c385fd8ba9b4079b05a46681498c6e2afb1d3fa71f43ec4e839283f37"
     },
     "docs/operations/server.md": {
       "bytes": 11214,
@@ -3668,5 +3680,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "90a570a7dea58f08b2eb95d9a64980e350ac241e"
+  "upstream_main": "2746d653cbaacc6a67cfd21a1691cb7dc3bf648c"
 }

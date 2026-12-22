@@ -138,3 +138,16 @@ pub fn monotonic_tick() -> std::time::Duration {
     };
     std::time::Duration::new(t.tv_sec as u64, t.tv_nsec as u32)
 }
+
+/// Bytes still available to the caller on the checkpoint filesystem.
+pub fn available_bytes(fd: BorrowedFd<'_>) -> io::Result<u64> {
+    let mut stat = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+    // SAFETY: fd stays borrowed. Only read the output after a successful call.
+    unsafe {
+        if libc::fstatvfs(fd.as_raw_fd(), stat.as_mut_ptr()) != 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let stat = stat.assume_init();
+        Ok((stat.f_bavail as u128 * stat.f_frsize as u128).min(u64::MAX as u128) as u64)
+    }
+}
