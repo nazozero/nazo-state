@@ -416,198 +416,24 @@ fn acknowledged_frames_survive_process_kill() {
     }
 }
 
-#[cfg(target_os = "linux")]
-mod rotation {
-    use super::*;
+#[test]
+fn refuses_legacy_suffix_before_replaying_or_creating_the_root() {
+    let dir = TestDirectory::new();
+    let parts = dir.0.join(".nazo-parts");
+    fs::create_dir_all(&parts).unwrap();
+    fs::write(parts.join("base"), b"legacy").unwrap();
+    let assert_refused = || {
+        let lock = File::create(dir.0.join(LOCK_NAME)).unwrap();
+        lock.try_lock().unwrap();
+        let result = Journal::open_locked(dir.0.clone(), DirectoryLock(lock), |_| {
+            panic!("legacy suffix must be rejected before replay")
+        });
+        assert!(matches!(result, Err(e) if e.kind() == io::ErrorKind::InvalidData));
+    };
+    assert_refused();
+    assert!(!dir.wal().exists());
 
-    fn roll(j: &mut Journal, index: u64) {
-        let f = segments::prepare(&j.path, index).unwrap();
-
-        let old = j
-            .switch(
-                f,
-                Box::new(segments::Segment {
-                    index,
-                    through: index,
-                    offset: 0,
-                    left: segments::LIMIT,
-                }),
-            )
-            .unwrap();
-
-        old.sync_data().unwrap();
-    }
-
-    #[test]
-    fn replay_multiple_segments_and_discard_only_torn_tail() {
-        let dir = TestDirectory::new();
-        let mut j = dir.open();
-        j.append(b"root").unwrap();
-        roll(&mut j, 1);
-        j.append(b"a").unwrap();
-        roll(&mut j, 2);
-        j.append(b"b").unwrap();
-        j.file.write_all(&[9; 11]).unwrap();
-        drop(j);
-        for _ in 0..2 {
-            assert_eq!(
-                dir.replay().unwrap(),
-                [b"root".to_vec(), b"a".to_vec(), b"b".to_vec()]
-            );
-        }
-    }
-
-    #[test]
-    fn never_replay_an_unreferenced_segment() {
-        let dir = TestDirectory::new();
-        let mut j = dir.open();
-        j.append(b"root").unwrap();
-        let parts = dir.0.join(".nazo-parts");
-        fs::create_dir(&parts).unwrap();
-        fs::write(parts.join("0000000000000001"), b"orphan").unwrap();
-        assert!(segments::prepare(&j.path, 1).is_err());
-        assert!(!parts.join("base").exists());
-        drop(j);
-        assert_eq!(dir.replay().unwrap(), [b"root"]);
-    }
-
-    #[test]
-    fn crash_between_directory_sync_and_switch() {
-        let dir = TestDirectory::new();
-        let mut j = dir.open();
-        j.append(b"a").unwrap();
-        drop(segments::prepare(&j.path, 1).unwrap());
-        j.append(b"b").unwrap();
-        drop(j);
-        assert_eq!(dir.replay().unwrap(), [b"a", b"b"]);
-    }
-
-    #[test]
-    fn reject_missing_predecessor_and_interior_truncation() {
-        for remove in [false, true] {
-            let dir = TestDirectory::new();
-            let mut j = dir.open();
-            j.append(b"safe").unwrap();
-            roll(&mut j, 1);
-            j.append(b"middle").unwrap();
-            let first = j.active();
-            roll(&mut j, 2);
-            j.append(b"last").unwrap();
-            drop(j);
-            if remove {
-                fs::remove_file(first).unwrap()
-            } else {
-                File::options()
-                    .write(true)
-                    .open(first)
-                    .unwrap()
-                    .set_len(16)
-                    .unwrap()
-            }
-            assert_eq!(dir.replay().unwrap_err().kind(), io::ErrorKind::InvalidData);
-        }
-    }
-
-    #[test]
-    fn published_snapshot_invalidates_the_previous_chain() {
-        let dir = TestDirectory::new();
-        let mut j = dir.open();
-        j.append(b"root").unwrap();
-        roll(&mut j, 1);
-        j.append(b"old").unwrap();
-        j.checkpoint(&mut crate::journal::snapshot_bytes(b"snapshot"))
-            .unwrap();
-        j.append(b"tail").unwrap();
-        drop(j);
-        assert_eq!(
-            dir.replay().unwrap(),
-            [b"snapshot".to_vec(), b"tail".to_vec()]
-        );
-    }
-
-    #[test]
-    fn checkpoint_reads_one_logical_range_across_two_rotations() {
-        let dir = TestDirectory::new();
-        let mut j = dir.open();
-        j.append(b"base").unwrap();
-        let (mut r, start) = j.checkpoint_source().unwrap();
-        let mut tail = r.try_clone().unwrap();
-        r.seek(SeekFrom::Start(start)).unwrap();
-        for i in 1..=2 {
-            roll(&mut j, i);
-            j.append(&[i as u8]).unwrap();
-        }
-        let end = j.end().unwrap();
-        let mut b = Vec::new();
-        r.take(end - start).read_to_end(&mut b).unwrap();
-        assert_eq!(b.len(), 2 * (FRAME_HEADER_LEN + 1));
-        assert_eq!(b[FRAME_HEADER_LEN], 1);
-        assert_eq!(b.last(), Some(&2));
-        tail.seek(SeekFrom::Start(end)).unwrap();
-        roll(&mut j, 3);
-        j.append(b"tail").unwrap();
-        b.clear();
-        tail.take(j.end().unwrap() - end)
-            .read_to_end(&mut b)
-            .unwrap();
-        assert_eq!(&b[FRAME_HEADER_LEN..], b"tail");
-    }
-    #[test]
-    fn explicit_sync_releases_the_unsynced_byte_budget_without_rotation() {
-        let dir = TestDirectory::new();
-        let mut j = dir.open();
-        j.segment = Some(segments::Segment::base());
-        j.segment.as_mut().unwrap().left = FRAME_HEADER_LEN + 1;
-        j.append_batch_with_sync::<false>([b"a"]).unwrap();
-        assert_eq!(j.segment.as_ref().unwrap().left, 0);
-        j.sync().unwrap();
-        j.append_batch_with_sync::<false>([b"b"]).unwrap();
-        drop(j);
-        assert_eq!(dir.replay().unwrap(), [b"a", b"b"]);
-    }
-
-    #[test]
-    fn everysec_budget_fences_before_writing_a_small_frame() {
-        let dir = TestDirectory::new();
-        let mut j = dir.open();
-        j.segment = Some(segments::Segment::base());
-        j.segment.as_mut().unwrap().left = FRAME_HEADER_LEN + 1;
-        let end = j.end().unwrap();
-        assert!(j.append_batch_with_sync::<false>([b"ab"]).is_err());
-        assert!(j.append(b"a").is_err());
-        assert_eq!(j.end().unwrap(), end);
-    }
-    #[test]
-    fn retirement_preserves_replacement_chain() {
-        let dir = TestDirectory::new();
-        let mut j = dir.open();
-        j.append(b"base").unwrap();
-        roll(&mut j, 1);
-        j.append(b"old").unwrap();
-        j.checkpoint(&mut snapshot_bytes(b"new")).unwrap();
-        let mut retire = segments::Retire::default();
-        retire.detach(&j.path).unwrap();
-        j.append(b"a").unwrap();
-        roll(&mut j, 1);
-        j.append(b"b").unwrap();
-        drop(retire);
-        drop(j);
-        assert_eq!(
-            dir.replay().unwrap(),
-            [b"new".to_vec(), b"a".to_vec(), b"b".to_vec()]
-        );
-    }
-
-    #[test]
-    fn split_write_budget_error_leaves_only_a_recoverable_torn_tail() {
-        let dir = TestDirectory::new();
-        let mut j = dir.open();
-        j.append(b"keep").unwrap();
-        j.segment = Some(segments::Segment::base());
-        j.segment.as_mut().unwrap().left = FRAME_HEADER_LEN + 1;
-        assert!(j.append(b"ab").is_err());
-        assert!(j.append(b"a").is_err());
-        drop(j);
-        assert_eq!(dir.replay().unwrap(), [b"keep".to_vec()]);
-    }
+    fs::write(dir.wal(), MAGIC).unwrap();
+    assert_refused();
+    assert_eq!(fs::read(dir.wal()).unwrap(), MAGIC);
 }

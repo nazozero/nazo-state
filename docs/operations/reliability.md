@@ -131,30 +131,14 @@ syncs the directory. This limits bytes, not storage latency. Recovery
 opens only the published journal. Peak disk space includes both files.
 A request waits for publication and cleanup before receiving success.
 
-### Experimental segmented everysec WAL on Linux
+### Opening older experimental stores
 
-Set `NAZO_SEGMENT_EXPERIMENT=1` for an ordinary TCP journal with
-`appendfsync everysec`. The default remains a single file. The rotation
-thread prepares one empty successor in `.nazo-parts/`, persists its
-directory entry, then switches the append cursor on a timer. A FIFO worker
-syncs sealed files in order. A barrier waits for preceding segments before
-syncing the active file. The writer fences on a failed sync, a full queue
-(three waiting files plus one syncing), or an append exceeding the active
-512 MiB unsynced byte budget. A successful explicit sync renews the budget.
-
-Keep the **entire directory**, including hidden entries, on a filesystem
-supporting hard links and directory sync. WAL frames are unchanged. A
-segment starts with the preceding file length and its bitwise complement.
-The hard link `.nazo-parts/base` identifies the generation of `state.wal`.
-A published checkpoint replaces that inode and makes the old chain obsolete.
-Recovery validates the chain and replays a temporary concatenation before
-atomically installing it. Allow disk space for a second copy. An unused
-last spare contributes no frames. Cleanup can continue after publication.
-
-**Do not open a segmented directory with an older binary or copy only
-`state.wal`.** Older readers cannot see the suffix. To downgrade, stop the
-writer, reopen with this Linux build with the experiment unset, complete
-a checkpoint, then shut down cleanly and verify that no segment anchor remains.
+If the store contains `.nazo-parts/base`, opening it fails to prevent
+silent loss of writes outside `state.wal`. Keep the entire directory intact.
+Stop the writer and back up the directory. Use the Linux build from
+`e4757a6d` with its default single-file configuration to reopen the store,
+complete a checkpoint and shut down cleanly. Verify that the marker is gone
+before upgrading. Never delete the marker manually.
 
 ### Embedded checkpoint
 

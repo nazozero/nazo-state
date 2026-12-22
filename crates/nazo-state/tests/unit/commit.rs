@@ -829,36 +829,6 @@ fn concurrent_acknowledgements_survive_process_kill() {
     );
 }
 
-#[cfg(target_os = "linux")]
-#[test]
-fn delayed_segment_sync_cannot_advance_a_barrier_across_a_gap() {
-    let dir = Directory::new();
-    let wal = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
-    let (tx, rx) = mpsc::sync_channel(3);
-    for i in 1..=3 {
-        wal.append(vec![i]).unwrap();
-        let mut spare = None;
-        wal.prepare_spare(&mut Default::default(), &mut spare)
-            .unwrap();
-        wal.rotate(&tx, &mut spare).unwrap();
-    }
-    assert_eq!(wal.state.lock().durable, 0);
-    wal.append(vec![4]).unwrap();
-    thread::scope(|scope| {
-        let h = scope.spawn(|| wal.sync_prefix());
-        for i in 1..=3 {
-            let (file, ticket) = rx.try_recv().unwrap();
-            assert_eq!(ticket, i);
-            assert!(!h.is_finished());
-            wal.sealed_sync(file, ticket).unwrap();
-        }
-        h.join().unwrap().unwrap();
-    });
-    assert_eq!(wal.state.lock().durable, 4);
-    drop(wal);
-    assert_eq!(dir.replay(), [vec![1], vec![2], vec![3], vec![4]]);
-}
-
 thread_local! {
     static CATCHUP_PRESSURE: std::cell::Cell<Option<(usize,Duration)>> = const { std::cell::Cell::new(None) };
 }

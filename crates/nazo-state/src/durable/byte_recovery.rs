@@ -77,7 +77,7 @@ pub(super) fn visit_encoded(
 }
 
 pub(super) fn visit_input(
-    reader: &mut BufReader<&mut impl Read>,
+    reader: &mut BufReader<&mut std::fs::File>,
     n: usize,
     checksum: u32,
     window: &mut Vec<u8>,
