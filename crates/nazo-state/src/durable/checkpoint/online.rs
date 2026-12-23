@@ -36,14 +36,15 @@ fn write_frame(mut dst: impl Write, count: usize, body: &[u8]) -> io::Result<()>
 impl<const SYNC: bool> PersistentStore<SYNC> {
     #[cold]
     #[inline(never)]
-    pub(in crate::durable) fn online_checkpoint(&self) -> io::Result<()> {
-        self.online_checkpoint_with_cut(|| Ok(()))
+    pub(in crate::durable) fn online_checkpoint(&self, serialize_publish: bool) -> io::Result<()> {
+        self.online_checkpoint_with_cut(serialize_publish, || Ok(()))
     }
 
     #[cold]
     #[inline(never)]
     pub(in crate::durable) fn online_checkpoint_with_cut(
         &self,
+        serialize_publish: bool,
         cut: impl FnOnce() -> io::Result<()>,
     ) -> io::Result<()> {
         let mut completed = self.checkpoint.lock();
@@ -64,20 +65,27 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 self.project(input, plan.begin, plan.origin, &mut output, || {
                     wal.seal(&mut plan)
                 })?;
-            // Serialize WriteStore/everysec prefix barriers against snapshot
-            // publication so an EIO during publish fences in-flight syncs
-            // before they can observe success. SYNC stores never call
-            // sync_prefix and keep foreground writers unblocked during publish.
-            let _publish_gate = (!SYNC).then(|| wal.lock_sync_gate());
-            if let Err(error) = plan.publish(end, output) {
-                if !matches!(
-                    error.kind(),
-                    io::ErrorKind::WouldBlock | io::ErrorKind::InvalidData
-                ) {
-                    wal.fence();
+            // Embedded WriteStore checkpoints serialize snapshot publication
+            // against in-flight WrittenPrefix::sync() barriers so an EIO
+            // during publish fences them before returning. Background TCP
+            // checkpoints (everysec/NZSYNC) and SYNC stores skip this gate so
+            // snapshot fsync never stalls periodic sync or foreground ACKs.
+            let retired = {
+                let _publish_gate = serialize_publish.then(|| wal.lock_sync_gate());
+                match plan.publish(end, output) {
+                    Ok(retired) => retired,
+                    Err(error) => {
+                        if !matches!(
+                            error.kind(),
+                            io::ErrorKind::WouldBlock | io::ErrorKind::InvalidData
+                        ) {
+                            wal.fence();
+                        }
+                        return Err(error);
+                    }
                 }
-                return Err(error);
-            }
+            };
+            retired.retire();
             if first_expiry.is_none() || self.fixed_deadline_mapping() {
                 *completed = Some(super::CheckpointCut {
                     prefix: sealed_ticket,

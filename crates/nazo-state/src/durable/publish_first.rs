@@ -293,7 +293,7 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
     }
     pub fn checkpoint(&self) -> io::Result<()> {
         self.0
-            .online_checkpoint_with_cut(|| self.0.journal.drain_visible())
+            .online_checkpoint_with_cut(false, || self.0.journal.drain_visible())
     }
 }
 

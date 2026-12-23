@@ -65,7 +65,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             self.journal.control(true);
             return self.healthy();
         }
-        self.online_checkpoint()
+        self.online_checkpoint(!SYNC)
     }
 }
 struct SnapshotFile {

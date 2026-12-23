@@ -77,7 +77,7 @@ impl CheckpointWorker {
                     let result = if retry_at.is_some_and(|t| std::time::Instant::now() < t) {
                         Err(io::ErrorKind::WouldBlock.into())
                     } else {
-                        let result = store.online_checkpoint();
+                        let result = store.online_checkpoint(false);
                         retry_at = result
                             .as_ref()
                             .err()

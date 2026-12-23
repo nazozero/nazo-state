@@ -289,7 +289,7 @@ impl Journal {
         if let Some(next) = plan.prepare_switch()? {
             self.swap_file(next).sync_data()?;
         }
-        plan.publish(end, output)?;
+        plan.publish(end, output)?.retire();
         self.poisoned = false;
         Ok(())
     }

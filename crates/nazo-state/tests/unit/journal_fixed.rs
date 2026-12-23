@@ -168,7 +168,7 @@ fn fixed_publication_crash_matrix() -> io::Result<()> {
                 .open(self::wal(Path::new(&path), 1))?
                 .set_len(64 << 20)?;
         }
-        plan.publish(end, out)?;
+        plan.publish(end, out)?.retire();
         if retiring {
             std::thread::sleep(std::time::Duration::from_secs(5));
         }
@@ -263,7 +263,7 @@ fn one_background_generation_and_synchronous_overflow() -> io::Result<()> {
                 .open(&log)?
                 .set_len(64 << 20)?;
         }
-        plan.publish(end, out)?;
+        plan.publish(end, out)?.retire();
         assert!(!log.exists() && !image.exists());
         Ok(())
     };

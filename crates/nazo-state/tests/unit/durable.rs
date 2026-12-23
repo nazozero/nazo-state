@@ -375,13 +375,13 @@ fn concurrent_checkpoint_after_post_seal_write_never_skips_cut_or_reuses_stale_s
             let (store_ref, cut_ref) = (&store, &cut_calls);
             let cp2 = scope.spawn(move || {
                 entered_tx.send(()).unwrap();
-                store_ref.online_checkpoint_with_cut(|| {
+                store_ref.online_checkpoint_with_cut(!SYNC, || {
                     cut_ref.fetch_add(1, Ordering::SeqCst);
                     Ok(())
                 })
             });
             entered_rx.recv().unwrap();
-            plan.publish(end, output)?;
+            plan.publish(end, output)?.retire();
             if first_expiry.is_none() || store.fixed_deadline_mapping() {
                 *guard = Some(CheckpointCut::new(sealed_ticket, first_expiry));
             }
@@ -459,7 +459,7 @@ fn projected_tail_ttl_updates_first_expiry_across_sync_modes_and_retry() -> io::
                 diff < Duration::from_secs(5),
                 "projected first_expiry must match the late TTL deadline (diff={diff:?})"
             );
-            plan.publish(end, output)?;
+            plan.publish(end, output)?.retire();
             if store.fixed_deadline_mapping() {
                 *guard = Some(CheckpointCut::new(sealed_ticket, first_expiry));
             }

@@ -169,7 +169,7 @@ impl Plan {
         }
         result
     }
-    pub(crate) fn publish(self, end: u64, output: File) -> io::Result<()> {
+    pub(crate) fn publish(self, end: u64, output: File) -> io::Result<Retired> {
         self.check_reserve()?;
         // Never publish an offset beyond a durable EOF. The retry reuses
         // the active inode, so persist its covered prefix without advancing
@@ -201,16 +201,31 @@ impl Plan {
         .publish(&self.dir)?;
         #[cfg(test)]
         fixed::tests::at("published")?;
+        Ok(Retired {
+            dir: self.dir,
+            previous: self.intent.previous,
+            snapshot: self.intent.snapshot,
+        })
+    }
+}
+
+pub(crate) struct Retired {
+    dir: PathBuf,
+    previous: u64,
+    snapshot: u64,
+}
+
+impl Retired {
+    pub(crate) fn retire(self) {
         // Keep both inodes open across unlink. Their blocks still count
         // against fstatvfs until the bounded closer releases the generation.
-        let wal = unlink_retired(fixed::wal(&self.dir, self.intent.previous));
+        let wal = unlink_retired(fixed::wal(&self.dir, self.previous));
         #[cfg(test)]
-        fixed::tests::at("retired")?;
-        let snapshot = (self.intent.snapshot != 0)
-            .then(|| unlink_retired(fixed::snapshot(&self.dir, self.intent.snapshot)))
+        let _ = fixed::tests::at("retired");
+        let snapshot = (self.snapshot != 0)
+            .then(|| unlink_retired(fixed::snapshot(&self.dir, self.snapshot)))
             .flatten();
         crate::journal::retire::retire_unlinked([wal, snapshot]);
-        Ok(())
     }
 }
 
