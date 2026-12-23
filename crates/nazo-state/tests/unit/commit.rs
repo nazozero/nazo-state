@@ -121,7 +121,8 @@ fn large_frame_returns_survive_interleaved_registration() {
     let j = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
     capture(j.identity(), || {
         for i in 0..4 {
-            j.append(vec![i; 1024 * 1024]).unwrap();
+            j.append(vec![i; 1024 * 1024 - crate::journal::FRAME_HEADER_LEN])
+                .unwrap();
         }
     });
     j.drain_visible().unwrap();
@@ -419,7 +420,9 @@ fn write_leader_drains_older_tickets_before_its_own() {
     // the mutex before a sleeping follower can drain its pending frame.
     {
         let mut state = committer.state.lock();
-        state.pending.push(Payload::Single(vec![1]));
+        state
+            .pending
+            .push(Payload::Single(crate::journal::wrap_frame(&[1])));
         state.next_ticket = 1;
         committer.ingress.issued.store(1, Ordering::Release);
     }
@@ -683,7 +686,7 @@ fn online_checkpoint_preserves_a_concurrent_synced_suffix() {
             let owner = &wal;
             let checkpoint = scope.spawn(move || {
                 let (mut plan, input, mut output) = owner.fixed_plan()?;
-                let (end, _) = owner.seal(&mut plan)?;
+                let (end, _, _) = owner.seal(&mut plan)?;
                 drop(input);
                 let next = &mut output;
                 {
@@ -842,14 +845,14 @@ fn fixed_cut_counts_frames_not_tickets_and_retries_without_a_third_log() -> std:
     assert_eq!(first.origin, 2);
     let pending = wal.queue_visible(vec![vec![3]])?;
     assert_eq!(wal.state.lock().written_frames(), 2);
-    let (_, frames) = wal.seal(&mut first)?;
+    let (_, frames, _) = wal.seal(&mut first)?;
     assert_eq!(frames, 3);
     assert_eq!(wal.state.lock().durable, pending);
     drop((first, input, tmp)); // interrupted projection after the descriptor swap
     wal.append(vec![4])?;
     let (mut retry, input, mut tmp) = wal.fixed_plan()?;
     assert!(!crate::journal::fixed::wal(&dir.0, 3).exists());
-    let (end, _) = wal.seal(&mut retry)?;
+    let (end, _, _) = wal.seal(&mut retry)?;
     let image = b"snapshot through 4";
     tmp.write_all(&crate::journal::frame_header_from_parts(
         image.len() as u64,
@@ -870,4 +873,320 @@ fn fixed_cut_counts_frames_not_tickets_and_retries_without_a_third_log() -> std:
     assert_eq!(dir.replay(), vec![image.to_vec(), vec![5]]);
     drop(std::mem::ManuallyDrop::into_inner(dir));
     Ok(())
+}
+
+#[test]
+fn pipelined_sync_overlaps_large_writes_and_preserves_contiguous_durable_prefix() {
+    let dir = Directory::new();
+    let committer = Arc::new(dir.committer());
+    committer.append(vec![1; 64]).unwrap();
+    assert_eq!(committer.written_prefix().unwrap(), 1);
+
+    // Hold sync_gate to model an in-flight Stage 2 fdatasync.
+    let gate = committer.lock_sync_gate();
+    let (done_tx, done_rx) = mpsc::channel();
+    let writer = {
+        let c = Arc::clone(&committer);
+        thread::spawn(move || {
+            let res = c.append(vec![0xAB; 260 * 1024]);
+            done_tx.send(res).unwrap();
+        })
+    };
+
+    // Wait until Stage 1 writev completes and advances state.completed while
+    // sync_gate is STILL held (proving write/fsync overlap).
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while committer.state.lock().completed < 2 {
+        assert!(
+            Instant::now() < deadline,
+            "Stage 1 write did not overlap sync_gate"
+        );
+        thread::yield_now();
+    }
+    // Caller must NOT have returned, and durable watermark must NOT advance yet.
+    assert_eq!(committer.written_prefix().unwrap(), 1);
+    assert_eq!(committer.state.lock().durable, 1);
+    assert!(done_rx.try_recv().is_err());
+
+    // Complete Stage 2 via SyncGuard; Stage 2 fdatasync now wakes the pipelined writer.
+    SyncGuard {
+        owner: &committer,
+        gate: Some(gate),
+    }
+    .finish(Ok(()), 1)
+    .unwrap();
+    done_rx
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap()
+        .unwrap();
+    writer.join().unwrap();
+    assert_eq!(committer.written_prefix().unwrap(), 2);
+    assert_eq!(committer.state.lock().durable, 2);
+    drop(committer);
+    assert_eq!(dir.replay(), vec![vec![1; 64], vec![0xAB; 260 * 1024]]);
+}
+
+#[test]
+fn pipelined_sync_fences_all_waiters_on_eio_and_enospc() {
+    for err_fn in [
+        || io::Error::from_raw_os_error(5), // EIO
+        || io::Error::new(io::ErrorKind::StorageFull, "injected ENOSPC"),
+    ] {
+        let dir = Directory::new();
+        let committer = Arc::new(dir.committer());
+        committer.append(b"durable-prefix".to_vec()).unwrap();
+
+        let gate = committer.lock_sync_gate();
+        let (tx, rx) = mpsc::channel();
+        let waiters: Vec<_> = (0..4)
+            .map(|i| {
+                let c = Arc::clone(&committer);
+                let tx = tx.clone();
+                thread::spawn(move || {
+                    tx.send(c.append(vec![i; 260 * 1024])).unwrap();
+                })
+            })
+            .collect();
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while committer.state.lock().completed < 2 {
+            assert!(Instant::now() < deadline);
+            thread::yield_now();
+        }
+        // Fail Stage 2 through SyncGuard::finish and ensure every waiter fails closed.
+        let guard = SyncGuard {
+            owner: &committer,
+            gate: Some(gate),
+        };
+        assert!(guard.finish(Err(err_fn()), 2).is_err());
+        for _ in 0..4 {
+            assert!(rx.recv_timeout(Duration::from_secs(5)).unwrap().is_err());
+        }
+        for w in waiters {
+            w.join().unwrap();
+        }
+        assert!(committer.is_failed());
+        assert!(committer.append(b"after-fence".to_vec()).is_err());
+        drop(committer);
+        // Previously durable prefix must still recover cleanly.
+        let replayed = dir.replay();
+        assert_eq!(replayed[0], b"durable-prefix");
+    }
+}
+
+#[test]
+fn pipelined_sync_seal_flushes_in_flight_writes_across_generation_cut() -> io::Result<()> {
+    let dir = Directory::new();
+    let wal = Arc::new(Committer::<true>::new(Journal::open(&dir.0, |_| Ok(()))?));
+    wal.append(b"gen1-a".to_vec())?;
+    let (mut plan, input, mut output) = wal.fixed_plan()?;
+
+    // Hold sync_gate so a large write finishes Stage 1 on gen1 (completed > durable)
+    // and then seal() takes over synchronization of old before swapping to gen2.
+    let gate = wal.lock_sync_gate();
+    let (done_tx, done_rx) = mpsc::channel();
+    let writer = {
+        let w = Arc::clone(&wal);
+        thread::spawn(move || done_tx.send(w.append(vec![0x55; 260 * 1024])).unwrap())
+    };
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while wal.state.lock().completed < 2 {
+        assert!(Instant::now() < deadline);
+        thread::yield_now();
+    }
+    assert_eq!(wal.state.lock().durable, 1);
+
+    let sealer = {
+        let w = Arc::clone(&wal);
+        thread::spawn(move || {
+            let res = w.seal(&mut plan);
+            (plan, res)
+        })
+    };
+    // Release sync_gate; seal() or writer flushes old cleanly without losing gen1-b.
+    drop(gate);
+    done_rx.recv_timeout(Duration::from_secs(5)).unwrap()?;
+    writer.join().unwrap();
+    let (plan, seal_res) = sealer.join().unwrap();
+    let (end, _, _) = seal_res?;
+    drop(input);
+    crate::journal::write_snapshot_frame(
+        &mut output,
+        &mut crate::journal::snapshot_bytes(b"snapshot-gen1"),
+        crate::journal::frame_header_from_parts,
+    )?;
+    wal.append(b"gen2-after".to_vec())?;
+    plan.publish(end, output)?;
+    drop(wal);
+    assert_eq!(
+        dir.replay(),
+        vec![b"snapshot-gen1".to_vec(), b"gen2-after".to_vec()]
+    );
+    Ok(())
+}
+
+#[test]
+fn preframed_multikey_transaction_atomicity_and_short_write_recovery() -> io::Result<()> {
+    use crate::{Change, DurableStore, WriteStore};
+    let dir = Directory::new();
+    // Initialize ordinary WAL (FIX1) then reopen as DurableStore.
+    drop(WriteStore::open_with_shards(&dir.0, 8)?);
+    {
+        let db = DurableStore::open_with_shards(&dir.0, 8)?;
+        db.transaction_dyn(&[b"k1", b"k2"], |_| {
+            Ok((
+                vec![
+                    Change::set(vec![0x11; 64]),
+                    Change::set(vec![0x22; 65 * 1024]),
+                ],
+                (),
+            ))
+        })?;
+        // Rejected transaction must not leak any partial frame.
+        let err = db.transaction_dyn(&[b"k1", b"k2"], |_| {
+            Err::<(Vec<Change<Vec<u8>>>, ()), _>(io::Error::other("abort"))
+        });
+        assert!(err.is_err());
+    }
+    // Append a torn trailing frame (valid header declaring 4096B, only 10B body)
+    // to verify short-write tail truncation preserves all prior atomic transactions.
+    let wal_path = dir.0.join("state.wal");
+    {
+        let mut f = fs::OpenOptions::new().append(true).open(&wal_path)?;
+        f.write_all(&crate::journal::frame_header_from_parts(4096, 0x12345678))?;
+        f.write_all(&[0xFF; 10])?;
+        f.sync_all()?;
+    }
+    let db = DurableStore::open_with_shards(&dir.0, 8)?;
+    assert_eq!(
+        db.read(b"k1", |v| v.map(<[u8]>::to_vec))?,
+        Some(vec![0x11; 64])
+    );
+    assert_eq!(
+        db.read(b"k2", |v| v.map(<[u8]>::to_vec))?,
+        Some(vec![0x22; 65 * 1024])
+    );
+    Ok(())
+}
+
+#[test]
+fn finish_local_never_clears_cut_before_durable_in_sync_mode() {
+    let dir = Directory::new();
+    let committer = Arc::new(dir.committer());
+    // Hold sync_gate to simulate a slow/in-flight Stage 2 fdatasync.
+    let gate = committer.lock_sync_gate();
+    // Simulate a TCP reactor turn that reserves ticket 1 in its SPSC lane.
+    let ((), cut) = capture(committer.identity(), || {
+        committer.append(vec![1; 64]).unwrap();
+        // A concurrent large writer gathers ticket 1 + its own 70 KiB frame
+        // and completes Stage 1 (writev), advancing state.completed = 2 while
+        // state.durable remains 0 (because sync_gate is held).
+        let c = Arc::clone(&committer);
+        let bg = thread::spawn(move || c.append(vec![2; 260 * 1024]));
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while committer.state.lock().completed < 2 {
+            assert!(Instant::now() < deadline);
+            thread::yield_now();
+        }
+        assert_eq!(committer.state.lock().durable, 0);
+        // Reactor calls finish_local() after releasing shard guards.
+        // Because durable < cut.ticket, CUT MUST remain outstanding (no premature ACK!).
+        committer.finish_local().unwrap();
+        assert!(
+            outstanding(),
+            "finish_local cleared CUT while durable=0 < ticket=1 (premature ACK!)"
+        );
+        // Now release Stage 2 fdatasync so bg finishes cleanly.
+        SyncGuard {
+            owner: &committer,
+            gate: Some(gate),
+        }
+        .finish(Ok(()), 0)
+        .unwrap();
+        bg.join().unwrap().unwrap();
+    });
+    assert_eq!(cut.ticket, 1);
+    assert_eq!(committer.state.lock().durable, 2);
+}
+
+#[test]
+fn seal_and_sync_prefix_never_hang_deferred_small_writers() -> io::Result<()> {
+    let dir = Directory::new();
+    let wal = Arc::new(Committer::<true>::new(Journal::open(&dir.0, |_| Ok(()))?));
+    wal.append(b"init".to_vec())?;
+    let (mut plan, input, mut output) = wal.fixed_plan()?;
+
+    // Exercise seal() while a small 64B writer arrives during sync_gate hold:
+    // even when needs_sync == false (durable == completed), seal() MUST wake
+    // deferred small writers after releasing sync_gate.
+    let (done_tx, done_rx) = mpsc::channel();
+    let w = Arc::clone(&wal);
+    let writer = thread::spawn(move || {
+        for _ in 0..8 {
+            w.append(vec![0x33; 64]).unwrap();
+        }
+        done_tx.send(()).unwrap();
+    });
+    let (end, _, _) = wal.seal(&mut plan)?;
+    drop(input);
+    done_rx
+        .recv_timeout(Duration::from_secs(3))
+        .expect("deferred small writer hung after seal() released sync_gate");
+    writer.join().unwrap();
+
+    // Also exercise sync_prefix() under concurrent small writers.
+    let (tx2, rx2) = mpsc::channel();
+    let w2 = Arc::clone(&wal);
+    let writer2 = thread::spawn(move || {
+        for _ in 0..8 {
+            w2.append(vec![0x44; 64]).unwrap();
+        }
+        tx2.send(()).unwrap();
+    });
+    wal.sync_prefix()?;
+    rx2.recv_timeout(Duration::from_secs(3))
+        .expect("deferred small writer hung after sync_prefix() released sync_gate");
+    writer2.join().unwrap();
+
+    crate::journal::write_snapshot_frame(
+        &mut output,
+        &mut crate::journal::snapshot_bytes(b"snap"),
+        crate::journal::frame_header_from_parts,
+    )?;
+    plan.publish(end, output)?;
+    Ok(())
+}
+
+#[test]
+fn seal_returns_exact_pre_cut_ticket_even_when_post_cut_writes_commit() -> io::Result<()> {
+    fn check<const SYNC: bool>() -> io::Result<()> {
+        let dir = Directory::new();
+        let wal = Committer::<SYNC>::new(Journal::open(&dir.0, |_| Ok(()))?);
+        wal.append(b"before-cut".to_vec())?;
+        let (mut plan, input, mut output) = wal.fixed_plan()?;
+        let (end, frames, sealed_ticket) = wal.seal(&mut plan)?;
+        assert_eq!(frames, 1);
+        assert_eq!(sealed_ticket, 1);
+        // Simulate a concurrent write committing on the successor generation
+        // between seal() and publish(). The returned sealed_ticket MUST stay 1
+        // while written_prefix() advances to 2, preventing stale checkpoint reuse.
+        wal.append(b"after-cut".to_vec())?;
+        assert_eq!(wal.written_prefix()?, 2);
+        assert_ne!(sealed_ticket, wal.written_prefix()?);
+        drop(input);
+        crate::journal::write_snapshot_frame(
+            &mut output,
+            &mut crate::journal::snapshot_bytes(b"snap-1"),
+            crate::journal::frame_header_from_parts,
+        )?;
+        plan.publish(end, output)?;
+        drop(wal);
+        assert_eq!(
+            dir.replay(),
+            vec![b"snap-1".to_vec(), b"after-cut".to_vec()]
+        );
+        Ok(())
+    }
+    check::<false>()?;
+    check::<true>()
 }

@@ -13,7 +13,7 @@ pub(crate) mod fixed;
 pub(crate) mod retire;
 
 const MAGIC: &[u8; 8] = b"NZSTLOG1";
-const FRAME_HEADER_LEN: usize = 20;
+pub(crate) const FRAME_HEADER_LEN: usize = 20;
 // A short Write frame uses this much staging space on the I/O leader's
 // stack, independent of queue length.
 const SMALL_FRAME: usize = 128;
@@ -133,6 +133,7 @@ impl Journal {
         self.append_batch_with_sync::<true>(payloads)
     }
 
+    #[cfg(test)]
     pub(crate) fn append_batch_with_sync<const SYNC: bool>(
         &mut self,
         payloads: impl IntoIterator<Item = impl AsRef<[u8]>>,
@@ -145,44 +146,44 @@ impl Journal {
         })
     }
 
-    // Explicit ordered groups may gather writes. Ordinary concurrent callers
-    // keep their established frame I/O while sharing the same final barrier.
-    pub(crate) fn append_buffered_frame<const SYNC: bool>(
+    /// Write one already-framed `[20B header | payload]` buffer in a single syscall.
+    pub(crate) fn append_framed_single<const SYNC: bool>(
         &mut self,
-        payload: &[u8],
+        frame: &[u8],
     ) -> io::Result<()> {
-        self.append_with_sync::<SYNC>(|file| write_small(file, payload))
+        debug_assert!(frame.len() >= FRAME_HEADER_LEN);
+        self.append_with_sync::<SYNC>(|file| file.write_all(frame))
     }
 
-    // Linux accepts 1024 iovecs. Each WAL frame uses a header and a body.
-    pub(crate) fn append_gathered<'a, const SYNC: bool>(
+    // Linux accepts 1024 iovecs. Each pre-framed WAL record uses one iovec.
+    pub(crate) fn append_framed_gathered<'a, const SYNC: bool>(
         &mut self,
         mut frames: impl Iterator<Item = &'a Vec<u8>>,
     ) -> io::Result<()> {
         if SYNC {
             return self.append_with_sync::<SYNC>(|file| {
-                write_group(
+                write_framed_group(
                     file,
                     frames,
-                    if cfg!(target_os = "linux") { 512 } else { 16 },
+                    if cfg!(target_os = "linux") { 1024 } else { 32 },
                 )
             });
         }
-        // Small records amortize one kernel copy over many WAL frames.
+        // Small pre-framed records amortize one kernel copy over many WAL frames.
         // Large payloads still use vectored I/O without an extra copy.
         let mut buffer = self.gathered.take();
         let result = self.append_with_sync::<SYNC>(|file| {
             let mut used = 0;
             for frame in frames.by_ref() {
-                let len = FRAME_HEADER_LEN + frame.len();
+                let len = frame.len();
                 if len > 512 {
                     if let Some(bytes) = &buffer {
                         file.write_all(&bytes[..used])?;
                     }
-                    return write_group(
+                    return write_framed_group(
                         file,
                         std::iter::once(frame).chain(frames),
-                        if cfg!(target_os = "linux") { 64 } else { 16 },
+                        if cfg!(target_os = "linux") { 128 } else { 32 },
                     );
                 }
                 let scratch = buffer.get_or_insert_with(|| Box::new([0; 32768]));
@@ -190,8 +191,7 @@ impl Journal {
                     file.write_all(&scratch[..used])?;
                     used = 0;
                 }
-                scratch[used..used + FRAME_HEADER_LEN].copy_from_slice(&frame_header(frame));
-                scratch[used + FRAME_HEADER_LEN..used + len].copy_from_slice(frame);
+                scratch[used..used + len].copy_from_slice(frame);
                 used += len;
             }
             if let Some(bytes) = &buffer {
@@ -201,24 +201,6 @@ impl Journal {
         });
         self.gathered = buffer;
         result
-    }
-
-    pub(crate) fn append_segments<'a, const SYNC: bool>(
-        &mut self,
-        segments: impl Iterator<Item = (&'a [Vec<u8>], bool)>,
-    ) -> io::Result<()> {
-        self.append_with_sync::<SYNC>(|file| {
-            for (frames, ordered) in segments {
-                if ordered && frames.len() > 1 {
-                    write_group(file, frames.iter(), 16)?;
-                } else {
-                    for payload in frames {
-                        write_frame::<SYNC>(file, payload)?;
-                    }
-                }
-            }
-            Ok(())
-        })
     }
 
     fn append_with_sync<const SYNC: bool>(
@@ -253,6 +235,11 @@ impl Journal {
         }
         self.poisoned = false;
         Ok(())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn record_sync(&mut self) {
+        self.syncs += 1;
     }
 
     #[cfg(test)]
@@ -317,6 +304,20 @@ impl Journal {
     }
 }
 
+/// Populate the leading 20-byte WAL frame header for a pre-allocated `[header | payload]` buffer.
+pub(crate) fn seal_frame(frame: &mut [u8]) {
+    debug_assert!(frame.len() >= FRAME_HEADER_LEN);
+    let header = frame_header(&frame[FRAME_HEADER_LEN..]);
+    frame[..FRAME_HEADER_LEN].copy_from_slice(&header);
+}
+
+pub(crate) fn wrap_frame(payload: &[u8]) -> Vec<u8> {
+    let mut frame = Vec::with_capacity(FRAME_HEADER_LEN + payload.len());
+    frame.extend_from_slice(&frame_header(payload));
+    frame.extend_from_slice(payload);
+    frame
+}
+
 fn frame_header(payload: &[u8]) -> [u8; FRAME_HEADER_LEN] {
     frame_header_from_parts(payload.len() as u64, crc32fast::hash(payload))
 }
@@ -329,8 +330,6 @@ pub(crate) fn frame_header_from_parts(length: u64, checksum: u32) -> [u8; FRAME_
     header
 }
 
-// Both WAL formats publish a fresh file after the complete checkpoint is synced.
-// This private temporary file can be backpatched without changing the on-disk header.
 pub(crate) type SnapshotPayload<'a> = dyn FnMut(&mut File) -> io::Result<(u64, u32)> + 'a;
 
 pub(crate) fn write_snapshot_frame<const N: usize>(
@@ -378,6 +377,7 @@ pub(crate) fn write_pair(file: &mut File, prefix: &[u8], field: &[u8]) -> io::Re
     file.write_all(&field[sent.saturating_sub(prefix.len())..])
 }
 
+#[cfg(test)]
 fn write_frame<const SYNC: bool>(file: &mut File, payload: &[u8]) -> io::Result<()> {
     if !SYNC && payload.len() <= SMALL_PAYLOAD {
         write_small(file, payload)
@@ -391,15 +391,15 @@ fn write_frame<const SYNC: bool>(file: &mut File, payload: &[u8]) -> io::Result<
 
 // Bound the descriptor work space independently of the number or size of
 // queued frames. Complete short writes before taking the next chunk.
-fn write_group<T: AsRef<[u8]>>(
+fn write_framed_group<T: AsRef<[u8]>>(
     file: &mut impl Write,
-    mut payloads: impl Iterator<Item = T>,
+    mut frames: impl Iterator<Item = T>,
     max_frames: usize,
 ) -> io::Result<()> {
     use io::IoSlice;
     use smallvec::SmallVec;
     loop {
-        let group: SmallVec<[T; 16]> = payloads.by_ref().take(max_frames).collect();
+        let group: SmallVec<[T; 32]> = frames.by_ref().take(max_frames).collect();
         if group.is_empty() {
             return Ok(());
         }
@@ -407,17 +407,14 @@ fn write_group<T: AsRef<[u8]>>(
         // embedded API usable even for a frame larger than that limit.
         #[cfg(windows)]
         if group.iter().any(|p| p.as_ref().len() > u32::MAX as usize) {
-            for payload in &group {
-                file.write_all(&frame_header(payload.as_ref()))?;
-                file.write_all(payload.as_ref())?;
+            for frame in &group {
+                file.write_all(frame.as_ref())?;
             }
             continue;
         }
-        let headers: SmallVec<[_; 16]> = group.iter().map(|p| frame_header(p.as_ref())).collect();
-        let mut slices = SmallVec::<[IoSlice<'_>; 32]>::with_capacity(2 * group.len());
-        for (header, payload) in headers.iter().zip(&group) {
-            slices.push(IoSlice::new(header));
-            slices.push(IoSlice::new(payload.as_ref()));
+        let mut slices = SmallVec::<[IoSlice<'_>; 32]>::with_capacity(group.len());
+        for frame in &group {
+            slices.push(IoSlice::new(frame.as_ref()));
         }
         let mut rest = slices.as_mut_slice();
         while !rest.is_empty() {
@@ -441,6 +438,7 @@ fn write_group<T: AsRef<[u8]>>(
     }
 }
 
+#[cfg(test)]
 fn write_small(file: &mut File, payload: &[u8]) -> io::Result<()> {
     let mut frame = [0; SMALL_FRAME];
     let end = FRAME_HEADER_LEN + payload.len();

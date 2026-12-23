@@ -55,32 +55,39 @@ impl<const SYNC: bool> Committer<SYNC> {
 
     #[cold]
     #[inline(never)]
-    pub(crate) fn seal(&self, plan: &mut Plan) -> io::Result<(u64, u64)> {
+    pub(crate) fn seal(&self, plan: &mut Plan) -> io::Result<(u64, u64, u64)> {
         // Recheck after the scan, before publishing an intent.
         let Some(next) = plan.prepare_switch()? else {
             return self.snapshot_end();
         };
         self.complete_visible(self.issued())?;
-        let _gate = self.sync_gate.lock();
+        let _gate = self.lock_sync_gate();
         let mut state = self.idle_journal()?;
         let journal = state.journal.as_mut().unwrap();
         let end = journal.end()?;
         let old = journal.swap_file(next);
         let frames = state.written_frames();
         let ticket = state.completed;
+        let needs_sync = !SYNC || state.durable < ticket;
         drop(state);
         #[cfg(test)]
         fixed::tests::at("exchanged")?;
         // Appends proceed on the new descriptor. Periodic and explicit fences
-        // cannot pass this gate until the old prefix is durable. SYNC appends
-        // already synchronized every completed batch before the exchange.
-        if !SYNC {
+        // cannot pass this gate until the old prefix is durable. Any pipelined
+        // SYNC writes that landed on the old descriptor before the exchange
+        // must also be synchronized here before releasing their waiters.
+        if needs_sync {
             old.sync_data().inspect_err(|_| self.fence())?;
             let mut state = self.state.lock();
             debug_assert!(state.durable <= ticket && ticket <= state.completed);
-            state.durable = ticket;
+            state.durable = state.durable.max(ticket);
+            if SYNC {
+                self.ingress
+                    .completed
+                    .store(state.durable, Ordering::Relaxed);
+            }
         }
-        Ok((end, frames))
+        Ok((end, frames, ticket))
     }
 }
 

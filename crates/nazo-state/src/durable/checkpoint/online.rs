@@ -42,7 +42,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let wal = self.ordinary();
         let (mut plan, input, mut output) = wal.fixed_plan()?;
         let end = self.project(input, plan.begin, plan.origin, &mut output, || {
-            wal.seal(&mut plan)
+            let (end, frames, _) = wal.seal(&mut plan)?;
+            Ok((end, frames))
         })?;
         plan.publish(end, output)?;
         self.healthy()

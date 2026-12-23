@@ -151,7 +151,7 @@ fn fixed_publication_crash_matrix() -> io::Result<()> {
         wal.append(b"prior".to_vec())?;
         wal.sync_dirty()?;
         let (mut plan, input, mut out) = wal.fixed_plan()?;
-        let (end, _) = wal.seal(&mut plan)?;
+        let (end, _, _) = wal.seal(&mut plan)?;
         wal.append(b"later".to_vec())?;
         wal.sync_dirty()?;
         write_frame::<false>(&mut out, b"prior")?;
@@ -251,7 +251,7 @@ fn one_background_generation_and_synchronous_overflow() -> io::Result<()> {
     let wal = crate::commit::Committer::<false>::new(Journal::open(&d, |_| Ok(()))?);
     let checkpoint = |id| -> io::Result<()> {
         let (mut plan, input, mut out) = wal.fixed_plan()?;
-        let (end, _) = wal.seal(&mut plan)?;
+        let (end, _, _) = wal.seal(&mut plan)?;
         drop(input);
         write_frame::<false>(&mut out, b"image")?;
         let log = self::wal(&d, id);
