@@ -4344,6 +4344,24 @@ fn scripting_legacy_document_access_preserves_declarations() {
     );
     assert_eq!(
         req(&[
+            b"EVAL_RO",
+            b"local r=redis.call('FT.MGET','idx',KEYS[1]);return r[1][2]",
+            b"1",
+            b"d:1"
+        ]),
+        b"$1\r\nx\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL_RO",
+            b"local r=redis.pcall('FT.MGET','idx',KEYS[1],'d:2');return r.err and 1 or 0",
+            b"1",
+            b"d:1"
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(
+        req(&[
             b"EVAL",
             b"return redis.call('FT.DEL','idx',KEYS[1])",
             b"1",
@@ -4352,28 +4370,4 @@ fn scripting_legacy_document_access_preserves_declarations() {
         b":1\r\n"
     );
     assert_eq!(req(&[b"EXISTS", b"d:1"]), b":0\r\n");
-}
-
-#[test]
-fn scripting_legacy_search_key_metadata_rejects_short_getkeys_without_panicking() {
-    let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
-    for sub in [b"GETKEYS".as_slice(), b"GETKEYSANDFLAGS"] {
-        for command in [b"FT.MGET".as_slice(), b"FT.GET", b"FT.DEL"] {
-            assert_eq!(
-                req(&[b"COMMAND", sub, command]),
-                b"-ERR Invalid number of arguments specified for command\r\n"
-            );
-            assert_eq!(
-                req(&[b"COMMAND", sub, command, b"idx"]),
-                b"-ERR Invalid number of arguments specified for command\r\n"
-            );
-            assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
-        }
-    }
-    assert_eq!(
-        req(&[b"COMMAND", b"GETKEYS", b"FT.MGET", b"idx", b"one", b"two"]),
-        b"*2\r\n$3\r\none\r\n$3\r\ntwo\r\n"
-    );
 }

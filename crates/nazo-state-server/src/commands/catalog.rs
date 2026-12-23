@@ -270,7 +270,7 @@ fn getkeys(
     v: RespVersion,
     with_flags: bool,
 ) -> Result<(), &'static str> {
-    let result = key_arguments(a, 2).map_err(|error| match error {
+    let result = collect_keys::<false>(a, 2).map_err(|error| match error {
         "-ERR wrong number of key-value pairs" | "-ERR invalid numkeys value" => {
             "-ERR Invalid arguments specified for command"
         }
@@ -293,22 +293,45 @@ pub(crate) fn key_arguments(
     a: Args<'_>,
     base: usize,
 ) -> Result<Vec<(&[u8], &'static Value)>, &'static str> {
+    collect_keys::<true>(a, base)
+}
+
+fn collect_keys<const EXECUTION: bool>(
+    a: Args<'_>,
+    base: usize,
+) -> Result<Vec<(&[u8], &'static Value)>, &'static str> {
     let metadata = metadata::resolve(a.skip(base))
         .map(|(_, metadata)| metadata)
         .ok_or("-ERR Invalid command specified")?;
-    if metadata.details().specs().as_array().unwrap().is_empty() {
+    if metadata.details().specs().as_array().unwrap().is_empty()
+        && !(EXECUTION && metadata.lookup == "ft.mget")
+    {
         return Err("-ERR The command has no key arguments");
     }
     let mut result = Vec::new();
-    visit_keys(a, base, metadata, |key, flags| {
+    let append = |key, flags| {
         result.push((key, flags));
         Ok(())
-    })?;
+    };
+    if EXECUTION {
+        visit_keys(a, base, metadata, append)?;
+    } else {
+        visit_key_spec::<false>(a, base, metadata, append)?;
+    }
     Ok(result)
 }
 
-/// Walk the authoritative key spec without allocating a list of key references.
+/// Walk the actual data keys for ACL, routing, and scoped execution.
 pub(crate) fn visit_keys<'a>(
+    a: Args<'a>,
+    base: usize,
+    metadata: &'static Metadata,
+    visit: impl FnMut(&'a [u8], &'static Value) -> Result<(), &'static str>,
+) -> Result<(), &'static str> {
+    visit_key_spec::<true>(a, base, metadata, visit)
+}
+
+fn visit_key_spec<'a, const EXECUTION: bool>(
     a: Args<'a>,
     base: usize,
     metadata: &'static Metadata,
@@ -320,6 +343,24 @@ pub(crate) fn visit_keys<'a>(
     let arity = metadata.arity;
     if n < arity.unsigned_abs() as usize || arity > 0 && n != arity as usize {
         return Err("-ERR Invalid number of arguments specified for command");
+    }
+    if !EXECUTION && matches!(name, "ft.get" | "ft.del") && n < 3 {
+        return Err("-ERR Invalid arguments specified for command");
+    }
+    // Redis 8.12 advertises FT.GET as RW and FT.MGET as keyless. The
+    // native readers actually access the document keys without modifying them.
+    // Keep public COMMAND metadata/queue admission intact, but enforce the
+    // real key scope consistently across ACL, routing, EXEC and Lua.
+    if EXECUTION && matches!(name, "ft.get" | "ft.mget") {
+        if n < 3 || (name == "ft.get" && n != 3) {
+            return Err("-ERR Invalid number of arguments specified for command");
+        }
+        static READ_FLAGS: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+        let flags = READ_FLAGS.get_or_init(|| serde_json::json!(["RO", "access"]));
+        for index in 2..n {
+            visit(a.at(base + index), flags)?;
+        }
+        return Ok(());
     }
     if name == "migrate" {
         static FLAGS: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
