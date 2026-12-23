@@ -2526,8 +2526,8 @@
       "sha256": "1c51e08f69a144809a376405247ee685997713177adf2cbf10e9a54ad4e31f08"
     },
     "crates/nazo-state/tests/unit/retire.rs": {
-      "bytes": 948,
-      "sha256": "76c99a1c1476d5a1560a8f1a91e0da64f18807e014c27c2d6bb88d1790e0f0a0"
+      "bytes": 947,
+      "sha256": "a288f098a67b0439970f1be7f4cafddaf5c0fea2c26a43672b7fa33906bd06fd"
     },
     "crates/nazo-state/tests/write_contract.rs": {
       "bytes": 24850,
