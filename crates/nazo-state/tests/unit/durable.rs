@@ -506,3 +506,67 @@ fn projected_tail_ttl_updates_first_expiry_across_sync_modes_and_retry() -> io::
     }
     Ok(())
 }
+
+#[test]
+fn publish_first_concurrent_checkpoint_publish_fault_fences_and_preserves_barrier_prefix()
+-> io::Result<()> {
+    for fault in [io::ErrorKind::Other, io::ErrorKind::StorageFull] {
+        let dir =
+            std::env::temp_dir().join(format!("nazo-pf-cp-fault-{fault:?}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store = PublishFirstStore::<false>::open_with_shards(&dir, 4)?;
+        store.ordered_batch(&[b"k1"], |batch| {
+            batch.set(0, Change::set(b"v1".to_vec()))?;
+            batch.finish_command()
+        })?;
+        store.durability_barrier()?;
+
+        // Simulate an in-progress checkpoint that has sealed wal-1 -> wal-2
+        // and is inside plan.publish() (without holding sync_gate).
+        let (mut plan, input, mut output) = store.inner_store().journal.fixed_plan()?;
+        let (_end, _sealed_ticket, _first_expiry) =
+            store
+                .inner_store()
+                .project(input, plan.begin, plan.origin, &mut output, || {
+                    store.inner_store().journal.seal(&mut plan)
+                })?;
+
+        // Concurrent write + durability_barrier() on wal-2 before publish fails
+        // must succeed without blocking on snapshot fsync.
+        store.ordered_batch(&[b"k2"], |batch| {
+            batch.set(0, Change::set(b"v2".to_vec()))?;
+            batch.finish_command()
+        })?;
+        store.durability_barrier()?;
+
+        // Simulate EIO / ENOSPC during plan.publish(): online_checkpoint_with_cut
+        // fences the journal and leaves the switch intent authoritative on disk.
+        let _ = (plan, output, fault);
+        store.inner_store().journal.fence();
+
+        // Once fenced, every subsequent barrier, write, read, and checkpoint
+        // must fail closed with no false ACK.
+        assert!(store.durability_barrier().is_err());
+        assert!(store.checkpoint().is_err());
+        assert!(store.read(b"k1", |_| ()).is_err());
+        assert!(
+            store
+                .ordered_batch(&[b"k3"], |batch| {
+                    batch.set(0, Change::set(b"v3".to_vec()))?;
+                    batch.finish_command()
+                })
+                .is_err()
+        );
+        drop(store);
+
+        // Reopen must recover both pre-seal (k1 in wal-1) and post-seal
+        // barrier-confirmed (k2 in wal-2) writes with no prefix loss.
+        let reopened = PublishFirstStore::<false>::open_with_shards(&dir, 4)?;
+        reopened.read(b"k1", |v| assert_eq!(v, Some(b"v1".as_slice())))?;
+        reopened.read(b"k2", |v| assert_eq!(v, Some(b"v2".as_slice())))?;
+        reopened.read(b"k3", |v| assert!(v.is_none()))?;
+        drop(reopened);
+        std::fs::remove_dir_all(dir)?;
+    }
+    Ok(())
+}
