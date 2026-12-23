@@ -128,7 +128,7 @@ pub(crate) fn drop_index(canonical: &[u8]) {
 #[cfg(feature = "lua")]
 #[derive(Default)]
 pub(crate) struct ScriptImages {
-    rows: std::collections::BTreeMap<Vec<u8>, Vec<u8>>,
+    rows: std::collections::BTreeMap<Vec<u8>, (u64, Vec<u8>)>,
     bytes: usize,
 }
 
@@ -139,10 +139,10 @@ impl ScriptImages {
 
     pub(crate) fn push(
         &mut self,
-        key: &[u8],
         physical: &[u8],
         row: Option<nazo_state::EntryRef<'_, [u8]>>,
     ) -> io::Result<()> {
+        let (database, key) = crate::database::unpack(physical)?;
         let too_large = || io::Error::other(crate::scripting::KeyRejection::ReplicationBudget);
         if self
             .bytes
@@ -158,7 +158,7 @@ impl ScriptImages {
             .checked_add(frame.len())
             .filter(|&len| len <= Self::LIMIT)
             .ok_or_else(too_large)?;
-        self.rows.insert(physical.to_vec(), frame);
+        self.rows.insert(physical.to_vec(), (database, frame));
         Ok(())
     }
 
@@ -170,13 +170,17 @@ impl ScriptImages {
         });
     }
 
-    fn assemble(mut self, database: u64, confirmed: BTreeSet<Vec<u8>>) -> (Vec<u8>, Vec<Vec<u8>>) {
+    fn assemble(mut self, confirmed: BTreeSet<Vec<u8>>) -> (Vec<u8>, Vec<Vec<u8>>) {
         let mut frame = Vec::new();
         let mut covered = Vec::new();
-        select(&mut frame, database);
+        let mut selected = None;
         // Primary::refresh wraps publications and fallback effects together.
         for key in confirmed {
-            if let Some(part) = self.rows.remove(&key) {
+            if let Some((database, part)) = self.rows.remove(&key) {
+                if Some(database) != selected {
+                    select(&mut frame, database);
+                    selected = Some(database);
+                }
                 covered.push(key);
                 frame.extend(part);
             }
@@ -249,7 +253,7 @@ impl Command {
     /// Finalize a script child inside EXEC from the staged rows it wrote.
     /// The enclosing Pending keeps this effect tentative until native commit.
     #[cfg(feature = "lua")]
-    pub(crate) fn finish_staged_script(mut self, db: &impl Engine, id: u64) -> io::Result<bool> {
+    pub(crate) fn finish_staged_script(mut self, db: &impl Engine) -> io::Result<bool> {
         let Some(previous) = self.previous.take() else {
             return Ok(false);
         };
@@ -263,10 +267,9 @@ impl Command {
         }
         let mut images = ScriptImages::default();
         for physical in &keys {
-            let (_, key) = crate::database::unpack(physical)?;
-            db.replication_entry(physical, |row| images.push(key, physical, row))??;
+            db.replication_entry(physical, |row| images.push(physical, row))??;
         }
-        let (frame, covered) = images.assemble(id, keys);
+        let (frame, covered) = images.assemble(keys);
         db.replicate_effect(frame, covered, owner);
         Ok(true)
     }
@@ -302,7 +305,7 @@ impl Command {
         #[cfg(feature = "lua")]
         let replacement = match replacement {
             Some(Replacement::Script(images)) => {
-                let (frame, covered) = images.assemble(id, keys);
+                let (frame, covered) = images.assemble(keys);
                 if !covered.is_empty() {
                     if let Some(primary) = primary {
                         primary.effect(frame, covered, owner);
@@ -524,14 +527,8 @@ fn encode(
 }
 
 #[cfg(feature = "search")]
-fn search(
-    out: &mut Vec<u8>,
-    id: u64,
-    args: Args<'_>,
-    keys: &BTreeSet<Vec<u8>>,
-) -> io::Result<bool> {
-    let name = args.at(0);
-    let canonical: Option<&[u8]> = [
+pub(crate) fn catalog_replay_name(name: &[u8]) -> Option<&'static [u8]> {
+    [
         (b"FT.CREATE".as_slice(), b"_FT._CREATEIFNX".as_slice()),
         (b"FT._CREATEIFNX", b"_FT._CREATEIFNX"),
         (b"FT.ALTER", b"_FT._ALTERIFNX"),
@@ -546,15 +543,30 @@ fn search(
         (b"FT.DICTDEL", b"_FT.DICTDEL"),
     ]
     .into_iter()
-    .find_map(|(from, to)| name.eq_ignore_ascii_case(from).then_some(to));
-    let drop = [
+    .find_map(|(from, to)| name.eq_ignore_ascii_case(from).then_some(to))
+}
+#[cfg(feature = "search")]
+pub(crate) fn catalog_drop(name: &[u8]) -> bool {
+    [
         b"FT.DROPINDEX".as_slice(),
         b"FT.DROP",
         b"FT._DROPINDEXIFX",
         b"FT._DROPIFX",
     ]
     .iter()
-    .any(|word| name.eq_ignore_ascii_case(word));
+    .any(|word| name.eq_ignore_ascii_case(word))
+}
+
+#[cfg(feature = "search")]
+fn search(
+    out: &mut Vec<u8>,
+    id: u64,
+    args: Args<'_>,
+    keys: &BTreeSet<Vec<u8>>,
+) -> io::Result<bool> {
+    let name = args.at(0);
+    let canonical = catalog_replay_name(name);
+    let drop = catalog_drop(name);
     if drop {
         drop_frame(out, id, args.at(1), keys)?;
         return Ok(true);

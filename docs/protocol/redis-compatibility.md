@@ -6,19 +6,20 @@ a specification for Nazo-State's storage layout, persistence files, allocator or
 execution model. A command whose contract conflicts with the native architecture
 is explicitly unsupported; it must not silently acquire different guarantees.
 
-## Optional Lua prototype
+## Optional Lua scripting
 
 Default builds do not link an interpreter or expose scripting in command discovery.
-An explicit server build with `--features lua` enables this experimental
-standalone subset: `EVAL`, `EVALSHA`, their read-only variants, and
-`SCRIPT HELP`, `SCRIPT LOAD`, `SCRIPT EXISTS` and `SCRIPT FLUSH [SYNC|ASYNC]`. It uses the
+An explicit server build with `--features lua` enables EVAL/EVALSHA,
+their read-only variants, SCRIPT management, FUNCTION libraries and FCALL.
+The same command service is available through TCP and embedded command
+sessions; the native Rust storage API does not need a Lua runtime. It uses the
 pure-Rust omniLua interpreter in Lua 5.1 mode. Redis 8.12.0 vendors Lua
 5.1.5; the compatibility target is that release's observable scripting
 behavior, not reuse of its C implementation or ABI. The differential
 `tools/redis_compat/lua_boundary.py` checks the current boundary against a
 pinned Redis server in RESP2 and RESP3, in each native persistence mode.
 Script-level `redis.setresp` is independent of the client's negotiated RESP
-version. The prototype implements the status/error and SHA1-hex helpers.
+version. The scripting API implements the status/error and SHA1-hex helpers.
 The bounded Lua 5.1 table subset includes `insert`, `remove`, `concat`,
 `getn`, `maxn`, `sort`, `foreach`, `foreachi` and the obsolete `setn` error.
 Insert preserves Lua 5.1 sparse indices; shifts and scans are limited to 4,096
@@ -100,38 +101,60 @@ source line numbering. `no-writes` and `no-cluster` are enforced in
 direct and queued execution. Other flags are rejected. Replica admission
 still follows the explicit read-only command variant.
 
-The host bridge admits a bounded subset of commands:
+### Command execution and resource boundaries
 
-- Keyless reads: PING, ECHO and TIME.
-- Strings: GET, MGET, STRLEN, GETRANGE, SUBSTR, SET, SETNX, SETEX, PSETEX,
-  GETSET, MSET, MSETNX, GETDEL, GETEX, INCR, DECR, INCRBY, DECRBY, INCRBYFLOAT,
-  APPEND and SETRANGE. In scripts, APPEND and SETRANGE check the 1 MiB result
-  limit before allocation or mutation. An empty SETRANGE leaves the key
-  unchanged and reports its current length.
-- Key metadata and expiration: TYPE, EXISTS, TOUCH, DEL, UNLINK, TTL, PTTL, EXPIRETIME,
-  PEXPIRETIME, PERSIST, EXPIRE, PEXPIRE, EXPIREAT and PEXPIREAT.
-- Bitmaps: GETBIT, BITCOUNT, BITPOS and SETBIT. SETBIT in a script
-  respects the narrower script value limit before growing the value.
-- Hashes: HGET, HMGET, HGETALL, HKEYS, HVALS, HEXISTS, HLEN, HSTRLEN, HDEL,
-  HSET, HSETNX, HMSET, HINCRBY and HINCRBYFLOAT.
-- Other collection reads: LLEN, LINDEX, LRANGE, SCARD, SISMEMBER, SMISMEMBER, SMEMBERS, ZCARD, ZSCORE,
-  ZMSCORE, ZRANK and ZREVRANK (including WITHSCORE), ZRANGE, ZREVRANGE,
-  ZRANGEBYSCORE, ZREVRANGEBYSCORE, ZCOUNT, and XLEN. Sorted set scores are
-  strings in Lua's RESP2 mode and tables tagged with a numeric `double` field
-  in Lua's RESP3 mode. Range reads and ZCOUNT cap the scan at 16,384 entries;
-  ranges also enforce the script reply item and byte budgets. These Lua
-  limits do not affect commands issued directly. Hash, list and set reads
-  enforce the Lua aggregate reply budget before copying each member or value,
-  including repeated fields in HMGET. Under Lua's RESP3 mode HGETALL is a
-  `map`-tagged table and SMEMBERS is a `set`-tagged table.
-- Other collection writes: LPUSH, RPUSH, LPUSHX, RPUSHX, LPOP, RPOP, LSET,
-  LTRIM, LREM, LINSERT, SADD, SREM, ZADD, ZINCRBY and ZREM. A counted pop limits the
-  actual reply to 127 elements (one decoder item is the array header) and checks
-  the byte budget before consuming entries. LSET, LTRIM, LREM and LINSERT in
-  scripts refuse lists with more than 16,384 elements before editing. These
-  limits do not affect direct non-Lua commands. List and sorted-set wakeups are
-  published after a successful store commit, including a successful write
-  prefix before a later Lua error.
+A nested script command resolves the ordinary command metadata and key specs,
+then uses the existing transaction planner. The invocation supplies its
+declared keys, read-only state, current ACL, cancellation and native work
+budget. It does not have a second argument parser or a second data store.
+Native replies are projected directly to Lua values (including RESP2 and
+RESP3 null, status/error tags, maps, sets, scores, stream replies and module
+results). The TCP and embedded command paths retain their native reply
+encoding; neither must pass through a Lua VM to execute an ordinary command.
+
+Covered command families include:
+
+- Strings, conditional and counted edits, multi-key reads/writes, numeric
+  operations, range reads and edits; key metadata, expiration, scan and
+  random-key selection; DUMP/RESTORE, COPY, MOVE and RENAME. Cross-database
+  transfers use the existing scoped transaction, declare their logical keys
+  and propagate the actual database-qualified mutations. Cluster routing
+  restrictions remain authoritative.
+- Hashes (including field expiration and field scans), lists and non-waiting
+  blocking-list forms, sets (including expiry, algebra and random selection),
+  sorted sets (including ranges, set operations and blocking pops), bitmaps,
+  HyperLogLog, geospatial commands, arrays, streams and consumer groups.
+- Enabled optional data modules: JSON reads and edits, vector membership,
+  search and links, probabilistic Bloom/Cuckoo/Count-Min/Top-K/t-digest,
+  time-series samples, ranges, rules and queries, search documents,
+  search/aggregate/hybrid queries, cursors, suggestions, spelling/dictionaries,
+  synonyms, aliases and bounded schema operations. Legacy document operations
+  share the same native hash and index paths.
+
+This is a description of the shared capability, not a claim that every
+combination of command options is equivalent to Redis. A command that
+would wait inside the atomic scope cannot suspend the script waiting for
+another client to change that same scope. Module commands are available
+only when their own feature is enabled. Dynamic data dependencies (for
+example time-series compaction targets and SORT BY/GET keys) must also be
+declared. An index-wide DD deletion validates every actual document key
+before any deletion publishes. Internal migration commands such as
+RESTORE-ASKING, global destructive administrative operations, connection
+control and Redis-specific persistence mechanisms are outside the ordinary
+script data contract. Search diagnostic FT.INFO and FT.PROFILE remain
+unqualified for Lua; their synchronous index-statistics/tracing path needs
+a bounded native projection, rather than an internal RESP round trip.
+
+The script-only native work bounds include a 1 MiB value limit,
+16,384 collection work items and a 128-item structured reply budget.
+Commands that would exceed their actual work or resulting value budget
+reject the command before publishing its edits. Ordinary TCP and embedded
+data commands do not use these script budgets. Queries requiring an index
+refresh within the staged script currently bound actual traversal of the
+private store view; an index query on a larger view can be rejected even
+when its returned page is small. This is a resource boundary of the current
+scoped snapshot, not a permanent data model limit. Successful earlier script
+commands remain committed if a later command returns a script error.
 
 Expiration conditions use the ordinary parser. SET qualifies NX, XX, GET,
 KEEPTTL and EX, PX, EXAT or PXAT. Every key must be declared, including all
@@ -149,10 +172,14 @@ declared-key boundaries or read-only mode.
 
 The bridge uses the existing bounded command transaction path. A Lua error preserves a
 successful write prefix; a failed storage commit is not acknowledged.
-A declared key exceeding the script value limit, or an indexed key rejected
-by scripting admission, returns an error without running Lua or closing the
-client connection. This is a pre-execution rejection, not an error a script
-can catch with `redis.pcall`.
+Declaring a large key alone does not read or copy its value. Unused keys,
+metadata reads and bounded slices of large values retain their lazy path;
+a command that needs an over-budget whole value or would produce an
+over-budget edit returns a script error without closing the connection.
+In search-enabled builds, indexed document edits use the existing index-aware write scope.
+Successful edits and their index updates publish together, even when a later
+Lua command returns an error. Bounded native search queries observe the
+same scoped document/index state during the invocation.
 EVAL, EVAL_RO, EVALSHA, EVALSHA_RO, FCALL and FCALL_RO may queue in scoped-key MULTI/EXEC.
 They share the queued transaction's atomic write scope and database selection.
 Script-level errors occupy one EXEC reply and preserve completed staged writes;
@@ -162,14 +189,18 @@ servers also allow SCRIPT LOAD and SCRIPT FLUSH [SYNC|ASYNC] in both EXEC scopes
 Subsequent commands in that transaction see the staged cache and JSON settings;
 other connections see the new cache only after the store commits. WATCH aborts
 and storage failures discard the staged changes. Other SCRIPT controls cannot
-be queued. Whole-store transactions can run the EVAL and FCALL families when
-the scope uses byte rows and has no search commands. Function admission happens
-before acquiring storage locks; a queued call uses the caller authorized for
+be queued. Index-aware EXEC scopes can run the EVAL and FCALL families on
+indexed documents. A queued script cannot use another EXEC element's key
+declarations to read an implicit data dependency. The resident member-delta
+overlay still rejects scripts. Function admission happens before acquiring storage locks; a queued call uses the caller authorized for
 that EXEC element. Standalone EVAL, EVALSHA and their read-only variants
 can run on a replication primary. A bounded group of committed afterimages
 is propagated as one transaction; replicas do not evaluate the Lua source.
 Redis's deprecated EVAL-only `redis.replicate_commands()` reports success
-without changing that behavior or the native WAL policy.
+without changing that behavior or the native WAL policy. Redistribution
+controls such as `redis.set_repl` are not implemented: silently suppressing
+WAL or replica propagation would change the native durability/failover
+contract. There is no AOF or WAITAOF compatibility layer.
 Scripts that exceed the replication batch limit are rejected before their
 data changes publish. Replicas also admit client EVAL_RO and EVALSHA_RO
 outside MULTI under their normal ACL and stale-read policy; the Lua
@@ -215,7 +246,8 @@ FLUSH removes entries from the active cache before replying. The default is
 SYNC; ASYNC normally reclaims the detached cache on a background thread,
 falling back to bounded inline reclamation if the single queue slot is busy.
 Already admitted evaluations can retain their source.
-The TimeSeries remote EVAL_RO path is not qualified by this subset.
+Cross-node TimeSeries access from a local atomic script is not qualified;
+local time-series commands share the same native rules and dependency checks.
 
 Standalone Memory, Write and Sync support `FUNCTION LOAD [REPLACE]`, `FUNCTION DUMP`,
 `RESTORE [APPEND|REPLACE|FLUSH]`, `DELETE`, `FLUSH [SYNC|ASYNC]`,
@@ -268,8 +300,9 @@ WATCH and permission revocation in RESP2 and RESP3.
 forced restart and write errors injected before a new WAL frame, for both
 direct and queued catalog mutations.
 
-This prototype has no performance qualification and does not promise Redis
-scripting compatibility or suitability for untrusted scripts. Do not enable
+The optional scripting feature and its resource limits must be evaluated
+against the deployment's workloads. It does not promise suitability for
+arbitrary untrusted scripts. Do not enable
 it in production until resource and admission boundaries have been verified.
 
 ## Memory observations and admission

@@ -19,6 +19,16 @@ enum PushCondition {
     RequireExisting,
 }
 
+/// LPOS search options and explicit execution limits. A zero count means
+/// all matches; zero maxlen means no caller-imposed scan length.
+pub struct ListPosition {
+    pub rank: i64,
+    pub count: Option<usize>,
+    pub maxlen: usize,
+    pub work_limit: usize,
+    pub reply_limit: usize,
+}
+
 impl<B: NativeBackend> Native<B> {
     pub fn llen(&self, key: &[u8]) -> io::Result<usize> {
         self.0.native_set_read(key, |v| match v {
@@ -84,6 +94,63 @@ impl<B: NativeBackend> Native<B> {
             Ok(bounds.len())
         })
     }
+    pub fn lpositions(
+        &self,
+        key: &[u8],
+        target: &[u8],
+        options: ListPosition,
+    ) -> io::Result<Vec<i64>> {
+        if options.rank == 0 {
+            return Err(invalid(
+                "ERR RANK can't be zero: use 1 to start from the first match, 2 from the second ...",
+            ));
+        }
+        self.0.native_set_read(key, |source| {
+            let left = options.rank > 0;
+            let mut found = Vec::new();
+            let mut skip = options.rank.unsigned_abs() - 1;
+            let mut work = 0usize;
+            let mut visit = |index: usize, value: &[u8]| {
+                if work == options.work_limit {
+                    return Err(invalid("ERR script list search exceeds work budget"));
+                }
+                work += 1;
+                if value != target {
+                    return Ok(true);
+                }
+                if skip > 0 {
+                    skip -= 1;
+                    return Ok(true);
+                }
+                if found.len() == options.reply_limit {
+                    return Err(invalid("ERR script command reply exceeds budget"));
+                }
+                found.push(index as i64);
+                Ok(options.count.is_some_and(|n| n == 0 || found.len() < n))
+            };
+            let max = if options.maxlen == 0 {
+                usize::MAX
+            } else {
+                options.maxlen
+            };
+            match source {
+                super::SetView::List(view) => view.visit_direction(left, max, &mut visit)?,
+                super::SetView::Bytes(raw) => {
+                    let mut view = ListView::open(raw)?;
+                    let length = view.h.count;
+                    for step in 0..length.min(max) {
+                        let index = if left { step } else { length - 1 - step };
+                        if !visit(index, &view.one(left)?)? {
+                            break;
+                        }
+                    }
+                }
+                _ => return Err(super::wrong_type()),
+            }
+            Ok(found)
+        })
+    }
+
     pub fn lrange(&self, key: &[u8], start: i64, stop: i64) -> io::Result<Vec<Vec<u8>>> {
         let mut values = Vec::new();
         self.visit_lrange(key, start, stop, |v| {

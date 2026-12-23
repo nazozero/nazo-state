@@ -141,16 +141,48 @@ impl<'a> Bits<'a> {
     }
 }
 
+fn check_scan_work(
+    bits: Bits<'_>,
+    range: &Range<u64>,
+    raw: Option<&[u8]>,
+    limit: usize,
+) -> io::Result<()> {
+    if limit != usize::MAX && !range.is_empty() {
+        let bytes = range.end.div_ceil(8) - range.start / 8;
+        // Dense scans touch the selected bytes. Sparse scans may also visit
+        // containers and group metadata; bound encoded input separately.
+        if bytes > limit as u64
+            || matches!(bits, Bits::Roaring(_)) && raw.is_some_and(|v| v.len() > limit)
+        {
+            return Err(invalid("ERR script bitmap scan exceeds work budget"));
+        }
+    }
+    Ok(())
+}
+
 impl<B: NativeBackend> Native<B> {
     pub fn visit_bitrangeintarray(
         &self,
         key: &[u8],
         options: BitRange,
+        visit: impl FnMut(u64) -> io::Result<()>,
+    ) -> io::Result<usize> {
+        self.visit_bitrangeintarray_bounded(key, options, usize::MAX, visit)
+    }
+    pub fn visit_bitrangeintarray_bounded(
+        &self,
+        key: &[u8],
+        options: BitRange,
+        work_bytes: usize,
         mut visit: impl FnMut(u64) -> io::Result<()>,
     ) -> io::Result<usize> {
-        self.0.native_read(key, |raw| {
+        self.0.native_read_projected(key, |raw| {
             let bits = Bits::new(raw)?;
             let range = bits.range(options);
+            if options.limit == 0 || range.is_empty() {
+                return Ok(0);
+            }
+            check_scan_work(bits, &range, raw, work_bytes)?;
             let mut emitted = 0usize;
             let mut stop_byte = None;
             let mut emit = |range: Range<u64>| -> io::Result<bool> {
@@ -169,9 +201,6 @@ impl<B: NativeBackend> Native<B> {
                 }
                 Ok(true)
             };
-            if options.limit == 0 || range.is_empty() {
-                return Ok(0);
-            }
             match bits {
                 Bits::String(bytes) => {
                     for (i, &byte) in bytes
@@ -227,7 +256,8 @@ impl<B: NativeBackend> Native<B> {
     }
     pub fn getbit(&self, key: &[u8], offset: u64) -> io::Result<bool> {
         position(offset)?;
-        self.0.native_read(key, |v| Bits::new(v)?.get(offset))?
+        self.0
+            .native_read_projected(key, |v| Bits::new(v)?.get(offset))?
     }
     pub fn setbit(&self, key: &[u8], offset: u64, bit: bool) -> io::Result<bool> {
         self.setbit_bounded(key, offset, bit, usize::MAX)
@@ -305,9 +335,19 @@ impl<B: NativeBackend> Native<B> {
         self.bitcount_range(key, BitRange::default())
     }
     pub fn bitcount_range(&self, key: &[u8], range: BitRange) -> io::Result<u64> {
-        self.0.native_read(key, |raw| {
+        self.bitcount_range_bounded(key, range, usize::MAX)
+    }
+    pub fn bitcount_range_bounded(
+        &self,
+        key: &[u8],
+        range: BitRange,
+        work_bytes: usize,
+    ) -> io::Result<u64> {
+        self.0.native_read_projected(key, |raw| {
             let bits = Bits::new(raw)?;
-            bits.count(bits.range(range))
+            let range = bits.range(range);
+            check_scan_work(bits, &range, raw, work_bytes)?;
+            bits.count(range)
         })?
     }
     pub fn bitpos(
@@ -317,7 +357,17 @@ impl<B: NativeBackend> Native<B> {
         options: BitRange,
         end_given: bool,
     ) -> io::Result<i64> {
-        self.0.native_read(key, |raw| {
+        self.bitpos_bounded(key, target, options, end_given, usize::MAX)
+    }
+    pub fn bitpos_bounded(
+        &self,
+        key: &[u8],
+        target: bool,
+        options: BitRange,
+        end_given: bool,
+        work_bytes: usize,
+    ) -> io::Result<i64> {
+        self.0.native_read_projected(key, |raw| {
             if raw.is_none() {
                 return Ok(if target { -1 } else { 0 });
             }
@@ -327,6 +377,7 @@ impl<B: NativeBackend> Native<B> {
             let unit = if options.bit_units { 1 } else { 8 };
             let selected = normalized_bounds(bits.len() * 8 / unit, options.start, options.end);
             let range = selected.start * unit..selected.end * unit;
+            check_scan_work(bits, &range, raw, work_bytes)?;
             if range.is_empty() {
                 return Ok(-1);
             }
@@ -456,6 +507,15 @@ impl<B: NativeBackend> Native<B> {
         operations: &[BitField],
         max_bytes: usize,
     ) -> io::Result<Vec<Option<i64>>> {
+        self.bitfields_bounded(key, operations, max_bytes, usize::MAX)
+    }
+    pub fn bitfields_bounded(
+        &self,
+        key: &[u8],
+        operations: &[BitField],
+        max_bytes: usize,
+        work_bytes: usize,
+    ) -> io::Result<Vec<Option<i64>>> {
         let mut end = 0u64;
         for field in operations {
             if field.width == 0
@@ -472,7 +532,7 @@ impl<B: NativeBackend> Native<B> {
             }
         }
         if end == 0 {
-            return self.0.native_read(key, |v| {
+            return self.0.native_read_projected(key, |v| {
                 let bits = Bits::new(v)?;
                 operations
                     .iter()
@@ -487,6 +547,13 @@ impl<B: NativeBackend> Native<B> {
             let original = Bits::new(raw)?;
             let sparse = matches!(original, Bits::Roaring(_)) || self.0.native_bitmap_roaring();
             let length = original.len().max(end);
+            // A write currently materializes a replacement, unlike point GET.
+            // Bound its actual prospective span before allocating any copy.
+            if work_bytes != usize::MAX
+                && (length > work_bytes as u64 || raw.is_some_and(|v| v.len() > work_bytes))
+            {
+                return Err(invalid("ERR script bitmap edit exceeds work budget"));
+            }
             if sparse && length > roaring::MAX_BYTES {
                 return Err(invalid("ERR bit offset is out of range"));
             }
@@ -573,6 +640,15 @@ pub fn bitmap_operation(
     default_roaring: bool,
     max_dense_bytes: usize,
 ) -> io::Result<Option<Vec<u8>>> {
+    bitmap_operation_bounded(inputs, op, default_roaring, max_dense_bytes, usize::MAX)
+}
+pub fn bitmap_operation_bounded(
+    inputs: &[Option<&[u8]>],
+    op: &[u8],
+    default_roaring: bool,
+    max_dense_bytes: usize,
+    work_bytes: usize,
+) -> io::Result<Option<Vec<u8>>> {
     if inputs.is_empty()
         || ![
             b"AND".as_slice(),
@@ -598,11 +674,25 @@ pub fn bitmap_operation(
             "ERR BITOP operation requires at least two source keys.",
         ));
     }
+    if work_bytes != usize::MAX
+        && inputs
+            .iter()
+            .flatten()
+            .fold(0usize, |sum, raw| sum.saturating_add(raw.len()))
+            > work_bytes
+    {
+        return Err(invalid("ERR script bitmap operation exceeds work budget"));
+    }
     let inputs = inputs
         .iter()
         .map(|&raw| Bits::new(raw))
         .collect::<io::Result<Vec<_>>>()?;
     let length = inputs.iter().map(|b| b.len()).max().unwrap_or(0);
+    // The dense implementation visits every operand at every output byte;
+    // this also bounds sparse NOT expansion and dense-to-roaring conversion.
+    if work_bytes != usize::MAX && length.saturating_mul(inputs.len() as u64) > work_bytes as u64 {
+        return Err(invalid("ERR script bitmap operation exceeds work budget"));
+    }
     if length == 0 {
         return Ok(None);
     }

@@ -122,12 +122,63 @@ transactions are projected by physical key because their records describe
 the result for each key independently. The unpublished file becomes a consistent prefix only after all shards
 and these corrections are present. The worker copies subsequent complete
 frames verbatim and syncs the temporary generation while appends continue.
-It retries catch-up up to 32 times, leaving the old journal authoritative
-if it cannot catch up. Final publication excludes appends while it copies
+The worker reuses the same unpublished inode and cursor for up to 96
+catch-up passes. If more than 256 KiB remains after 96 passes or two
+seconds of catch-up, the request fails and the old generation stays
+authoritative. The time budget does not interrupt a pending filesystem call. Final publication excludes appends while it copies
 and syncs at most 256 KiB of remaining data, renames the replacement and
 syncs the directory. This limits bytes, not storage latency. Recovery
 opens only the published journal. Peak disk space includes both files.
 A request waits for publication and cleanup before receiving success.
+
+### Linux fixed-seal checkpoint (experimental)
+
+Set `NAZO_FIXED_SEAL=1` before starting the Linux TCP server to opt in for
+ordinary WAL stores, including always, everysec and no. The default remains
+the bounded catch-up procedure above. Embedded checkpoints, extent storage
+and other operating systems keep their existing algorithms.
+
+The worker prepares one successor at checkpoint time. A directory-synced
+intent references both WALs before the descriptor exchange. The first
+conversion hard-links the old ordinary WAL, so the filesystem must support
+hard links and directory synchronization. Only the append owner writes the
+successor. An everysec or explicit fence waits for the sealed predecessor.
+Always has already synced each completed batch. The worker projects the
+finite scan interval once, then syncs and publishes the snapshot. Publication
+does not acknowledge later writes. A retry with two WALs retains the active
+file and records a complete-frame offset instead of rotating again.
+
+Keep **the entire store directory**, including `.nazo-fixed`. While the
+checksummed `NZSTFIX1` root is in use, copying only `state.wal` is insufficient.
+Older readers reject this magic. To downgrade, restart with this build and
+the flag unset, verify successful recovery and stop cleanly. Startup replays
+a separately reconstructed ordinary WAL before replacing the root and
+reclaiming unreferenced generations. Allow disk space for that additional
+copy. Admission reserves twice the prior snapshot plus active log estimate
+and 256 MiB of headroom. This is a free-space check, not a filesystem quota.
+The foreground log can still grow during a checkpoint. A space refusal
+backs off for one second. Real I/O errors fence the writer.
+
+### Linux online checkpoint writeback experiment
+
+Set `NAZO_CHECKPOINT_SYNC_RANGE_MIB=4` to request background writeback of
+each complete 4 MiB snapshot range after releasing the shard guard. This
+works with either online checkpoint policy. All other values (including
+the default, 0) and non-Linux builds leave the hint disabled. Unsupported
+or denied hints disable further requests for that scan. Storage errors
+propagate. The kernel may block even a write-only hint under pressure.
+File and directory syncs still determine durability.
+
+### Opening older experimental stores
+
+If the store contains `.nazo-parts/base`, opening it fails to prevent
+silent loss of writes outside `state.wal`. Keep the entire directory intact.
+Stop the writer and back up the directory. Use the Linux build from
+`e4757a6d` with its default single-file configuration to reopen the store,
+complete a checkpoint and shut down cleanly. Verify that the marker is gone
+before upgrading. Never delete the marker manually.
+
+### Embedded checkpoint
 
 The embedded checkpoint takes one upgradable read guard per shard, in shard order. This
 excludes mutations through durable publication. Ordinary reads

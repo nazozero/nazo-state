@@ -21,6 +21,7 @@ pub(super) fn dictionary(
     v: RespVersion,
     state: &mut State,
     out: &mut Vec<u8>,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<bool> {
     let op = a.at(0);
     let add = op.eq_ignore_ascii_case(b"FT.DICTADD");
@@ -36,6 +37,19 @@ pub(super) fn dictionary(
     let name = a.at(1);
     if dump {
         let words = state.dictionaries.get(name);
+        #[cfg(feature = "lua")]
+        if let Some(emit) = execution.sink.as_deref_mut() {
+            if words.is_some_and(|words| words.len() >= crate::script_budget::SCRIPT_ITEMS) {
+                return Err(invalid("ERR script command reply exceeds budget"));
+            }
+            let words: Vec<_> = words
+                .into_iter()
+                .flatten()
+                .map(|word| Some(word.as_slice()))
+                .collect();
+            emit(out, crate::engine::ReadReply::Set(&words));
+            return Ok(true);
+        }
         header(
             out,
             if v == RespVersion::Resp3 { b'~' } else { b'*' },
@@ -47,6 +61,24 @@ pub(super) fn dictionary(
             }
         }
     } else {
+        if execution.budget.script() {
+            let bytes = state
+                .dictionaries
+                .iter()
+                .fold(0usize, |total, (name, words)| {
+                    words
+                        .iter()
+                        .fold(total.saturating_add(name.len() + 32), |sum, word| {
+                            sum.saturating_add(word.len() + 32)
+                        })
+                });
+            let bytes = a
+                .tail(1)
+                .fold(bytes, |sum, term| sum.saturating_add(term.len() + 32));
+            if bytes > crate::script_budget::SCRIPT_VALUE_BYTES {
+                return Err(invalid("ERR script dictionary exceeds work budget"));
+            }
+        }
         let mut dictionaries = state.dictionaries.clone();
         let dict = dictionaries.entry(name.to_vec()).or_default();
         let mut changed = 0;
@@ -75,17 +107,50 @@ pub(super) fn dictionary(
             },
         )?;
         state.dictionaries = dictionaries;
+        #[cfg(feature = "lua")]
+        if let Some(emit) = execution.sink.as_deref_mut() {
+            emit(out, crate::engine::ReadReply::Integer(changed as i64));
+            return Ok(true);
+        }
         int(out, changed as i64);
     }
     Ok(true)
 }
-pub(super) fn syndump(index: &SearchIndex, v: RespVersion, out: &mut Vec<u8>) {
-    let mut terms = BTreeMap::<&[u8], Vec<&[u8]>>::new();
+pub(crate) type SynonymRows<'a> = BTreeMap<&'a [u8], Vec<&'a [u8]>>;
+
+pub(super) fn syndump(
+    index: &SearchIndex,
+    v: RespVersion,
+    out: &mut Vec<u8>,
+    execution: &mut crate::commands::NativeExecution<'_>,
+) -> io::Result<()> {
+    let mut terms = SynonymRows::new();
+    let mut work = 0usize;
+    let mut bytes = 0usize;
     for (group, members) in &index.schema().synonyms {
         for word in members {
+            if execution.budget.script() {
+                work = work.saturating_add(1);
+                bytes = bytes.saturating_add(group.len() + word.len() + 32);
+                if work >= crate::script_budget::SCRIPT_ITEMS
+                    || bytes > crate::script_budget::SCRIPT_FRAME_BYTES
+                {
+                    return Err(invalid("ERR script command reply exceeds budget"));
+                }
+            }
             terms.entry(word).or_default().push(group);
         }
     }
+    #[cfg(feature = "lua")]
+    if let Some(emit) = execution.sink.as_deref_mut() {
+        emit(out, crate::engine::ReadReply::SearchSynonyms(&terms));
+        return Ok(());
+    }
+    wire_synonyms(&terms, v, out);
+    Ok(())
+}
+
+pub(crate) fn wire_synonyms(terms: &SynonymRows<'_>, v: RespVersion, out: &mut Vec<u8>) {
     header(
         out,
         if v == RespVersion::Resp3 { b'%' } else { b'*' },
@@ -128,8 +193,15 @@ pub(super) fn spell(
     mut c: Cursor<'_>,
     v: RespVersion,
     out: &mut Vec<u8>,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
     let input = c.get()?;
+    let script = execution.budget.script();
+    let work_limit = if script {
+        1024 * 1024
+    } else {
+        16 * 1024 * 1024
+    };
     let (mut limit, mut full) = (1, false);
     let mut include = Vec::new();
     let mut exclude = BTreeSet::new();
@@ -158,6 +230,17 @@ pub(super) fn spell(
                     String::from_utf8_lossy(name)
                 ))
             })?;
+            if script
+                && dict
+                    .len()
+                    .saturating_add(include.len())
+                    .saturating_add(exclude.len())
+                    > crate::script_budget::SCRIPT_COLLECTION_WORK
+            {
+                return Err(invalid(
+                    "ERR script spelling dictionary exceeds work budget",
+                ));
+            }
             if yes {
                 include.extend(dict.iter().map(Vec::as_slice));
             } else {
@@ -171,7 +254,11 @@ pub(super) fn spell(
             return Err(invalid("ERR unsupported SPELLCHECK option"));
         }
     }
-    let vocabulary = index.words();
+    let vocabulary = if script {
+        index.words_bounded(crate::script_budget::SCRIPT_COLLECTION_WORK)?
+    } else {
+        index.words()
+    };
     let mut output = Vec::new();
     let mut work = 0usize;
     for word in input
@@ -179,6 +266,9 @@ pub(super) fn spell(
         .filter(|w| !w.is_empty())
     {
         let word = word.to_ascii_lowercase();
+        if script && output.len() >= crate::script_budget::SCRIPT_ITEMS {
+            return Err(invalid("ERR script command reply exceeds budget"));
+        }
         if word.len() > 512 {
             return Err(invalid("ERR spelling term exceeds limit"));
         }
@@ -195,7 +285,7 @@ pub(super) fn spell(
                 continue;
             }
             work = work.saturating_add(chars.len().saturating_mul(candidate.len()));
-            if work > 16 * 1024 * 1024 {
+            if work > work_limit {
                 return Err(invalid("ERR spelling query exceeds work limit"));
             }
             let text = std::str::from_utf8(candidate)
@@ -209,7 +299,7 @@ pub(super) fn spell(
                 continue;
             }
             work = work.saturating_add(chars.len().saturating_mul(candidate.len()));
-            if work > 16 * 1024 * 1024 {
+            if work > work_limit {
                 return Err(invalid("ERR spelling query exceeds work limit"));
             }
             let text = std::str::from_utf8(candidate)
@@ -222,34 +312,76 @@ pub(super) fn spell(
         candidates.sort_by(|a, b| b.1.cmp(&a.1).then(b.0.cmp(a.0)));
         output.push((word, candidates));
     }
+    #[cfg(feature = "lua")]
+    if let Some(emit) = execution.sink.as_deref_mut() {
+        let mut nodes = 8usize;
+        let mut bound = 128usize;
+        for (term, suggestions) in &output {
+            nodes = nodes.saturating_add(4 + suggestions.len().saturating_mul(3));
+            bound = bound.saturating_add(term.len() + 48);
+            for (term, _) in suggestions {
+                bound = bound.saturating_add(term.len() + 64);
+            }
+        }
+        if nodes > crate::script_budget::SCRIPT_ITEMS
+            || bound > crate::script_budget::SCRIPT_FRAME_BYTES
+        {
+            return Err(invalid("ERR script command reply exceeds budget"));
+        }
+        emit(
+            out,
+            crate::engine::ReadReply::Spell(&SpellPage {
+                rows: &output,
+                full,
+                documents: index.documents(),
+                bound,
+            }),
+        );
+        return Ok(());
+    }
+    wire_spell(&output, full, index.documents(), v, out)
+}
+
+pub(crate) type SpellRows<'a> = [(Vec<u8>, Vec<(&'a [u8], usize)>)];
+
+#[cfg(feature = "lua")]
+pub struct SpellPage<'a> {
+    pub(crate) rows: &'a SpellRows<'a>,
+    pub(crate) full: bool,
+    pub(crate) documents: usize,
+    pub(crate) bound: usize,
+}
+
+pub(crate) fn wire_spell(
+    output: &SpellRows<'_>,
+    full: bool,
+    documents: usize,
+    v: RespVersion,
+    out: &mut Vec<u8>,
+) -> io::Result<()> {
     let modern = v == RespVersion::Resp3;
     if modern {
         header(out, b'%', if full { 2 } else { 1 });
         if full {
             out.extend_from_slice(b"+total_docs\r\n");
-            int(out, index.documents() as i64);
+            int(out, documents as i64);
         }
         out.extend_from_slice(b"+results\r\n");
         header(out, b'%', output.len());
     } else {
         header(out, b'*', output.len() + usize::from(full));
         if full {
-            int(out, index.documents() as i64);
+            int(out, documents as i64);
         }
     }
     for (term, suggestions) in output {
         if !modern {
             out.extend_from_slice(b"*3\r\n+TERM\r\n");
         }
-        bulk(out, Some(&term));
+        bulk(out, Some(term));
         header(out, b'*', suggestions.len());
         for (term, hits) in suggestions {
-            let score = hits as f64
-                / if full {
-                    1.
-                } else {
-                    index.documents().max(1) as f64
-                };
+            let score = *hits as f64 / if full { 1. } else { documents.max(1) as f64 };
             let score = query::score(score);
             if modern {
                 header(out, b'%', 1);

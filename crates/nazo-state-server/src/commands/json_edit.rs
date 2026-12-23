@@ -9,10 +9,11 @@ pub(super) fn edit(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
+    exec: &mut super::NativeExecution<'_>,
 ) -> io::Result<()> {
     use JsonEdit::*;
     if name == b"JSON.ARRPOP" {
-        return pop(db, a, out, v);
+        return pop(db, a, out, v, exec);
     }
     let parse = |raw: &[u8]| {
         std::str::from_utf8(raw).map_err(|_| super::invalid("Couldn't parse as UTF-8 string"))?;
@@ -21,11 +22,14 @@ pub(super) fn edit(
     let n = a.len();
     let default_path = name == b"JSON.STRAPPEND" && n == 3;
     let first = if default_path { 2 } else { 3 };
-    let path = DocumentPath::parse(if default_path {
-        b"."
-    } else {
-        a.get(2).unwrap_or(b".")
-    })?;
+    let path = super::json::edit_path(
+        if default_path {
+            b"."
+        } else {
+            a.get(2).unwrap_or(b".")
+        },
+        exec.budget,
+    )?;
     let numeric = matches!(
         name,
         b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY"
@@ -83,7 +87,7 @@ pub(super) fn edit(
         db.json_edit(a.at(1), &path, &op)?
     };
     if name == b"JSON.CLEAR" {
-        int(out, results.iter().flatten().count() as i64);
+        super::scalar_integer(&mut exec.sink, out, results.iter().flatten().count() as i64);
         return Ok(());
     }
     let many = path.modern() || numeric && v == RespVersion::Resp3;
@@ -107,25 +111,81 @@ pub(super) fn edit(
                 results.iter().rev().flatten().next().ok_or_else(missing)?,
             )?;
         }
+        #[cfg(feature = "lua")]
+        if let Some(emit) = exec.sink.as_deref_mut() {
+            emit(
+                out,
+                crate::engine::ReadReply::Value {
+                    bytes: Some(&raw),
+                    detached: true,
+                },
+            );
+            return Ok(());
+        }
         item(out, Some(&raw), v);
         return Ok(());
     }
-    let last;
-    let results = if many {
+    let results = select_results(results, many, missing)?;
+    if !many && name == b"JSON.TOGGLE" {
+        let value = results[0]
+            .as_ref()
+            .and_then(Value::as_i64)
+            .ok_or_else(missing)?;
+        let text = if value == 0 {
+            b"false".as_slice()
+        } else {
+            b"true"
+        };
+        super::scalar_item(&mut exec.sink, out, Some(text), v);
+        return Ok(());
+    }
+    #[cfg(feature = "lua")]
+    if let Some(emit) = exec.sink.as_deref_mut() {
+        let wire_bound = reply_bound(&results, many, false)?;
+        let mut page = crate::engine::JsonValues {
+            values: results,
+            array: many,
+            expanded: false,
+            wire_bound,
+        };
+        emit(out, crate::engine::ReadReply::JsonValues(&mut page));
+        return Ok(());
+    }
+    append_values(out, &results, many, false, v)
+}
+
+fn select_results(
+    mut values: Vec<Option<Value>>,
+    array: bool,
+    missing: impl FnOnce() -> io::Error,
+) -> io::Result<Vec<Option<Value>>> {
+    if !array {
+        let last = values
+            .drain(..)
+            .rev()
+            .flatten()
+            .next()
+            .ok_or_else(missing)?;
+        values.push(Some(last));
+    }
+    Ok(values)
+}
+
+pub(crate) fn append_values(
+    out: &mut Vec<u8>,
+    results: &[Option<Value>],
+    array: bool,
+    expanded: bool,
+    v: RespVersion,
+) -> io::Result<()> {
+    if array {
         count(out, b'*', results.len());
-        &results[..]
-    } else {
-        last = [Some(
-            results
-                .into_iter()
-                .rev()
-                .flatten()
-                .next()
-                .ok_or_else(missing)?,
-        )];
-        &last[..]
-    };
+    }
     for value in results {
+        if expanded {
+            super::json_get::expanded(out, value.as_ref().unwrap_or(&Value::Null))?;
+            continue;
+        }
         match value.as_ref() {
             Some(Value::Number(n)) => {
                 if let Some(i) = n.as_i64() {
@@ -141,13 +201,31 @@ pub(super) fn edit(
     Ok(())
 }
 
+#[cfg(feature = "lua")]
+fn reply_bound(values: &[Option<Value>], array: bool, expanded: bool) -> io::Result<usize> {
+    let mut budget = super::json_reply::Budget::default();
+    if array {
+        budget.container(0)?;
+    }
+    for value in values {
+        budget.value(
+            value.as_ref().unwrap_or(&Value::Null),
+            expanded,
+            false,
+            usize::from(array),
+        )?;
+    }
+    Ok(budget.bytes())
+}
+
 fn pop(
     db: &Native<impl NativeBackend>,
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
+    exec: &mut super::NativeExecution<'_>,
 ) -> io::Result<()> {
-    use super::json_get::{ReplyFormat, expanded};
+    use super::json_get::ReplyFormat;
     let mut format = ReplyFormat::Strings;
     let mut path_at = 2;
     if a.get(2)
@@ -178,19 +256,35 @@ fn pop(
     } else {
         format
     };
-    let (path, results) = db.json_edit_resolved(a.at(1), || {
-        if legacy && format != ReplyFormat::Strings {
-            return Err(super::invalid(
-                "Legacy paths are supported only with FORMAT STRINGS",
-            ));
-        }
-        let edit = match reply_format {
-            ReplyFormat::Expand => JsonEdit::PopExpanded(index),
-            ReplyFormat::ExpandOne => JsonEdit::PopShallow(index),
-            _ => JsonEdit::Pop(index),
-        };
-        Ok((DocumentPath::parse(raw_path)?, edit))
-    })?;
+    let expanded = matches!(reply_format, ReplyFormat::Expand | ReplyFormat::ExpandOne);
+    let (array, results, bound) = db.json_edit_resolved_projected(
+        a.at(1),
+        || {
+            if legacy && format != ReplyFormat::Strings {
+                return Err(super::invalid(
+                    "Legacy paths are supported only with FORMAT STRINGS",
+                ));
+            }
+            let edit = match reply_format {
+                ReplyFormat::Expand => JsonEdit::PopExpanded(index),
+                ReplyFormat::ExpandOne => JsonEdit::PopShallow(index),
+                _ => JsonEdit::Pop(index),
+            };
+            Ok((super::json::edit_path(raw_path, exec.budget)?, edit))
+        },
+        |path, results| {
+            let array = path.modern();
+            #[cfg(feature = "lua")]
+            if exec.budget.script() {
+                let results = select_results(results, array, || {
+                    super::invalid("ERR Path does not exist or not an array")
+                })?;
+                let bound = reply_bound(&results, array, expanded)?;
+                return Ok((array, results, bound));
+            }
+            Ok((array, results, 0usize))
+        },
+    )?;
     #[cfg(feature = "replication")]
     if path_at == 4 {
         // Replication sessions use RESP2. Reply-only FORMAT options cannot be
@@ -203,29 +297,20 @@ fn pop(
             index.as_bytes(),
         ]);
     }
-    let last;
-    let values = if path.modern() {
-        count(out, b'*', results.len());
-        &results[..]
-    } else {
-        last = [Some(
-            results
-                .into_iter()
-                .rev()
-                .flatten()
-                .next()
-                .ok_or_else(|| super::invalid("ERR Path does not exist or not an array"))?,
-        )];
-        &last[..]
-    };
-    for value in values {
-        if matches!(reply_format, ReplyFormat::Expand | ReplyFormat::ExpandOne) {
-            expanded(out, value.as_ref().unwrap_or(&Value::Null))?;
-        } else if let Some(Value::String(value)) = value {
-            item(out, Some(value.as_bytes()), v);
-        } else {
-            out.extend_from_slice(resp::nil(v));
-        }
+    #[cfg(feature = "lua")]
+    if let Some(emit) = exec.sink.as_deref_mut() {
+        let mut page = crate::engine::JsonValues {
+            values: results,
+            array,
+            expanded,
+            wire_bound: bound,
+        };
+        emit(out, crate::engine::ReadReply::JsonValues(&mut page));
+        return Ok(());
     }
-    Ok(())
+    let _ = bound;
+    let results = select_results(results, array, || {
+        super::invalid("ERR Path does not exist or not an array")
+    })?;
+    append_values(out, &results, array, expanded, v)
 }

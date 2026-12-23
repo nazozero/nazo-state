@@ -1,5 +1,5 @@
 use super::{
-    Args, Native, NativeBackend, RespVersion, count, int, integer, invalid, io, item, resp,
+    Args, Native, NativeBackend, NativeExecution, RespVersion, integer, invalid, io, resp,
 };
 use nazo_state::native::{HashCondition, HashDeadline, HashExpireCondition};
 use std::ops::Range;
@@ -356,6 +356,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
+    mut exec: NativeExecution<'_>,
 ) -> io::Result<bool> {
     let minimum = match name {
         b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" => 6,
@@ -380,10 +381,7 @@ pub(super) fn run(
             let results = db.hfield_expire(key, &fields, Some(args.deadline), args.condition)?;
             #[cfg(feature = "replication")]
             canonical_expire::<false>(a, &args);
-            count(out, b'*', results.len());
-            for result in results {
-                int(out, result);
-            }
+            super::numeric_slice(&mut exec.sink, out, &results, version);
         }
         b"HGETEX" | b"HSETEX" => {
             let set = name == b"HSETEX";
@@ -395,28 +393,25 @@ pub(super) fn run(
                     .step_by(2)
                     .map(|pos| (a.at(pos), a.at(pos + 1)))
                     .collect();
-                int(
+                super::scalar_integer(
+                    &mut exec.sink,
                     out,
                     i64::from(db.hset_ex(key, &fields, args.condition, args.deadline)?),
                 );
             } else {
                 let fields: Vec<_> = args.fields.clone().map(|pos| a.at(pos)).collect();
-                let values = db.hget_edit(key, &fields, args.deadline, false)?;
-                count(out, b'*', values.len());
-                for value in values {
-                    item(out, value.as_deref(), version);
-                }
+                db.hget_edit_projected(key, &fields, args.deadline, false, |values| {
+                    super::projected_array(&mut exec, out, values, version)
+                })?;
             }
             #[cfg(feature = "replication")]
             canonical_edit::<false>(name, a, &args, set);
         }
         b"HGETDEL" => {
             let fields = fixed_fields::<false>(a)?;
-            let values = db.hget_edit(key, &fields, HashDeadline::Keep, true)?;
-            count(out, b'*', values.len());
-            for value in values {
-                item(out, value.as_deref(), version);
-            }
+            db.hget_edit_projected(key, &fields, HashDeadline::Keep, true, |values| {
+                super::projected_array(&mut exec, out, values, version)
+            })?;
         }
         _ => {
             let fields = fixed_fields::<false>(a)?;
@@ -430,10 +425,7 @@ pub(super) fn run(
                     !name.starts_with(b"HP"),
                 )?
             };
-            count(out, b'*', results.len());
-            for result in results {
-                int(out, result);
-            }
+            super::numeric_slice(&mut exec.sink, out, &results, version);
         }
     }
     Ok(true)

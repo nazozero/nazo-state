@@ -797,15 +797,30 @@ pub(crate) fn timeseries_dump(raw: &[u8]) -> io::Result<Vec<u8>> {
     Ok(value)
 }
 
+#[cfg(any(test, feature = "timeseries"))]
 fn restored_object(
     object: &[u8],
     version: u16,
     stream_config: nazo_state::native::StreamConfig,
     array_config: nazo_state::native::ArrayConfig,
 ) -> io::Result<Vec<u8>> {
+    restored_object_bounded(object, version, stream_config, array_config, usize::MAX)
+}
+
+fn restored_object_bounded(
+    object: &[u8],
+    version: u16,
+    stream_config: nazo_state::native::StreamConfig,
+    array_config: nazo_state::native::ArrayConfig,
+    max_work_bytes: usize,
+) -> io::Result<Vec<u8>> {
     let mut s = object;
     let tag = take(&mut s, 1).map_err(|_| io::Error::other("Bad data format"))?[0];
-    let mut budget = object.len().saturating_add(10).saturating_mul(132);
+    let mut budget = object
+        .len()
+        .saturating_add(10)
+        .saturating_mul(132)
+        .min(max_work_bytes);
     let result = value(
         tag,
         &mut s,
@@ -815,7 +830,16 @@ fn restored_object(
         stream_config,
         array_config,
     )
-    .map_err(|_| io::Error::other("Bad data format"))?;
+    .map_err(|error| {
+        if max_work_bytes != usize::MAX && error.contains("budget") {
+            io::Error::other("script restore exceeds work budget")
+        } else {
+            io::Error::other("Bad data format")
+        }
+    })?;
+    if result.len() > max_work_bytes {
+        return Err(io::Error::other("script restore exceeds work budget"));
+    }
     if !s.is_empty() {
         return Err(io::Error::other("Bad data format"));
     }
@@ -826,6 +850,8 @@ pub(crate) fn command(
     db: &impl crate::engine::Engine,
     a: crate::resp::Args<'_>,
     out: &mut Vec<u8>,
+    budget: crate::commands::ExecutionBudget,
+    emit: impl FnOnce(&mut Vec<u8>, crate::engine::ReadReply<'_>),
 ) -> io::Result<bool> {
     if a.at(0).eq_ignore_ascii_case(b"DUMP") {
         if a.len() != 2 {
@@ -837,11 +863,28 @@ pub(crate) fn command(
             |v| {
                 match v {
                     None => {
+                        #[cfg(feature = "lua")]
+                        if budget.script() {
+                            emit(out, crate::engine::ReadReply::Null);
+                            return Ok(());
+                        }
                         resp::bulk(out, None);
                     }
                     Some(v) => match object_at(v, a.at(1), false) {
                         Ok(raw) => {
-                            resp::bulk(out, Some(&dump(&raw)));
+                            let dump = dump(&raw);
+                            #[cfg(feature = "lua")]
+                            if budget.script() {
+                                emit(
+                                    out,
+                                    crate::engine::ReadReply::Value {
+                                        bytes: Some(&dump),
+                                        detached: false,
+                                    },
+                                );
+                                return Ok(());
+                            }
+                            resp::bulk(out, Some(&dump));
                         }
                         Err(e) => {
                             out.extend_from_slice(b"-ERR ");
@@ -902,7 +945,15 @@ pub(crate) fn command(
             return Ok(true);
         }
     }
+    #[cfg(not(feature = "lua"))]
+    let _ = emit;
+    let work_bytes = if budget.script() {
+        crate::script_budget::SCRIPT_VALUE_BYTES
+    } else {
+        usize::MAX
+    };
     let mut failure = None;
+    let mut success = false;
     let now = db.command_time();
     db.indexed_commit(&[a.at(1)], |rows| {
         let (change, ()) = (|old: Option<nazo_state::EntryRef<'_, [u8]>>| {
@@ -942,15 +993,20 @@ pub(crate) fn command(
                     return (Change::Keep, ());
                 }
             }
-            let value =
-                match restored_object(object, version, db.stream_config(), db.array_config()) {
-                    Ok(value) => value,
-                    Err(error) => {
-                        out.extend_from_slice(b"-ERR ");
-                        resp::error(out, &error.to_string());
-                        return (Change::Keep, ());
-                    }
-                };
+            let value = match restored_object_bounded(
+                object,
+                version,
+                db.stream_config(),
+                db.array_config(),
+                work_bytes,
+            ) {
+                Ok(value) => value,
+                Err(error) => {
+                    out.extend_from_slice(b"-ERR ");
+                    resp::error(out, &error.to_string());
+                    return (Change::Keep, ());
+                }
+            };
             let at = if ttl == 0 {
                 None
             } else {
@@ -968,7 +1024,7 @@ pub(crate) fn command(
                 }
                 at
             };
-            out.extend_from_slice(resp::OK);
+            success = true;
             let change = if !crate::replay::replaying() && at.is_some_and(|t| t <= now) {
                 if old.is_some() {
                     Change::Delete
@@ -996,6 +1052,14 @@ pub(crate) fn command(
     })?;
     if let Some(e) = failure {
         return Err(e);
+    }
+    if success {
+        #[cfg(feature = "lua")]
+        if budget.script() {
+            emit(out, crate::engine::ReadReply::Status(b"OK"));
+            return Ok(true);
+        }
+        out.extend_from_slice(resp::OK);
     }
     Ok(true)
 }

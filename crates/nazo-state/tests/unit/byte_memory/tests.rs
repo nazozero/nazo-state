@@ -1157,3 +1157,30 @@ fn single_native_removal_honors_watch_and_expiry_pause() {
         );
     }
 }
+
+#[test]
+fn maintenance_reclaims_one_sparse_short_bank_per_tick_without_expiry() {
+    let store = ByteStore::new(2);
+    let mut keys = [Vec::new(), Vec::new()];
+    for i in 0u64..2048 {
+        let key = i.to_le_bytes();
+        keys[store.write_route(&key).1].push(key);
+        store.put(&key, b"x", None).unwrap();
+    }
+    let full = store.memory_usage();
+    store.sweep_budget(2);
+    assert_eq!(store.memory_usage().allocated_bytes, full.allocated_bytes);
+    for key in keys[0].iter().chain(&keys[1][1..]) {
+        store.delete(key).unwrap();
+    }
+    let before = store.memory_usage().allocated_bytes;
+    store.sweep_budget(2);
+    let first = store.memory_usage().allocated_bytes;
+    store.sweep_budget(2);
+    let second = store.memory_usage().allocated_bytes;
+    assert!(before > first && first > second);
+    assert_eq!(store.resident_len(), 1);
+    store.read(&keys[1][0], |v| assert_eq!(v.unwrap(), b"x"));
+    store.sweep_budget(2);
+    assert_eq!(store.memory_usage().allocated_bytes, second);
+}

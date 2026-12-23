@@ -21,6 +21,32 @@ fn expect_pipeline(stream: &mut std::net::TcpStream, commands: &[&[&[u8]]], expe
 }
 
 #[test]
+fn inkeys_restricts_vector_candidates_before_top_k() {
+    for algorithm in [b"FLAT".as_slice(), b"HNSW"] {
+        let server = Server::start(None);
+        let mut s = server.connect();
+        let near = [0u8; 8];
+        let far = [0u8, 0, 0, 64, 0, 0, 0, 0];
+        expect_pipeline(
+            &mut s,
+            &[
+                &[b"FT.CREATE", b"idx", b"PREFIX", b"1", b"d:", b"SCHEMA",
+                    b"tag", b"TAG", b"v", b"VECTOR", algorithm, b"6", b"TYPE",
+                    b"FLOAT32", b"DIM", b"2", b"DISTANCE_METRIC", b"L2"],
+                &[b"HSET", b"d:near", b"tag", b"outside", b"v", &near],
+                &[b"HSET", b"d:far", b"tag", b"inside", b"v", &far],
+                &[b"FT.SEARCH", b"idx", b"*=>[KNN 1 @v $q]", b"INKEYS", b"1",
+                    b"d:far", b"PARAMS", b"2", b"q", &near, b"NOCONTENT", b"DIALECT", b"2"],
+                &[b"FT.SEARCH", b"idx", b"*=>[KNN 1 @v $q]", b"INKEYS", b"1",
+                    b"d:missing", b"PARAMS", b"2", b"q", &near, b"NOCONTENT", b"DIALECT", b"2"],
+                &[b"FT.SEARCH", b"idx", b"*", b"INKEYS", b"1", b"d:far", b"NOCONTENT"],
+            ],
+            b"+OK\r\n:2\r\n:2\r\n*2\r\n:1\r\n$5\r\nd:far\r\n*1\r\n:0\r\n*2\r\n:1\r\n$5\r\nd:far\r\n",
+        );
+    }
+}
+
+#[test]
 fn sync_restores_schema_alias_and_sources_and_rebuilds_the_graph() {
     let disk = Directory::new();
     let server = Server::start_mode(Some(&disk.0), Some("sync"));

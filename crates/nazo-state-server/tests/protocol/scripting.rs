@@ -54,6 +54,779 @@ fn scripting_resp_and_commit_prefix() {
 }
 
 #[test]
+fn scripting_native_read_replies_preserve_binary_values_and_nulls() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let value = b"a\0\xff";
+        assert_eq!(req(&[b"SET", b"lua:hit", value]), b"+OK\r\n");
+        let src = br"
+            local hit = redis.call('GET', KEYS[1])
+            local r2 = redis.call('MGET', KEYS[1], KEYS[2], KEYS[1])
+            redis.setresp(3)
+            local r3 = redis.call('MGET', KEYS[1], KEYS[2], KEYS[1])
+            return {hit, r2[1] == hit and r2[2] == false and r2[3] == hit and 1 or 0,
+                         r3[1] == hit and r3[2] == nil and r3[3] == hit and 1 or 0}
+        ";
+        let expected = b"*3\r\n$3\r\na\0\xff\r\n:1\r\n:1\r\n";
+        assert_eq!(
+            req(&[b"EVAL_RO", src, b"2", b"lua:hit", b"lua:miss"]),
+            expected
+        );
+        let library = [
+            b"#!lua name=native_reads\nredis.register_function{function_name='native_reads',flags={'no-writes'},callback=function(KEYS)".as_slice(),
+            src,
+            b"end}",
+        ].concat();
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", &library]),
+            b"$12\r\nnative_reads\r\n"
+        );
+        assert_eq!(
+            req(&[b"FCALL_RO", b"native_reads", b"2", b"lua:hit", b"lua:miss"]),
+            expected
+        );
+    }
+}
+
+#[test]
+fn scripting_core_scalars_preserve_status_null_and_integer_types() {
+    let server = Server::start(None);
+    let source = br"
+        local k=KEYS[1]
+        local pong=redis.call('PING').ok
+        local ok=redis.call('sEt',k,ARGV[1]).ok
+        local exists=redis.call('eXiStS',k,k,k,k,k,k,k,k,k,k)
+        local deleted=redis.call('dEl',k)
+        local missing2=redis.call('gEt',k)==false
+        redis.setresp(3)
+        local missing3=redis.call('gEt',k)==nil
+        return {pong,ok,exists,deleted,missing2 and missing3 and 1 or 0}
+    ";
+    let library = [
+        b"#!lua name=core_scalars\nredis.register_function('core_scalars',function(KEYS,ARGV)"
+            .as_slice(),
+        source,
+        b"end)",
+    ]
+    .concat();
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let expected = b"*5\r\n$4\r\nPONG\r\n$2\r\nOK\r\n:10\r\n:1\r\n:1\r\n";
+        assert_eq!(req(&[b"EVAL", source, b"1", b"scala", b"v"]), expected);
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", &library]),
+            b"$12\r\ncore_scalars\r\n"
+        );
+        assert_eq!(
+            req(&[b"FCALL", b"core_scalars", b"1", b"scala", b"v"]),
+            expected
+        );
+        assert_eq!(req(&[b"EXISTS", b"scala"]), b":0\r\n");
+    }
+}
+
+#[test]
+fn scripting_stream_append_publishes_only_the_successful_prefix() {
+    let server = Server::start(None);
+    let mut writer = server.connect();
+    let mut observer = server.connect();
+    let ver = RespVersion::Resp2;
+    let key = b"s:{script}";
+    let marker = b"m:{script}";
+    let source = br"
+        local id=redis.call('XADD',KEYS[1],'1-0','field',ARGV[1])
+        redis.call('SET',KEYS[2],id)
+        error('after append')
+    ";
+    let reply = request(
+        &mut writer,
+        ver,
+        &[b"EVAL", source, b"2", key, marker, b"a\0\xff"],
+    );
+    assert!(reply.starts_with(b"-"), "{reply:?}");
+    assert_eq!(
+        request(&mut observer, ver, &[b"GET", marker]),
+        b"$3\r\n1-0\r\n"
+    );
+    let expected = b"*1\r\n*2\r\n$3\r\n1-0\r\n*2\r\n$5\r\nfield\r\n$3\r\na\0\xff\r\n";
+    assert_eq!(
+        request(&mut observer, ver, &[b"XRANGE", key, b"-", b"+"]),
+        expected
+    );
+    for (verb, script, count, arg, error) in [
+        (
+            b"EVAL".as_slice(),
+            b"return redis.call('XADD',ARGV[1],'2-0','field','bad')".as_slice(),
+            b"0".as_slice(),
+            key.as_slice(),
+            b"undeclared".as_slice(),
+        ),
+        (
+            b"EVAL_RO".as_slice(),
+            b"return redis.call('XADD',KEYS[1],'2-0','field','bad')".as_slice(),
+            b"1".as_slice(),
+            key.as_slice(),
+            b"not allowed".as_slice(),
+        ),
+    ] {
+        let reply = request(&mut writer, ver, &[verb, script, count, arg]);
+        assert!(
+            reply.starts_with(b"-") && reply.windows(error.len()).any(|v| v == error),
+            "{reply:?}"
+        );
+    }
+    assert_eq!(
+        request(&mut observer, ver, &[b"XRANGE", key, b"-", b"+"]),
+        expected
+    );
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn scripting_vector_metadata_reuses_declared_row_reads() {
+    let server = Server::start(None);
+    let source = br"
+        local card=redis.call('VCARD',KEYS[1])
+        local dim=redis.call('VDIM',KEYS[1])
+        return {card,dim,redis.call('VCARD',KEYS[2])}
+    ";
+    let library = [
+        b"#!lua name=vector_meta
+redis.register_function{function_name='vector_meta',flags={'no-writes'},callback=function(KEYS)"
+            .as_slice(),
+        source,
+        b"end}",
+    ]
+    .concat();
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let added = req(&[b"VADD", b"vectors", b"VALUES", b"2", b"1", b"0", b"member"]);
+        assert!(
+            matches!(
+                added.as_slice(),
+                b":1\r\n" | b":0\r\n" | b"#t\r\n" | b"#f\r\n"
+            ),
+            "{added:?}"
+        );
+        let expected = b"*3\r\n:1\r\n:2\r\n:0\r\n";
+        assert_eq!(
+            req(&[b"EVAL_RO", source, b"2", b"vectors", b"missing"]),
+            expected
+        );
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", &library]),
+            b"$11\r\nvector_meta\r\n"
+        );
+        assert_eq!(
+            req(&[b"FCALL_RO", b"vector_meta", b"2", b"vectors", b"missing"]),
+            expected
+        );
+        let denied = req(&[
+            b"EVAL_RO",
+            b"return redis.call('VCARD',ARGV[1])",
+            b"0",
+            b"vectors",
+        ]);
+        assert!(
+            denied.starts_with(b"-") && denied.windows(10).any(|word| word == b"undeclared"),
+            "{denied:?}"
+        );
+    }
+}
+
+#[test]
+fn scripting_hash_borrowed_reply_rejects_oversized_aggregate_without_affecting_tcp() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let big = vec![b'v'; 270_000];
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let _ = req(&[b"HSET", b"hash", b"present", &big]);
+        let script = br"
+            local v=redis.pcall('HMGET',KEYS[1],'present','present','present','present')
+            return {type(v.err),redis.call('HSTRLEN',KEYS[1],'present'),redis.call('HEXISTS',KEYS[1],'absent'),redis.call('HLEN',KEYS[1])}
+        ";
+        assert_eq!(
+            req(&[b"EVAL_RO", script, b"1", b"hash"]),
+            b"*4\r\n$6\r\nstring\r\n:270000\r\n:0\r\n:1\r\n"
+        );
+        let wire = req(&[
+            b"HMGET", b"hash", b"present", b"present", b"present", b"present",
+        ]);
+        assert!(wire.starts_with(b"*4\r\n$270000\r\n"));
+        assert_eq!(wire.len(), 4 + 4 * (9 + 270_000 + 2));
+    }
+}
+
+#[cfg(feature = "probabilistic")]
+#[test]
+fn scripting_sketch_work_budget_does_not_limit_tcp() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let v = RespVersion::Resp2;
+    let key = b"cms:deep";
+    assert_eq!(
+        request(&mut peer, v, &[b"CMS.INITBYDIM", key, b"3", b"500"]),
+        b"+OK\r\n"
+    );
+    let mut args: Vec<&[u8]> = vec![b"CMS.QUERY", key];
+    args.extend(std::iter::repeat_n(b"example".as_slice(), 40));
+    let reply = request(&mut peer, v, &args);
+    assert!(reply.starts_with(b"*40\r\n"), "{reply:?}");
+    let script = br"
+        local a={}
+        for i=1,40 do a[i]='example' end
+        local blocked=redis.pcall('CMS.QUERY',KEYS[1],unpack(a))
+        local ok=redis.call('CMS.QUERY',KEYS[1],'example')
+        return {type(blocked.err),ok[1]}
+    ";
+    let library = [
+        b"#!lua name=sketch_budget\nredis.register_function{function_name='sketch_budget',flags={'no-writes'},callback=function(KEYS)".as_slice(),
+        script, b"end}",
+    ].concat();
+    assert_eq!(
+        request(&mut peer, v, &[b"FUNCTION", b"LOAD", &library]),
+        b"$13\r\nsketch_budget\r\n"
+    );
+    for invocation in [
+        [b"EVAL_RO".as_slice(), script, b"1", key],
+        [b"FCALL_RO", b"sketch_budget", b"1", key],
+    ] {
+        assert_eq!(
+            request(&mut peer, v, &invocation),
+            b"*2\r\n$6\r\nstring\r\n:0\r\n"
+        );
+    }
+    let large = vec![b'x'; 32 * 1024];
+    let repeated_hash = br"
+        local r=redis.pcall('CMS.QUERY',KEYS[1],ARGV[1])
+        return type(r.err)
+    ";
+    assert_eq!(
+        request(
+            &mut peer,
+            v,
+            &[b"EVAL_RO", repeated_hash, b"1", key, &large]
+        ),
+        b"$6\r\nstring\r\n"
+    );
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn scripting_json_borrows_root_and_bounds_path_work_without_changing_tcp() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let key = b"plain-json";
+    let doc = br#"{"x":3,"nested":{"x":4}}"#;
+    let script = br"
+        local root=redis.call('JSON.GET',KEYS[1])
+        local path=redis.call('JSON.GET',KEYS[1],'$.x')
+        local recursive=redis.call('JSON.GET',KEYS[1],'$..x')
+        return {root,path,recursive}
+    ";
+    let library = [
+        b"#!lua name=path_budget\nredis.register_function{function_name='path_budget',flags={'no-writes'},callback=function(KEYS)".as_slice(),
+        script, b"end}",
+    ].concat();
+    for v in [RespVersion::Resp2, RespVersion::Resp3] {
+        hello(&mut peer, v);
+        let mut req = |args: &[&[u8]]| request(&mut peer, v, args);
+        assert_eq!(req(&[b"JSON.SET", key, b"$", doc]), b"+OK\r\n");
+        let mut expected = format!("*3\r\n${}\r\n", doc.len()).into_bytes();
+        expected.extend_from_slice(doc);
+        expected.extend_from_slice(b"\r\n$3\r\n[3]\r\n$5\r\n[3,4]\r\n");
+        assert_eq!(req(&[b"EVAL_RO", script, b"1", key]), expected);
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", &library]),
+            b"$11\r\npath_budget\r\n"
+        );
+        assert_eq!(req(&[b"FCALL_RO", b"path_budget", b"1", key]), expected);
+        assert_eq!(req(&[b"JSON.GET", key, b"$..x"]), b"$5\r\n[3,4]\r\n");
+        let large = serde_json::json!({"a": vec![0; 20_000]}).to_string();
+        assert_eq!(req(&[b"JSON.SET", key, b"$", large.as_bytes()]), b"+OK\r\n");
+        let refused = b"return redis.pcall('JSON.GET',KEYS[1],'$..missing').err";
+        let error = req(&[b"EVAL_RO", refused, b"1", key]);
+        assert!(
+            error
+                .windows(b"work budget".len())
+                .any(|w| w == b"work budget"),
+            "{error:?}"
+        );
+        assert_eq!(req(&[b"JSON.GET", key, b"$..missing"]), b"$2\r\n[]\r\n");
+        let repeated = serde_json::json!({"x": "a".repeat(300_000)}).to_string();
+        assert_eq!(
+            req(&[b"JSON.SET", key, b"$", repeated.as_bytes()]),
+            b"+OK\r\n"
+        );
+        let refused = br#"return redis.pcall('JSON.GET',KEYS[1],"$['x','x','x','x']").err"#;
+        let error = req(&[b"EVAL_RO", refused, b"1", key]);
+        assert!(
+            error
+                .windows(b"JSON output exceeds limit".len())
+                .any(|w| w == b"JSON output exceeds limit"),
+            "{error:?}"
+        );
+        assert!(req(&[b"JSON.GET", key, b"$['x','x','x','x']"]).len() > 1_000_000);
+    }
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn scripting_timeseries_get_preserves_native_sample_and_protocol_shape() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let body = br"
+        redis.setresp(tonumber(ARGV[1]))
+        local row=redis.call('TS.GET',KEYS[1])
+        if #row==0 then return {0} end
+        if row[2].ok then return {row[1],row[2].ok} end
+        return {row[1],tostring(row[2].double)}
+    ";
+    let library = [
+        b"#!lua name=ts_sample\nredis.register_function{function_name='ts_sample',flags={'no-writes'},callback=function(KEYS,ARGV)".as_slice(),
+        body,
+        b"end}",
+    ]
+    .concat();
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        assert_eq!(req(&[b"DEL", b"series"])[0], b':');
+        assert_eq!(req(&[b"TS.CREATE", b"series"]), b"+OK\r\n");
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", &library]),
+            b"$9\r\nts_sample\r\n"
+        );
+        for inner in [b"2", b"3"] {
+            assert_eq!(
+                req(&[b"EVAL_RO", body, b"1", b"series", inner]),
+                b"*1\r\n:0\r\n"
+            );
+        }
+        assert_eq!(req(&[b"TS.ADD", b"series", b"1030", b"3.25"]), b":1030\r\n");
+        for inner in [b"2", b"3"] {
+            assert_eq!(
+                req(&[b"EVAL_RO", body, b"1", b"series", inner]),
+                b"*2\r\n:1030\r\n$4\r\n3.25\r\n"
+            );
+            assert_eq!(
+                req(&[b"FCALL_RO", b"ts_sample", b"1", b"series", inner]),
+                b"*2\r\n:1030\r\n$4\r\n3.25\r\n"
+            );
+        }
+        assert!(
+            req(&[b"EVAL_RO", b"return redis.call('TS.GET','series')", b"0"])
+                .windows(b"undeclared key".len())
+                .any(|part| part == b"undeclared key")
+        );
+    }
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn scripting_timeseries_latest_obeys_staged_compaction_source() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let raw = b"{ts}:raw";
+    let rollup = b"{ts}:rollup";
+    let version = RespVersion::Resp2;
+    let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for key in [raw.as_slice(), rollup.as_slice()] {
+        assert_eq!(req(&[b"TS.CREATE", key]), b"+OK\r\n");
+    }
+    assert_eq!(
+        req(&[b"TS.CREATERULE", raw, rollup, b"AGGREGATION", b"sum", b"10"]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"TS.ADD", raw, b"1", b"3"]), b":1\r\n");
+    assert_eq!(req(&[b"TS.ADD", raw, b"11", b"5"]), b":11\r\n");
+    let latest = b"return redis.call('TS.GET',KEYS[#KEYS],'LATEST')";
+    assert_eq!(
+        req(&[b"EVAL_RO", latest, b"1", raw]),
+        b"*2\r\n:11\r\n+5\r\n"
+    );
+    assert_eq!(
+        req(&[b"EVAL_RO", latest, b"2", raw, rollup]),
+        b"*2\r\n:10\r\n+5\r\n"
+    );
+    let undeclared = b"local r=redis.pcall('TS.GET',KEYS[1],'LATEST'); return r.err";
+    let error = req(&[b"EVAL_RO", undeclared, b"1", rollup]);
+    assert!(
+        error
+            .windows(b"undeclared key".len())
+            .any(|w| w == b"undeclared key")
+    );
+    let delete = b"redis.call('DEL',KEYS[1]); return redis.call('TS.GET',KEYS[2],'LATEST')";
+    assert_eq!(
+        req(&[b"EVAL", delete, b"2", raw, rollup]),
+        b"*2\r\n:0\r\n+3\r\n"
+    );
+    assert_eq!(req(&[b"TS.GET", rollup, b"LATEST"]), b"*2\r\n:0\r\n+3\r\n");
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn scripting_fixed_exec_keeps_each_invocations_implicit_reads_declared() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let raw = b"{ts}:source";
+    let rollup = b"{ts}:rollup";
+    let code = b"return redis.call('TS.GET',KEYS[1],'LATEST')";
+    let library = b"#!lua name=latest_test\nredis.register_function{function_name='read_latest',flags={'no-writes'},callback=function(KEYS) return redis.call('TS.GET',KEYS[1],'LATEST') end}";
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", library]),
+        b"$11\r\nlatest_test\r\n"
+    );
+    for database in [b"0", b"2"] {
+        assert_eq!(req(&[b"SELECT", database]), b"+OK\r\n");
+        assert_eq!(req(&[b"TS.CREATE", raw]), b"+OK\r\n");
+        assert_eq!(req(&[b"TS.CREATE", rollup]), b"+OK\r\n");
+        assert_eq!(
+            req(&[b"TS.CREATERULE", raw, rollup, b"AGGREGATION", b"sum", b"10"]),
+            b"+OK\r\n"
+        );
+        assert_eq!(req(&[b"TS.ADD", raw, b"11", b"5"]), b":11\r\n");
+        for (verb, script) in [
+            (b"EVAL_RO".as_slice(), code.as_slice()),
+            (b"FCALL_RO".as_slice(), b"read_latest".as_slice()),
+        ] {
+            assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+            assert_eq!(req(&[b"TS.GET", raw]), b"+QUEUED\r\n");
+            assert_eq!(req(&[verb, script, b"1", rollup]), b"+QUEUED\r\n");
+            assert_eq!(req(&[verb, script, b"2", rollup, raw]), b"+QUEUED\r\n");
+            let result = req(&[b"EXEC"]);
+            assert!(
+                result.starts_with(b"*3\r\n*2\r\n:11\r\n+5\r\n-"),
+                "{result:?}"
+            );
+            assert!(
+                result.windows(14).any(|w| w == b"undeclared key"),
+                "{result:?}"
+            );
+            assert!(result.ends_with(b"*2\r\n:10\r\n+5\r\n"), "{result:?}");
+        }
+    }
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn scripting_indexed_documents_publish_successful_prefix_on_error() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let key = b"doc:script";
+    assert_eq!(
+        req(&[
+            b"FT.CREATE",
+            b"doc-index",
+            b"ON",
+            b"HASH",
+            b"PREFIX",
+            b"1",
+            b"doc:",
+            b"SCHEMA",
+            b"status",
+            b"TAG"
+        ]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"HSET", key, b"status", b"initial"]), b":1\r\n");
+    let snippet = b"return redis.call('HGET',KEYS[1],'status')";
+    assert_eq!(req(&[b"EVAL_RO", snippet, b"1", key]), b"$7\r\ninitial\r\n");
+
+    let prefix = b"redis.call('HSET',KEYS[1],'status','kept'); return redis.call('GET',KEYS[1])";
+    let failure = req(&[b"EVAL", prefix, b"1", key]);
+    assert_eq!(failure[0], b'-');
+    assert!(failure.windows(9).any(|part| part == b"WRONGTYPE"));
+    assert_eq!(req(&[b"HGET", key, b"status"]), b"$4\r\nkept\r\n");
+    assert_eq!(
+        req(&[b"FT.SEARCH", b"doc-index", b"@status:{kept}", b"NOCONTENT"]),
+        b"*2\r\n:1\r\n$10\r\ndoc:script\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"FT.SEARCH",
+            b"doc-index",
+            b"@status:{initial}",
+            b"NOCONTENT"
+        ]),
+        b"*1\r\n:0\r\n"
+    );
+    let library = b"#!lua name=doc_test\nredis.register_function{function_name='doc_read',flags={'no-writes'},callback=function(KEYS) return redis.call('HGET',KEYS[1],'status') end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", library]), b"$8\r\ndoc_test\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"doc_read", b"1", key]),
+        b"$4\r\nkept\r\n"
+    );
+    let readonly = b"return redis.call('HSET',KEYS[1],'status','forbidden')";
+    assert_eq!(req(&[b"EVAL_RO", readonly, b"1", key])[0], b'-');
+    assert_eq!(req(&[b"HGET", key, b"status"]), b"$4\r\nkept\r\n");
+    assert_eq!(req(&[b"HSET", key, b"status", b"initial"]), b":0\r\n");
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(req(&[b"EVAL", prefix, b"1", key]), b"+QUEUED\r\n");
+    assert_eq!(req(&[b"FCALL_RO", b"doc_read", b"1", key]), b"+QUEUED\r\n");
+    assert_eq!(
+        req(&[b"FT.SEARCH", b"doc-index", b"@status:{kept}", b"NOCONTENT"]),
+        b"+QUEUED\r\n"
+    );
+    let result = req(&[b"EXEC"]);
+    assert!(result.starts_with(b"*3\r\n-"), "{result:?}");
+    assert!(
+        result.windows(9).any(|part| part == b"WRONGTYPE"),
+        "{result:?}"
+    );
+    assert!(
+        result.ends_with(b"$4\r\nkept\r\n*2\r\n:1\r\n$10\r\ndoc:script\r\n"),
+        "{result:?}"
+    );
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn scripting_search_observes_indexed_writes_in_the_same_scope() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let key = b"doc:same";
+    let missing = b"return redis.call('FT.SEARCH','missing','*','NOCONTENT')";
+    let response = req(&[b"EVAL_RO", missing, b"0"]);
+    assert!(response.starts_with(b"-"), "{response:?}");
+    assert!(
+        response.windows(9).any(|w| w == b"not found"),
+        "{response:?}"
+    );
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(req(&[b"EVAL_RO", missing, b"0"]), b"+QUEUED\r\n");
+    let response = req(&[b"EXEC"]);
+    assert!(response.starts_with(b"*1\r\n-"), "{response:?}");
+    assert!(
+        response.windows(9).any(|w| w == b"not found"),
+        "{response:?}"
+    );
+    assert_eq!(
+        req(&[
+            b"FT.CREATE",
+            b"idx",
+            b"ON",
+            b"HASH",
+            b"PREFIX",
+            b"1",
+            b"doc:",
+            b"SCHEMA",
+            b"state",
+            b"TAG"
+        ]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"HSET", key, b"state", b"initial"]), b":1\r\n");
+    let script = b"redis.call('HSET',KEYS[1],'state','kept'); return redis.call(ARGV[1],'idx','@state:{kept}','NOCONTENT')";
+    let expected = b"*2\r\n:1\r\n$8\r\ndoc:same\r\n";
+    assert_eq!(req(&[b"EVAL", script, b"1", key, b"FT.SEARCH"]), expected);
+    assert_eq!(
+        req(&[b"FT.SEARCH", b"idx", b"@state:{initial}", b"NOCONTENT"]),
+        b"*1\r\n:0\r\n"
+    );
+    let query = b"return redis.call(ARGV[1],'idx','@state:{kept}','NOCONTENT')";
+    assert_eq!(req(&[b"EVAL_RO", query, b"0", b"FT.SEARCH"]), expected);
+    let library = b"#!lua name=doc_search\nredis.register_function{function_name='lookup_doc',flags={'no-writes'},callback=function(KEYS,ARGV) return redis.call(ARGV[1],'idx','@state:{kept}','NOCONTENT') end}";
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", library]),
+        b"$10\r\ndoc_search\r\n"
+    );
+    assert_eq!(
+        req(&[b"FCALL_RO", b"lookup_doc", b"0", b"FT.SEARCH"]),
+        expected
+    );
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(
+        req(&[b"EVAL", script, b"1", key, b"FT.SEARCH"]),
+        b"+QUEUED\r\n"
+    );
+    assert_eq!(
+        req(&[b"FCALL_RO", b"lookup_doc", b"0", b"FT.SEARCH"]),
+        b"+QUEUED\r\n"
+    );
+    let mut expected_exec = b"*2\r\n".to_vec();
+    expected_exec.extend_from_slice(expected);
+    expected_exec.extend_from_slice(expected);
+    assert_eq!(req(&[b"EXEC"]), expected_exec);
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn scripting_json_writes_use_the_native_staged_value_budget() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let script = b"return redis.call('JSON.SET',KEYS[1],'$',ARGV[1])";
+    assert_eq!(
+        req(&[b"EVAL", script, b"1", b"doc:one", br#"{"state":"old"}"#]),
+        b"+OK\r\n"
+    );
+    #[cfg(feature = "search")]
+    assert_eq!(
+        req(&[
+            b"FT.CREATE",
+            b"doc_idx",
+            b"ON",
+            b"JSON",
+            b"PREFIX",
+            b"1",
+            b"doc:",
+            b"SCHEMA",
+            b"$.state",
+            b"AS",
+            b"state",
+            b"TAG"
+        ]),
+        b"+OK\r\n"
+    );
+    let old = format!("{{\"state\":\"old\",\"a\":\"{}\"}}", "a".repeat(600_000));
+    assert_eq!(
+        req(&[b"JSON.SET", b"doc:one", b"$", old.as_bytes()]),
+        b"+OK\r\n"
+    );
+    let new = format!("\"{}\"", "b".repeat(600_000));
+    let prefix = b"redis.call('JSON.SET',KEYS[1],'$.state','\"new\"'); return redis.pcall('JSON.SET',KEYS[1],'$.b',ARGV[1]).err";
+    let response = req(&[b"EVAL", prefix, b"1", b"doc:one", new.as_bytes()]);
+    assert!(
+        response
+            .windows(b"script value exceeds budget".len())
+            .any(|w| w == b"script value exceeds budget"),
+        "{response:?}"
+    );
+    assert_eq!(
+        req(&[b"JSON.GET", b"doc:one", b"$.state"]),
+        b"$7\r\n[\"new\"]\r\n"
+    );
+    assert_eq!(req(&[b"JSON.GET", b"doc:one", b"$.b"]), b"$2\r\n[]\r\n");
+    #[cfg(feature = "search")]
+    {
+        assert_eq!(
+            req(&[b"FT.SEARCH", b"doc_idx", b"@state:{new}", b"NOCONTENT"]),
+            b"*2\r\n:1\r\n$7\r\ndoc:one\r\n"
+        );
+        assert_eq!(
+            req(&[b"FT.SEARCH", b"doc_idx", b"@state:{old}", b"NOCONTENT"]),
+            b"*1\r\n:0\r\n"
+        );
+    }
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn scripting_json_batch_rejects_oversize_without_partial_writes() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let old = format!("{{\"a\":\"{}\"}}", "a".repeat(600_000));
+    assert_eq!(
+        req(&[b"JSON.SET", b"doc:a", b"$", br#"{"n":1}"#]),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        req(&[b"JSON.SET", b"doc:b", b"$", old.as_bytes()]),
+        b"+OK\r\n"
+    );
+    let new = format!("\"{}\"", "b".repeat(600_000));
+    let command = b"return redis.pcall('JSON.MSET',KEYS[1],'$.n','2',KEYS[2],'$.b',ARGV[1]).err";
+    let error = req(&[b"EVAL", command, b"2", b"doc:a", b"doc:b", new.as_bytes()]);
+    assert!(
+        error
+            .windows(b"script value exceeds budget".len())
+            .any(|w| w == b"script value exceeds budget"),
+        "{error:?}"
+    );
+    assert_eq!(req(&[b"JSON.GET", b"doc:a", b"$.n"]), b"$3\r\n[1]\r\n");
+    assert_eq!(req(&[b"JSON.GET", b"doc:b", b"$.b"]), b"$2\r\n[]\r\n");
+    let mget = b"return redis.call('JSON.MGET',KEYS[1],KEYS[2],'$.n')";
+    assert_eq!(
+        req(&[b"EVAL_RO", mget, b"2", b"doc:a", b"doc:b"]),
+        b"*2\r\n$3\r\n[1]\r\n$2\r\n[]\r\n"
+    );
+}
+
+#[cfg(all(feature = "search", feature = "timeseries"))]
+#[test]
+fn scripting_indexed_scope_keeps_implicit_data_reads_declared() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[
+            b"FT.CREATE",
+            b"docs",
+            b"ON",
+            b"HASH",
+            b"PREFIX",
+            b"1",
+            b"doc:",
+            b"SCHEMA",
+            b"state",
+            b"TAG"
+        ]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"HSET", b"doc:one", b"state", b"live"]), b":1\r\n");
+    assert_eq!(req(&[b"TS.CREATE", b"raw"]), b"+OK\r\n");
+    assert_eq!(req(&[b"TS.CREATE", b"rollup"]), b"+OK\r\n");
+    assert_eq!(
+        req(&[
+            b"TS.CREATERULE",
+            b"raw",
+            b"rollup",
+            b"AGGREGATION",
+            b"sum",
+            b"10"
+        ]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"TS.ADD", b"raw", b"11", b"5"]), b":11\r\n");
+    let code = b"return redis.call('TS.GET',KEYS[2],'LATEST')";
+    let denied = req(&[b"EVAL_RO", code, b"2", b"doc:one", b"rollup"]);
+    assert_eq!(denied[0], b'-');
+    assert!(
+        denied
+            .windows(b"undeclared key".len())
+            .any(|w| w == b"undeclared key")
+    );
+    assert_eq!(
+        req(&[b"EVAL_RO", code, b"3", b"doc:one", b"rollup", b"raw"]),
+        b"*2\r\n:10\r\n+5\r\n"
+    );
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(req(&[b"TS.GET", b"raw"]), b"+QUEUED\r\n");
+    assert_eq!(
+        req(&[b"EVAL_RO", code, b"2", b"doc:one", b"rollup"]),
+        b"+QUEUED\r\n"
+    );
+    assert_eq!(
+        req(&[b"EVAL_RO", code, b"3", b"doc:one", b"rollup", b"raw"]),
+        b"+QUEUED\r\n"
+    );
+    let result = req(&[b"EXEC"]);
+    assert!(
+        result.starts_with(b"*3\r\n*2\r\n:11\r\n+5\r\n-"),
+        "{result:?}"
+    );
+    assert!(
+        result.windows(14).any(|w| w == b"undeclared key"),
+        "{result:?}"
+    );
+    assert!(result.ends_with(b"*2\r\n:10\r\n+5\r\n"), "{result:?}");
+}
+
+#[test]
 fn scripting_bounded_cache() {
     let server = Server::start(None);
     let mut peer = server.connect();
@@ -392,7 +1165,7 @@ fn scripting_sorted_set_range_checks_reply_budget_and_key_scope() {
 }
 
 #[test]
-fn scripting_oversized_declared_key_is_a_reply_not_a_disconnect() {
+fn scripting_declared_keys_are_lazy_and_actual_oversized_edits_are_bounded() {
     use super::Directory;
 
     let root = Directory::new();
@@ -416,21 +1189,93 @@ fn scripting_oversized_declared_key_is_a_reply_not_a_disconnect() {
                 req(&[b"FUNCTION", b"LOAD", b"REPLACE", library]),
                 b"$9\r\nadmission\r\n"
             );
-            let error = b"-ERR script key exceeds the configured value limit\r\n";
             for args in [
                 [b"EVAL".as_slice(), script, b"2", marker, key].as_slice(),
                 [b"EVAL_RO".as_slice(), read, b"2", marker, key].as_slice(),
                 [b"FCALL".as_slice(), b"write", b"2", marker, key].as_slice(),
                 [b"FCALL_RO".as_slice(), b"read", b"2", marker, key].as_slice(),
             ] {
-                assert_eq!(req(args), error, "{mode:?}/{version:?}");
+                assert_eq!(req(args), b":9\r\n", "{mode:?}/{version:?}");
                 assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
-                assert_eq!(req(&[b"EXISTS", marker]), b":0\r\n");
                 assert_eq!(req(&[b"ZCARD", key]), b":2\r\n");
             }
-            assert_eq!(req(&[b"EVAL_RO", read, b"1", marker]), b":9\r\n");
-            assert_eq!(req(&[b"FCALL_RO", b"read", b"1", marker]), b":9\r\n");
+            assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+            assert_eq!(req(&[b"EVAL_RO", read, b"2", marker, key]), b"+QUEUED\r\n");
+            assert_eq!(req(&[b"EXEC"]), b"*1\r\n:9\r\n");
+            let attempt = b"redis.call('SET',KEYS[1],'prefix'); return redis.pcall('ZADD',KEYS[2],2,'never').err";
+            let error = req(&[b"EVAL", attempt, b"2", marker, key]);
+            assert!(
+                error
+                    .windows(b"script key exceeds the configured value limit".len())
+                    .any(|w| w == b"script key exceeds the configured value limit"),
+                "{error:?}"
+            );
+            assert_eq!(req(&[b"GET", marker]), b"$6\r\nprefix\r\n");
+            assert_eq!(req(&[b"ZCARD", key]), b":2\r\n");
+            assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
         }
+    }
+}
+
+#[test]
+fn scripting_large_raw_values_support_bounded_projections_without_full_value_copy() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let large = vec![0xff; 1_048_577];
+        assert_eq!(req(&[b"SET", b"large", &large]), b"+OK\r\n");
+        for (body, expected) in [
+            (
+                b"return redis.call('GETRANGE',KEYS[1],'0','0')".as_slice(),
+                b"$1\r\n\xff\r\n".as_slice(),
+            ),
+            (b"return redis.call('STRLEN',KEYS[1])", b":1048577\r\n"),
+            (b"return redis.call('EXISTS',KEYS[1])", b":1\r\n"),
+            (b"return redis.call('GETBIT',KEYS[1],'8388608')", b":1\r\n"),
+            (
+                b"return redis.call('BITFIELD_RO',KEYS[1],'GET','u8','8388608')",
+                b"*1\r\n:255\r\n",
+            ),
+            (b"return redis.call('BITCOUNT',KEYS[1],'0','0')", b":8\r\n"),
+            (
+                b"return redis.call('BITPOS',KEYS[1],'1','0','0')",
+                b":0\r\n",
+            ),
+        ] {
+            assert_eq!(
+                req(&[b"EVAL_RO", body, b"1", b"large"]),
+                expected,
+                "{body:?}/{version:?}"
+            );
+        }
+        for (body, expected) in [
+            (
+                b"return redis.pcall('GET',KEYS[1]).err".as_slice(),
+                b"script key exceeds the configured value limit".as_slice(),
+            ),
+            (
+                b"return redis.pcall('GETRANGE',KEYS[1],'0','-1').err",
+                b"script command reply exceeds budget",
+            ),
+            (
+                b"return redis.pcall('BITCOUNT',KEYS[1]).err",
+                b"bitmap scan exceeds work budget",
+            ),
+            (
+                b"return redis.pcall('BITFIELD',KEYS[1],'SET','u8','0','1').err",
+                b"script key exceeds the configured value limit",
+            ),
+        ] {
+            let error = req(&[b"EVAL", body, b"1", b"large"]);
+            assert!(
+                error.windows(expected.len()).any(|w| w == expected),
+                "{error:?}"
+            );
+        }
+        assert_eq!(req(&[b"GETRANGE", b"large", b"0", b"0"]), b"$1\r\n\xff\r\n");
+        assert_eq!(req(&[b"STRLEN", b"large"]), b":1048577\r\n");
     }
 }
 
@@ -1405,4 +2250,2130 @@ fn scripting_loopback_debug_steps_and_respects_commit_mode() {
         assert_eq!(client.read(&mut [0u8; 1]).unwrap(), 0);
         assert_eq!(request(&mut observer, version, &[b"GET", key]), stored);
     }
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn scripting_json_pop_rejects_oversize_projection_before_commit() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let doc = serde_json::json!({"a": [vec![1; 129]]}).to_string();
+    assert_eq!(
+        req(&[b"JSON.SET", b"doc", b"$", doc.as_bytes()]),
+        b"+OK\r\n"
+    );
+    let before = req(&[b"JSON.GET", b"doc"]);
+    let script =
+        b"redis.setresp(3); return redis.pcall('JSON.ARRPOP',KEYS[1],'FORMAT','EXPAND','$.a').err";
+    let error = req(&[b"EVAL", script, b"1", b"doc"]);
+    assert!(
+        error
+            .windows(b"script command reply exceeds budget".len())
+            .any(|w| w == b"script command reply exceeds budget"),
+        "{error:?}"
+    );
+    assert_eq!(req(&[b"JSON.GET", b"doc"]), before);
+    // Ordinary service access keeps its existing projection policy.
+    assert_eq!(req(&[b"JSON.ARRLEN", b"doc", b".a"]), b":1\r\n");
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn scripting_json_read_bounds_keys_and_array_work_without_affecting_service() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let object: serde_json::Map<String, serde_json::Value> = (0..129)
+        .map(|i| (i.to_string(), serde_json::json!(1)))
+        .collect();
+    let doc = serde_json::json!({"o": object, "a": vec![1; 16_385]}).to_string();
+    assert_eq!(
+        req(&[b"JSON.SET", b"doc", b"$", doc.as_bytes()]),
+        b"+OK\r\n"
+    );
+    let keys = b"return redis.pcall('JSON.OBJKEYS',KEYS[1],'$.o').err";
+    let error = req(&[b"EVAL", keys, b"1", b"doc"]);
+    assert!(
+        error
+            .windows(b"script command reply exceeds budget".len())
+            .any(|w| w == b"script command reply exceeds budget"),
+        "{error:?}"
+    );
+    let index = b"return redis.pcall('JSON.ARRINDEX',KEYS[1],'$.a','2').err";
+    let error = req(&[b"EVAL", index, b"1", b"doc"]);
+    assert!(
+        error
+            .windows(b"script JSON array work exceeds budget".len())
+            .any(|w| w == b"script JSON array work exceeds budget"),
+        "{error:?}"
+    );
+    let service = req(&[b"JSON.OBJKEYS", b"doc", b".o"]);
+    assert!(service.starts_with(b"*129\r\n"), "{service:?}");
+    assert_eq!(req(&[b"JSON.ARRINDEX", b"doc", b".a", b"2"]), b":-1\r\n");
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn scripting_json_format_streams_to_the_shared_reply_budget() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[b"JSON.SET", b"doc", b"$", br#"{"a":[1,2]}"#]),
+        b"+OK\r\n"
+    );
+    let script =
+        b"return redis.call('JSON.GET',KEYS[1],'INDENT','  ','NEWLINE','\\n','SPACE',' ','.')";
+    let service = req(&[
+        b"JSON.GET",
+        b"doc",
+        b"INDENT",
+        b"  ",
+        b"NEWLINE",
+        b"\n",
+        b"SPACE",
+        b" ",
+        b".",
+    ]);
+    assert_eq!(req(&[b"EVAL_RO", script, b"1", b"doc"]), service);
+    let doc = serde_json::json!({"a": vec![1; 1024]}).to_string();
+    assert_eq!(
+        req(&[b"JSON.SET", b"doc", b"$", doc.as_bytes()]),
+        b"+OK\r\n"
+    );
+    let indent = " ".repeat(2_048);
+    let script = b"return redis.pcall('JSON.GET',KEYS[1],'INDENT',ARGV[1],'NEWLINE','\\n','.').err";
+    let error = req(&[b"EVAL_RO", script, b"1", b"doc", indent.as_bytes()]);
+    assert!(
+        error
+            .windows(b"JSON output exceeds limit".len())
+            .any(|w| w == b"JSON output exceeds limit"),
+        "{error:?}"
+    );
+    assert!(
+        req(&[
+            b"JSON.GET",
+            b"doc",
+            b"INDENT",
+            indent.as_bytes(),
+            b"NEWLINE",
+            b"\n",
+            b"."
+        ])
+        .len()
+            > 1_000_000
+    );
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn scripting_json_document_projection_keeps_native_reply_budget() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let doc = serde_json::json!({"a": vec![1; 129]}).to_string();
+    assert_eq!(
+        req(&[b"JSON.SET", b"doc", b"$", doc.as_bytes()]),
+        b"+OK\r\n"
+    );
+    let body = b"redis.setresp(3); return redis.pcall(ARGV[1],KEYS[1],unpack(ARGV,2)).err";
+    for args in [
+        &[b"JSON.RESP".as_slice(), b"$.a"][..],
+        &[b"JSON.GET".as_slice(), b"FORMAT", b"EXPAND", b"$.a"][..],
+    ] {
+        let mut cmd = vec![b"EVAL_RO".as_slice(), body, b"1", b"doc"];
+        cmd.extend_from_slice(args);
+        let error = req(&cmd);
+        assert!(
+            error
+                .windows(b"script command reply exceeds budget".len())
+                .any(|w| w == b"script command reply exceeds budget"),
+            "{error:?}"
+        );
+    }
+    assert_eq!(req(&[b"JSON.ARRLEN", b"doc", b".a"]), b":129\r\n");
+    let body =
+        b"redis.setresp(3); return redis.call('JSON.GET',KEYS[1],'FORMAT','EXPAND','$.a[0:2]')";
+    assert_eq!(
+        req(&[b"EVAL_RO", body, b"1", b"doc"]),
+        b"*1\r\n*2\r\n:1\r\n:1\r\n"
+    );
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn scripting_json_dynamic_mutations_bound_work_and_clone_amplification() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let doc = br#"{"rows":[{"n":1},{"n":2},{"n":3}]}"#;
+    assert_eq!(req(&[b"JSON.SET", b"a", b"$", doc]), b"+OK\r\n");
+    assert_eq!(req(&[b"JSON.SET", b"b", b"$", doc]), b"+OK\r\n");
+    let before = req(&[b"JSON.GET", b"a"]);
+    let huge = format!("\"{}\"", "x".repeat(400_000));
+    let set = b"return redis.pcall('JSON.SET',KEYS[1],'$.rows[*].n',ARGV[1]).err";
+    let error = req(&[b"EVAL", set, b"1", b"a", huge.as_bytes()]);
+    assert!(
+        error
+            .windows(b"script value exceeds budget".len())
+            .any(|w| w == b"script value exceeds budget"),
+        "{error:?}"
+    );
+    assert_eq!(req(&[b"JSON.GET", b"a"]), before);
+    let batch = b"return redis.pcall('JSON.MSET',KEYS[1],'$.rows[*].n','7',KEYS[2],'$.rows[*].n',ARGV[1]).err";
+    let error = req(&[b"EVAL", batch, b"2", b"a", b"b", huge.as_bytes()]);
+    assert!(
+        error
+            .windows(b"script value exceeds budget".len())
+            .any(|w| w == b"script value exceeds budget"),
+        "{error:?}"
+    );
+    assert_eq!(req(&[b"JSON.GET", b"a"]), before);
+    assert_eq!(req(&[b"JSON.GET", b"b"]), before);
+    let large = serde_json::json!({"a": vec![0; 1000]}).to_string();
+    assert_eq!(
+        req(&[b"JSON.SET", b"a", b"$", large.as_bytes()]),
+        b"+OK\r\n"
+    );
+    let del = b"return redis.pcall('JSON.DEL',KEYS[1],'$.a[0:100]').err";
+    let error = req(&[b"EVAL", del, b"1", b"a"]);
+    assert!(
+        error
+            .windows(b"script JSON mutation exceeds work budget".len())
+            .any(|w| w == b"script JSON mutation exceeds work budget"),
+        "{error:?}"
+    );
+    assert_eq!(req(&[b"JSON.ARRLEN", b"a", b".a"]), b":1000\r\n");
+    assert_eq!(req(&[b"JSON.DEL", b"a", b"$.a[0:100]"]), b":100\r\n");
+}
+
+#[test]
+fn scripting_hyperloglog_uses_shared_operations_and_bounds_merge_work() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let add = b"return redis.call('PFADD',KEYS[1],'a','b','a')";
+    assert_eq!(req(&[b"EVAL", add, b"1", b"a"]), b":1\r\n");
+    assert_eq!(req(&[b"EVAL", add, b"1", b"a"]), b":0\r\n");
+    assert_eq!(req(&[b"PFADD", b"b", b"b", b"c"]), b":1\r\n");
+    let merge = b"redis.call('PFMERGE',KEYS[1],KEYS[2]); return redis.call('PFCOUNT',KEYS[1])";
+    assert_eq!(req(&[b"EVAL", merge, b"2", b"a", b"b"]), b":3\r\n");
+    assert_eq!(req(&[b"PFCOUNT", b"a"]), b":3\r\n");
+    let read_only = b"return redis.pcall('PFCOUNT',KEYS[1]).err";
+    let error = req(&[b"EVAL_RO", read_only, b"1", b"a"]);
+    assert!(
+        error
+            .windows(b"command is not allowed in this script".len())
+            .any(|w| w == b"command is not allowed in this script"),
+        "{error:?}"
+    );
+    let keys: Vec<_> = (0..64).map(|i| format!("hll:{i}").into_bytes()).collect();
+    let body = b"redis.call('PFMERGE',unpack(KEYS)); return redis.call('PFCOUNT',KEYS[1])";
+    let mut args = vec![b"EVAL".as_slice(), body, b"64"];
+    args.extend(keys.iter().map(Vec::as_slice));
+    assert_eq!(req(&args), b":0\r\n");
+    assert_eq!(req(&[b"EXISTS", b"hll:0"]), b":1\r\n");
+    let undeclared = b"return redis.pcall('PFMERGE',KEYS[1],'outside').err";
+    let error = req(&[b"EVAL", undeclared, b"1", b"a"]);
+    assert!(
+        error
+            .windows(b"undeclared key".len())
+            .any(|w| w == b"undeclared key"),
+        "{error:?}"
+    );
+    assert_eq!(req(&[b"PFCOUNT", b"a"]), b":3\r\n");
+}
+
+#[test]
+fn scripting_bitfields_and_bitop_bound_work_before_staged_publication() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let body = b"return redis.call('BITFIELD',KEYS[1],'SET','u8','0','255','OVERFLOW','FAIL','INCRBY','u8','0','1','GET','u8','0')";
+    assert_eq!(
+        req(&[b"EVAL", body, b"1", b"a"]),
+        b"*3\r\n:0\r\n$-1\r\n:255\r\n"
+    );
+    assert_eq!(req(&[b"GET", b"a"]), b"$1\r\n\xff\r\n");
+    assert_eq!(req(&[b"SET", b"b", b"\x0f"]), b"+OK\r\n");
+    let op = b"return redis.call('BITOP','AND',KEYS[1],KEYS[2],KEYS[3])";
+    assert_eq!(req(&[b"EVAL", op, b"3", b"c", b"a", b"b"]), b":1\r\n");
+    assert_eq!(req(&[b"GET", b"c"]), b"$1\r\n\x0f\r\n");
+    // Existing script admission rejects oversized declared rows before the
+    // nested command runs. Exercise the inner guard with admitted values.
+    let large = vec![0xff; 600_000];
+    assert_eq!(req(&[b"SET", b"left", &large]), b"+OK\r\n");
+    assert_eq!(req(&[b"SET", b"right", &large]), b"+OK\r\n");
+    let point = b"return redis.call('BITFIELD_RO',KEYS[1],'GET','u8','0')";
+    assert_eq!(req(&[b"EVAL_RO", point, b"1", b"left"]), b"*1\r\n:255\r\n");
+    let write = b"return redis.pcall('BITFIELD',KEYS[1],'SET','u8','8388608','1').err";
+    let r = req(&[b"EVAL", write, b"1", b"left"]);
+    assert!(
+        r.windows(b"bitmap edit exceeds work budget".len())
+            .any(|w| w == b"bitmap edit exceeds work budget"),
+        "{r:?}"
+    );
+    assert_eq!(req(&[b"STRLEN", b"left"]), b":600000\r\n");
+    let op = b"return redis.pcall('BITOP','OR',KEYS[1],KEYS[2],KEYS[3]).err";
+    let r = req(&[b"EVAL", op, b"3", b"c", b"left", b"right"]);
+    assert!(
+        r.windows(b"bitmap operation exceeds work budget".len())
+            .any(|w| w == b"bitmap operation exceeds work budget"),
+        "{r:?}"
+    );
+    assert_eq!(req(&[b"GET", b"c"]), b"$1\r\n\x0f\r\n");
+    assert_eq!(
+        req(&[b"BITOP", b"OR", b"c", b"left", b"right"]),
+        b":600000\r\n"
+    );
+    let selected = b"return redis.call('BITCOUNT',KEYS[1],'0','0')";
+    assert_eq!(req(&[b"EVAL_RO", selected, b"1", b"left"]), b":8\r\n");
+}
+
+#[test]
+fn scripting_hash_and_set_expiry_share_native_projections_before_publication() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let large = vec![b'x'; 600_000];
+    assert_eq!(req(&[b"HSET", b"h", b"f", &large]), b":1\r\n");
+    assert_eq!(
+        req(&[b"HPEXPIREAT", b"h", b"4102444800000", b"FIELDS", b"1", b"f"]),
+        b"*1\r\n:1\r\n"
+    );
+    let expiry_before = req(&[b"HPEXPIRETIME", b"h", b"FIELDS", b"1", b"f"]);
+    let body = b"return redis.pcall('HGETEX',KEYS[1],'PERSIST','FIELDS','2','f','f').err";
+    let error = req(&[b"EVAL", body, b"1", b"h"]);
+    assert!(
+        error
+            .windows(b"script command reply exceeds budget".len())
+            .any(|w| w == b"script command reply exceeds budget"),
+        "{error:?}"
+    );
+    assert_eq!(
+        req(&[b"HPEXPIRETIME", b"h", b"FIELDS", b"1", b"f"]),
+        expiry_before
+    );
+    assert_eq!(req(&[b"HSTRLEN", b"h", b"f"]), b":600000\r\n");
+    let body = b"return redis.call('HGETDEL',KEYS[1],'FIELDS','2','f','f')";
+    let reply = req(&[b"EVAL", body, b"1", b"h"]);
+    assert!(reply.starts_with(b"*2\r\n$600000\r\n") && reply.ends_with(b"\r\n$-1\r\n"));
+    assert_eq!(req(&[b"HEXISTS", b"h", b"f"]), b":0\r\n");
+    assert_eq!(req(&[b"SADD", b"s", b"a", b"b"]), b":2\r\n");
+    let body = b"redis.call('SPEXPIREAT',KEYS[1],'4102444800000','MEMBERS','1','a'); return redis.call('SPEXPIRETIME',KEYS[1],'MEMBERS','2','a','b')";
+    assert_eq!(
+        req(&[b"EVAL", body, b"1", b"s"]),
+        b"*2\r\n:4102444800000\r\n:-1\r\n"
+    );
+}
+
+#[test]
+fn scripting_list_positions_and_immediate_selections_use_shared_bounded_paths() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(req(&[b"RPUSH", b"l", b"a", b"b", b"a", b"a"]), b":4\r\n");
+    let pos = b"return redis.call('LPOS',KEYS[1],'a','RANK','-1','COUNT','0')";
+    assert_eq!(
+        req(&[b"EVAL_RO", pos, b"1", b"l"]),
+        b"*3\r\n:3\r\n:2\r\n:0\r\n"
+    );
+    let move_one = b"return redis.call('BLMOVE',KEYS[1],KEYS[2],'LEFT','RIGHT','0')";
+    assert_eq!(
+        req(&[b"EVAL", move_one, b"2", b"l", b"dst"]),
+        b"$1\r\na\r\n"
+    );
+    let pop = b"return redis.call('BLMPOP','0','2',KEYS[1],KEYS[2],'LEFT','COUNT','3')";
+    assert_eq!(
+        req(&[b"EVAL", pop, b"2", b"missing", b"l"]),
+        b"*2\r\n$1\r\nl\r\n*3\r\n$1\r\nb\r\n$1\r\na\r\n$1\r\na\r\n"
+    );
+    assert_eq!(req(&[b"EVAL", pop, b"2", b"missing", b"l"]), b"$-1\r\n");
+    assert_eq!(
+        req(&[b"ZADD", b"z", b"1", b"first", b"2", b"second"]),
+        b":2\r\n"
+    );
+    let sorted = b"return redis.call('BZMPOP','0','1',KEYS[1],'MIN','COUNT','2')";
+    assert_eq!(
+        req(&[b"EVAL", sorted, b"1", b"z"]),
+        b"*2\r\n$1\r\nz\r\n*2\r\n*2\r\n$5\r\nfirst\r\n$1\r\n1\r\n*2\r\n$6\r\nsecond\r\n$1\r\n2\r\n"
+    );
+    let mut args = vec![b"RPUSH".as_slice(), b"many"];
+    args.extend(std::iter::repeat_n(b"x".as_slice(), 132));
+    assert_eq!(req(&args), b":132\r\n");
+    let too_many = b"return redis.pcall('LMPOP','1',KEYS[1],'LEFT','COUNT','200').err";
+    let error = req(&[b"EVAL", too_many, b"1", b"many"]);
+    assert!(
+        error
+            .windows(b"script command reply exceeds budget".len())
+            .any(|w| w == b"script command reply exceeds budget"),
+        "{error:?}"
+    );
+    assert_eq!(req(&[b"LLEN", b"many"]), b":132\r\n");
+    let positions = b"return redis.pcall('LPOS',KEYS[1],'x','COUNT','0').err";
+    let error = req(&[b"EVAL_RO", positions, b"1", b"many"]);
+    assert!(
+        error
+            .windows(b"script command reply exceeds budget".len())
+            .any(|w| w == b"script command reply exceeds budget"),
+        "{error:?}"
+    );
+    let selected = b"return redis.call('LPOS',KEYS[1],'x','COUNT','0','MAXLEN','3')";
+    assert_eq!(
+        req(&[b"EVAL_RO", selected, b"1", b"many"]),
+        b"*3\r\n:0\r\n:1\r\n:2\r\n"
+    );
+    assert!(
+        req(&[b"LMPOP", b"1", b"many", b"LEFT", b"COUNT", b"200"])
+            .starts_with(b"*2\r\n$4\r\nmany\r\n*132\r\n")
+    );
+    assert_eq!(req(&[b"LLEN", b"many"]), b":0\r\n");
+}
+
+#[test]
+fn scripting_sorted_pop_move_and_remove_use_native_projected_replies() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[b"ZADD", b"z", b"1.5", b"a", b"2", b"b", b"3.25", b"c"]),
+        b":3\r\n"
+    );
+    let pop = b"return redis.call('ZPOPMIN',KEYS[1],'2')";
+    assert_eq!(
+        req(&[b"EVAL", pop, b"1", b"z"]),
+        b"*4\r\n$1\r\na\r\n$3\r\n1.5\r\n$1\r\nb\r\n$1\r\n2\r\n"
+    );
+    let mv = b"return redis.call('ZMOVE',KEYS[1],KEYS[2],'MAX','COUNT','2')";
+    assert_eq!(
+        req(&[b"EVAL", mv, b"2", b"z", b"dst"]),
+        b"*1\r\n*2\r\n$1\r\nc\r\n$4\r\n3.25\r\n"
+    );
+    assert_eq!(req(&[b"ZCARD", b"z"]), b":0\r\n");
+    let mut args = vec![b"ZADD".as_slice(), b"many"];
+    let keys: Vec<_> = (0..100).map(|i| format!("m:{i}")).collect();
+    for key in &keys {
+        args.push(b"1");
+        args.push(key.as_bytes());
+    }
+    assert_eq!(req(&args), b":100\r\n");
+    let too_many = b"return redis.pcall('ZPOPMIN',KEYS[1],'100').err";
+    let error = req(&[b"EVAL", too_many, b"1", b"many"]);
+    assert!(
+        error
+            .windows(b"script command reply exceeds budget".len())
+            .any(|w| w == b"script command reply exceeds budget"),
+        "{error:?}"
+    );
+    assert_eq!(req(&[b"ZCARD", b"many"]), b":100\r\n");
+    let too_many = b"return redis.pcall('ZMOVE',KEYS[1],KEYS[2],'MIN','COUNT','100').err";
+    let error = req(&[b"EVAL", too_many, b"2", b"many", b"dst"]);
+    assert!(
+        error
+            .windows(b"script command reply exceeds budget".len())
+            .any(|w| w == b"script command reply exceeds budget"),
+        "{error:?}"
+    );
+    assert_eq!(req(&[b"ZCARD", b"many"]), b":100\r\n");
+    assert_eq!(req(&[b"ZCARD", b"dst"]), b":1\r\n");
+    let remove = b"return redis.call('ZREMRANGEBYRANK',KEYS[1],'0','9')";
+    assert_eq!(req(&[b"EVAL", remove, b"1", b"many"]), b":10\r\n");
+    assert_eq!(req(&[b"ZCARD", b"many"]), b":90\r\n");
+}
+
+#[test]
+fn scripting_tagged_double_uses_the_shared_redis_number_format() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[b"EVAL", b"return {double=1e-10}", b"0"]),
+        b"$5\r\n1e-10\r\n"
+    );
+    assert_eq!(
+        req(&[b"EVAL", b"return {double=1e20}", b"0"]),
+        b"$5\r\n1e+20\r\n"
+    );
+}
+
+#[test]
+fn scripting_msetex_reuses_atomic_native_counted_write() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let body = b"return redis.call('MSETEX','2',KEYS[1],ARGV[1],KEYS[2],ARGV[2],'NX','PX','60000')";
+    assert_eq!(
+        req(&[b"EVAL", body, b"2", b"a", b"b", b"x", b"y"]),
+        b":1\r\n"
+    );
+    assert_eq!(
+        req(&[b"EVAL", body, b"2", b"a", b"b", b"z", b"w"]),
+        b":0\r\n"
+    );
+    assert_eq!(req(&[b"MGET", b"a", b"b"]), b"*2\r\n$1\r\nx\r\n$1\r\ny\r\n");
+    let denied = req(&[b"EVAL", body, b"1", b"a", b"x", b"y"]);
+    assert_eq!(denied.first(), Some(&b'-'));
+    let body = b"return redis.call('MSETEX','2',KEYS[1],ARGV[1],KEYS[2],ARGV[2],'XX','KEEPTTL')";
+    assert_eq!(
+        req(&[b"EVAL", body, b"2", b"a", b"b", b"z", b"w"]),
+        b":1\r\n"
+    );
+    assert_eq!(req(&[b"MGET", b"a", b"b"]), b"*2\r\n$1\r\nz\r\n$1\r\nw\r\n");
+    assert_ne!(req(&[b"PTTL", b"a"]), b":-1\r\n");
+}
+
+#[test]
+fn scripting_sorted_read_and_algebra_share_borrowed_projection() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[b"ZADD", b"z", b"1e-10", b"a", b"1e20", b"b"]),
+        b":2\r\n"
+    );
+    assert_eq!(req(&[b"ZADD", b"d", b"3", b"a", b"2", b"c"]), b":2\r\n");
+    let range = b"return redis.call('ZRANGE',KEYS[1],0,-1,'WITHSCORES')";
+    let expected = b"*4\r\n$1\r\na\r\n$5\r\n1e-10\r\n$1\r\nb\r\n$5\r\n1e+20\r\n";
+    assert_eq!(req(&[b"EVAL_RO", range, b"1", b"z"]), expected);
+    let f = [b"#!lua name=score_projection\nredis.register_function{function_name='score_projection',flags={'no-writes'},callback=function(KEYS)".as_slice(), range, b"end}"].concat();
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", &f]),
+        b"$16\r\nscore_projection\r\n"
+    );
+    assert_eq!(
+        req(&[b"FCALL_RO", b"score_projection", b"1", b"z"]),
+        expected
+    );
+    let store = b"return redis.call('ZINTERSTORE',KEYS[2],2,KEYS[1],KEYS[2])";
+    assert_eq!(req(&[b"EVAL", store, b"2", b"z", b"d"]), b":1\r\n");
+    assert_eq!(req(&[b"ZRANGE", b"d", b"0", b"-1"]), b"*1\r\n$1\r\na\r\n");
+    let mut args = vec![b"ZADD".as_slice(), b"many"];
+    let members: Vec<_> = (0..9_000).map(|i| format!("m:{i}")).collect();
+    for member in &members {
+        args.push(b"1");
+        args.push(member.as_bytes());
+    }
+    assert_eq!(req(&args), b":9000\r\n");
+    let over = b"return redis.pcall('ZUNIONSTORE',KEYS[2],2,KEYS[1],KEYS[1]).err";
+    let reply = req(&[b"EVAL", over, b"2", b"many", b"d"]);
+    assert!(
+        reply
+            .windows(b"work budget".len())
+            .any(|w| w == b"work budget"),
+        "{reply:?}"
+    );
+    assert_eq!(req(&[b"ZCARD", b"d"]), b":1\r\n");
+}
+
+#[test]
+fn scripting_set_algebra_preserves_member_expiry_and_atomic_budget() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(req(&[b"SADD", b"a", b"x", b"y"]), b":2\r\n");
+    assert_eq!(req(&[b"SADD", b"b", b"x", b"z"]), b":2\r\n");
+    assert_eq!(
+        req(&[
+            b"SPEXPIREAT",
+            b"a",
+            b"4102444800000",
+            b"MEMBERS",
+            b"1",
+            b"y"
+        ]),
+        b"*1\r\n:1\r\n"
+    );
+    let read = b"redis.setresp(3); local t=redis.call('SUNION',KEYS[1],KEYS[2]); return {t.set.x and 1 or 0,t.set.y and 1 or 0,t.set.z and 1 or 0}";
+    let expected = b"*3\r\n:1\r\n:1\r\n:1\r\n";
+    assert_eq!(req(&[b"EVAL_RO", read, b"2", b"a", b"b"]), expected);
+    let f = [b"#!lua name=set_projection\nredis.register_function{function_name='set_projection',flags={'no-writes'},callback=function(KEYS)".as_slice(), read, b"end}"].concat();
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", &f]),
+        b"$14\r\nset_projection\r\n"
+    );
+    assert_eq!(
+        req(&[b"FCALL_RO", b"set_projection", b"2", b"a", b"b"]),
+        expected
+    );
+    let store = b"return redis.call('SUNIONSTORE',KEYS[2],KEYS[1],KEYS[2])";
+    assert_eq!(req(&[b"EVAL", store, b"2", b"a", b"b"]), b":3\r\n");
+    assert_eq!(
+        req(&[b"SPEXPIRETIME", b"b", b"MEMBERS", b"1", b"y"]),
+        b"*1\r\n:4102444800000\r\n"
+    );
+    let mov = b"return redis.call('SMOVE',KEYS[1],KEYS[2],'y')";
+    assert_eq!(req(&[b"EVAL", mov, b"2", b"a", b"b"]), b":1\r\n");
+    assert_eq!(req(&[b"SISMEMBER", b"a", b"y"]), b":0\r\n");
+    let mut args = vec![b"SADD".as_slice(), b"large"];
+    let members: Vec<_> = (0..9_000).map(|i| format!("m:{i}")).collect();
+    args.extend(members.iter().map(|m| m.as_bytes()));
+    assert_eq!(req(&args), b":9000\r\n");
+    let over = b"return redis.pcall('SUNIONSTORE',KEYS[2],KEYS[1],KEYS[1]).err";
+    let reply = req(&[b"EVAL", over, b"2", b"large", b"b"]);
+    assert!(
+        reply
+            .windows(b"work budget".len())
+            .any(|w| w == b"work budget"),
+        "{reply:?}"
+    );
+    assert_eq!(req(&[b"SCARD", b"b"]), b":3\r\n");
+}
+
+#[test]
+fn scripting_counted_keys_reuse_native_msetex_validation() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let invalid = b"return redis.pcall('MSETEX','3',KEYS[1],'x',KEYS[2],'y')";
+    assert_eq!(
+        req(&[b"EVAL", invalid, b"2", b"a", b"b"]),
+        b"-ERR wrong number of key-value pairs\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"COMMAND", b"GETKEYS", b"MSETEX", b"3", b"a", b"x", b"b", b"y"
+        ]),
+        b"-ERR Invalid arguments specified for command\r\n"
+    );
+    assert_eq!(req(&[b"EXISTS", b"a", b"b"]), b":0\r\n");
+}
+
+#[test]
+fn scripting_sparse_arrays_project_selected_values_and_unsigned_indices() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[b"ARSET", b"array", b"9223372036854775808", b"hi"]),
+        b":1\r\n"
+    );
+    let code = b"redis.setresp(3); local x=redis.call('ARLEN',KEYS[1]); return x.big_number";
+    assert_eq!(
+        req(&[b"EVAL_RO", code, b"1", b"array"]),
+        b"$19\r\n9223372036854775809\r\n"
+    );
+    let code =
+        b"return redis.call('ARGETRANGE',KEYS[1],'9223372036854775807','9223372036854775808')";
+    assert_eq!(
+        req(&[b"EVAL_RO", code, b"1", b"array"]),
+        b"*2\r\n$-1\r\n$2\r\nhi\r\n"
+    );
+    let payload = vec![b'a'; 600_000];
+    assert_eq!(
+        req(&[b"ARSET", b"wide", b"0", &payload, &payload]),
+        b":2\r\n"
+    );
+    let code = b"return redis.call('ARGET',KEYS[1],0):sub(1,2)";
+    assert_eq!(req(&[b"EVAL_RO", code, b"1", b"wide"]), b"$2\r\naa\r\n");
+    let code = b"return redis.pcall('ARMGET',KEYS[1],0,1).err";
+    assert!(
+        req(&[b"EVAL_RO", code, b"1", b"wide"])
+            .windows(b"reply exceeds budget".len())
+            .any(|w| w == b"reply exceeds budget")
+    );
+}
+
+#[test]
+fn scripting_array_queries_project_rows_info_and_bound_predicates() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[b"ARSET", b"arr", b"0", b"alpha", b"beta", b"alphabet"]),
+        b":3\r\n"
+    );
+    let code = b"local x=redis.call('ARGREP',KEYS[1],'-','+','RE','^alpha','WITHVALUES'); return x";
+    let expected = b"*2\r\n*2\r\n:0\r\n$5\r\nalpha\r\n*2\r\n:2\r\n$8\r\nalphabet\r\n";
+    assert_eq!(req(&[b"EVAL_RO", code, b"1", b"arr"]), expected);
+    let library = [b"#!lua name=arrayquery\nredis.register_function{function_name='arrayquery',flags={'no-writes'},callback=function(KEYS)".as_slice(), code, b"\nend}"].concat();
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", &library]),
+        b"$10\r\narrayquery\r\n"
+    );
+    assert_eq!(req(&[b"FCALL_RO", b"arrayquery", b"1", b"arr"]), expected);
+    let code = b"redis.setresp(3); local x=redis.call('ARINFO',KEYS[1]); return x.map.count";
+    assert_eq!(req(&[b"EVAL_RO", code, b"1", b"arr"]), b":3\r\n");
+    let code = b"return redis.call('ARSCAN',KEYS[1],2,0,'LIMIT',1)";
+    assert_eq!(
+        req(&[b"EVAL_RO", code, b"1", b"arr"]),
+        b"*1\r\n*2\r\n:2\r\n$8\r\nalphabet\r\n"
+    );
+    let large = vec![b'a'; 600_000];
+    assert_eq!(req(&[b"ARSET", b"wide", b"0", &large]), b":1\r\n");
+    let code = b"return redis.pcall('ARGREP',KEYS[1],'-','+','MATCH',string.rep('z',100)).err";
+    let error = req(&[b"EVAL_RO", code, b"1", b"wide"]);
+    assert!(
+        error
+            .windows(b"work budget".len())
+            .any(|w| w == b"work budget"),
+        "{error:?}"
+    );
+    assert_eq!(req(&[b"ARCOUNT", b"wide"]), b":1\r\n");
+}
+
+#[test]
+fn scripting_geo_points_share_single_native_view_and_direct_replies() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let add = b"return redis.call('GEOADD',KEYS[1],13.361389,38.115556,'Palermo',15.087269,37.502669,'Catania')";
+    assert_eq!(req(&[b"EVAL", add, b"1", b"geo"]), b":2\r\n");
+    let dist = b"return redis.call('GEODIST',KEYS[1],'Palermo','Catania','km')";
+    assert_eq!(
+        req(&[b"EVAL_RO", dist, b"1", b"geo"]),
+        req(&[b"GEODIST", b"geo", b"Palermo", b"Catania", b"km"])
+    );
+    let pos = b"redis.setresp(3); local p=redis.call('GEOPOS',KEYS[1],'Palermo','missing'); return {p[1][1].double > 13 and 1 or 0,p[2]==nil and 1 or 0}";
+    assert_eq!(req(&[b"EVAL_RO", pos, b"1", b"geo"]), b"*2\r\n:1\r\n:1\r\n");
+    let f = [b"#!lua name=geopoint\nredis.register_function{function_name='geopoint',flags={'no-writes'},callback=function(KEYS)".as_slice(), pos, b"\nend}"].concat();
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", &f]), b"$8\r\ngeopoint\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"geopoint", b"1", b"geo"]),
+        b"*2\r\n:1\r\n:1\r\n"
+    );
+}
+
+#[test]
+fn scripting_geo_search_uses_rank_windows_and_shared_store_transaction() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[b"GEOADD", b"geo", b"13.361389", b"38.115556", b"Palermo"]),
+        b":1\r\n"
+    );
+    // Large indexed set, but the requested cell includes only one member.
+    for batch in 0..3 {
+        let members: Vec<_> = (0..100)
+            .map(|i| format!("{:04}-{}", batch * 100 + i, "m".repeat(4096)).into_bytes())
+            .collect();
+        let mut args: Vec<&[u8]> = vec![b"GEOADD", b"geo"];
+        for member in &members {
+            args.extend([b"120".as_slice(), b"0", member]);
+        }
+        assert_eq!(req(&args), b":100\r\n");
+    }
+    let search = b"return redis.call('GEOSEARCH',KEYS[1],'FROMMEMBER','Palermo','BYRADIUS',1,'km','WITHDIST','WITHHASH','WITHCOORD')";
+    assert_eq!(
+        req(&[b"EVAL_RO", search, b"1", b"geo"]),
+        req(&[
+            b"GEOSEARCH",
+            b"geo",
+            b"FROMMEMBER",
+            b"Palermo",
+            b"BYRADIUS",
+            b"1",
+            b"km",
+            b"WITHDIST",
+            b"WITHHASH",
+            b"WITHCOORD"
+        ])
+    );
+    let function = [b"#!lua name=geosearch\nredis.register_function{function_name='geosearch',flags={'no-writes'},callback=function(KEYS)".as_slice(), search, b"\nend}"].concat();
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", &function]),
+        b"$9\r\ngeosearch\r\n"
+    );
+    assert_eq!(
+        req(&[b"FCALL_RO", b"geosearch", b"1", b"geo"]),
+        req(&[b"EVAL_RO", search, b"1", b"geo"])
+    );
+    assert_eq!(
+        req(&[b"GEOADD", b"small", b"13.361389", b"38.115556", b"Palermo"]),
+        b":1\r\n"
+    );
+    let store = b"return redis.call('GEOSEARCHSTORE',KEYS[2],KEYS[1],'FROMMEMBER','Palermo','BYRADIUS',1,'km')";
+    assert_eq!(req(&[b"EVAL", store, b"2", b"small", b"dest"]), b":1\r\n");
+    assert_eq!(req(&[b"ZCARD", b"dest"]), b":1\r\n");
+    let denied = b"return redis.call('GEOSEARCHSTORE','other',KEYS[1],'FROMMEMBER','Palermo','BYRADIUS',1,'km')";
+    assert!(req(&[b"EVAL", denied, b"1", b"small"]).starts_with(b"-ERR"));
+    assert_eq!(req(&[b"EXISTS", b"other"]), b":0\r\n");
+}
+
+#[cfg(feature = "probabilistic")]
+#[test]
+fn scripting_bloom_shares_native_update_and_bounds_creation() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let huge = b"return redis.pcall('BF.RESERVE',KEYS[1],0.001,10000000)";
+    assert!(
+        req(&[b"EVAL", huge, b"1", b"large"])
+            .starts_with(b"-ERR script sketch exceeds value budget")
+    );
+    assert_eq!(req(&[b"EXISTS", b"large"]), b":0\r\n");
+    let add = b"redis.call('BF.RESERVE',KEYS[1],0.001,100); return redis.call('BF.MADD',KEYS[1],'a','b','a')";
+    assert_eq!(
+        req(&[b"EVAL", add, b"1", b"bf"]),
+        b"*3\r\n:1\r\n:1\r\n:0\r\n"
+    );
+    let read = b"redis.setresp(3); local info=redis.call('BF.INFO',KEYS[1]); for k,v in pairs(info.map) do if k.ok=='Number of items inserted' then return v end end";
+    assert_eq!(req(&[b"EVAL_RO", read, b"1", b"bf"]), b":2\r\n");
+    let f = [b"#!lua name=bloom\nredis.register_function{function_name='bloominfo',flags={'no-writes'},callback=function(KEYS)".as_slice(), read, b"\nend}"].concat();
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", &f]), b"$5\r\nbloom\r\n");
+    assert_eq!(req(&[b"FCALL_RO", b"bloominfo", b"1", b"bf"]), b":2\r\n");
+    let full = b"redis.call('BF.RESERVE',KEYS[1],0.001,1,'NONSCALING'); return redis.call('BF.MADD',KEYS[1],'a','b','c')";
+    let reply = req(&[b"EVAL", full, b"1", b"limited"]);
+    assert!(reply.starts_with(b"*2\r\n:1\r\n-ERR "), "{reply:?}");
+    assert_eq!(req(&[b"BF.CARD", b"limited"]), b":1\r\n");
+}
+
+#[cfg(feature = "probabilistic")]
+#[test]
+fn scripting_cuckoo_shares_native_updates_and_typed_insert_replies() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let huge = b"return redis.pcall('CF.RESERVE',KEYS[1],10000000)";
+    assert_eq!(
+        req(&[b"EVAL", huge, b"1", b"large"]),
+        b"-ERR script sketch exceeds value budget\r\n"
+    );
+    assert_eq!(req(&[b"EXISTS", b"large"]), b":0\r\n");
+    let insert = b"redis.setresp(3); redis.call('CF.RESERVE',KEYS[1],100); local r=redis.call('CF.INSERTNX',KEYS[1],'ITEMS','a','b','a'); return {type(r[1])=='number' and r[1] or -1,r[2],r[3]}";
+    assert_eq!(
+        req(&[b"EVAL", insert, b"1", b"cf"]),
+        b"*3\r\n:1\r\n:1\r\n:0\r\n"
+    );
+    let read = b"redis.setresp(3); local info=redis.call('CF.INFO',KEYS[1]); for k,v in pairs(info.map) do if k.ok=='Number of items inserted' then return v end end";
+    assert_eq!(req(&[b"EVAL_RO", read, b"1", b"cf"]), b":2\r\n");
+    let f = [b"#!lua name=cuckoo\nredis.register_function{function_name='cfinfo',flags={'no-writes'},callback=function(KEYS)".as_slice(), read, b"\nend}"].concat();
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", &f]), b"$6\r\ncuckoo\r\n");
+    assert_eq!(req(&[b"FCALL_RO", b"cfinfo", b"1", b"cf"]), b":2\r\n");
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('CF.DEL',KEYS[1],'a')",
+            b"1",
+            b"cf"
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('CF.COMPACT',KEYS[1])",
+            b"1",
+            b"cf"
+        ]),
+        b"+OK\r\n"
+    );
+}
+
+#[cfg(feature = "probabilistic")]
+#[test]
+fn scripting_cms_borrows_large_reads_and_bounds_atomic_merge() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[b"CMS.INITBYDIM", b"wide", b"200000", b"2"]),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL_RO",
+            b"return redis.call('CMS.QUERY',KEYS[1],'x')",
+            b"1",
+            b"wide"
+        ]),
+        b"*1\r\n:0\r\n"
+    );
+    let huge = b"return redis.pcall('CMS.INITBYDIM',KEYS[1],200000,2)";
+    assert_eq!(
+        req(&[b"EVAL", huge, b"1", b"large"]),
+        b"-ERR script sketch exceeds value budget\r\n"
+    );
+    assert_eq!(req(&[b"EXISTS", b"large"]), b":0\r\n");
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.pcall('CMS.INCRBY',KEYS[1],'x','bad')",
+            b"1",
+            b"missing"
+        ]),
+        b"-CMS: key does not exist\r\n"
+    );
+    let create = b"redis.call('CMS.INITBYDIM',KEYS[1],20,3); return redis.call('CMS.INCRBY',KEYS[1],'a',5,'b',2)";
+    for key in [b"src".as_slice(), b"dst"] {
+        assert_eq!(req(&[b"EVAL", create, b"1", key]), b"*2\r\n:5\r\n:2\r\n");
+    }
+    let merge = b"return redis.call('CMS.MERGE',KEYS[1],2,KEYS[1],KEYS[2],'WEIGHTS',2,3)";
+    assert_eq!(req(&[b"EVAL", merge, b"2", b"dst", b"src"]), b"+OK\r\n");
+    assert_eq!(
+        req(&[b"CMS.QUERY", b"dst", b"a", b"b"]),
+        b"*2\r\n:25\r\n:10\r\n"
+    );
+    let denied = b"return redis.pcall('CMS.MERGE',KEYS[1],1,'src')";
+    assert!(req(&[b"EVAL", denied, b"1", b"dst"]).starts_with(b"-"));
+    assert_eq!(
+        req(&[b"CMS.QUERY", b"dst", b"a", b"b"]),
+        b"*2\r\n:25\r\n:10\r\n"
+    );
+}
+
+#[cfg(feature = "probabilistic")]
+#[test]
+fn scripting_topk_uses_seeded_native_updates_and_direct_list_replies() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.pcall('TOPK.RESERVE',KEYS[1],10000000)",
+            b"1",
+            b"large"
+        ]),
+        b"-ERR script sketch exceeds value budget\r\n"
+    );
+    assert_eq!(req(&[b"EXISTS", b"large"]), b":0\r\n");
+    let seed = b"redis.call('TOPK.RESERVE',KEYS[1],3,100,3,0.9); redis.call('TOPK.INCRBY',KEYS[1],'alpha',5,'beta',2); return redis.call('TOPK.LIST',KEYS[1],'WITHCOUNT')";
+    assert_eq!(
+        req(&[b"EVAL", seed, b"1", b"top"]),
+        b"*4\r\n$5\r\nalpha\r\n:5\r\n$4\r\nbeta\r\n:2\r\n"
+    );
+    let read=b"redis.setresp(3); local info=redis.call('TOPK.INFO',KEYS[1]); for k,v in pairs(info.map) do if k.ok=='decay' then return v.double>0.8 and 1 or 0 end end";
+    assert_eq!(req(&[b"EVAL_RO", read, b"1", b"top"]), b":1\r\n");
+    let f = [b"#!lua name=topk\nredis.register_function{function_name='topklist',flags={'no-writes'},callback=function(KEYS) return redis.call('TOPK.LIST',KEYS[1],'WITHCOUNT') end}".as_slice()].concat();
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", &f]), b"$4\r\ntopk\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"topklist", b"1", b"top"]),
+        b"*4\r\n$5\r\nalpha\r\n:5\r\n$4\r\nbeta\r\n:2\r\n"
+    );
+}
+
+#[cfg(feature = "probabilistic")]
+#[test]
+fn scripting_digest_reuses_compression_and_merge_with_direct_numbers() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let seed = b"redis.call('TDIGEST.CREATE',KEYS[1]); redis.call('TDIGEST.ADD',KEYS[1],1,2,3,4,5); return redis.call('TDIGEST.MIN',KEYS[1])";
+    assert_eq!(req(&[b"EVAL", seed, b"1", b"digest"]), b"$1\r\n1\r\n");
+    let read=b"redis.setresp(3); local r=redis.call('TDIGEST.QUANTILE',KEYS[1],0,1); return {r[1].double,r[2].double}";
+    assert_eq!(
+        req(&[b"EVAL_RO", read, b"1", b"digest"]),
+        b"*2\r\n:1\r\n:5\r\n"
+    );
+    let f = b"#!lua name=digest\nredis.register_function{function_name='digestq',flags={'no-writes'},callback=function(KEYS) return redis.call('TDIGEST.QUANTILE',KEYS[1],0,1) end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$6\r\ndigest\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"digestq", b"1", b"digest"]),
+        b"*2\r\n$1\r\n1\r\n$1\r\n5\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('TDIGEST.MERGE',KEYS[2],1,KEYS[1])",
+            b"2",
+            b"digest",
+            b"dest"
+        ]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"TDIGEST.MAX", b"dest"]), b"$1\r\n5\r\n");
+}
+
+#[cfg(feature = "probabilistic")]
+#[test]
+fn scripting_sketch_dump_and_load_borrow_chunks_and_share_native_state() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[b"BF.RESERVE", b"source", b"0.01", b"100"]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"BF.ADD", b"source", b"alpha"]), b":1\r\n");
+    let script = b"local d=redis.call('BF.SCANDUMP',KEYS[1],0); redis.call('BF.LOADCHUNK',KEYS[2],d[1],d[2]); d=redis.call('BF.SCANDUMP',KEYS[1],d[1]); return redis.call('BF.LOADCHUNK',KEYS[2],d[1],d[2])";
+    assert_eq!(
+        req(&[b"EVAL", script, b"2", b"source", b"dest"]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"BF.EXISTS", b"dest", b"alpha"]), b":1\r\n");
+    // A crafted header must not allocate the advertised large filter.
+    assert_eq!(
+        req(&[b"BF.RESERVE", b"wide", b"0.001", b"1000000"]),
+        b"+OK\r\n"
+    );
+    let bounded = b"local d=redis.call('BF.SCANDUMP',KEYS[1],0); return redis.pcall('BF.LOADCHUNK',KEYS[2],d[1],d[2])";
+    assert_eq!(
+        req(&[b"EVAL", bounded, b"2", b"wide", b"blocked"]),
+        b"-ERR script sketch exceeds value budget\r\n"
+    );
+    assert_eq!(req(&[b"EXISTS", b"blocked"]), b":0\r\n");
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn scripting_vectors_share_native_mutation_and_projected_members() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let seed=b"redis.call('VADD',KEYS[1],'VALUES',2,1,0,'alpha','NOQUANT','SETATTR','{\"x\":1}'); return redis.call('VADD',KEYS[1],'VALUES',2,0,1,'beta','NOQUANT')";
+    assert_eq!(req(&[b"EVAL", seed, b"1", b"vectors"]), b":1\r\n");
+    let range = b"return redis.call('VRANGE',KEYS[1],'[alpha','+',1)";
+    assert_eq!(
+        req(&[b"EVAL_RO", range, b"1", b"vectors"]),
+        b"*1\r\n$5\r\nalpha\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('VGETATTR',KEYS[1],'alpha')",
+            b"1",
+            b"vectors"
+        ]),
+        b"$7\r\n{\"x\":1}\r\n"
+    );
+    let func=b"#!lua name=vector\nredis.register_function{function_name='vectorsize',flags={'no-writes'},callback=function(KEYS) redis.setresp(3);local r=redis.call('VINFO',KEYS[1]);for k,v in pairs(r.map) do if k.ok=='size' then return v end end end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", func]), b"$6\r\nvector\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"vectorsize", b"1", b"vectors"]),
+        b":2\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('VSETATTR',KEYS[1],'alpha','{\"x\":2}')",
+            b"1",
+            b"vectors"
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('VREM',KEYS[1],'alpha')",
+            b"1",
+            b"vectors"
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(req(&[b"VCARD", b"vectors"]), b":1\r\n");
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn scripting_vector_search_projects_borrowed_hits_and_enforces_work_budget() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[
+            b"VADD",
+            b"vec",
+            b"VALUES",
+            b"2",
+            b"1",
+            b"0",
+            b"alpha",
+            b"NOQUANT",
+            b"SETATTR",
+            b"{\"x\":1}"
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"VADD", b"vec", b"VALUES", b"2", b"0", b"1", b"beta", b"NOQUANT"
+        ]),
+        b":1\r\n"
+    );
+    let q=b"redis.setresp(3);local r=redis.call('VSIM',KEYS[1],'VALUES',2,1,0,'TRUTH','WITHSCORES','WITHATTRIBS');return {r.map.alpha[1].double==1 and 1 or 0, r.map.alpha[2]}";
+    assert_eq!(
+        req(&[b"EVAL_RO", q, b"1", b"vec"]),
+        b"*2\r\n:1\r\n$7\r\n{\"x\":1}\r\n"
+    );
+    let f=b"#!lua name=vsim\nredis.register_function{function_name='vecquery',flags={'no-writes'},callback=function(KEYS) return redis.call('VSIM',KEYS[1],'VALUES',2,1,0,'TRUTH','COUNT',1) end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$4\r\nvsim\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"vecquery", b"1", b"vec"]),
+        b"*1\r\n$5\r\nalpha\r\n"
+    );
+    let filtered = b"return redis.call('VSIM',KEYS[1],'VALUES',2,1,0,'TRUTH','FILTER','.x == 1')";
+    assert_eq!(
+        req(&[b"EVAL_RO", filtered, b"1", b"vec"]),
+        b"*1\r\n$5\r\nalpha\r\n"
+    );
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn scripting_vector_random_shares_sampler_and_bounds_actual_count() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[
+            b"VADD", b"vec", b"VALUES", b"2", b"1", b"0", b"alpha", b"NOQUANT"
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL_RO",
+            b"return redis.call('VRANDMEMBER',KEYS[1])",
+            b"1",
+            b"vec"
+        ]),
+        b"$5\r\nalpha\r\n"
+    );
+    let f = b"#!lua name=vrand\nredis.register_function{function_name='rand',flags={'no-writes'},callback=function(KEYS) return redis.call('VRANDMEMBER',KEYS[1],1000000) end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$5\r\nvrand\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"rand", b"1", b"vec"]),
+        b"*1\r\n$5\r\nalpha\r\n"
+    );
+    let bad = req(&[
+        b"EVAL_RO",
+        b"return redis.call('VRANDMEMBER',KEYS[1],-1000000000)",
+        b"1",
+        b"vec",
+    ]);
+    assert!(
+        bad.windows(b"script command reply exceeds budget".len())
+            .any(|w| w == b"script command reply exceeds budget"),
+        "{bad:?}"
+    );
+    assert_eq!(
+        req(&[b"VRANDMEMBER", b"vec", b"-2"]),
+        b"*2\r\n$5\r\nalpha\r\n$5\r\nalpha\r\n"
+    );
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn scripting_vector_embedding_projects_values_raw_and_budget() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[
+            b"VADD", b"vec", b"VALUES", b"2", b"1", b"0", b"alpha", b"NOQUANT"
+        ]),
+        b":1\r\n"
+    );
+    let values = b"return redis.call('VEMB',KEYS[1],'alpha')";
+    assert_eq!(
+        req(&[b"EVAL_RO", values, b"1", b"vec"]),
+        b"*2\r\n$1\r\n1\r\n$1\r\n0\r\n"
+    );
+    let f = b"#!lua name=vemb\nredis.register_function{function_name='vraw',flags={'no-writes'},callback=function(KEYS) local r=redis.call('VEMB',KEYS[1],'alpha','RAW');return {r[1],#r[2],r[3]} end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$4\r\nvemb\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"vraw", b"1", b"vec"]),
+        b"*3\r\n+f32\r\n:8\r\n$1\r\n1\r\n"
+    );
+    let large = [1f32; 256]
+        .iter()
+        .flat_map(|n| n.to_le_bytes())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        req(&[b"VADD", b"large", b"FP32", &large, b"alpha", b"NOQUANT"]),
+        b":1\r\n"
+    );
+    let err = req(&[b"EVAL_RO", values, b"1", b"large"]);
+    assert!(
+        err.windows(b"script command reply exceeds budget".len())
+            .any(|w| w == b"script command reply exceeds budget"),
+        "{err:?}"
+    );
+    assert!(req(&[b"VEMB", b"large", b"alpha"]).starts_with(b"*256\r\n"));
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn scripting_vector_links_projects_native_layers_and_scores() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[
+            b"VADD", b"vec", b"VALUES", b"2", b"1", b"0", b"alpha", b"NOQUANT"
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"VADD", b"vec", b"VALUES", b"2", b"0", b"1", b"beta", b"NOQUANT"
+        ]),
+        b":1\r\n"
+    );
+    let left = b"local r=redis.call('VLINKS',KEYS[1],'alpha');return r[#r]";
+    assert_eq!(
+        req(&[b"EVAL_RO", left, b"1", b"vec"]),
+        b"*1\r\n$4\r\nbeta\r\n"
+    );
+    let f=b"#!lua name=vlinks\nredis.register_function{function_name='links',flags={'no-writes'},callback=function(KEYS) redis.setresp(3);local r=redis.call('VLINKS',KEYS[1],'alpha','WITHSCORES');return r[#r].map.beta.double==0.5 and 1 or 0 end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$6\r\nvlinks\r\n");
+    assert_eq!(req(&[b"FCALL_RO", b"links", b"1", b"vec"]), b":1\r\n");
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn scripting_timeseries_writes_share_compaction_transactions_and_scope() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let source = b"{ts}:raw";
+    let dest = b"{ts}:agg";
+    let setup=b"redis.call('TS.CREATE',KEYS[1]);redis.call('TS.CREATE',KEYS[2]);return redis.call('TS.CREATERULE',KEYS[1],KEYS[2],'AGGREGATION','sum',10)";
+    assert_eq!(req(&[b"EVAL", setup, b"2", source, dest]), b"+OK\r\n");
+    let add = b"return redis.call('TS.ADD',KEYS[1],1,3)";
+    assert_eq!(req(&[b"EVAL", add, b"2", source, dest]), b":1\r\n");
+    let incr = b"return redis.call('TS.INCRBY',KEYS[1],2,'TIMESTAMP',11)";
+    assert_eq!(req(&[b"EVAL", incr, b"2", source, dest]), b":11\r\n");
+    assert_eq!(req(&[b"TS.GET", dest]), b"*2\r\n:0\r\n+3\r\n");
+    assert_eq!(req(&[b"TS.GET", dest, b"LATEST"]), b"*2\r\n:10\r\n+5\r\n");
+    let denied = req(&[
+        b"EVAL",
+        b"return redis.call('TS.ADD',KEYS[1],21,9)",
+        b"1",
+        source,
+    ]);
+    assert!(
+        denied
+            .windows(b"undeclared key".len())
+            .any(|w| w == b"undeclared key"),
+        "{denied:?}"
+    );
+    assert_eq!(req(&[b"TS.GET", source]), b"*2\r\n:11\r\n+5\r\n");
+    assert_eq!(req(&[b"TS.GET", dest, b"LATEST"]), b"*2\r\n:10\r\n+5\r\n");
+    let del = b"return redis.call('TS.DEL',KEYS[1],1,1)";
+    assert_eq!(req(&[b"EVAL", del, b"2", source, dest]), b":1\r\n");
+    let remove = b"return redis.call('TS.DELETERULE',KEYS[1],KEYS[2])";
+    assert_eq!(req(&[b"EVAL", remove, b"2", source, dest]), b"+OK\r\n");
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('TS.ALTER',KEYS[1],'RETENTION',100)",
+            b"1",
+            source
+        ]),
+        b"+OK\r\n"
+    );
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn scripting_timeseries_madd_projects_shared_integer_and_error_results() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(req(&[b"TS.CREATE", b"source"]), b"+OK\r\n");
+    let code=b"local r=redis.call('TS.MADD',KEYS[1],1,3,KEYS[2],2,4,KEYS[1],3,5);return {r[1],r[2].err,r[3]}";
+    assert_eq!(
+        req(&[b"EVAL", code, b"2", b"source", b"absent"]),
+        b"*3\r\n:1\r\n$35\r\nERR TSDB: the key is not a TSDB key\r\n:3\r\n"
+    );
+    assert_eq!(req(&[b"TS.GET", b"source"]), b"*2\r\n:3\r\n+5\r\n");
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn scripting_timeseries_ranges_and_immediate_reads_project_samples() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(req(&[b"TS.CREATE", b"series"]), b"+OK\r\n");
+    for (t, v) in [(b"1".as_slice(), b"2".as_slice()), (b"11", b"4")] {
+        assert_eq!(req(&[b"TS.ADD", b"series", t, v])[0], b':');
+    }
+    let range = b"return redis.call('TS.RANGE',KEYS[1],'-','+','AGGREGATION','sum,avg',10)";
+    assert_eq!(
+        req(&[b"EVAL_RO", range, b"1", b"series"]),
+        b"*2\r\n*3\r\n:0\r\n+2\r\n+2\r\n*3\r\n:10\r\n+4\r\n+4\r\n"
+    );
+    let f=b"#!lua name=tsrange\nredis.register_function{function_name='tsread',flags={'no-writes'},callback=function(KEYS) redis.setresp(3);local rows=redis.call('TS.READ',KEYS[1],11,'BLOCK',1000,1); return {rows[1][1],rows[1][2].double==4 and 1 or 0} end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$7\r\ntsrange\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"tsread", b"1", b"series"]),
+        b"*2\r\n:11\r\n:1\r\n"
+    );
+    let blocked = req(&[
+        b"EVAL_RO",
+        b"return redis.call('TS.READ',KEYS[1],100,'BLOCK',1000,1)",
+        b"1",
+        b"series",
+    ]);
+    assert!(
+        blocked
+            .windows(b"blocking TS.READ".len())
+            .any(|w| w == b"blocking TS.READ"),
+        "{blocked:?}"
+    );
+    assert_eq!(
+        req(&[b"TS.ADD", b"series", b"100000000", b"3"]),
+        b":100000000\r\n"
+    );
+    let err = req(&[
+        b"EVAL_RO",
+        b"return redis.call('TS.RANGE',KEYS[1],'-','+','AGGREGATION','sum',1,'EMPTY')",
+        b"1",
+        b"series",
+    ]);
+    assert!(
+        err.windows(b"work exceeds budget".len())
+            .any(|w| w == b"work exceeds budget"),
+        "{err:?}"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL_RO",
+            b"return redis.call('TS.RANGE',KEYS[1],'-','+','COUNT',1)",
+            b"1",
+            b"series"
+        ]),
+        b"*1\r\n*2\r\n:1\r\n+2\r\n"
+    );
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn scripting_timeseries_nrange_aligns_declared_series_without_resp_bridge() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(req(&[b"TS.ADD", b"s", b"1", b"2"]), b":1\r\n");
+    assert_eq!(req(&[b"TS.ADD", b"d", b"2", b"4"]), b":2\r\n");
+    let range = b"return redis.call('TS.NRANGE',2,KEYS[1],KEYS[2],'-','+')";
+    assert_eq!(
+        req(&[b"EVAL_RO", range, b"2", b"s", b"d"]),
+        b"*2\r\n*2\r\n:1\r\n*2\r\n+2\r\n+NaN\r\n*2\r\n:2\r\n*2\r\n+NaN\r\n+4\r\n"
+    );
+    let f=b"#!lua name=tsn\nredis.register_function{function_name='tsrev',flags={'no-writes'},callback=function(KEYS) redis.setresp(3);local r=redis.call('TS.NREVRANGE',2,KEYS[1],KEYS[2],'-','+','COUNT',1);return {r[1][1],r[1][2][2].double==4 and 1 or 0} end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$3\r\ntsn\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"tsrev", b"2", b"s", b"d"]),
+        b"*2\r\n:2\r\n:1\r\n"
+    );
+    let result = req(&[
+        b"EVAL_RO",
+        b"return redis.call('TS.NRANGE',2,KEYS[1],'d','-','+')",
+        b"1",
+        b"s",
+    ]);
+    assert!(
+        result
+            .windows(b"undeclared key".len())
+            .any(|w| w == b"undeclared key"),
+        "{result:?}"
+    );
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn scripting_timeseries_info_projects_native_metadata_and_scope() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(
+        req(&[b"TS.CREATE", b"s", b"LABELS", b"sensor", b"x"]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"TS.CREATE", b"d"]), b"+OK\r\n");
+    assert_eq!(
+        req(&[b"TS.CREATERULE", b"s", b"d", b"AGGREGATION", b"sum", b"10"]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"TS.ADD", b"s", b"1", b"2"]), b":1\r\n");
+    let script=b"local r=redis.call('TS.INFO',KEYS[1],'DEBUG');local p={};for i=1,#r,2 do p[r[i].ok]=r[i+1] end;return {p.totalSamples,p.firstTimestamp,p.labels[1][2],p.rules[1][1],p.Chunks[1][6]}";
+    assert_eq!(
+        req(&[b"EVAL_RO", script, b"2", b"s", b"d"]),
+        b"*5\r\n:1\r\n:1\r\n$1\r\nx\r\n$1\r\nd\r\n:1\r\n"
+    );
+    let f=b"#!lua name=tsinfo\nredis.register_function{function_name='info',flags={'no-writes'},callback=function(KEYS) redis.setresp(3);local r=redis.call('TS.INFO',KEYS[1]);local p={};for k,v in pairs(r.map) do p[k.ok]=v end;return {p.totalSamples,p.labels.map.sensor,p.rules.map.d[2].ok} end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$6\r\ntsinfo\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"info", b"2", b"s", b"d"]),
+        b"*3\r\n:1\r\n$1\r\nx\r\n$3\r\nSUM\r\n"
+    );
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn scripting_timeseries_label_queries_use_database_scope_without_relaxing_declared_keys() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(
+        req(&[
+            b"TS.CREATE",
+            b"s",
+            b"LABELS",
+            b"kind",
+            b"x",
+            b"region",
+            b"a"
+        ]),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"TS.CREATE",
+            b"d",
+            b"LABELS",
+            b"kind",
+            b"x",
+            b"region",
+            b"b"
+        ]),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL_RO",
+            b"return redis.call('TS.QUERYINDEX','kind=x')",
+            b"0"
+        ]),
+        b"*2\r\n$1\r\nd\r\n$1\r\ns\r\n"
+    );
+    let code=b"redis.call('TS.ALTER',KEYS[1],'LABELS','kind','x','region','c');return redis.call('TS.QUERYLABELS','VALUES','region','FILTER','kind=x')";
+    assert_eq!(
+        req(&[b"EVAL", code, b"1", b"s"]),
+        b"*2\r\n$1\r\nb\r\n$1\r\nc\r\n"
+    );
+    let denied = req(&[b"EVAL_RO", b"return redis.call('TS.GET','d')", b"0"]);
+    assert!(
+        denied
+            .windows(b"undeclared key".len())
+            .any(|w| w == b"undeclared key"),
+        "{denied:?}"
+    );
+    let f=b"#!lua name=tsquery\nredis.register_function{function_name='tsidx',flags={'no-writes'},callback=function() redis.setresp(3);local r=redis.call('TS.QUERYINDEX','kind=x');return r.set.d and r.set.s and 1 or 0 end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$7\r\ntsquery\r\n");
+    assert_eq!(req(&[b"FCALL_RO", b"tsidx", b"0"]), b":1\r\n");
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn scripting_timeseries_value_queries_project_whole_scope_and_grouped_samples() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(
+        req(&[b"TS.ADD", b"s", b"1", b"2", b"LABELS", b"kind", b"x"]),
+        b":1\r\n"
+    );
+    assert_eq!(
+        req(&[b"TS.ADD", b"d", b"1", b"4", b"LABELS", b"kind", b"x"]),
+        b":1\r\n"
+    );
+    let script=b"local r=redis.call('TS.MGET','FILTER','kind=x');return {r[1][1],r[1][3][2],r[2][1],r[2][3][2]}";
+    assert_eq!(
+        req(&[b"EVAL_RO", script, b"0"]),
+        b"*4\r\n$1\r\nd\r\n+4\r\n$1\r\ns\r\n+2\r\n"
+    );
+    let grouped=b"local r=redis.call('TS.MRANGE','-','+','FILTER','kind=x','GROUPBY','kind','REDUCE','SUM');return r[1][3][1]";
+    assert_eq!(req(&[b"EVAL_RO", grouped, b"0"]), b"*2\r\n:1\r\n+6\r\n");
+    let f=b"#!lua name=tsvalues\nredis.register_function{function_name='tslast',flags={'no-writes'},callback=function() redis.setresp(3);local r=redis.call('TS.MGET','WITHLABELS','FILTER','kind=x');return {r.map.d[1].map.kind,r.map.d[2][2].double==4 and 1 or 0} end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$8\r\ntsvalues\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"tslast", b"0"]),
+        b"*2\r\n$1\r\nx\r\n:1\r\n"
+    );
+}
+
+#[test]
+fn scripting_stream_trim_ack_and_idempotency_share_native_mutation() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis();
+    let first = format!("{now}-0");
+    let second = format!("{now}-1");
+    let first_reply = format!("${}\r\n{}\r\n", first.len(), first);
+    let second_reply = format!("${}\r\n{}\r\n", second.len(), second);
+    assert_eq!(
+        req(&[b"XADD", b"s", first.as_bytes(), b"f", b"v"]),
+        first_reply.as_bytes()
+    );
+    assert_eq!(
+        req(&[b"XADD", b"s", second.as_bytes(), b"f", b"v"]),
+        second_reply.as_bytes()
+    );
+    assert_eq!(req(&[b"XGROUP", b"CREATE", b"s", b"g", b"0"]), b"+OK\r\n");
+    assert!(
+        req(&[
+            b"XREADGROUP",
+            b"GROUP",
+            b"g",
+            b"c",
+            b"COUNT",
+            b"2",
+            b"STREAMS",
+            b"s",
+            b">"
+        ])
+        .starts_with(b"*1\r\n")
+    );
+    let code=b"redis.call('XCFGSET',KEYS[1],'IDMP-DURATION',50);redis.call('XIDMPRECORD',KEYS[1],'p','tok',ARGV[1]);return redis.call('XACK',KEYS[1],'g',ARGV[1])";
+    assert_eq!(
+        req(&[b"EVAL", code, b"1", b"s", first.as_bytes()]),
+        b":1\r\n"
+    );
+    assert_eq!(
+        req(&[b"XADD", b"s", b"IDMP", b"p", b"tok", b"*", b"f", b"v"]),
+        first_reply.as_bytes()
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('XNACK',KEYS[1],'g','FAIL','IDS',1,ARGV[1])",
+            b"1",
+            b"s",
+            second.as_bytes()
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('XTRIM',KEYS[1],'MAXLEN',1)",
+            b"1",
+            b"s"
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(req(&[b"XLEN", b"s"]), b":1\r\n");
+}
+
+#[test]
+fn scripting_stream_group_lifecycle_and_delete_share_native_mutation() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    let setup = b"redis.call('XGROUP','CREATE',KEYS[1],'g','0','MKSTREAM');return redis.call('XGROUP','CREATECONSUMER',KEYS[1],'g','c')";
+    assert_eq!(req(&[b"EVAL", setup, b"1", b"s"]), b":1\r\n");
+    assert_eq!(req(&[b"XADD", b"s", b"1-0", b"f", b"v"]), b"$3\r\n1-0\r\n");
+    assert_eq!(req(&[b"XADD", b"s", b"2-0", b"f", b"v"]), b"$3\r\n2-0\r\n");
+    assert!(
+        req(&[
+            b"XREADGROUP",
+            b"GROUP",
+            b"g",
+            b"c",
+            b"COUNT",
+            b"2",
+            b"STREAMS",
+            b"s",
+            b">"
+        ])
+        .starts_with(b"*1\r\n")
+    );
+    let delete = b"redis.call('XGROUP','SETID',KEYS[1],'g','$');return redis.call('XACKDEL',KEYS[1],'g','DELREF','IDS',2,'1-0','9-0')";
+    assert_eq!(req(&[b"EVAL", delete, b"1", b"s"]), b"*2\r\n:1\r\n:-1\r\n");
+    let trim = b"redis.call('XSETID',KEYS[1],'9-0');return redis.call('XDELEX',KEYS[1],'DELREF','IDS',1,'2-0')";
+    assert_eq!(req(&[b"EVAL", trim, b"1", b"s"]), b"*1\r\n:1\r\n");
+    assert_eq!(req(&[b"XLEN", b"s"]), b":0\r\n");
+    let cleanup = b"redis.call('XGROUP','DELCONSUMER',KEYS[1],'g','c');return redis.call('XGROUP','DESTROY',KEYS[1],'g')";
+    assert_eq!(req(&[b"EVAL", cleanup, b"1", b"s"]), b":1\r\n");
+    assert_eq!(req(&[b"XINFO", b"GROUPS", b"s"]), b"*0\r\n");
+}
+
+#[test]
+fn scripting_stream_ranges_project_borrowed_fields_and_preserve_snapshot() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(
+        req(&[b"XADD", b"s", b"1-0", b"f", b"\0", b"f", b"second"]),
+        b"$3\r\n1-0\r\n"
+    );
+    assert_eq!(req(&[b"XADD", b"s", b"2-0", b"f", b"v"]), b"$3\r\n2-0\r\n");
+    let ordinary = req(&[b"XRANGE", b"s", b"-", b"+"]);
+    let code = b"local r=redis.call('XRANGE',KEYS[1],'-','+');redis.call('XTRIM',KEYS[1],'MAXLEN',1);return r";
+    assert_eq!(req(&[b"EVAL", code, b"1", b"s"]), ordinary);
+    let function = b"#!lua name=rangeproof\nredis.register_function{function_name='streamrange',flags={'no-writes'},callback=function(k) return redis.call('XREVRANGE',k[1],'+','-') end}";
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", function]),
+        b"$10\r\nrangeproof\r\n"
+    );
+    let reversed = req(&[b"XREVRANGE", b"s", b"+", b"-"]);
+    assert_eq!(req(&[b"FCALL_RO", b"streamrange", b"1", b"s"]), reversed);
+}
+
+#[test]
+fn scripting_pending_summary_and_range_use_native_group_results() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(req(&[b"XADD", b"s", b"1-0", b"f", b"v"]), b"$3\r\n1-0\r\n");
+    assert_eq!(req(&[b"XGROUP", b"CREATE", b"s", b"g", b"0"]), b"+OK\r\n");
+    assert!(
+        req(&[b"XREADGROUP", b"GROUP", b"g", b"c", b"STREAMS", b"s", b">"]).starts_with(b"*1\r\n")
+    );
+    let expected = req(&[b"XPENDING", b"s", b"g"]);
+    let code = b"return redis.call('XPENDING',KEYS[1],'g')";
+    assert_eq!(req(&[b"EVAL_RO", code, b"1", b"s"]), expected);
+    let function=b"#!lua name=pendingproof\nredis.register_function{function_name='pendingrange',flags={'no-writes'},callback=function(k) local r=redis.call('XPENDING',k[1],'g','-','+',2);return {r[1][1],r[1][2],type(r[1][3]),r[1][4]} end}";
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", function]),
+        b"$12\r\npendingproof\r\n"
+    );
+    assert_eq!(
+        req(&[b"FCALL_RO", b"pendingrange", b"1", b"s"]),
+        b"*4\r\n$3\r\n1-0\r\n$1\r\nc\r\n$6\r\nnumber\r\n:1\r\n"
+    );
+}
+
+#[test]
+fn scripting_xread_uses_same_multi_key_snapshot_and_never_waits() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(req(&[b"XADD", b"s", b"1-0", b"f", b"\0"]), b"$3\r\n1-0\r\n");
+    assert_eq!(req(&[b"XADD", b"t", b"2-0", b"g", b"v"]), b"$3\r\n2-0\r\n");
+    let ordinary = req(&[b"XREAD", b"COUNT", b"1", b"STREAMS", b"s", b"t", b"0", b"0"]);
+    let code = b"return redis.call('XREAD','BLOCK',0,'COUNT',1,'STREAMS',KEYS[1],KEYS[2],'0','0')";
+    assert_eq!(req(&[b"EVAL_RO", code, b"2", b"s", b"t"]), ordinary);
+    let empty = b"return redis.call('XREAD','BLOCK',0,'STREAMS',KEYS[1],'$')";
+    assert_eq!(req(&[b"EVAL_RO", empty, b"1", b"s"]), b"$-1\r\n");
+    let map = b"redis.setresp(3);local r=redis.call('XREAD','STREAMS',KEYS[1],KEYS[2],'0','0');return {r.map.s[1][2][2],r.map.t[1][2][2]}";
+    assert_eq!(
+        req(&[b"EVAL_RO", map, b"2", b"s", b"t"]),
+        b"*2\r\n$1\r\n\0\r\n$1\r\nv\r\n"
+    );
+}
+
+#[test]
+fn scripting_group_delivery_uses_native_transaction_and_never_waits() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    for (key, id) in [(b"s".as_slice(), b"1-0".as_slice()), (b"t", b"2-0")] {
+        let mut expected = b"$3\r\n".to_vec();
+        expected.extend_from_slice(id);
+        expected.extend_from_slice(b"\r\n");
+        assert_eq!(req(&[b"XADD", key, id, b"f", b"v"]), expected);
+        assert_eq!(req(&[b"XGROUP", b"CREATE", key, b"g", b"0"]), b"+OK\r\n");
+    }
+    let code=b"local r=redis.call('XREADGROUP','GROUP','g','c','BLOCK',0,'STREAMS',KEYS[1],KEYS[2],'>','>');return {r[1][1],r[1][2][1][1],r[2][1],r[2][2][1][1]}";
+    assert_eq!(
+        req(&[b"EVAL", code, b"2", b"s", b"t"]),
+        b"*4\r\n$1\r\ns\r\n$3\r\n1-0\r\n$1\r\nt\r\n$3\r\n2-0\r\n"
+    );
+    for key in [b"s", b"t"] {
+        assert!(req(&[b"XPENDING", key, b"g"]).starts_with(b"*4\r\n:1\r\n"));
+    }
+    let empty = b"return redis.call('XREADGROUP','GROUP','g','c','BLOCK',0,'STREAMS',KEYS[1],'>')";
+    assert_eq!(req(&[b"EVAL", empty, b"1", b"s"]), b"$-1\r\n");
+    let function=b"#!lua name=groupread\nredis.register_function('group_history',function(k) redis.setresp(3);local r=redis.call('XREADGROUP','GROUP','g','c','STREAMS',k[1],'0');return r.map.s[1][2][2] end)";
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", function]),
+        b"$9\r\ngroupread\r\n"
+    );
+    assert_eq!(
+        req(&[b"FCALL", b"group_history", b"1", b"s"]),
+        b"$1\r\nv\r\n"
+    );
+}
+
+#[test]
+fn scripting_stream_claims_project_rows_and_cursor_without_resp() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(req(&[b"XADD", b"s", b"1-0", b"f", b"\0"]), b"$3\r\n1-0\r\n");
+    assert_eq!(req(&[b"XADD", b"s", b"2-0", b"g", b"v"]), b"$3\r\n2-0\r\n");
+    assert_eq!(req(&[b"XGROUP", b"CREATE", b"s", b"g", b"0"]), b"+OK\r\n");
+    assert!(
+        req(&[b"XREADGROUP", b"GROUP", b"g", b"c", b"STREAMS", b"s", b">"]).starts_with(b"*1\r\n")
+    );
+    let first = b"return redis.call('XCLAIM',KEYS[1],'g','other',0,'1-0','JUSTID')";
+    assert_eq!(req(&[b"EVAL", first, b"1", b"s"]), b"*1\r\n$3\r\n1-0\r\n");
+    let function=b"#!lua name=claimproof\nredis.register_function('claim_auto',function(k) local r=redis.call('XAUTOCLAIM',k[1],'g','third',0,'0-0','COUNT',1);return {r[1],r[2][1][1],r[2][1][2][2],#r[3]} end)";
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", function]),
+        b"$10\r\nclaimproof\r\n"
+    );
+    assert_eq!(
+        req(&[b"FCALL", b"claim_auto", b"1", b"s"]),
+        b"*4\r\n$3\r\n2-0\r\n$3\r\n1-0\r\n$1\r\n\0\r\n:0\r\n"
+    );
+}
+
+#[test]
+fn scripting_xinfo_uses_native_metadata_projection() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(req(&[b"XADD", b"s", b"1-0", b"f", b"\0"]), b"$3\r\n1-0\r\n");
+    assert_eq!(req(&[b"XGROUP", b"CREATE", b"s", b"g", b"0"]), b"+OK\r\n");
+    let ordinary = req(&[b"XINFO", b"GROUPS", b"s"]);
+    assert_eq!(
+        req(&[
+            b"EVAL_RO",
+            b"return redis.call('XINFO','GROUPS',KEYS[1])",
+            b"1",
+            b"s"
+        ]),
+        ordinary
+    );
+    let code=b"redis.setresp(3);local r=redis.call('XINFO','STREAM',KEYS[1]);return {r.map.length,r.map['first-entry'][2][2]}";
+    assert_eq!(
+        req(&[b"EVAL_RO", code, b"1", b"s"]),
+        b"*2\r\n:1\r\n$1\r\n\0\r\n"
+    );
+    let f=b"#!lua name=infoproof\nredis.register_function{function_name='stream_full',flags={'no-writes'},callback=function(k) redis.setresp(3);local r=redis.call('XINFO','STREAM',k[1],'FULL','COUNT',1);return {r.map.groups[1].map.name,r.map.entries[1][1]} end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$9\r\ninfoproof\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"stream_full", b"1", b"s"]),
+        b"*2\r\n$1\r\ng\r\n$3\r\n1-0\r\n"
+    );
+}
+
+#[test]
+fn scripting_conditional_strings_and_lcs_reuse_native_replies() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(req(&[b"SET", b"a", b"abc"]), b"+OK\r\n");
+    assert_eq!(req(&[b"SET", b"b", b"ac"]), b"+OK\r\n");
+    let digest = req(&[b"DIGEST", b"a"]);
+    assert_eq!(
+        req(&[
+            b"EVAL_RO",
+            b"return redis.call('DIGEST',KEYS[1])",
+            b"1",
+            b"a"
+        ]),
+        digest
+    );
+    let idx=b"redis.setresp(3);local r=redis.call('LCS',KEYS[1],KEYS[2],'IDX','WITHMATCHLEN');return {r.map.len,#r.map.matches}";
+    assert_eq!(
+        req(&[b"EVAL_RO", idx, b"2", b"a", b"b"]),
+        b"*2\r\n:2\r\n:2\r\n"
+    );
+    let compare =
+        b"local h=redis.call('DIGEST',KEYS[1]);return redis.call('DELEX',KEYS[1],'IFDEQ',h)";
+    assert_eq!(req(&[b"EVAL", compare, b"1", b"a"]), b":1\r\n");
+    let f=b"#!lua name=incrementproof\nredis.register_function('inc_value',function(k) redis.setresp(3);local r=redis.call('INCREX',k[1],'BYFLOAT',0.25);return {r[1].double==0.25 and 1 or 0,r[2].double==0.25 and 1 or 0} end)";
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", f]),
+        b"$14\r\nincrementproof\r\n"
+    );
+    assert_eq!(
+        req(&[b"FCALL", b"inc_value", b"1", b"n"]),
+        b"*2\r\n:1\r\n:1\r\n"
+    );
+}
+
+#[test]
+fn scripting_bitrangeintarray_uses_native_bounded_offsets() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(req(&[b"SET", b"bits", b"\x81\x00\xff"]), b"+OK\r\n");
+    assert_eq!(
+        req(&[
+            b"EVAL_RO",
+            b"return redis.call('BITRANGEINTARRAY',KEYS[1],0,-1,'BIT','LIMIT',2)",
+            b"1",
+            b"bits"
+        ]),
+        b"*2\r\n:0\r\n:7\r\n"
+    );
+    assert_eq!(req(&[b"SET", b"bits", &[255; 32]]), b"+OK\r\n");
+    let reply = req(&[
+        b"EVAL_RO",
+        b"local r=redis.pcall('BITRANGEINTARRAY',KEYS[1],0,-1);return r.err and 1 or 0",
+        b"1",
+        b"bits",
+    ]);
+    assert_eq!(reply, b":1\r\n");
+    assert!(req(&[b"BITRANGEINTARRAY", b"bits", b"0", b"-1"]).starts_with(b"*256\r\n"));
+}
+
+#[test]
+fn scripting_container_scan_reuses_native_cursor() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(req(&[b"HSET", b"h", b"a", b"x", b"b", b"y"]), b":2\r\n");
+    let script = b"local cur='0';local n=0;repeat local p=redis.call('HSCAN',KEYS[1],cur,'COUNT',1);cur=p[1];n=n+#p[2] until cur=='0';return n";
+    assert_eq!(req(&[b"EVAL_RO", script, b"1", b"h"]), b":4\r\n");
+    let f = b"#!lua name=scanproof\nredis.register_function{function_name='setscan',flags={'no-writes'},callback=function(k) redis.setresp(3);local r=redis.call('SSCAN',k[1],0,'MATCH','a*');return {r[1],r[2]} end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$9\r\nscanproof\r\n");
+    assert_eq!(req(&[b"SADD", b"s", b"abc", b"xyz"]), b":2\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"setscan", b"1", b"s"]),
+        b"*2\r\n$1\r\n0\r\n*1\r\n$3\r\nabc\r\n"
+    );
+}
+
+#[test]
+fn scripting_spop_checks_reply_before_staged_removal() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(req(&[b"SADD", b"s", b"a"]), b":1\r\n");
+    assert_eq!(
+        req(&[b"EVAL", b"return redis.call('SPOP',KEYS[1])", b"1", b"s"]),
+        b"$1\r\na\r\n"
+    );
+    for i in 0..150 {
+        assert_eq!(req(&[b"SADD", b"s", i.to_string().as_bytes()]), b":1\r\n");
+    }
+    let script = b"local r=redis.pcall('SPOP',KEYS[1],150);return r.err and 1 or 0";
+    assert_eq!(req(&[b"EVAL", script, b"1", b"s"]), b":1\r\n");
+    assert_eq!(req(&[b"SCARD", b"s"]), b":150\r\n");
+    assert_eq!(
+        req(&[b"EVAL", b"return #redis.call('SPOP',KEYS[1],2)", b"1", b"s"]),
+        b":2\r\n"
+    );
+    assert_eq!(req(&[b"SCARD", b"s"]), b":148\r\n");
+}
+
+#[test]
+fn scripting_random_members_use_native_reply_shapes() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(req(&[b"HSET", b"h", b"a", b"1"]), b":1\r\n");
+    assert_eq!(req(&[b"ZADD", b"z", b"2", b"a"]), b":1\r\n");
+    assert_eq!(req(&[b"SADD", b"s", b"a"]), b":1\r\n");
+    let f = b"#!lua name=randomproof\nredis.register_function{function_name='random_hash',flags={'no-writes'},callback=function(k) redis.setresp(3);local r=redis.call('HRANDFIELD',k[1],1,'WITHVALUES');return r[1] end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$11\r\nrandomproof\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"random_hash", b"1", b"h"]),
+        b"*2\r\n$1\r\na\r\n$1\r\n1\r\n"
+    );
+    assert_eq!(req(&[b"EVAL_RO", b"redis.setresp(3);local r=redis.call('ZRANDMEMBER',KEYS[1],1,'WITHSCORES');return {r[1][1],r[1][2].double==2 and 1 or 0}", b"1", b"z"]), b"*2\r\n$1\r\na\r\n:1\r\n");
+    assert_eq!(
+        req(&[
+            b"EVAL_RO",
+            b"return redis.call('SRANDMEMBER',KEYS[1],-2)",
+            b"1",
+            b"s"
+        ]),
+        b"*2\r\n$1\r\na\r\n$1\r\na\r\n"
+    );
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn scripting_suggestion_trie_reuses_native_query_and_updates() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    let script = b"return redis.call('FT.SUGADD',KEYS[1],'hello',4,'PAYLOAD',ARGV[1])";
+    assert_eq!(req(&[b"EVAL", script, b"1", b"q", b"x\x00y"]), b":1\r\n");
+    let f = b"#!lua name=sugproof\nredis.register_function{function_name='sugread',flags={'no-writes'},callback=function(k) redis.setresp(3);local r=redis.call('FT.SUGGET',k[1],'he','WITHSCORES','WITHPAYLOADS');return {r[1],r[2].double>0 and 1 or 0,r[3]} end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$8\r\nsugproof\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"sugread", b"1", b"q"]),
+        b"*3\r\n$5\r\nhello\r\n:1\r\n$3\r\nx\x00y\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('FT.SUGDEL',KEYS[1],'hello')",
+            b"1",
+            b"q"
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(req(&[b"FT.SUGLEN", b"q"]), b":0\r\n");
+}
+
+#[test]
+fn scripting_sort_uses_declared_scope_and_native_indexed_commit() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(req(&[b"RPUSH", b"l", b"a", b"b"]), b":2\r\n");
+    assert_eq!(req(&[b"SET", b"w_a", b"2"]), b"+OK\r\n");
+    assert_eq!(req(&[b"SET", b"w_b", b"1"]), b"+OK\r\n");
+    assert_eq!(
+        req(&[
+            b"EVAL_RO",
+            b"return redis.call('SORT_RO',KEYS[1],'BY','w_*')",
+            b"3",
+            b"l",
+            b"w_a",
+            b"w_b"
+        ]),
+        b"*2\r\n$1\r\nb\r\n$1\r\na\r\n"
+    );
+    let script =
+        b"local r=redis.pcall('SORT',KEYS[1],'BY','w_*','STORE',KEYS[2]);return r.err and 1 or 0";
+    assert_eq!(
+        req(&[b"EVAL", script, b"3", b"l", b"dst", b"w_a"]),
+        b":1\r\n"
+    );
+    assert_eq!(req(&[b"EXISTS", b"dst"]), b":0\r\n");
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('SORT',KEYS[1],'BY','w_*','STORE',KEYS[2])",
+            b"4",
+            b"l",
+            b"dst",
+            b"w_a",
+            b"w_b"
+        ]),
+        b":2\r\n"
+    );
+    assert_eq!(
+        req(&[b"LRANGE", b"dst", b"0", b"-1"]),
+        b"*2\r\n$1\r\nb\r\n$1\r\na\r\n"
+    );
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn scripting_aggregate_and_cursor_project_native_results() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(
+        req(&[
+            b"FT.CREATE",
+            b"idx",
+            b"ON",
+            b"HASH",
+            b"PREFIX",
+            b"1",
+            b"d:",
+            b"SCHEMA",
+            b"n",
+            b"NUMERIC",
+            b"SORTABLE"
+        ]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"HSET", b"d:1", b"n", b"1"]), b":1\r\n");
+    assert_eq!(req(&[b"HSET", b"d:2", b"n", b"2"]), b":1\r\n");
+    let script = b"local r=redis.call('FT.AGGREGATE','idx','*','GROUPBY',0,'REDUCE','SUM',1,'@n','AS','total');return r[2][2]";
+    assert_eq!(req(&[b"EVAL_RO", script, b"0"]), b"$1\r\n3\r\n");
+    let f = b"#!lua name=aggproof\nredis.register_function{function_name='cursor_aggregate',flags={'no-writes'},callback=function(k) local r=redis.call('FT.AGGREGATE','idx','*','LOAD',1,'@n','SORTBY',2,'@n','ASC','WITHCURSOR','COUNT',1);local s=redis.call('FT.CURSOR','READ','idx',r[2]);return {r[1][2][2],s[1][2][2]} end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", f]), b"$8\r\naggproof\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"cursor_aggregate", b"0"]),
+        b"*2\r\n$1\r\n1\r\n$1\r\n2\r\n"
+    );
+}
+
+#[test]
+fn scripting_dump_restore_and_publish_use_native_effects() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut sub = server.connect();
+    assert_eq!(
+        request(&mut sub, RespVersion::Resp2, &[b"SUBSCRIBE", b"events"]),
+        b"*3\r\n$9\r\nsubscribe\r\n$6\r\nevents\r\n:1\r\n"
+    );
+    assert_eq!(
+        request(&mut peer, RespVersion::Resp2, &[b"SET", b"a", b"x\x00y"]),
+        b"+OK\r\n"
+    );
+    let script=b"local d=redis.call('DUMP',KEYS[1]);redis.call('RESTORE',KEYS[2],0,d);return redis.call('PUBLISH','events','done')";
+    assert_eq!(
+        request(
+            &mut peer,
+            RespVersion::Resp2,
+            &[b"EVAL", script, b"2", b"a", b"b"]
+        ),
+        b":1\r\n"
+    );
+    assert_eq!(
+        request(&mut peer, RespVersion::Resp2, &[b"GET", b"b"]),
+        b"$3\r\nx\x00y\r\n"
+    );
+}
+
+#[test]
+fn scripting_transfer_uses_native_indexed_operations_in_selected_database() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(req(&[b"SELECT", b"1"]), b"+OK\r\n");
+    assert_eq!(req(&[b"SET", b"a", b"value"]), b"+OK\r\n");
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('COPY',KEYS[1],KEYS[2],'DB',1)",
+            b"2",
+            b"a",
+            b"b"
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('RENAMENX',KEYS[1],KEYS[2])",
+            b"2",
+            b"b",
+            b"c"
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(req(&[b"GET", b"c"]), b"$5\r\nvalue\r\n");
+    assert_eq!(req(&[b"EXISTS", b"b"]), b":0\r\n");
+    assert_eq!(req(&[b"SELECT", b"0"]), b"+OK\r\n");
+    assert_eq!(req(&[b"EXISTS", b"a", b"b", b"c"]), b":0\r\n");
+}
+
+#[test]
+fn scripting_keyspace_metadata_uses_global_scope_without_undeclared_value_access() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(req(&[b"SET", b"secret", b"hidden"]), b"+OK\r\n");
+    assert_eq!(req(&[b"SELECT", b"1"]), b"+OK\r\n");
+    assert_eq!(req(&[b"SET", b"a", b"x"]), b"+OK\r\n");
+    assert_eq!(req(&[b"RPUSH", b"b", b"y"]), b":1\r\n");
+    assert_eq!(
+        req(&[b"EVAL_RO", b"return redis.call('DBSIZE')", b"0"]),
+        b":2\r\n"
+    );
+    let code=b"local r=redis.call('KEYS','*');table.sort(r);local bad=redis.pcall('GET',r[1]);return {r,bad.err and 1 or 0}";
+    assert_eq!(
+        req(&[b"EVAL_RO", code, b"0"]),
+        b"*2\r\n*2\r\n$1\r\na\r\n$1\r\nb\r\n:1\r\n"
+    );
+}
+
+#[test]
+fn scripting_shard_publication_is_not_a_storage_key() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut sub = server.connect();
+    assert_eq!(
+        request(&mut sub, RespVersion::Resp2, &[b"SSUBSCRIBE", b"channel"]),
+        b"*3\r\n$10\r\nssubscribe\r\n$7\r\nchannel\r\n:1\r\n"
+    );
+    assert_eq!(
+        request(
+            &mut peer,
+            RespVersion::Resp2,
+            &[
+                b"EVAL",
+                b"return redis.call('SPUBLISH','channel','data')",
+                b"0"
+            ]
+        ),
+        b":1\r\n"
+    );
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn scripting_hybrid_projects_shared_fusion_rows() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(
+        req(&[
+            b"FT.CREATE",
+            b"idx",
+            b"PREFIX",
+            b"1",
+            b"d:",
+            b"SCHEMA",
+            b"body",
+            b"TEXT",
+            b"v",
+            b"VECTOR",
+            b"FLAT",
+            b"6",
+            b"TYPE",
+            b"FLOAT32",
+            b"DIM",
+            b"2",
+            b"DISTANCE_METRIC",
+            b"L2"
+        ]),
+        b"+OK\r\n"
+    );
+    let vector = [0, 0, 128, 63, 0, 0, 0, 0];
+    assert_eq!(
+        req(&[b"HSET", b"d:1", b"body", b"red", b"v", &vector]),
+        b":2\r\n"
+    );
+    let script=b"redis.setresp(3);local r=redis.call('FT.HYBRID','idx','SEARCH','red','VSIM','@v','$vec','PARAMS',2,'vec',ARGV[1]);for k,v in pairs(r.map) do if k.ok=='total_results' then return v end end";
+    assert_eq!(req(&[b"EVAL_RO", script, b"0", &vector]), b":1\r\n");
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn scripting_legacy_document_access_preserves_declarations() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(
+        req(&[
+            b"FT.CREATE",
+            b"idx",
+            b"ON",
+            b"HASH",
+            b"PREFIX",
+            b"1",
+            b"d:",
+            b"SCHEMA",
+            b"t",
+            b"TAG"
+        ]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"HSET", b"d:1", b"t", b"x"]), b":1\r\n");
+    assert_eq!(
+        req(&[
+            b"EVAL_RO",
+            b"return redis.call('FT.GET','idx',KEYS[1])",
+            b"1",
+            b"d:1"
+        ]),
+        b"*2\r\n$1\r\nt\r\n$1\r\nx\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL_RO",
+            b"local r=redis.pcall('FT.MGET','idx','d:1');return r.err and 1 or 0",
+            b"0"
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return redis.call('FT.DEL','idx',KEYS[1])",
+            b"1",
+            b"d:1"
+        ]),
+        b":1\r\n"
+    );
+    assert_eq!(req(&[b"EXISTS", b"d:1"]), b":0\r\n");
+}
+
+#[test]
+fn scripting_legacy_search_key_metadata_rejects_short_getkeys_without_panicking() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    for sub in [b"GETKEYS".as_slice(), b"GETKEYSANDFLAGS"] {
+        for command in [b"FT.MGET".as_slice(), b"FT.GET", b"FT.DEL"] {
+            assert_eq!(
+                req(&[b"COMMAND", sub, command]),
+                b"-ERR Invalid number of arguments specified for command\r\n"
+            );
+            assert_eq!(
+                req(&[b"COMMAND", sub, command, b"idx"]),
+                b"-ERR Invalid number of arguments specified for command\r\n"
+            );
+            assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
+        }
+    }
+    assert_eq!(
+        req(&[b"COMMAND", b"GETKEYS", b"FT.MGET", b"idx", b"one", b"two"]),
+        b"*2\r\n$3\r\none\r\n$3\r\ntwo\r\n"
+    );
 }

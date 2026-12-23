@@ -28,6 +28,8 @@ cargo build --release --locked -p nazo-state-server
 target/release/nazo-state-server 127.0.0.1:6380 128
 ```
 
+Linux GNU server binaries use jemalloc by default. Building them requires a C compiler and GNU Make. The embedded crate uses the host allocator. For a system-allocator server with the same command set, append `--no-default-features --features replication,cluster,sentinel,vector,timeseries,probabilistic,json,search`.
+
 In another terminal, write over RESP2 and read over RESP3.
 
 ```sh
@@ -84,7 +86,7 @@ fn main() -> std::io::Result<()> {
 - **Typed and byte views** share keys. Inspect a value in place, take an owned copy or update it atomically. [Embedded guide](docs/integration/embedded.md)
 - **Native collections** include hashes, lists, sets, sorted sets and streams. Compact and resident representations share expiration and transaction semantics. [Command examples](docs/protocol/commands.md)
 - **[TLS 1.3](docs/protocol/tls.md)** is optional. Use mutual authentication for node links and choose preferred or required X25519MLKEM768 hybrid key exchange.
-- **RESP sessions** can run in process or over TCP. The server also offers optional JSON, search, vector and time-series features. Check [Redis compatibility](docs/protocol/redis-compatibility.md) before switching clients. Lua scripting is unsupported.
+- **RESP sessions** can run in process or over TCP. The server also offers optional JSON, search, vector and time-series features. Check [Redis compatibility](docs/protocol/redis-compatibility.md) before switching clients. Lua scripting and Function libraries are available with the opt-in `lua` feature; default builds do not include an interpreter.
 
 ## Durability
 

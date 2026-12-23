@@ -21,6 +21,7 @@ pub(super) use function_vm::{CatalogExec, Invocation};
 pub(crate) use transaction_cache::{Control, ExecCache};
 mod random;
 mod replies;
+mod scope_proof;
 mod vm;
 use omnilua::{Error, Lua, Value};
 pub(crate) use vm::MAX_BYTES;
@@ -313,12 +314,35 @@ pub(super) fn dispatch(
     let Some(eval) = Eval::prepare(&waiters.scripts, a, out, waiters.cluster_mode())? else {
         return Ok(());
     };
-    let reply = crate::transaction::script_rows(db, database, waiters, &eval.keys, |store| {
-        eval.run(&waiters.scripts, &waiters.scripts.interrupt, store, version)
-    })?;
+    let reply = crate::transaction::script_rows(
+        db,
+        database,
+        waiters,
+        &eval.keys,
+        eval.scope_required,
+        |store, query| {
+            eval.run(
+                &waiters.scripts,
+                &waiters.scripts.interrupt,
+                &store,
+                version,
+                query,
+            )
+        },
+    )?;
     out.extend_from_slice(&reply);
     Ok(())
 }
+
+/// A query borrows the already-entered catalog and storage scope. No nested
+/// acquisition and no service-path dispatch cost.
+pub(super) type ScriptQuery<'a> = dyn for<'args> Fn(
+        Args<'args>,
+        RespVersion,
+        &mut Vec<u8>,
+        &mut crate::commands::NativeExecution<'_>,
+    ) -> io::Result<bool>
+    + 'a;
 
 pub(crate) const SOURCE_LIMIT: usize = vm::MAX_SOURCE;
 
@@ -423,11 +447,13 @@ pub(super) fn eval_key_count(a: Args<'_>) -> Result<usize, &'static str> {
 }
 
 struct Eval<'a> {
+    source_or_digest: &'a [u8],
     keys: Vec<&'a [u8]>,
     script: Script,
     json_config: cjson::Config,
     cached: Option<(ScriptId, Arc<[u8]>)>,
     read_only: bool,
+    scope_required: bool,
 }
 
 impl<'a> Eval<'a> {
@@ -499,14 +525,18 @@ impl<'a> Eval<'a> {
             cache.put(source, Admission::Eval)?;
         }
         let read_only = read_only_verb || script.policy.no_writes;
+        let scope_required =
+            ldb::current().is_some() || !scope_proof::fixed_call(source, &keys, &argv);
         keys.sort_unstable();
         keys.dedup();
         Ok(Some(Self {
+            source_or_digest: a.at(1),
             keys,
             script,
             json_config,
             cached,
             read_only,
+            scope_required,
         }))
     }
 
@@ -516,6 +546,7 @@ impl<'a> Eval<'a> {
         registry: &interrupt::Registry,
         store: &impl Engine,
         version: RespVersion,
+        query: Option<&ScriptQuery<'_>>,
     ) -> io::Result<Vec<u8>> {
         let Some(active) = registry.begin(interrupt::Kind::Eval) else {
             let mut reply = Vec::new();
@@ -534,16 +565,35 @@ impl<'a> Eval<'a> {
                 if host_error.is_some() {
                     return Err(invalid("script storage error"));
                 }
-                let response = execute_nested_controlled(
+                let mut read_value = None;
+                let response = execute_nested_with(
                     store,
-                    &self.keys,
-                    self.read_only,
                     args,
-                    inner,
-                    active.token(),
+                    ScriptExecution {
+                        keys: &self.keys,
+                        read_only: self.read_only,
+                        inner,
+                        turn: active.token(),
+                        query,
+                    },
+                    |out, read| {
+                        let Some(size) = nested_read_size(out, &read, inner) else {
+                            return 0;
+                        };
+                        read_value = Some(replies::read_to_lua(lua, read, inner));
+                        size
+                    },
                 );
                 match response {
-                    Ok(reply) => nested_reply(lua, &reply.map_err(invalid)?, inner),
+                    Ok(reply) => {
+                        let reply = reply.map_err(invalid)?;
+                        if reply.is_empty()
+                            && let Some(value) = read_value
+                        {
+                            return value;
+                        }
+                        nested_reply(lua, &reply, inner)
+                    }
                     Err(error) => {
                         host_error = Some(error);
                         Err(invalid("script storage error"))
@@ -568,7 +618,12 @@ impl<'a> Eval<'a> {
         }
         if let Err(error) = result {
             reply.clear();
-            script_error(&mut reply, &error);
+            let id = self
+                .cached
+                .as_ref()
+                .map_or_else(|| digest(self.source_or_digest), |(id, _)| *id);
+            let message = runtime_error_message(&error, "user_script", &id);
+            append_runtime_error(&mut reply, &message);
         }
         Ok(reply)
     }
@@ -596,6 +651,7 @@ pub(super) fn queued_eval(
     a: Args<'_>,
     out: &mut Vec<u8>,
     indexed: impl Fn(&[u8]) -> bool,
+    query: Option<&ScriptQuery<'_>>,
 ) -> io::Result<()> {
     let QueuedEval {
         cache,
@@ -609,8 +665,14 @@ pub(super) fn queued_eval(
     let Some(eval) = Eval::prepare(cache, a, out, waiters.cluster_mode())? else {
         return Ok(());
     };
-    if check_queued_keys(store, &eval.keys, indexed, out)? {
-        out.extend_from_slice(&eval.run(cache, &waiters.scripts.interrupt, store, version)?);
+    if check_queued_keys(&eval.keys, indexed, out) {
+        out.extend_from_slice(&eval.run(
+            cache,
+            &waiters.scripts.interrupt,
+            store,
+            version,
+            query,
+        )?);
     }
     Ok(())
 }
@@ -618,7 +680,6 @@ pub(super) fn queued_eval(
 #[derive(Clone, Copy, Debug)]
 pub(super) enum KeyRejection {
     Indexed,
-    TooLarge,
     #[cfg(feature = "replication")]
     ReplicationBudget,
 }
@@ -631,7 +692,6 @@ impl KeyRejection {
     fn wire_error(self) -> &'static str {
         match self {
             Self::Indexed => "-ERR scripts on indexed keys are not supported",
-            Self::TooLarge => "-ERR script key exceeds the configured value limit",
             #[cfg(feature = "replication")]
             Self::ReplicationBudget => "-ERR script effects exceed the replication batch limit",
         }
@@ -646,23 +706,12 @@ impl std::fmt::Display for KeyRejection {
 
 impl std::error::Error for KeyRejection {}
 
-fn check_queued_keys(
-    store: &impl Engine,
-    keys: &[&[u8]],
-    indexed: impl Fn(&[u8]) -> bool,
-    out: &mut Vec<u8>,
-) -> io::Result<bool> {
-    for key in keys {
-        if indexed(key) {
-            KeyRejection::Indexed.reply(out);
-            return Ok(false);
-        }
-        if store.get(key, |row| row.is_some_and(|v| v.len() > MAX_BYTES))? {
-            KeyRejection::TooLarge.reply(out);
-            return Ok(false);
-        }
+fn check_queued_keys(keys: &[&[u8]], indexed: impl Fn(&[u8]) -> bool, out: &mut Vec<u8>) -> bool {
+    if keys.iter().any(|key| indexed(key)) {
+        KeyRejection::Indexed.reply(out);
+        return false;
     }
-    Ok(true)
+    true
 }
 
 #[cfg(test)]
@@ -675,7 +724,27 @@ fn execute_nested(
 ) -> io::Result<Result<Vec<u8>, &'static str>> {
     let registry = interrupt::Registry::default();
     let turn = registry.begin(interrupt::Kind::Eval).unwrap();
-    execute_nested_controlled(store, keys, read_only, argv, inner, turn.token())
+    execute_nested_with(
+        store,
+        argv,
+        ScriptExecution {
+            keys,
+            read_only,
+            inner,
+            turn: turn.token(),
+            query: None,
+        },
+        |out, read| {
+            let Some(size) = nested_read_size(out, &read, inner) else {
+                return 0;
+            };
+            match read {
+                ReadReply::Array(values) => resp::append_array(out, values, size, inner),
+                value => value.append(out, inner),
+            }
+            0
+        },
+    )
 }
 
 fn execute_nested_controlled(
@@ -685,155 +754,102 @@ fn execute_nested_controlled(
     argv: &[Vec<u8>],
     inner: RespVersion,
     turn: &interrupt::Turn,
+    query: Option<&ScriptQuery<'_>>,
+) -> io::Result<Result<replies::FunctionReply, &'static str>> {
+    let mut owned = None;
+    execute_nested_with(
+        store,
+        argv,
+        ScriptExecution {
+            keys,
+            read_only,
+            inner,
+            turn,
+            query,
+        },
+        |out, read| {
+            let Some(size) = nested_read_size(out, &read, inner) else {
+                return 0;
+            };
+            owned = Some(replies::FunctionReply::from_read(read, size));
+            size
+        },
+    )
+    .map(|result| {
+        result.map(|wire| {
+            if wire.is_empty()
+                && let Some(owned) = owned
+            {
+                return owned;
+            }
+            replies::FunctionReply::Encoded(wire)
+        })
+    })
+}
+
+struct ScriptExecution<'a, 'q> {
+    keys: &'a [&'a [u8]],
+    read_only: bool,
+    inner: RespVersion,
+    turn: &'a interrupt::Turn,
+    query: Option<&'a ScriptQuery<'q>>,
+}
+
+fn execute_nested_with(
+    store: &impl Engine,
+    argv: &[Vec<u8>],
+    execution: ScriptExecution<'_, '_>,
+    emit_read: impl FnOnce(&mut Vec<u8>, ReadReply<'_>) -> usize,
 ) -> io::Result<Result<Vec<u8>, &'static str>> {
-    let Some((verb, rest)) = argv.split_first() else {
+    let ScriptExecution {
+        keys,
+        read_only,
+        inner,
+        turn,
+        query,
+    } = execution;
+    let Some(verb) = argv.first() else {
         return Ok(Err("missing script command"));
     };
-    let is = |word: &[u8]| verb.eq_ignore_ascii_case(word);
-    let one_key_read = [
-        b"GET".as_slice(),
-        b"STRLEN",
-        b"TYPE",
-        b"TTL",
-        b"PTTL",
-        b"EXPIRETIME",
-        b"PEXPIRETIME",
-        b"HLEN",
-        b"LLEN",
-        b"SCARD",
-        b"ZCARD",
-        b"XLEN",
-    ]
-    .into_iter()
-    .any(is);
-    let sorted_read = [
-        b"ZRANGE".as_slice(),
-        b"ZREVRANGE",
-        b"ZRANGEBYSCORE",
-        b"ZREVRANGEBYSCORE",
-    ]
-    .into_iter()
-    .any(is)
-        && rest.len() >= 3
-        || is(b"ZCOUNT") && rest.len() == 3;
-    let collection_read = ([b"HGETALL".as_slice(), b"HKEYS", b"HVALS", b"SMEMBERS"]
-        .into_iter()
-        .any(is)
-        && rest.len() == 1)
-        || (is(b"LRANGE") && rest.len() == 3)
-        || ((is(b"HMGET") || is(b"SMISMEMBER")) && rest.len() >= 2);
-    let list_pop = (is(b"LPOP") || is(b"RPOP")) && (1..=2).contains(&rest.len());
-    let list_edit = ([b"LSET".as_slice(), b"LTRIM", b"LREM"].into_iter().any(is)
-        && rest.len() == 3)
-        || (is(b"LINSERT") && rest.len() == 4);
-    let string_write = is(b"APPEND") && rest.len() == 2 || is(b"SETRANGE") && rest.len() == 3;
-    let bitmap_write = is(b"SETBIT") && rest.len() == 3;
-    let bitmap_read = (is(b"GETBIT") && rest.len() == 2)
-        || (is(b"BITCOUNT") && matches!(rest.len(), 1 | 3 | 4))
-        || (is(b"BITPOS") && (2..=5).contains(&rest.len()));
-    let alternating_keys = is(b"MSET") || is(b"MSETNX");
-    let no_key_read = (is(b"PING") && rest.len() <= 1)
-        || (is(b"ECHO") && rest.len() == 1)
-        || (is(b"TIME") && rest.is_empty());
-    let (read, key_count) = if no_key_read {
-        (true, 0)
-    } else if (one_key_read && rest.len() == 1)
-        || ([
-            b"HGET".as_slice(),
-            b"HEXISTS",
-            b"HSTRLEN",
-            b"LINDEX",
-            b"SISMEMBER",
-            b"ZSCORE",
-            b"ZRANK",
-            b"ZREVRANK",
-        ]
-        .into_iter()
-        .any(is)
-            && rest.len() == 2)
-        || ((is(b"GETRANGE") || is(b"SUBSTR")) && rest.len() == 3)
-        || sorted_read
-        || bitmap_read
-        || collection_read
-        || (is(b"ZMSCORE") && rest.len() >= 2)
-        || ((is(b"ZRANK") || is(b"ZREVRANK"))
-            && rest.len() == 3
-            && rest[2].eq_ignore_ascii_case(b"WITHSCORE"))
-    {
-        (true, 1)
-    } else if (is(b"EXISTS") || is(b"MGET") || is(b"TOUCH")) && !rest.is_empty() {
-        (true, rest.len())
-    } else if (is(b"DEL") || is(b"UNLINK")) && !rest.is_empty() {
-        (false, rest.len())
-    } else if alternating_keys && !rest.is_empty() && rest.len().is_multiple_of(2) {
-        (false, rest.len() / 2)
-    } else if ([b"INCR".as_slice(), b"DECR", b"GETDEL", b"PERSIST"]
-        .into_iter()
-        .any(is)
-        && rest.len() == 1)
-        || ([
-            b"INCRBY".as_slice(),
-            b"DECRBY",
-            b"INCRBYFLOAT",
-            b"GETSET",
-            b"SETNX",
-        ]
-        .into_iter()
-        .any(is)
-            && rest.len() == 2)
-        || ([b"SETEX".as_slice(), b"PSETEX"].into_iter().any(is) && rest.len() == 3)
-        || (is(b"SET") && rest.len() >= 2)
-        || (is(b"GETEX") && !rest.is_empty())
-        || ([b"EXPIRE".as_slice(), b"PEXPIRE", b"EXPIREAT", b"PEXPIREAT"]
-            .into_iter()
-            .any(is)
-            && rest.len() >= 2)
-        || ([
-            b"LPUSH".as_slice(),
-            b"RPUSH",
-            b"LPUSHX",
-            b"RPUSHX",
-            b"SADD",
-            b"SREM",
-            b"ZREM",
-        ]
-        .into_iter()
-        .any(is)
-            && rest.len() >= 2)
-        || (is(b"ZADD") && rest.len() >= 3)
-        || string_write
-        || bitmap_write
-        || list_pop
-        || list_edit
-        || (is(b"HDEL") && rest.len() >= 2)
-        || ([
-            b"HSETNX".as_slice(),
-            b"HINCRBY",
-            b"HINCRBYFLOAT",
-            b"ZINCRBY",
-        ]
-        .into_iter()
-        .any(is)
-            && rest.len() == 3)
-        || ((is(b"HSET") || is(b"HMSET")) && rest.len() >= 3 && !rest.len().is_multiple_of(2))
-    {
-        (false, 1)
-    } else {
-        return Ok(Err("command is not allowed in this script"));
+    let mut word = [0; 32];
+    let Some(name) = engine::command_word(verb, &mut word) else {
+        return Ok(Err("ERR Unknown Redis command called from script"));
     };
-    if !read && read_only {
+    let refs: smallvec::SmallVec<[&[u8]; 8]> = argv.iter().map(Vec::as_slice).collect();
+    let args = Args::Borrowed(&refs);
+    let Some((_, metadata)) = crate::commands::metadata::resolve(args) else {
+        return Ok(Err("ERR Unknown Redis command called from script"));
+    };
+    let read = !metadata.script_writes();
+    if metadata.details().flags().contains(&"noscript")
+        || !crate::transaction::script_scope_supports(args, name)
+        || (!read && read_only)
+    {
         return Ok(Err("command is not allowed in this script"));
     }
-    if rest
-        .iter()
-        .step_by(if alternating_keys { 2 } else { 1 })
-        .take(key_count)
-        .any(|key| keys.binary_search(&key.as_slice()).is_err())
-    {
-        return Ok(Err("script accessed an undeclared key"));
+    if let Err(error) = crate::commands::visit_keys(args, 0, metadata, |key, flags| {
+        // Sharded pub/sub channels have a routing spec but are not data keys.
+        // ACL still checks the channel. A cluster script must prove that
+        // its declared slot owns the shard publication before effects escape.
+        if flags
+            .as_array()
+            .is_some_and(|flags| flags.iter().any(|flag| flag.as_str() == Some("not_key")))
+        {
+            if !store.cluster_mode()
+                || keys.first().is_some_and(|declared| {
+                    crate::hash_slot::slot(declared) == crate::hash_slot::slot(key)
+                })
+            {
+                return Ok(());
+            }
+            return Err("script shard channel is outside the declared slot");
+        }
+        keys.binary_search(&key)
+            .map(|_| ())
+            .map_err(|_| "script accessed an undeclared key")
+    }) {
+        return Ok(Err(error.strip_prefix('-').unwrap_or(error)));
     }
-    let refs: Vec<_> = argv.iter().map(Vec::as_slice).collect();
-    let args = Args::Borrowed(&refs);
     if !crate::acl::current_allowed(args) {
         return Ok(Err("ACL denied script command"));
     }
@@ -844,49 +860,64 @@ fn execute_nested_controlled(
         return Ok(Err("Script killed by user with SCRIPT KILL..."));
     }
     let mut reply = Vec::new();
-    let result = if string_write {
-        crate::commands::lua_string_write(store, args, &mut reply)
-    } else if bitmap_write {
-        crate::commands::lua_setbit(store, args, &mut reply)
-    } else if sorted_read || collection_read || list_pop || list_edit {
-        let mut command = [0; 32];
-        let name = engine::command_word(verb, &mut command).expect("admitted collection command");
-        if list_pop {
-            crate::commands::lua_list_pop(store, name, args, &mut reply, inner)
-        } else if list_edit {
-            crate::commands::lua_list_edit(store, name, args, &mut reply, inner)
-        } else if sorted_read {
-            crate::commands::lua_sorted_read(
-                store,
-                name,
-                args,
+    // Effects are published by the enclosing staged scope, not this call.
+    // The catalog and database scope were acquired before storage, just as EXEC.
+    if crate::search::is_command(name) {
+        let Some(query) = query else {
+            #[cfg(feature = "search")]
+            crate::search::script_without_catalog(store, args, &mut reply);
+            #[cfg(not(feature = "search"))]
+            resp::error(
                 &mut reply,
-                inner,
-                MAX_REPLY_FRAME,
-                MAX_ARGUMENTS,
-            )
-        } else {
-            crate::commands::lua_collection_read(store, name, args, &mut reply, inner)
-        }
-    } else {
-        // The script's enclosing storage scope owns replication effects, not
-        // individual host commands (which are still independently observed).
-        engine::execute_version_with::<false>(store, args, &mut reply, inner, |out, read| {
-            match read {
-                ReadReply::Array(values) => match resp::array_size_version(values, inner) {
-                    Ok(size) if size <= MAX_REPLY_FRAME && values.len() < MAX_ARGUMENTS => {
-                        resp::append_array(out, values, size, inner);
-                    }
-                    // Size includes repeated keys and framing. Never build an
-                    // oversized intermediate reply, even for repeated large values.
-                    _ => resp::error(out, "-ERR script command reply exceeds budget"),
-                },
-                value => value.append(out, inner),
+                "-ERR search catalog is not available in this script",
+            );
+            return Ok(Ok(reply));
+        };
+        let mut emit = Some(emit_read);
+        let mut sink = |out: &mut Vec<u8>, read: ReadReply<'_>| {
+            if let Some(emit) = emit.take() {
+                emit(out, read);
             }
-        })
-        .map(|_| ())
-    };
+        };
+        let mut execution = crate::commands::NativeExecution {
+            budget: crate::commands::ExecutionBudget::Script,
+            sink: Some(&mut sink),
+        };
+        if let Err(error) = query(args, inner, &mut reply, &mut execution) {
+            if error
+                .get_ref()
+                .is_some_and(|cause| cause.is::<crate::pipeline::UndeclaredKey>())
+            {
+                return Ok(Err("script accessed an undeclared key"));
+            }
+            if error.kind() == io::ErrorKind::InvalidInput {
+                reply.clear();
+                crate::commands::native_error(&mut reply, &error);
+            } else {
+                return Err(error);
+            }
+        }
+        if reply.len() > MAX_REPLY_FRAME {
+            return Ok(Err("script command reply exceeds budget"));
+        }
+        return Ok(Ok(reply));
+    }
+    let result = engine::execute_version_with::<false>(
+        store,
+        args,
+        Some(name),
+        &mut reply,
+        inner,
+        crate::commands::ExecutionBudget::Script,
+        emit_read,
+    );
     if let Err(error) = result {
+        if error
+            .get_ref()
+            .is_some_and(|cause| cause.is::<crate::pipeline::UndeclaredKey>())
+        {
+            return Ok(Err("script accessed an undeclared key"));
+        }
         if error.kind() == io::ErrorKind::InvalidInput {
             reply.clear();
             crate::commands::native_error(&mut reply, &error);
@@ -895,6 +926,263 @@ fn execute_nested_controlled(
         }
     }
     Ok(Ok(reply))
+}
+
+fn integer_reply_size(n: i64) -> usize {
+    n.unsigned_abs().checked_ilog10().unwrap_or(0) as usize + usize::from(n < 0) + 4
+}
+
+fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion) -> Option<usize> {
+    match read {
+        ReadReply::Null | ReadReply::Value { bytes: None, .. } => Some(resp::nil(inner).len()),
+        ReadReply::Status(s) => Some(s.len() + 3),
+        ReadReply::Integer(n) => Some(integer_reply_size(*n)),
+        ReadReply::Score(_) => Some(48),
+        ReadReply::Scores(values) if values.len() < MAX_ARGUMENTS => Some(8 + values.len() * 48),
+        ReadReply::RankScore(_, _) => Some(80),
+        ReadReply::Unsigned(n) => Some(if *n <= i64::MAX as u64 {
+            integer_reply_size(*n as i64)
+        } else {
+            30
+        }),
+        ReadReply::BorrowedScores(page) => page.wire_bound(inner),
+        ReadReply::IndexedValues(page) => page.wire_bound(),
+        ReadReply::Coordinates(points)
+            if 1 + points.len() + 2 * points.iter().flatten().count() <= MAX_ARGUMENTS =>
+        {
+            Some(8 + points.len() * 80)
+        }
+        ReadReply::GeoHits(page) => page.wire_bound(),
+        ReadReply::NumericFields(fields) if fields.len() * 2 < MAX_ARGUMENTS => Some(
+            8 + fields
+                .iter()
+                .map(|(name, _)| name.len() + 48)
+                .sum::<usize>(),
+        ),
+        ReadReply::Selection(page) => {
+            crate::engine::selection::selection_bound(page.key, page.rows.view(), inner)
+        }
+
+        ReadReply::OptionalIntegers(values) if values.len() < MAX_ARGUMENTS => Some(
+            3 + resp::decimal_digits(values.len())
+                + values
+                    .iter()
+                    .map(|v| v.map_or(resp::nil(inner).len(), integer_reply_size))
+                    .sum::<usize>(),
+        ),
+        #[cfg(feature = "json")]
+        ReadReply::JsonValues(page) => Some(page.wire_bound),
+        #[cfg(feature = "json")]
+        ReadReply::JsonRead(page) => Some(page.wire_bound),
+        #[cfg(feature = "json")]
+        ReadReply::JsonDocument(page) => Some(page.wire_bound),
+        #[cfg(any(feature = "probabilistic", feature = "vector"))]
+        ReadReply::Boolean(_) => Some(4),
+        #[cfg(feature = "vector")]
+        ReadReply::VectorInfo(_) => Some(512),
+        #[cfg(feature = "vector")]
+        ReadReply::VectorHits(page) => page.wire_bound(inner),
+        #[cfg(feature = "vector")]
+        ReadReply::VectorEmbedding(values) => Some(8 + values.len() * 40),
+        #[cfg(feature = "vector")]
+        ReadReply::VectorRaw(raw) => Some(128 + raw.data.len()),
+        #[cfg(feature = "vector")]
+        ReadReply::VectorLinks(page) => page.wire_bound(inner),
+        // Fixed-size response: at most two numbers, regardless of series size.
+        #[cfg(feature = "timeseries")]
+        ReadReply::IntegerDouble(_) => Some(64),
+        #[cfg(feature = "timeseries")]
+        ReadReply::SeriesRows(rows) if rows.len() * 3 < MAX_ARGUMENTS => Some(8 + rows.len() * 64),
+        #[cfg(feature = "timeseries")]
+        ReadReply::SeriesAligned(page) => page.wire_bound(),
+        #[cfg(feature = "timeseries")]
+        ReadReply::SeriesQuery(page) => page.wire_bound(),
+        #[cfg(feature = "timeseries")]
+        ReadReply::SeriesInfo(page) => page.as_ref()?.wire_bound(),
+        #[cfg(feature = "probabilistic")]
+        ReadReply::SketchFlags { values, .. } if values.len() < MAX_ARGUMENTS => Some(
+            8 + values
+                .iter()
+                .map(|value| {
+                    value
+                        .as_ref()
+                        .map_or_else(|e| e.to_string().len() + 3, |_| 4)
+                })
+                .sum::<usize>(),
+        ),
+        #[cfg(any(feature = "probabilistic", feature = "timeseries"))]
+        ReadReply::IntegerResults { values, .. } if values.len() < MAX_ARGUMENTS => Some(
+            8 + values
+                .iter()
+                .map(|value| {
+                    value
+                        .as_ref()
+                        .map_or_else(|e| e.to_string().len() + 8, |_| 24)
+                })
+                .sum::<usize>(),
+        ),
+        #[cfg(feature = "probabilistic")]
+        ReadReply::SketchItems(rows) if rows.len() < MAX_ARGUMENTS => {
+            let size = rows.iter().try_fold(8usize, |size, row| {
+                let len = match row {
+                    Ok(Some(item)) => crate::commands::probabilistic::topk_member(item).len() + 16,
+                    Ok(None) => 8,
+                    Err(e) => e.to_string().len() + 3,
+                };
+                size.checked_add(len)
+            })?;
+            (size <= MAX_REPLY_FRAME).then_some(size)
+        }
+        #[cfg(feature = "probabilistic")]
+        ReadReply::SketchList { rows, with_count }
+            if rows.len() * if *with_count { 2 } else { 1 } < MAX_ARGUMENTS =>
+        {
+            let size = rows.iter().try_fold(8usize, |size, (item, _)| {
+                size.checked_add(
+                    crate::commands::probabilistic::topk_member(item).len()
+                        + 16
+                        + if *with_count { 24 } else { 0 },
+                )
+            })?;
+            (size <= MAX_REPLY_FRAME).then_some(size)
+        }
+        #[cfg(feature = "probabilistic")]
+        ReadReply::SketchChunk(chunk) => Some(40 + chunk.data.map_or(0, <[u8]>::len)),
+        #[cfg(feature = "probabilistic")]
+        ReadReply::SketchDouble(_) => Some(40),
+        #[cfg(feature = "probabilistic")]
+        ReadReply::SketchDoubles(values) if values.len() < MAX_ARGUMENTS => {
+            Some(8 + 40 * values.len())
+        }
+        #[cfg(feature = "probabilistic")]
+        ReadReply::SketchInfo { fields, .. } if fields.len() * 2 < MAX_ARGUMENTS => Some(
+            8 + fields
+                .iter()
+                .map(|(name, _)| name.len() + 32)
+                .sum::<usize>(),
+        ),
+        ReadReply::StreamRange(page) => Some(page.wire_bound()),
+        ReadReply::StreamBatch(page) => Some(page.wire_bound()),
+        ReadReply::GroupRead(page) => Some(page.as_ref().expect("reply present").wire_bound()),
+        ReadReply::ClaimRead(page) => Some(page.as_ref().expect("reply present").wire_bound()),
+        ReadReply::StreamInfo(page) => Some(page.as_ref().expect("reply present").wire_bound()),
+        ReadReply::Scan(page) => Some(page.wire_bound()),
+        ReadReply::Collection(page) => Some(page.as_ref()?.wire_bound()),
+        ReadReply::HashPairs(page) => Some(page.bound),
+        #[cfg(feature = "search")]
+        ReadReply::Suggestion(page) => Some(page.bound),
+        ReadReply::DecimalPair(values) => {
+            Some(8 + values.iter().map(|v| v.len() + 16).sum::<usize>())
+        }
+        ReadReply::Lcs(page, _) => {
+            Some(64 + page.as_ref().expect("reply present").matches.len() * 128)
+        }
+        ReadReply::PendingSummary(_, bound) | ReadReply::PendingRows(_, bound) => Some(*bound),
+        ReadReply::Numbers { values, boolean } if values.len() < MAX_ARGUMENTS => Some(
+            3 + resp::decimal_digits(values.len())
+                + if *boolean {
+                    values.len() * 4
+                } else {
+                    values
+                        .iter()
+                        .copied()
+                        .map(integer_reply_size)
+                        .sum::<usize>()
+                },
+        ),
+        ReadReply::Value {
+            bytes: Some(bytes), ..
+        } if bytes.len() <= MAX_BYTES => Some(bytes.len() + resp::decimal_digits(bytes.len()) + 5),
+        #[cfg(feature = "search")]
+        ReadReply::SearchAggregate(page) => Some(page.as_ref().expect("reply present").bound),
+        #[cfg(feature = "search")]
+        ReadReply::Hybrid(page) => Some(page.as_ref().expect("reply present").bound),
+        #[cfg(feature = "search")]
+        ReadReply::LegacyDocuments(page) => Some(page.as_ref().expect("reply present").bound),
+        #[cfg(feature = "search")]
+        ReadReply::Spell(page) => Some(page.bound),
+        #[cfg(feature = "search")]
+        ReadReply::SearchStatusNames(names) => Some(
+            names
+                .iter()
+                .fold(16usize, |sum, name| sum.saturating_add(name.len() + 8)),
+        ),
+        #[cfg(feature = "search")]
+        ReadReply::SearchPlan(text, lines) => {
+            Some(text.len().saturating_mul(2).saturating_add(if *lines {
+                text.split('\n').count() * 3 + 8
+            } else {
+                16
+            }))
+        }
+        #[cfg(feature = "search")]
+        ReadReply::SearchSynonyms(terms) => {
+            Some(terms.iter().fold(32usize, |sum, (term, groups)| {
+                groups
+                    .iter()
+                    .fold(sum.saturating_add(term.len() + 32), |sum, group| {
+                        sum.saturating_add(group.len() + 16)
+                    })
+            }))
+        }
+        #[cfg(feature = "search")]
+        ReadReply::SearchFields(page) => match page.wire_bound(inner) {
+            Some(size) => Some(size),
+            None => {
+                resp::error(out, "-ERR script command reply exceeds budget");
+                None
+            }
+        },
+        #[cfg(feature = "search")]
+        ReadReply::SearchIds(page) => {
+            // The decoder limits aggregate nodes including parent containers.
+            let nodes = if inner == RespVersion::Resp2 {
+                page.names.len() + 2
+            } else {
+                11 + 5 * page.names.len()
+                    + usize::from(page.meta.timed_out)
+                    + usize::from(page.meta.prefix_limited)
+            };
+            let size = page.names.iter().try_fold(
+                if inner == RespVersion::Resp2 {
+                    3 + resp::decimal_digits(page.names.len() + 1)
+                        + integer_reply_size(page.meta.total)
+                } else {
+                    192 + 32 * page.names.len()
+                },
+                |size, name| {
+                    (name.len() <= MAX_BYTES).then(|| {
+                        size.saturating_add(name.len() + resp::decimal_digits(name.len()) + 5)
+                    })
+                },
+            );
+            if nodes <= MAX_ARGUMENTS && size.is_some_and(|size| size <= MAX_REPLY_FRAME) {
+                size
+            } else {
+                resp::error(out, "-ERR script command reply exceeds budget");
+                None
+            }
+        }
+        ReadReply::Array(values) | ReadReply::Set(values)
+            if values.len() < MAX_ARGUMENTS
+                && values
+                    .iter()
+                    .flatten()
+                    .all(|bytes| bytes.len() <= MAX_BYTES) =>
+        {
+            match resp::array_size_version(values, inner) {
+                Ok(size) if size <= MAX_REPLY_FRAME => Some(size),
+                _ => {
+                    resp::error(out, "-ERR script command reply exceeds budget");
+                    None
+                }
+            }
+        }
+        _ => {
+            resp::error(out, "-ERR script command reply exceeds budget");
+            None
+        }
+    }
 }
 
 fn nested_reply(lua: &Lua, reply: &[u8], inner: RespVersion) -> omnilua::Result<Value> {
@@ -916,6 +1204,7 @@ fn frame_to_lua(lua: &Lua, frame: Frame<'_>, inner: RespVersion) -> omnilua::Res
         Frame::Integer(n) => Ok(Value::Integer(n)),
         Frame::Double(n) => nested_double(lua, n),
         Frame::Bulk(s) => Ok(Value::String(lua.create_string(s)?)),
+        Frame::BigNumber(s) => replies::tag(lua, "big_number", s),
         Frame::NullBulk | Frame::NullArray | Frame::Null => Ok(nested_null(inner)),
         Frame::Array(items) => {
             let table = lua.create_table()?;
@@ -972,6 +1261,67 @@ fn nested_null(version: RespVersion) -> Value {
 
 fn script_error(out: &mut Vec<u8>, error: &Error) {
     replies::line(out, b"-ERR ", error.to_string().as_bytes());
+}
+
+/// Only uncaught errors acquire a script identity and a user-code line.
+/// Protected Lua errors retain their original messages.
+fn runtime_error_message(error: &Error, chunk: &str, identity: &[u8]) -> String {
+    use std::fmt::Write;
+    let raw = error.to_string();
+    let source_line = |text: &str| {
+        text.lines().find_map(|line| {
+            let (_, after) = line.split_once(chunk)?;
+            let after = after.strip_prefix(':')?;
+            let (digits, _) = after.split_once(':')?;
+            digits.parse::<u32>().ok()
+        })
+    };
+    let line = error
+        .traceback_lossy()
+        .as_deref()
+        .and_then(source_line)
+        .or_else(|| source_line(&raw));
+    let mut message = if error_code(&raw) {
+        raw
+    } else {
+        format!("ERR {raw}")
+    };
+    if let Some(line) = line {
+        let identity = String::from_utf8_lossy(identity);
+        let _ = write!(message, " script: {identity}, on @{chunk}:{line}.");
+    }
+    message
+}
+
+fn error_code(message: &str) -> bool {
+    let Some((prefix, _)) = message.split_once(' ') else {
+        return false;
+    };
+    matches!(
+        prefix,
+        "ERR"
+            | "WRONGTYPE"
+            | "NOPERM"
+            | "NOAUTH"
+            | "OOM"
+            | "NOSCRIPT"
+            | "BUSY"
+            | "CROSSSLOT"
+            | "TRYAGAIN"
+            | "READONLY"
+            | "CLUSTERDOWN"
+            | "MASTERDOWN"
+            | "LOADING"
+            | "EXECABORT"
+    )
+}
+
+fn append_runtime_error(out: &mut Vec<u8>, message: &str) {
+    replies::line(
+        out,
+        if error_code(message) { b"-" } else { b"-ERR " },
+        message.as_bytes(),
+    );
 }
 
 #[cfg(test)]

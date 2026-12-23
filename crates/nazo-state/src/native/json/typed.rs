@@ -517,6 +517,34 @@ impl Document {
         Ok(Self { value, arrays })
     }
     pub(super) fn encode(&self) -> io::Result<Vec<u8>> {
+        self.encode_scoped(None)
+    }
+
+    pub(super) fn encode_scoped(&self, limit: Option<usize>) -> io::Result<Vec<u8>> {
+        fn append_json<T: serde::Serialize>(
+            out: &mut Vec<u8>,
+            value: &T,
+            limit: Option<usize>,
+        ) -> io::Result<()> {
+            if let Some(limit) = limit {
+                let mut sink = super::BoundedDocument {
+                    bytes: std::mem::take(out),
+                    limit,
+                };
+                super::json_write(&mut sink, value)?;
+                *out = sink.bytes;
+                Ok(())
+            } else {
+                super::json_write(out, value)
+            }
+        }
+        fn reserve(out: &[u8], additional: usize, limit: Option<usize>) -> io::Result<()> {
+            if limit.is_some_and(|limit| out.len().saturating_add(additional) > limit) {
+                Err(invalid("ERR script value exceeds budget"))
+            } else {
+                Ok(())
+            }
+        }
         fn has_arrays(value: &Value) -> bool {
             match value {
                 Value::Array(_) => true,
@@ -526,7 +554,7 @@ impl Document {
         }
         let mut out = HEADER.to_vec();
         if !has_arrays(&self.value) {
-            super::json_write(&mut out, &self.value)?;
+            append_json(&mut out, &self.value, limit)?;
             if out.len() > MAX_JSON_BYTES {
                 return Err(invalid("ERR JSON document exceeds limit"));
             }
@@ -534,20 +562,23 @@ impl Document {
             out.extend_from_slice(&[0, 1]);
             out.extend_from_slice(&0u32.to_le_bytes());
             let types = self.types();
-            super::json_write(
+            append_json(
                 &mut out,
                 &Rendered {
                     value: &self.value,
                     types: &types,
                 },
+                limit,
             )?;
             let length = u32::try_from(out.len() - 8).map_err(json_error)?;
             if length as usize + HEADER.len() > MAX_JSON_BYTES {
                 return Err(invalid("ERR JSON document exceeds limit"));
             }
             out[4..8].copy_from_slice(&length.to_le_bytes());
+            reserve(&out, 4, limit)?;
             out.extend_from_slice(&(self.arrays.len() as u32).to_le_bytes());
             for (path, kind) in &self.arrays {
+                reserve(&out, 9usize.saturating_add(path.len()), limit)?;
                 out.extend_from_slice(&(path.len() as u32).to_le_bytes());
                 out.extend_from_slice(path.as_bytes());
                 out.push(*kind as u8);
@@ -562,6 +593,7 @@ impl Document {
                         .checked_mul(kind.width())
                         .and_then(|n| u32::try_from(n).ok())
                         .ok_or_else(|| invalid("JSON array size overflow"))?;
+                    reserve(&out, 4usize.saturating_add(bytes as usize), limit)?;
                     out.extend_from_slice(&bytes.to_le_bytes());
                     kind.write_values(values, &mut out)?;
                 } else {

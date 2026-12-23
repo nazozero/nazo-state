@@ -93,7 +93,12 @@ pub(super) struct Connection<S = TcpStream> {
     pub(super) closing: bool,
     pub(super) buffered: bool,
     pub(super) wal_wait: bool,
-    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    pub(super) control_reply: bool,
+    #[cfg(all(
+        target_os = "linux",
+        target_env = "gnu",
+        not(feature = "server-jemalloc")
+    ))]
     pub(super) wide_request: bool,
     pub(super) wal_readable: bool,
     pub(super) coalescing: bool,
@@ -127,7 +132,12 @@ impl<S: Channel> Connection<S> {
             closing: false,
             buffered: false,
             wal_wait: false,
-            #[cfg(all(target_os = "linux", target_env = "gnu"))]
+            control_reply: false,
+            #[cfg(all(
+                target_os = "linux",
+                target_env = "gnu",
+                not(feature = "server-jemalloc")
+            ))]
             wide_request: false,
             wal_readable: false,
             coalescing: false,
@@ -224,6 +234,15 @@ impl<S: Channel> Connection<S> {
             .into_iter()
             .chain(self.partial)
             .any(|start| now.duration_since(start) >= WAIT_LIMIT)
+    }
+
+    #[cfg(all(target_os = "linux", feature = "io-uring"))]
+    pub(super) fn append_received(&mut self, bytes: &[u8]) {
+        if self.rx.len() + bytes.len() > 1024 * 1024 && self.decoder.start != 0 {
+            self.decoder.compact(&mut self.rx);
+        }
+        self.rx.extend_from_slice(bytes);
+        self.buffered = true;
     }
 
     fn receive(&mut self) -> io::Result<()> {
@@ -323,7 +342,12 @@ impl<S: Channel> Connection<S> {
         }
         // One send attempt per event. Once a reply is pending, only output
         // readiness is registered and no further request can be executed.
-        match self.socket.write(&self.tx[self.sent..]) {
+        let result = self.socket.write(&self.tx[self.sent..]);
+        self.finish_send(result)
+    }
+
+    pub(super) fn finish_send(&mut self, result: io::Result<usize>) -> io::Result<()> {
+        match result {
             Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
             Ok(n) => {
                 self.sent += n;

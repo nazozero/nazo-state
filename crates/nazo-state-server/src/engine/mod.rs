@@ -10,6 +10,10 @@ use std::time::{Duration, Instant, UNIX_EPOCH};
 
 mod conditional;
 mod contract;
+pub(crate) mod selection;
+pub use selection::NumberValue;
+#[cfg(feature = "lua")]
+pub use selection::{BorrowedScores, IndexedValues, SelectionPage};
 mod dispatch;
 mod fast;
 pub(crate) mod multi_set;
@@ -17,10 +21,20 @@ mod persisted;
 mod strings;
 
 pub use crate::memory::Memory;
+#[cfg(all(feature = "lua", feature = "timeseries"))]
+pub use contract::IntegerDouble;
 pub(crate) use contract::{
     DynEngineRef, EngineSource, ScopeEdits, arm_watches, observed_edits, scoped_edits,
 };
-pub use contract::{Engine, LiveRowVisitor, ReadReply, clock};
+pub use contract::{Engine, GetExReply, LiveRowVisitor, ReadReply, clock};
+#[cfg(feature = "json")]
+pub use contract::{JsonAtom, JsonScalar};
+#[cfg(all(feature = "lua", feature = "json"))]
+pub use contract::{
+    JsonDocumentItem, JsonDocumentLayout, JsonDocumentPage, JsonReadPage, JsonValues,
+};
+#[cfg(all(feature = "lua", feature = "search"))]
+pub use contract::{SearchFields, SearchIds, SearchPageMeta};
 pub use dispatch::execute_version;
 #[cfg(feature = "lua")]
 pub(crate) use dispatch::execute_version_with;

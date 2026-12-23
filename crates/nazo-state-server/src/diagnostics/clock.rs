@@ -1,7 +1,9 @@
 //! Calibrated invariant-TSC timer on x86_64 Linux when the kernel clocksource
 //! is already `tsc`. Falls back cleanly to `std::time::Instant` elsewhere or
 //! before the zero-sleep 2 ms calibration window completes.
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(any(test, all(target_arch = "x86_64", target_os = "linux")))]
+use std::time::Instant;
 
 #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
 mod inner {

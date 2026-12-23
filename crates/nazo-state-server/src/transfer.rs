@@ -11,7 +11,7 @@ use nazo_state::{Change, DatabaseId};
 use std::io;
 
 #[derive(Clone, Copy, PartialEq)]
-enum Kind {
+pub(crate) enum Kind {
     Rename,
     RenameNx,
     Copy,
@@ -27,7 +27,7 @@ pub(super) fn handles(raw: &[u8]) -> bool {
 pub(super) struct Transfer<'a> {
     pub(super) source: (u64, &'a [u8]),
     pub(super) destination: (u64, &'a [u8]),
-    kind: Kind,
+    pub(super) kind: Kind,
     replace: bool,
 }
 
@@ -45,57 +45,10 @@ impl<'a> Transfer<'a> {
         } else if matches!(self.kind, Kind::Rename | Kind::RenameNx) {
             db.indexed_rename(keys, run)
         } else {
-            #[cfg(feature = "search")]
-            {
-                use nazo_state::native::search::order::{BatchPlan, CATALOG};
-                db.command_scope(|read| {
-                    let plan = BatchPlan::from_catalog(
-                        read.entry(CATALOG).map(|entry| entry.value),
-                        keys,
-                        db.search_indexing_options(),
-                    )?;
-                    if let Some(plan) = plan {
-                        let plan = plan.copying();
-                        let keys = plan.keys();
-                        let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
-                        let now = crate::engine::clock()
-                            .sample_at(read.command_time())
-                            .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-                            .map_or(0, |elapsed| elapsed.as_millis() as u64);
-                        let (edits, result) = plan.apply(&entries, now, &mut Some(run))?;
-                        let changes = keys
-                            .into_iter()
-                            .zip(edits)
-                            .filter(|(_, edit)| {
-                                !matches!(edit, nazo_state::TransactionEdit::Value(Change::Keep))
-                            })
-                            .map(|(key, edit)| (key.to_vec(), edit))
-                            .collect();
-                        Ok((changes, result))
-                    } else {
-                        let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
-                        let (edits, result) = run(&entries)?;
-                        if edits.len() != entries.len() {
-                            return Err(io::Error::other(
-                                "transfer edit count differs from its source set",
-                            ));
-                        }
-                        Ok((
-                            keys.iter()
-                                .zip(edits)
-                                .map(|(key, edit)| (key.to_vec(), edit))
-                                .collect(),
-                            result,
-                        ))
-                    }
-                })
-            }
-            #[cfg(not(feature = "search"))]
-            {
-                db.indexed_commit(keys, run)
-            }
+            db.indexed_copy(keys, run)
         }
     }
+
     pub(super) fn parse(
         a: Args<'a>,
         current: u64,
@@ -155,21 +108,28 @@ impl<'a> Transfer<'a> {
         dst: usize,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
+        self.apply_result(rows, src, dst)?.append(out);
+        Ok(())
+    }
+
+    pub(super) fn apply_result(
+        &self,
+        rows: &mut impl Rows,
+        src: usize,
+        dst: usize,
+    ) -> io::Result<Outcome> {
         let Some(entry) = rows.entry(src) else {
-            if matches!(self.kind, Kind::Rename | Kind::RenameNx) {
-                resp::error(out, "-ERR no such key")
+            return Ok(if matches!(self.kind, Kind::Rename | Kind::RenameNx) {
+                Outcome::Error("-ERR no such key")
             } else {
-                resp::int(out, 0)
-            }
-            return Ok(());
+                Outcome::Integer(0)
+            });
         };
         if !self.replace && rows.entry(dst).is_some() {
-            resp::int(out, 0);
-            return Ok(());
+            return Ok(Outcome::Integer(0));
         }
         if self.kind == Kind::Copy && nazo_state::native::value_type(entry.value)? == "trietype0" {
-            resp::error(out, "-ERR not supported for this module key");
-            return Ok(());
+            return Ok(Outcome::Error("-ERR not supported for this module key"));
         }
         if src != dst {
             let list = matches!(
@@ -192,13 +152,73 @@ impl<'a> Transfer<'a> {
                 rows.list_pushed(dst)
             }
         }
-        if self.kind == Kind::Rename {
-            out.extend_from_slice(resp::OK)
+        Ok(if self.kind == Kind::Rename {
+            Outcome::Status
         } else {
-            resp::int(out, 1)
-        }
-        Ok(())
+            Outcome::Integer(1)
+        })
     }
+}
+
+pub(super) enum Outcome {
+    Status,
+    Integer(i64),
+    Error(&'static str),
+}
+impl Outcome {
+    fn append(self, out: &mut Vec<u8>) {
+        match self {
+            Self::Status => out.extend_from_slice(resp::OK),
+            Self::Integer(n) => resp::int(out, n),
+            Self::Error(error) => resp::error(out, error),
+        }
+    }
+}
+
+#[cfg(feature = "lua")]
+pub(crate) fn script_run(
+    db: &impl Engine,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    emit: impl FnOnce(&mut Vec<u8>, crate::engine::ReadReply<'_>),
+) -> io::Result<()> {
+    let current = db.replication_database();
+    if a.len() < 3 || (a.len() != 3 && !a.at(0).eq_ignore_ascii_case(b"COPY")) {
+        resp::wrong_arity(out, a.at(0));
+        return Ok(());
+    }
+    let op = match Transfer::parse(a, current, DatabaseLimit::current(), db.cluster_mode()) {
+        Ok(op) => op,
+        Err(error) => {
+            resp::error(out, error);
+            return Ok(());
+        }
+    };
+    let outcome = if op.destination.0 != current {
+        db.script_cross_transfer(&op)?
+    } else {
+        let pair = [op.source.1, op.destination.1];
+        let keys = if pair[0] == pair[1] {
+            &pair[..1]
+        } else {
+            &pair[..]
+        };
+        let (outcome, pushed) = op.commit(db, keys, |entries| {
+            let mut rows = AtomicRows::new(entries, db.command_time());
+            let reply = op.apply_result(&mut rows, 0, keys.len() - 1)?;
+            Ok((rows.changes, (reply, !rows.list_pushes.is_empty())))
+        })?;
+        if pushed {
+            db.list_pushed(op.destination.1);
+        }
+        outcome
+    };
+    match outcome {
+        Outcome::Status => emit(out, crate::engine::ReadReply::Status(b"OK")),
+        Outcome::Integer(n) => emit(out, crate::engine::ReadReply::Integer(n)),
+        Outcome::Error(error) => resp::error(out, error),
+    }
+    Ok(())
 }
 
 pub(super) fn run<E: Engine>(

@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
@@ -27,7 +27,7 @@ jobs:
         with:
           toolchain: "1.100.0"
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: redis/redis
           ref: 215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2
@@ -58,7 +58,7 @@ jobs:
           git rev-parse HEAD > receipts/commit
           cargo build --locked -p nazo-state-server --message-format=json > receipts/server-artifacts.jsonl
           echo "N=$PWD/target/debug/nazo-state-server" >> "$GITHUB_ENV"
-      - name: Audit pure Rust builds and isolated TLS dependencies
+      - name: Audit Rust-only builds and isolated TLS and allocator dependencies
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 tools/check_rust_dependencies.py --output receipts/rust-dependencies.json
       - name: Exercise redis-py and node-redis clients
@@ -269,7 +269,7 @@ jobs:
         run: python3 -B tools/redis_compat/matrix.py --redis-server "$R" --redis-cli "$CLI" --modules "$MOD" --redis-source reference-source --nazo "$N" --output receipts
       - name: Preserve exact-SHA results including mismatches
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: redis-812-${{ github.event.pull_request.head.sha }}
           path: receipts/

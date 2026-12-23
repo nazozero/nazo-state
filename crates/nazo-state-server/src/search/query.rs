@@ -625,9 +625,31 @@ pub(super) fn explain(
     lines: bool,
     out: &mut Vec<u8>,
     settings: &super::config::Settings,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
     use std::fmt::Write;
     let expression = c.get()?;
+    if execution.budget.script() {
+        let input =
+            c.a.tail(2)
+                .fold(0usize, |sum, item| sum.saturating_add(item.len() + 1));
+        let schema = index.schema();
+        let fields = schema.fields.iter().fold(0usize, |sum, field| {
+            sum.saturating_add(field.name.len() + 8)
+        });
+        let groups = schema.synonyms.iter().fold(0usize, |sum, (group, _)| {
+            sum.saturating_add(group.len() + 32)
+        });
+        // Native plan rendering repeats field labels and may expand each
+        // input token into every synonym group. Bound the possible work
+        // from the source bytes before parsing or allocating the plan.
+        let upper = input.saturating_mul(fields.saturating_add(groups).saturating_add(128));
+        if input > crate::script_budget::SCRIPT_COLLECTION_WORK
+            || upper > crate::script_budget::SCRIPT_FRAME_BYTES
+        {
+            return Err(invalid("ERR script search plan exceeds work budget"));
+        }
+    }
     let opt = options(&mut c, settings)?;
     let options = native_options(&opt, settings);
     validate_filters(&opt, options.dialect)?;
@@ -674,6 +696,22 @@ pub(super) fn explain(
     } else {
         text
     };
+    #[cfg(feature = "lua")]
+    if let Some(emit) = execution.sink.as_deref_mut() {
+        if text.len() > crate::script_budget::SCRIPT_VALUE_BYTES
+            || (lines && text.split('\n').count() >= crate::script_budget::SCRIPT_ITEMS)
+        {
+            return Err(invalid("ERR script command reply exceeds budget"));
+        }
+        let mut text = text;
+        emit(out, crate::engine::ReadReply::SearchPlan(&mut text, lines));
+        return Ok(());
+    }
+    wire_explain(&text, lines, out);
+    Ok(())
+}
+
+pub(crate) fn wire_explain(text: &str, lines: bool, out: &mut Vec<u8>) {
     if lines {
         header(out, b'*', text.split('\n').count());
         for line in text.split('\n') {
@@ -690,7 +728,6 @@ pub(super) fn explain(
     } else {
         bulk(out, Some(text.as_bytes()));
     }
-    Ok(())
 }
 
 pub(super) use nazo_state::native::search::expression::format_number as score;
@@ -825,17 +862,16 @@ fn returned_value<'a>(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn emit_fields(
-    out: &mut Vec<u8>,
-    v: RespVersion,
-    doc: &SearchMatch<'_>,
-    indexed: &SearchMatch<'_>,
-    schema: &Schema,
-    label: &[u8],
-    opt: &Options<'_>,
-    index: &SearchIndex,
-    text_matches: Option<&nazo_state::native::search::TextMatches>,
-) -> io::Result<()> {
+fn project_fields<'a>(
+    doc: &'a SearchMatch<'_>,
+    indexed: &'a SearchMatch<'_>,
+    schema: &'a Schema,
+    label: &'a [u8],
+    opt: &'a Options<'_>,
+    index: &'a SearchIndex,
+    text_matches: Option<&'a nazo_state::native::search::TextMatches>,
+    remaining: usize,
+) -> io::Result<Vec<(&'a [u8], ReturnedValue<'a>)>> {
     let mut values = Vec::new();
     let multiple = opt.dialect >= 3;
     if let Some(fields) = &opt.fields {
@@ -960,7 +996,7 @@ fn emit_fields(
             // to schema names, so aliases can be summarized but do not inherit
             // another field's highlighting offsets.
             let field_name = *name;
-            let limit = crate::limits::MAX_FRAME.saturating_sub(out.len());
+            let limit = remaining;
             let rendered = if schema.source == DocumentKind::Json {
                 let projected = doc.project_expression(schema, source, 3, false)?;
                 let Some(super::expression::Value::Bytes(raw)) =
@@ -993,6 +1029,31 @@ fn emit_fields(
             }
         }
     }
+    Ok(values)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn emit_fields(
+    out: &mut Vec<u8>,
+    v: RespVersion,
+    doc: &SearchMatch<'_>,
+    indexed: &SearchMatch<'_>,
+    schema: &Schema,
+    label: &[u8],
+    opt: &Options<'_>,
+    index: &SearchIndex,
+    text_matches: Option<&nazo_state::native::search::TextMatches>,
+) -> io::Result<()> {
+    let values = project_fields(
+        doc,
+        indexed,
+        schema,
+        label,
+        opt,
+        index,
+        text_matches,
+        crate::limits::MAX_FRAME.saturating_sub(out.len()),
+    )?;
     if v == RespVersion::Resp3 {
         out.extend_from_slice(b"+extra_attributes\r\n");
         header(out, b'%', values.len());
@@ -1106,7 +1167,8 @@ pub(super) fn apply_scorer(
         }
     }
 }
-pub(super) fn execute(
+#[allow(clippy::too_many_arguments)]
+pub(super) fn execute_with_budget(
     db: &impl Engine,
     id: nazo_state::DatabaseId,
     index: &mut SearchIndex,
@@ -1114,8 +1176,9 @@ pub(super) fn execute(
     v: RespVersion,
     out: &mut Vec<u8>,
     settings: &super::config::Settings,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
-    execute_profile(db, id, index, c, v, out, settings, None)
+    execute_mode(db, id, index, c, v, out, settings, None, None, execution)
 }
 type PreparedQuery<'a> = (Options<'a>, Cow<'a, [u8]>, Option<Knn<'a>>, Vec<u8>);
 fn prepare<'a>(
@@ -1204,7 +1267,21 @@ pub(super) fn execute_profile(
     settings: &super::config::Settings,
     profile: Option<&mut super::profile::Trace>,
 ) -> io::Result<()> {
-    execute_mode(db, id, index, c, v, out, settings, profile, None)
+    execute_mode(
+        db,
+        id,
+        index,
+        c,
+        v,
+        out,
+        settings,
+        profile,
+        None,
+        &mut crate::commands::NativeExecution {
+            budget: crate::commands::ExecutionBudget::Service,
+            sink: None,
+        },
+    )
 }
 #[allow(clippy::too_many_arguments)]
 pub(super) fn execute_shard(
@@ -1217,7 +1294,21 @@ pub(super) fn execute_shard(
     settings: &super::config::Settings,
     batch: &mut crate::search_cluster::query::Batch,
 ) -> io::Result<()> {
-    execute_mode(db, id, index, c, v, out, settings, None, Some(batch))
+    execute_mode(
+        db,
+        id,
+        index,
+        c,
+        v,
+        out,
+        settings,
+        None,
+        Some(batch),
+        &mut crate::commands::NativeExecution {
+            budget: crate::commands::ExecutionBudget::Service,
+            sink: None,
+        },
+    )
 }
 #[allow(clippy::too_many_arguments)]
 fn execute_mode(
@@ -1230,9 +1321,18 @@ fn execute_mode(
     settings: &super::config::Settings,
     mut profile: Option<&mut super::profile::Trace>,
     mut shard: Option<&mut crate::search_cluster::query::Batch>,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
     let schema = index.schema();
     let (mut opt, filter, knn, label) = prepare(c, v, settings, schema)?;
+    if execution.budget.script() {
+        // Limit the result and the deadline independently of user TIMEOUT 0.
+        if opt.limit.unwrap_or(10) >= crate::script_budget::SCRIPT_ITEMS {
+            return Err(invalid("ERR script command reply exceeds budget"));
+        }
+        let limit = std::time::Instant::now() + std::time::Duration::from_millis(50);
+        opt.deadline = Some(opt.deadline.map_or(limit, |d| d.min(limit)));
+    }
     let clustered = shard.is_some();
     let k = knn
         .as_ref()
@@ -1252,12 +1352,13 @@ fn execute_mode(
     if clustered && matches!(sort_key, SortKey::None) {
         query_options.scores_requested = true;
     }
-    let report = match index.query_with_parameters(
+    let report = match index.query_with_key_filter(
         &filter,
         knn,
         query_options,
         &opt.filters,
         Some(&opt.params),
+        opt.keys.as_ref(),
     ) {
         Ok(report) => report,
         Err(error)
@@ -1303,6 +1404,14 @@ fn execute_mode(
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Sort", results.len());
     }
+    #[cfg(feature = "lua")]
+    let mut direct_fields = (!opt.no_content
+        && !opt.expand
+        && !opt.with_scores
+        && !opt.with_payloads
+        && !opt.with_sortkeys
+        && execution.sink.is_some())
+    .then(crate::engine::SearchFields::default);
     let LoadedPage {
         hits,
         mut total,
@@ -1318,6 +1427,8 @@ fn execute_mode(
         settings,
         text_matches.as_ref(),
         timed_out,
+        #[cfg(feature = "lua")]
+        direct_fields.as_mut(),
     )?;
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Load", total);
@@ -1331,6 +1442,41 @@ fn execute_mode(
         batch.total = total;
         batch.prefix_limited = prefix_expansions_limited;
         batch.timed_out = timed_out;
+    }
+    #[cfg(feature = "lua")]
+    if let Some(page) = direct_fields.as_mut()
+        && let Some(emit) = execution.sink.as_deref_mut()
+    {
+        page.meta = crate::engine::SearchPageMeta {
+            total: total as i64,
+            expand: false,
+            prefix_limited: prefix_expansions_limited,
+            timed_out,
+        };
+        emit(out, crate::engine::ReadReply::SearchFields(page));
+        return Ok(());
+    }
+    #[cfg(feature = "lua")]
+    if opt.no_content
+        && !opt.with_scores
+        && !opt.with_payloads
+        && !opt.with_sortkeys
+        && let Some(emit) = execution.sink.as_deref_mut()
+    {
+        let names: smallvec::SmallVec<[&[u8]; 16]> = hits.iter().map(|(hit, _)| hit.name).collect();
+        emit(
+            out,
+            crate::engine::ReadReply::SearchIds(&crate::engine::SearchIds {
+                meta: crate::engine::SearchPageMeta {
+                    total: total as i64,
+                    expand: opt.expand,
+                    prefix_limited: prefix_expansions_limited,
+                    timed_out,
+                },
+                names: &names,
+            }),
+        );
+        return Ok(());
     }
     reply_shape(&opt).header(out, v, count, total);
     for (hit, fields) in hits {
@@ -1418,9 +1564,6 @@ fn filter_and_score(
     opt: &Options<'_>,
     settings: &super::config::Settings,
 ) {
-    if let Some(keys) = &opt.keys {
-        results.retain(|hit| keys.contains(hit.name));
-    }
     let scorer = opt.scorer;
     apply_scorer(results, scorer, settings);
     if scorer.mode == ScoreMode::Hamming {
@@ -1638,6 +1781,7 @@ fn load_page<'a>(
     settings: &super::config::Settings,
     text_matches: Option<&nazo_state::native::search::TextMatches>,
     mut timed_out: bool,
+    #[cfg(feature = "lua")] mut direct_fields: Option<&mut crate::engine::SearchFields>,
 ) -> io::Result<LoadedPage<'a>> {
     let schema = index.schema();
     let limit = opt.limit.unwrap_or(10);
@@ -1672,6 +1816,42 @@ fn load_page<'a>(
             let Some(fields) = super::loader::load(db, id, schema.source, &hit)? else {
                 continue;
             };
+            #[cfg(feature = "lua")]
+            if let Some(page) = direct_fields.as_deref_mut() {
+                let loaded = hit.with_fields(&fields);
+                let result = project_fields(
+                    &loaded,
+                    &hit,
+                    schema,
+                    label,
+                    opt,
+                    index,
+                    text_matches,
+                    crate::script_budget::SCRIPT_FRAME_BYTES,
+                )
+                .and_then(|values| {
+                    page.push(
+                        hit.name,
+                        values.iter().map(|(key, value)| (*key, value.as_bytes())),
+                        v,
+                    )
+                });
+                match result {
+                    Ok(()) => {
+                        hits.push((hit, None));
+                        total += 1;
+                        continue;
+                    }
+                    Err(error)
+                        if error.kind() == io::ErrorKind::TimedOut
+                            && settings.on_timeout != super::config::TimeoutPolicy::Fail =>
+                    {
+                        timed_out = true;
+                        break;
+                    }
+                    Err(error) => return Err(error),
+                }
+            }
             let mut rendered = Vec::new();
             let result = emit_fields(
                 &mut rendered,

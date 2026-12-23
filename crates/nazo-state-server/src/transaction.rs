@@ -239,7 +239,11 @@ impl<'a> LockedAttempt<'a> {
             }
             #[cfg(feature = "lua")]
             if matches!(command.keys, Keys::Eval | Keys::Fcall) {
-                let staged = Staged::new(keys, &mut rows).with_transaction_config(db, waiters);
+                let script_keys = crate::pipeline::ScriptKeys::queued(args, None);
+                let staged = Staged::new(keys, &mut rows)
+                    .with_transaction_config(db, waiters)
+                    .with_script_keys(script_keys.as_ref())
+                    .with_script_database(current);
                 let indexed = |key: &[u8]| {
                     DatabaseId(current).with_key(key, |physical| db.search_matches(physical))
                 };
@@ -253,6 +257,7 @@ impl<'a> LockedAttempt<'a> {
                         indexed,
                         invocation,
                         transaction.lua_cluster_admitted && current == 0,
+                        None,
                     )?;
                 } else {
                     crate::scripting::queued_eval(
@@ -266,6 +271,7 @@ impl<'a> LockedAttempt<'a> {
                         args,
                         &mut self.reply,
                         indexed,
+                        None,
                     )?;
                 }
                 if reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
@@ -334,6 +340,7 @@ enum Keys {
     Transfer,
 
     None,
+    Stateless,
     One(usize),
     All,
     Alternating,
@@ -382,18 +389,60 @@ impl Keys {
     }
 }
 
+#[cfg(feature = "lua")]
+pub(super) fn script_requires_scope(args: Args<'_>) -> bool {
+    let mut word = [0; 32];
+    let Some(name) = crate::engine::command_word(args.at(0), &mut word) else {
+        return true;
+    };
+    if name == b"MOVE"
+        || (name == b"COPY"
+            && args
+                .tail(3)
+                .any(|argument| argument.eq_ignore_ascii_case(b"DB")))
+    {
+        return true;
+    }
+    matches!(
+        plan_word(args, name, &mut false),
+        Err(_) | Ok(Keys::Scope | Keys::DocumentQuery | Keys::Eval | Keys::Fcall)
+    )
+}
+
+#[cfg(feature = "lua")]
+pub(super) fn script_scope_supports(args: Args<'_>, name: &[u8]) -> bool {
+    // These existing EXEC classes use only declared rows and have bounded
+    // replies or effects in the native handler. Do not equate all fixed-key
+    // commands with this guarantee: a single key can entail unbounded work.
+    let mut bounded_handler = false;
+    let Ok(keys) = plan_word(args, name, &mut bounded_handler) else {
+        return false;
+    };
+    bounded_handler
+        || matches!(
+            keys,
+            Keys::Stateless
+                | Keys::Metadata
+                | Keys::ReadBytes
+                | Keys::Remove
+                | Keys::Deadline
+                | Keys::Alternating
+                | Keys::Store { .. }
+                | Keys::DocumentQuery
+        )
+}
+
 fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     // Queue-time checks only choose the locked keys and enforce arity.
     // Options, value types and execution semantics stay in the ordinary
     // command evaluator and can fail independently in the EXEC reply.
-    let raw = a.at(0);
-    let mut name = [0; 32];
-    let name = name
-        .get_mut(..raw.len())
-        .ok_or("command not supported in MULTI")?;
-    name.copy_from_slice(raw);
-    name.make_ascii_uppercase();
-    let name: &[u8] = name;
+    let mut word = [0; 32];
+    let name =
+        crate::engine::command_word(a.at(0), &mut word).ok_or("command not supported in MULTI")?;
+    plan_word(a, name, &mut false)
+}
+
+fn plan_word(a: Args<'_>, name: &[u8], bounded_handler: &mut bool) -> Result<Keys, &'static str> {
     let n = a.len();
     if matches!(
         name,
@@ -440,11 +489,43 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     }
     if crate::search::is_command(name) {
         return crate::search::valid_queue_arity(a)
-            .then_some(if name == b"FT.SEARCH" {
-                Keys::DocumentQuery
-            } else {
-                Keys::Scope
-            })
+            .then_some(
+                if matches!(
+                    crate::search::canonical_command(name),
+                    b"FT.SEARCH"
+                        | b"FT.AGGREGATE"
+                        | b"FT.CURSOR"
+                        | b"FT.HYBRID"
+                        | b"FT.GET"
+                        | b"FT.ADD"
+                        | b"FT.SAFEADD"
+                        | b"FT.MGET"
+                        | b"FT.DEL"
+                        | b"FT.TAGVALS"
+                        | b"FT.DICTADD"
+                        | b"FT.DICTDEL"
+                        | b"FT.DICTDUMP"
+                        | b"FT.SPELLCHECK"
+                        | b"FT.SYNDUMP"
+                        | b"FT.ALIASLIST"
+                        | b"FT.EXPLAIN"
+                        | b"FT.EXPLAINCLI"
+                        | b"FT.ALIASADD"
+                        | b"FT.ALIASDEL"
+                        | b"FT.ALIASUPDATE"
+                        | b"FT._LIST"
+                        | b"FT.SYNADD"
+                        | b"FT.CREATE"
+                        | b"FT.ALTER"
+                        | b"FT.DROP"
+                        | b"FT.DROPINDEX"
+                        | b"FT.SYNUPDATE"
+                ) {
+                    Keys::DocumentQuery
+                } else {
+                    Keys::Scope
+                },
+            )
             .ok_or("wrong number of arguments");
     }
     if name == b"CLIENT"
@@ -492,38 +573,46 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         return Ok(Keys::FunctionWrite(write));
     }
     let one = Keys::One(1);
+    // Although these share the declared-row transaction, not every handler
+    // currently honors the script work and reply budget. Keep the capability
+    // with the existing plan arm, rather than asking a second router about it.
+    let mut bounded = |args| {
+        *bounded_handler = true;
+        args
+    };
     let (keys, valid) = match name {
-        b"PUBLISH" | b"SPUBLISH" => (Keys::Scope, n == 3),
+        b"PUBLISH" | b"SPUBLISH" => bounded((Keys::Scope, n == 3)),
         b"SUBSCRIBE" | b"PSUBSCRIBE" | b"SSUBSCRIBE" | b"PUBSUB" => (Keys::Scope, n >= 2),
         b"UNSUBSCRIBE" | b"PUNSUBSCRIBE" | b"SUNSUBSCRIBE" => (Keys::Scope, true),
         #[cfg(feature = "search")]
-        b"FT.SUGADD" => (one, (4..=7).contains(&n)),
+        b"FT.SUGADD" => bounded((one, (4..=7).contains(&n))),
         #[cfg(feature = "search")]
-        b"FT.SUGGET" => (one, (3..=10).contains(&n)),
+        b"FT.SUGGET" => bounded((one, (3..=10).contains(&n))),
         #[cfg(feature = "search")]
-        b"FT.SUGDEL" => (one, n == 3),
+        b"FT.SUGDEL" => bounded((one, n == 3)),
         #[cfg(feature = "search")]
-        b"FT.SUGLEN" => (one, n == 2),
+        b"FT.SUGLEN" => bounded((one, n == 2)),
         #[cfg(feature = "lua")]
         b"EVAL" | b"EVAL_RO" | b"EVALSHA" | b"EVALSHA_RO" => (Keys::Eval, n >= 3),
         #[cfg(feature = "lua")]
         b"FCALL" | b"FCALL_RO" => (Keys::Fcall, n >= 3),
         b"FLUSHDB" | b"FLUSHALL" => (Keys::Scope, true),
         b"SWAPDB" => (Keys::Scope, n == 3),
-        b"SORT" | b"SORT_RO" => (Keys::Scope, n >= 2),
-        b"INCRBYFLOAT" => (one, n == 3),
-        b"INCREX" => (one, n >= 2),
-        b"LCS" => (Keys::Pair, n >= 3),
-        b"SUBSTR" => (one, n == 4),
-        b"ARGET" | b"ARSEEK" => (one, n == 3),
-        b"ARLEN" | b"ARCOUNT" | b"ARNEXT" => (one, n == 2),
-        b"ARGETRANGE" => (one, n == 4),
-        b"ARMGET" | b"ARDEL" | b"ARINSERT" | b"ARLASTITEMS" => (one, n >= 3),
-        b"ARSET" | b"ARMSET" | b"ARDELRANGE" | b"ARSCAN" | b"ARRING" => (one, n >= 4),
-        b"AROP" => (one, n >= 5),
-        b"ARGREP" => (one, n >= 6),
-        b"ARINFO" => (one, n >= 2),
-        b"SPOP" => (
+        b"SORT" | b"SORT_RO" => bounded((Keys::Scope, n >= 2)),
+        b"INCRBYFLOAT" => bounded((one, n == 3)),
+        b"INCREX" => bounded((one, n >= 2)),
+        b"LCS" => bounded((Keys::Pair, n >= 3)),
+        b"SUBSTR" => bounded((one, n == 4)),
+        b"ARGET" | b"ARSEEK" => bounded((one, n == 3)),
+        b"ARLEN" | b"ARCOUNT" | b"ARNEXT" => bounded((one, n == 2)),
+        b"ARGETRANGE" => bounded((one, n == 4)),
+        b"ARMGET" | b"ARDEL" | b"ARINSERT" | b"ARLASTITEMS" => bounded((one, n >= 3)),
+        b"ARSET" | b"ARMSET" | b"ARDELRANGE" | b"ARRING" => bounded((one, n >= 4)),
+        b"ARSCAN" => bounded((one, n >= 4)),
+        b"AROP" => bounded((one, n >= 5)),
+        b"ARGREP" => bounded((one, n >= 6)),
+        b"ARINFO" => bounded((one, n >= 2)),
+        b"SPOP" => bounded((
             Keys::Members(if n == 3 {
                 std::str::from_utf8(a.at(2))
                     .ok()
@@ -533,41 +622,42 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
                 1
             }),
             n == 2 || n == 3,
-        ),
-        b"SRANDMEMBER" => (one, n == 2 || n == 3),
-        b"HRANDFIELD" => (Keys::PurgeFields, (2..=4).contains(&n)),
-        b"ZRANDMEMBER" => (one, (2..=4).contains(&n)),
-        b"HSCAN" => (Keys::Fields(0), n >= 3),
-        b"SSCAN" | b"ZSCAN" => (one, n >= 3),
-        b"BITOP" => (Keys::Bitmap, n >= 4),
+        )),
+        b"SRANDMEMBER" => bounded((one, n == 2 || n == 3)),
+        b"HRANDFIELD" => bounded((Keys::PurgeFields, (2..=4).contains(&n))),
+        b"ZRANDMEMBER" => bounded((one, (2..=4).contains(&n))),
+        b"HSCAN" => bounded((Keys::Fields(0), n >= 3)),
+        b"SSCAN" | b"ZSCAN" => bounded((one, n >= 3)),
+        b"BITOP" => bounded((Keys::Bitmap, n >= 4)),
         b"BITROAROP" if crate::replay::replaying() => (Keys::Bitmap, n >= 4),
         b"BITCONVERT" if crate::replay::replaying() => (one, n == 2),
-        b"BITFIELD" | b"BITFIELD_RO" => (one, n >= 2),
-        b"BITCOUNT" => (one, matches!(n, 2 | 4 | 5)),
-        b"BITRANGEINTARRAY" => (one, n >= 4),
-        b"BITPOS" => (one, (3..=6).contains(&n)),
-        b"GEOADD" => (one, n >= 5),
-        b"GEOPOS" | b"GEOHASH" => (one, n >= 2),
-        b"GEODIST" => (one, n == 4 || n == 5),
-        b"GEOSEARCH" => (one, n >= 7),
-        b"GEOSEARCHSTORE" => (Keys::Pair, n >= 8),
-        b"GEORADIUS" | b"GEORADIUS_RO" => (Keys::Geo, n >= 6),
-        b"GEORADIUSBYMEMBER" | b"GEORADIUSBYMEMBER_RO" => (Keys::Geo, n >= 5),
-        b"PFADD" => (one, n >= 2),
+        b"BITFIELD" | b"BITFIELD_RO" => bounded((one, n >= 2)),
+        b"BITCOUNT" => bounded((one, matches!(n, 2 | 4 | 5))),
+        b"BITRANGEINTARRAY" => bounded((one, n >= 4)),
+        b"BITPOS" => bounded((one, (3..=6).contains(&n))),
+        b"GEOADD" => bounded((one, n >= 5)),
+        b"GEOPOS" | b"GEOHASH" => bounded((one, n >= 2)),
+        b"GEODIST" => bounded((one, n == 4 || n == 5)),
+        b"GEOSEARCH" => bounded((one, n >= 7)),
+        b"GEOSEARCHSTORE" => bounded((Keys::Pair, n >= 8)),
+        b"GEORADIUS" | b"GEORADIUS_RO" => bounded((Keys::Geo, n >= 6)),
+        b"GEORADIUSBYMEMBER" | b"GEORADIUSBYMEMBER_RO" => bounded((Keys::Geo, n >= 5)),
+        b"PFADD" => bounded((one, n >= 2)),
         b"PFDEBUG" => (Keys::One(2), n == 3),
         b"MIGRATE" => (Keys::Scope, n >= 6),
         b"TRIMSLOTS" => (Keys::Scope, n >= 5),
-        b"PFCOUNT" | b"PFMERGE" => (Keys::All, n >= 2),
-        b"ZINCRBY" => (Keys::Scores(1), n == 4),
-        b"ZCARD" => (Keys::Scores(0), n == 2),
-        b"ZSCORE" => (Keys::Scores(0), n == 3),
-        b"ZREM" => (Keys::Scores(n.saturating_sub(2)), n >= 3),
-        b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX" | b"ZREMRANGEBYRANK" => {
-            (one, n == 4)
+        b"PFCOUNT" | b"PFMERGE" => bounded((Keys::All, n >= 2)),
+        b"ZINCRBY" => bounded((Keys::Scores(1), n == 4)),
+        b"ZCARD" => bounded((Keys::Scores(0), n == 2)),
+        b"ZSCORE" => bounded((Keys::Scores(0), n == 3)),
+        b"ZREM" => bounded((Keys::Scores(n.saturating_sub(2)), n >= 3)),
+        b"ZCOUNT" => bounded((one, n == 4)),
+        b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX" | b"ZREMRANGEBYRANK" => {
+            bounded((one, n == 4))
         }
-        b"ZMSCORE" => (Keys::Scores(0), n >= 3),
-        b"ZRANK" | b"ZREVRANK" => (Keys::Scores(0), n == 3 || n == 4),
-        b"ZPOPMIN" | b"ZPOPMAX" => (
+        b"ZMSCORE" => bounded((Keys::Scores(0), n >= 3)),
+        b"ZRANK" | b"ZREVRANK" => bounded((Keys::Scores(0), n == 3 || n == 4)),
+        b"ZPOPMIN" | b"ZPOPMAX" => bounded((
             Keys::Scores(if n == 2 {
                 1
             } else {
@@ -576,47 +666,51 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
                     .unwrap_or(usize::MAX)
             }),
             n == 2 || n == 3,
-        ),
-        b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE" | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX"
-        | b"ZREVRANGEBYLEX" => (Keys::Scores(0), n >= 4),
-        b"SMOVE" => (Keys::SetMove, n == 4),
-        b"ZRANGESTORE" => (Keys::Pair, n >= 5),
-        b"ZMOVE" => (Keys::Pair, n >= 4),
-        b"ZMOVEMEMBER" => (Keys::Pair, n >= 6),
-        b"ZMPOP" => (Keys::Counted, n >= 4),
-        b"SMISMEMBER" => (Keys::Members(0), n >= 3),
-        b"SINTER" => (Keys::Intersection, n >= 2),
-        b"SUNION" | b"SDIFF" => (Keys::All, n >= 2),
-        b"SINTERSTORE" | b"SUNIONSTORE" | b"SDIFFSTORE" => (Keys::All, n >= 3),
-        b"SINTERCARD" | b"SUNIONCARD" | b"SDIFFCARD" | b"ZUNION" | b"ZINTER" | b"ZDIFF"
-        | b"ZINTERCARD" => (Keys::Counted, n >= 3),
-        b"ZUNIONSTORE" | b"ZINTERSTORE" | b"ZDIFFSTORE" => (Keys::SketchMerge, n >= 4),
+        )),
+        b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE" | b"ZREVRANGEBYSCORE" => {
+            bounded((Keys::Scores(0), n >= 4))
+        }
+        b"ZRANGEBYLEX" | b"ZREVRANGEBYLEX" => bounded((Keys::Scores(0), n >= 4)),
+        b"SMOVE" => bounded((Keys::SetMove, n == 4)),
+        b"ZRANGESTORE" => bounded((Keys::Pair, n >= 5)),
+        b"ZMOVE" => bounded((Keys::Pair, n >= 4)),
+        b"ZMOVEMEMBER" => bounded((Keys::Pair, n >= 6)),
+        b"ZMPOP" => bounded((Keys::Counted, n >= 4)),
+        b"SMISMEMBER" => bounded((Keys::Members(0), n >= 3)),
+        b"SINTER" => bounded((Keys::Intersection, n >= 2)),
+        b"SUNION" | b"SDIFF" => bounded((Keys::All, n >= 2)),
+        b"SINTERSTORE" | b"SUNIONSTORE" | b"SDIFFSTORE" => bounded((Keys::All, n >= 3)),
+        b"SINTERCARD" | b"SUNIONCARD" | b"SDIFFCARD" => bounded((Keys::Counted, n >= 3)),
+        b"ZUNION" | b"ZINTER" | b"ZDIFF" | b"ZINTERCARD" => bounded((Keys::Counted, n >= 3)),
+        b"ZUNIONSTORE" | b"ZINTERSTORE" | b"ZDIFFSTORE" => bounded((Keys::SketchMerge, n >= 4)),
         b"HIMPORT" => (Keys::HashImport, n >= 2),
-        b"HSTRLEN" | b"HGET" | b"HEXISTS" => (Keys::Fields(1), n == 3),
-        b"HLEN" | b"HGETALL" | b"HKEYS" | b"HVALS" => (Keys::Fields(0), n == 2),
-        b"HMGET" | b"HDEL" => (Keys::Fields(n.saturating_sub(2)), n >= 3),
-        b"HSETNX" | b"HINCRBY" | b"HINCRBYFLOAT" => (Keys::Fields(1), n == 4),
+        b"HSTRLEN" | b"HGET" | b"HEXISTS" => bounded((Keys::Fields(1), n == 3)),
+        b"HLEN" | b"HGETALL" | b"HKEYS" | b"HVALS" => bounded((Keys::Fields(0), n == 2)),
+        b"HMGET" | b"HDEL" => bounded((Keys::Fields(n.saturating_sub(2)), n >= 3)),
+        b"HSETNX" | b"HINCRBY" | b"HINCRBYFLOAT" => bounded((Keys::Fields(1), n == 4)),
         b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" => {
-            (Keys::Fields(n), n >= 6)
+            bounded((Keys::Fields(n), n >= 6))
         }
-        b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" => (Keys::Members(n), n >= 6),
+        b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" => {
+            bounded((Keys::Members(n), n >= 6))
+        }
         b"STTL" | b"SPTTL" | b"SEXPIRETIME" | b"SPEXPIRETIME" | b"SPERSIST" => {
-            (Keys::Members(n), n >= 5)
+            bounded((Keys::Members(n), n >= 5))
         }
-        b"SADDEX" => (Keys::Members(n), n >= 5),
+        b"SADDEX" => bounded((Keys::Members(n), n >= 5)),
         b"HTTL" | b"HPTTL" | b"HEXPIRETIME" | b"HPEXPIRETIME" | b"HPERSIST" | b"HGETEX"
-        | b"HGETDEL" => (Keys::Fields(n), n >= 5),
-        b"LSET" | b"LRANGE" => (Keys::PagedSequence, n == 4),
-        b"LINDEX" => (Keys::PagedSequence, n == 3),
-        b"LTRIM" | b"LREM" => (one, n == 4),
-        b"LPOS" => (one, n >= 3),
-        b"LINSERT" => (Keys::PagedSequence, n == 5),
-        b"LPOP" | b"RPOP" => (
+        | b"HGETDEL" => bounded((Keys::Fields(n), n >= 5)),
+        b"LSET" | b"LRANGE" => bounded((Keys::PagedSequence, n == 4)),
+        b"LINDEX" => bounded((Keys::PagedSequence, n == 3)),
+        b"LTRIM" | b"LREM" => bounded((one, n == 4)),
+        b"LPOS" => bounded((one, n >= 3)),
+        b"LINSERT" => bounded((Keys::PagedSequence, n == 5)),
+        b"LPOP" | b"RPOP" => bounded((
             if n == 2 { Keys::PagedSequence } else { one },
             n == 2 || n == 3,
-        ),
-        b"DELEX" => (one, n >= 2),
-        b"DIGEST" => (one, n == 2),
+        )),
+        b"DELEX" => bounded((one, n >= 2)),
+        b"DIGEST" => bounded((one, n == 2)),
         #[cfg(feature = "replication")]
         b"REPLICAOF" | b"SLAVEOF" => (Keys::Replica, n == 3),
         b"CONFIG" => (Keys::None, n >= 2),
@@ -629,7 +723,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"REPLCONF" => (Keys::Scope, n >= 1),
         #[cfg(feature = "cluster")]
         b"ASKING" | b"READONLY" | b"READWRITE" => (Keys::Scope, n == 1),
-        b"ECHO" => (Keys::None, n == 2),
+        b"ECHO" => (Keys::Stateless, n == 2),
         b"MONITOR" => (Keys::None, n == 1),
         b"LOLWUT" => (Keys::None, n >= 1),
         b"COMMAND" => (Keys::None, n >= 1),
@@ -641,97 +735,108 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         #[cfg(feature = "timeseries")]
         b"TIMESERIES.CLUSTERSET" | b"TIMESERIES.REFRESHCLUSTER" => (Keys::Scope, n >= 1),
         b"PFSELFTEST" => (Keys::None, n == 1),
-        b"ROLE" | b"DBSIZE" | b"RANDOMKEY" => (Keys::Scope, n == 1),
-        b"KEYS" => (Keys::Scope, n == 2),
+        b"ROLE" => (Keys::Scope, n == 1),
+        b"DBSIZE" | b"RANDOMKEY" => bounded((Keys::Scope, n == 1)),
+        b"KEYS" => bounded((Keys::Scope, n == 2)),
+        b"SCAN" => bounded((Keys::Scope, n >= 2)),
         b"BGSAVE" | b"BGREWRITEAOF" | b"LASTSAVE" | b"BACKUP" | b"MODULE" => (Keys::Scope, true),
         b"UNWATCH" => (Keys::None, n == 1),
-        b"RENAME" | b"RENAMENX" | b"MOVE" => (Keys::Transfer, n == 3),
-        b"COPY" => (Keys::Transfer, n >= 3),
+        b"RENAME" | b"RENAMENX" | b"MOVE" => bounded((Keys::Transfer, n == 3)),
+        b"COPY" => bounded((Keys::Transfer, n >= 3)),
         b"SELECT" => (Keys::Select, n == 2),
         #[cfg(feature = "json")]
-        b"JSON.MSET" => (Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3)),
+        b"JSON.MSET" => bounded((Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3))),
         #[cfg(feature = "json")]
         b"JSON.DEBUG" => (if n >= 3 { Keys::One(2) } else { Keys::None }, n >= 2),
         #[cfg(feature = "json")]
-        b"JSON.MGET" => (Keys::AllButLast, n >= 3),
+        b"JSON.MGET" => bounded((Keys::AllButLast, n >= 3)),
         #[cfg(feature = "json")]
-        b"JSON.MERGE" => (one, n >= 4),
+        b"JSON.MERGE" => bounded((one, n >= 4)),
         #[cfg(feature = "json")]
-        b"JSON.SET" => (one, n >= 4),
+        b"JSON.SET" => bounded((one, n >= 4)),
         #[cfg(feature = "json")]
-        b"JSON.OBJKEYS" | b"JSON.RESP" => (one, n >= 2),
+        b"JSON.OBJKEYS" => bounded((one, n >= 2)),
         #[cfg(feature = "json")]
-        b"JSON.ARRINDEX" => (one, n >= 4),
+        b"JSON.RESP" => bounded((one, n >= 2)),
         #[cfg(feature = "json")]
-        b"JSON.CLEAR" | b"JSON.ARRPOP" => (one, n >= 2),
+        b"JSON.ARRINDEX" => bounded((one, n >= 4)),
         #[cfg(feature = "json")]
-        b"JSON.TOGGLE" => (one, n == 3),
+        b"JSON.CLEAR" => bounded((one, n >= 2)),
         #[cfg(feature = "json")]
-        b"JSON.STRAPPEND" => (one, n >= 3),
+        b"JSON.ARRPOP" => bounded((one, n >= 2)),
         #[cfg(feature = "json")]
-        b"JSON.ARRAPPEND" => (one, n >= 4),
+        b"JSON.TOGGLE" => bounded((one, n == 3)),
         #[cfg(feature = "json")]
-        b"JSON.ARRTRIM" | b"JSON.ARRINSERT" => (one, n >= 5),
+        b"JSON.STRAPPEND" => bounded((one, n >= 3)),
         #[cfg(feature = "json")]
-        b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" => (one, n == 4),
+        b"JSON.ARRAPPEND" => bounded((one, n >= 4)),
         #[cfg(feature = "json")]
-        b"JSON.GET" | b"JSON.DEL" | b"JSON.FORGET" | b"JSON.TYPE" | b"JSON.ARRLEN"
-        | b"JSON.STRLEN" | b"JSON.OBJLEN" => (one, n >= 2),
+        b"JSON.ARRTRIM" | b"JSON.ARRINSERT" => bounded((one, n >= 5)),
+        #[cfg(feature = "json")]
+        b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" => bounded((one, n == 4)),
+        #[cfg(feature = "json")]
+        b"JSON.GET" | b"JSON.TYPE" | b"JSON.ARRLEN" | b"JSON.STRLEN" | b"JSON.OBJLEN" => {
+            bounded((one, n >= 2))
+        }
+        #[cfg(feature = "json")]
+        b"JSON.DEL" | b"JSON.FORGET" => bounded((one, n >= 2)),
         b"WAIT" => (Keys::None, n == 3),
         b"WAITAOF" => (Keys::None, n == 4),
-        b"TIME" => (Keys::None, n == 1),
-        b"PING" => (Keys::None, true),
+        b"TIME" => (Keys::Stateless, n == 1),
+        b"PING" => (Keys::Stateless, true),
         b"DEL" | b"UNLINK" => (Keys::Remove, n >= 2),
         b"EXISTS" | b"MGET" => (Keys::Metadata, n >= 2),
-        b"TOUCH" => (Keys::All, n >= 2),
-        b"BZPOPMIN" | b"BZPOPMAX" => (Keys::BlockingList, n >= 3),
-        b"BZMOVE" => (Keys::BlockingList, n >= 5),
-        b"BZMPOP" => (Keys::BlockingList, n >= 5),
-        b"LMPOP" => (Keys::BlockingList, n >= 4),
-        b"BLPOP" | b"BRPOP" => (Keys::BlockingList, n >= 3),
-        b"BLMOVE" => (Keys::BlockingList, n == 6),
-        b"LMOVE" => (Keys::BlockingList, n == 5),
-        b"LMOVEM" => (Keys::BlockingList, n >= 5),
-        b"BLMOVEM" => (Keys::BlockingList, n >= 6),
-        b"BRPOPLPUSH" => (Keys::BlockingList, n == 4),
-        b"RPOPLPUSH" => (Keys::BlockingList, n == 3),
-        b"BLMPOP" => (Keys::BlockingList, n >= 5),
-        b"MSETEX" => (Keys::CountedPairs, n >= 4),
+        b"TOUCH" => bounded((Keys::All, n >= 2)),
+        b"BZPOPMIN" | b"BZPOPMAX" => bounded((Keys::BlockingList, n >= 3)),
+        b"BZMOVE" => bounded((Keys::BlockingList, n >= 5)),
+        b"BZMPOP" => bounded((Keys::BlockingList, n >= 5)),
+        b"LMPOP" => bounded((Keys::BlockingList, n >= 4)),
+        b"BLPOP" | b"BRPOP" => bounded((Keys::BlockingList, n >= 3)),
+        b"BLMOVE" => bounded((Keys::BlockingList, n == 6)),
+        b"LMOVE" => bounded((Keys::BlockingList, n == 5)),
+        b"LMOVEM" => bounded((Keys::BlockingList, n >= 5)),
+        b"BLMOVEM" => bounded((Keys::BlockingList, n >= 6)),
+        b"BRPOPLPUSH" => bounded((Keys::BlockingList, n == 4)),
+        b"RPOPLPUSH" => bounded((Keys::BlockingList, n == 3)),
+        b"BLMPOP" => bounded((Keys::BlockingList, n >= 5)),
+        b"MSETEX" => bounded((Keys::CountedPairs, n >= 4)),
         b"MSET" | b"MSETNX" => (Keys::Alternating, n >= 3 && !n.is_multiple_of(2)),
         b"TTL" | b"PTTL" | b"TYPE" => (Keys::Metadata, n == 2),
-        b"SCARD" | b"SMEMBERS" => (Keys::Members(0), n == 2),
-        b"SISMEMBER" => (Keys::Members(0), n == 3),
+        b"SCARD" | b"SMEMBERS" => bounded((Keys::Members(0), n == 2)),
+        b"SISMEMBER" => bounded((Keys::Members(0), n == 3)),
         b"GET" | b"STRLEN" => (Keys::ReadBytes, n == 2),
         b"GETRANGE" => (Keys::ReadBytes, n == 4),
         b"GETBIT" => (Keys::ReadBytes, n == 3),
-        b"INCR" | b"DECR" | b"GETDEL" => (one, n == 2),
-        b"LLEN" | b"XLEN" => (Keys::PagedSequence, n == 2),
+        b"INCR" | b"DECR" | b"GETDEL" => bounded((one, n == 2)),
+        b"LLEN" | b"XLEN" => bounded((Keys::PagedSequence, n == 2)),
         #[cfg(feature = "vector")]
-        b"VCARD" | b"VDIM" => (one, n == 2),
-        b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" => (one, n == 3),
+        b"VCARD" | b"VDIM" => bounded((one, n == 2)),
+        b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" => bounded((one, n == 3)),
         #[cfg(feature = "vector")]
-        b"VREM" => (one, n == 3),
-        b"SETEX" | b"PSETEX" | b"SETRANGE" | b"SETBIT" => (one, n == 4),
+        b"VREM" => bounded((one, n == 3)),
+        b"SETEX" | b"PSETEX" | b"SETRANGE" | b"SETBIT" => bounded((one, n == 4)),
         b"SET" => (
             Keys::Store {
                 only_if_absent: n == 4 && a.at(3).eq_ignore_ascii_case(b"NX"),
             },
             n >= 3,
         ),
-        b"SADD" | b"SREM" => (Keys::Members(n.saturating_sub(2)), n >= 3),
-        b"LPUSH" | b"RPUSH" | b"LPUSHX" | b"RPUSHX" => (Keys::PagedSequence, n >= 3),
-        b"XDEL" => (Keys::PagedSequence, n >= 3),
-        b"HSET" | b"HMSET" => (
+        b"SADD" | b"SREM" => bounded((Keys::Members(n.saturating_sub(2)), n >= 3)),
+        b"LPUSH" | b"RPUSH" | b"LPUSHX" | b"RPUSHX" => bounded((Keys::PagedSequence, n >= 3)),
+        b"XDEL" => bounded((Keys::PagedSequence, n >= 3)),
+        b"HSET" | b"HMSET" => bounded((
             Keys::Fields((n / 2).saturating_sub(1)),
             n >= 4 && n.is_multiple_of(2),
-        ),
-        b"ZADD" => (Keys::Scores(n / 2), n >= 4),
-        b"XRANGE" | b"XREVRANGE" => (Keys::PagedSequence, n >= 4),
+        )),
+        b"ZADD" => bounded((Keys::Scores(n / 2), n >= 4)),
+        b"XRANGE" | b"XREVRANGE" => bounded((Keys::PagedSequence, n >= 4)),
 
         b"PERSIST" => (Keys::Deadline, n == 2),
-        b"DUMP" | b"EXPIRETIME" | b"PEXPIRETIME" => (one, n == 2),
-        b"GETEX" => (one, n >= 2),
-        b"RESTORE" | b"RESTORE-ASKING" => (one, n >= 4),
+        b"DUMP" => bounded((one, n == 2)),
+        b"EXPIRETIME" | b"PEXPIRETIME" => bounded((one, n == 2)),
+        b"GETEX" => bounded((one, n >= 2)),
+        b"RESTORE" => bounded((one, n >= 4)),
+        b"RESTORE-ASKING" => (one, n >= 4),
         b"EXPIRE" | b"PEXPIRE"
             if n >= 3
                 && std::str::from_utf8(a.at(2))
@@ -739,36 +844,40 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
                     .and_then(|s| s.parse::<i64>().ok())
                     .is_some_and(|v| v > 0) =>
         {
-            (Keys::Deadline, true)
+            bounded((Keys::Deadline, true))
         }
-        b"EXPIRE" | b"PEXPIRE" | b"EXPIREAT" | b"PEXPIREAT" => (one, n >= 3),
+        b"EXPIRE" | b"PEXPIRE" | b"EXPIREAT" | b"PEXPIREAT" => bounded((one, n >= 3)),
         #[cfg(feature = "vector")]
-        b"VADD" => (one, n >= 5),
+        b"VADD" => bounded((one, n >= 5)),
         #[cfg(feature = "vector")]
-        b"VSIM" => (one, n >= 4),
+        b"VSIM" => bounded((one, n >= 4)),
         #[cfg(feature = "vector")]
-        b"VINFO" => (one, n == 2),
+        b"VINFO" => bounded((one, n == 2)),
         #[cfg(feature = "vector")]
-        b"VGETATTR" | b"VISMEMBER" => (one, n == 3),
+        b"VISMEMBER" => bounded((one, n == 3)),
         #[cfg(feature = "vector")]
-        b"VSETATTR" => (one, n == 4),
+        b"VGETATTR" => bounded((one, n == 3)),
         #[cfg(feature = "vector")]
-        b"VEMB" | b"VLINKS" => (one, n >= 3),
+        b"VSETATTR" => bounded((one, n == 4)),
         #[cfg(feature = "vector")]
-        b"VRANDMEMBER" => (one, n >= 2),
+        b"VEMB" => bounded((one, n >= 3)),
         #[cfg(feature = "vector")]
-        b"VRANGE" => (one, n >= 4),
-        b"XADD" => (
+        b"VLINKS" => bounded((one, n == 3 || n == 4)),
+        #[cfg(feature = "vector")]
+        b"VRANDMEMBER" => bounded((one, n == 2 || n == 3)),
+        #[cfg(feature = "vector")]
+        b"VRANGE" => bounded((one, n >= 4)),
+        b"XADD" => bounded((
             if n >= 5 && (a.at(2) == b"*" || a.at(2).first().is_some_and(u8::is_ascii_digit)) {
                 Keys::PagedSequence
             } else {
                 one
             },
             n >= 5,
-        ),
-        b"XREAD" => (Keys::Streams, n >= 4),
-        b"XREADGROUP" => (Keys::Streams, n >= 7),
-        b"XTRIM" => (
+        )),
+        b"XREAD" => bounded((Keys::Streams, n >= 4)),
+        b"XREADGROUP" => bounded((Keys::Streams, n >= 7)),
+        b"XTRIM" => bounded((
             if !(2..n).any(|i| {
                 a.at(i).eq_ignore_ascii_case(b"ACKED") || a.at(i).eq_ignore_ascii_case(b"DELREF")
             }) {
@@ -777,30 +886,51 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
                 one
             },
             n >= 4,
-        ),
+        )),
         #[cfg(feature = "probabilistic")]
-        b"BF.RESERVE" => (one, n >= 4),
+        b"BF.RESERVE" => bounded((one, n >= 4)),
         #[cfg(feature = "probabilistic")]
-        b"BF.ADD" | b"BF.EXISTS" | b"CF.ADD" | b"CF.ADDNX" | b"CF.EXISTS" | b"CF.COUNT"
-        | b"CF.DEL" | b"BF.SCANDUMP" | b"CF.SCANDUMP" => (one, n == 3),
+        b"BF.EXISTS" | b"CF.EXISTS" | b"CF.COUNT" => bounded((one, n == 3)),
         #[cfg(feature = "probabilistic")]
-        b"BF.MADD" | b"BF.MEXISTS" | b"CF.MEXISTS" | b"CMS.QUERY" | b"TOPK.ADD" | b"TOPK.QUERY"
-        | b"TOPK.COUNT" => (one, n >= 3),
+        b"BF.ADD" => bounded((one, n == 3)),
         #[cfg(feature = "probabilistic")]
-        b"BF.INSERT" | b"CF.INSERT" | b"CF.INSERTNX" => (one, n >= 4),
+        b"CF.ADD" | b"CF.ADDNX" | b"CF.DEL" => bounded((one, n == 3)),
         #[cfg(feature = "probabilistic")]
-        b"BF.INFO" => (one, n == 2 || n == 3),
+        b"BF.SCANDUMP" | b"CF.SCANDUMP" => bounded((one, n == 3)),
         #[cfg(feature = "probabilistic")]
-        b"BF.CARD" | b"BF.DEBUG" | b"CF.DEBUG" | b"CF.INFO" | b"CF.COMPACT" | b"CMS.INFO"
-        | b"TOPK.INFO" => (one, n == 2),
+        b"BF.MEXISTS" | b"CF.MEXISTS" | b"CMS.QUERY" | b"TOPK.QUERY" | b"TOPK.COUNT" => {
+            bounded((one, n >= 3))
+        }
         #[cfg(feature = "probabilistic")]
-        b"BF.LOADCHUNK" | b"CF.LOADCHUNK" => (one, n == 4),
+        b"BF.MADD" => bounded((one, n >= 3)),
         #[cfg(feature = "probabilistic")]
-        b"CF.RESERVE" | b"TOPK.RESERVE" => (one, n >= 3),
+        b"TOPK.ADD" => bounded((one, n >= 3)),
         #[cfg(feature = "probabilistic")]
-        b"CMS.INITBYDIM" | b"CMS.INITBYPROB" => (one, n == 4 || n == 6),
+        b"BF.INSERT" => bounded((one, n >= 4)),
         #[cfg(feature = "probabilistic")]
-        b"CMS.INCRBY" | b"TOPK.INCRBY" => (one, n >= 4 && n.is_multiple_of(2)),
+        b"CF.INSERT" | b"CF.INSERTNX" => bounded((one, n >= 4)),
+        #[cfg(feature = "probabilistic")]
+        b"BF.INFO" => bounded((one, n == 2 || n == 3)),
+        #[cfg(feature = "probabilistic")]
+        b"BF.CARD" | b"BF.DEBUG" => bounded((one, n == 2)),
+        #[cfg(feature = "probabilistic")]
+        b"CF.DEBUG" | b"CF.INFO" | b"CF.COMPACT" => bounded((one, n == 2)),
+        #[cfg(feature = "probabilistic")]
+        b"CMS.INFO" => bounded((one, n == 2)),
+        #[cfg(feature = "probabilistic")]
+        b"TOPK.INFO" => bounded((one, n == 2)),
+        #[cfg(feature = "probabilistic")]
+        b"BF.LOADCHUNK" | b"CF.LOADCHUNK" => bounded((one, n == 4)),
+        #[cfg(feature = "probabilistic")]
+        b"CF.RESERVE" => bounded((one, n >= 3)),
+        #[cfg(feature = "probabilistic")]
+        b"TOPK.RESERVE" => bounded((one, n >= 3)),
+        #[cfg(feature = "probabilistic")]
+        b"CMS.INITBYDIM" | b"CMS.INITBYPROB" => bounded((one, n == 4 || n == 6)),
+        #[cfg(feature = "probabilistic")]
+        b"CMS.INCRBY" => bounded((one, n >= 4 && n.is_multiple_of(2))),
+        #[cfg(feature = "probabilistic")]
+        b"TOPK.INCRBY" => bounded((one, n >= 4 && n.is_multiple_of(2))),
         #[cfg(feature = "probabilistic")]
         b"TOPK._ADD_SEEDED" if crate::replay::replaying() => (one, n >= 4),
         #[cfg(feature = "probabilistic")]
@@ -808,49 +938,63 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
             (one, n >= 5 && !n.is_multiple_of(2))
         }
         #[cfg(feature = "probabilistic")]
-        b"CMS.MERGE" | b"TDIGEST.MERGE" => (Keys::SketchMerge, n >= 4),
+        b"CMS.MERGE" => bounded((Keys::SketchMerge, n >= 4)),
         #[cfg(feature = "probabilistic")]
-        b"TOPK.LIST" => (one, n == 2 || n == 3),
+        b"TDIGEST.MERGE" => bounded((Keys::SketchMerge, n >= 4)),
         #[cfg(feature = "probabilistic")]
-        b"TDIGEST.CREATE" => (one, n == 2 || n == 4),
+        b"TOPK.LIST" => bounded((one, n == 2 || n == 3)),
         #[cfg(feature = "probabilistic")]
-        b"TDIGEST.INFO" | b"TDIGEST.MIN" | b"TDIGEST.MAX" | b"TDIGEST.RESET" => (one, n == 2),
+        b"TDIGEST.CREATE" => bounded((one, n == 2 || n == 4)),
+        #[cfg(feature = "probabilistic")]
+        b"TDIGEST.INFO" | b"TDIGEST.MIN" | b"TDIGEST.MAX" | b"TDIGEST.RESET" => {
+            bounded((one, n == 2))
+        }
         #[cfg(feature = "probabilistic")]
         b"TDIGEST.ADD" | b"TDIGEST.QUANTILE" | b"TDIGEST.CDF" | b"TDIGEST.RANK"
-        | b"TDIGEST.REVRANK" | b"TDIGEST.BYRANK" | b"TDIGEST.BYREVRANK" => (one, n >= 3),
+        | b"TDIGEST.REVRANK" | b"TDIGEST.BYRANK" | b"TDIGEST.BYREVRANK" => bounded((one, n >= 3)),
         #[cfg(feature = "probabilistic")]
-        b"TDIGEST.TRIMMED_MEAN" => (one, n == 4),
+        b"TDIGEST.TRIMMED_MEAN" => bounded((one, n == 4)),
         #[cfg(feature = "timeseries")]
-        b"TS.READ" => (one, n >= 3),
+        b"TS.READ" => bounded((one, n >= 3)),
         #[cfg(feature = "timeseries")]
-        b"TS.QUERYINDEX" | b"TS.QUERYLABELS" => (Keys::Scope, n >= 2),
+        b"TS.QUERYINDEX" | b"TS.QUERYLABELS" => bounded((Keys::Scope, n >= 2)),
         #[cfg(feature = "timeseries")]
-        b"TS.MGET" => (Keys::Scope, n >= 3),
+        b"TS.MGET" => bounded((Keys::Scope, n >= 3)),
         #[cfg(feature = "timeseries")]
-        b"TS.MRANGE" | b"TS.MREVRANGE" => (Keys::Scope, n >= 5),
+        b"TS.MRANGE" | b"TS.MREVRANGE" => bounded((Keys::Scope, n >= 5)),
         #[cfg(feature = "timeseries")]
-        b"TS.NRANGE" | b"TS.NREVRANGE" => (Keys::Numbered, n >= 5),
+        b"TS.NRANGE" | b"TS.NREVRANGE" => bounded((Keys::Numbered, n >= 5)),
         #[cfg(feature = "timeseries")]
-        b"TS.CREATERULE" => (Keys::Pair, n >= 6),
+        b"TS.CREATERULE" => bounded((Keys::Pair, n == 6 || n == 7)),
         #[cfg(feature = "timeseries")]
-        b"TS.DELETERULE" => (Keys::Pair, n == 3),
+        b"TS.DELETERULE" => bounded((Keys::Pair, n == 3)),
         #[cfg(feature = "timeseries")]
-        b"TS.MADD" => (Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3)),
+        b"TS.MADD" => bounded((Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3))),
         #[cfg(feature = "timeseries")]
-        b"TS.CREATE" | b"TS.ALTER" | b"TS.GET" | b"TS.INFO" => (one, n >= 2),
+        b"TS.GET" if n == 2 || n == 3 && a.at(2).eq_ignore_ascii_case(b"LATEST") => {
+            bounded((one, true))
+        }
         #[cfg(feature = "timeseries")]
-        b"TS.INCRBY" | b"TS.DECRBY" => (one, n >= 3),
+        b"TS.CREATE" | b"TS.ALTER" => bounded((one, n >= 2)),
         #[cfg(feature = "timeseries")]
-        b"TS.ADD" | b"TS.RANGE" | b"TS.REVRANGE" | b"TS.DEL" => (one, n >= 4),
-        b"XSETID" => (one, n >= 3),
-        b"XCFGSET" => (one, n >= 2),
-        b"XIDMPRECORD" => (one, n == 5),
-        b"XACK" => (one, n >= 4),
-        b"XNACK" => (one, n >= 7),
-        b"XACKDEL" => (one, n >= 6),
-        b"XDELEX" => (one, n >= 5),
-        b"XPENDING" => (one, n == 3 || (6..=9).contains(&n)),
-        b"XCLAIM" | b"XAUTOCLAIM" => (one, n >= 6),
+        b"TS.GET" => (one, n >= 2),
+        #[cfg(feature = "timeseries")]
+        b"TS.INFO" => bounded((one, n >= 2)),
+        #[cfg(feature = "timeseries")]
+        b"TS.INCRBY" | b"TS.DECRBY" => bounded((one, n >= 3)),
+        #[cfg(feature = "timeseries")]
+        b"TS.ADD" | b"TS.DEL" => bounded((one, n >= 4)),
+        #[cfg(feature = "timeseries")]
+        b"TS.RANGE" | b"TS.REVRANGE" => bounded((one, n >= 4)),
+        b"XSETID" => bounded((one, n >= 3)),
+        b"XCFGSET" => bounded((one, n >= 2)),
+        b"XIDMPRECORD" => bounded((one, n == 5)),
+        b"XACK" => bounded((one, n >= 4)),
+        b"XNACK" => bounded((one, n >= 7)),
+        b"XACKDEL" => bounded((one, n >= 6)),
+        b"XDELEX" => bounded((one, n >= 5)),
+        b"XPENDING" => bounded((one, n == 3 || (6..=9).contains(&n))),
+        b"XCLAIM" | b"XAUTOCLAIM" => bounded((one, n >= 6)),
         b"XINFO" => {
             let subcommand = a.get(1).unwrap_or_default();
             let valid = if subcommand.eq_ignore_ascii_case(b"GROUPS") {
@@ -864,7 +1008,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
             } else {
                 return Err("stream info subcommand not supported in MULTI");
             };
-            (Keys::One(2), valid)
+            bounded((Keys::One(2), valid))
         }
         b"XGROUP" => {
             let subcommand = a.get(1).unwrap_or_default();
@@ -883,7 +1027,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
             } else {
                 return Err("stream group subcommand not supported in MULTI");
             };
-            (Keys::One(2), n_valid)
+            bounded((Keys::One(2), n_valid))
         }
         _ => return Err("command not supported in MULTI"),
     };
@@ -1015,7 +1159,7 @@ impl Transaction {
                         qualified.extend(args.tail(3).take(count).map(|key| (selected, key)));
                     }
                 }
-                Keys::None | Keys::HashImport | Keys::Scope => {}
+                Keys::None | Keys::Stateless | Keys::HashImport | Keys::Scope => {}
                 #[cfg(feature = "lua")]
                 Keys::Script(_) | Keys::FunctionRead(_) | Keys::FunctionWrite(_) => {}
                 #[cfg(feature = "replication")]
@@ -1402,8 +1546,24 @@ impl Transaction {
         let replication_scope = crate::replay::replaying() || waiters.primary.active();
         #[cfg(not(feature = "replication"))]
         let replication_scope = crate::replay::replaying();
+        #[cfg(all(feature = "lua", feature = "search"))]
+        let mut has_script = false;
         let whole_scope = replication_scope
             || self.commands.iter().any(|command| {
+                #[cfg(all(feature = "lua", feature = "search"))]
+                if matches!(command.keys, Keys::Eval | Keys::Fcall) {
+                    has_script = true;
+                    if crate::search::script_catalog_present(db) {
+                        return true;
+                    }
+                }
+                // A dynamic script command can be a database-wide time-series
+                // projection. Enter the existing scope before running the VM;
+                // never replay a script after it has observed or changed data.
+                #[cfg(feature = "lua")]
+                if matches!(command.keys, Keys::Eval | Keys::Fcall) {
+                    return true;
+                }
                 #[cfg(feature = "lua")]
                 if matches!(command.keys, Keys::FunctionWrite(_)) {
                     return true;
@@ -1508,6 +1668,16 @@ impl Transaction {
                 out,
             );
         }
+        let script_needs_search = || {
+            #[cfg(all(feature = "lua", feature = "search"))]
+            {
+                has_script && crate::search::script_catalog_present(db)
+            }
+            #[cfg(not(all(feature = "lua", feature = "search")))]
+            {
+                false
+            }
+        };
         #[cfg(feature = "timeseries")]
         let mut discovered = Vec::<(u64, Vec<u8>)>::new();
         #[cfg(feature = "timeseries")]
@@ -1567,7 +1737,10 @@ impl Transaction {
                 } else {
                     physical
                 };
-                if query_scope || physical.iter().any(|key| db.search_matches(key)) {
+                if query_scope
+                    || script_needs_search()
+                    || physical.iter().any(|key| db.search_matches(key))
+                {
                     needs_scope = true;
                     return Ok((false, Vec::new()));
                 }
@@ -1576,7 +1749,7 @@ impl Transaction {
                                expired: u64,
                                set: Option<&dyn nazo_state::native::SetBackend>|
                  -> io::Result<_> {
-                    if physical.iter().any(|key| db.search_matches(key)) {
+                    if script_needs_search() || physical.iter().any(|key| db.search_matches(key)) {
                         needs_scope = true;
                         return Ok((
                             (0..original.len()).map(|_| Change::Keep.into()).collect(),
@@ -1683,7 +1856,9 @@ impl Transaction {
             if needs_scope {
                 let mut candidates = Vec::new();
                 let mut limit = 0;
-                if let Some((roles, bound)) = member_plan(&declarations, &qualified, true) {
+                if !script_needs_search()
+                    && let Some((roles, bound)) = member_plan(&declarations, &qualified, true)
+                {
                     limit = bound;
                     for (&(id, k), role) in qualified.iter().zip(roles) {
                         if role != RowUse::Bytes {
@@ -2031,6 +2206,29 @@ impl<'a> AtomicRows<'a> {
             changes: (0..original.len()).map(|_| Change::Keep.into()).collect(),
         }
     }
+    #[cfg(all(feature = "lua", feature = "replication"))]
+    fn capture_script_images(
+        &self,
+        images: &mut crate::replication::effects::ScriptImages,
+        physical: &[&[u8]],
+        row_index: impl Fn(usize, &[u8]) -> Option<usize>,
+    ) -> io::Result<()> {
+        for (position, scope_key) in physical.iter().enumerate() {
+            let Some(index) = row_index(position, scope_key) else {
+                continue;
+            };
+            if !matches!(
+                self.changes[index],
+                TransactionEdit::Value(Change::Keep)
+                    | TransactionEdit::Touch
+                    | TransactionEdit::Representation { .. }
+            ) {
+                images.push(scope_key, self.entry(index))?;
+            }
+        }
+        Ok(())
+    }
+
     fn take_edit(&mut self, index: usize) -> TransactionEdit {
         let edit = std::mem::replace(&mut self.changes[index], Change::Keep.into());
         match (edit, self.patches.remove(&index)) {
@@ -2475,69 +2673,115 @@ pub(super) fn script_rows(
     database: u64,
     waiters: &crate::session::Waiters,
     keys: &[&[u8]],
-    run: impl FnOnce(&Staged<'_, AtomicRows<'_>>) -> io::Result<Vec<u8>>,
+    scope_required: bool,
+    run: impl FnOnce(
+        crate::engine::DynEngineRef<'_>,
+        Option<&crate::scripting::ScriptQuery<'_>>,
+    ) -> io::Result<Vec<u8>>,
 ) -> io::Result<Vec<u8>> {
     use crate::scripting::KeyRejection;
 
+    let mut run = Some(run);
+    let publications = crate::pubsub::Pending::script(waiters);
     let at = db.command_time();
     #[cfg(feature = "replication")]
     let mut images = (waiters.primary.active() && crate::replication::effects::collecting())
         .then(crate::replication::effects::ScriptImages::default);
     let result = DatabaseId(database).with_keys(keys, |physical| {
         let _tracking = crate::client::tracking::atomic();
-        db.commit_lookup(physical, |original, expired| {
-            if physical.iter().any(|key| db.search_matches(key)) {
-                return Err(io::Error::other(KeyRejection::Indexed));
-            }
-            if original
-                .iter()
-                .flatten()
-                .any(|row| row.value.len() > crate::scripting::MAX_BYTES)
-            {
-                return Err(io::Error::other(KeyRejection::TooLarge));
-            }
-            let mut rows = AtomicRows::new(original, at)
-                .with_observed_expiry(expired)
-                .with_tracking(keys);
-            let reply = run(&Staged::new(keys, &mut rows).with_transaction_config(db, waiters))?;
-            if crate::scripting::ldb::discard_writes() {
-                return Ok((
-                    (0..original.len()).map(|_| Change::Keep.into()).collect(),
-                    (reply, Vec::new()),
-                ));
-            }
-            #[cfg(feature = "replication")]
-            if let Some(images) = &mut images {
-                for (index, ((key, physical), edit)) in
-                    keys.iter().zip(physical).zip(&rows.changes).enumerate()
-                {
-                    if matches!(
-                        edit,
-                        TransactionEdit::Value(Change::Keep)
-                            | TransactionEdit::Touch
-                            | TransactionEdit::Representation { .. }
-                    ) {
-                        continue;
-                    }
-                    images.push(key, physical, rows.entry(index))?;
+        // Search commands can be computed at runtime. An empty catalog keeps
+        // the fixed-key path; a live catalog needs the established scope.
+        #[cfg(feature = "search")]
+        let indexed = crate::search::script_catalog_present(db);
+        #[cfg(not(feature = "search"))]
+        let indexed = false;
+        let fixed = (!indexed && !scope_required).then(|| {
+            db.commit_lookup(physical, |original, expired| {
+                // Recheck before executing the VM, never retry a script after effects.
+                #[cfg(feature = "search")]
+                if crate::search::script_catalog_present(db) {
+                    return Err(io::Error::other(KeyRejection::Indexed));
                 }
-            }
-            Ok((rows.finish_edits(), (reply, rows.list_pushes)))
-        })
+                if physical.iter().any(|key| db.search_matches(key)) {
+                    return Err(io::Error::other(KeyRejection::Indexed));
+                }
+                let mut rows = AtomicRows::new(original, at)
+                    .with_observed_expiry(expired)
+                    .with_tracking(keys);
+                let script_keys = crate::pipeline::ScriptKeys::Exact(keys);
+                let staged = Staged::new(keys, &mut rows)
+                    .with_transaction_config(db, waiters)
+                    .with_publications(&publications)
+                    .with_script_keys(Some(&script_keys))
+                    .with_script_database(database);
+                let reply = run.take().expect("script runs once")(
+                    crate::engine::DynEngineRef(&staged),
+                    None,
+                )?;
+                if crate::scripting::ldb::discard_writes() {
+                    return Ok((
+                        (0..original.len()).map(|_| Change::Keep.into()).collect(),
+                        (reply, Vec::new(), false),
+                    ));
+                }
+                #[cfg(feature = "replication")]
+                if !publications.can_publish_script_scope() {
+                    return Err(io::Error::other(KeyRejection::ReplicationBudget));
+                }
+                #[cfg(feature = "replication")]
+                if let Some(images) = &mut images {
+                    rows.capture_script_images(images, physical, |index, _| Some(index))?;
+                }
+                let wakes = rows
+                    .list_pushes
+                    .iter()
+                    .map(|&index| physical[index].to_vec())
+                    .collect();
+                Ok((rows.finish_edits(), (reply, wakes, true)))
+            })
+        });
+        if run.is_some()
+            && fixed.as_ref().is_none_or(|attempt| {
+                attempt.as_ref().is_err_and(|error| {
+                    matches!(
+                        error
+                            .get_ref()
+                            .and_then(|cause| cause.downcast_ref::<KeyRejection>()),
+                        Some(KeyRejection::Indexed)
+                    )
+                })
+            })
+        {
+            return scope::run_scoped_script(
+                db,
+                database,
+                waiters,
+                (keys, physical),
+                &publications,
+                run.take().expect("script has not run"),
+                #[cfg(feature = "replication")]
+                images.as_mut(),
+            );
+        }
+        fixed.expect("indexed scope returned before the fixed-row result")
     });
     // Reject inside the commit callback to abort the staged operation. Only
     // explicit script admission and replication budget errors become ordinary
     // replies after leaving storage.
     match result {
-        Ok((reply, mut pushes)) => {
+        Ok((reply, mut pushes, published)) => {
             #[cfg(feature = "replication")]
             if let Some(images) = images {
                 images.committed();
             }
+            if published {
+                publications.commit()?;
+            }
             pushes.sort_unstable();
             pushes.dedup();
-            for index in pushes {
-                waiters.lists.pushed(DatabaseId(database), keys[index]);
+            for physical in pushes {
+                let (database, key) = crate::database::unpack(&physical)?;
+                waiters.lists.pushed(DatabaseId(database), key);
             }
             Ok(reply)
         }

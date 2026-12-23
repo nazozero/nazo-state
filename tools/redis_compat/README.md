@@ -59,9 +59,9 @@ the native Rust modules report `builtin`. Both original wire replies and those
 path/order differences remain recorded. This diagnostic check does not qualify
 module command behavior or support for loading external binary modules.
 Native Redis module loading is not a product implementation requirement: the
-runtime and data libraries are Rust, with OS interfaces allowed. Only the optional TLS transport uses native code
-through rustls and AWS-LC. CI separately checks that every non-TLS feature
-combination in the combined graph stays free of this dependency. The CI dependency
+storage crate uses the host allocator. The server supports two native build
+paths beyond OS bindings, AWS-LC for TLS and jemalloc for Linux GNU. CI checks
+the dependency graph with both disabled and audits each exception. The CI dependency
 audit records the locked normal/build dependency graph, build-script hashes and
 native implementation paths in every transitive package for Linux, macOS and
 Windows. `--target all` also checks inactive platform branches and currently

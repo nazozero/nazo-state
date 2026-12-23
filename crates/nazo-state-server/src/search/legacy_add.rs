@@ -8,8 +8,8 @@ use super::{
 use crate::{
     commands::Adapter,
     engine::Engine,
-    pipeline::Staged,
-    resp::{self, Args},
+    pipeline::{Rows, Staged},
+    resp::Args,
     transaction::ScopeRows,
 };
 use nazo_state::{
@@ -116,6 +116,7 @@ struct Mutation<'a> {
     canonical: &'a [u8],
     fields: &'a [(&'a [u8], &'a [u8])],
     catalog_written: Cell<bool>,
+    script: bool,
 }
 struct Decision {
     exists: bool,
@@ -210,6 +211,7 @@ impl Mutation<'_> {
                 &aliases,
                 catalog::SaveOptions {
                     scan: catalog::Scan::Skip,
+                    script: self.script,
                     ..Default::default()
                 },
             )?;
@@ -232,7 +234,15 @@ pub(super) fn execute<E: Engine>(
     canonical: &[u8],
     a: Args<'_>,
     out: &mut Vec<u8>,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
+    let script = execution.budget.script();
+    if script {
+        state.script_mutation_bound(a)?;
+        id.with_key(a.at(2), |physical| {
+            db.routing_entry(physical, db.command_time(), |_| ())
+        })?;
+    }
     let options = Options::parse(a)?;
     let mut schema = state.indices.get(canonical).unwrap().schema().clone();
     let previous = schema.clone();
@@ -266,18 +276,28 @@ pub(super) fn execute<E: Engine>(
         canonical,
         fields: &fields,
         catalog_written: Cell::new(false),
+        script,
     };
     let result = id.with_key(a.at(2), |physical| {
-        if db.is_staged() {
+        if db.is_staged() && !script {
             mutation.apply(db, state, physical)
         } else {
-            db.command_scope(|read| {
+            db.index_projection_scope(|read| {
                 let mut rows = ScopeRows::new(read);
-                let stage = Staged::new(&[], &mut rows)
-                    .with_memory_view(db.memory_view())
-                    .with_index_state(db)
-                    .with_lazy_expiry(db.lazy_expiry_enabled());
-                let result = mutation.apply(&stage, state, physical)?;
+                let result = {
+                    let stage = Staged::new(&[], &mut rows)
+                        .with_memory_view(db.memory_view())
+                        .with_index_state(db)
+                        .with_lazy_expiry(db.lazy_expiry_enabled());
+                    mutation.apply(&stage, state, physical)?
+                };
+                if script
+                    && rows.lookup(physical).is_some_and(|entry| {
+                        entry.value.len() > crate::script_budget::SCRIPT_VALUE_BYTES
+                    })
+                {
+                    return Err(invalid("ERR script value exceeds budget"));
+                }
                 let (edits, _) = rows.finish();
                 Ok((edits, result))
             })
@@ -294,6 +314,11 @@ pub(super) fn execute<E: Engine>(
         }
     };
     if !decision.accepted {
+        #[cfg(feature = "lua")]
+        if let Some(emit) = execution.sink.as_deref_mut() {
+            emit(out, crate::engine::ReadReply::Status(b"NOADD"));
+            return Ok(());
+        }
         out.extend_from_slice(b"+NOADD\r\n");
         return Ok(());
     }
@@ -332,6 +357,6 @@ pub(super) fn execute<E: Engine>(
             crate::replication::effects::canonical_sequence(&[&[b"DEL", a.at(2)], &words]);
         }
     }
-    out.extend_from_slice(resp::OK);
+    super::catalog_status(out, execution);
     Ok(())
 }

@@ -12,7 +12,7 @@ use nazo_state::{
 };
 use std::io;
 
-pub(super) fn canonical(verb: &[u8]) -> &[u8] {
+pub(crate) fn canonical(verb: &[u8]) -> &[u8] {
     for (internal, public) in [
         (b"FT._CREATEIFNX".as_slice(), b"FT.CREATE".as_slice()),
         (b"FT._ALTERIFNX", b"FT.ALTER"),
@@ -70,35 +70,62 @@ pub(super) fn valid_arity(a: Args<'_>, out: &mut Vec<u8>) -> bool {
     valid
 }
 
-fn get(
+fn read_document(
     db: &impl Engine,
     id: DatabaseId,
     index: &SearchIndex,
     name: &[u8],
+    max_bytes: usize,
+) -> io::Result<Option<loader::Fields>> {
+    let attached = id.with_key(name, |physical| index.document_sequence(physical).is_some());
+    if !attached {
+        return Ok(None);
+    }
+    let Some(fields) = loader::read_bounded(db, id, index.schema().source, name, max_bytes)? else {
+        return Ok(None);
+    };
+    // The old GET/MGET API exposes hash fields, not JSON content.
+    Ok(Some(if index.schema().source == DocumentKind::Json {
+        loader::Fields::Hash(Vec::new())
+    } else {
+        fields
+    }))
+}
+
+fn wire_document(
+    fields: Option<&loader::Fields>,
     version: RespVersion,
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
-    let attached = id.with_key(name, |physical| index.document_sequence(physical).is_some());
-    if !attached {
-        out.extend_from_slice(resp::nil(version));
-        return Ok(());
-    }
-    let Some(fields) = loader::read(db, id, index.schema().source, name)? else {
+    let Some(fields) = fields else {
         out.extend_from_slice(resp::nil(version));
         return Ok(());
     };
-    // The old GET/MGET API exposes hash fields. Indexed JSON documents have an
-    // attachment but do not expose JSON content through this hash-only API.
-    if index.schema().source == DocumentKind::Json {
-        header(out, b'*', 0);
-        return Ok(());
-    }
     header(out, b'*', fields.len() * 2);
     for (field, value) in fields.iter()? {
         resp::bulk(out, Some(field));
         resp::bulk(out, Some(value));
     }
     Ok(())
+}
+
+#[cfg(feature = "lua")]
+pub struct LegacyPage {
+    pub(crate) documents: Vec<Option<nazo_state::native::search::DocumentFields>>,
+    pub(crate) multi: bool,
+    pub(crate) bound: usize,
+}
+#[cfg(feature = "lua")]
+impl LegacyPage {
+    pub(crate) fn append(&self, out: &mut Vec<u8>, version: RespVersion) -> io::Result<()> {
+        if self.multi {
+            header(out, b'*', self.documents.len());
+        }
+        for document in &self.documents {
+            wire_document(document.as_ref(), version, out)?;
+        }
+        Ok(())
+    }
 }
 
 pub(super) fn execute(
@@ -108,20 +135,65 @@ pub(super) fn execute(
     a: Args<'_>,
     version: RespVersion,
     out: &mut Vec<u8>,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<bool> {
     let verb = a.at(0);
-    if verb.eq_ignore_ascii_case(b"FT.GET") {
-        get(db, id, index, a.at(2), version, out)?;
-    } else if verb.eq_ignore_ascii_case(b"FT.MGET") {
-        header(out, b'*', a.len() - 2);
-        for name in a.tail(2) {
-            get(db, id, index, name, version, out)?;
+    if verb.eq_ignore_ascii_case(b"FT.GET") || verb.eq_ignore_ascii_case(b"FT.MGET") {
+        let multi = verb.eq_ignore_ascii_case(b"FT.MGET");
+        let n = if multi { a.len() - 2 } else { 1 };
+        #[cfg(feature = "lua")]
+        if let Some(emit) = execution.sink.as_deref_mut() {
+            let mut nodes = 1usize;
+            let mut bound = 16usize;
+            let mut documents = Vec::new();
+            for name in a.tail(2).take(n) {
+                let doc = read_document(
+                    db,
+                    id,
+                    index,
+                    name,
+                    crate::script_budget::SCRIPT_VALUE_BYTES,
+                )?;
+                nodes += 1;
+                if let Some(fields) = &doc {
+                    nodes = nodes.saturating_add(fields.len().saturating_mul(2));
+                    for (key, value) in fields.iter()? {
+                        bound = bound.saturating_add(key.len() + value.len() + 32);
+                    }
+                }
+                if nodes > crate::script_budget::SCRIPT_ITEMS
+                    || bound > crate::script_budget::SCRIPT_FRAME_BYTES
+                {
+                    return Err(super::invalid("ERR script command reply exceeds budget"));
+                }
+                documents.push(doc);
+            }
+            let mut page = Some(LegacyPage {
+                documents,
+                multi,
+                bound,
+            });
+            emit(out, crate::engine::ReadReply::LegacyDocuments(&mut page));
+            return Ok(true);
+        }
+        if multi {
+            header(out, b'*', n);
+        }
+        for name in a.tail(2).take(n) {
+            let document = read_document(db, id, index, name, usize::MAX)?;
+            wire_document(document.as_ref(), version, out)?;
         }
     } else if verb.eq_ignore_ascii_case(b"FT.DEL") {
         // Redis's legacy callback deletes the selected database key even when
         // it is outside this index, has another type, or carries an option other
         // than the historical DD token.
         let removed = id.with_key(a.at(2), |physical| db.delete(physical))?;
+        #[cfg(feature = "lua")]
+        if let Some(emit) = execution.sink.as_deref_mut() {
+            emit(out, crate::engine::ReadReply::Integer(i64::from(removed)));
+            return Ok(true);
+        }
+        let _ = execution;
         resp::int(out, i64::from(removed));
     } else {
         return Ok(false);

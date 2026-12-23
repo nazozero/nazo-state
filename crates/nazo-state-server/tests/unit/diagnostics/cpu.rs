@@ -1,8 +1,7 @@
-use super::*;
-
 #[test]
 #[cfg(any(target_os = "linux", target_os = "android"))]
 fn cpu_sample_has_one_connection_thread_and_fixed_origin() {
+    use super::{Sample, Window};
     use std::time::{Duration, Instant};
     let t = Instant::now();
     let mut a = Window::default();

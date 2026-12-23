@@ -738,6 +738,7 @@ impl SetBackend for Batch<'_> {
         k: &[u8],
         random: &mut dyn FnMut(usize) -> usize,
         out: &mut Vec<u8>,
+        budget: Option<&mut crate::native::SetPopBudget>,
     ) -> Option<io::Result<usize>> {
         let view = self.active(k)?;
         view.purge(view.now);
@@ -781,7 +782,13 @@ impl SetBackend for Batch<'_> {
             let mut added = edits
                 .iter()
                 .filter_map(|(m, live)| live.live().then_some(m.as_slice()));
-            out.extend_from_slice(selected.or_else(|| added.nth(pos)).expect("visible member"));
+            let member = selected.or_else(|| added.nth(pos)).expect("visible member");
+            if let Some(budget) = budget
+                && let Err(error) = budget.member(member)
+            {
+                return Some(Err(error));
+            }
+            out.extend_from_slice(member);
         }
         self.change_set_index(k, &[out.as_slice()], false)
     }
@@ -790,6 +797,7 @@ impl SetBackend for Batch<'_> {
         k: &[u8],
         count: usize,
         random: &mut dyn FnMut(usize) -> usize,
+        mut budget: Option<&mut crate::native::SetPopBudget>,
     ) -> Option<io::Result<Vec<Vec<u8>>>> {
         let view = self.active(k)?;
         if count != 0 {
@@ -797,6 +805,11 @@ impl SetBackend for Batch<'_> {
         }
         let len = view.count.get();
         let take = count.min(len);
+        if let Some(budget) = budget.as_deref()
+            && let Err(error) = budget.check_take(take, len)
+        {
+            return Some(Err(error));
+        }
         if take == 0 {
             view.observe();
             return Some(Ok(Vec::new()));
@@ -820,6 +833,9 @@ impl SetBackend for Batch<'_> {
         let mut which = positions.into_iter().peekable();
         if let Err(e) = view.current().visit_overlay(&view.edits.borrow(), |m| {
             if let Some((_, slot)) = which.next_if(|&(n, _)| n == rank) {
+                if let Some(budget) = budget.as_deref_mut() {
+                    budget.member(m)?;
+                }
                 values[slot] = m.to_vec();
             }
             rank += 1;

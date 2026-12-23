@@ -25,6 +25,9 @@ pub struct SortOptions<'a> {
     pub get: &'a [&'a [u8]],
     pub destination: Option<&'a [u8]>,
     pub script: bool,
+    pub max_work: usize,
+    pub max_results: usize,
+    pub max_bytes: usize,
 }
 
 impl Default for SortOptions<'_> {
@@ -39,6 +42,9 @@ impl Default for SortOptions<'_> {
             get: &[],
             destination: None,
             script: false,
+            max_work: usize::MAX,
+            max_results: usize::MAX,
+            max_bytes: usize::MAX,
         }
     }
 }
@@ -155,6 +161,13 @@ pub fn sort_changes<'a>(
             .collect(),
         _ => return Err(wrong_type()),
     };
+    if members
+        .len()
+        .saturating_mul(1 + usize::from(options.by.is_some()))
+        > options.max_work
+    {
+        return Err(invalid("ERR script sort exceeds work budget"));
+    }
     if kind == "set" && options.skip_sort && (options.destination.is_some() || options.script) {
         options.skip_sort = false;
         options.alphabetic = true;
@@ -227,14 +240,39 @@ pub fn sort_changes<'a>(
     } else {
         usize::try_from(options.count).unwrap_or(usize::MAX)
     };
+    let selected = members.len().saturating_sub(offset).min(count);
+    let width = options.get.len().max(1);
+    let results = selected.saturating_mul(width);
+    if !invalid_score
+        && (results > options.max_results
+            || results.saturating_add(
+                members
+                    .len()
+                    .saturating_mul(1 + usize::from(options.by.is_some())),
+            ) > options.max_work)
+    {
+        return Err(invalid("ERR script sort exceeds work or reply budget"));
+    }
     let mut values = Vec::new();
+    let mut bytes = 0usize;
+    let mut push = |value: Option<Cow<'a, [u8]>>| {
+        if options.script {
+            bytes =
+                bytes.saturating_add(value.as_deref().map_or(0, <[u8]>::len).saturating_add(32));
+            if bytes > options.max_bytes {
+                return Err(invalid("ERR script sort exceeds reply budget"));
+            }
+        }
+        values.push(value);
+        Ok(())
+    };
     if !invalid_score {
         for member in members.into_iter().skip(offset).take(count) {
             if options.get.is_empty() {
-                values.push(Some(member));
+                push(Some(member))?;
             } else {
                 for pattern in options.get {
-                    values.push(lookup.get(pattern, &member)?);
+                    push(lookup.get(pattern, &member)?)?;
                 }
             }
         }

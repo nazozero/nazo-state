@@ -36,8 +36,25 @@ pub(super) fn find(value: Option<&[u8]>, name: &[u8]) -> io::Result<Option<u64>>
 }
 
 pub fn set_expirations(value: Option<&[u8]>) -> io::Result<BTreeMap<&[u8], u64>> {
+    let mut remaining = usize::MAX;
+    set_expirations_impl::<false>(value, &mut remaining)
+}
+
+fn charge<const BOUNDED: bool>(remaining: &mut usize, count: usize) -> io::Result<()> {
+    if BOUNDED {
+        *remaining = remaining
+            .checked_sub(count)
+            .ok_or_else(|| invalid("ERR script set operation exceeds work budget"))?;
+    }
+    Ok(())
+}
+
+fn set_expirations_impl<'a, const BOUNDED: bool>(
+    value: Option<&'a [u8]>,
+    remaining: &mut usize,
+) -> io::Result<BTreeMap<&'a [u8], u64>> {
     let mut entries = BTreeMap::new();
-    visit_set_members(value, 0, |member, deadline| {
+    visit_set_members_impl::<BOUNDED>(value, 0, remaining, |member, deadline| {
         entries.insert(member, deadline.unwrap_or(0));
         Ok(())
     })?;
@@ -49,10 +66,21 @@ pub fn set_expirations(value: Option<&[u8]>) -> io::Result<BTreeMap<&[u8], u64>>
 pub fn visit_set_members<'a>(
     value: Option<&'a [u8]>,
     now: u64,
+    visit: impl FnMut(&'a [u8], Option<u64>) -> io::Result<()>,
+) -> io::Result<usize> {
+    let mut remaining = usize::MAX;
+    visit_set_members_impl::<false>(value, now, &mut remaining, visit)
+}
+
+fn visit_set_members_impl<'a, const BOUNDED: bool>(
+    value: Option<&'a [u8]>,
+    now: u64,
+    remaining: &mut usize,
     mut visit: impl FnMut(&'a [u8], Option<u64>) -> io::Result<()>,
 ) -> io::Result<usize> {
     let timed = timed(value);
     let mut data = Ordered::open(value, if timed { EXPIRING } else { SET })?.pack;
+    charge::<BOUNDED>(remaining, data.count)?;
     let mut count = 0;
     for _ in 0..data.count {
         let member = data.one()?;
@@ -113,16 +141,25 @@ pub fn set_members_at(value: Option<&[u8]>, now: u64) -> io::Result<BTreeSet<&[u
     Ok(members)
 }
 
-fn combine<'a>(
+fn combine<'a, const BOUNDED: bool>(
     result: &mut BTreeMap<&'a [u8], u64>,
     current: BTreeMap<&'a [u8], u64>,
     operation: SetOperation,
     first: bool,
-) {
+    remaining: &mut usize,
+) -> io::Result<()> {
     if first {
         *result = current;
-        return;
+        return Ok(());
     }
+    charge::<BOUNDED>(
+        remaining,
+        if matches!(operation, SetOperation::Union) {
+            current.len()
+        } else {
+            result.len()
+        },
+    )?;
     match operation {
         SetOperation::Union => {
             for (member, at) in current {
@@ -148,6 +185,7 @@ fn combine<'a>(
         }),
         SetOperation::Difference => result.retain(|member, _| !current.contains_key(member)),
     }
+    Ok(())
 }
 
 pub fn combine_set_values<'a>(
@@ -155,11 +193,29 @@ pub fn combine_set_values<'a>(
     operation: SetOperation,
     now: u64,
 ) -> io::Result<BTreeMap<&'a [u8], u64>> {
+    combine_set_values_impl::<false>(values, operation, now, usize::MAX)
+}
+
+pub fn combine_set_values_bounded<'a>(
+    values: &[Option<&'a [u8]>],
+    operation: SetOperation,
+    now: u64,
+    max_work: usize,
+) -> io::Result<BTreeMap<&'a [u8], u64>> {
+    combine_set_values_impl::<true>(values, operation, now, max_work)
+}
+
+fn combine_set_values_impl<'a, const BOUNDED: bool>(
+    values: &[Option<&'a [u8]>],
+    operation: SetOperation,
+    now: u64,
+    mut remaining: usize,
+) -> io::Result<BTreeMap<&'a [u8], u64>> {
     let mut result = BTreeMap::new();
     for (index, value) in values.iter().enumerate() {
-        let mut current = set_expirations(*value)?;
+        let mut current = set_expirations_impl::<BOUNDED>(*value, &mut remaining)?;
         current.retain(|_, at| !expired(*at, now));
-        combine(&mut result, current, operation, index == 0);
+        combine::<BOUNDED>(&mut result, current, operation, index == 0, &mut remaining)?;
     }
     Ok(result)
 }
@@ -217,6 +273,26 @@ impl<B: NativeBackend> Native<B> {
         sources: &[&[u8]],
         operation: SetOperation,
     ) -> io::Result<usize> {
+        self.set_store_impl::<false>(destination, sources, operation, usize::MAX)
+    }
+
+    pub fn set_store_bounded(
+        &self,
+        destination: &[u8],
+        sources: &[&[u8]],
+        operation: SetOperation,
+        max_work: usize,
+    ) -> io::Result<usize> {
+        self.set_store_impl::<true>(destination, sources, operation, max_work)
+    }
+
+    fn set_store_impl<const BOUNDED: bool>(
+        &self,
+        destination: &[u8],
+        sources: &[&[u8]],
+        operation: SetOperation,
+        mut remaining: usize,
+    ) -> io::Result<usize> {
         if sources.is_empty() {
             return Err(invalid("set operation requires at least one source"));
         }
@@ -234,7 +310,10 @@ impl<B: NativeBackend> Native<B> {
             let mut result = BTreeMap::new();
             for (position, source) in sources.iter().enumerate() {
                 let index = keys.binary_search(source).unwrap();
-                let mut current = match set_expirations(entries[index].map(|entry| entry.value)) {
+                let mut current = match set_expirations_impl::<BOUNDED>(
+                    entries[index].map(|entry| entry.value),
+                    &mut remaining,
+                ) {
                     Ok(current) => current,
                     Err(error) => return Ok((edits, Err(error))),
                 };
@@ -244,7 +323,13 @@ impl<B: NativeBackend> Native<B> {
                     edits[index] =
                         preserve_deadline(encode_set_expirations(&current)?, entries[index]).into();
                 }
-                combine(&mut result, current, operation, position == 0);
+                combine::<BOUNDED>(
+                    &mut result,
+                    current,
+                    operation,
+                    position == 0,
+                    &mut remaining,
+                )?;
             }
             let length = result.len();
             edits[keys.binary_search(&destination).unwrap()] =
@@ -254,6 +339,26 @@ impl<B: NativeBackend> Native<B> {
     }
 
     pub fn smove(&self, source: &[u8], destination: &[u8], member: &[u8]) -> io::Result<bool> {
+        self.smove_impl::<false>(source, destination, member, usize::MAX)
+    }
+
+    pub fn smove_bounded(
+        &self,
+        source: &[u8],
+        destination: &[u8],
+        member: &[u8],
+        max_work: usize,
+    ) -> io::Result<bool> {
+        self.smove_impl::<true>(source, destination, member, max_work)
+    }
+
+    fn smove_impl<const BOUNDED: bool>(
+        &self,
+        source: &[u8],
+        destination: &[u8],
+        member: &[u8],
+        mut remaining: usize,
+    ) -> io::Result<bool> {
         let mut keys = [source, destination];
         keys.sort_unstable();
         let keys = if source == destination {
@@ -317,11 +422,17 @@ impl<B: NativeBackend> Native<B> {
             if entries[source_index].is_none() {
                 return Ok((edits, false));
             }
-            let mut from = set_expirations(entries[source_index].map(|entry| entry.value))?;
+            let mut from = set_expirations_impl::<BOUNDED>(
+                entries[source_index].map(|entry| entry.value),
+                &mut remaining,
+            )?;
             let mut to = if source_index == destination_index {
                 BTreeMap::new()
             } else {
-                set_expirations(entries[destination_index].map(|entry| entry.value))?
+                set_expirations_impl::<BOUNDED>(
+                    entries[destination_index].map(|entry| entry.value),
+                    &mut remaining,
+                )?
             };
             let Some(&at) = from.get(member) else {
                 return Ok((edits, false));

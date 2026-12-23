@@ -7,6 +7,8 @@ use super::{
     with_read_keys,
 };
 
+use crate::commands::ExecutionBudget;
+
 mod wide;
 
 /// Returns true to close the connection once this reply is sent.
@@ -21,25 +23,40 @@ pub fn execute_version(
     out: &mut Vec<u8>,
     version: RespVersion,
 ) -> io::Result<bool> {
-    execute_version_with::<true>(db, args, out, version, |out, reply| {
-        reply.append(out, version);
-    })
+    let mut scratch = [0; 32];
+    let word = command_word(args.at(0), &mut scratch);
+    execute_version_with::<true>(
+        db,
+        args,
+        word,
+        out,
+        version,
+        ExecutionBudget::Service,
+        |out, reply| {
+            reply.append(out, version);
+            0
+        },
+    )
 }
 
 pub(crate) fn execute_version_with<const CAPTURE: bool>(
     db: &impl Engine,
     args: Args<'_>,
+    word: Option<&[u8]>,
     out: &mut Vec<u8>,
     version: RespVersion,
-    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+    budget: ExecutionBudget,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>) -> usize,
 ) -> io::Result<bool> {
     let _command_clock = crate::command_clock::ensure();
     let observation = crate::diagnostics::Probe::start(args);
     let start = out.len();
-    let mut scratch = [0; 32];
-    let word = command_word(args.at(0), &mut scratch);
-    let result = execute_observed::<CAPTURE, _>(db, args, word, out, version, emit);
-    observation.finish(args, out.get(start..).unwrap_or_default(), 0);
+    let mut direct = 0;
+    let result =
+        execute_with_budget::<CAPTURE, _>(db, args, word, out, version, budget, |out, reply| {
+            direct = emit(out, reply);
+        });
+    observation.finish(args, out.get(start..).unwrap_or_default(), direct);
     result
 }
 
@@ -66,6 +83,18 @@ pub(crate) fn execute_observed<const CAPTURE: bool, E: Engine>(
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
+    execute_with_budget::<CAPTURE, _>(db, args, word, out, version, ExecutionBudget::Service, emit)
+}
+
+fn execute_with_budget<const CAPTURE: bool, E: Engine>(
+    db: &E,
+    args: Args<'_>,
+    word: Option<&[u8]>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    budget: ExecutionBudget,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+) -> io::Result<bool> {
     crate::diagnostics::Probe::set_location(db.replication_database());
     #[cfg(feature = "replication")]
     let effects = if CAPTURE {
@@ -77,12 +106,18 @@ pub(crate) fn execute_observed<const CAPTURE: bool, E: Engine>(
     let start = out.len();
     let result = match word {
         Some(name) => match fast_cmd(name) {
-            Some(cmd) => execute_core(db, cmd, args, out, version, |out, reply, _| {
-                emit(out, reply);
-                0
-            })
-            .map(|_| false),
-            None => execute_extended(db, args, name, out, version, emit),
+            Some(cmd) => {
+                let emit = |out: &mut Vec<u8>, reply: ReadReply<'_>, _: RespVersion| {
+                    emit(out, reply);
+                    0
+                };
+                if budget.script() {
+                    execute_core::<true, _>(db, cmd, args, out, version, emit).map(|_| false)
+                } else {
+                    execute_core::<false, _>(db, cmd, args, out, version, emit).map(|_| false)
+                }
+            }
+            None => execute_extended(db, args, name, out, version, budget, emit),
         },
         None => {
             crate::resp::unknown_command(out, args);
@@ -118,7 +153,15 @@ pub(crate) fn execute_native_unified<E: Engine>(
     emit: &mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     let start = out.len();
-    let result = execute_extended(db, args, name, out, version, |out, reply| emit(out, reply));
+    let result = execute_extended(
+        db,
+        args,
+        name,
+        out,
+        version,
+        ExecutionBudget::Service,
+        |out, reply| emit(out, reply),
+    );
     #[cfg(not(feature = "search"))]
     let result = crate::indexing::reply(result, out, start, false);
     if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
@@ -136,6 +179,7 @@ fn execute_extended<E: Engine>(
     name: &[u8],
     out: &mut Vec<u8>,
     version: RespVersion,
+    budget: ExecutionBudget,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
     let verb = args.at(0);
@@ -163,39 +207,90 @@ fn execute_extended<E: Engine>(
             let mut n = 0_i64;
             db.visit_live_rows(&mut |_, _| {
                 n += 1;
+                if budget.script() && n > crate::script_budget::SCRIPT_COLLECTION_WORK as i64 {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        "ERR script keyspace scan exceeds work budget",
+                    ));
+                }
                 Ok(())
             })?;
+            #[cfg(feature = "lua")]
+            if budget.script() {
+                emit(out, ReadReply::Integer(n));
+                return Ok(false);
+            }
             crate::resp::int(out, n);
             return Ok(false);
         }
         b"PUBLISH" | b"SPUBLISH" | b"PUBSUB" => {
-            crate::pubsub::command(db, args, out)?;
+            crate::pubsub::command(db, args, out, |out, count| {
+                #[cfg(feature = "lua")]
+                if budget.script() {
+                    emit(out, ReadReply::Integer(count));
+                    return;
+                }
+                int(out, count);
+            })?;
+            return Ok(false);
+        }
+        #[cfg(feature = "lua")]
+        b"RENAME" | b"RENAMENX" | b"COPY" | b"MOVE" if budget.script() => {
+            crate::transfer::script_run(db, args, out, emit)?;
             return Ok(false);
         }
         b"DIGEST" => {
             if exact(2) {
-                conditional::digest(db, unary(), out)?;
+                conditional::digest(db, unary(), out, |out, value| {
+                    #[cfg(feature = "lua")]
+                    if budget.script() {
+                        emit(
+                            out,
+                            value.map_or(ReadReply::Null, |bytes| ReadReply::Value {
+                                bytes: Some(bytes),
+                                detached: false,
+                            }),
+                        );
+                        return;
+                    }
+                    bulk(out, value);
+                })?;
                 return Ok(false);
             }
         }
         b"DELEX" => {
-            conditional::delete(db, args, out)?;
+            conditional::delete(db, args, out, |out, value| {
+                #[cfg(feature = "lua")]
+                if budget.script() {
+                    emit(out, ReadReply::Integer(value));
+                    return;
+                }
+                int(out, value);
+            })?;
             return Ok(false);
         }
         b"TOUCH" => {
             if exact(2) {
-                out.extend_from_slice(if db.contains_key(unary())? {
-                    b":1\r\n"
-                } else {
-                    b":0\r\n"
-                });
+                let count = i64::from(db.contains_key(unary())?);
+                #[cfg(feature = "lua")]
+                if budget.script() {
+                    emit(out, ReadReply::Integer(count));
+                    return Ok(false);
+                }
+                int(out, count);
                 return Ok(false);
             }
             if n >= 2 {
                 if n - 1 > nazo_state::MAX_READ_KEYS {
-                    wide::read(db, args, out, false, emit)?;
+                    wide::read(db, args, out, false, budget.script(), emit)?;
                 } else {
-                    int(out, exists(db, args)?);
+                    let count = exists(db, args)?;
+                    #[cfg(feature = "lua")]
+                    if budget.script() {
+                        emit(out, ReadReply::Integer(count));
+                        return Ok(false);
+                    }
+                    int(out, count);
                 }
                 return Ok(false);
             }
@@ -206,9 +301,19 @@ fn execute_extended<E: Engine>(
                     .sample_at(db.command_time())
                     .ok_or_else(|| io::Error::other("invalid server time"))?;
                 let t = wall.duration_since(UNIX_EPOCH).map_err(io::Error::other)?;
+                let sec = t.as_secs().to_string();
+                let usec = t.subsec_micros().to_string();
+                #[cfg(feature = "lua")]
+                if budget.script() {
+                    emit(
+                        out,
+                        ReadReply::Array(&[Some(sec.as_bytes()), Some(usec.as_bytes())]),
+                    );
+                    return Ok(false);
+                }
                 out.extend_from_slice(b"*2\r\n");
-                bulk(out, Some(t.as_secs().to_string().as_bytes()));
-                bulk(out, Some(t.subsec_micros().to_string().as_bytes()));
+                bulk(out, Some(sec.as_bytes()));
+                bulk(out, Some(usec.as_bytes()));
                 return Ok(false);
             }
         }
@@ -232,6 +337,11 @@ fn execute_extended<E: Engine>(
                         .map_err(io::Error::other)?
                     }
                 };
+                #[cfg(feature = "lua")]
+                if budget.script() {
+                    emit(out, ReadReply::Integer(value));
+                    return Ok(false);
+                }
                 int(out, value);
                 return Ok(false);
             }
@@ -242,12 +352,17 @@ fn execute_extended<E: Engine>(
                     get: true,
                     ..SetOptions::default()
                 };
-                store(db, out, unary(), args.at(2), options)?;
+                #[cfg(feature = "lua")]
+                if budget.script() {
+                    store::<true>(db, out, unary(), args.at(2), options, emit)?;
+                    return Ok(false);
+                }
+                store::<false>(db, out, unary(), args.at(2), options, |_, _| {})?;
                 return Ok(false);
             }
         }
         b"SCAN" => {
-            crate::commands::scan::run(db, args, out)?;
+            crate::commands::scan::run(db, args, out, budget, emit)?;
             return Ok(false);
         }
         b"MULTI" | b"WATCH" | b"UNWATCH" => {
@@ -271,7 +386,14 @@ fn execute_extended<E: Engine>(
             return Ok(false);
         }
         b"MSETEX" | b"MSETNX" => {
-            multi_set::execute(db, args, out)?;
+            multi_set::execute(db, args, out, |out, accepted| {
+                #[cfg(feature = "lua")]
+                if budget.script() {
+                    emit(out, ReadReply::Integer(accepted));
+                    return;
+                }
+                int(out, accepted);
+            })?;
             return Ok(false);
         }
         b"QUIT" => {
@@ -294,7 +416,7 @@ fn execute_extended<E: Engine>(
             }
         }
         b"DUMP" | b"RESTORE" | b"RESTORE-ASKING" => {
-            if !crate::rdb::command(db, args, out)? {
+            if !crate::rdb::command(db, args, out, budget, emit)? {
                 crate::resp::unknown_command(out, args);
             }
             return Ok(false);
@@ -314,13 +436,29 @@ fn execute_extended<E: Engine>(
         b"BLPOP" | b"BRPOP" | b"LMPOP" | b"BLMPOP" | b"LMOVE" | b"BLMOVE" | b"LMOVEM"
         | b"BLMOVEM" | b"RPOPLPUSH" | b"BRPOPLPUSH" | b"BZPOPMIN" | b"BZPOPMAX" | b"BZMPOP"
         | b"BZMOVE" => {
-            if !crate::blocking_list::execute_immediate(db, args, version, out)? {
+            let mut emit = Some(emit);
+            let mut deliver = |out: &mut Vec<u8>, reply: ReadReply<'_>| {
+                if let Some(emit) = emit.take() {
+                    emit(out, reply);
+                }
+            };
+            let sink = budget.script().then_some(&mut deliver as &mut _);
+            let exec = crate::commands::NativeExecution { budget, sink };
+            if !crate::blocking_list::execute_immediate(db, args, version, out, exec)? {
                 crate::resp::unknown_command(out, args);
             }
             return Ok(false);
         }
         _ => {
-            if !crate::commands::execute(db, name, args, out, version)? {
+            let mut emit = Some(emit);
+            let mut deliver = |out: &mut Vec<u8>, reply: ReadReply<'_>| {
+                if let Some(emit) = emit.take() {
+                    emit(out, reply);
+                }
+            };
+            let sink = budget.script().then_some(&mut deliver as &mut _);
+            let exec = crate::commands::NativeExecution { budget, sink };
+            if !crate::commands::execute(db, name, args, out, version, exec)? {
                 crate::resp::unknown_command(out, args);
             }
             return Ok(false);
@@ -334,7 +472,7 @@ fn execute_extended<E: Engine>(
 /// Embedded, TCP, and the slow path (`execute_inner`).
 /// Returns direct-sent reply bytes (`0` when all reply bytes are buffered in `out`).
 #[inline(always)]
-fn execute_core<E: Engine>(
+fn execute_core<const TYPED: bool, E: Engine>(
     db: &E,
     cmd: FastCmd,
     args: Args<'_>,
@@ -345,6 +483,10 @@ fn execute_core<E: Engine>(
     let n = args.len();
     match cmd {
         FastCmd::Ping if n == 1 => {
+            #[cfg(feature = "lua")]
+            if TYPED {
+                return Ok(emit(out, ReadReply::Status(b"PONG"), version));
+            }
             out.extend_from_slice(b"+PONG\r\n");
             Ok(0)
         }
@@ -359,6 +501,10 @@ fn execute_core<E: Engine>(
                     version,
                 ),
                 Ok(None) => {
+                    #[cfg(feature = "lua")]
+                    if TYPED {
+                        return emit(out, ReadReply::Null, version);
+                    }
                     out.extend_from_slice(crate::resp::nil(version));
                     0
                 }
@@ -368,8 +514,26 @@ fn execute_core<E: Engine>(
                 }
             }
         }),
+        FastCmd::Strlen if n == 2 => db.get_projected(args.at(1), |value| {
+            match value.map(decode_string).transpose() {
+                Ok(v) => {
+                    let len = v.map_or(0, |v| v.len() as i64);
+                    #[cfg(feature = "lua")]
+                    if TYPED {
+                        return emit(out, ReadReply::Integer(len), version);
+                    }
+                    int(out, len);
+                }
+                Err(_) => error(out, WRONGTYPE),
+            }
+            0
+        }),
         FastCmd::Set if n == 3 => {
             db.put(args.at(1), &encode_string(args.at(2)), None)?;
+            #[cfg(feature = "lua")]
+            if TYPED {
+                return Ok(emit(out, ReadReply::Status(b"OK"), version));
+            }
             out.extend_from_slice(OK);
             Ok(0)
         }
@@ -393,18 +557,29 @@ fn execute_core<E: Engine>(
         FastCmd::Exists if n >= 2 && n - 1 <= nazo_state::MAX_READ_KEYS => {
             let _peek = nazo_state::AccessNoTouch::enter();
             if n == 2 {
-                out.extend_from_slice(if db.contains_key(args.at(1))? {
-                    b":1\r\n"
-                } else {
-                    b":0\r\n"
-                });
+                let present = db.contains_key(args.at(1))?;
+                #[cfg(feature = "lua")]
+                if TYPED {
+                    return Ok(emit(out, ReadReply::Integer(i64::from(present)), version));
+                }
+                out.extend_from_slice(if present { b":1\r\n" } else { b":0\r\n" });
             } else {
-                int(out, exists(db, args)?);
+                let present = exists(db, args)?;
+                #[cfg(feature = "lua")]
+                if TYPED {
+                    return Ok(emit(out, ReadReply::Integer(present), version));
+                }
+                int(out, present);
             }
             Ok(0)
         }
         FastCmd::Del if n == 2 => {
-            int(out, i64::from(db.delete(args.at(1))?));
+            let removed = i64::from(db.delete(args.at(1))?);
+            #[cfg(feature = "lua")]
+            if TYPED {
+                return Ok(emit(out, ReadReply::Integer(removed), version));
+            }
+            int(out, removed);
             Ok(0)
         }
         _ => {
@@ -415,7 +590,7 @@ fn execute_core<E: Engine>(
                     direct = f(out, reply, version);
                 }
             };
-            execute_core_extended(db, cmd, args, out, version, &mut dyn_emit)?;
+            execute_core_extended::<TYPED, _>(db, cmd, args, out, version, &mut dyn_emit)?;
             Ok(direct)
         }
     }
@@ -435,14 +610,14 @@ pub(crate) fn execute_core_reply<E: Engine>(
 ) -> io::Result<usize> {
     #[cfg(not(feature = "search"))]
     let start = out.len();
-    let result = execute_core(db, cmd, args, out, version, emit);
+    let result = execute_core::<false, _>(db, cmd, args, out, version, emit);
     #[cfg(not(feature = "search"))]
     let result = crate::indexing::reply(result, out, start, 0);
     result
 }
 
 #[inline(never)]
-fn execute_core_extended<E: Engine>(
+fn execute_core_extended<const TYPED: bool, E: Engine>(
     db: &E,
     cmd: FastCmd,
     args: Args<'_>,
@@ -451,7 +626,7 @@ fn execute_core_extended<E: Engine>(
     emit: &mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     let start = out.len();
-    execute_core_extended_inner(db, cmd, args, out, emit)?;
+    execute_core_extended_inner::<TYPED, _>(db, cmd, args, out, emit)?;
     if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
         out.truncate(start);
         out.extend_from_slice(b"_\r\n");
@@ -460,7 +635,7 @@ fn execute_core_extended<E: Engine>(
 }
 
 #[inline(always)]
-fn execute_core_extended_inner<E: Engine>(
+fn execute_core_extended_inner<const TYPED: bool, E: Engine>(
     db: &E,
     cmd: FastCmd,
     args: Args<'_>,
@@ -471,8 +646,26 @@ fn execute_core_extended_inner<E: Engine>(
     match cmd {
         FastCmd::Ping => {
             match n {
-                1 => out.extend_from_slice(b"+PONG\r\n"),
+                1 => {
+                    #[cfg(feature = "lua")]
+                    if TYPED {
+                        emit(out, ReadReply::Status(b"PONG"));
+                        return Ok(());
+                    }
+                    out.extend_from_slice(b"+PONG\r\n");
+                }
                 2 => {
+                    #[cfg(feature = "lua")]
+                    if TYPED {
+                        emit(
+                            out,
+                            ReadReply::Value {
+                                bytes: Some(args.at(1)),
+                                detached: false,
+                            },
+                        );
+                        return Ok(());
+                    }
                     bulk(out, Some(args.at(1)));
                 }
                 _ => crate::resp::wrong_arity(out, args.at(0)),
@@ -483,7 +676,7 @@ fn execute_core_extended_inner<E: Engine>(
         FastCmd::Set => {
             if n > 3 {
                 match set_options(db, args) {
-                    Ok(opt) => store(db, out, args.at(1), args.at(2), opt)?,
+                    Ok(opt) => store::<TYPED>(db, out, args.at(1), args.at(2), opt, emit)?,
                     Err(msg) => expiry_error(out, msg, args.at(0)),
                 }
                 return Ok(());
@@ -491,37 +684,48 @@ fn execute_core_extended_inner<E: Engine>(
         }
         FastCmd::Mget => {
             if n >= 2 {
-                wide::read(db, args, out, true, emit)?;
+                wide::read(db, args, out, true, TYPED, emit)?;
                 return Ok(());
             }
         }
         FastCmd::Exists => {
             if n >= 2 {
                 let _peek = nazo_state::AccessNoTouch::enter();
-                wide::read(db, args, out, false, emit)?;
+                wide::read(db, args, out, false, TYPED, emit)?;
                 return Ok(());
             }
         }
         FastCmd::Del | FastCmd::Unlink => {
             if n == 2 {
-                int(out, i64::from(db.delete(args.at(1))?));
+                let count = i64::from(db.delete(args.at(1))?);
+                #[cfg(feature = "lua")]
+                if TYPED {
+                    emit(out, ReadReply::Integer(count));
+                    return Ok(());
+                }
+                int(out, count);
                 return Ok(());
             }
             if n > 2 {
                 if n - 1 > nazo_state::MAX_WRITE_KEYS
                     && !(db.is_staged() && db.set_backend().is_some())
                 {
-                    wide::remove(db, args, out)?;
+                    wide::remove(db, args, out, TYPED, emit)?;
                     return Ok(());
                 }
-                let count = db.remove_many(args.tail(1))?;
-                int(out, count as i64);
+                let count = db.remove_many(args.tail(1))? as i64;
+                #[cfg(feature = "lua")]
+                if TYPED {
+                    emit(out, ReadReply::Integer(count));
+                    return Ok(());
+                }
+                int(out, count);
                 return Ok(());
             }
         }
         FastCmd::Getdel => {
             if n == 2 {
-                db.getdel(args.at(1), out, |out, value| {
+                db.getdel(args.at(1), out, TYPED, |out, value| {
                     emit(
                         out,
                         ReadReply::Value {
@@ -541,7 +745,7 @@ fn execute_core_extended_inner<E: Engine>(
                     Ok(i64::MIN) if cmd == FastCmd::Decrby => {
                         error(out, "-ERR decrement would overflow")
                     }
-                    Ok(delta) => counter(db, out, args.at(1), delta, subtract)?,
+                    Ok(delta) => counter::<TYPED>(db, out, args.at(1), delta, subtract, emit)?,
                     Err(msg) => error(out, msg),
                 }
                 return Ok(());
@@ -552,7 +756,7 @@ fn execute_core_extended_inner<E: Engine>(
                 let unit = if cmd == FastCmd::Setex { b"EX" } else { b"PX" };
                 let mut options = SetOptions::default();
                 match options.set_deadline(db.command_time(), unit, args.at(2)) {
-                    Ok(()) => store(db, out, args.at(1), args.at(3), options)?,
+                    Ok(()) => store::<TYPED>(db, out, args.at(1), args.at(3), options, emit)?,
                     Err(msg) => expiry_error(out, msg, args.at(0)),
                 }
                 return Ok(());
@@ -560,7 +764,7 @@ fn execute_core_extended_inner<E: Engine>(
         }
         FastCmd::Getex => {
             if n >= 2 {
-                getex(db, args, out)?;
+                getex::<TYPED>(db, args, out, emit)?;
                 return Ok(());
             }
         }
@@ -572,7 +776,7 @@ fn execute_core_extended_inner<E: Engine>(
                     FastCmd::Expireat => b"EXAT",
                     _ => b"PXAT",
                 };
-                expire(db, args, out, unit)?;
+                expire::<TYPED>(db, args, out, unit, emit)?;
                 return Ok(());
             }
         }
@@ -603,23 +807,31 @@ fn execute_core_extended_inner<E: Engine>(
                         value
                     }
                 };
+                #[cfg(feature = "lua")]
+                if TYPED {
+                    emit(out, ReadReply::Integer(result));
+                    return Ok(());
+                }
                 int(out, result);
                 return Ok(());
             }
         }
         FastCmd::Persist => {
             if n == 2 {
-                int(
-                    out,
-                    i64::from(db.expire_if(args.at(1), None, |old| old.is_some())?),
-                );
+                let changed = i64::from(db.expire_if(args.at(1), None, |old| old.is_some())?);
+                #[cfg(feature = "lua")]
+                if TYPED {
+                    emit(out, ReadReply::Integer(changed));
+                    return Ok(());
+                }
+                int(out, changed);
                 return Ok(());
             }
         }
         FastCmd::Mset => {
             if n >= 3 && !n.is_multiple_of(2) {
                 if n / 2 > nazo_state::MAX_WRITE_KEYS / 2 {
-                    wide::set(db, args, out)?;
+                    wide::set(db, args, out, TYPED, emit)?;
                     return Ok(());
                 }
                 let native = nazo_state::native::Native::new(crate::commands::Adapter(db));
@@ -634,23 +846,29 @@ fn execute_core_extended_inner<E: Engine>(
                     }
                     native.mset(pairs)?;
                 }
+                #[cfg(feature = "lua")]
+                if TYPED {
+                    emit(out, ReadReply::Status(b"OK"));
+                    return Ok(());
+                }
                 out.extend_from_slice(OK);
                 return Ok(());
             }
         }
-        FastCmd::Strlen => {
-            if n == 2 {
-                db.get(args.at(1), |value| {
-                    match value.map(decode_string).transpose() {
-                        Ok(v) => int(out, v.map_or(0, |v| v.len() as i64)),
-                        Err(_) => error(out, WRONGTYPE),
-                    }
-                })?;
-                return Ok(());
-            }
-        }
+        FastCmd::Strlen => {}
         FastCmd::Echo => {
             if n == 2 {
+                #[cfg(feature = "lua")]
+                if TYPED {
+                    emit(
+                        out,
+                        ReadReply::Value {
+                            bytes: Some(args.at(1)),
+                            detached: false,
+                        },
+                    );
+                    return Ok(());
+                }
                 bulk(out, Some(args.at(1)));
                 return Ok(());
             }

@@ -20,8 +20,8 @@ fn original_located<'a>(
         let mut next = Vec::new();
         for (prefix, value) in values {
             match step {
-                PathStep::Select(step) => {
-                    let matches = step.query_located(value);
+                PathStep::Select { query, .. } => {
+                    let matches = query.query_located(value);
                     work = work.saturating_add(1 + matches.len());
                     if work > 1_000_000 {
                         return Err(invalid("ERR JSON path result exceeds budget"));
@@ -169,7 +169,13 @@ fn read_selection_preserves_original_nodes_order_types_and_rendering() -> io::Re
                 })?
             };
             assert_eq!(
-                render_paths(Some(&raw), &[path], MissingPath::Error)?,
+                render_paths(
+                    Some(&raw),
+                    &[path],
+                    MissingPath::Error,
+                    MAX_JSON_BYTES,
+                    [b""; 3]
+                )?,
                 Some(expected),
                 "{query}"
             );

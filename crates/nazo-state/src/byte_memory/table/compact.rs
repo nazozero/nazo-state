@@ -1331,6 +1331,13 @@ impl Compact {
         Ok(())
     }
 
+    pub(super) fn sparse_for_reclaim(&self) -> bool {
+        visit!(&self.width, bank => {
+            let buckets = bank.rows.num_buckets();
+            buckets >= 256 && bank.rows.len() <= buckets / 8
+        })
+    }
+
     pub(super) fn scan_buckets(&self) -> usize {
         visit!(&self.width, b => if b.rows.is_empty() { 1 } else { b.rows.num_buckets() })
     }

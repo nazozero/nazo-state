@@ -45,6 +45,22 @@ impl<'a> CountMin<'a> {
         &self.cells
     }
     pub fn new(width: u32, depth: u32, cell_size: u32) -> io::Result<Self> {
+        Self::new_impl::<false>(width, depth, cell_size, 0)
+    }
+    pub fn new_bounded(
+        width: u32,
+        depth: u32,
+        cell_size: u32,
+        byte_limit: usize,
+    ) -> io::Result<Self> {
+        Self::new_impl::<true>(width, depth, cell_size, byte_limit)
+    }
+    fn new_impl<const BOUNDED: bool>(
+        width: u32,
+        depth: u32,
+        cell_size: u32,
+        byte_limit: usize,
+    ) -> io::Result<Self> {
         if width == 0 || depth == 0 {
             return Err(invalid("CMS: invalid width/depth"));
         }
@@ -55,6 +71,9 @@ impl<'a> CountMin<'a> {
             .checked_mul(depth as usize)
             .and_then(|n| n.checked_mul(cell_size as usize))
             .ok_or_else(|| invalid("CMS: allocation failed"))?;
+        if BOUNDED && n.saturating_add(26) > byte_limit {
+            return Err(invalid("ERR script sketch exceeds value budget"));
+        }
         Ok(Self {
             width,
             depth,

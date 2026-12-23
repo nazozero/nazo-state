@@ -175,6 +175,12 @@ impl<'a> ArrayView<'a> {
     pub fn count(self) -> usize {
         self.records.len() / RECORD
     }
+    pub fn slice_count(self) -> usize {
+        self.slices.len() / SLICE
+    }
+    pub fn materialization_work(self) -> usize {
+        self.count().saturating_add(self.slice_count())
+    }
     pub fn next_index(self) -> Option<u64> {
         match self.cursor {
             None => Some(0),
@@ -270,7 +276,12 @@ impl<'a> Iterator for ArrayEntries<'a> {
         };
         Some(self.view.record(index))
     }
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let n = self.hi - self.lo;
+        (n, Some(n))
+    }
 }
+impl ExactSizeIterator for ArrayEntries<'_> {}
 
 #[derive(Default)]
 pub struct ArraySliceStatistics {
@@ -569,6 +580,14 @@ impl<B: NativeBackend> Native<B> {
         read: impl FnOnce(ArrayView<'_>) -> io::Result<R>,
     ) -> io::Result<R> {
         self.0.native_read(key, |raw| read(ArrayView::open(raw)?))?
+    }
+    pub fn read_array_projected<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(ArrayView<'_>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.0
+            .native_read_projected(key, |raw| read(ArrayView::open(raw)?))?
     }
     pub fn arset(&self, key: &[u8], index: u64, values: &[&[u8]]) -> io::Result<usize> {
         let last = index

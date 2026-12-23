@@ -1,6 +1,6 @@
 use super::{
-    Adapter, Args, Change, Engine, Native, RespVersion, bulk, count, float, int, integer, invalid,
-    io, resp, score,
+    Adapter, Args, Change, Engine, Native, NativeExecution, RespVersion, bulk, count, float,
+    integer, invalid, io, resp, score,
 };
 use nazo_state::native::{GeoPoint, ZAddOptions};
 mod search;
@@ -26,7 +26,7 @@ fn unit(raw: &[u8]) -> io::Result<f64> {
         )),
     }
 }
-fn position(out: &mut Vec<u8>, p: GeoPoint, ver: RespVersion) {
+pub(super) fn position(out: &mut Vec<u8>, p: GeoPoint, ver: RespVersion) {
     count(out, b'*', 2);
     float(out, p.longitude, ver);
     float(out, p.latitude, ver);
@@ -37,8 +37,9 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
+    exec: &mut NativeExecution<'_>,
 ) -> io::Result<bool> {
-    if search::run(engine, name, a, out, ver)? {
+    if search::run(engine, name, a, out, ver, exec)? {
         return Ok(true);
     }
     let db = Native::new(Adapter(engine));
@@ -74,38 +75,96 @@ pub(super) fn run(
                 .map(|i| Ok((point(a.at(i), a.at(i + 1))?, a.at(i + 2))))
                 .collect::<io::Result<Vec<_>>>()?;
             let (added, changed) = db.geoadd(key, &entries, opt)?;
-            int(out, if ch { changed } else { added } as i64);
+            super::scalar_integer(&mut exec.sink, out, if ch { changed } else { added } as i64);
         }
         b"GEOPOS" | b"GEOHASH" if n >= 2 => {
-            let rows = db.zrange_withscores(key, 0, -1)?;
-            count(out, b'*', n - 2);
-            for member in a.tail(2) {
-                if let Some((_, s)) = rows.iter().find(|(m, _)| m == member) {
-                    let p = GeoPoint::decode(*s);
-                    if name == b"GEOPOS" {
-                        position(out, p, ver)
-                    } else {
-                        bulk(out, Some(&p.geohash()));
-                    }
-                } else {
-                    out.extend_from_slice(if name == b"GEOPOS" && ver == RespVersion::Resp2 {
-                        b"*-1\r\n"
-                    } else {
-                        resp::nil(ver)
+            let script = exec.budget.script();
+            if script && n - 1 > crate::script_budget::SCRIPT_ITEMS {
+                return Err(invalid("ERR script command reply exceeds budget"));
+            }
+            let read = |iter: nazo_state::native::SortedSetIter<'_>| -> io::Result<()> {
+                let mut work = crate::script_budget::SCRIPT_COLLECTION_WORK;
+                let points = a
+                    .tail(2)
+                    .map(|member| {
+                        let value = if script {
+                            iter.score_with_budget::<true>(member, &mut work)
+                        } else {
+                            iter.score(member)
+                        }?;
+                        Ok(value.map(GeoPoint::decode))
                     })
+                    .collect::<io::Result<smallvec::SmallVec<[Option<GeoPoint>; 8]>>>()?;
+                if name == b"GEOPOS" {
+                    if script
+                        && 1 + points.len() + 2 * points.iter().flatten().count()
+                            > crate::script_budget::SCRIPT_ITEMS
+                    {
+                        return Err(invalid("ERR script command reply exceeds budget"));
+                    }
+                    #[cfg(feature = "lua")]
+                    if let Some(emit) = exec.sink.as_deref_mut() {
+                        emit(out, crate::engine::ReadReply::Coordinates(&points));
+                        return Ok(());
+                    }
+                    super::wire_coordinates(out, &points, ver);
+                } else if script {
+                    let hashes: smallvec::SmallVec<[Option<[u8; 11]>; 8]> =
+                        points.iter().map(|p| p.map(GeoPoint::geohash)).collect();
+                    let values: smallvec::SmallVec<[Option<&[u8]>; 8]> = hashes
+                        .iter()
+                        .map(|p| p.as_ref().map(<[u8; 11]>::as_slice))
+                        .collect();
+                    super::projected_array(exec, out, &values, ver)?;
+                } else {
+                    count(out, b'*', points.len());
+                    for p in points {
+                        if let Some(p) = p {
+                            bulk(out, Some(&p.geohash()));
+                        } else {
+                            out.extend_from_slice(resp::nil(ver));
+                        }
+                    }
                 }
+                Ok(())
+            };
+            if script {
+                db.with_sorted_set_projected(key, read)?;
+            } else {
+                db.with_sorted_set(key, read)?;
             }
         }
         b"GEODIST" if n == 4 || n == 5 => {
             let scale = a.get(4).map(unit).transpose()?.unwrap_or(1.);
-            let points = db.zrange_withscores(key, 0, -1)?;
-            let left = points.iter().find(|(m, _)| m == a.at(2));
-            let right = points.iter().find(|(m, _)| m == a.at(3));
-            if let Some(((_, left), (_, right))) = left.zip(right) {
-                let distance = GeoPoint::decode(*left).distance(GeoPoint::decode(*right)) / scale;
-                bulk(out, Some(format!("{distance:.4}").as_bytes()));
+            let script = exec.budget.script();
+            let read = |iter: nazo_state::native::SortedSetIter<'_>| -> io::Result<()> {
+                let mut work = crate::script_budget::SCRIPT_COLLECTION_WORK;
+                let mut lookup = |member| {
+                    if script {
+                        iter.score_with_budget::<true>(member, &mut work)
+                    } else {
+                        iter.score(member)
+                    }
+                };
+                let left = lookup(a.at(2))?;
+                let right = lookup(a.at(3))?;
+                if let Some((left, right)) = left.zip(right) {
+                    let distance = GeoPoint::decode(left).distance(GeoPoint::decode(right)) / scale;
+                    super::scalar_item(
+                        &mut exec.sink,
+                        out,
+                        Some(format!("{distance:.4}").as_bytes()),
+                        ver,
+                    );
+                } else {
+                    super::scalar_item(&mut exec.sink, out, None, ver);
+                }
+                Ok(())
+            };
+            if script {
+                db.with_sorted_set_projected(key, read)?;
             } else {
-                out.extend_from_slice(resp::nil(ver))
+                db.with_sorted_set(key, read)?;
             }
         }
         b"GEOADD" | b"GEOPOS" | b"GEOHASH" | b"GEODIST" => resp::wrong_arity(out, name),

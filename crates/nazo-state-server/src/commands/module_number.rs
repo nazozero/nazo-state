@@ -2,7 +2,7 @@
 use super::RespVersion;
 
 // RESP2 uses the module's sample formatter; RESP3 delegates doubles to Redis.
-pub(super) fn number_text(value: f64, ver: RespVersion) -> String {
+pub(crate) fn number_text(value: f64, ver: RespVersion) -> String {
     if value == 0. || !value.is_finite() {
         return if value.is_nan() && ver == RespVersion::Resp3 {
             "nan".into()

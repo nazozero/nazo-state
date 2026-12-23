@@ -237,9 +237,12 @@ impl<E: Engine> nazo_state::native::SetBackend for Database<'_, E> {
         key: &[u8],
         count: usize,
         random: &mut dyn FnMut(usize) -> usize,
+        budget: Option<&mut nazo_state::native::SetPopBudget>,
     ) -> Option<io::Result<Vec<Vec<u8>>>> {
         self.id.with_key(key, |k| {
-            self.engine.set_backend()?.pop_staged(k, count, random)
+            self.engine
+                .set_backend()?
+                .pop_staged(k, count, random, budget)
         })
     }
     fn stage_set(
@@ -257,10 +260,11 @@ impl<E: Engine> nazo_state::native::SetBackend for Database<'_, E> {
         key: &[u8],
         random: &mut dyn FnMut(usize) -> usize,
         out: &mut Vec<u8>,
+        budget: Option<&mut nazo_state::native::SetPopBudget>,
     ) -> Option<io::Result<usize>> {
         let backend = self.engine.set_backend()?;
         self.id
-            .with_key(key, |k| backend.pop_resident(k, random, out))
+            .with_key(key, |k| backend.pop_resident(k, random, out, budget))
     }
     fn intersection(
         &self,
@@ -444,6 +448,14 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn set_stream_config(&self, config: nazo_state::native::StreamConfig) -> io::Result<()> {
         self.engine.set_stream_config(config)
     }
+    #[cfg(feature = "lua")]
+    fn script_cross_transfer(
+        &self,
+        op: &crate::transfer::Transfer<'_>,
+    ) -> io::Result<crate::transfer::Outcome> {
+        self.engine.script_cross_transfer(op)
+    }
+
     fn indexed_move<R>(
         &self,
         keys: &[&[u8]],
@@ -463,6 +475,16 @@ impl<E: Engine> Engine for Database<'_, E> {
     ) -> io::Result<R> {
         self.id
             .with_keys(keys, |keys| self.engine.indexed_rename(keys, run))
+    }
+    fn indexed_copy<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_keys(keys, |keys| self.engine.indexed_copy(keys, run))
     }
     fn flush(&self, selected: Option<DatabaseId>) -> io::Result<()> {
         self.engine.flush(selected.map(|_| self.id))
@@ -487,6 +509,20 @@ impl<E: Engine> Engine for Database<'_, E> {
         run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
     ) -> io::Result<R> {
         self.engine.command_scope(|read| {
+            DatabaseRead {
+                inner: read,
+                id: self.id,
+            }
+            .apply(run)
+        })
+    }
+
+    #[cfg(feature = "search")]
+    fn index_projection_scope<R>(
+        &self,
+        run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
+    ) -> io::Result<R> {
+        self.engine.index_projection_scope(|read| {
             DatabaseRead {
                 inner: read,
                 id: self.id,
@@ -652,6 +688,19 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.id.with_key(key, |k| self.engine.get(k, read))
     }
+    fn get_projected<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        self.id
+            .with_key(key, |k| self.engine.get_projected(k, read))
+    }
+    #[cfg(feature = "search")]
+    fn index_projection_get<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<&[u8]>) -> R,
+    ) -> io::Result<R> {
+        self.id
+            .with_key(key, |k| self.engine.index_projection_get(k, read))
+    }
     fn entry<R>(
         &self,
         key: &[u8],
@@ -726,16 +775,25 @@ impl<E: Engine> Engine for Database<'_, E> {
         self.id
             .with_key(key, |k| self.engine.expire_if(k, at, accept))
     }
-    fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
-        self.id.with_key(key, |k| self.engine.getex(k, at, out))
+    fn getex(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        out: &mut Vec<u8>,
+        reply: &mut crate::engine::GetExReply<'_>,
+    ) -> io::Result<()> {
+        self.id
+            .with_key(key, |k| self.engine.getex(k, at, out, reply))
     }
     fn getdel(
         &self,
         key: &[u8],
         out: &mut Vec<u8>,
+        typed: bool,
         emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
     ) -> io::Result<()> {
-        self.id.with_key(key, |k| self.engine.getdel(k, out, emit))
+        self.id
+            .with_key(key, |k| self.engine.getdel(k, out, typed, emit))
     }
     fn read_many_dyn<R>(
         &self,

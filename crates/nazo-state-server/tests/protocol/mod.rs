@@ -8,6 +8,8 @@ mod probabilistic_capability;
 mod replication_capability;
 #[cfg(feature = "lua")]
 mod scripting;
+#[cfg(feature = "lua")]
+mod scripting_scope;
 #[cfg(feature = "search")]
 mod search;
 mod search_capability;

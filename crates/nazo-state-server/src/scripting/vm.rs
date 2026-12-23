@@ -236,7 +236,7 @@ impl Script {
             }
             lua.globals().raw_set(name, table)?;
         }
-        let function = lua.load(source).set_name("user_script").into_function()?;
+        let function = lua.load(source).set_name("@user_script").into_function()?;
         Ok(Self {
             policy,
             lua,
@@ -296,7 +296,10 @@ impl Script {
                 }) {
                     return Err(invalid("Lua debugging aborted"));
                 }
-                self.function.call(())
+                self.lua.set_capture_tracebacks(true);
+                let result = self.function.call(());
+                self.lua.set_capture_tracebacks(false);
+                result
             },
             finish,
         );

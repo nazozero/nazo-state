@@ -204,18 +204,50 @@ pub fn sorted_set_members(
     value: Option<&[u8]>,
     allow_set: bool,
 ) -> io::Result<BTreeMap<&[u8], f64>> {
+    let mut remaining = usize::MAX;
+    sorted_set_members_impl::<false>(value, allow_set, &mut remaining)
+}
+
+/// Limit actual source members before building the borrowed multi-key view.
+pub fn sorted_set_members_bounded<'a>(
+    value: Option<&'a [u8]>,
+    allow_set: bool,
+    remaining: &mut usize,
+) -> io::Result<BTreeMap<&'a [u8], f64>> {
+    sorted_set_members_impl::<true>(value, allow_set, remaining)
+}
+
+fn sorted_set_members_impl<'a, const BOUNDED: bool>(
+    value: Option<&'a [u8]>,
+    allow_set: bool,
+    remaining: &mut usize,
+) -> io::Result<BTreeMap<&'a [u8], f64>> {
+    let charge = |remaining: &mut usize, n| -> io::Result<()> {
+        if !BOUNDED {
+            return Ok(());
+        }
+        *remaining = remaining
+            .checked_sub(n)
+            .ok_or_else(|| invalid("ERR script sorted-set operation exceeds work budget"))?;
+        Ok(())
+    };
     if allow_set && super::set::expiry::timed(value) {
         return Err(invalid(
             "ERR operation not supported on a set with member expirations",
         ));
     }
     if allow_set && matches!(value, Some([super::ESC, b's' | b'S', ..])) {
-        return Ok(super::set_members(value)?
-            .into_iter()
-            .map(|member| (member, 1.))
-            .collect());
+        let mut entries = BTreeMap::new();
+        super::set::expiry::visit_set_members(value, 0, |member, _| {
+            charge(remaining, 1)?;
+            entries.insert(member, 1.);
+            Ok(())
+        })?;
+        return Ok(entries);
     }
-    by_member(Pack::open(value, ZSET)?)
+    let data = Pack::open(value, ZSET)?;
+    charge(remaining, data.count)?;
+    by_member(data)
 }
 
 pub fn encode_sorted_set(entries: BTreeMap<&[u8], f64>) -> io::Result<Change<Vec<u8>>> {
@@ -249,21 +281,104 @@ impl<'a> SortedSetIter<'a> {
     }
     /// Look up a member in the remaining window. For an untrimmed cursor this
     /// uses the name directory alone, without traversing the rank directory.
-    pub fn score(mut self, member: &[u8]) -> io::Result<Option<f64>> {
+    pub fn score(self, member: &[u8]) -> io::Result<Option<f64>> {
+        self.score_with_budget::<false>(member, &mut 0)
+    }
+    pub fn score_with_budget<const BOUNDED: bool>(
+        mut self,
+        member: &[u8],
+        work: &mut usize,
+    ) -> io::Result<Option<f64>> {
         if self.first == 0 && self.remaining == self.pack.count {
             if let Some(z) = self.resident {
                 return Ok(z.score(member));
             }
             if let Some(index) = self.index {
+                if BOUNDED {
+                    *work = work
+                        .checked_sub(self.remaining.checked_ilog2().unwrap_or(0) as usize + 2)
+                        .ok_or_else(|| invalid("ERR script collection work exceeds budget"))?;
+                }
                 return Ok(index.find(member)?.1);
             }
         }
-        while let Some((m, s)) = self.next_entry()? {
+        while self.remaining != 0 {
+            if BOUNDED {
+                *work = work
+                    .checked_sub(1)
+                    .ok_or_else(|| invalid("ERR script collection work exceeds budget"))?;
+            }
+            let (m, s) = self.next_entry()?.ok_or_else(corrupt)?;
             if m == member {
                 return Ok(Some(s));
             }
         }
         Ok(None)
+    }
+    /// Restrict the cursor to the half-open score interval without materializing
+    /// members. Indexed/resident ranks permit logarithmic bounds; wide or
+    /// compact sequential rows are scanned only as far as the upper bound.
+    pub fn score_window<const BOUNDED: bool>(
+        mut self,
+        lower: f64,
+        upper: f64,
+        work: &mut usize,
+    ) -> io::Result<Self> {
+        fn charge<const BOUNDED: bool>(work: &mut usize) -> io::Result<()> {
+            if BOUNDED {
+                *work = work
+                    .checked_sub(1)
+                    .ok_or_else(|| invalid("ERR script collection work exceeds budget"))?;
+            }
+            Ok(())
+        }
+        if self.resident.is_some() || self.index.is_some() {
+            let mut bound = |score: f64| -> io::Result<usize> {
+                let (mut lo, mut hi) = (self.first, self.first + self.remaining);
+                while lo < hi {
+                    charge::<BOUNDED>(work)?;
+                    let mid = lo.midpoint(hi);
+                    let value = if let Some(z) = self.resident {
+                        self.resident_at(z, mid).1
+                    } else {
+                        self.index.unwrap().at(mid)?.1
+                    };
+                    if value < score {
+                        lo = mid + 1;
+                    } else {
+                        hi = mid;
+                    }
+                }
+                Ok(lo)
+            };
+            let start = bound(lower)?;
+            let end = bound(upper)?;
+            self.first = start;
+            self.remaining = end.saturating_sub(start);
+            return Ok(self);
+        }
+        let mut cursor = self;
+        let mut start = None;
+        while cursor.remaining != 0 {
+            charge::<BOUNDED>(work)?;
+            let before = cursor;
+            let (_, score) = cursor.next_entry()?.ok_or_else(corrupt)?;
+            if score >= upper {
+                let mut result = start.unwrap_or(before);
+                result.pack.data =
+                    &result.pack.data[..result.pack.data.len() - before.pack.data.len()];
+                result.remaining -= before.remaining;
+                return Ok(result);
+            }
+            if score >= lower && start.is_none() {
+                start = Some(before);
+            }
+        }
+        let mut result = start.unwrap_or(cursor);
+        if start.is_none() {
+            result.remaining = 0;
+        }
+        Ok(result)
     }
     /// Look up the forward rank and score in the remaining window.
     pub fn rank(mut self, member: &[u8]) -> io::Result<Option<(usize, f64)>> {
@@ -550,6 +665,27 @@ impl<B: NativeBackend> Native<B> {
         selection: ZMoveSelection<'_>,
         condition: ZMoveCondition,
     ) -> io::Result<Vec<(Vec<u8>, f64)>> {
+        self.zmove_projected(
+            source,
+            destination,
+            selection,
+            condition,
+            (usize::MAX, usize::MAX),
+            Ok,
+        )
+    }
+
+    /// Project a move's accepted members before either row is published.
+    /// Limits are maximum result members and maximum rows inspected.
+    pub fn zmove_projected<R>(
+        &self,
+        source: &[u8],
+        destination: &[u8],
+        selection: ZMoveSelection<'_>,
+        condition: ZMoveCondition,
+        limits: (usize, usize),
+        project: impl FnOnce(Vec<(Vec<u8>, f64)>) -> io::Result<R>,
+    ) -> io::Result<R> {
         match selection {
             ZMoveSelection::Rank { count: 0, .. } | ZMoveSelection::Score { count: 0, .. } => {
                 return Err(invalid("ERR count should be greater than 0"));
@@ -586,12 +722,15 @@ impl<B: NativeBackend> Native<B> {
             let dst = keys.binary_search(&destination).unwrap();
             let result = (|| {
                 let Some(source_entry) = lookup(src) else {
-                    return Ok(Vec::new());
+                    return project(Vec::new());
                 };
                 let mut from = sorted_set_members(Some(source_entry.value), false)?;
                 let mut to = sorted_set_members(lookup(dst).map(|entry| entry.value), false)?;
                 if src == dst {
-                    return Ok(Vec::new());
+                    return project(Vec::new());
+                }
+                if from.len().saturating_add(to.len()) > limits.1 {
+                    return Err(invalid("ERR script sorted-set move exceeds work budget"));
                 }
                 let candidates = selection.choose(&from);
                 let mut moved = Vec::new();
@@ -606,6 +745,9 @@ impl<B: NativeBackend> Native<B> {
                     if accepted && from.remove(member).is_some() {
                         target_changed |= old != Some(score);
                         to.insert(member, score);
+                        if moved.len() == limits.0 {
+                            return Err(invalid("ERR script command reply exceeds budget"));
+                        }
                         moved.push((member.to_vec(), score));
                     }
                 }
@@ -622,7 +764,7 @@ impl<B: NativeBackend> Native<B> {
                         edits[dst] = preserving(write(to)?, dst).into();
                     }
                 }
-                Ok(moved)
+                project(moved)
             })();
             // Errors discard command writes, while an expiry reached during
             // the lookup remains a real change and must be published.
@@ -980,19 +1122,38 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn zpop(&self, key: &[u8], count: usize, max: bool) -> io::Result<Vec<(Vec<u8>, f64)>> {
+        self.zpop_projected(key, count, max, usize::MAX, Ok)
+    }
+
+    pub fn zpop_projected<R>(
+        &self,
+        key: &[u8],
+        count: usize,
+        max: bool,
+        max_results: usize,
+        project: impl FnOnce(Vec<(Vec<u8>, f64)>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        let mut project = Some(project);
         if let Some(r) = self.change_scores(key, |z| {
+            let take = count.min(z.count());
+            if take > max_results {
+                return Err(invalid("ERR script command reply exceeds budget"));
+            }
             let mut ops = ScoreEdits::new();
-            let mut out = Vec::with_capacity(count.min(z.count()));
-            for i in 0..count.min(z.count()) {
+            let mut out = Vec::with_capacity(take);
+            for i in 0..take {
                 let (k, s) = z.nth(if max { z.count() - i - 1 } else { i });
                 ops.push((k.to_vec(), None));
                 out.push((k.to_vec(), s));
             }
-            Ok((ops, out))
+            Ok((ops, project.take().unwrap()(out)?))
         }) {
             return r;
         }
-        self.edit(key, |raw| pop(raw, count, max))
+        self.edit(key, |raw| {
+            let (change, members) = pop_bounded(raw, count, max, max_results)?;
+            Ok((change, project.unwrap()(members)?))
+        })
     }
 
     pub fn zmpop(
@@ -1001,6 +1162,17 @@ impl<B: NativeBackend> Native<B> {
         count: usize,
         max: bool,
     ) -> io::Result<Option<SortedSetPop>> {
+        self.zmpop_projected(source, count, max, usize::MAX, Ok)
+    }
+
+    pub fn zmpop_projected<R>(
+        &self,
+        source: &[&[u8]],
+        count: usize,
+        max: bool,
+        max_results: usize,
+        project: impl FnOnce(Option<SortedSetPop>) -> io::Result<R>,
+    ) -> io::Result<R> {
         if source.is_empty() {
             return Err(invalid("ERR numkeys should be greater than 0"));
         }
@@ -1016,28 +1188,40 @@ impl<B: NativeBackend> Native<B> {
             for key in source {
                 let index = keys.binary_search(key).unwrap();
                 let entry = entries[index];
-                let (mut change, members) = pop(entry.map(|entry| entry.value), count, max)?;
+                let (mut change, members) =
+                    pop_bounded(entry.map(|entry| entry.value), count, max, max_results)?;
                 if !members.is_empty() {
                     if let Change::Put { expires_at, .. } = &mut change {
-                        *expires_at = entry.and_then(|entry| entry.expires_at);
+                        *expires_at = entry.and_then(|e| e.expires_at);
                     }
                     edits[index] = change.into();
-                    return Ok((edits, Some((key.to_vec(), members))));
+                    return Ok((edits, project(Some((key.to_vec(), members)))?));
                 }
             }
-            Ok((edits, None))
+            Ok((edits, project(None)?))
         })
     }
 
     pub fn zremove_where(
         &self,
         key: &[u8],
+        remove: impl FnMut(usize, &[u8], f64, usize) -> bool,
+    ) -> io::Result<usize> {
+        self.zremove_where_bounded(key, usize::MAX, remove)
+    }
+    pub fn zremove_where_bounded(
+        &self,
+        key: &[u8],
+        max_work: usize,
         mut remove: impl FnMut(usize, &[u8], f64, usize) -> bool,
     ) -> io::Result<usize> {
         self.edit(key, |raw| {
             let mut pack = sorted_set_stream(raw)?;
             let mut values = BTreeMap::new();
             let total = pack.len();
+            if total > max_work {
+                return Err(invalid("ERR script sorted-set removal exceeds work budget"));
+            }
             for i in 0..total {
                 let (member, score) = pack.next_entry()?.ok_or_else(corrupt)?;
                 if !remove(i, member, score, total) {
@@ -1061,10 +1245,22 @@ impl<B: NativeBackend> Native<B> {
 pub type SortedSetPop = (Vec<u8>, Vec<(Vec<u8>, f64)>);
 
 type PopChange = (Change<Vec<u8>>, Vec<(Vec<u8>, f64)>);
+#[cfg(test)]
 fn pop(raw: Option<&[u8]>, count: usize, max: bool) -> io::Result<PopChange> {
+    pop_bounded(raw, count, max, usize::MAX)
+}
+fn pop_bounded(
+    raw: Option<&[u8]>,
+    count: usize,
+    max: bool,
+    max_results: usize,
+) -> io::Result<PopChange> {
     let mut pack = Pack::open(raw, ZSET)?;
     let total = pack.count;
     let take = count.min(total);
+    if take > max_results {
+        return Err(invalid("ERR script command reply exceeds budget"));
+    }
     if let Some(index) = Index::open(pack)? {
         let mut result = Vec::with_capacity(take);
         for i in 0..take {
@@ -1191,6 +1387,17 @@ impl<B: NativeBackend> Native<B> {
             super::SetView::Bytes(v) => f(sorted_set_stream(v)?),
             _ => Err(super::wrong_type()),
         })
+    }
+    /// Read only the packed rank/name directories while a declared script row
+    /// is held. The projected backend performs key admission without imposing
+    /// a whole-value copy limit on point lookups.
+    pub fn with_sorted_set_projected<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(SortedSetIter<'_>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.0
+            .native_read_projected(key, |value| f(sorted_set_stream(value)?))?
     }
 }
 

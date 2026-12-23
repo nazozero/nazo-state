@@ -1,7 +1,9 @@
 use super::*;
 use std::collections::BTreeMap;
+#[cfg(unix)]
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(unix)]
 use std::time::{Duration, Instant};
 
 struct Dir(PathBuf);

@@ -29,6 +29,8 @@ where
         delivery: &mut session::Delivery<'_>,
         slot: usize,
         turn: &mut TurnState<'_>,
+        #[cfg(all(target_os = "linux", feature = "io-uring", feature = "replication"))]
+        poller: Option<&native_io::Poller>,
     ) -> io::Result<bool> {
         if self
             .session
@@ -289,6 +291,12 @@ where
                         response_start,
                         delivery,
                         slot,
+                        #[cfg(all(
+                            target_os = "linux",
+                            feature = "io-uring",
+                            feature = "replication"
+                        ))]
+                        poller,
                     )? {
                         SlowOutcome::Continue => {
                             self.decoder.consumed(end);
@@ -316,7 +324,11 @@ where
                         }
                     }
                 }
-                #[cfg(all(target_os = "linux", target_env = "gnu"))]
+                #[cfg(all(
+                    target_os = "linux",
+                    target_env = "gnu",
+                    not(feature = "server-jemalloc")
+                ))]
                 if E::MAY_BLOCK && self.decoder.wide_frame() {
                     self.wide_request = true;
                 }
@@ -346,6 +358,12 @@ where
                 self.buffered = end < self.rx.len();
                 if self.session.wait.is_some() {
                     self.buffered = false;
+                    break;
+                }
+                if E::MAY_BLOCK && !executed && nazo_state::CommitPort::control_pending() {
+                    // Control ends the turn. CLIENT REPLY may suppress only this
+                    // response, leaving an earlier pipelined +OK at the tail.
+                    self.control_reply = self.tx.len() > response_start;
                     break;
                 }
                 if control {
@@ -379,15 +397,14 @@ where
                     break;
                 }
                 if E::MAY_BLOCK
-                    && ((!executed && nazo_state::CommitPort::control_pending())
-                        || turn_start.is_some_and(|start| {
-                            // Give a byte-heavy Sync turn time to finish a pipeline.
-                            // The command, reply and control boundaries still apply.
-                            let bulk = E::NEEDS_SYNC
-                                && (end.saturating_sub(request_start) >= REPLY_BATCH
-                                    || self.tx.len() >= REPLY_BATCH);
-                            start.elapsed() >= if bulk { SYNC_TURN * 2 } else { SYNC_TURN }
-                        }))
+                    && turn_start.is_some_and(|start| {
+                        // Give a byte-heavy Sync turn time to finish a pipeline.
+                        // The command, reply and control boundaries still apply.
+                        let bulk = E::NEEDS_SYNC
+                            && (end.saturating_sub(request_start) >= REPLY_BATCH
+                                || self.tx.len() >= REPLY_BATCH);
+                        start.elapsed() >= if bulk { SYNC_TURN * 2 } else { SYNC_TURN }
+                    })
                 {
                     break;
                 }
@@ -410,6 +427,10 @@ where
                     == 1)
             })?;
         if !replied && (!E::MAY_BLOCK || !nazo_state::CommitPort::pending()) {
+            #[cfg(all(target_os = "linux", feature = "io-uring"))]
+            if events & native_io::DEFER_SEND != 0 && !self.closing {
+                return Ok(true);
+            }
             self.flush()?;
         }
         Ok(!self.closing || !self.tx.is_empty())
@@ -431,6 +452,9 @@ fn step_slow_command<E: Engine, S: Channel>(
     response_start: usize,
     delivery: &mut session::Delivery<'_>,
     slot: usize,
+    #[cfg(all(target_os = "linux", feature = "io-uring", feature = "replication"))] poller: Option<
+        &native_io::Poller,
+    >,
 ) -> io::Result<SlowOutcome>
 where
     for<'a> &'a S: Write,
@@ -539,6 +563,11 @@ where
             session.finish_command(tx, response_start);
             return Ok(SlowOutcome::Continue);
         }
+        // A replica takes over the socket; no receive may race its reader.
+        #[cfg(all(target_os = "linux", feature = "io-uring", feature = "replication"))]
+        if let Some(poller) = poller {
+            poller.handoff(slot)?;
+        }
         let (port, options, ip) = session.replica_handshake();
         match delivery.waiters.primary.attach(
             db,
@@ -567,18 +596,25 @@ where
         use crate::scripting::ldb::{Mode, Session as Debugger};
         let mut debugger = None;
         let word = args.at(0);
-        let supported = !waiters.cluster_mode()
-            && socket
-                .tcp()
-                .peer_addr()
-                .is_ok_and(|address| address.ip().is_loopback());
-        if word.eq_ignore_ascii_case(b"AUTH") || word.eq_ignore_ascii_case(b"HELLO") {
+        // Only debugger activation or invocation needs transport and topology checks.
+        // In particular, getpeername must not run for ordinary data commands.
+        let supported = || {
+            let supported = !waiters.cluster_mode()
+                && socket
+                    .tcp()
+                    .peer_addr()
+                    .is_ok_and(|address| address.ip().is_loopback());
+            #[cfg(feature = "tls")]
+            let supported = supported && socket.tls().is_none();
+            #[cfg(feature = "replication")]
+            let supported = supported && !waiters.primary.active() && !waiters.follower.active();
+            supported
+        };
+        if session.lua_debugger != Mode::Off
+            && (word.eq_ignore_ascii_case(b"AUTH") || word.eq_ignore_ascii_case(b"HELLO"))
+        {
             session.lua_debugger = Mode::Off;
         }
-        #[cfg(feature = "tls")]
-        let supported = supported && socket.tls().is_none();
-        #[cfg(feature = "replication")]
-        let supported = supported && !waiters.primary.active() && !waiters.follower.active();
         if args.len() == 3
             && word.eq_ignore_ascii_case(b"SCRIPT")
             && args.at(1).eq_ignore_ascii_case(b"DEBUG")
@@ -591,7 +627,7 @@ where
                 session.lua_debugger = Mode::Off;
                 tx.extend_from_slice(resp::OK);
             } else if mode.eq_ignore_ascii_case(b"YES") || mode.eq_ignore_ascii_case(b"SYNC") {
-                if supported {
+                if supported() {
                     session.lua_debugger = if mode.eq_ignore_ascii_case(b"SYNC") {
                         Mode::Sync
                     } else {
@@ -615,7 +651,7 @@ where
             if !word.eq_ignore_ascii_case(b"EVAL")
                 || !trailing
                 || response_start != 0
-                || !supported
+                || !supported()
                 || session.has_transaction()
             {
                 resp::error(

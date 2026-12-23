@@ -399,11 +399,21 @@ impl<B: NativeBackend> Native<B> {
         &self,
         key: &[u8],
         count: usize,
+        random: impl FnMut(usize) -> usize,
+    ) -> io::Result<Vec<Vec<u8>>> {
+        self.spop_count_bounded(key, count, random, None)
+    }
+
+    pub fn spop_count_bounded(
+        &self,
+        key: &[u8],
+        count: usize,
         mut random: impl FnMut(usize) -> usize,
+        mut budget: Option<&mut SetPopBudget>,
     ) -> io::Result<Vec<Vec<u8>>> {
         if count != 1
             && let Some(store) = self.0.native_set_store()
-            && let Some(result) = store.pop_staged(key, count, &mut random)
+            && let Some(result) = store.pop_staged(key, count, &mut random, budget.as_deref_mut())
         {
             return result;
         }
@@ -411,11 +421,15 @@ impl<B: NativeBackend> Native<B> {
             && let Some(store) = self.0.native_set_store()
         {
             let mut value = Vec::new();
-            if let Some(r) = store.pop_resident(key, &mut random, &mut value) {
+            if let Some(r) = store.pop_resident(key, &mut random, &mut value, budget.as_deref_mut())
+            {
                 return Ok(if r? == 0 { Vec::new() } else { vec![value] });
             }
         }
         self.edit(key, |raw| {
+            if let Some(budget) = budget.as_deref() {
+                budget.check_input(raw.map_or(0, <[u8]>::len))?;
+            }
             if expiry::timed(raw) {
                 let mut members = expiry::set_expirations(raw)?;
                 if count == 0 {
@@ -429,12 +443,18 @@ impl<B: NativeBackend> Native<B> {
                 members.retain(|_, at| *at == 0 || *at >= now);
                 let mut values: Vec<_> = members.keys().copied().collect();
                 let count = count.min(values.len());
+                if let Some(budget) = budget.as_deref() {
+                    budget.check_take(count, values.len())?;
+                }
                 for i in 0..count {
                     let next = i + random(values.len() - i);
                     values.swap(i, next);
                 }
                 let mut result = Vec::with_capacity(count);
                 for &member in &values[..count] {
+                    if let Some(budget) = budget.as_deref_mut() {
+                        budget.member(member)?;
+                    }
                     result.push(member.to_vec());
                     members.remove(member);
                 }
@@ -443,11 +463,19 @@ impl<B: NativeBackend> Native<B> {
             let members = set_members(raw)?;
             let mut values: Vec<_> = members.iter().copied().collect();
             let count = count.min(values.len());
+            if let Some(budget) = budget.as_deref() {
+                budget.check_take(count, values.len())?;
+            }
             for i in 0..count {
                 let next = i + random(values.len() - i);
                 values.swap(i, next);
             }
             let chosen = &values[..count];
+            if let Some(budget) = budget {
+                for member in chosen {
+                    budget.member(member)?;
+                }
+            }
             let result = chosen.iter().map(|v| v.to_vec()).collect();
             let kept = values[count..].iter().copied().collect();
             Ok((
@@ -459,6 +487,41 @@ impl<B: NativeBackend> Native<B> {
                 result,
             ))
         })
+    }
+}
+
+/// Logical bounds on a random removal. Validation precedes publishing the edit.
+pub struct SetPopBudget {
+    pub max_items: usize,
+    pub max_input_bytes: usize,
+    pub max_work: usize,
+    pub remaining_bytes: usize,
+}
+
+impl SetPopBudget {
+    pub(crate) fn check_input(&self, bytes: usize) -> io::Result<()> {
+        if bytes > self.max_input_bytes {
+            return Err(invalid("ERR script set scan exceeds work budget"));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn check_take(&self, count: usize, work: usize) -> io::Result<()> {
+        if count > self.max_items {
+            return Err(invalid("ERR script command reply exceeds budget"));
+        }
+        if count != 0 && work > self.max_work {
+            return Err(invalid("ERR script set scan exceeds work budget"));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn member(&mut self, member: &[u8]) -> io::Result<()> {
+        self.remaining_bytes = self
+            .remaining_bytes
+            .checked_sub(member.len())
+            .ok_or_else(|| invalid("ERR script command reply exceeds budget"))?;
+        Ok(())
     }
 }
 
@@ -597,6 +660,7 @@ pub trait SetBackend {
         _k: &[u8],
         _count: usize,
         _random: &mut dyn FnMut(usize) -> usize,
+        _budget: Option<&mut SetPopBudget>,
     ) -> Option<io::Result<Vec<Vec<u8>>>> {
         None
     }
@@ -625,6 +689,7 @@ pub trait SetBackend {
         key: &[u8],
         random: &mut dyn FnMut(usize) -> usize,
         out: &mut Vec<u8>,
+        budget: Option<&mut SetPopBudget>,
     ) -> Option<io::Result<usize>>;
     fn intersection(
         &self,
@@ -691,8 +756,9 @@ impl SetBackend for crate::ByteStore {
         key: &[u8],
         random: &mut dyn FnMut(usize) -> usize,
         out: &mut Vec<u8>,
+        budget: Option<&mut SetPopBudget>,
     ) -> Option<io::Result<usize>> {
-        self.edit_set_index(key, &[], false, None, false, Some((random, out)))
+        self.edit_set_index(key, &[], false, None, false, Some((random, out, budget)))
     }
     fn intersection(
         &self,

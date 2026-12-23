@@ -118,7 +118,7 @@ fn counter_reply_and_stored_value_share_the_same_decimal_and_keep_the_deadline()
     ] {
         db.put(b"k", initial.as_bytes(), Some(at)).unwrap();
         let mut out = b"+OK\r\n".to_vec();
-        counter(&db, &mut out, b"k", delta, subtract).unwrap();
+        counter::<false>(&db, &mut out, b"k", delta, subtract, |_, _| {}).unwrap();
         assert_eq!(out, format!("+OK\r\n:{expected}\r\n").as_bytes());
         assert_eq!(db.get_owned(b"k").as_deref(), Some(expected.as_bytes()));
         assert_eq!(db.expiration(b"k"), Some(Some(at)));

@@ -1608,16 +1608,19 @@ impl ByteStore {
             return stats;
         }
         let start = self.cursor.fetch_add(n, Ordering::Relaxed);
-        // Preserve rotation even when one store-wide observation covers the budget.
+        // Sample one shard per tick, including permanent-only stores. A
+        // busy shard waits for the next rotation. The 1/8 low watermark
+        // leaves a wide gap to hashbrown's 7/8 growth threshold.
+        let reclaim = (start / self.shards.len()) % n;
         if !self.ever_had_deadline.load(Ordering::Acquire) {
+            let s = &self.shards[start.wrapping_add(reclaim) & (self.shards.len() - 1)];
+            if let Some(mut table) = s.table.try_write() {
+                table.reclaim_sparse_short(&self.hash);
+            }
             return stats;
         }
         let now = Instant::now();
         let tick = self.tick(now);
-        // One shard per call gets a chance to retire an idle arena even if all
-        // its former deadlines were far in the future. The offset advances
-        // after each full rotation. This path never waits or scans rows.
-        let reclaim = (start / self.shards.len()) % n;
         for off in 0..n {
             let s = &self.shards[start.wrapping_add(off) & (self.shards.len() - 1)];
             let short = s.short_deadline.load(Ordering::Acquire);
@@ -1625,7 +1628,9 @@ impl ByteStore {
             let reclaim_short = off == reclaim && short > tick && short != NEVER;
             let mut t = if due {
                 s.table.write()
-            } else if reclaim_short && let Some(t) = s.table.try_write() {
+            } else if off == reclaim
+                && let Some(t) = s.table.try_write()
+            {
                 t
             } else {
                 continue;
@@ -1650,6 +1655,9 @@ impl ByteStore {
                     }
                 }
                 stats.removed += before - t.len();
+            }
+            if off == reclaim {
+                t.reclaim_sparse_short(&self.hash);
             }
             // A busy long-key table must not postpone short-key reclamation.
             if reclaim_short && t.reclaim_idle_deadlines() {

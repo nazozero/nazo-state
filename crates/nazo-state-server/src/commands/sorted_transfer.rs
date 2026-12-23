@@ -1,6 +1,6 @@
 use super::{
-    Adapter, Args, Change, Engine, Native, RespVersion, bulk, count, float, int, integer, invalid,
-    io, resp, score, sorted,
+    Adapter, Args, Change, Engine, Native, NativeExecution, RespVersion, integer, invalid, io,
+    resp, score, sorted,
 };
 use nazo_state::native::{ZMoveCondition, ZMoveSelection, encode_sorted_set};
 
@@ -42,21 +42,13 @@ fn bound(raw: &[u8]) -> io::Result<(f64, bool)> {
     ))
 }
 
-fn pairs(out: &mut Vec<u8>, members: &[(Vec<u8>, f64)], ver: RespVersion) {
-    count(out, b'*', members.len());
-    for (member, value) in members {
-        count(out, b'*', 2);
-        bulk(out, Some(member));
-        float(out, *value, ver);
-    }
-}
-
 pub(super) fn run(
     engine: &impl Engine,
     name: &[u8],
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
+    mut exec: NativeExecution<'_>,
 ) -> io::Result<bool> {
     let minimum = match name {
         b"ZRANGESTORE" => 5,
@@ -77,7 +69,15 @@ pub(super) fn run(
         let source = keys.binary_search(&a.at(2)).unwrap();
         let target = keys.binary_search(&a.at(1)).unwrap();
         let size = engine.indexed_commit(&keys, |entries| {
-            let rows = selection.rows(entries[source].map(|entry| entry.value))?;
+            let value = entries[source].map(|entry| entry.value);
+            #[cfg(feature = "lua")]
+            let rows = if exec.budget.script() {
+                selection.rows_bounded(value)?
+            } else {
+                selection.rows(value)?
+            };
+            #[cfg(not(feature = "lua"))]
+            let rows = selection.rows(value)?;
             let size = rows.len();
             let mut edits: Vec<nazo_state::TransactionEdit> =
                 keys.iter().map(|_| Change::Keep.into()).collect();
@@ -89,7 +89,7 @@ pub(super) fn run(
         if size != 0 {
             engine.list_pushed(a.at(1));
         }
-        int(out, size as i64);
+        super::scalar_integer(&mut exec.sink, out, size as i64);
         return Ok(true);
     }
     if name == b"ZMPOP" {
@@ -100,15 +100,19 @@ pub(super) fn run(
         let max = reverse(a.at(number + 2))?;
         let count = take(a, number + 3, 1)?;
         let source: Vec<_> = a.tail(2).take(number).collect();
-        if let Some((key, members)) = db.zmpop(&source, count, max)? {
-            count_reply(out, &key, &members, ver);
+        let max_results = if exec.budget.script() {
+            (crate::script_budget::SCRIPT_ITEMS - 3) / 3
         } else {
-            out.extend_from_slice(if ver == RespVersion::Resp2 {
-                b"*-1\r\n"
+            usize::MAX
+        };
+        db.zmpop_projected(&source, count, max, max_results, |selection| {
+            if let Some((key, members)) = selection {
+                super::scored_selection(&mut exec, out, Some(&key), members, false, ver)?;
             } else {
-                resp::nil(ver)
-            });
-        }
+                super::selection_empty(&mut exec, out, ver);
+            }
+            Ok(())
+        })?;
         return Ok(true);
     }
     let mut members = Vec::new();
@@ -172,22 +176,25 @@ pub(super) fn run(
         };
         ZMoveSelection::Members(&members)
     };
-    let moved = db.zmove(a.at(1), a.at(2), selection, condition)?;
-    if moved.is_empty() {
-        out.extend_from_slice(if ver == RespVersion::Resp2 {
-            b"*-1\r\n"
-        } else {
-            resp::nil(ver)
-        });
+    let limits = if exec.budget.script() {
+        (
+            (crate::script_budget::SCRIPT_ITEMS - 1) / 3,
+            crate::script_budget::SCRIPT_COLLECTION_WORK,
+        )
     } else {
-        pairs(out, &moved, ver);
+        (usize::MAX, usize::MAX)
+    };
+    let moved = db.zmove_projected(a.at(1), a.at(2), selection, condition, limits, |members| {
+        if members.is_empty() {
+            super::selection_empty(&mut exec, out, ver);
+            Ok(false)
+        } else {
+            super::scored_selection(&mut exec, out, None, members, false, ver)?;
+            Ok(true)
+        }
+    })?;
+    if moved {
         engine.list_pushed(a.at(2));
     }
     Ok(true)
-}
-
-fn count_reply(out: &mut Vec<u8>, key: &[u8], members: &[(Vec<u8>, f64)], ver: RespVersion) {
-    count(out, b'*', 2);
-    bulk(out, Some(key));
-    pairs(out, members, ver);
 }

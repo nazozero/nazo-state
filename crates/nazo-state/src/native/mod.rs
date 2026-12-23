@@ -26,6 +26,7 @@ pub use array::{ArrayConfig, ArrayEntries, ArraySliceStatistics, ArrayView, enco
 mod number;
 pub use bitmap::{
     BitAction, BitField, BitOverflow, BitRange, BitmapView, bitmap_from_portable, bitmap_operation,
+    bitmap_operation_bounded,
 };
 pub use number::{FloatText, LongDouble, format_float, parse_float};
 pub(crate) mod field_expiry;
@@ -48,11 +49,12 @@ mod json;
 #[cfg(feature = "json")]
 pub use json::{
     DocumentPath, JsonEdit, JsonFloatHint, JsonFormat, JsonSelection, JsonSetMode, json_from_cbor,
-    json_from_document, json_mset_changes, json_mset_observed_changes, json_read_serialized,
-    json_to_cbor, json_write,
+    json_from_document, json_mset_changes, json_mset_observed_changes,
+    json_mset_observed_with_policy, json_read_serialized, json_to_cbor, json_write,
 };
 mod list;
 pub(crate) mod sequence;
+pub use list::ListPosition;
 pub use list::pages::View as ListPages;
 pub use sequence::SequenceEdit;
 mod metadata;
@@ -69,12 +71,14 @@ mod set;
 pub use crate::byte_memory::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
 pub use set::expiry::{
     SetCondition, SetDeadline, SetExpireCondition, SetOperation, combine_set_values,
-    encode_set_expirations, expire_set_members, set_expirations, set_members_at,
-    set_next_expiration, visit_set_members,
+    combine_set_values_bounded, encode_set_expirations, expire_set_members, set_expirations,
+    set_members_at, set_next_expiration, visit_set_members,
 };
 pub(crate) use set::{Insertion, edit_set_member};
 #[doc(hidden)]
-pub use set::{MemberState, RowUse, SetBackend, SetPlan, SetRun, SetView, StagedMembers};
+pub use set::{
+    MemberState, RowUse, SetBackend, SetPlan, SetPopBudget, SetRun, SetView, StagedMembers,
+};
 pub use set::{encode_set, set_members};
 mod suggest;
 pub use suggest::{Suggestion, SuggestionQuery, encode_suggestions, visit_suggestions};
@@ -86,7 +90,7 @@ pub use sort::{SortOptions, SortResult, sort_changes};
 pub use sorted_set::{ScoreEdit, ScoreEdits, ScoreView, SortedSetIter};
 pub use sorted_set::{
     SortedSetPop, ZAddOptions, ZMoveCondition, ZMoveSelection, encode_sorted_set,
-    sorted_set_members, sorted_set_rows, sorted_set_stream,
+    sorted_set_members, sorted_set_members_bounded, sorted_set_rows, sorted_set_stream,
 };
 mod increment;
 pub(crate) mod stream;
@@ -110,15 +114,15 @@ pub use stream::{
     StreamClaimOptions, StreamClaimPage, StreamClaimTime, StreamConsumerInfo, StreamDeletePolicy,
     StreamDelivery, StreamEntry, StreamFields, StreamFieldsRef, StreamFullConsumer,
     StreamFullGroup, StreamFullGroups, StreamFullInfo, StreamFullPending, StreamGroupInfo,
-    StreamInfo, StreamNackMode, StreamProducer, StreamProducerInfo, StreamRange, StreamRead,
-    StreamRecords, StreamThreshold, StreamTrim,
+    StreamInfo, StreamNackMode, StreamProducer, StreamProducerInfo, StreamRange, StreamRangeView,
+    StreamRead, StreamReadView, StreamRecords, StreamThreshold, StreamTrim,
 };
 pub use string::counter_value;
 #[cfg(feature = "vector")]
 pub use vector::{
-    Quantization, VectorAdd, VectorFilter, VectorHit, VectorInfo, VectorNeighbors, VectorQuery,
-    VectorRaw, VectorSearch, VectorSnapshot, VectorSnapshotConfig, VectorSnapshotNode,
-    encode_vector_snapshot,
+    Quantization, VectorAdd, VectorFilter, VectorHit, VectorHitRef, VectorInfo, VectorNeighbors,
+    VectorQuery, VectorRaw, VectorRawRef, VectorSearch, VectorSnapshot, VectorSnapshotConfig,
+    VectorSnapshotNode, encode_vector_snapshot,
 };
 
 /// Fields named by a native mutation, used by secondary indexes to distinguish
@@ -414,6 +418,16 @@ pub trait NativeBackend {
         })?
     }
     fn native_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R>;
+    /// Borrow only for an operation whose work and output are bounded by
+    /// its projection (e.g. selecting one bit or a byte slice) rather than
+    /// the full representation. Implementations may distinguish staged access.
+    fn native_read_projected<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<&[u8]>) -> R,
+    ) -> io::Result<R> {
+        self.native_read(key, f)
+    }
     fn native_update<R>(
         &self,
         key: &[u8],
@@ -668,6 +682,11 @@ fn native_set_read<R>(&self,key:&[u8], read:impl FnMut(SetView)->io::Result<R>)-
                 f: impl FnOnce(Option<&[u8]>) -> R,
             ) -> io::Result<R> {
                 (**self).native_read(key, f)
+            }
+            fn native_read_projected<R>(
+                &self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R,
+            ) -> io::Result<R> {
+                (**self).native_read_projected(key, f)
             }
             fn native_update<R>(
                 &self,
@@ -1494,6 +1513,10 @@ impl<B: NativeBackend> Native<B> {
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.0
             .native_read(key, |value| Ok(f(value.map(decode_string).transpose()?)))?
+    }
+    fn read_projected<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        self.0
+            .native_read_projected(key, |value| Ok(f(value.map(decode_string).transpose()?)))?
     }
     pub fn get(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
         self.read(key, |v| v.map(<[u8]>::to_vec))

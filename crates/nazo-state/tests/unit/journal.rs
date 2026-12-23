@@ -415,3 +415,25 @@ fn acknowledged_frames_survive_process_kill() {
         assert_eq!(payload, &(i as u64).to_le_bytes());
     }
 }
+
+#[test]
+fn refuses_legacy_suffix_before_replaying_or_creating_the_root() {
+    let dir = TestDirectory::new();
+    let parts = dir.0.join(".nazo-parts");
+    fs::create_dir_all(&parts).unwrap();
+    fs::write(parts.join("base"), b"legacy").unwrap();
+    let assert_refused = || {
+        let lock = File::create(dir.0.join(LOCK_NAME)).unwrap();
+        lock.try_lock().unwrap();
+        let result = Journal::open_locked(dir.0.clone(), DirectoryLock(lock), |_| {
+            panic!("legacy suffix must be rejected before replay")
+        });
+        assert!(matches!(result, Err(e) if e.kind() == io::ErrorKind::InvalidData));
+    };
+    assert_refused();
+    assert!(!dir.wal().exists());
+
+    fs::write(dir.wal(), MAGIC).unwrap();
+    assert_refused();
+    assert_eq!(fs::read(dir.wal()).unwrap(), MAGIC);
+}

@@ -8,7 +8,8 @@ license.workspace = true
 publish.workspace = true
 
 [features]
-default = ["replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic", "json", "search"]
+server-jemalloc = ["dep:tikv-jemallocator"]
+default = ["server-jemalloc", "replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic", "json", "search"]
 replication = ["nazo-state/replication"]
 cluster = ["replication"]
 json = ["nazo-state/json"]
@@ -18,16 +19,16 @@ vector = ["nazo-state/vector"]
 timeseries = ["nazo-state/timeseries"]
 probabilistic = ["nazo-state/probabilistic"]
 lua = ["dep:omnilua", "dep:lua-types", "dep:lua-vm", "serde_json/raw_value"]
-research-uring = ["dep:io-uring"]
+io-uring = ["dep:io-uring"]
 tls = ["dep:rustls"]
 
 [[example]]
 name = "linux_socket_batch"
-required-features = ["research-uring"]
+required-features = ["io-uring"]
 
 [[example]]
 name = "linux_wal_io"
-required-features = ["research-uring"]
+required-features = ["io-uring"]
 
 [dependencies]
 omnilua = { version = "=0.7.6", default-features = false, optional = true }
@@ -43,6 +44,9 @@ smallvec = "1.15"
 nazo-state = { workspace = true, default-features = false, features = ["fixed-clock", "key-watch"] }
 nazo-regex.workspace = true
 rustls = { version = "0.23.49", default-features = false, features = ["std", "aws_lc_rs", "prefer-post-quantum"], optional = true }
+
+[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
+tikv-jemallocator = { version = "0.8.0", optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = "=0.2.191"

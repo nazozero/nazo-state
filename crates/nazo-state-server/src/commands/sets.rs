@@ -1,15 +1,22 @@
 use super::{
-    Adapter, Aggregate, Args, Engine, Native, NativeBackend, RespVersion, count, int, integer,
-    invalid, io, resp,
+    Adapter, Aggregate, Args, Engine, Native, NativeBackend, NativeExecution, RespVersion, count,
+    int, integer, invalid, io, resp,
 };
-use nazo_state::native::{SetOperation, combine_set_values};
+use nazo_state::native::{SetOperation, combine_set_values, combine_set_values_bounded};
 
 pub(super) fn membership(
     db: &Native<impl NativeBackend>,
     args: Args<'_>,
     out: &mut Vec<u8>,
+    exec: &mut NativeExecution<'_>,
+    version: RespVersion,
 ) -> io::Result<()> {
     let answers = db.smismember(args.at(1), &args.tail(2).collect::<Vec<_>>())?;
+    if exec.budget.script() {
+        let numbers: smallvec::SmallVec<[i64; 8]> = answers.into_iter().map(i64::from).collect();
+        super::numeric_slice(&mut exec.sink, out, &numbers, version);
+        return Ok(());
+    }
     count(out, b'*', answers.len());
     for answer in answers {
         int(out, answer as i64);
@@ -23,6 +30,7 @@ pub(super) fn run<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
+    mut exec: NativeExecution<'_>,
 ) -> io::Result<bool> {
     let n = a.len();
     if name == b"SMISMEMBER" {
@@ -30,7 +38,7 @@ pub(super) fn run<E: Engine>(
             resp::wrong_arity(out, name);
             return Ok(true);
         }
-        membership(&Native::new(Adapter(engine)), a, out)?;
+        membership(&Native::new(Adapter(engine)), a, out, &mut exec, ver)?;
         return Ok(true);
     }
     if name == b"SMOVE" {
@@ -43,8 +51,18 @@ pub(super) fn run<E: Engine>(
                 "ERR atomic commands unavailable in this persistence mode",
             ));
         }
-        let moved = Native::new(Adapter(engine)).smove(a.at(1), a.at(2), a.at(3))?;
-        int(out, moved as i64);
+        let db = Native::new(Adapter(engine));
+        let moved = if exec.budget.script() {
+            db.smove_bounded(
+                a.at(1),
+                a.at(2),
+                a.at(3),
+                crate::script_budget::SCRIPT_COLLECTION_WORK,
+            )?
+        } else {
+            db.smove(a.at(1), a.at(2), a.at(3))?
+        };
+        super::scalar_integer(&mut exec.sink, out, moved as i64);
         return Ok(true);
     }
     let store = matches!(name, b"SUNIONSTORE" | b"SINTERSTORE" | b"SDIFFSTORE");
@@ -98,10 +116,21 @@ pub(super) fn run<E: Engine>(
                 "ERR atomic commands unavailable in this persistence mode",
             ));
         }
-        let length = Native::new(Adapter(engine)).set_store(a.at(1), &source, operation)?;
-        int(out, length as i64);
+        let db = Native::new(Adapter(engine));
+        let length = if exec.budget.script() {
+            db.set_store_bounded(
+                a.at(1),
+                &source,
+                operation,
+                crate::script_budget::SCRIPT_COLLECTION_WORK,
+            )?
+        } else {
+            db.set_store(a.at(1), &source, operation)?
+        };
+        super::scalar_integer(&mut exec.sink, out, length as i64);
     } else {
-        if matches!(operation, SetOperation::Intersection)
+        if !exec.budget.script()
+            && matches!(operation, SetOperation::Intersection)
             && let Some(backend) = engine.set_backend()
         {
             let mut output = None;
@@ -130,10 +159,20 @@ pub(super) fn run<E: Engine>(
             }
         }
         engine.read_many_dyn(&source, |values| -> io::Result<()> {
-            let result =
-                combine_set_values(values, operation, Adapter(engine).native_time_millis())?;
+            let now = Adapter(engine).native_time_millis();
+            let result = if exec.budget.script() {
+                combine_set_values_bounded(
+                    values,
+                    operation,
+                    now,
+                    crate::script_budget::SCRIPT_COLLECTION_WORK,
+                )?
+            } else {
+                combine_set_values(values, operation, now)?
+            };
             if cardinal {
-                int(
+                super::scalar_integer(
+                    &mut exec.sink,
                     out,
                     if limit == 0 {
                         result.len()
@@ -142,6 +181,14 @@ pub(super) fn run<E: Engine>(
                     } as i64,
                 )
             } else {
+                if exec.budget.script() {
+                    if result.len() >= crate::script_budget::SCRIPT_ITEMS {
+                        return Err(invalid("ERR script command reply exceeds budget"));
+                    }
+                    let values: smallvec::SmallVec<[Option<&[u8]>; 8]> =
+                        result.keys().map(|member| Some(*member)).collect();
+                    return super::projected_items(&mut exec, out, &values, ver, true);
+                }
                 let mut aggregate = Aggregate::new(
                     out,
                     if ver == RespVersion::Resp3 {

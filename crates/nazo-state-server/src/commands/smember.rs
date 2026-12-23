@@ -1,4 +1,4 @@
-use super::{Args, Native, NativeBackend, count, hfield, int, invalid, io, resp};
+use super::{Args, Native, NativeBackend, NativeExecution, RespVersion, hfield, invalid, io, resp};
 use nazo_state::native::SetExpireCondition;
 
 pub(super) fn run(
@@ -6,6 +6,8 @@ pub(super) fn run(
     name: &[u8],
     a: Args<'_>,
     out: &mut Vec<u8>,
+    version: RespVersion,
+    mut exec: NativeExecution<'_>,
 ) -> io::Result<bool> {
     let minimum = match name {
         b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" => 6,
@@ -34,7 +36,8 @@ pub(super) fn run(
         b"SADDEX" => {
             let args = hfield::edit_args::<true>(name, a, db.backend().native_time_millis(), true)?;
             let members: Vec<_> = args.fields.clone().map(|pos| a.at(pos)).collect();
-            int(
+            super::scalar_integer(
+                &mut exec.sink,
                 out,
                 i64::from(db.sadd_ex(key, &members, args.condition, args.deadline)?),
             );
@@ -56,9 +59,6 @@ pub(super) fn run(
             }
         }
     };
-    count(out, b'*', results.len());
-    for result in results {
-        int(out, result);
-    }
+    super::numeric_slice(&mut exec.sink, out, &results, version);
     Ok(true)
 }

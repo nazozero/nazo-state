@@ -129,10 +129,12 @@ pub(crate) fn text_reply(out: &mut Vec<u8>, text: &[u8], version: RespVersion) {
 }
 // A short reply may finish on the I/O owner. An earlier readiness event
 // disarms the optimistic send and requires an explicit wake even on success.
+pub(crate) const CHECKPOINT_BUSY: u8 = 253;
 pub(crate) const WAL_ARMED: u8 = 254;
 pub(crate) const WAL_FAILED: u8 = 255;
 impl Record {
-    pub(crate) fn finish_wal(&self, ok: bool, reply: &[u8]) {
+    pub(crate) fn finish_wal(&self, completion: Result<(), std::io::ErrorKind>, reply: &[u8]) {
+        let ok = completion.is_ok();
         use std::io::Write;
         let sent = if ok && !reply.is_empty() {
             self.socket
@@ -148,7 +150,11 @@ impl Record {
         } else {
             0
         };
-        let result = if ok { 1 + sent as u8 } else { WAL_FAILED };
+        let result = match completion {
+            Ok(()) => 1 + sent as u8,
+            Err(std::io::ErrorKind::WouldBlock) => CHECKPOINT_BUSY,
+            Err(_) => WAL_FAILED,
+        };
         let old = self.wal.swap(result, Ordering::AcqRel);
         if old != WAL_ARMED || !ok || sent != reply.len() {
             self.wake();

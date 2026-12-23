@@ -219,40 +219,123 @@ fn set_bucket(samples: &mut Vec<Sample>, bucket: u64, value: Option<Sample>) {
         (Err(_), None) => {}
     }
 }
-fn reconcile<'a>(
+fn open_linked(value: Option<&[u8]>) -> io::Result<Option<TimeSeries<'_>>> {
+    value
+        .filter(|v| v.starts_with(&[super::super::ESC, TAG]))
+        .map(TimeSeries::open)
+        .transpose()
+}
+
+fn incoming_rule<'a>(value: Option<&'a [u8]>, key: &[u8]) -> io::Result<Option<Rule<'a>>> {
+    Ok(open_linked(value)?
+        .and_then(|source| source.meta.rules.into_iter().find(|rule| rule.dest == key)))
+}
+
+fn reconcile(
     view: &mut TimeSeries<'_>,
     key: &[u8],
     keys: &[&[u8]],
-    values: &[Option<&'a [u8]>],
+    values: &[Option<&[u8]>],
 ) -> io::Result<()> {
-    let get = |name: &[u8]| -> io::Result<Option<TimeSeries<'a>>> {
-        let Some(i) = keys.iter().position(|k| *k == name) else {
-            return Ok(None);
-        };
-        values[i]
-            .filter(|v| v.starts_with(&[super::super::ESC, TAG]))
-            .map(TimeSeries::open)
-            .transpose()
-    };
+    let get = |name: &[u8]| keys.iter().position(|k| *k == name).and_then(|i| values[i]);
     if let Some(source) = view.meta.source {
-        let source = get(source)?;
-        let rule = source
-            .as_ref()
-            .and_then(|s| s.meta.rules.iter().find(|r| r.dest == key));
-        view.meta.latest = rule.and_then(Rule::latest);
+        let rule = incoming_rule(get(source), key)?;
+        view.meta.latest = rule.as_ref().and_then(Rule::latest);
         if rule.is_none() {
             view.meta.source = None;
         }
     }
     for rule in std::mem::take(&mut view.meta.rules) {
-        if get(rule.dest)?.is_some_and(|v| v.meta.source == Some(key)) {
+        if open_linked(get(rule.dest))?.is_some_and(|v| v.meta.source == Some(key)) {
             view.meta.rules.push(rule);
         }
     }
     Ok(())
 }
 
+fn project_latest(
+    key: &[u8],
+    value: Option<&[u8]>,
+    source: Option<(&[u8], Option<&[u8]>)>,
+) -> io::Result<Result<Option<Sample>, Vec<u8>>> {
+    let view = TimeSeries::open(value.ok_or_else(|| invalid(NO_KEY))?)?;
+    let Some(incoming) = view.meta.source else {
+        return Ok(Ok(view.last));
+    };
+    if let Some((checked, row)) = source
+        && incoming == checked
+    {
+        let latest = incoming_rule(row, key)?.as_ref().and_then(Rule::latest);
+        return Ok(Ok(latest.or(view.last)));
+    }
+    Ok(Err(incoming.to_vec()))
+}
+
 impl<B: NativeBackend> Native<B> {
+    /// Project the latest sample without traversing outgoing compaction rules.
+    /// Reopen the destination with its source to verify the relationship in
+    /// the same read, which may be a staged transaction rather than live rows.
+    pub fn ts_latest_sample(&self, key: &[u8]) -> io::Result<Option<Sample>> {
+        let mut result = self
+            .0
+            .native_read(key, |row| project_latest(key, row, None))??;
+        loop {
+            match result {
+                Ok(sample) => return Ok(sample),
+                Err(source) => {
+                    result = self.0.native_read_many(&[key, &source], |rows| {
+                        project_latest(key, rows[0], Some((&source, rows[1])))
+                    })??;
+                }
+            }
+        }
+    }
+
+    /// A sample projection needs only the incoming compaction relationship.
+    /// Outgoing rules affect metadata, not the selected series samples.
+    pub fn ts_read_range<R>(
+        &self,
+        key: &[u8],
+        latest: bool,
+        projected: bool,
+        read: impl FnOnce(TimeSeries<'_>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        let mut read = Some(read);
+        let mut source = None::<Vec<u8>>;
+        loop {
+            let mut visit = |row: Option<&[u8]>,
+                             checked: Option<(&[u8], Option<&[u8]>)>|
+             -> io::Result<Edit<R>> {
+                let mut view = TimeSeries::open(row.ok_or_else(|| invalid(NO_KEY))?)?;
+                if latest && let Some(incoming) = view.meta.source {
+                    if let Some((name, value)) = checked
+                        && name == incoming
+                    {
+                        view.meta.latest =
+                            incoming_rule(value, key)?.as_ref().and_then(Rule::latest);
+                    } else {
+                        return Ok(Edit::Discover(vec![incoming.to_vec()]));
+                    }
+                }
+                (read.take().expect("single visit"))(view).map(Edit::Applied)
+            };
+            let result = if let Some(name) = source.as_deref() {
+                self.0.native_read_many(&[key, name], |rows| {
+                    visit(rows[0], Some((name, rows[1])))
+                })??
+            } else if projected {
+                self.0
+                    .native_read_projected(key, |row| visit(row, None))??
+            } else {
+                self.0.native_read(key, |row| visit(row, None))??
+            };
+            match result {
+                Edit::Applied(v) => return Ok(v),
+                Edit::Discover(mut keys) => source = keys.pop(),
+            }
+        }
+    }
+
     /// Read options, samples and both sides of each compaction relationship
     /// at one instant, including immediately after an independent DEL or expiry.
     pub fn ts_read<R>(
@@ -407,6 +490,7 @@ impl<B: NativeBackend> Native<B> {
         &self,
         key: &[u8],
         edit: SampleEdit,
+        work: Option<usize>,
         apply: impl Fn(Option<&[u8]>) -> io::Result<(Change<Vec<u8>>, R)>,
     ) -> io::Result<R> {
         let affected = |v: Option<&[u8]>| -> io::Result<Vec<Vec<u8>>> {
@@ -446,9 +530,16 @@ impl<B: NativeBackend> Native<B> {
                         .map(TimeSeries::open)
                         .transpose()?
                         .and_then(|s| s.last);
-                    let samples = if matches!(edit, SampleEdit::Add(t) if prev.is_none_or(|s| t > s.0)) {
+                    let append = matches!(edit, SampleEdit::Add(t) if prev.is_none_or(|s| t > s.0));
+                    let mut charged = if append { 1 } else { source.len };
+                    if work.is_some_and(|limit| charged > limit) {
+                        return Err(invalid("ERR script time-series work exceeds budget"));
+                    }
+                    let samples = if append {
                         source.last.into_iter().collect::<Vec<_>>()
-                    } else { source.samples().collect::<io::Result<Vec<_>>>()? };
+                    } else {
+                        source.samples().collect::<io::Result<Vec<_>>>()?
+                    };
                     let cutoff = source.cutoff();
                     for (i, rule) in source.meta.rules.iter_mut().enumerate() {
                         let Some(original) =
@@ -459,6 +550,22 @@ impl<B: NativeBackend> Native<B> {
                         let mut dst = TimeSeries::open(original.value)?;
                         if dst.meta.source != Some(key) {
                             continue;
+                        }
+                        if let Some(limit) = work {
+                            // This kernel materializes and reconciles the sealed destination.
+                            // Backfills/deletes can recompute multiple windows in source rows.
+                            let scan_rows = samples.len().saturating_add(dst.len);
+                            let edits = if matches!(edit, SampleEdit::Delete(..)) {
+                                dst.len.saturating_add(2)
+                            } else {
+                                2
+                            };
+                            charged = charged
+                                .saturating_add(scan_rows)
+                                .saturating_add(dst.len.saturating_mul(edits));
+                            if charged > limit {
+                                return Err(invalid("ERR script time-series work exceeds budget"));
+                            }
                         }
                         let updated =
                             update_destination(rule, prev, &samples, cutoff, edit, &mut dst)?;

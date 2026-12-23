@@ -177,13 +177,27 @@ impl<B: NativeBackend> Native<B> {
         kind: u8,
         read: impl FnOnce(Option<Sketch<'_>>) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.0.native_read(key, |value| {
+        self.sketch_read_mode(key, kind, false, read)
+    }
+    pub fn sketch_read_mode<R>(
+        &self,
+        key: &[u8],
+        kind: u8,
+        projected: bool,
+        read: impl FnOnce(Option<Sketch<'_>>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        let read = |value: Option<&[u8]>| {
             let sketch = value.map(Sketch::open).transpose()?;
             if sketch.as_ref().is_some_and(|v| v.kind() != kind) {
                 return Err(SketchError::WrongType.invalid());
             }
             read(sketch)
-        })?
+        };
+        if projected {
+            self.0.native_read_projected(key, read)?
+        } else {
+            self.0.native_read(key, read)?
+        }
     }
     pub fn sketch_create(&self, key: &[u8], value: Sketch<'_>) -> io::Result<()> {
         self.edit(key, |old| {
@@ -215,6 +229,24 @@ impl<B: NativeBackend> Native<B> {
 }
 impl<B: NativeBackend> Native<B> {
     pub fn cms_merge(&self, dest: &[u8], sources: &[(&[u8], i64)]) -> io::Result<()> {
+        self.cms_merge_impl::<false>(dest, sources, 0, 0)
+    }
+    pub fn cms_merge_bounded(
+        &self,
+        dest: &[u8],
+        sources: &[(&[u8], i64)],
+        byte_limit: usize,
+        work: usize,
+    ) -> io::Result<()> {
+        self.cms_merge_impl::<true>(dest, sources, byte_limit, work)
+    }
+    fn cms_merge_impl<const BOUNDED: bool>(
+        &self,
+        dest: &[u8],
+        sources: &[(&[u8], i64)],
+        byte_limit: usize,
+        work: usize,
+    ) -> io::Result<()> {
         let mut keys = vec![dest];
         keys.extend(sources.iter().map(|p| p.0));
         keys.sort_unstable();
@@ -234,7 +266,19 @@ impl<B: NativeBackend> Native<B> {
                 .collect::<io::Result<Vec<_>>>()?;
             let index = keys.binary_search(&dest).expect("declared destination");
             let current = &all[index];
-            let mut result = CountMin::new(current.width, current.depth, current.cell_size)?;
+            let mut result = if BOUNDED {
+                if (current.width as usize)
+                    .saturating_mul(current.depth as usize)
+                    .saturating_add(1)
+                    .saturating_mul(sources.len())
+                    > work
+                {
+                    return Err(invalid("ERR script sketch merge exceeds work budget"));
+                }
+                CountMin::new_bounded(current.width, current.depth, current.cell_size, byte_limit)?
+            } else {
+                CountMin::new(current.width, current.depth, current.cell_size)?
+            };
             let refs: Vec<_> = sources
                 .iter()
                 .map(|(k, w)| (&all[keys.binary_search(k).expect("declared source")], *w))
@@ -268,8 +312,42 @@ impl<B: NativeBackend> Native<B> {
         prepare: impl FnOnce() -> io::Result<P>,
         read: impl FnOnce(&Digest<'_>, P) -> io::Result<R>,
     ) -> io::Result<R> {
+        self.digest_query_impl::<false, _, _>(key, prepare, read, 0, 0, 0)
+    }
+    pub fn digest_query_bounded<P, R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce() -> io::Result<P>,
+        read: impl FnOnce(&Digest<'_>, P) -> io::Result<R>,
+        queries: usize,
+        work: usize,
+        byte_limit: usize,
+    ) -> io::Result<R> {
+        self.digest_query_impl::<true, _, _>(key, prepare, read, queries, work, byte_limit)
+    }
+    fn digest_query_impl<const BOUNDED: bool, P, R>(
+        &self,
+        key: &[u8],
+        prepare: impl FnOnce() -> io::Result<P>,
+        read: impl FnOnce(&Digest<'_>, P) -> io::Result<R>,
+        queries: usize,
+        work: usize,
+        byte_limit: usize,
+    ) -> io::Result<R> {
         use std::ops::ControlFlow::{Break, Continue};
-        let state = self.0.native_read(key, |value| {
+        let check = |digest: &Digest<'_>| -> io::Result<()> {
+            if BOUNDED && digest.query_work(queries) > work {
+                return Err(invalid("ERR script digest exceeds work budget"));
+            }
+            if BOUNDED
+                && digest.unmerged_weight != 0
+                && digest.centroids().len().saturating_add(62) > byte_limit
+            {
+                return Err(invalid("ERR script sketch exceeds value budget"));
+            }
+            Ok(())
+        };
+        let project = |value: Option<&[u8]>| {
             let Some(raw) = value else {
                 return Err(invalid("ERR T-Digest: key does not exist"));
             };
@@ -277,11 +355,17 @@ impl<B: NativeBackend> Native<B> {
                 return Err(SketchError::WrongType.invalid());
             };
             let args = prepare()?;
+            check(&digest)?;
             if digest.unmerged_weight != 0 {
                 return Ok(Continue((read, args)));
             }
             read(&digest, args).map(Break)
-        })??;
+        };
+        let state = if BOUNDED {
+            self.0.native_read_projected(key, project)??
+        } else {
+            self.0.native_read(key, project)??
+        };
         let (read, args) = match state {
             Break(result) => return Ok(result),
             Continue(query) => query,
@@ -294,6 +378,7 @@ impl<B: NativeBackend> Native<B> {
                 return Err(SketchError::WrongType.invalid());
             };
             let changed = digest.unmerged_weight != 0;
+            check(&digest)?;
             digest.compress();
             let result = read(&digest, args)?;
             let change = if changed {
@@ -313,6 +398,28 @@ impl<B: NativeBackend> Native<B> {
         sources: &[&[u8]],
         compression: Option<u64>,
         replace: bool,
+    ) -> io::Result<()> {
+        self.digest_merge_impl::<false>(dest, sources, compression, replace, 0, 0)
+    }
+    pub fn digest_merge_bounded(
+        &self,
+        dest: &[u8],
+        sources: &[&[u8]],
+        compression: Option<u64>,
+        replace: bool,
+        work: usize,
+        byte_limit: usize,
+    ) -> io::Result<()> {
+        self.digest_merge_impl::<true>(dest, sources, compression, replace, work, byte_limit)
+    }
+    fn digest_merge_impl<const BOUNDED: bool>(
+        &self,
+        dest: &[u8],
+        sources: &[&[u8]],
+        compression: Option<u64>,
+        replace: bool,
+        mut work: usize,
+        byte_limit: usize,
     ) -> io::Result<()> {
         let mut keys = vec![dest];
         keys.extend(sources.iter().copied());
@@ -359,7 +466,11 @@ impl<B: NativeBackend> Native<B> {
                 if let Some(digest) = digest
                     && digest.unmerged_weight != 0
                 {
-                    digest.compress();
+                    if BOUNDED {
+                        digest.compress_bounded(&mut work, byte_limit)?;
+                    } else {
+                        digest.compress();
+                    }
                     if i != index {
                         let mut encoded = vec![super::ESC, b'T'];
                         digest.encode(&mut encoded)?;
@@ -371,10 +482,19 @@ impl<B: NativeBackend> Native<B> {
                 }
             }
             if !replace && let Some(current) = &values[index] {
-                result.append_digest(current)?;
+                if BOUNDED {
+                    result.append_digest_bounded(current, &mut work, byte_limit)?;
+                } else {
+                    result.append_digest(current)?;
+                }
             }
             for i in indices {
-                result.append_digest(values[i].as_ref().expect("source exists"))?;
+                let source = values[i].as_ref().expect("source exists");
+                if BOUNDED {
+                    result.append_digest_bounded(source, &mut work, byte_limit)?;
+                } else {
+                    result.append_digest(source)?;
+                }
             }
             changes[index] = Change::Put {
                 value: Sketch::Digest(result).encode()?,

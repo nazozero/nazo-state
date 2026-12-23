@@ -33,6 +33,24 @@ impl<'a> Cuckoo<'a> {
         iterations: u32,
         expansion: u32,
     ) -> io::Result<Self> {
+        Self::new_impl::<false>(capacity, bucket_size, iterations, expansion, 0)
+    }
+    pub fn new_bounded(
+        capacity: u64,
+        bucket_size: u32,
+        iterations: u32,
+        expansion: u32,
+        byte_limit: usize,
+    ) -> io::Result<Self> {
+        Self::new_impl::<true>(capacity, bucket_size, iterations, expansion, byte_limit)
+    }
+    fn new_impl<const BOUNDED: bool>(
+        capacity: u64,
+        bucket_size: u32,
+        iterations: u32,
+        expansion: u32,
+        byte_limit: usize,
+    ) -> io::Result<Self> {
         if bucket_size == 0 || bucket_size > 255 {
             return Err(invalid("BUCKETSIZE: value must be in the range [1, 255]"));
         }
@@ -61,6 +79,9 @@ impl<'a> Cuckoo<'a> {
             .ok()
             .and_then(|b| b.checked_mul(bucket_size as usize))
             .ok_or_else(|| invalid("ERR allocation failed"))?;
+        if BOUNDED && n.saturating_add(56) > byte_limit {
+            return Err(invalid("ERR script sketch exceeds value budget"));
+        }
         Ok(Self {
             bucket_size,
             iterations,
@@ -128,6 +149,44 @@ impl<'a> Cuckoo<'a> {
             .sum()
     }
     pub fn add(&mut self, item: &[u8], unique: bool) -> io::Result<bool> {
+        self.add_impl::<false>(item, unique, 0, &mut 0)
+    }
+    pub fn add_bounded(
+        &mut self,
+        item: &[u8],
+        unique: bool,
+        byte_limit: usize,
+        work: &mut usize,
+    ) -> io::Result<bool> {
+        if self.info().bytes > byte_limit {
+            return Err(invalid("ERR script sketch exceeds value budget"));
+        }
+        self.add_impl::<true>(item, unique, byte_limit, work)
+    }
+    fn add_impl<const BOUNDED: bool>(
+        &mut self,
+        item: &[u8],
+        unique: bool,
+        byte_limit: usize,
+        work: &mut usize,
+    ) -> io::Result<bool> {
+        let charge = |work: &mut usize, n| -> io::Result<()> {
+            if BOUNDED {
+                *work = work
+                    .checked_sub(n)
+                    .ok_or_else(|| invalid("ERR script sketch update exceeds work budget"))?;
+            }
+            Ok(())
+        };
+        if BOUNDED && unique {
+            charge(
+                work,
+                self.filters
+                    .len()
+                    .saturating_mul(self.bucket_size as usize)
+                    .saturating_mul(2),
+            )?;
+        }
         if unique && self.count(item) != 0 {
             return Ok(false);
         }
@@ -135,6 +194,7 @@ impl<'a> Cuckoo<'a> {
         let fp = (hash % 255 + 1) as u8;
         let size = self.bucket_size as usize;
         for filter in self.filters.iter_mut().rev() {
+            charge(work, size * 2)?;
             if let Some(at) = free(filter, size, hash, fp) {
                 filter.to_mut()[at] = fp;
                 self.items += 1;
@@ -146,6 +206,12 @@ impl<'a> Cuckoo<'a> {
         let mut value = fp;
         let mut bucket = hash as usize % (last.len() / size);
         for step in 0..self.iterations as usize {
+            if let Err(error) = charge(work, size + 1) {
+                for (at, prior) in path.into_iter().rev() {
+                    last[at] = prior;
+                }
+                return Err(error);
+            }
             let at = bucket * size + step % size;
             path.push((at, last[at]));
             std::mem::swap(&mut last[at], &mut value);
@@ -175,6 +241,9 @@ impl<'a> Cuckoo<'a> {
             .and_then(|buckets| usize::try_from(buckets).ok())
             .and_then(|buckets| buckets.checked_mul(size))
             .ok_or_else(|| invalid("ERR allocation failed"))?;
+        if BOUNDED && self.info().bytes.saturating_add(n).saturating_add(16) > byte_limit {
+            return Err(invalid("ERR script sketch exceeds value budget"));
+        }
         let mut next = zeros(n)?;
         let at = free(&next, size, hash, fp).expect("empty filter");
         next[at] = fp;
@@ -201,6 +270,59 @@ impl<'a> Cuckoo<'a> {
             }
         }
         false
+    }
+    /// Conservative bound of bytes visited and candidate bucket probes when
+    /// compacting newer physical layers into older layers.
+    pub fn compaction_work(&self) -> usize {
+        self.filters
+            .iter()
+            .enumerate()
+            .skip(1)
+            .fold(0usize, |work, (index, filter)| {
+                work.saturating_add(
+                    filter.len().saturating_mul(
+                        2 + index
+                            .saturating_mul(self.bucket_size as usize)
+                            .saturating_mul(2),
+                    ),
+                )
+            })
+    }
+    pub fn delete_bounded(
+        &mut self,
+        item: &[u8],
+        byte_limit: usize,
+        work: usize,
+    ) -> io::Result<bool> {
+        if self.info().bytes > byte_limit {
+            return Err(invalid("ERR script sketch exceeds value budget"));
+        }
+        let probes = self
+            .filters
+            .len()
+            .saturating_mul(self.bucket_size as usize)
+            .saturating_mul(2);
+        let compact = self.filters.len() > 1
+            && self.deleted.saturating_add(1) as f64 > self.items.saturating_sub(1) as f64 * 0.1;
+        if probes.saturating_add(if compact { self.compaction_work() } else { 0 }) > work {
+            return Err(invalid("ERR script sketch update exceeds work budget"));
+        }
+        Ok(self.delete(item))
+    }
+    pub fn compact_bounded(
+        &mut self,
+        keep_going: bool,
+        byte_limit: usize,
+        work: usize,
+    ) -> io::Result<()> {
+        if self.info().bytes > byte_limit {
+            return Err(invalid("ERR script sketch exceeds value budget"));
+        }
+        if self.compaction_work() > work {
+            return Err(invalid("ERR script sketch update exceeds work budget"));
+        }
+        self.compact(keep_going);
+        Ok(())
     }
     pub fn compact(&mut self, keep_going: bool) {
         let size = self.bucket_size as usize;
@@ -330,6 +452,15 @@ impl Cuckoo<'_> {
         Ok((0, None))
     }
     pub fn from_dump(bytes: &[u8]) -> io::Result<Cuckoo<'static>> {
+        Self::from_dump_impl::<false>(bytes, 0)
+    }
+    pub fn from_dump_bounded(bytes: &[u8], byte_limit: usize) -> io::Result<Cuckoo<'static>> {
+        Self::from_dump_impl::<true>(bytes, byte_limit)
+    }
+    fn from_dump_impl<const BOUNDED: bool>(
+        bytes: &[u8],
+        byte_limit: usize,
+    ) -> io::Result<Cuckoo<'static>> {
         if bytes.len() != 38 {
             return Err(invalid("Invalid header"));
         }
@@ -358,7 +489,14 @@ impl Cuckoo<'_> {
             .and_then(|n| n.checked_mul(bucket as usize))
             .ok_or_else(|| invalid("Couldn't create filter!"))?;
         let mut filters = Vec::new();
+        let mut allocated = 40usize;
         for i in 0..n {
+            if BOUNDED {
+                allocated = allocated.saturating_add(length).saturating_add(16);
+                if allocated > byte_limit {
+                    return Err(invalid("ERR script sketch exceeds value budget"));
+                }
+            }
             filters.push(Cow::Owned(zeros(length)?));
             if i + 1 < n {
                 length = length

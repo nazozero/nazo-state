@@ -111,12 +111,11 @@ impl LibraryVm {
             return Err(invalid("missing library metadata"));
         };
         let (shebang, body) = source.split_at(line_end);
-        let body = &body[1..];
         let name = shebang
             .strip_prefix(b"#!lua name=")
             .filter(|name| valid_name(name))
             .ok_or_else(|| invalid("invalid library metadata"))?;
-        if body.starts_with(b"\x1b") {
+        if body[1..].starts_with(b"\x1b") {
             return Err(invalid("invalid library source"));
         }
 
@@ -192,7 +191,7 @@ impl LibraryVm {
             })?;
             redis.raw_set("register_function", register)?;
             lua.load(body)
-                .set_name("user_function")
+                .set_name("@user_function")
                 .set_environment(env)
                 .exec()
         });
@@ -328,7 +327,13 @@ impl LibraryVm {
             hooks,
             call,
             acl,
-            |_| callback.call((table(keys)?, table(args)?)),
+            |_| {
+                let arguments = (table(keys)?, table(args)?);
+                self.lua.set_capture_tracebacks(true);
+                let result = callback.call(arguments);
+                self.lua.set_capture_tracebacks(false);
+                result
+            },
             finish,
         );
         self.interrupt.replace(None);
@@ -364,7 +369,7 @@ pub(crate) struct CatalogExec<'a> {
     changed: bool,
 }
 type PreparedReply = std::sync::mpsc::SyncSender<Result<Prepared, String>>;
-type NestedReply = Result<Vec<u8>, &'static str>;
+type NestedReply = Result<super::replies::FunctionReply, &'static str>;
 
 enum Event {
     CheckAcl {
@@ -546,7 +551,7 @@ impl Worker {
                                         let result = input
                                             .recv()
                                             .map_err(|_| invalid("function caller disconnected"))?;
-                                        super::nested_reply(lua, &result.map_err(invalid)?, version)
+                                        result.map_err(invalid)?.into_lua(lua, version)
                                     },
                                     |args| {
                                         let (reply, result) = std::sync::mpsc::sync_channel(0);
@@ -564,7 +569,9 @@ impl Worker {
                                 )?;
                                 Ok::<_, omnilua::Error>(out)
                             })();
-                            let _ = events.send(Event::Done(result.map_err(|e| e.to_string())));
+                            let _ = events.send(Event::Done(result.map_err(|e| {
+                                super::runtime_error_message(&e, "user_function", turn.frame().name())
+                            })));
                         }
                     }
                 }
@@ -721,7 +728,11 @@ impl Invocation<'_> {
         args: Vec<Vec<u8>>,
         version: RespVersion,
         read_only: bool,
-        host: impl FnMut(&[Vec<u8>], RespVersion, bool) -> std::io::Result<NestedReply>,
+        mut host: impl FnMut(
+            &[Vec<u8>],
+            RespVersion,
+            bool,
+        ) -> std::io::Result<Result<Vec<u8>, &'static str>>,
     ) -> std::io::Result<Result<Vec<u8>, String>> {
         let registry = super::interrupt::Registry::default();
         let count = keys.len();
@@ -740,7 +751,14 @@ impl Invocation<'_> {
                 in_cluster: false,
             })
             .unwrap();
-        self.call_controlled(version, invocation.token().clone(), host)
+        self.call_controlled(
+            version,
+            invocation.token().clone(),
+            |args, inner, read_only| {
+                host(args, inner, read_only)
+                    .map(|result| result.map(super::replies::FunctionReply::Encoded))
+            },
+        )
     }
 
     pub(super) fn call_controlled(

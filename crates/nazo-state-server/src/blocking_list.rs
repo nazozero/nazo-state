@@ -1,7 +1,7 @@
 //! Readiness handoff for blocked list consumers. No worker is parked on a
 //! database key: registrations live independently of the socket event loop.
 use crate::{
-    commands::Adapter,
+    commands::{Adapter, ExecutionBudget, NativeExecution},
     engine::Engine,
     pipeline::{Rows, Staged},
     resp::{self, Args},
@@ -176,6 +176,7 @@ pub(super) fn execute_immediate(
     args: Args<'_>,
     version: RespVersion,
     out: &mut Vec<u8>,
+    exec: NativeExecution<'_>,
 ) -> io::Result<bool> {
     if !is_command(args.at(0)) {
         return Ok(false);
@@ -184,7 +185,7 @@ pub(super) fn execute_immediate(
         resp::wrong_arity(out, args.at(0));
     } else {
         match Operation::parse(args) {
-            Ok(operation) => operation.apply_engine(db, args, version, out)?,
+            Ok(operation) => operation.apply_engine(db, args, version, out, exec)?,
             Err(error) => resp::error(out, error),
         }
     }
@@ -482,7 +483,7 @@ impl Operation {
                     original,
                     &mut rows,
                     self.sources(args).map(|key| (key, usize::MAX)),
-                    false,
+                    (false, ExecutionBudget::Service),
                     (db.memory_view(), db.lazy_expiry_enabled()),
                 );
                 if hit.is_err() {
@@ -537,7 +538,7 @@ impl Operation {
             &original,
             &mut draft,
             self.sources(args).map(|key| (key, usize::MAX)),
-            false,
+            (false, ExecutionBudget::Service),
             (memory, lazy_expiry),
         );
         if result.is_err() {
@@ -580,7 +581,16 @@ impl Operation {
             crate::replication::effects::Command::begin(db, db.replication_database(), args);
         #[cfg(feature = "replication")]
         let reply_start = out.len();
-        self.apply_engine(db, args, version, out)?;
+        self.apply_engine(
+            db,
+            args,
+            version,
+            out,
+            NativeExecution {
+                budget: ExecutionBudget::Service,
+                sink: None,
+            },
+        )?;
         #[cfg(feature = "replication")]
         effects.finish(db, db.replication_database(), args, &out[reply_start..]);
         Ok(())
@@ -592,7 +602,9 @@ impl Operation {
         args: Args<'_>,
         version: RespVersion,
         out: &mut Vec<u8>,
+        mut exec: NativeExecution<'_>,
     ) -> io::Result<()> {
+        let budget = exec.budget;
         let mut keys = self.declare(args).collect::<Vec<_>>();
         keys.sort_unstable();
         keys.dedup();
@@ -601,14 +613,24 @@ impl Operation {
             drop(capture);
             let mut rows =
                 AtomicRows::new(original, db.command_time()).with_observed_expiry(expired);
-            let hit = self.action.apply(
-                &keys,
-                original,
-                &mut rows,
-                self.sources(args).map(|key| (key, usize::MAX)),
-                false,
-                (db.memory_view(), db.lazy_expiry_enabled()),
-            );
+            let hit = self
+                .action
+                .apply(
+                    &keys,
+                    original,
+                    &mut rows,
+                    self.sources(args).map(|key| (key, usize::MAX)),
+                    (false, budget),
+                    (db.memory_view(), db.lazy_expiry_enabled()),
+                )
+                .and_then(|hit| {
+                    if budget.script()
+                        && let Some((key, values)) = &hit
+                    {
+                        self.action.check_reply(key, values, version)?;
+                    }
+                    Ok(hit)
+                });
             if hit.is_err() {
                 rows.retain_expiry();
             }
@@ -616,13 +638,20 @@ impl Operation {
         });
         match result.and_then(|hit| hit) {
             Ok(Some((key, values))) => {
-                self.action.reply(key, &values, version, out);
+                self.action.reply_with(key, values, version, out, &mut exec);
                 if let Some(destination) = self.action.destination().filter(|target| *target != key)
                 {
                     db.list_pushed(destination);
                 }
             }
-            Ok(None) => self.action.immediate_empty(version, out),
+            Ok(None) => {
+                #[cfg(feature = "lua")]
+                if let Some(emit) = exec.sink.as_deref_mut() {
+                    emit(out, crate::engine::ReadReply::Null);
+                    return Ok(());
+                }
+                self.action.immediate_empty(version, out);
+            }
             Err(error) => list_error(error, out)?,
         }
         Ok(())
@@ -778,7 +807,7 @@ impl Block {
                     original,
                     &mut rows,
                     eligible,
-                    parked,
+                    (parked, ExecutionBudget::Service),
                     (db.memory_view(), db.lazy_expiry_enabled()),
                 );
                 if hit.is_err() {
@@ -840,9 +869,40 @@ impl Action {
         original: &[Option<nazo_state::EntryRef<'_, [u8]>>],
         rows: &mut AtomicRows<'_>,
         eligible: impl IntoIterator<Item = (&'a [u8], usize)>,
-        parked: bool,
+        (parked, budget): (bool, ExecutionBudget),
         (memory, lazy_expiry): (Option<&dyn nazo_state::MemoryIntrospection>, bool),
     ) -> io::Result<Option<(&'a [u8], Values)>> {
+        let script = budget.script();
+        let max_bulk = if script {
+            crate::script_budget::SCRIPT_VALUE_BYTES
+        } else {
+            resp::MAX_BULK
+        };
+        let max_frame = if script {
+            crate::script_budget::SCRIPT_FRAME_BYTES
+        } else {
+            resp::MAX_FRAME
+        };
+        let checked_count = |length: usize, wanted: usize, scores: bool| {
+            let (overhead, stride) = match self {
+                Self::Move { .. } => (1, 1),
+                Self::SortedMove { .. } => (1, 3),
+                Self::SortedPop { flat: true, .. } => (2, 2),
+                Self::SortedPop { .. } => (3, 3),
+                _ => (3, 1),
+            };
+            debug_assert_eq!(scores, stride > 1);
+            if script
+                && length.min(wanted) > (crate::script_budget::SCRIPT_ITEMS - overhead) / stride
+            {
+                Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "ERR script command reply exceeds budget",
+                ))
+            } else {
+                Ok(())
+            }
+        };
         let staged = Staged::new(keys, rows)
             .with_memory_view(memory)
             .with_lazy_expiry(lazy_expiry);
@@ -872,15 +932,20 @@ impl Action {
                 }
             }
             if let Self::SortedPop { max, count, .. } = self {
+                if script {
+                    checked_count(api.zcard(key)?, *count, true)?;
+                }
                 if let Some((_, values)) = api.zmpop(&[key], *count, *max)? {
                     return Ok(Some((key, Values::Scored(values))));
                 }
                 continue;
             }
             if let Self::SortedMove { dst, max, count } = self {
-                if api.zcard(key)? == 0 {
+                let length = api.zcard(key)?;
+                if length == 0 {
                     continue;
                 }
+                checked_count(length, *count, true)?;
                 let values = api.zmove(
                     key,
                     dst,
@@ -908,6 +973,7 @@ impl Action {
                 if length == 0 || batch.is_some_and(|batch| batch.exact && length < wanted) {
                     continue;
                 }
+                checked_count(length, wanted, false)?;
                 // Blocking moves first test readiness, then execute the normal
                 // move. These are real key lookups, including LFU observations.
                 if *blocking {
@@ -934,13 +1000,8 @@ impl Action {
                 // Internal removal/reinsertion must not reset the surviving
                 // object's TTL, protection, or access counter when it empties.
                 let internal = nazo_state::AccessNoTouch::enter();
-                let mut values = api.lmpop_bounded(
-                    key,
-                    *from_left,
-                    wanted,
-                    resp::MAX_BULK,
-                    resp::MAX_FRAME - 32,
-                )?;
+                let mut values =
+                    api.lmpop_bounded(key, *from_left, wanted, max_bulk, max_frame - 32)?;
                 if let Some(batch) = batch
                     && if batch.bulk { !from_left } else { *to_left }
                 {
@@ -975,11 +1036,13 @@ impl Action {
                     },
                 )));
             }
-            let max =
-                resp::MAX_BULK.min(resp::MAX_FRAME.saturating_sub(key.len().saturating_add(64)));
+            let max = max_bulk.min(max_frame.saturating_sub(key.len().saturating_add(64)));
             if let Action::MultiPop { count, left } = *self {
-                let budget = resp::MAX_FRAME.saturating_sub(key.len().saturating_add(64));
-                let values = api.lmpop_bounded(key, left, count, resp::MAX_BULK, budget)?;
+                if script {
+                    checked_count(api.llen(key)?, count, false)?;
+                }
+                let budget = max_frame.saturating_sub(key.len().saturating_add(64));
+                let values = api.lmpop_bounded(key, left, count, max_bulk, budget)?;
                 if !values.is_empty() {
                     return Ok(Some((key, Values::Many(values))));
                 }
@@ -1007,49 +1070,114 @@ impl Action {
         });
     }
 
-    fn reply(&self, key: &[u8], values: &Values, ver: RespVersion, out: &mut Vec<u8>) {
-        match values {
-            Values::Scored(values) => {
-                let flat = matches!(self, Self::SortedPop { flat: true, .. });
-                if flat {
-                    out.extend_from_slice(b"*3\r\n");
-                    resp::bulk(out, Some(key));
-                } else {
-                    if matches!(self, Self::SortedPop { .. }) {
-                        out.extend_from_slice(b"*2\r\n");
-                        resp::bulk(out, Some(key));
-                    }
-                    out.extend_from_slice(resp::numeric_line(
-                        &mut [0; 24],
-                        b'*',
-                        values.len() as i64,
-                    ));
-                }
-                for (member, score) in values {
-                    if !flat {
-                        out.extend_from_slice(b"*2\r\n");
-                    }
-                    resp::bulk(out, Some(member));
-                    let number = score.to_string();
-                    if ver == RespVersion::Resp3 {
-                        out.push(b',');
-                        out.extend_from_slice(number.as_bytes());
-                        out.extend_from_slice(b"\r\n");
+    fn list_key<'a>(&self, key: &'a [u8]) -> Option<&'a [u8]> {
+        matches!(self, Action::MultiPop { .. }).then_some(key)
+    }
+    fn score_key<'a>(&self, key: &'a [u8]) -> Option<&'a [u8]> {
+        matches!(self, Action::SortedPop { .. }).then_some(key)
+    }
+    fn flat_scores(&self) -> bool {
+        matches!(self, Self::SortedPop { flat: true, .. })
+    }
+
+    fn check_reply(&self, key: &[u8], values: &Values, version: RespVersion) -> io::Result<()> {
+        use crate::engine::selection::{SelectionRows, selection_bound};
+        let bound = match values {
+            Values::Scored(values) => selection_bound(
+                self.score_key(key),
+                SelectionRows::Scores {
+                    values,
+                    flat: self.flat_scores(),
+                },
+                version,
+            ),
+            Values::Many(values) => {
+                selection_bound(self.list_key(key), SelectionRows::Items(values), version)
+            }
+            Values::One(value) if matches!(self, Action::Move { .. }) => (value.len()
+                <= crate::script_budget::SCRIPT_VALUE_BYTES)
+                .then_some(value.len() + 24),
+            Values::One(value) => {
+                resp::array_size_version(&[Some(key), Some(value.as_slice())], version)
+                    .ok()
+                    .filter(|_| {
+                        key.len() <= crate::script_budget::SCRIPT_VALUE_BYTES
+                            && value.len() <= crate::script_budget::SCRIPT_VALUE_BYTES
+                    })
+            }
+        };
+        if bound.is_none_or(|size| size > crate::script_budget::SCRIPT_FRAME_BYTES) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "ERR script command reply exceeds budget",
+            ));
+        }
+        Ok(())
+    }
+
+    fn reply_with(
+        &self,
+        key: &[u8],
+        values: Values,
+        version: RespVersion,
+        out: &mut Vec<u8>,
+        exec: &mut NativeExecution<'_>,
+    ) {
+        #[cfg(feature = "lua")]
+        if let Some(emit) = exec.sink.as_deref_mut() {
+            use crate::engine::{ReadReply, SelectionPage, selection::OwnedSelection};
+            match values {
+                Values::One(value) => {
+                    if matches!(self, Action::Move { .. }) {
+                        emit(
+                            out,
+                            ReadReply::Value {
+                                bytes: Some(&value),
+                                detached: false,
+                            },
+                        );
                     } else {
-                        resp::bulk(out, Some(number.as_bytes()));
+                        emit(out, ReadReply::Array(&[Some(key), Some(&value)]));
                     }
+                }
+                Values::Many(values) => {
+                    let mut page = SelectionPage {
+                        key: self.list_key(key),
+                        rows: OwnedSelection::Items(values),
+                    };
+                    emit(out, ReadReply::Selection(&mut page));
+                }
+                Values::Scored(values) => {
+                    let mut page = SelectionPage {
+                        key: self.score_key(key),
+                        rows: OwnedSelection::Scores {
+                            values,
+                            flat: self.flat_scores(),
+                        },
+                    };
+                    emit(out, ReadReply::Selection(&mut page));
                 }
             }
+            return;
+        }
+        let _ = exec;
+        self.reply(key, &values, version, out);
+    }
+
+    fn reply(&self, key: &[u8], values: &Values, ver: RespVersion, out: &mut Vec<u8>) {
+        use crate::engine::selection::{SelectionRows, write_selection};
+        match values {
+            Values::Scored(values) => write_selection(
+                out,
+                self.score_key(key),
+                SelectionRows::Scores {
+                    values,
+                    flat: self.flat_scores(),
+                },
+                ver,
+            ),
             Values::Many(values) => {
-                if matches!(self, Action::MultiPop { .. }) {
-                    out.extend_from_slice(b"*2\r\n");
-                    resp::bulk(out, Some(key));
-                }
-                let mut header = [0; 24];
-                out.extend_from_slice(resp::numeric_line(&mut header, b'*', values.len() as i64));
-                for value in values {
-                    resp::bulk(out, Some(value));
-                }
+                write_selection(out, self.list_key(key), SelectionRows::Items(values), ver)
             }
             Values::One(value) => {
                 if matches!(self, Action::Move { .. }) {

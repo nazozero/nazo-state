@@ -229,7 +229,7 @@ impl TableLock {
     pub(crate) fn upgradable_read(&self) -> RwLockUpgradableReadGuard<'_, Table> {
         self.inner.upgradable_read()
     }
-    #[cfg(feature = "persistence")]
+    #[cfg(all(feature = "persistence", target_os = "linux"))]
     pub(crate) fn is_locked_exclusive(&self) -> bool {
         self.inner.is_locked_exclusive()
     }

@@ -19,7 +19,7 @@ const IDLE: u8 = 0;
 const ACTIVE: u8 = 1;
 const NOTIFIED: u8 = 2;
 
-type Completion = Box<dyn FnOnce(bool) + Send>;
+type Completion = Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>;
 struct Request {
     cut: Cut,
     notify: Option<Completion>,
@@ -28,7 +28,7 @@ struct Request {
 impl Drop for Request {
     fn drop(&mut self) {
         if let Some(notify) = self.notify.take() {
-            notify(false)
+            notify(Err(io::ErrorKind::BrokenPipe))
         }
     }
 }
@@ -68,12 +68,26 @@ impl CheckpointWorker {
         let thread = thread::Builder::new()
             .name("nazo-checkpoint".into())
             .spawn(move || {
+                let mut retry_at = None;
                 while let Ok(first) = receiver.recv() {
                     // Only requests already admitted before the first shard may share this cut.
                     let requests = std::iter::once(first)
                         .chain(receiver.try_iter())
                         .collect::<Vec<_>>();
-                    let result = store.online_checkpoint();
+                    let result = if retry_at.is_some_and(|t| std::time::Instant::now() < t) {
+                        Err(io::ErrorKind::WouldBlock.into())
+                    } else {
+                        let result = store.online_checkpoint();
+                        retry_at = result
+                            .as_ref()
+                            .err()
+                            .filter(|e| {
+                                e.kind() == io::ErrorKind::WouldBlock
+                                    && std::env::var_os("NAZO_FIXED_SEAL").is_some_and(|v| v == "1")
+                            })
+                            .map(|_| std::time::Instant::now() + std::time::Duration::from_secs(1));
+                        result
+                    };
                     if let Err(e) = &result
                         && e.kind() != io::ErrorKind::WouldBlock
                     {
@@ -81,7 +95,7 @@ impl CheckpointWorker {
                     }
                     for mut request in requests {
                         if let Some(notify) = request.notify.take() {
-                            notify(result.is_ok());
+                            notify(result.as_ref().map(|_| ()).map_err(io::Error::kind));
                         }
                     }
                 }
@@ -252,7 +266,7 @@ impl CommitPort {
                             journal.fence();
                         }
                         if let Some(observer) = request.notify.take() {
-                            observer(result.is_ok())
+                            observer(result.map_err(|_| io::ErrorKind::Other))
                         }
                     }
                 }

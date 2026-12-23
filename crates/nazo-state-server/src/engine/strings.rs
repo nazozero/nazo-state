@@ -1,19 +1,66 @@
 use super::{
-    Args, Change, Codec, Duration, Engine, Instant, NIL, OK, UNIX_EPOCH, bulk, clock, conditional,
-    decode_string, encode_string, error, int, io,
+    Args, Change, Codec, Duration, Engine, Instant, NIL, OK, ReadReply, UNIX_EPOCH, bulk, clock,
+    conditional, decode_string, encode_string, error, int, io,
 };
 
 pub(crate) const WRONGTYPE: &str =
     "-WRONGTYPE Operation against a key holding the wrong kind of value";
 
 pub(crate) fn string_bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
+    project_string(out, value, bulk)
+}
+
+pub(crate) fn project_string(
+    out: &mut Vec<u8>,
+    value: Option<&[u8]>,
+    emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>) -> bool,
+) -> bool {
     match value.map(decode_string).transpose() {
-        Ok(value) => bulk(out, value),
+        Ok(bytes) => emit(out, bytes),
         Err(_) => {
             error(out, WRONGTYPE);
             false
         }
     }
+}
+
+fn script_string(
+    out: &mut Vec<u8>,
+    raw: Option<&[u8]>,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+) -> bool {
+    project_string(out, raw, |out, bytes| {
+        let start = out.len();
+        emit(
+            out,
+            ReadReply::Value {
+                bytes,
+                detached: false,
+            },
+        );
+        out.len() == start
+    })
+}
+
+fn accepted_reply<const TYPED: bool>(
+    out: &mut Vec<u8>,
+    accepted: bool,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+) {
+    #[cfg(feature = "lua")]
+    if TYPED {
+        emit(
+            out,
+            if accepted {
+                ReadReply::Status(b"OK")
+            } else {
+                ReadReply::Null
+            },
+        );
+        return;
+    }
+    let _ = emit;
+    out.extend_from_slice(if accepted { OK } else { NIL });
 }
 
 pub(super) const SYNTAX: &str = "-ERR syntax error";
@@ -147,12 +194,13 @@ pub(super) fn matches_time(arg: &[u8]) -> bool {
         .any(|mode| is(arg, mode))
 }
 
-pub(super) fn store(
+pub(super) fn store<const TYPED: bool>(
     db: &impl Engine,
     out: &mut Vec<u8>,
     key: &[u8],
     value: &[u8],
     opt: SetOptions<'_>,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     let encoded = encode_string(value);
     let value = encoded.as_ref();
@@ -162,7 +210,7 @@ pub(super) fn store(
         } else {
             db.put(key, value, opt.until)?;
         }
-        out.extend_from_slice(OK);
+        accepted_reply::<TYPED>(out, true, emit);
         return Ok(());
     }
     if db.is_staged()
@@ -178,9 +226,13 @@ pub(super) fn store(
                 .condition
                 .is_none_or(|(cmp, wanted)| cmp.accepts(None, wanted) == Ok(true));
         if opt.get {
-            string_bulk(out, None);
+            if TYPED {
+                script_string(out, None, emit);
+            } else {
+                string_bulk(out, None);
+            }
         } else {
-            out.extend_from_slice(if accepted { OK } else { NIL });
+            accepted_reply::<TYPED>(out, accepted, emit);
         }
         if accepted {
             if opt.due {
@@ -193,13 +245,21 @@ pub(super) fn store(
     }
     if opt.xx && !opt.get && !opt.keep && opt.until.is_none() {
         let changed = db.replace_if_present(key, value)?;
-        out.extend_from_slice(if changed { OK } else { NIL });
+        accepted_reply::<TYPED>(out, changed, emit);
         return Ok(());
     }
     db.update_borrowed(key, |old| {
         let mut accepted = !(opt.nx && old.is_some() || opt.xx && old.is_none());
-        if opt.get && !string_bulk(out, old.map(|old| old.value)) {
-            return (Change::Keep, ());
+        let mut emit = Some(emit);
+        if opt.get {
+            let ok = if TYPED {
+                script_string(out, old.map(|old| old.value), emit.take().unwrap())
+            } else {
+                string_bulk(out, old.map(|old| old.value))
+            };
+            if !ok {
+                return (Change::Keep, ());
+            }
         }
         if let Some((cmp, wanted)) = opt.condition {
             match cmp.accepts(old.map(|e| e.value), wanted) {
@@ -211,7 +271,7 @@ pub(super) fn store(
             }
         }
         if !opt.get {
-            out.extend_from_slice(if accepted { OK } else { NIL });
+            accepted_reply::<TYPED>(out, accepted, emit.take().unwrap());
         }
         let change = if !accepted {
             Change::Keep
@@ -269,11 +329,12 @@ fn with_read_keys_wire<R>(args: Args<'_>, read: impl FnOnce(&[&[u8]]) -> R) -> R
     read(keys)
 }
 
-pub(super) fn expire(
+pub(super) fn expire<const TYPED: bool>(
     db: &impl Engine,
     args: Args<'_>,
     out: &mut Vec<u8>,
     unit: &[u8],
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     let mut nx = false;
     let mut xx = false;
@@ -333,6 +394,12 @@ pub(super) fn expire(
     } else {
         db.expire(key, Some(expire_at))?
     };
+    #[cfg(feature = "lua")]
+    if TYPED {
+        emit(out, ReadReply::Integer(i64::from(changed)));
+        return Ok(());
+    }
+    let _ = emit;
     int(out, i64::from(changed));
     Ok(())
 }
@@ -347,11 +414,24 @@ pub(super) fn expiry_error(out: &mut Vec<u8>, message: &str, verb: &[u8]) {
     }
 }
 
-pub(super) fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
+pub(super) fn getex<const TYPED: bool>(
+    db: &impl Engine,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+) -> io::Result<()> {
+    let mut emit = Some(emit);
+    let mut reply = |out: &mut Vec<u8>, value: Option<&[u8]>| {
+        if TYPED {
+            script_string(out, value, emit.take().unwrap())
+        } else {
+            string_bulk(out, value)
+        }
+    };
     let at = match args.len() {
         2 => {
             return db.get(args.at(1), |value| {
-                string_bulk(out, value);
+                reply(out, value);
             });
         }
         3 if is(args.at(2), b"PERSIST") => None,
@@ -360,7 +440,9 @@ pub(super) fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::
                 Ok((at, _)) => Some(at),
                 Err(msg) => {
                     return db.get(args.at(1), |value| match value {
-                        None => out.extend_from_slice(NIL),
+                        None => {
+                            reply(out, None);
+                        }
                         Some(raw) if decode_string(raw).is_err() => error(out, WRONGTYPE),
                         Some(_) => expiry_error(out, msg, args.at(0)),
                     });
@@ -372,20 +454,37 @@ pub(super) fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::
             return Ok(());
         }
     };
-    db.getex(args.at(1), at, out)
+    db.getex(args.at(1), at, out, &mut reply)
 }
 
-pub(super) fn counter(
+pub(super) fn counter<const TYPED: bool>(
     db: &impl Engine,
     out: &mut Vec<u8>,
     key: &[u8],
     delta: i64,
     subtract: bool,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
+    #[cfg(feature = "lua")]
+    let mut digits = [0u8; 20];
+    #[cfg(feature = "lua")]
+    let digits = &mut digits;
     db.update_borrowed(key, move |old| {
         let change = match nazo_state::native::counter_value(old.map(|e| e.value), delta, subtract)
         {
             Ok(value) => {
+                #[cfg(feature = "lua")]
+                if TYPED {
+                    emit(out, ReadReply::Integer(value));
+                    return (
+                        Change::Put {
+                            value: nazo_state::DecimalI64(value).write_suffix(digits),
+                            expires_at: old.and_then(|entry| entry.expires_at),
+                        },
+                        (),
+                    );
+                }
+                let _ = emit;
                 let start = out.len();
                 int(out, value);
                 Change::Put {

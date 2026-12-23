@@ -57,11 +57,16 @@ impl Server {
         Self::configured(directory, mode, "yes")
     }
     fn configured(directory: &Path, mode: &str, ack: &str) -> Self {
+        Self::with_env(directory, mode, ack, &[])
+    }
+
+    fn with_env(directory: &Path, mode: &str, ack: &str, env: &[(&str, &str)]) -> Self {
         let binary = std::env::var_os("NAZO_SERVER_UNDER_TEST")
             .or_else(|| option_env!("CARGO_BIN_EXE_nazo-state-server").map(Into::into))
             .expect("Cargo server binary or NAZO_SERVER_UNDER_TEST");
         let mut command = Command::new(binary);
         command
+            .envs(env.iter().copied())
             .args(["127.0.0.1:0", "8"])
             .arg(directory)
             .args([
@@ -150,6 +155,39 @@ fn get(stream: &mut TcpStream, key: &[u8]) -> Vec<u8> {
     reader.read_exact(&mut suffix).unwrap();
     assert_eq!(&suffix, b"\r\n");
     value
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn online_writeback_preserves_snapshot_and_suffix() {
+    let payload = vec![b'x'; 64 << 10];
+    for fixed in ["0", "1"] {
+        let dir = Directory::new();
+        {
+            let server = Server::with_env(
+                &dir.0,
+                "everysec",
+                "yes",
+                &[
+                    ("NAZO_FIXED_SEAL", fixed),
+                    ("NAZO_CHECKPOINT_SYNC_RANGE_MIB", "4"),
+                ],
+            );
+            let mut client = server.connect();
+            for key in 0..144u16 {
+                okay(&mut client, &[b"SET", &key.to_be_bytes(), &payload]);
+            }
+            okay(&mut client, &[b"NZCHECKPOINT"]);
+            okay(&mut client, &[b"SET", b"tail", b"after"]);
+            okay(&mut client, &[b"NZSYNC"]);
+        }
+        let server = Server::start(&dir.0, "everysec");
+        let mut client = server.connect();
+        for key in 0..144u16 {
+            assert_eq!(get(&mut client, &key.to_be_bytes()), payload);
+        }
+        assert_eq!(get(&mut client, b"tail"), b"after");
+    }
 }
 
 fn value(width: usize, writer: usize, wave: usize) -> Vec<u8> {

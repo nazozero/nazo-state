@@ -1,6 +1,6 @@
 use super::{
     Change, Duration, Engine, EngineSource, EntryRef, Instant, NativeBackend, PersistentStore,
-    clock, io, string_bulk,
+    clock, io,
 };
 
 pub(crate) struct Persisted<const SYNC: bool> {
@@ -383,9 +383,15 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
             Ok(entry.is_some_and(|row| accept(row.expires_at)))
         })
     }
-    fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
+    fn getex(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        out: &mut Vec<u8>,
+        reply: &mut crate::engine::GetExReply<'_>,
+    ) -> io::Result<()> {
         self.store.native_expire_if(key, at, |entry| {
-            Ok(string_bulk(out, entry.map(|row| row.value))
+            Ok(reply(out, entry.map(|row| row.value))
                 && entry.is_some_and(|row| at.is_some() || row.expires_at.is_some()))
         })?;
         Ok(())

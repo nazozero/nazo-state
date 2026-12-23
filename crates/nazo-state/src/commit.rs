@@ -6,6 +6,8 @@ use parking_lot::{Condvar, Mutex};
 use std::io;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 pub(crate) mod lanes;
+#[cfg(target_os = "linux")]
+pub(crate) mod seal;
 use lanes::Ingress;
 
 // A TCP turn borrows one specific ordinary journal. Only its final ticket
@@ -602,15 +604,36 @@ impl<const SYNC: bool> Committer<SYNC> {
         };
         // Bound catch-up under sustained overload. The original generation
         // stays authoritative until the replacement is complete and synced.
-        for _ in 0..32 {
+        // Reuse the temporary file and cursor. Never interrupt an in-flight sync.
+        const MAX_PASSES: usize = 96;
+        const MAX_CATCHUP: std::time::Duration = std::time::Duration::from_secs(2);
+        let started = std::time::Instant::now();
+        let mut pass = 0;
+        loop {
+            pass += 1;
             let end = self.idle_journal()?.journal.as_mut().unwrap().end()?;
             copy(&mut next, end - copied)?;
             copied = end;
             next.sync_all()?;
+            #[cfg(test)]
+            tests::after_catchup_sync(self, pass)?;
             let _gate = self.sync_gate.lock();
             let mut state = self.idle_journal()?;
             let remaining = state.journal.as_mut().unwrap().end()? - copied;
             if remaining > 256 * 1024 {
+                let elapsed = started.elapsed();
+                #[cfg(test)]
+                let elapsed = tests::catchup_elapsed(elapsed);
+                if elapsed >= MAX_CATCHUP || pass == MAX_PASSES {
+                    drop(state);
+                    drop(_gate);
+                    return Err(io::Error::new(
+                        io::ErrorKind::WouldBlock,
+                        format!(
+                            "checkpoint catch-up exhausted after {pass} passes in {elapsed:?} ({remaining} WAL bytes pending)"
+                        ),
+                    ));
+                }
                 continue;
             }
             let mut leader = Leadership {
@@ -629,10 +652,6 @@ impl<const SYNC: bool> Committer<SYNC> {
                 .publish_checkpoint(&path, next);
             return leader.finish(result, None);
         }
-        Err(io::Error::new(
-            io::ErrorKind::WouldBlock,
-            "checkpoint cannot catch up with WAL",
-        ))
     }
 
     pub(crate) fn sync_through(&self, ticket: u64) -> io::Result<()> {

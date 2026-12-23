@@ -1,5 +1,7 @@
 //! Per-owner event loop, level-triggered readiness, bounded local work.
 use super::*;
+#[cfg(all(target_os = "linux", feature = "io-uring"))]
+mod completion;
 use connection::Channel;
 use native_io::{Poller, READ, accept_retry, raw_socket, resource_pressure};
 
@@ -144,6 +146,21 @@ where
     // Drop registrations before their sockets, including on an early error.
     let mut pubsub = session::Delivery::new(broker, waiters);
     let mut poller = Poller::new(initial)?;
+    #[cfg(all(target_os = "linux", feature = "io-uring"))]
+    let batch_tcp = poller.ring().is_some() && {
+        #[cfg(feature = "tls")]
+        {
+            !crate::tls::enabled()
+        }
+        #[cfg(not(feature = "tls"))]
+        {
+            true
+        }
+    };
+    #[cfg(all(target_os = "linux", feature = "io-uring"))]
+    if let Some(ring) = poller.ring() {
+        ring.plain = batch_tcp;
+    }
     let mut registered = false;
     let mut retry_wake_at = None;
     poller.add(source.fd(), 0, READ)?;
@@ -156,6 +173,8 @@ where
     // Probe the whole readiness set so accepts and unrelated peers remain eligible.
     let poll_after_io = !E::MAY_BLOCK && matches!(source, admission::Source::Listener(_));
     let mut had_io = false;
+    #[cfg(all(target_os = "linux", feature = "io-uring"))]
+    let poll_after_io = poll_after_io && !batch_tcp;
     let mut resume_replies = false;
     let mut previous_turn = Instant::now();
     let mut input = Vec::new();
@@ -269,11 +288,15 @@ where
             Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
             Err(e) => return Err(e),
         };
+        #[cfg(all(target_os = "linux", feature = "io-uring"))]
+        if batch_tcp && count != 0 {
+            completion::collect(&mut poller, &mut peers, &mut pending, &mut input);
+        }
         let mut accepting = false;
-        #[cfg(all(target_os = "linux", feature = "research-uring"))]
+        #[cfg(all(target_os = "linux", feature = "io-uring"))]
         let mut registration_pressure = false;
         for (index, mask) in poller.events().take(count) {
-            #[cfg(all(target_os = "linux", feature = "research-uring"))]
+            #[cfg(all(target_os = "linux", feature = "io-uring"))]
             if mask == native_io::REGISTER_PRESSURE {
                 if index == 1 {
                     registered = false;
@@ -306,7 +329,7 @@ where
                 schedule(index, mask, &mut pending, &mut queued, &mut ready);
             }
         }
-        #[cfg(all(target_os = "linux", feature = "research-uring"))]
+        #[cfg(all(target_os = "linux", feature = "io-uring"))]
         if registration_pressure && accept_resume.is_none() {
             poller.delete(source.fd(), 0)?;
             accept_resume = Some(Instant::now() + MAINTENANCE);
@@ -351,7 +374,26 @@ where
         let initial_turn_cpu = turn.cpu;
         for index in running.drain(..) {
             queued[index] = false;
+            #[cfg(all(target_os = "linux", feature = "io-uring"))]
+            if batch_tcp && poller.ring().unwrap().sending(index) {
+                // Preserve wakeups until the preceding reply has completed.
+                if let Some((peer, _)) = &peers[index]
+                    && peer.rx.len() >= RECEIVE * 8
+                {
+                    poller
+                        .ring()
+                        .unwrap()
+                        .change(index, Some((raw_socket(peer.socket.tcp()), 0)));
+                }
+                continue;
+            }
             let mask = std::mem::take(&mut pending[index]);
+            #[cfg(all(target_os = "linux", feature = "io-uring"))]
+            let mask = if batch_tcp {
+                mask | native_io::DEFER_SEND
+            } else {
+                mask
+            };
             let exclusive = free.len() + 3 == peers.len();
             let Some((peer, permit)) = peers[index].as_mut() else {
                 continue;
@@ -376,7 +418,16 @@ where
                     }
                     client::WAL_FAILED => Ok(false),
                     sent => {
-                        if peer.wal_wait && sent > 1 {
+                        if sent == client::CHECKPOINT_BUSY {
+                            if peer.control_reply {
+                                debug_assert!(peer.tx.ends_with(b"+OK\r\n"));
+                                peer.tx.truncate(peer.tx.len() - b"+OK\r\n".len());
+                                crate::resp::error(
+                                    &mut peer.tx,
+                                    "-TRYAGAIN checkpoint catch-up budget exhausted",
+                                );
+                            }
+                        } else if peer.wal_wait && sent > 1 {
                             peer.sent += usize::from(sent - 1);
                             if peer.sent == peer.tx.len() {
                                 peer.tx.clear();
@@ -404,6 +455,12 @@ where
                                     &mut pubsub,
                                     index,
                                     &mut turn,
+                                    #[cfg(all(
+                                        target_os = "linux",
+                                        feature = "io-uring",
+                                        feature = "replication"
+                                    ))]
+                                    Some(&poller),
                                 )?;
                                 if E::NEEDS_SYNC
                                     && exclusive
@@ -455,12 +512,28 @@ where
                     }
                 }
             } else {
-                peer.step_with_session(db, mask, &mut pubsub, index, &mut turn)
+                peer.step_with_session(
+                    db,
+                    mask,
+                    &mut pubsub,
+                    index,
+                    &mut turn,
+                    #[cfg(all(
+                        target_os = "linux",
+                        feature = "io-uring",
+                        feature = "replication"
+                    ))]
+                    Some(&poller),
+                )
             };
             // Only a wide command can leave large edit directories in
             // several arenas. Its WAL frame must have left the pipeline
             // before reclamation. Ordinary disconnects never initiate it.
-            #[cfg(all(target_os = "linux", target_env = "gnu"))]
+            #[cfg(all(
+                target_os = "linux",
+                target_env = "gnu",
+                not(feature = "server-jemalloc")
+            ))]
             if E::MAY_BLOCK && peer.wide_request && !peer.wal_wait {
                 peer.wide_request = false;
                 // SAFETY: glibc releases free pages without changing policy.
@@ -486,6 +559,27 @@ where
                 continue;
             }
 
+            #[cfg(all(target_os = "linux", feature = "io-uring"))]
+            if batch_tcp {
+                let ring = poller.ring().unwrap();
+                let fd = raw_socket(peer.socket.tcp());
+                if !peer.buffered && peer.rx.len() >= 4 * RECEIVE {
+                    ring.use_large_reads(index);
+                }
+                if !peer.wal_wait
+                    && !peer.coalescing
+                    && !peer.closing
+                    && !peer.tx.is_empty()
+                    && peer.sent == 0
+                {
+                    if peer.rx.len() >= RECEIVE * 8 && peer.buffered {
+                        ring.change(index, Some((fd, 0)));
+                    }
+                    ring.send(index, fd, std::mem::take(&mut peer.tx))?;
+                    continue;
+                }
+                ring.change(index, Some((fd, peer.interests())));
+            }
             if peer.interests() != before
                 && let Err(e) =
                     poller.modify(raw_socket(peer.socket.tcp()), index, peer.interests())

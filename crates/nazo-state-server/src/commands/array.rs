@@ -1,5 +1,6 @@
 use super::{
-    Args, Native, NativeBackend, RespVersion, bulk, count, float, int, integer, invalid, io, resp,
+    Args, Native, NativeBackend, NativeExecution, RespVersion, bulk, count, integer, invalid, io,
+    resp,
 };
 use nazo_state::native::{ArrayView, LongDouble};
 
@@ -40,18 +41,6 @@ fn index(raw: &[u8], allow_max: bool) -> io::Result<u64> {
     Ok(value)
 }
 
-fn unsigned(out: &mut Vec<u8>, number: u64, ver: RespVersion) {
-    if number <= i64::MAX as u64 {
-        int(out, number as i64);
-    } else if ver == RespVersion::Resp2 {
-        bulk(out, Some(number.to_string().as_bytes()));
-    } else {
-        out.push(b'(');
-        out.extend_from_slice(number.to_string().as_bytes());
-        out.extend_from_slice(b"\r\n");
-    }
-}
-
 fn nullable(out: &mut Vec<u8>, value: Option<&[u8]>, ver: RespVersion) {
     if let Some(value) = value {
         bulk(out, Some(value));
@@ -70,6 +59,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
+    mut exec: NativeExecution<'_>,
 ) -> io::Result<bool> {
     let arity: i32 = match name {
         b"ARGET" | b"ARSEEK" => 3,
@@ -87,11 +77,15 @@ pub(super) fn run(
         return Ok(true);
     }
     let key = a.at(1);
+    let budget = exec.budget;
     match name {
         b"ARSET" => {
             let first = index(a.at(2), false)?;
             let values: Vec<_> = a.tail(3).collect();
-            int(out, db.arset(key, first, &values)? as i64);
+            super::scalar_integer(&mut exec.sink, out, {
+                check_edit(db, key, budget)?;
+                db.arset(key, first, &values)?
+            } as i64);
         }
         b"ARMSET" => {
             if !a.len().is_multiple_of(2) {
@@ -102,14 +96,20 @@ pub(super) fn run(
                 .step_by(2)
                 .map(|i| Ok((index(a.at(i), false)?, a.at(i + 1))))
                 .collect::<io::Result<Vec<_>>>()?;
-            int(out, db.armset(key, &entries)? as i64);
+            super::scalar_integer(&mut exec.sink, out, {
+                check_edit(db, key, budget)?;
+                db.armset(key, &entries)?
+            } as i64);
         }
         b"ARDEL" => {
             let indices = a
                 .tail(2)
                 .map(|arg| index(arg, false))
                 .collect::<io::Result<Vec<_>>>()?;
-            int(out, db.ardel(key, &indices)? as i64);
+            super::scalar_integer(&mut exec.sink, out, {
+                check_edit(db, key, budget)?;
+                db.ardel(key, &indices)?
+            } as i64);
         }
         b"ARDELRANGE" => {
             if !a.len().is_multiple_of(2) {
@@ -120,66 +120,109 @@ pub(super) fn run(
                 .step_by(2)
                 .map(|i| Ok((index(a.at(i), false)?, index(a.at(i + 1), false)?)))
                 .collect::<io::Result<Vec<_>>>()?;
-            int(out, db.ardelrange(key, &ranges)? as i64);
+            super::scalar_integer(&mut exec.sink, out, {
+                check_edit(db, key, budget)?;
+                db.ardelrange(key, &ranges)?
+            } as i64);
         }
         b"ARSEEK" => {
-            int(out, i64::from(db.arseek(key, index(a.at(2), true)?)?));
+            super::scalar_integer(
+                &mut exec.sink,
+                out,
+                i64::from({
+                    let next = index(a.at(2), true)?;
+                    check_edit(db, key, budget)?;
+                    db.arseek(key, next)?
+                }),
+            );
         }
         b"ARINSERT" => {
-            unsigned(out, db.arinsert(key, &a.tail(2).collect::<Vec<_>>())?, ver);
+            super::scalar_unsigned(
+                &mut exec.sink,
+                out,
+                {
+                    check_edit(db, key, budget)?;
+                    db.arinsert(key, &a.tail(2).collect::<Vec<_>>())?
+                },
+                ver,
+            );
         }
         b"ARRING" => {
             let size = integer::<i64>(a.at(2)).map_err(|_| invalid("ERR invalid size"))?;
             if size <= 0 {
                 return Err(invalid("ERR size must be positive"));
             }
-            unsigned(
+            super::scalar_unsigned(
+                &mut exec.sink,
                 out,
-                db.arring(key, size as u64, &a.tail(3).collect::<Vec<_>>())?,
+                {
+                    check_edit(db, key, budget)?;
+                    db.arring(key, size as u64, &a.tail(3).collect::<Vec<_>>())?
+                },
                 ver,
             );
         }
-        b"ARGET" | b"ARMGET" => db.read_array(key, |array| {
+        b"ARGET" | b"ARMGET" => read_projected(db, key, budget, |array| {
             let indices = a
                 .tail(2)
                 .map(|arg| index(arg, false))
                 .collect::<io::Result<Vec<_>>>()?;
-            if name == b"ARMGET" {
+            if name == b"ARGET" {
+                super::scalar_item(&mut exec.sink, out, array.get(indices[0])?, ver);
+            } else if budget.script() {
+                let values = indices
+                    .iter()
+                    .map(|&i| array.get(i))
+                    .collect::<io::Result<smallvec::SmallVec<[Option<&[u8]>; 8]>>>()?;
+                super::projected_array(&mut exec, out, &values, ver)?;
+            } else {
                 count(out, b'*', indices.len());
-            }
-            for index in indices {
-                nullable(out, array.get(index)?, ver);
+                for index in indices {
+                    nullable(out, array.get(index)?, ver);
+                }
             }
             Ok(())
         })?,
-        b"ARLEN" | b"ARCOUNT" | b"ARNEXT" => db.read_array(key, |array| {
+        b"ARLEN" | b"ARCOUNT" | b"ARNEXT" => read_projected(db, key, budget, |array| {
             let value = match name {
                 b"ARLEN" => Some(array.len),
                 b"ARCOUNT" => Some(array.count() as u64),
                 _ => array.next_index(),
             };
             if let Some(number) = value {
-                unsigned(out, number, ver);
+                super::scalar_unsigned(&mut exec.sink, out, number, ver);
             } else {
-                out.extend_from_slice(resp::nil(ver));
+                super::scalar_item(&mut exec.sink, out, None, ver);
             }
             Ok(())
         })?,
         b"ARGETRANGE" => {
             let (start, end) = range(a)?;
-            db.read_array(key, |array| {
+            read_projected(db, key, budget, |array| {
                 let length = start.abs_diff(end) + 1;
                 if length > 1_000_000 {
                     return Err(invalid("ERR range exceeds maximum of 1000000 items"));
                 }
-                count(out, b'*', length as usize);
-                for offset in 0..length {
-                    let index = if start > end {
+                let index = |offset| {
+                    if start > end {
                         start - offset
                     } else {
                         start + offset
-                    };
-                    nullable(out, array.get(index)?, ver);
+                    }
+                };
+                if budget.script() {
+                    if length >= crate::script_budget::SCRIPT_ITEMS as u64 {
+                        return Err(invalid("ERR script command reply exceeds budget"));
+                    }
+                    let values = (0..length)
+                        .map(|offset| array.get(index(offset)))
+                        .collect::<io::Result<smallvec::SmallVec<[Option<&[u8]>; 8]>>>()?;
+                    super::projected_array(&mut exec, out, &values, ver)?;
+                } else {
+                    count(out, b'*', length as usize);
+                    for offset in 0..length {
+                        nullable(out, array.get(index(offset))?, ver);
+                    }
                 }
                 Ok(())
             })?;
@@ -201,24 +244,20 @@ pub(super) fn run(
                 resp::wrong_arity(out, name);
                 return Ok(true);
             };
-            db.read_array(key, |array| {
-                let rows = array
-                    .range(start, end)?
-                    .take(limit)
-                    .collect::<io::Result<Vec<_>>>()?;
-                count(out, b'*', rows.len());
-                for (index, value) in rows {
-                    count(out, b'*', 2);
-                    unsigned(out, index, ver);
-                    bulk(out, Some(value));
+            read_projected(db, key, budget, |array| {
+                let entries = array.range(start, end)?;
+                if budget.script() && entries.len().min(limit) > indexed_limit(true) {
+                    return Err(invalid("ERR script command reply exceeds budget"));
                 }
+                let rows = entries.take(limit).collect::<io::Result<Vec<_>>>()?;
+                project_indexed(&mut exec, out, &rows, true, ver)?;
                 Ok(())
             })?;
         }
         b"ARLASTITEMS" => {
             let amount = integer::<i64>(a.at(2)).map_err(|_| invalid("ERR invalid COUNT"))?;
             if amount <= 0 {
-                count(out, b'*', 0);
+                super::projected_array(&mut exec, out, &[], ver)?;
                 return Ok(true);
             }
             let reverse = a.len() == 4;
@@ -229,27 +268,36 @@ pub(super) fn run(
                 resp::wrong_arity(out, name);
                 return Ok(true);
             }
-            db.read_array(key, |array| {
+            read_projected(db, key, budget, |array| {
                 let amount = (amount as u64).min(array.len);
                 if amount > array.count() as u64 && amount > 1_000_000 {
                     return Err(invalid("ERR count exceeds maximum of 1000000 items"));
                 }
-                count(out, b'*', amount as usize);
-                if amount == 0 {
-                    return Ok(());
+                if budget.script() && amount >= crate::script_budget::SCRIPT_ITEMS as u64 {
+                    return Err(invalid("ERR script command reply exceeds budget"));
                 }
                 let anchor = array
                     .cursor
                     .filter(|index| *index < array.len)
-                    .unwrap_or(array.len - 1);
-                for item in 0..amount {
+                    .unwrap_or(array.len.saturating_sub(1));
+                let at = |item| {
                     let offset = if reverse { item } else { amount - item - 1 };
-                    let index = if offset <= anchor {
+                    if offset <= anchor {
                         anchor - offset
                     } else {
                         array.len - (offset - anchor)
-                    };
-                    nullable(out, array.get(index)?, ver);
+                    }
+                };
+                if budget.script() {
+                    let values = (0..amount)
+                        .map(|i| array.get(at(i)))
+                        .collect::<io::Result<smallvec::SmallVec<[Option<&[u8]>; 8]>>>()?;
+                    super::projected_array(&mut exec, out, &values, ver)?;
+                } else {
+                    count(out, b'*', amount as usize);
+                    for i in 0..amount {
+                        nullable(out, array.get(at(i))?, ver);
+                    }
                 }
                 Ok(())
             })?;
@@ -258,50 +306,115 @@ pub(super) fn run(
             if a.len() > 3 || a.len() == 3 && !a.at(2).eq_ignore_ascii_case(b"FULL") {
                 return Err(invalid("ERR syntax error"));
             }
-            db.read_array(key, |array| info(array, a.len() == 3, out, ver))?;
+            read_projected(db, key, budget, |array| {
+                info(array, a.len() == 3, out, ver, &mut exec)
+            })?;
         }
-        b"ARGREP" => grep::run(db, a, out, ver)?,
-        b"AROP" => aggregate(db, a, out, ver)?,
+        b"ARGREP" => grep::run(db, a, out, ver, &mut exec)?,
+        b"AROP" => aggregate(db, a, out, ver, &mut exec)?,
         _ => unreachable!(),
     }
     Ok(true)
 }
 
-fn info(array: ArrayView<'_>, full: bool, out: &mut Vec<u8>, ver: RespVersion) -> io::Result<()> {
+fn check_edit(
+    db: &Native<impl NativeBackend>,
+    key: &[u8],
+    budget: super::ExecutionBudget,
+) -> io::Result<()> {
+    if budget.script() {
+        // Existing staged transaction owns the row; this header read neither
+        // materializes it nor acquires a second storage lock.
+        db.read_array_projected(key, |view| {
+            if view.materialization_work() > crate::script_budget::SCRIPT_COLLECTION_WORK {
+                return Err(invalid("ERR script array edit exceeds work budget"));
+            }
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
+fn read_projected<R>(
+    db: &Native<impl NativeBackend>,
+    key: &[u8],
+    budget: super::ExecutionBudget,
+    read: impl FnOnce(ArrayView<'_>) -> io::Result<R>,
+) -> io::Result<R> {
+    if budget.script() {
+        db.read_array_projected(key, read)
+    } else {
+        db.read_array(key, read)
+    }
+}
+
+fn indexed_limit(with_values: bool) -> usize {
+    (crate::script_budget::SCRIPT_ITEMS - 1) / if with_values { 3 } else { 1 }
+}
+
+fn project_indexed(
+    exec: &mut NativeExecution<'_>,
+    out: &mut Vec<u8>,
+    rows: &[(u64, &[u8])],
+    with_values: bool,
+    ver: RespVersion,
+) -> io::Result<()> {
+    #[cfg(feature = "lua")]
+    if exec.budget.script() {
+        let page = crate::engine::IndexedValues { rows, with_values };
+        if page.wire_bound().is_none() {
+            return Err(invalid("ERR script command reply exceeds budget"));
+        }
+        if let Some(emit) = exec.sink.as_deref_mut() {
+            emit(out, crate::engine::ReadReply::IndexedValues(&page));
+            return Ok(());
+        }
+    }
+    let _ = exec;
+    crate::engine::selection::write_indexed(out, rows, with_values, ver);
+    Ok(())
+}
+
+fn info(
+    array: ArrayView<'_>,
+    full: bool,
+    out: &mut Vec<u8>,
+    ver: RespVersion,
+    exec: &mut NativeExecution<'_>,
+) -> io::Result<()> {
+    use crate::engine::NumberValue::{Double, Unsigned};
     if !array.present {
         return Err(invalid("ERR no such key"));
     }
-    let stats = array.slice_statistics()?;
-    let fields = if full { 12 } else { 7 };
-    count(
-        out,
-        if ver == RespVersion::Resp3 {
-            b'%'
-        } else {
-            b'*'
-        },
-        fields * if ver == RespVersion::Resp3 { 1 } else { 2 },
-    );
-    for (name, value) in [
-        (b"count".as_slice(), array.count() as u64),
-        (b"len", array.len),
-        (b"next-insert-index", array.next_index().unwrap_or(0)),
-        (b"slices", stats.dense + stats.sparse),
-        (b"directory-size", u64::from(array.directory_capacity)),
-        (b"super-dir-entries", u64::from(array.super_blocks)),
-        (b"slice-size", u64::from(array.slice_size)),
-    ] {
-        bulk(out, Some(name));
-        unsigned(out, value, ver);
+    if exec.budget.script() && array.slice_count() > crate::script_budget::SCRIPT_COLLECTION_WORK {
+        return Err(invalid("ERR script array info exceeds work budget"));
     }
+    let stats = array.slice_statistics()?;
+    let mut fields: smallvec::SmallVec<[(&'static [u8], crate::engine::NumberValue); 12]> = [
+        (b"count".as_slice(), Unsigned(array.count() as u64)),
+        (b"len", Unsigned(array.len)),
+        (
+            b"next-insert-index",
+            Unsigned(array.next_index().unwrap_or(0)),
+        ),
+        (b"slices", Unsigned(stats.dense + stats.sparse)),
+        (
+            b"directory-size",
+            Unsigned(u64::from(array.directory_capacity)),
+        ),
+        (
+            b"super-dir-entries",
+            Unsigned(u64::from(array.super_blocks)),
+        ),
+        (b"slice-size", Unsigned(u64::from(array.slice_size))),
+    ]
+    .into_iter()
+    .collect();
     if full {
-        for (name, value) in [
-            (b"dense-slices".as_slice(), stats.dense),
-            (b"sparse-slices", stats.sparse),
-        ] {
-            bulk(out, Some(name));
-            unsigned(out, value, ver);
-        }
+        fields.extend([
+            (b"dense-slices".as_slice(), Unsigned(stats.dense)),
+            (b"sparse-slices", Unsigned(stats.sparse)),
+        ]);
         for (name, value, denominator) in [
             (
                 b"avg-dense-size".as_slice(),
@@ -311,18 +424,22 @@ fn info(array: ArrayView<'_>, full: bool, out: &mut Vec<u8>, ver: RespVersion) -
             (b"avg-dense-fill", stats.dense_used, stats.dense_capacity),
             (b"avg-sparse-size", stats.sparse_capacity, stats.sparse),
         ] {
-            bulk(out, Some(name));
-            float(
-                out,
-                if denominator == 0 {
+            fields.push((
+                name,
+                Double(if denominator == 0 {
                     0.
                 } else {
                     value as f64 / denominator as f64
-                },
-                ver,
-            );
+                }),
+            ));
         }
     }
+    #[cfg(feature = "lua")]
+    if let Some(emit) = exec.sink.as_deref_mut() {
+        emit(out, crate::engine::ReadReply::NumericFields(&fields));
+        return Ok(());
+    }
+    crate::engine::selection::write_numeric_fields(out, &fields, ver);
     Ok(())
 }
 
@@ -349,6 +466,7 @@ fn aggregate(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
+    exec: &mut NativeExecution<'_>,
 ) -> io::Result<()> {
     let (start, end) = range(a)?;
     let operation = a.at(4).to_ascii_uppercase();
@@ -365,12 +483,24 @@ fn aggregate(
         resp::wrong_arity(out, a.at(0));
         return Ok(());
     }
-    db.read_array(a.at(1), |array| {
+    let budget = exec.budget;
+    read_projected(db, a.at(1), budget, |array| {
         let mut matches = 0i64;
         let mut number: Option<LongDouble> = None;
         let mut bits: Option<i64> = None;
-        for item in array.range(start, end)? {
+        let entries = array.range(start, end)?;
+        if budget.script() && entries.len() > crate::script_budget::SCRIPT_COLLECTION_WORK {
+            return Err(invalid("ERR script array aggregate exceeds work budget"));
+        }
+        let mut bytes = 0usize;
+        for item in entries {
             let (_, value) = item?;
+            if budget.script() {
+                bytes = bytes.saturating_add(value.len());
+                if bytes > crate::script_budget::SCRIPT_VALUE_BYTES {
+                    return Err(invalid("ERR script array aggregate exceeds work budget"));
+                }
+            }
             if operation == b"USED" || operation == b"MATCH" && value == a.at(5) {
                 matches += 1;
             }
@@ -404,13 +534,13 @@ fn aggregate(
             }
         }
         if operation == b"USED" || operation == b"MATCH" {
-            int(out, matches);
+            super::scalar_integer(&mut exec.sink, out, matches);
         } else if let Some(value) = bits {
-            int(out, value);
+            super::scalar_integer(&mut exec.sink, out, value);
         } else if let Some(value) = number {
-            bulk(out, Some(value.automatic().as_bytes()));
+            super::scalar_item(&mut exec.sink, out, Some(value.automatic().as_bytes()), ver);
         } else {
-            out.extend_from_slice(resp::nil(ver));
+            super::scalar_item(&mut exec.sink, out, None, ver);
         }
         Ok(())
     })

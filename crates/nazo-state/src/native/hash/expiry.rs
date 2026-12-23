@@ -478,6 +478,25 @@ impl<B: NativeBackend> Native<B> {
         expiry: HashDeadline,
         remove: bool,
     ) -> io::Result<Vec<Option<Vec<u8>>>> {
+        self.hget_edit_projected(key, names, expiry, remove, |values| {
+            Ok(values
+                .iter()
+                .map(|value| value.map(<[u8]>::to_vec))
+                .collect())
+        })
+    }
+
+    /// Project the selected field values while they are borrowed, before
+    /// publishing any of the requested edits. Projection failure publishes
+    /// none of this command's changes.
+    pub fn hget_edit_projected<R>(
+        &self,
+        key: &[u8],
+        names: &[&[u8]],
+        expiry: HashDeadline,
+        remove: bool,
+        project: impl FnOnce(&[Option<&[u8]>]) -> io::Result<R>,
+    ) -> io::Result<R> {
         let now = if self.0.native_lazy_expiry_enabled() {
             self.0.native_time_millis()
         } else {
@@ -485,7 +504,7 @@ impl<B: NativeBackend> Native<B> {
         };
         self.edit_selected(key, WriteIntent::HashFields(names), |fields, _| {
             let mut changed = false;
-            let values = names
+            let values: smallvec::SmallVec<[_; 8]> = names
                 .iter()
                 .map(|&name| {
                     if fields.get(name).is_some_and(|field| field.expired(now)) {
@@ -494,7 +513,7 @@ impl<B: NativeBackend> Native<B> {
                         return None;
                     }
                     let field = fields.get_mut(name)?;
-                    let value = field.value.to_vec();
+                    let value = field.value;
                     match expiry {
                         HashDeadline::Keep => (),
                         HashDeadline::Persist => {
@@ -513,7 +532,7 @@ impl<B: NativeBackend> Native<B> {
                     Some(value)
                 })
                 .collect();
-            Ok((changed, values))
+            Ok((changed, project(&values)?))
         })
     }
     pub fn hset_ex(

@@ -1,8 +1,8 @@
 use super::{
-    Aggregate, Args, Change, Engine, Native, NativeBackend, RespVersion, count, int, integer,
+    Aggregate, Args, Change, Engine, Native, NativeBackend, NativeExecution, RespVersion, integer,
     invalid, io, resp,
 };
-use nazo_state::native::{BitAction, BitField, BitOverflow, BitRange, bitmap_operation};
+use nazo_state::native::{BitAction, BitField, BitOverflow, BitRange, bitmap_operation_bounded};
 fn bit_mode(raw: &[u8]) -> io::Result<bool> {
     if raw.eq_ignore_ascii_case(b"BIT") {
         Ok(true)
@@ -56,7 +56,9 @@ pub(super) fn run<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
+    mut exec: NativeExecution<'_>,
 ) -> io::Result<bool> {
+    let work_bytes = exec.budget.value_bytes(usize::MAX);
     let n = a.len();
     if name == b"BITCONVERT" && crate::replay::replaying() {
         if n != 2 {
@@ -95,6 +97,19 @@ pub(super) fn run<E: Engine>(
                 return Err(invalid("ERR syntax error"));
             }
             at += 1;
+        }
+        #[cfg(feature = "lua")]
+        if exec.sink.is_some() {
+            let mut offsets = Vec::new();
+            db.visit_bitrangeintarray_bounded(a.at(1), options, work_bytes, |offset| {
+                if offsets.len() >= crate::script_budget::SCRIPT_ITEMS - 1 {
+                    return Err(invalid("ERR script command reply exceeds budget"));
+                }
+                offsets.push(offset as i64);
+                Ok(())
+            })?;
+            super::numeric_slice(&mut exec.sink, out, &offsets, ver);
+            return Ok(true);
         }
         let reply = Aggregate::new(out, b'*');
         let length = db.visit_bitrangeintarray(a.at(1), options, |offset| {
@@ -157,7 +172,7 @@ pub(super) fn run<E: Engine>(
                 return Err(invalid("ERR bit offset is not an integer or out of range"));
             }
         }
-        let result = db.bitfields(
+        let result = db.bitfields_bounded(
             a.at(1),
             &operations,
             if crate::replay::replaying() {
@@ -165,15 +180,9 @@ pub(super) fn run<E: Engine>(
             } else {
                 engine.bitmap_max_bytes().saturating_add(8)
             },
+            work_bytes,
         )?;
-        count(out, b'*', result.len());
-        for value in result {
-            if let Some(value) = value {
-                int(out, value)
-            } else {
-                out.extend_from_slice(resp::nil(ver))
-            }
-        }
+        super::optional_integers(&mut exec.sink, out, &result, ver);
     } else if name == b"BITCOUNT" {
         if !matches!(n, 2 | 4 | 5) {
             resp::wrong_arity(out, name);
@@ -185,7 +194,7 @@ pub(super) fn run<E: Engine>(
         } else {
             (0, -1)
         };
-        let result = db.bitcount_range(
+        let result = db.bitcount_range_bounded(
             a.at(1),
             BitRange {
                 start,
@@ -193,8 +202,9 @@ pub(super) fn run<E: Engine>(
                 bit_units: bit,
                 ..Default::default()
             },
+            work_bytes,
         )?;
-        int(out, result as i64);
+        super::scalar_integer(&mut exec.sink, out, result as i64);
     } else if name == b"BITPOS" {
         if !(3..=6).contains(&n) {
             resp::wrong_arity(out, name);
@@ -207,7 +217,7 @@ pub(super) fn run<E: Engine>(
         let bit = n == 6 && bit_mode(a.at(5))?;
         let start = a.get(3).map(integer::<i64>).transpose()?.unwrap_or(0);
         let end = a.get(4).map(integer::<i64>).transpose()?.unwrap_or(-1);
-        let result = db.bitpos(
+        let result = db.bitpos_bounded(
             a.at(1),
             target != 0,
             BitRange {
@@ -217,8 +227,9 @@ pub(super) fn run<E: Engine>(
                 ..Default::default()
             },
             n >= 5,
+            work_bytes,
         )?;
-        int(out, result);
+        super::scalar_integer(&mut exec.sink, out, result);
     } else if name == b"BITOP" || name == b"BITROAROP" && crate::replay::replaying() {
         if n < 4 {
             resp::wrong_arity(out, name);
@@ -264,11 +275,12 @@ pub(super) fn run<E: Engine>(
                 .iter()
                 .map(|key| original[keys.binary_search(key).unwrap()].map(|entry| entry.value))
                 .collect::<Vec<_>>();
-            let result = bitmap_operation(
+            let result = bitmap_operation_bounded(
                 &inputs,
                 &op,
                 name == b"BITROAROP" || engine.bitmap_roaring() && !crate::replay::replaying(),
                 engine.bitmap_max_bytes(),
+                work_bytes,
             )?;
             let len = if let Some(raw) = &result {
                 if nazo_state::native::value_type(raw)? == "bitmap" {
@@ -284,7 +296,7 @@ pub(super) fn run<E: Engine>(
                 result.map_or(Change::Delete, Change::set).into();
             Ok((edits, len))
         })?;
-        int(out, length as i64);
+        super::scalar_integer(&mut exec.sink, out, length as i64);
     } else {
         return Ok(false);
     }

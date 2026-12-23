@@ -169,7 +169,7 @@ end)";
     let mut peer = service.connect(Resp2);
     let staged = |mode: &[u8]| {
         let invocation = worker.reserve().unwrap();
-        crate::transaction::script_rows(&db, 0, &waiters, &[b"n"], |rows| {
+        crate::transaction::script_rows(&db, 0, &waiters, &[b"n"], true, |rows, _query| {
             invocation
                 .call(
                     b"bump".to_vec(),
@@ -184,7 +184,7 @@ end)";
                                 return Err(std::io::Error::other("injected store failure"));
                             }
                         }
-                        super::super::execute_nested(rows, &[b"n"], read_only, args, version)
+                        super::super::execute_nested(&rows, &[b"n"], read_only, args, version)
                     },
                 )
                 .map(|result| result.unwrap_or_else(String::into_bytes))

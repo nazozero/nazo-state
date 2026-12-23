@@ -21,9 +21,14 @@ fn snapshot() -> Snapshot {
                 Replacement::Command(frame) => (0, frame.clone()),
                 Replacement::ForcedCommand(frame) => (1, frame.clone()),
                 #[cfg(feature = "lua")]
-                Replacement::Script(images) => {
-                    (3, images.rows.values().flatten().copied().collect())
-                }
+                Replacement::Script(images) => (
+                    3,
+                    images
+                        .rows
+                        .values()
+                        .flat_map(|(_, frame)| frame.iter().copied())
+                        .collect(),
+                ),
                 #[cfg(feature = "search")]
                 Replacement::DropIndex(index) => (2, index.clone()),
             }),
@@ -385,9 +390,14 @@ fn script_images_cover_only_confirmed_prepared_keys() {
     let args = Args::Borrowed(&[b"EVAL", b"test", b"0"]);
     let command = Command::begin(&db, 3, args);
     let mut batch = ScriptImages::default();
-    batch.push(b"a", b"qualified-a", None).unwrap();
-    batch.push(b"b", b"qualified-b", None).unwrap();
-    written(b"qualified-a");
+    let a = nazo_state::DatabaseId(3).with_key(b"a", <[u8]>::to_vec);
+    let b = nazo_state::DatabaseId(3).with_key(b"b", <[u8]>::to_vec);
+    let c = nazo_state::DatabaseId(4).with_key(b"c", <[u8]>::to_vec);
+    batch.push(&a, None).unwrap();
+    batch.push(&b, None).unwrap();
+    batch.push(&c, None).unwrap();
+    written(&a);
+    written(&c);
     written(b"unrelated-expiry");
     batch.committed();
     command.finish(&db, 3, args, b"-ERR error after successful prefix\r\n");
@@ -395,9 +405,14 @@ fn script_images_cover_only_confirmed_prepared_keys() {
     let [Event::Effect { frame, keys, .. }] = events.as_slice() else {
         panic!("{events:?}");
     };
-    assert_eq!(keys, &[b"qualified-a".to_vec()]);
+    assert_eq!(keys, &[a, c]);
     let mut expected = Vec::new();
-    for part in [&[b"SELECT".as_slice(), b"3"][..], &[b"DEL", b"a"]] {
+    for part in [
+        &[b"SELECT".as_slice(), b"3"][..],
+        &[b"DEL", b"a"],
+        &[b"SELECT", b"4"],
+        &[b"DEL", b"c"],
+    ] {
         crate::resp::command(&mut expected, part);
     }
     assert_eq!(frame, &expected);

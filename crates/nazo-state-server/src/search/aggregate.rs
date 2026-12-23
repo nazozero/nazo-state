@@ -23,7 +23,7 @@ use std::{
     io,
 };
 
-pub(super) type Values = Vec<(Vec<u8>, Value<'static>)>;
+pub(crate) type Values = Vec<(Vec<u8>, Value<'static>)>;
 #[derive(Clone, Copy)]
 enum Source<'a> {
     Local(&'a SearchMatch<'a>),
@@ -313,9 +313,28 @@ fn loaded(value: Value<'_>) -> Value<'_> {
     }
 }
 
-fn charge(used: &mut usize, bytes: usize) -> io::Result<()> {
-    *used = used.saturating_add(bytes);
-    if *used > 256 * 1024 * 1024 {
+pub(super) struct Budget {
+    used: usize,
+    limit: usize,
+}
+impl Budget {
+    pub(super) fn new(script: bool) -> Self {
+        Self {
+            used: 0,
+            limit: if script {
+                4 * 1024 * 1024
+            } else {
+                256 * 1024 * 1024
+            },
+        }
+    }
+    fn release(&mut self, bytes: usize) {
+        self.used = self.used.saturating_sub(bytes);
+    }
+}
+fn charge(used: &mut Budget, bytes: usize) -> io::Result<()> {
+    used.used = used.used.saturating_add(bytes);
+    if used.used > used.limit {
         return Err(invalid("ERR aggregation exceeds memory budget"));
     }
     Ok(())
@@ -343,7 +362,7 @@ fn group<'a>(
     rows: Vec<Row<'a>>,
     keys: &[&[u8]],
     reducers: &[Reducer<'_>],
-    charged: &mut usize,
+    charged: &mut Budget,
     max_groups: usize,
 ) -> io::Result<Vec<Row<'a>>> {
     type GroupKey = Vec<Option<(u8, Vec<u8>)>>;
@@ -418,26 +437,32 @@ pub(super) struct Evaluation<'a> {
     pub prefix_expansions_limited: bool,
     pub settings: &'a super::config::Settings,
     pub dialect: u8,
+    pub script: bool,
 }
-pub(super) fn execute(
+pub(super) fn execute_profile(
     db: &impl crate::engine::Engine,
     id: nazo_state::DatabaseId,
     index: &mut SearchIndex,
     c: Cursor<'_>,
     settings: &super::config::Settings,
+    profile: Option<&mut super::profile::Trace>,
 ) -> io::Result<Results> {
-    execute_profile(db, id, index, c, settings, None)
+    execute_with_budget(db, id, index, c, settings, profile, false)
 }
-pub(super) fn execute_profile(
+pub(super) fn execute_with_budget(
     db: &impl crate::engine::Engine,
     id: nazo_state::DatabaseId,
     index: &mut SearchIndex,
     mut c: Cursor<'_>,
     settings: &super::config::Settings,
     mut profile: Option<&mut super::profile::Trace>,
+    script: bool,
 ) -> io::Result<Results> {
     let expression = c.get()?;
-    let ((steps, params, page, dialect), options) = parse(&mut c, settings)?;
+    let ((steps, params, page, dialect), mut options) = parse(&mut c, settings)?;
+    if script {
+        options.deadline = Some(std::time::Instant::now() + std::time::Duration::from_millis(50));
+    }
     if profile.is_some() && page.is_some() {
         return Err(invalid("FT.PROFILE does not support cursor"));
     }
@@ -454,6 +479,12 @@ pub(super) fn execute_profile(
         trace.mark("Filter and score", report.matches.len());
     }
     let hits = report.matches;
+    if script
+        && hits.len().saturating_mul(steps.len().max(1))
+            > crate::script_budget::SCRIPT_COLLECTION_WORK
+    {
+        return Err(invalid("ERR script aggregation exceeds work budget"));
+    }
     let seeds = hits
         .iter()
         .map(|hit| Seed {
@@ -483,6 +514,7 @@ pub(super) fn execute_profile(
             prefix_expansions_limited: report.prefix_expansions_limited,
             settings,
             dialect,
+            script,
         },
     )?;
     if let Some(trace) = profile {
@@ -502,7 +534,7 @@ pub(super) fn evaluate(
 ) -> io::Result<Results> {
     let schema = index.schema();
     let dialect = options.dialect;
-    let mut charged = 0usize;
+    let mut charged = Budget::new(options.script);
     let rows = seeds
         .into_iter()
         .map(|seed| {
@@ -539,7 +571,7 @@ struct PipelineStages<'a, E> {
     expose_implicit: bool,
     available: BTreeSet<Vec<u8>>,
     loaded_names: BTreeSet<Vec<u8>>,
-    charged: usize,
+    charged: Budget,
 }
 impl<E: crate::engine::Engine> PipelineStages<'_, E> {
     fn register_loaded(&mut self, name: &[u8]) {
@@ -811,7 +843,7 @@ fn pipeline(
     mut rows: Vec<Row<'_>>,
     mut steps: Vec<Step<'_>>,
     options: Evaluation<'_>,
-    charged: usize,
+    charged: Budget,
 ) -> io::Result<Results> {
     let Evaluation {
         page,
@@ -821,6 +853,7 @@ fn pipeline(
         prefix_expansions_limited,
         settings,
         dialect,
+        script,
     } = options;
     #[cfg(feature = "cluster")]
     let distributed = matches!(input, Input::Distributed { .. });
@@ -911,7 +944,18 @@ fn pipeline(
                 }
             }
             Step::Group(keys, reducers) => {
-                rows = stages.group(rows, &keys, &reducers, settings.max_groups)?;
+                rows = stages.group(
+                    rows,
+                    &keys,
+                    &reducers,
+                    if script {
+                        settings
+                            .max_groups
+                            .min(crate::script_budget::SCRIPT_COLLECTION_WORK)
+                    } else {
+                        settings.max_groups
+                    },
+                )?;
                 total = rows.len();
                 materialized = true;
             }
@@ -1035,6 +1079,145 @@ pub(super) fn emit(
         int(out, total as i64);
         out.extend_from_slice(b"+warning\r\n");
         query::emit_warnings(out, prefix_expansions_limited);
+    }
+    Ok(())
+}
+
+/// The aggregate pipeline already owns its materialized rows. A scripting
+/// caller consumes that result, never a RESP serialization of it.
+#[cfg(feature = "lua")]
+pub struct AggregatePage {
+    pub(crate) rows: Vec<Values>,
+    pub(crate) total: usize,
+    pub(crate) prefix_expansions_limited: bool,
+    pub(crate) cursor: Option<u64>,
+    pub(crate) bound: usize,
+}
+
+#[cfg(feature = "lua")]
+impl AggregatePage {
+    pub(crate) fn append(&self, out: &mut Vec<u8>, version: RespVersion) -> io::Result<()> {
+        if self.cursor.is_some() {
+            header(out, b'*', 2);
+        }
+        emit(
+            &self.rows,
+            self.total,
+            self.prefix_expansions_limited,
+            version,
+            out,
+        )?;
+        if let Some(cursor) = self.cursor {
+            int(out, cursor as i64);
+        }
+        Ok(())
+    }
+}
+
+#[cfg(feature = "lua")]
+pub(super) fn reply_bound(
+    rows: &[Values],
+    version: RespVersion,
+    cursor: bool,
+) -> io::Result<usize> {
+    fn value(v: &Value<'_>, depth: usize, nodes: &mut usize, bytes: &mut usize) -> Option<()> {
+        if depth > 16 {
+            return None;
+        }
+        *nodes = nodes.checked_add(1)?;
+        *bytes = bytes.checked_add(48)?;
+        match v {
+            Value::Bytes(s) => {
+                if s.len() > crate::script_budget::SCRIPT_VALUE_BYTES {
+                    return None;
+                }
+                *bytes = bytes.checked_add(s.len())?;
+            }
+            Value::Dual(v) if v.render_first => value(&v.value, depth + 1, nodes, bytes)?,
+            Value::Dual(v) => {
+                if v.rendered.len() > crate::script_budget::SCRIPT_VALUE_BYTES {
+                    return None;
+                }
+                *bytes = bytes.checked_add(v.rendered.len())?;
+            }
+            Value::Array(values) => {
+                for v in values {
+                    value(v, depth + 1, nodes, bytes)?;
+                }
+            }
+            Value::Map(values) => {
+                for (key, v) in values {
+                    if key.len() > crate::script_budget::SCRIPT_VALUE_BYTES {
+                        return None;
+                    }
+                    *nodes = nodes.checked_add(1)?;
+                    *bytes = bytes.checked_add(key.len() + 32)?;
+                    value(v, depth + 1, nodes, bytes)?;
+                }
+            }
+            _ => {}
+        }
+        if *nodes > crate::script_budget::SCRIPT_ITEMS
+            || *bytes > crate::script_budget::SCRIPT_FRAME_BYTES
+        {
+            return None;
+        }
+        Some(())
+    }
+    let mut nodes = if version == RespVersion::Resp3 {
+        16usize
+    } else {
+        2
+    };
+    nodes += if cursor { 2 } else { 0 };
+    let mut bytes = 256usize;
+    for row in rows {
+        nodes = nodes.saturating_add(if version == RespVersion::Resp3 { 5 } else { 1 });
+        for (key, v) in row {
+            nodes += 1;
+            bytes = bytes.saturating_add(key.len() + 32);
+            if value(v, 0, &mut nodes, &mut bytes).is_none() {
+                return Err(invalid("ERR script command reply exceeds budget"));
+            }
+        }
+    }
+    if nodes > crate::script_budget::SCRIPT_ITEMS
+        || bytes > crate::script_budget::SCRIPT_FRAME_BYTES
+    {
+        return Err(invalid("ERR script command reply exceeds budget"));
+    }
+    Ok(bytes)
+}
+
+pub(super) fn emit_page(
+    rows: Vec<Values>,
+    total: usize,
+    limited: bool,
+    cursor: Option<u64>,
+    v: RespVersion,
+    out: &mut Vec<u8>,
+    execution: &mut crate::commands::NativeExecution<'_>,
+) -> io::Result<()> {
+    #[cfg(feature = "lua")]
+    if let Some(project) = execution.sink.as_deref_mut() {
+        let bound = reply_bound(&rows, v, cursor.is_some())?;
+        let mut page = Some(AggregatePage {
+            rows,
+            total,
+            prefix_expansions_limited: limited,
+            cursor,
+            bound,
+        });
+        project(out, crate::engine::ReadReply::SearchAggregate(&mut page));
+        return Ok(());
+    }
+    let _ = execution;
+    if cursor.is_some() {
+        header(out, b'*', 2);
+    }
+    emit(&rows, total, limited, v, out)?;
+    if let Some(cursor) = cursor {
+        int(out, cursor as i64);
     }
     Ok(())
 }

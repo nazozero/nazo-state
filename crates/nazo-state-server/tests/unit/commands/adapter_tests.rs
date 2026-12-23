@@ -92,21 +92,344 @@ fn transactions_and_noncopy_outputs_survive() {
 #[cfg(feature = "lua")]
 #[test]
 fn lua_sorted_range_counts_wire_bytes_before_copying_members() {
-    use super::{Args, RespVersion, lua_sorted_read};
+    use super::{Args, ExecutionBudget, NativeExecution, ReadReply, RespVersion, execute};
 
     let db = ByteStore::new(4);
-    let adapter = Adapter(&db);
-    let native = Native::new(&adapter);
-    native.zadd(b"z", b"aaaa", 1.).unwrap();
-    native.zadd(b"z", b"bbbb", 2.).unwrap();
+    let native = Native::new(Adapter(&db));
+    // Two six-digit bulk lengths contribute 22 bytes of framing plus "*2\r\n".
+    let n = (crate::script_budget::SCRIPT_FRAME_BYTES - 26) / 2;
+    let a = vec![b'a'; n];
+    let b = vec![b'b'; n];
+    native.zadd(b"z", &a, 1.).unwrap();
+    native.zadd(b"z", &b, 2.).unwrap();
     let words = [b"ZRANGE".as_slice(), b"z", b"0", b"-1"];
-    let args = Args::Borrowed(&words);
     let mut out = Vec::new();
-    let error =
-        lua_sorted_read(&db, words[0], args, &mut out, RespVersion::Resp2, 23, 128).unwrap_err();
-    assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
-    assert_eq!(out, b"*2\r\n$4\r\naaaa\r\n");
+    let mut seen = false;
+    let mut emit = |wire: &mut Vec<u8>, reply: ReadReply<'_>| {
+        assert!(wire.is_empty());
+        let ReadReply::Array(values) = reply else {
+            panic!("expected borrowed array")
+        };
+        assert_eq!(values, &[Some(a.as_slice()), Some(b.as_slice())]);
+        assert_eq!(
+            crate::resp::array_size_version(values, RespVersion::Resp2).unwrap(),
+            crate::script_budget::SCRIPT_FRAME_BYTES
+        );
+        seen = true;
+    };
+    assert!(
+        execute(
+            &db,
+            words[0],
+            Args::Borrowed(&words),
+            &mut out,
+            RespVersion::Resp2,
+            NativeExecution {
+                budget: ExecutionBudget::Script,
+                sink: Some(&mut emit)
+            }
+        )
+        .unwrap()
+    );
+    assert!(seen && out.is_empty());
+    native.zadd(b"z", b"c", 3.).unwrap();
+    let mut reject = |_: &mut Vec<u8>, _: ReadReply<'_>| panic!("oversized reply reached the sink");
+    assert!(
+        execute(
+            &db,
+            words[0],
+            Args::Borrowed(&words),
+            &mut out,
+            RespVersion::Resp2,
+            NativeExecution {
+                budget: ExecutionBudget::Script,
+                sink: Some(&mut reject)
+            }
+        )
+        .unwrap()
+    );
+    assert_eq!(out, b"-ERR script command reply exceeds budget\r\n");
+    assert_eq!(native.zcard(b"z").unwrap(), 3);
+}
+
+#[cfg(feature = "lua")]
+#[test]
+fn native_reply_sink_preserves_stream_reply_with_no_wire_frame() {
+    use super::{Args, ExecutionBudget, NativeExecution, ReadReply, RespVersion, execute};
+    let db = ByteStore::new(4);
+    let args: &[&[u8]] = &[b"XADD", b"stream", b"1-0", b"field", b"value"];
+    let mut out = Vec::new();
+    let mut seen = false;
+    let mut emit = |wire: &mut Vec<u8>, reply: ReadReply<'_>| {
+        assert!(wire.is_empty());
+        assert!(matches!(
+            reply,
+            ReadReply::Value {
+                bytes: Some(b"1-0"),
+                ..
+            }
+        ));
+        seen = true;
+    };
+    assert!(
+        execute(
+            &db,
+            b"XADD",
+            Args::Borrowed(args),
+            &mut out,
+            RespVersion::Resp2,
+            NativeExecution {
+                budget: ExecutionBudget::Script,
+                sink: Some(&mut emit)
+            },
+        )
+        .unwrap()
+    );
+    assert!(seen && out.is_empty());
+    assert_eq!(Native::new(Adapter(&db)).xlen(b"stream").unwrap(), 1);
+}
+
+#[cfg(feature = "lua")]
+#[test]
+fn native_reply_sink_borrows_hash_members_in_key_order() {
+    use super::{Args, ExecutionBudget, NativeExecution, ReadReply, RespVersion, execute};
+    let db = ByteStore::new(4);
+    Native::new(Adapter(&db))
+        .hset(b"hash", b"present", b"a\0\xff")
+        .unwrap();
+    let args: &[&[u8]] = &[b"HMGET", b"hash", b"present", b"missing", b"present"];
+    let mut out = Vec::new();
+    let mut seen = false;
+    let mut emit = |wire: &mut Vec<u8>, reply: ReadReply<'_>| {
+        assert!(wire.is_empty());
+        match reply {
+            ReadReply::Array(items) => assert_eq!(
+                items,
+                &[Some(b"a\0\xff".as_slice()), None, Some(b"a\0\xff")]
+            ),
+            _ => panic!("expected borrowed bulk array"),
+        }
+        seen = true;
+    };
+    assert!(
+        execute(
+            &db,
+            b"HMGET",
+            Args::Borrowed(args),
+            &mut out,
+            RespVersion::Resp3,
+            NativeExecution {
+                budget: ExecutionBudget::Script,
+                sink: Some(&mut emit)
+            },
+        )
+        .unwrap()
+    );
+    assert!(seen && out.is_empty());
+    assert!(
+        execute(
+            &db,
+            b"HMGET",
+            Args::Borrowed(args),
+            &mut out,
+            RespVersion::Resp3,
+            NativeExecution {
+                budget: ExecutionBudget::Service,
+                sink: None
+            },
+        )
+        .unwrap()
+    );
+    assert_eq!(out, b"*3\r\n$3\r\na\0\xff\r\n_\r\n$3\r\na\0\xff\r\n");
+}
+
+#[cfg(all(feature = "lua", feature = "json"))]
+#[test]
+fn native_json_edit_reply_projects_without_wire() {
+    use super::{Args, ExecutionBudget, NativeExecution, ReadReply, RespVersion, execute};
+    let db = ByteStore::new(4);
+    let mut out = Vec::new();
+    let set: &[&[u8]] = &[b"JSON.SET", b"doc", b"$", br#"{"n":2,"a":[1],"b":true}"#];
+    assert!(
+        execute(
+            &db,
+            set[0],
+            Args::Borrowed(set),
+            &mut out,
+            RespVersion::Resp2,
+            NativeExecution {
+                budget: ExecutionBudget::Service,
+                sink: None
+            }
+        )
+        .unwrap()
+    );
+    assert_eq!(out, b"+OK\r\n");
     out.clear();
-    lua_sorted_read(&db, words[0], args, &mut out, RespVersion::Resp2, 24, 128).unwrap();
-    assert_eq!(out, b"*2\r\n$4\r\naaaa\r\n$4\r\nbbbb\r\n");
+    let args: &[&[u8]] = &[b"JSON.NUMINCRBY", b"doc", b"$.n", b"0.5"];
+    let mut seen = false;
+    let mut emit = |wire: &mut Vec<u8>, reply: ReadReply<'_>| {
+        assert!(wire.is_empty());
+        match reply {
+            ReadReply::JsonValues(page) => {
+                assert!(page.array && !page.expanded);
+                assert_eq!(page.values, &[Some(serde_json::json!(2.5))]);
+            }
+            _ => panic!("expected native JSON numeric projection"),
+        }
+        seen = true;
+    };
+    assert!(
+        execute(
+            &db,
+            args[0],
+            Args::Borrowed(args),
+            &mut out,
+            RespVersion::Resp3,
+            NativeExecution {
+                budget: ExecutionBudget::Script,
+                sink: Some(&mut emit)
+            }
+        )
+        .unwrap()
+    );
+    assert!(seen && out.is_empty());
+    assert_eq!(std::mem::size_of::<ReadReply<'_>>(), 24);
+    let toggle: &[&[u8]] = &[b"JSON.TOGGLE", b"doc", b".b"];
+    for (version, expected) in [
+        (RespVersion::Resp2, b"$5\r\nfalse\r\n".as_slice()),
+        (RespVersion::Resp3, b"$4\r\ntrue\r\n"),
+    ] {
+        assert!(
+            execute(
+                &db,
+                toggle[0],
+                Args::Borrowed(toggle),
+                &mut out,
+                version,
+                NativeExecution {
+                    budget: ExecutionBudget::Service,
+                    sink: None
+                }
+            )
+            .unwrap()
+        );
+        assert_eq!(out, expected);
+        out.clear();
+    }
+}
+
+#[cfg(all(feature = "lua", feature = "json"))]
+#[test]
+fn native_json_read_reply_borrows_object_keys_without_wire() {
+    use super::{Args, ExecutionBudget, NativeExecution, ReadReply, RespVersion, execute};
+    use crate::engine::JsonAtom;
+    let db = ByteStore::new(4);
+    let mut out = Vec::new();
+    let set: &[&[u8]] = &[b"JSON.SET", b"doc", b"$", br#"{"o":{"a":1,"b":2}}"#];
+    assert!(
+        execute(
+            &db,
+            set[0],
+            Args::Borrowed(set),
+            &mut out,
+            RespVersion::Resp2,
+            NativeExecution {
+                budget: ExecutionBudget::Service,
+                sink: None
+            }
+        )
+        .unwrap()
+    );
+    out.clear();
+    let args: &[&[u8]] = &[b"JSON.OBJKEYS", b"doc", b"$.o"];
+    let mut seen = false;
+    let mut emit = |wire: &mut Vec<u8>, reply: ReadReply<'_>| {
+        assert!(wire.is_empty());
+        match reply {
+            ReadReply::JsonRead(page) => {
+                assert_eq!(page.wrappers, 1);
+                let JsonAtom::Keys(map) = &page.atom else {
+                    panic!("expected borrowed keys")
+                };
+                assert_eq!(
+                    map.keys().map(String::as_str).collect::<Vec<_>>(),
+                    ["a", "b"]
+                );
+            }
+            _ => panic!("expected native JSON projection"),
+        }
+        seen = true;
+    };
+    assert!(
+        execute(
+            &db,
+            args[0],
+            Args::Borrowed(args),
+            &mut out,
+            RespVersion::Resp3,
+            NativeExecution {
+                budget: ExecutionBudget::Script,
+                sink: Some(&mut emit)
+            }
+        )
+        .unwrap()
+    );
+    assert!(seen && out.is_empty());
+    assert_eq!(std::mem::size_of::<ReadReply<'_>>(), 24);
+}
+
+#[cfg(all(feature = "lua", feature = "json"))]
+#[test]
+fn native_json_document_reply_borrows_projection_without_wire() {
+    use super::{Args, ExecutionBudget, NativeExecution, ReadReply, RespVersion, execute};
+    let db = ByteStore::new(4);
+    let mut out = Vec::new();
+    let set: &[&[u8]] = &[b"JSON.SET", b"doc", b"$", br#"{"o":{"a":1}}"#];
+    assert!(
+        execute(
+            &db,
+            set[0],
+            Args::Borrowed(set),
+            &mut out,
+            RespVersion::Resp2,
+            NativeExecution {
+                budget: ExecutionBudget::Service,
+                sink: None
+            }
+        )
+        .unwrap()
+    );
+    out.clear();
+    let args: &[&[u8]] = &[b"JSON.GET", b"doc", b"FORMAT", b"EXPAND", b"$.o"];
+    let mut seen = false;
+    let mut emit = |wire: &mut Vec<u8>, reply: ReadReply<'_>| {
+        assert!(wire.is_empty());
+        match reply {
+            ReadReply::JsonDocument(page) => {
+                assert_eq!(page.groups.len(), 1);
+                assert!(
+                    matches!(&page.groups[0][0], crate::engine::JsonDocumentItem::Borrowed(value) if value.is_object())
+                );
+            }
+            _ => panic!("expected borrowed native projection"),
+        }
+        seen = true;
+    };
+    assert!(
+        execute(
+            &db,
+            args[0],
+            Args::Borrowed(args),
+            &mut out,
+            RespVersion::Resp3,
+            NativeExecution {
+                budget: ExecutionBudget::Script,
+                sink: Some(&mut emit)
+            }
+        )
+        .unwrap()
+    );
+    assert!(seen && out.is_empty());
+    assert_eq!(std::mem::size_of::<ReadReply<'_>>(), 24);
 }

@@ -61,3 +61,122 @@ fn sort_key_bytes_match_expression_output_without_expanding_dual_values() {
         assert_eq!(value.output_ref().as_deref(), expected.as_deref());
     }
 }
+
+#[cfg(feature = "lua")]
+#[test]
+fn script_nocontent_emits_borrowed_native_ids_without_wire() {
+    use crate::{
+        commands::{ExecutionBudget, NativeExecution},
+        engine::ReadReply,
+        resp_codec::RespVersion,
+    };
+    use nazo_state::{ByteStore, DatabaseId};
+    let db = ByteStore::new(4);
+    let catalog = crate::search::Catalog::default();
+    let scope = catalog.scope(false);
+    let mut out = Vec::new();
+    scope
+        .run(
+            &db,
+            DatabaseId(0),
+            Args::Borrowed(&[
+                b"FT.CREATE",
+                b"idx",
+                b"ON",
+                b"HASH",
+                b"PREFIX",
+                b"1",
+                b"doc:",
+                b"SCHEMA",
+                b"tag",
+                b"TAG",
+            ]),
+            RespVersion::Resp2,
+            &mut out,
+        )
+        .unwrap();
+    assert_eq!(out, b"+OK\r\n");
+    out.clear();
+    crate::engine::execute_version(
+        &db,
+        Args::Borrowed(&[b"HSET", b"doc:name", b"tag", b"live"]),
+        &mut out,
+        RespVersion::Resp2,
+    )
+    .unwrap();
+    assert_eq!(out, b":1\r\n");
+    scope.finish(&db).unwrap();
+    out.clear();
+    let mut emitted = 0;
+    let mut sink = |wire: &mut Vec<u8>, reply: ReadReply<'_>| {
+        assert!(wire.is_empty());
+        let ReadReply::SearchIds(ids) = reply else {
+            panic!("expected borrowed search page")
+        };
+        assert_eq!(ids.meta.total, 1);
+        assert_eq!(ids.names, [b"doc:name".as_slice()]);
+        emitted += 1;
+    };
+    let mut execution = NativeExecution {
+        budget: ExecutionBudget::Script,
+        sink: Some(&mut sink),
+    };
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        scope
+            .run_script(
+                &db,
+                DatabaseId(0),
+                Args::Borrowed(&[b"FT.SEARCH", b"idx", b"@tag:{live}", b"NOCONTENT"]),
+                version,
+                &mut out,
+                &mut execution,
+            )
+            .unwrap();
+    }
+    assert_eq!(emitted, 2);
+    assert!(out.is_empty());
+    let mut emitted = 0;
+    let mut sink = |wire: &mut Vec<u8>, reply: ReadReply<'_>| {
+        assert!(wire.is_empty());
+        let ReadReply::SearchFields(page) = reply else {
+            panic!("expected projected fields")
+        };
+        assert_eq!(page.meta.total, 1);
+        let mut rows = page.rows();
+        let (name, fields) = rows.next().unwrap();
+        assert_eq!(name, b"doc:name");
+        assert_eq!(
+            fields.collect::<Vec<_>>(),
+            [(b"tag".as_slice(), Some(b"live".as_slice()))]
+        );
+        assert!(rows.next().is_none());
+        emitted += 1;
+    };
+    let mut execution = NativeExecution {
+        budget: ExecutionBudget::Script,
+        sink: Some(&mut sink),
+    };
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        scope
+            .run_script(
+                &db,
+                DatabaseId(0),
+                Args::Borrowed(&[
+                    b"FT.SEARCH",
+                    b"idx",
+                    b"@tag:{live}",
+                    b"RETURN",
+                    b"1",
+                    b"tag",
+                ]),
+                version,
+                &mut out,
+                &mut execution,
+            )
+            .unwrap();
+    }
+    assert_eq!(emitted, 2);
+    assert!(out.is_empty());
+    #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+    assert_eq!(std::mem::size_of::<ReadReply<'_>>(), 24);
+}

@@ -41,21 +41,31 @@ impl std::ops::Deref for JsonSelection<'_> {
     }
 }
 
-impl JsonSelection<'_> {
+impl<'a> JsonSelection<'a> {
+    pub fn value(&self) -> &'a Value {
+        self.value
+    }
+
     /// Serialize this value without widening a typed array through another JSON tree.
     pub fn render(&self, indent: &[u8], newline: &[u8], space: &[u8]) -> io::Result<Vec<u8>> {
-        let mut sink = BoundedDocument(Vec::new());
-        serialization::write_formatted(
-            &mut sink,
+        self.render_bounded(indent, newline, space, MAX_JSON_BYTES)
+    }
+
+    pub fn render_bounded(
+        &self,
+        indent: &[u8],
+        newline: &[u8],
+        space: &[u8],
+        limit: usize,
+    ) -> io::Result<Vec<u8>> {
+        render_with_limit(
             &typed::Rendered {
                 value: self.value,
                 types: self.types,
             },
-            indent,
-            newline,
-            space,
-        )?;
-        Ok(sink.0)
+            limit,
+            [indent, newline, space],
+        )
     }
 
     /// Bytes in this engine's encoded document value, excluding the keyspace
@@ -235,10 +245,109 @@ pub struct DocumentPath {
     index: Option<i64>,
     static_path: bool,
     projection: Option<Box<projection::Expr>>,
+    limits: Option<SelectionLimits>,
+}
+
+#[derive(Clone, Copy)]
+struct SelectionLimits {
+    work: usize,
+    bytes: usize,
+}
+
+#[derive(Clone, Copy)]
+struct SelectCost {
+    recursive: bool,
+    selectors: usize,
+    enumerates: bool,
+    predicate: bool,
+}
+
+impl SelectCost {
+    fn new(step: &str) -> Self {
+        // The existing parser already isolates one selector segment. Count
+        // separators outside quotes rather than interpreting selector text.
+        let mut quote = None;
+        let mut escaped = false;
+        let mut selectors = 1usize;
+        let mut enumerates = false;
+        let mut predicate = false;
+        for byte in step.bytes() {
+            if escaped {
+                escaped = false;
+            } else if let Some(q) = quote {
+                if byte == b'\\' {
+                    escaped = true;
+                } else if byte == q {
+                    quote = None;
+                }
+            } else {
+                match byte {
+                    b'\'' | b'"' => quote = Some(byte),
+                    b',' => selectors += 1,
+                    b'*' | b':' => enumerates = true,
+                    b'?' => predicate = true,
+                    _ => (),
+                }
+            }
+        }
+        Self {
+            recursive: step.starts_with(".."),
+            selectors,
+            enumerates,
+            predicate,
+        }
+    }
+
+    fn charge(self, node: &Value, work: &mut usize, limit: usize) -> io::Result<()> {
+        fn visit(
+            cost: SelectCost,
+            node: &Value,
+            depth: usize,
+            work: &mut usize,
+            limit: usize,
+        ) -> io::Result<()> {
+            let children = match node {
+                Value::Array(values) => values.len(),
+                Value::Object(values) => values.len(),
+                _ => 0,
+            };
+            let fanout = if cost.enumerates { children.max(1) } else { 1 };
+            // Recursive located queries clone the current location as they
+            // traverse, even when a name selector never matches.
+            let charge = cost
+                .selectors
+                .saturating_mul(fanout)
+                .saturating_mul(depth + 1);
+            *work = work.saturating_add(charge);
+            if *work > limit {
+                return Err(invalid("ERR script JSON path exceeds work budget"));
+            }
+            if cost.recursive {
+                match node {
+                    Value::Array(values) => {
+                        for value in values {
+                            visit(cost, value, depth + 1, work, limit)?;
+                        }
+                    }
+                    Value::Object(values) => {
+                        for value in values.values() {
+                            visit(cost, value, depth + 1, work, limit)?;
+                        }
+                    }
+                    _ => (),
+                }
+            }
+            Ok(())
+        }
+        visit(self, node, 0, work, limit)
+    }
 }
 
 enum PathStep {
-    Select(JsonPath),
+    Select {
+        query: JsonPath,
+        cost: SelectCost,
+    },
     Filter {
         predicate: Box<projection::Predicate>,
         recursive: bool,
@@ -341,6 +450,7 @@ impl DocumentPath {
                     index: None,
                     static_path: false,
                     projection: Some(Box::new(expr)),
+                    limits: None,
                 },
             }
         } else {
@@ -470,7 +580,10 @@ impl DocumentPath {
                         JsonPath::parse(&format!("$[{}]", serde_json::to_string(field).unwrap()))
                     })
             });
-            steps.push(PathStep::Select(parsed.map_err(json_error)?));
+            steps.push(PathStep::Select {
+                query: parsed.map_err(json_error)?,
+                cost: SelectCost::new(step),
+            });
         }
         Ok(Self {
             source: path.to_owned(),
@@ -480,6 +593,7 @@ impl DocumentPath {
             index,
             static_path,
             projection: None,
+            limits: None,
         })
     }
     pub fn modern(&self) -> bool {
@@ -497,6 +611,30 @@ impl DocumentPath {
     /// Wildcards, recursive descent, filters and unions do not.
     pub fn has_defined_order(&self) -> bool {
         self.static_path && self.projection.is_none()
+    }
+
+    /// Apply the caller's resource budget to the existing native selection
+    /// evaluator. Plain wildcard, slice, union and recursive paths are
+    /// admitted by their actual bounded traversal, not a command whitelist.
+    pub fn limit_selection(&mut self, work: usize, bytes: usize) -> io::Result<()> {
+        // Expression evaluation can issue nested queries and must be charged
+        // across them; do not admit it under a per-segment bound alone.
+        if self.computed()
+            || self.steps.iter().any(|step| match step {
+                PathStep::Filter { .. } => true,
+                PathStep::Select { cost, .. } => cost.predicate,
+            })
+        {
+            return Err(invalid("ERR script JSON expression exceeds work budget"));
+        }
+        self.limits = Some(SelectionLimits { work, bytes });
+        Ok(())
+    }
+
+    fn mutation_limits(&self) -> Option<SelectionLimits> {
+        // Static commands retain their established script commit boundary.
+        // Additional limits apply to fanout mutations.
+        self.limits.filter(|_| !self.has_defined_order())
     }
 
     fn addressable(&self) -> io::Result<()> {
@@ -558,17 +696,24 @@ impl DocumentPath {
             let mut next = Vec::new();
             for (prefix, value) in values {
                 match step {
-                    PathStep::Select(step) => {
-                        let matches = step.query_located(value);
+                    PathStep::Select { query, cost } => {
+                        if let Some(limits) = self.limits {
+                            // query_located materializes its matches. Charge
+                            // visits and worst selector fanout before that
+                            // allocation, not only after receiving the list.
+                            cost.charge(value, &mut work, limits.work)?;
+                        }
+                        let matches = query.query_located(value);
                         work = work.saturating_add(1 + matches.len());
-                        if work > 1_000_000 {
+                        if work > self.limits.map_or(1_000_000, |limits| limits.work) {
                             return Err(invalid("ERR JSON path result exceeds budget"));
                         }
                         for item in matches.iter() {
-                            next.push((
-                                prefix.step(item.location(), &mut path_bytes)?,
-                                item.node(),
-                            ));
+                            let location = prefix.step(item.location(), &mut path_bytes)?;
+                            if self.limits.is_some_and(|limits| path_bytes > limits.bytes) {
+                                return Err(invalid("ERR script JSON path exceeds work budget"));
+                            }
+                            next.push((location, item.node()));
                         }
                     }
                     PathStep::Filter {
@@ -767,9 +912,19 @@ impl<B: NativeBackend> Native<B> {
             }
             let mut doc = bytes.map(typed::Document::stored).transpose()?;
             let plan = SetPlan::prepare(doc.as_ref(), path, mode)?;
-            if plan.apply(&mut doc, &value, raw_json.len(), merge)? {
+            let limits = path.mutation_limits();
+            let input_bytes = if limits.is_some() {
+                input.len()
+            } else {
+                raw_json.len()
+            };
+            if plan.apply(&mut doc, &value, input_bytes, merge, limits)? {
                 Ok((
-                    Change::set(doc.as_ref().expect("updated document").encode()?),
+                    Change::set(
+                        doc.as_ref()
+                            .expect("updated document")
+                            .encode_scoped(limits.map(|limit| limit.bytes))?,
+                    ),
                     true,
                 ))
             } else {
@@ -804,6 +959,24 @@ impl<B: NativeBackend> Native<B> {
                     .then_with(|| bk.cmp(ak))
             });
             targets.dedup();
+            let limits = path.mutation_limits();
+            if let Some(limits) = limits {
+                let mut work = 0usize;
+                for target in &targets {
+                    let (parent, _) = target.rsplit_once('/').unwrap();
+                    let parent_members = match doc.value.pointer(parent) {
+                        Some(Value::Array(items)) => items.len(),
+                        Some(Value::Object(fields)) => fields.len(),
+                        _ => 0,
+                    };
+                    work = work
+                        .saturating_add(1 + parent_members)
+                        .saturating_add(doc.arrays.len());
+                    if work > limits.work {
+                        return Err(invalid("ERR script JSON mutation exceeds work budget"));
+                    }
+                }
+            }
             let mut count = 0;
             for ptr in targets {
                 let (parent, field) = ptr.rsplit_once('/').unwrap();
@@ -846,7 +1019,7 @@ impl<B: NativeBackend> Native<B> {
                     if empty {
                         Change::Delete
                     } else {
-                        Change::set(doc.encode()?)
+                        Change::set(doc.encode_scoped(limits.map(|limit| limit.bytes))?)
                     },
                     count,
                 ))
@@ -859,16 +1032,79 @@ impl<B: NativeBackend> Native<B> {
     /// Parse client paths only after finding a JSON document, under the same
     /// read guard. This preserves missing-key replies without a second lookup.
     pub fn json_get_paths_raw(&self, key: &[u8], paths: &[&[u8]]) -> io::Result<Option<Vec<u8>>> {
+        self.json_get_paths_raw_scoped(key, paths, None, [b""; 3])
+    }
+
+    /// Use the same parser and renderer while bounding materialization to one
+    /// ordered selection per path within the caller's snapshot budget.
+    pub fn json_get_paths_raw_bounded(
+        &self,
+        key: &[u8],
+        paths: &[&[u8]],
+        max_bytes: usize,
+        max_work: usize,
+    ) -> io::Result<Option<Vec<u8>>> {
+        self.json_get_paths_raw_scoped(
+            key,
+            paths,
+            Some(SelectionLimits {
+                work: max_work,
+                bytes: max_bytes,
+            }),
+            [b""; 3],
+        )
+    }
+
+    /// Render the same typed selections directly with the requested textual
+    /// formatting. No intermediate JSON string parse is needed.
+    pub fn json_get_paths_raw_formatted(
+        &self,
+        key: &[u8],
+        paths: &[&[u8]],
+        formatting: [&[u8]; 3],
+        limits: Option<(usize, usize)>,
+    ) -> io::Result<Option<Vec<u8>>> {
+        self.json_get_paths_raw_scoped(
+            key,
+            paths,
+            limits.map(|(bytes, work)| SelectionLimits { work, bytes }),
+            formatting,
+        )
+    }
+
+    #[inline]
+    fn json_get_paths_raw_scoped(
+        &self,
+        key: &[u8],
+        paths: &[&[u8]],
+        limits: Option<SelectionLimits>,
+        formatting: [&[u8]; 3],
+    ) -> io::Result<Option<Vec<u8>>> {
         self.0.native_read(key, |raw| {
             let Some(raw) = raw else {
                 return Ok(None);
             };
             contents(raw)?;
-            let paths = paths
+            let mut paths = paths
                 .iter()
                 .map(|raw| DocumentPath::parse(raw))
                 .collect::<io::Result<Vec<_>>>()?;
-            render_paths(Some(raw), &paths, MissingPath::Error)
+            if let Some(limits) = limits {
+                if raw.len() > limits.bytes {
+                    return Err(invalid("ERR script JSON path exceeds work budget"));
+                }
+                let n = paths.len().max(1);
+                for path in &mut paths {
+                    path.limit_selection(limits.work / n, limits.bytes)?;
+                }
+            }
+            render_paths(
+                Some(raw),
+                &paths,
+                MissingPath::Error,
+                limits.map_or(MAX_JSON_BYTES, |limits| limits.bytes),
+                formatting,
+            )
         })?
     }
 
@@ -881,15 +1117,34 @@ impl<B: NativeBackend> Native<B> {
         raw_paths: &[&[u8]],
         visit: impl FnOnce(Option<(&[DocumentPath], &[Vec<JsonSelection<'_>>])>) -> io::Result<R>,
     ) -> io::Result<R> {
+        self.json_selections_with_limits(key, raw_paths, None, visit)
+    }
+
+    pub fn json_selections_with_limits<R>(
+        &self,
+        key: &[u8],
+        raw_paths: &[&[u8]],
+        limits: Option<(usize, usize)>,
+        visit: impl FnOnce(Option<(&[DocumentPath], &[Vec<JsonSelection<'_>>])>) -> io::Result<R>,
+    ) -> io::Result<R> {
         self.0.native_read(key, |raw| {
             let Some(raw) = raw else {
                 return visit(None);
             };
-            let doc = typed::Document::stored(contents(raw)?)?;
-            let paths = raw_paths
+            let mut paths = raw_paths
                 .iter()
                 .map(|raw| DocumentPath::parse(raw))
                 .collect::<io::Result<Vec<_>>>()?;
+            if let Some((bytes, work)) = limits {
+                if raw.len() > bytes {
+                    return Err(invalid("ERR script JSON path exceeds work budget"));
+                }
+                let n = paths.len().max(1);
+                for path in &mut paths {
+                    path.limit_selection(work / n, bytes)?;
+                }
+            }
+            let doc = typed::Document::stored(contents(raw)?)?;
             let types = doc.types();
             let computed = paths
                 .iter()
@@ -926,8 +1181,9 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         paths: &[DocumentPath],
     ) -> io::Result<Option<Vec<u8>>> {
-        self.0
-            .native_read(key, |raw| render_paths(raw, paths, MissingPath::Error))?
+        self.0.native_read(key, |raw| {
+            render_paths(raw, paths, MissingPath::Error, MAX_JSON_BYTES, [b""; 3])
+        })?
     }
 
     pub fn json_mget(
@@ -935,15 +1191,41 @@ impl<B: NativeBackend> Native<B> {
         keys: &[&[u8]],
         path: &DocumentPath,
     ) -> io::Result<Vec<Option<Vec<u8>>>> {
+        self.json_mget_with_limit(keys, path, usize::MAX)
+    }
+
+    /// Bound the materialized reply while retaining the same atomic read.
+    pub fn json_mget_with_limit(
+        &self,
+        keys: &[&[u8]],
+        path: &DocumentPath,
+        limit: usize,
+    ) -> io::Result<Vec<Option<Vec<u8>>>> {
         self.0.native_read_many(keys, |rows| {
+            if limit != usize::MAX
+                && rows
+                    .iter()
+                    .flatten()
+                    .fold(0usize, |sum, raw| sum.saturating_add(raw.len()))
+                    > limit
+            {
+                return Err(invalid("ERR script JSON path exceeds work budget"));
+            }
+            let mut size = 0usize;
             rows.iter()
                 .map(|raw| {
-                    // MGET treats a non-document as a miss independently for each key.
-                    render_paths(
+                    let value = render_paths(
                         (*raw).filter(|r| r.starts_with(&HEADER)),
                         std::slice::from_ref(path),
                         MissingPath::Null,
-                    )
+                        limit.saturating_sub(size).min(MAX_JSON_BYTES),
+                        [b""; 3],
+                    )?;
+                    size = size.saturating_add(value.as_ref().map_or(0, Vec::len));
+                    if size > limit {
+                        return Err(invalid("ERR JSON reply exceeds limit"));
+                    }
+                    Ok(value)
                 })
                 .collect()
         })?
@@ -959,12 +1241,18 @@ fn render_paths(
     raw: Option<&[u8]>,
     paths: &[DocumentPath],
     missing: MissingPath,
+    output_limit: usize,
+    formatting: [&[u8]; 3],
 ) -> io::Result<Option<Vec<u8>>> {
     let Some(raw) = raw else {
         return Ok(None);
     };
     if paths.is_empty() {
-        return Ok(Some(body(raw)?.to_vec()));
+        let bytes = body(raw)?;
+        if bytes.len() > output_limit {
+            return Err(invalid("ERR JSON output exceeds limit"));
+        }
+        return Ok(Some(bytes.to_vec()));
     }
     let doc = typed::Document::stored(contents(raw)?)?;
     let types = doc.types();
@@ -1007,20 +1295,23 @@ fn render_paths(
             })
         };
         if paths.len() == 1 {
-            return to_bytes(&value).map(Some);
+            return render_with_limit(&value, output_limit, formatting).map(Some);
         }
         object.insert(path.source.as_str(), value);
     }
-    to_bytes(&object).map(Some)
+    render_with_limit(&object, output_limit, formatting).map(Some)
 }
 
-struct BoundedDocument(Vec<u8>);
+struct BoundedDocument {
+    bytes: Vec<u8>,
+    limit: usize,
+}
 impl io::Write for BoundedDocument {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        if bytes.len() > MAX_JSON_BYTES.saturating_sub(self.0.len()) {
+        if bytes.len() > self.limit.saturating_sub(self.bytes.len()) {
             return Err(invalid("ERR JSON output exceeds limit"));
         }
-        self.0.extend_from_slice(bytes);
+        self.bytes.extend_from_slice(bytes);
         Ok(bytes.len())
     }
     fn flush(&mut self) -> io::Result<()> {
@@ -1028,9 +1319,24 @@ impl io::Write for BoundedDocument {
     }
 }
 fn to_bytes<T: serde::Serialize>(value: &T) -> io::Result<Vec<u8>> {
-    let mut sink = BoundedDocument(Vec::new());
-    json_write(&mut sink, value)?;
-    Ok(sink.0)
+    to_bytes_with_limit(value, MAX_JSON_BYTES)
+}
+
+fn to_bytes_with_limit<T: serde::Serialize>(value: &T, limit: usize) -> io::Result<Vec<u8>> {
+    render_with_limit(value, limit, [b""; 3])
+}
+
+fn render_with_limit<T: serde::Serialize>(
+    value: &T,
+    limit: usize,
+    [indent, newline, space]: [&[u8]; 3],
+) -> io::Result<Vec<u8>> {
+    let mut sink = BoundedDocument {
+        bytes: Vec::new(),
+        limit,
+    };
+    serialization::write_formatted(&mut sink, value, indent, newline, space)?;
+    Ok(sink.bytes)
 }
 
 /// A path operation stages all edits in a private document and publishes once.
@@ -1225,10 +1531,21 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         resolve: impl FnOnce() -> io::Result<(DocumentPath, JsonEdit)>,
     ) -> io::Result<(DocumentPath, Vec<Option<Value>>)> {
+        self.json_edit_resolved_projected(key, resolve, |path, result| Ok((path, result)))
+    }
+
+    /// Project or validate an edit's existing result before publishing the
+    /// document. The callback must not re-enter storage.
+    pub fn json_edit_resolved_projected<R>(
+        &self,
+        key: &[u8],
+        resolve: impl FnOnce() -> io::Result<(DocumentPath, JsonEdit)>,
+        project: impl FnOnce(DocumentPath, Vec<Option<Value>>) -> io::Result<R>,
+    ) -> io::Result<R> {
         self.modify_json(key, |raw| {
             let (path, edit) = resolve()?;
             let (change, result) = edit_document(raw, &path, |_| true, || Ok(&edit))?;
-            Ok((change, (path, result)))
+            Ok((change, project(path, result)?))
         })
     }
 }
@@ -1358,6 +1675,7 @@ impl SetPlan {
         value: &typed::Document,
         input_bytes: usize,
         merge: bool,
+        limits: Option<SelectionLimits>,
     ) -> io::Result<bool> {
         let mut changed = false;
         match self {
@@ -1377,6 +1695,50 @@ impl SetPlan {
                     return Err(invalid("ERR JSON document exceeds limit"));
                 }
                 let Some(doc) = doc else { return Ok(false) };
+                if let Some(limits) = limits {
+                    if paths.len().saturating_mul(input_bytes) > limits.bytes {
+                        return Err(invalid("ERR script value exceeds budget"));
+                    }
+                    // Merge and replacement both touch array type metadata.
+                    // Charge potential repeated scans before cloning values.
+                    let mut nodes = 0usize;
+                    fn count_nodes(value: &Value, count: &mut usize, max: usize) -> io::Result<()> {
+                        *count = count.saturating_add(1);
+                        if *count > max {
+                            return Err(invalid("ERR script JSON mutation exceeds work budget"));
+                        }
+                        match value {
+                            Value::Array(items) => {
+                                for item in items {
+                                    count_nodes(item, count, max)?;
+                                }
+                            }
+                            Value::Object(fields) => {
+                                for item in fields.values() {
+                                    count_nodes(item, count, max)?;
+                                }
+                            }
+                            _ => (),
+                        }
+                        Ok(())
+                    }
+                    count_nodes(&value.value, &mut nodes, limits.work)?;
+                    let per_target = nodes
+                        .saturating_add(doc.arrays.len())
+                        .saturating_add(value.arrays.len());
+                    let work = if merge {
+                        // Every patch node can update array metadata or remove
+                        // a member. Bound the possible scans of this target.
+                        let mut doc_nodes = 0;
+                        count_nodes(&doc.value, &mut doc_nodes, limits.work)?;
+                        nodes.saturating_mul(doc_nodes.saturating_add(doc.arrays.len()).max(1))
+                    } else {
+                        per_target
+                    };
+                    if paths.len().saturating_mul(work) > limits.work {
+                        return Err(invalid("ERR script JSON mutation exceeds work budget"));
+                    }
+                }
                 for ptr in paths {
                     if let Self::Insert { leaf, .. } = self {
                         if let Some(obj) = doc.value.pointer_mut(ptr).and_then(Value::as_object_mut)
@@ -1416,6 +1778,7 @@ pub fn json_mset_changes(
         ops.iter()
             .map(|(slot, path, input)| (*slot, BatchPath::Parsed(path), *input)),
         |_| {},
+        |_| Ok(()),
     )
 }
 
@@ -1426,12 +1789,23 @@ pub fn json_mset_observed_changes(
     original: &[Option<crate::EntryRef<'_, [u8]>>],
     ops: &[(usize, &[u8], &[u8])],
 ) -> (Vec<crate::TransactionEdit>, io::Result<bool>) {
+    json_mset_observed_with_policy(original, ops, |_| Ok(()))
+}
+
+/// Apply a caller's path admission to the parsed batch before any edit
+/// is applied. This is the same write-open/atomic projection as JSON.MSET.
+pub fn json_mset_observed_with_policy(
+    original: &[Option<crate::EntryRef<'_, [u8]>>],
+    ops: &[(usize, &[u8], &[u8])],
+    path_policy: impl Fn(&mut DocumentPath) -> io::Result<()>,
+) -> (Vec<crate::TransactionEdit>, io::Result<bool>) {
     let mut opened = vec![false; original.len()];
     let result = mset_changes(
         original,
         ops.iter()
             .map(|(slot, path, input)| (*slot, BatchPath::Raw(path), *input)),
         |slot| opened[slot] = true,
+        path_policy,
     );
     let (mut changes, result) = match result {
         Ok((changes, complete)) => (changes, Ok(complete)),
@@ -1457,10 +1831,12 @@ fn mset_changes<'a>(
     original: &[Option<crate::EntryRef<'_, [u8]>>],
     ops: impl ExactSizeIterator<Item = (usize, BatchPath<'a>, &'a [u8])>,
     mut opened: impl FnMut(usize),
+    path_policy: impl Fn(&mut DocumentPath) -> io::Result<()>,
 ) -> io::Result<(Vec<crate::TransactionEdit>, bool)> {
     let mut documents: Vec<Option<typed::Document>> = (0..original.len()).map(|_| None).collect();
     let mut loaded = vec![false; original.len()];
     let mut dirty = vec![false; original.len()];
+    let mut output_limits = None;
     let mut actions = Vec::with_capacity(ops.len());
     for (slot, path, input) in ops {
         if slot >= original.len() {
@@ -1473,24 +1849,30 @@ fn mset_changes<'a>(
                 .transpose()?;
             loaded[slot] = true;
         }
-        let parsed;
+        let mut parsed;
         let path = match path {
             BatchPath::Parsed(path) => path,
             BatchPath::Raw(raw) => {
                 std::str::from_utf8(raw)
                     .map_err(|_| json_error("Couldn't parse as UTF-8 string"))?;
                 parsed = DocumentPath::parse(raw)?;
+                path_policy(&mut parsed)?;
                 &parsed
             }
         };
         let plan = SetPlan::prepare(documents[slot].as_ref(), path, JsonSetMode::Set)?;
         std::str::from_utf8(input).map_err(|_| json_error("Couldn't parse as UTF-8 string"))?;
         let value = typed::Document::parse(input, None)?;
-        actions.push((slot, plan, value, input.len()));
+        let limits = path.mutation_limits();
+        if let Some(limits) = limits {
+            output_limits.get_or_insert_with(|| vec![None; original.len()])[slot] =
+                Some(limits.bytes);
+        }
+        actions.push((slot, plan, value, input.len(), limits));
     }
     let mut complete = true;
-    for (slot, plan, value, bytes) in actions {
-        let changed = plan.apply(&mut documents[slot], &value, bytes, false)?;
+    for (slot, plan, value, bytes, limits) in actions {
+        let changed = plan.apply(&mut documents[slot], &value, bytes, false, limits)?;
         complete &= changed;
         dirty[slot] |= changed;
     }
@@ -1500,7 +1882,9 @@ fn mset_changes<'a>(
         .map(|(i, doc)| {
             let change = if dirty[i] {
                 Change::Put {
-                    value: doc.unwrap().encode()?,
+                    value: doc
+                        .unwrap()
+                        .encode_scoped(output_limits.as_ref().and_then(|limits| limits[i]))?,
                     expires_at: original[i].and_then(|e| e.expires_at),
                 }
             } else {

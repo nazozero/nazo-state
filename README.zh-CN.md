@@ -28,6 +28,8 @@ cargo build --release --locked -p nazo-state-server
 target/release/nazo-state-server 127.0.0.1:6380 128
 ```
 
+Linux GNU 独立服务默认使用 jemalloc，构建需要 C 编译器和 GNU Make。嵌入式库沿用宿主分配器。若要保留相同的命令集并使用系统分配器，在构建命令后追加 `--no-default-features --features replication,cluster,sentinel,vector,timeseries,probabilistic,json,search`。
+
 在另一个终端用 RESP2 写入，用 RESP3 读取。
 
 ```sh
@@ -84,7 +86,7 @@ fn main() -> std::io::Result<()> {
 - **类型化视图与字节视图**共享同一组键。可以借用数据、取出副本，或原子地更新一个值。[嵌入式指南](docs/integration/embedded.md)
 - **原生集合**支持哈希、列表、集合、有序集合和流。无论底层采用紧凑编码还是原生容器，过期与事务语义都一致。[命令示例](docs/protocol/commands.md)
 - **[TLS 1.3](docs/protocol/tls.md)** 可按需编译。节点间支持双向证书认证，可优先或强制使用 X25519MLKEM768 混合密钥交换。
-- **RESP 会话**可在进程内执行，也可通过 TCP 访问。服务端还可选用 JSON、搜索、向量与时间序列功能。当前不支持 Lua 脚本，接入前请核对 [Redis 兼容范围](docs/protocol/redis-compatibility.md)。
+- **RESP 会话**可在进程内执行，也可通过 TCP 访问。服务端还可选用 JSON、搜索、向量与时间序列功能。Lua 脚本和 Function 库可通过可选 `lua` 特性启用，默认构建不包含解释器。接入前请核对 [Redis 兼容范围](docs/protocol/redis-compatibility.md)。
 
 ## 持久化
 

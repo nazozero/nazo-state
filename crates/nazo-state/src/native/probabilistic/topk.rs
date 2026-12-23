@@ -18,6 +18,24 @@ pub struct TopKMember<'a> {
 }
 impl<'a> TopK<'a> {
     pub fn new(k: u32, width: u32, depth: u32, decay: f64) -> io::Result<Self> {
+        Self::new_impl::<false>(k, width, depth, decay, 0)
+    }
+    pub fn new_bounded(
+        k: u32,
+        width: u32,
+        depth: u32,
+        decay: f64,
+        byte_limit: usize,
+    ) -> io::Result<Self> {
+        Self::new_impl::<true>(k, width, depth, decay, byte_limit)
+    }
+    fn new_impl<const BOUNDED: bool>(
+        k: u32,
+        width: u32,
+        depth: u32,
+        decay: f64,
+        byte_limit: usize,
+    ) -> io::Result<Self> {
         if k == 0 {
             return Err(invalid("TopK: invalid k"));
         }
@@ -34,6 +52,14 @@ impl<'a> TopK<'a> {
             .checked_mul(depth as usize)
             .and_then(|n| n.checked_mul(8))
             .ok_or_else(|| invalid("TopK: insufficient memory"))?;
+        if BOUNDED
+            && bytes
+                .saturating_add((k as usize).saturating_mul(std::mem::size_of::<TopKMember<'_>>()))
+                .saturating_add(34)
+                > byte_limit
+        {
+            return Err(invalid("ERR script sketch exceeds value budget"));
+        }
         let mut heap = Vec::new();
         heap.try_reserve_exact(k as usize)
             .map_err(|_| invalid("TopK: insufficient memory"))?;
@@ -150,6 +176,83 @@ impl<'a> TopK<'a> {
         z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
         ((z ^ (z >> 31)) >> 11) as f64 * (1. / 9007199254740992.)
+    }
+    pub fn add_bounded(
+        &mut self,
+        item: &[u8],
+        amount: u32,
+        byte_limit: usize,
+        work: &mut usize,
+        bytes: &mut usize,
+        reply_bytes: &mut usize,
+    ) -> io::Result<Option<Vec<u8>>> {
+        let charge = |left: &mut usize, n| -> io::Result<()> {
+            *left = left
+                .checked_sub(n)
+                .ok_or_else(|| invalid("ERR script sketch update exceeds work budget"))?;
+            Ok(())
+        };
+        let depth = self.depth as usize;
+        let k = self.k as usize;
+        // Charge the two row passes, worst-case member comparisons and heap
+        // repair. Preflight the actual colliding rows before the RNG mutates.
+        charge(
+            work,
+            depth
+                .saturating_mul(2)
+                .saturating_add(k.saturating_mul(2))
+                .saturating_add(k.checked_ilog2().unwrap_or(0) as usize + 1),
+        )?;
+        charge(
+            bytes,
+            item.len().saturating_mul(
+                depth
+                    .saturating_mul(2)
+                    .saturating_add(k.saturating_mul(2))
+                    .saturating_add(2),
+            ),
+        )?;
+        let fingerprint = hash32(item, 1919);
+        let collisions = (0..self.depth)
+            .filter(|row| {
+                let at = *row as usize * self.width as usize
+                    + (hash32(item, *row) % self.width) as usize;
+                let (fp, count) = self.bucket(at);
+                count != 0 && fp != fingerprint
+            })
+            .count();
+        charge(work, collisions.saturating_mul(amount as usize))?;
+        let existing = self.find(item, fingerprint).is_some();
+        let root_bytes = self.heap[0].item.as_ref().map_or(0, |m| m.len());
+        let payload = self
+            .heap
+            .iter()
+            .filter_map(|m| m.item.as_ref())
+            .fold(0usize, |n, m| n.saturating_add(m.len()).saturating_add(4));
+        let total = self
+            .buckets
+            .len()
+            .saturating_add(34)
+            .saturating_add(k.saturating_mul(std::mem::size_of::<TopKMember<'_>>()))
+            .saturating_add(payload);
+        if total.saturating_add(if existing {
+            0
+        } else {
+            item.len().saturating_add(4).saturating_sub(root_bytes)
+        }) > byte_limit
+        {
+            return Err(invalid("ERR script sketch exceeds value budget"));
+        }
+        // The root is the only possible evicted item. Bound retained replies
+        // before allocating/copying one across multiple updates.
+        if !existing && reply_bytes.saturating_add(root_bytes).saturating_add(16) > byte_limit {
+            return Err(invalid("ERR script command reply exceeds budget"));
+        }
+        let value = self.add(item, amount);
+        *reply_bytes = reply_bytes
+            .saturating_add(value.as_ref().map_or(0, Vec::len))
+            .saturating_add(16);
+        Ok(value)
     }
     pub fn add(&mut self, item: &[u8], amount: u32) -> Option<Vec<u8>> {
         let fingerprint = hash32(item, 1919);

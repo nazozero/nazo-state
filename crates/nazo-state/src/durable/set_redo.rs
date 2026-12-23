@@ -278,6 +278,7 @@ impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
         key: &[u8],
         random: &mut dyn FnMut(usize) -> usize,
         out: &mut Vec<u8>,
+        budget: Option<&mut crate::native::SetPopBudget>,
     ) -> Option<io::Result<usize>> {
         if let Err(e) = self.healthy() {
             return Some(Err(e));
@@ -290,7 +291,7 @@ impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
                 false,
                 Some((self.fixed_deadline_mapping(), &mut commit)),
                 false,
-                Some((random, out)),
+                Some((random, out, budget)),
             )
             .map(|r| r.and_then(|n| self.healthy().map(|()| n)))
     }

@@ -552,15 +552,17 @@ pub(super) fn dispatch(
         busy(out);
         return Ok(());
     };
-    let reply = crate::transaction::script_rows(db, database, waiters, &call.keys, |rows| {
-        call.run(
-            rows,
-            &waiters.scripts.interrupt,
-            &invocation,
-            version,
-            waiters.cluster_mode(),
-        )
-    })?;
+    let reply =
+        crate::transaction::script_rows(db, database, waiters, &call.keys, true, |rows, query| {
+            call.run(
+                &rows,
+                &waiters.scripts.interrupt,
+                &invocation,
+                version,
+                waiters.cluster_mode(),
+                query,
+            )
+        })?;
     out.extend_from_slice(&reply);
     Ok(())
 }
@@ -614,6 +616,7 @@ impl<'a> Call<'a> {
         invocation: &Invocation<'_>,
         version: RespVersion,
         in_cluster: bool,
+        query: Option<&super::ScriptQuery<'_>>,
     ) -> io::Result<Vec<u8>> {
         use super::interrupt::{BUSY, FunctionFrame, Kind};
         let args = self.args;
@@ -631,7 +634,15 @@ impl<'a> Call<'a> {
             version,
             active.token().clone(),
             |args, inner, read_only| {
-                execute_nested_controlled(store, &self.keys, read_only, args, inner, active.token())
+                execute_nested_controlled(
+                    store,
+                    &self.keys,
+                    read_only,
+                    args,
+                    inner,
+                    active.token(),
+                    query,
+                )
             },
         );
         let killed = active.finished_cancelled();
@@ -645,7 +656,7 @@ impl<'a> Call<'a> {
             Ok(reply) => reply,
             Err(error) => {
                 let mut reply = Vec::new();
-                replies::line(&mut reply, b"-ERR ", error.as_bytes());
+                super::append_runtime_error(&mut reply, &error);
                 reply
             }
         })
@@ -662,6 +673,7 @@ pub(crate) fn queued(
     indexed: impl Fn(&[u8]) -> bool,
     invocation: &io::Result<Option<Invocation<'_>>>,
     routed: bool,
+    query: Option<&super::ScriptQuery<'_>>,
 ) -> io::Result<()> {
     if let Some(reason) = super::unavailable_for_function(waiters, args, routed) {
         resp::error(out, reason);
@@ -677,13 +689,14 @@ pub(crate) fn queued(
         busy(out);
         return Ok(());
     };
-    if super::check_queued_keys(store, &call.keys, indexed, out)? {
+    if super::check_queued_keys(&call.keys, indexed, out) {
         out.extend_from_slice(&call.run(
             store,
             &waiters.scripts.interrupt,
             invocation,
             version,
             waiters.cluster_mode(),
+            query,
         )?);
     }
     Ok(())

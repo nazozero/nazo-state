@@ -9,6 +9,8 @@ pub fn clock() -> FixedClock {
     FixedClock::shared()
 }
 
+pub type GetExReply<'a> = dyn FnMut(&mut Vec<u8>, Option<&[u8]>) -> bool + 'a;
+
 pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
 
 pub trait Engine {
@@ -157,6 +159,17 @@ pub trait Engine {
         ))
     }
 
+    #[cfg(feature = "lua")]
+    fn script_cross_transfer(
+        &self,
+        _op: &crate::transfer::Transfer<'_>,
+    ) -> io::Result<crate::transfer::Outcome> {
+        Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "ERR script cross-database transfer requires scope",
+        ))
+    }
+
     fn indexed_move<R>(
         &self,
         keys: &[&[u8]],
@@ -175,6 +188,64 @@ pub trait Engine {
     ) -> io::Result<R> {
         self.indexed_commit(keys, run)
     }
+    fn indexed_copy<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        #[cfg(feature = "search")]
+        {
+            use nazo_state::native::search::order::{BatchPlan, CATALOG};
+            self.command_scope(|read| {
+                let plan = BatchPlan::from_catalog(
+                    read.entry(CATALOG).map(|entry| entry.value),
+                    keys,
+                    self.search_indexing_options(),
+                )?;
+                if let Some(plan) = plan {
+                    let plan = plan.copying();
+                    let keys = plan.keys();
+                    let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
+                    let now = crate::engine::clock()
+                        .sample_at(read.command_time())
+                        .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map_or(0, |elapsed| elapsed.as_millis() as u64);
+                    let (edits, result) = plan.apply(&entries, now, &mut Some(run))?;
+                    let changes = keys
+                        .into_iter()
+                        .zip(edits)
+                        .filter(|(_, edit)| {
+                            !matches!(edit, nazo_state::TransactionEdit::Value(Change::Keep))
+                        })
+                        .map(|(key, edit)| (key.to_vec(), edit))
+                        .collect();
+                    Ok((changes, result))
+                } else {
+                    let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
+                    let (edits, result) = run(&entries)?;
+                    if edits.len() != entries.len() {
+                        return Err(io::Error::other(
+                            "transfer edit count differs from its source set",
+                        ));
+                    }
+                    Ok((
+                        keys.iter()
+                            .zip(edits)
+                            .map(|(key, edit)| (key.to_vec(), edit))
+                            .collect(),
+                        result,
+                    ))
+                }
+            })
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            self.indexed_commit(keys, run)
+        }
+    }
+
     fn indexed_commit<R>(
         &self,
         keys: &[&[u8]],
@@ -370,6 +441,17 @@ pub trait Engine {
             "atomic keyspace scope",
         ))
     }
+    /// Scope owned by search projection after the index and its ACL are
+    /// resolved. It may update private postings and scan indexed documents.
+    #[doc(hidden)]
+    #[cfg(feature = "search")]
+    fn index_projection_scope<R>(
+        &self,
+        run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<ScopeEdits<R>>,
+    ) -> io::Result<R> {
+        self.command_scope(run)
+    }
+
     fn indexed_scope<R>(
         &self,
         now_ms: u64,
@@ -471,6 +553,24 @@ pub trait Engine {
     }
 
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R>;
+    /// A borrowed projection whose consumer bounds its actual work/output.
+    /// Unlike an unrestricted value operation it need not admit the entire
+    /// stored representation into a script's working set.
+    fn get_projected<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        self.get(key, f)
+    }
+    /// Private reads made by the already-authorized search projection. The
+    /// query supplies its index/prefix ACL and storage scope; this is not
+    /// an entry point for client-selected arbitrary keys.
+    #[doc(hidden)]
+    #[cfg(feature = "search")]
+    fn index_projection_get<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<&[u8]>) -> R,
+    ) -> io::Result<R> {
+        self.get(key, f)
+    }
     fn entry<R>(
         &self,
         key: &[u8],
@@ -558,9 +658,15 @@ pub trait Engine {
             }
         })
     }
-    fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
+    fn getex(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        out: &mut Vec<u8>,
+        reply: &mut GetExReply<'_>,
+    ) -> io::Result<()> {
         self.update(key, |entry| {
-            if !string_bulk(out, entry.map(|entry| entry.value)) {
+            if !reply(out, entry.map(|entry| entry.value)) {
                 return (Change::Keep, ());
             }
             let change = match entry {
@@ -579,10 +685,24 @@ pub trait Engine {
         &self,
         key: &[u8],
         out: &mut Vec<u8>,
-        _emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
+        typed: bool,
+        emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
     ) -> io::Result<()> {
         self.update(key, |old| {
-            let emitted = string_bulk(out, old.map(|entry| entry.value));
+            let raw = old.map(|entry| entry.value);
+            let emitted = if typed {
+                super::strings::project_string(out, raw, |out, bytes| {
+                    if bytes.is_some_and(|value| value.len() > crate::resp::MAX_BULK) {
+                        crate::resp::error(out, "-ERR value exceeds service limit");
+                        return false;
+                    }
+                    let start = out.len();
+                    emit(out, bytes);
+                    out.len() == start
+                })
+            } else {
+                string_bulk(out, raw)
+            };
             let change = if emitted && old.is_some() {
                 Change::Delete
             } else {
@@ -629,7 +749,638 @@ impl ReadReply<'_> {
                 bulk(out, bytes);
             }
             Self::Array(values) => crate::resp::bulk_array_version(out, values, version),
+            #[cfg(feature = "lua")]
+            Self::Set(values) => {
+                crate::resp::aggregate_header(
+                    out,
+                    if version == RespVersion::Resp3 {
+                        b'~'
+                    } else {
+                        b'*'
+                    },
+                    values.len(),
+                );
+                for value in values {
+                    bulk(out, *value);
+                }
+            }
+            #[cfg(all(feature = "lua", feature = "search"))]
+            Self::SearchIds(page) => page.append(out, version),
+            #[cfg(all(feature = "lua", feature = "search"))]
+            Self::SearchFields(page) => page.append(out, version),
+            #[cfg(all(feature = "lua", feature = "search"))]
+            Self::SearchStatusNames(names) => {
+                crate::search::wire_status_names(out, version, names.iter().copied())
+            }
+            #[cfg(all(feature = "lua", feature = "search"))]
+            Self::SearchPlan(text, lines) => crate::search::query::wire_explain(text, lines, out),
+            #[cfg(all(feature = "lua", feature = "search"))]
+            Self::SearchSynonyms(terms) => {
+                crate::search::language::wire_synonyms(terms, version, out)
+            }
+            #[cfg(all(feature = "lua", feature = "search"))]
+            Self::Spell(page) => crate::search::language::wire_spell(
+                page.rows,
+                page.full,
+                page.documents,
+                version,
+                out,
+            )
+            .expect("bounded reply"),
+            #[cfg(all(feature = "lua", feature = "search"))]
+            Self::LegacyDocuments(page) => page
+                .as_ref()
+                .expect("reply present")
+                .append(out, version)
+                .expect("bounded reply"),
+            #[cfg(all(feature = "lua", feature = "search"))]
+            Self::Hybrid(page) => page
+                .as_ref()
+                .expect("reply present")
+                .append(out, version)
+                .expect("bounded reply"),
+            #[cfg(all(feature = "lua", feature = "search"))]
+            Self::SearchAggregate(page) => page
+                .as_ref()
+                .expect("reply present")
+                .append(out, version)
+                .expect("bounded reply"),
+            #[cfg(all(feature = "lua", feature = "json"))]
+            Self::JsonRead(page) => page.append(out, version),
+            #[cfg(all(feature = "lua", feature = "json"))]
+            Self::JsonDocument(page) => {
+                let start = out.len();
+                if page.append(out, version).is_err() {
+                    out.truncate(start);
+                    crate::resp::error(out, "-ERR script command reply exceeds budget");
+                }
+            }
+            #[cfg(all(feature = "lua", feature = "json"))]
+            Self::JsonValues(page) => {
+                let start = out.len();
+                if crate::commands::json_edit::append_values(
+                    out,
+                    &page.values,
+                    page.array,
+                    page.expanded,
+                    version,
+                )
+                .is_err()
+                {
+                    out.truncate(start);
+                    crate::resp::error(out, "-ERR script command reply exceeds budget");
+                }
+            }
+            #[cfg(all(feature = "lua", feature = "timeseries"))]
+            Self::IntegerDouble(pair) => crate::commands::timeseries::sample(
+                out,
+                Some((pair.integer as u64, pair.double)),
+                version,
+            ),
+            #[cfg(all(feature = "lua", feature = "timeseries"))]
+            Self::SeriesRows(rows) => {
+                let start = out.len();
+                if crate::commands::timeseries::emit_rows(out, rows, version).is_err() {
+                    out.truncate(start);
+                    crate::resp::error(out, "-ERR script command reply exceeds budget");
+                }
+            }
+            #[cfg(all(feature = "lua", feature = "timeseries"))]
+            Self::SeriesAligned(page) => {
+                let start = out.len();
+                if page.wire(out, version).is_err() {
+                    out.truncate(start);
+                    crate::resp::error(out, "-ERR script command reply exceeds budget");
+                }
+            }
+            #[cfg(all(feature = "lua", feature = "timeseries"))]
+            Self::SeriesInfo(page) => crate::commands::timeseries::wire_series_info(
+                out,
+                page.as_ref().expect("reply present"),
+                version,
+            ),
+            #[cfg(all(feature = "lua", feature = "timeseries"))]
+            Self::SeriesQuery(page) => {
+                let start = out.len();
+                if page.wire(out, version).is_err() {
+                    out.truncate(start);
+                    crate::resp::error(out, "-ERR script command reply exceeds budget");
+                }
+            }
+            #[cfg(feature = "lua")]
+            Self::Integer(n) => crate::resp::int(out, n),
+            #[cfg(feature = "lua")]
+            Self::Score(n) => crate::commands::float(out, n, version),
+            #[cfg(feature = "lua")]
+            Self::Scores(scores) => {
+                crate::resp::array(out, scores.len());
+                for score in scores {
+                    match score {
+                        Some(score) => crate::commands::float(out, *score, version),
+                        None => out.extend_from_slice(crate::resp::nil(version)),
+                    }
+                }
+            }
+            #[cfg(feature = "lua")]
+            Self::RankScore(rank, score) => {
+                crate::resp::array(out, 2);
+                crate::resp::int(out, rank);
+                crate::commands::float(out, score, version);
+            }
+            #[cfg(feature = "lua")]
+            Self::Unsigned(n) => crate::commands::wire_unsigned(out, n, version),
+            #[cfg(all(feature = "lua", any(feature = "probabilistic", feature = "vector")))]
+            Self::Boolean(b) => crate::commands::wire_boolean(out, b, version),
+            #[cfg(all(feature = "lua", feature = "vector"))]
+            Self::VectorHits(page) => crate::commands::vector::wire_vector_hits(out, page, version),
+            #[cfg(all(feature = "lua", feature = "vector"))]
+            Self::VectorInfo(info) => crate::commands::vector::wire_vector_info(out, info, version),
+            #[cfg(all(feature = "lua", feature = "vector"))]
+            Self::VectorEmbedding(values) => {
+                crate::commands::vector::wire_vector_embedding(out, values, version)
+            }
+            #[cfg(all(feature = "lua", feature = "vector"))]
+            Self::VectorRaw(raw) => crate::commands::vector::wire_vector_raw(out, raw, version),
+            #[cfg(all(feature = "lua", feature = "vector"))]
+            Self::VectorLinks(page) => {
+                crate::commands::vector::wire_vector_links(out, page, version)
+            }
+            #[cfg(all(feature = "lua", feature = "probabilistic"))]
+            Self::SketchFlags { values, kind } => {
+                crate::commands::probabilistic::wire_flags(out, values, true, kind, version)
+            }
+            #[cfg(all(
+                feature = "lua",
+                any(feature = "probabilistic", feature = "timeseries")
+            ))]
+            Self::IntegerResults { values, module } => {
+                crate::commands::wire_integer_results(out, values, module)
+            }
+            #[cfg(all(feature = "lua", feature = "probabilistic"))]
+            Self::SketchItems(rows) => {
+                crate::commands::probabilistic::wire_sketch_items(out, rows, version)
+            }
+            #[cfg(all(feature = "lua", feature = "probabilistic"))]
+            Self::SketchList { rows, with_count } => {
+                crate::commands::probabilistic::wire_sketch_list(out, rows, with_count)
+            }
+            #[cfg(all(feature = "lua", feature = "probabilistic"))]
+            Self::SketchChunk(chunk) => {
+                crate::commands::probabilistic::wire_sketch_chunk(out, chunk, version)
+            }
+            #[cfg(all(feature = "lua", feature = "probabilistic"))]
+            Self::SketchDouble(n) => crate::commands::probabilistic::decimal(out, n, version),
+            #[cfg(all(feature = "lua", feature = "probabilistic"))]
+            Self::SketchDoubles(values) => {
+                crate::commands::probabilistic::wire_decimals(out, values, version)
+            }
+            #[cfg(all(feature = "lua", feature = "probabilistic"))]
+            Self::SketchInfo { fields, single } => {
+                crate::commands::probabilistic::wire_info(out, fields, single, version)
+            }
+            #[cfg(feature = "lua")]
+            Self::StreamRange(page) => page.append(out),
+            #[cfg(feature = "lua")]
+            Self::StreamBatch(page) => page.append(out, version),
+            #[cfg(feature = "lua")]
+            Self::GroupRead(page) => page.as_ref().expect("reply present").append(out, version),
+            #[cfg(feature = "lua")]
+            Self::ClaimRead(page) => page.as_ref().expect("reply present").append(out, version),
+            #[cfg(feature = "lua")]
+            Self::StreamInfo(page) => page.as_ref().expect("reply present").append(out, version),
+            #[cfg(all(feature = "lua", feature = "search"))]
+            Self::Suggestion(page) => crate::commands::suggest::wire_suggestions(
+                out,
+                page.hits,
+                page.scores,
+                page.payloads,
+                version,
+            )
+            .expect("bounded reply"),
+            #[cfg(feature = "lua")]
+            Self::HashPairs(page) => {
+                let nested = version == RespVersion::Resp3;
+                crate::resp::array(out, page.rows.len() * if nested { 1 } else { 2 });
+                for (field, value) in page.rows {
+                    if nested {
+                        crate::resp::array(out, 2);
+                    }
+                    bulk(out, Some(field));
+                    bulk(out, Some(value));
+                }
+            }
+            #[cfg(feature = "lua")]
+            Self::Collection(page) => page.as_ref().expect("reply present").append(out),
+            #[cfg(feature = "lua")]
+            Self::Scan(page) => {
+                crate::resp::array(out, 2);
+                bulk(out, Some(page.cursor.as_bytes()));
+                let items = page.items();
+                crate::resp::array(out, items.len());
+                for item in items {
+                    bulk(out, Some(item));
+                }
+            }
+            #[cfg(feature = "lua")]
+            Self::DecimalPair(values) => {
+                crate::commands::strings::wire_decimal_pair(out, values, version)
+            }
+            #[cfg(feature = "lua")]
+            Self::Lcs(page, with_length) => crate::commands::strings::wire_lcs(
+                out,
+                page.as_ref().expect("reply present"),
+                with_length,
+                version,
+            ),
+            #[cfg(feature = "lua")]
+            Self::PendingSummary(page, _) => crate::commands::groups::wire_pending_summary(
+                out,
+                page.as_ref().expect("reply present"),
+                version,
+            )
+            .expect("bounded reply"),
+            #[cfg(feature = "lua")]
+            Self::PendingRows(rows, _) => {
+                crate::commands::groups::wire_pending_rows(out, rows).expect("bounded reply")
+            }
+            #[cfg(feature = "lua")]
+            Self::Numbers { values, boolean } => {
+                crate::commands::wire_numbers(out, values.iter().copied(), boolean, version)
+            }
+            #[cfg(feature = "lua")]
+            Self::OptionalIntegers(values) => {
+                crate::commands::wire_optional_integers(out, values, version)
+            }
+            #[cfg(feature = "lua")]
+            Self::BorrowedScores(page) => page.append(out, version),
+            #[cfg(feature = "lua")]
+            Self::IndexedValues(page) => {
+                super::selection::write_indexed(out, page.rows, page.with_values, version)
+            }
+            #[cfg(feature = "lua")]
+            Self::Coordinates(points) => crate::commands::wire_coordinates(out, points, version),
+            #[cfg(feature = "lua")]
+            Self::GeoHits(page) => {
+                super::selection::write_geo_hits(out, page.rows, page.scale, page.options, version)
+            }
+            #[cfg(feature = "lua")]
+            Self::NumericFields(fields) => {
+                super::selection::write_numeric_fields(out, fields, version)
+            }
+            #[cfg(feature = "lua")]
+            Self::Selection(page) => {
+                super::selection::write_selection(out, page.key, page.rows.view(), version)
+            }
+            #[cfg(feature = "lua")]
+            Self::Status(s) => {
+                out.push(b'+');
+                out.extend_from_slice(s);
+                out.extend_from_slice(b"\r\n");
+            }
+            #[cfg(feature = "lua")]
+            Self::Null => out.extend_from_slice(crate::resp::nil(version)),
         }
+    }
+}
+
+#[cfg(feature = "json")]
+#[derive(Clone, Copy)]
+pub enum JsonScalar {
+    Null,
+    #[cfg(feature = "lua")]
+    EmptyArray,
+    Integer(i64),
+    Text(&'static [u8]),
+}
+
+#[cfg(feature = "json")]
+pub enum JsonAtom<'a> {
+    Scalar(JsonScalar),
+    Keys(&'a serde_json::Map<String, serde_json::Value>),
+}
+
+#[cfg(feature = "json")]
+impl JsonAtom<'_> {
+    pub(crate) fn append(&self, out: &mut Vec<u8>, version: RespVersion) {
+        match self {
+            Self::Scalar(JsonScalar::Null) => out.extend_from_slice(crate::resp::nil(version)),
+            #[cfg(feature = "lua")]
+            Self::Scalar(JsonScalar::EmptyArray) => crate::resp::array(out, 0),
+            Self::Scalar(JsonScalar::Integer(n)) => crate::resp::int(out, *n),
+            Self::Scalar(JsonScalar::Text(bytes)) => {
+                bulk(out, Some(bytes));
+            }
+            Self::Keys(map) => {
+                crate::resp::array(out, map.len());
+                for key in map.keys() {
+                    bulk(out, Some(key.as_bytes()));
+                }
+            }
+        }
+    }
+}
+
+#[cfg(all(feature = "lua", feature = "json"))]
+pub struct JsonReadPage<'a> {
+    pub(crate) atom: JsonAtom<'a>,
+    pub(crate) wrappers: u8,
+    pub(crate) wire_bound: usize,
+}
+
+#[cfg(all(feature = "lua", feature = "json"))]
+impl JsonReadPage<'_> {
+    pub(crate) fn append(&self, out: &mut Vec<u8>, version: RespVersion) {
+        for _ in 0..self.wrappers {
+            crate::resp::array(out, 1);
+        }
+        self.atom.append(out, version);
+    }
+}
+
+/// The existing selected JSON tree and any text intentionally produced by
+/// FORMAT EXPAND1 are projected without a protocol frame.
+#[cfg(all(feature = "lua", feature = "json"))]
+#[derive(Clone, Copy)]
+pub enum JsonDocumentLayout {
+    Resp { array: bool },
+    Expand,
+}
+
+#[cfg(all(feature = "lua", feature = "json"))]
+pub enum JsonDocumentItem<'a> {
+    Borrowed(&'a serde_json::Value),
+    Owned(serde_json::Value),
+    Text(Vec<u8>),
+}
+
+#[cfg(all(feature = "lua", feature = "json"))]
+pub struct JsonDocumentPage<'a> {
+    pub(crate) groups: smallvec::SmallVec<[smallvec::SmallVec<[JsonDocumentItem<'a>; 2]>; 2]>,
+    pub(crate) layout: JsonDocumentLayout,
+    pub(crate) wire_bound: usize,
+}
+
+#[cfg(all(feature = "lua", feature = "json"))]
+impl JsonDocumentPage<'_> {
+    pub(crate) fn take_owned(&mut self) -> JsonDocumentPage<'static> {
+        let groups = std::mem::take(&mut self.groups)
+            .into_iter()
+            .map(|group| {
+                group
+                    .into_iter()
+                    .map(|item| match item {
+                        JsonDocumentItem::Borrowed(value) => JsonDocumentItem::Owned(value.clone()),
+                        JsonDocumentItem::Owned(value) => JsonDocumentItem::Owned(value),
+                        JsonDocumentItem::Text(text) => JsonDocumentItem::Text(text),
+                    })
+                    .collect()
+            })
+            .collect();
+        JsonDocumentPage {
+            groups,
+            layout: self.layout,
+            wire_bound: self.wire_bound,
+        }
+    }
+
+    pub(crate) fn append(&self, out: &mut Vec<u8>, version: RespVersion) -> io::Result<()> {
+        if matches!(self.layout, JsonDocumentLayout::Expand) {
+            crate::resp::array(out, self.groups.len());
+        }
+        for group in &self.groups {
+            if !matches!(self.layout, JsonDocumentLayout::Resp { array: false }) {
+                crate::resp::array(out, group.len());
+            }
+            for item in group {
+                let value = match item {
+                    JsonDocumentItem::Borrowed(value) => *value,
+                    JsonDocumentItem::Owned(value) => value,
+                    JsonDocumentItem::Text(text) => {
+                        bulk(out, Some(text));
+                        continue;
+                    }
+                };
+                match self.layout {
+                    JsonDocumentLayout::Resp { .. } => {
+                        crate::commands::json::render(out, value, version)?
+                    }
+                    JsonDocumentLayout::Expand => crate::commands::json_get::expanded(out, value)?,
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(all(feature = "lua", feature = "json"))]
+#[derive(Default)]
+pub struct JsonValues {
+    pub(crate) values: Vec<Option<serde_json::Value>>,
+    pub(crate) array: bool,
+    pub(crate) expanded: bool,
+    pub(crate) wire_bound: usize,
+}
+
+#[cfg(all(feature = "lua", feature = "timeseries"))]
+#[derive(Clone, Copy)]
+pub struct IntegerDouble {
+    pub integer: i64,
+    pub double: f64,
+}
+
+#[cfg(all(feature = "lua", feature = "search"))]
+pub struct SearchIds<'a> {
+    pub meta: SearchPageMeta,
+    pub names: &'a [&'a [u8]],
+}
+
+#[cfg(all(feature = "lua", feature = "search"))]
+#[derive(Clone, Copy, Default)]
+pub struct SearchPageMeta {
+    pub total: i64,
+    pub expand: bool,
+    pub prefix_limited: bool,
+    pub timed_out: bool,
+}
+
+#[cfg(all(feature = "lua", feature = "search"))]
+impl SearchIds<'_> {
+    fn append(&self, out: &mut Vec<u8>, v: RespVersion) {
+        use crate::search_cluster::query::Shape;
+        let shape = Shape {
+            no_content: true,
+            with_scores: false,
+            with_payloads: false,
+            with_sortkeys: false,
+            expand: self.meta.expand,
+        };
+        shape.header(out, v, self.names.len(), self.meta.total as usize);
+        for name in self.names {
+            if v == RespVersion::Resp3 {
+                out.extend_from_slice(b"%2\r\n+id\r\n");
+            }
+            bulk(out, Some(name));
+            if v == RespVersion::Resp3 {
+                out.extend_from_slice(b"+values\r\n*0\r\n");
+            }
+        }
+        Shape::footer(
+            out,
+            v,
+            self.meta.total as usize,
+            self.meta.prefix_limited,
+            self.meta.timed_out,
+        );
+    }
+}
+
+/// Owned page storage is needed only for field projections that outlive
+/// each loaded document. One payload and range tables cross the Function
+/// worker boundary unchanged; an EVAL borrows the same page.
+#[cfg(all(feature = "lua", feature = "search"))]
+#[derive(Default)]
+pub struct SearchFields {
+    pub meta: SearchPageMeta,
+    bytes: Vec<u8>,
+    rows: Vec<SearchFieldRow>,
+    fields: Vec<(std::ops::Range<usize>, Option<std::ops::Range<usize>>)>,
+}
+
+#[cfg(all(feature = "lua", feature = "search"))]
+struct SearchFieldRow {
+    name: std::ops::Range<usize>,
+    fields: std::ops::Range<usize>,
+}
+
+#[cfg(all(feature = "lua", feature = "search"))]
+type SearchFieldView<'a> = (&'a [u8], Option<&'a [u8]>);
+#[cfg(all(feature = "lua", feature = "search"))]
+type SearchRowView<'a, I> = (&'a [u8], I);
+
+#[cfg(all(feature = "lua", feature = "search"))]
+impl SearchFields {
+    pub(crate) fn rows(
+        &self,
+    ) -> impl ExactSizeIterator<
+        Item = SearchRowView<'_, impl ExactSizeIterator<Item = SearchFieldView<'_>>>,
+    > {
+        self.rows.iter().map(|row| {
+            (
+                &self.bytes[row.name.clone()],
+                self.fields[row.fields.clone()].iter().map(|(name, value)| {
+                    (
+                        &self.bytes[name.clone()],
+                        value.as_ref().map(|span| &self.bytes[span.clone()]),
+                    )
+                }),
+            )
+        })
+    }
+
+    pub(crate) fn wire_bound(&self, version: RespVersion) -> Option<usize> {
+        let rows = self.rows.len();
+        let fields = self.fields.len();
+        let nodes = if version == RespVersion::Resp2 {
+            2 + 2 * rows + 2 * fields
+        } else {
+            11 + 7 * rows
+                + 2 * fields
+                + usize::from(self.meta.timed_out)
+                + usize::from(self.meta.prefix_limited)
+        };
+        let bound = 192usize
+            .saturating_add(48 * rows)
+            .saturating_add(32 * fields)
+            .saturating_add(self.bytes.len());
+        (nodes <= crate::script_budget::SCRIPT_ITEMS
+            && bound <= crate::script_budget::SCRIPT_FRAME_BYTES)
+            .then_some(bound)
+    }
+
+    pub(crate) fn push<'a>(
+        &mut self,
+        name: &[u8],
+        fields: impl ExactSizeIterator<Item = (&'a [u8], Option<&'a [u8]>)>,
+        version: RespVersion,
+    ) -> io::Result<()> {
+        let invalid = || {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "ERR script command reply exceeds budget",
+            )
+        };
+        // Bound metadata before storing it, and copy each byte at most once.
+        if self.fields.len().saturating_add(fields.len()) > crate::script_budget::SCRIPT_ITEMS {
+            return Err(invalid());
+        }
+        fn append(bytes: &mut Vec<u8>, value: &[u8]) -> io::Result<std::ops::Range<usize>> {
+            let start = bytes.len();
+            if start.saturating_add(value.len()) > crate::script_budget::SCRIPT_VALUE_BYTES {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "ERR script command reply exceeds budget",
+                ));
+            }
+            bytes.extend_from_slice(value);
+            Ok(start..bytes.len())
+        }
+        let name = append(&mut self.bytes, name)?;
+        let start = self.fields.len();
+        for (key, value) in fields {
+            let key = append(&mut self.bytes, key)?;
+            let value = value
+                .map(|value| append(&mut self.bytes, value))
+                .transpose()?;
+            self.fields.push((key, value));
+        }
+        self.rows.push(SearchFieldRow {
+            name,
+            fields: start..self.fields.len(),
+        });
+        self.wire_bound(version).ok_or_else(invalid)?;
+        Ok(())
+    }
+
+    fn append(&self, out: &mut Vec<u8>, v: RespVersion) {
+        use crate::search_cluster::query::Shape;
+        let shape = Shape {
+            no_content: false,
+            with_scores: false,
+            with_payloads: false,
+            with_sortkeys: false,
+            expand: false,
+        };
+        shape.header(out, v, self.rows.len(), self.meta.total as usize);
+        for (name, fields) in self.rows() {
+            if v == RespVersion::Resp3 {
+                out.extend_from_slice(b"%3\r\n+id\r\n");
+            }
+            bulk(out, Some(name));
+            if v == RespVersion::Resp3 {
+                out.extend_from_slice(b"+extra_attributes\r\n");
+                crate::resp::aggregate_header(out, b'%', fields.len());
+            } else {
+                crate::resp::array(out, fields.len() * 2);
+            }
+            for (key, value) in fields {
+                bulk(out, Some(key));
+                if value.is_none() {
+                    out.extend_from_slice(crate::resp::nil(v));
+                } else {
+                    bulk(out, value);
+                }
+            }
+            if v == RespVersion::Resp3 {
+                out.extend_from_slice(b"+values\r\n*0\r\n");
+            }
+        }
+        Shape::footer(
+            out,
+            v,
+            self.meta.total as usize,
+            self.meta.prefix_limited,
+            self.meta.timed_out,
+        );
     }
 }
 
@@ -639,6 +1390,145 @@ pub enum ReadReply<'a> {
         detached: bool,
     },
     Array(&'a [Option<&'a [u8]>]),
+    #[cfg(feature = "lua")]
+    Set(&'a [Option<&'a [u8]>]),
+    #[cfg(all(feature = "lua", feature = "search"))]
+    SearchIds(&'a SearchIds<'a>),
+    #[cfg(all(feature = "lua", feature = "search"))]
+    SearchFields(&'a mut SearchFields),
+    #[cfg(all(feature = "lua", feature = "search"))]
+    SearchAggregate(&'a mut Option<crate::search::aggregate::AggregatePage>),
+    #[cfg(all(feature = "lua", feature = "search"))]
+    Hybrid(&'a mut Option<crate::search::hybrid::HybridPage>),
+    #[cfg(all(feature = "lua", feature = "search"))]
+    LegacyDocuments(&'a mut Option<crate::search::legacy::LegacyPage>),
+    #[cfg(all(feature = "lua", feature = "search"))]
+    Spell(&'a crate::search::language::SpellPage<'a>),
+    #[cfg(all(feature = "lua", feature = "search"))]
+    SearchSynonyms(&'a crate::search::language::SynonymRows<'a>),
+    #[cfg(all(feature = "lua", feature = "search"))]
+    SearchPlan(&'a mut String, bool),
+    #[cfg(all(feature = "lua", feature = "search"))]
+    SearchStatusNames(&'a [&'a [u8]]),
+    /// A stack-borrowed pair keeps the shared reply envelope at 24 bytes.
+    #[cfg(all(feature = "lua", feature = "timeseries"))]
+    IntegerDouble(&'a IntegerDouble),
+    #[cfg(all(feature = "lua", feature = "timeseries"))]
+    SeriesRows(&'a mut Vec<nazo_state::native::timeseries::Sample>),
+    #[cfg(all(feature = "lua", feature = "timeseries"))]
+    SeriesAligned(&'a mut crate::commands::timeseries::AlignedPage),
+    #[cfg(all(feature = "lua", feature = "timeseries"))]
+    SeriesQuery(&'a mut crate::commands::timeseries::QueryPage),
+    #[cfg(all(feature = "lua", feature = "timeseries"))]
+    SeriesInfo(&'a mut Option<crate::commands::timeseries::SeriesInfo<&'a [u8]>>),
+    #[cfg(all(feature = "lua", feature = "json"))]
+    JsonValues(&'a mut JsonValues),
+    #[cfg(all(feature = "lua", feature = "json"))]
+    JsonRead(&'a JsonReadPage<'a>),
+    #[cfg(all(feature = "lua", feature = "json"))]
+    JsonDocument(Box<JsonDocumentPage<'a>>),
+    #[cfg(feature = "lua")]
+    Integer(i64),
+    #[cfg(feature = "lua")]
+    Score(f64),
+    #[cfg(feature = "lua")]
+    Scores(&'a [Option<f64>]),
+    #[cfg(feature = "lua")]
+    RankScore(i64, f64),
+    #[cfg(feature = "lua")]
+    Unsigned(u64),
+    #[cfg(all(feature = "lua", any(feature = "probabilistic", feature = "vector")))]
+    Boolean(bool),
+    #[cfg(all(feature = "lua", feature = "vector"))]
+    VectorInfo(&'a nazo_state::native::VectorInfo),
+    #[cfg(all(feature = "lua", feature = "vector"))]
+    VectorHits(&'a crate::commands::vector::VectorHits<'a>),
+    #[cfg(all(feature = "lua", feature = "vector"))]
+    VectorEmbedding(&'a mut Vec<f32>),
+    #[cfg(all(feature = "lua", feature = "vector"))]
+    VectorRaw(&'a nazo_state::native::VectorRawRef<'a>),
+    #[cfg(all(feature = "lua", feature = "vector"))]
+    VectorLinks(&'a crate::commands::vector::VectorLinks<'a>),
+    #[cfg(all(feature = "lua", feature = "probabilistic"))]
+    SketchFlags {
+        values: &'a [io::Result<bool>],
+        kind: crate::commands::probabilistic::FlagKind,
+    },
+    #[cfg(all(
+        feature = "lua",
+        any(feature = "probabilistic", feature = "timeseries")
+    ))]
+    IntegerResults {
+        values: &'a [io::Result<u64>],
+        module: bool,
+    },
+    #[cfg(all(feature = "lua", feature = "probabilistic"))]
+    SketchItems(&'a mut Vec<io::Result<Option<Vec<u8>>>>),
+    #[cfg(all(feature = "lua", feature = "probabilistic"))]
+    SketchList {
+        rows: &'a [(&'a [u8], u32)],
+        with_count: bool,
+    },
+    #[cfg(all(feature = "lua", feature = "probabilistic"))]
+    SketchChunk(&'a crate::commands::probabilistic::SketchChunk<'a>),
+    #[cfg(all(feature = "lua", feature = "probabilistic"))]
+    SketchDouble(f64),
+    #[cfg(all(feature = "lua", feature = "probabilistic"))]
+    SketchDoubles(&'a [f64]),
+    #[cfg(all(feature = "lua", feature = "probabilistic"))]
+    SketchInfo {
+        fields: &'a [(&'static str, Option<super::selection::NumberValue>)],
+        single: bool,
+    },
+    #[cfg(feature = "lua")]
+    StreamRange(&'a crate::commands::stream_range::StreamPageView<'a>),
+    #[cfg(feature = "lua")]
+    StreamBatch(&'a crate::commands::stream_range::StreamBatchView<'a>),
+    #[cfg(feature = "lua")]
+    GroupRead(&'a mut Option<crate::commands::groups::projected::GroupPage>),
+    #[cfg(feature = "lua")]
+    ClaimRead(&'a mut Option<crate::commands::groups::projected::ClaimPage>),
+    #[cfg(feature = "lua")]
+    StreamInfo(&'a mut Option<crate::commands::groups::info_projected::InfoPage>),
+    #[cfg(feature = "lua")]
+    DecimalPair(&'a mut [String; 2]),
+    #[cfg(feature = "lua")]
+    Collection(&'a mut Option<crate::commands::collections::CollectionPage>),
+    #[cfg(feature = "lua")]
+    Scan(&'a mut crate::commands::iterate::ScanPage),
+    #[cfg(feature = "lua")]
+    HashPairs(&'a crate::commands::iterate::HashPairs<'a>),
+    #[cfg(all(feature = "lua", feature = "search"))]
+    Suggestion(&'a crate::commands::suggest::SuggestionPage<'a>),
+    #[cfg(feature = "lua")]
+    Lcs(&'a mut Option<nazo_state::native::LcsResult>, bool),
+    #[cfg(feature = "lua")]
+    PendingSummary(&'a mut Option<nazo_state::native::PendingSummary>, usize),
+    #[cfg(feature = "lua")]
+    PendingRows(&'a mut Vec<nazo_state::native::PendingEntry>, usize),
+    #[cfg(feature = "lua")]
+    Numbers {
+        values: &'a [i64],
+        boolean: bool,
+    },
+    #[cfg(feature = "lua")]
+    OptionalIntegers(&'a [Option<i64>]),
+    #[cfg(feature = "lua")]
+    BorrowedScores(&'a super::selection::BorrowedScores<'a>),
+    #[cfg(feature = "lua")]
+    IndexedValues(&'a super::selection::IndexedValues<'a>),
+    #[cfg(feature = "lua")]
+    NumericFields(&'a [(&'static [u8], super::selection::NumberValue)]),
+    #[cfg(feature = "lua")]
+    Coordinates(&'a [Option<nazo_state::native::GeoPoint>]),
+    #[cfg(feature = "lua")]
+    GeoHits(&'a super::selection::GeoHits<'a>),
+    #[cfg(feature = "lua")]
+    Selection(&'a mut super::selection::SelectionPage<'a>),
+    #[cfg(feature = "lua")]
+    Status(&'static [u8]),
+    #[cfg(feature = "lua")]
+    Null,
 }
 
 // The broker guard must be released before taking store guards. Publishing

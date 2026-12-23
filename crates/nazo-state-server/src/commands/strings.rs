@@ -12,6 +12,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
+    sink: &mut super::ReplySink<'_>,
 ) -> io::Result<bool> {
     let valid = match name {
         b"INCRBYFLOAT" => a.len() == 3,
@@ -29,36 +30,34 @@ pub(super) fn run(
     let db = Native::new(Adapter(engine));
     match name {
         b"INCRBYFLOAT" => {
-            bulk(out, Some(db.incrbyfloat(a.at(1), a.at(2))?.as_bytes()));
+            let value = db.incrbyfloat(a.at(1), a.at(2))?;
+            super::scalar_item(sink, out, Some(value.as_bytes()), ver);
         }
         b"INCREX" => {
             let options = increment_options(a, engine.command_time())?;
             let result = db.increx(a.at(1), options)?;
-            count(out, b'*', 2);
             match result {
                 IncrementReply::Integer { value, applied } => {
-                    int(out, value);
-                    int(out, applied);
+                    super::numeric_slice(sink, out, &[value, applied], ver);
                 }
                 IncrementReply::Float { value, applied } => {
-                    for number in [value, applied] {
-                        let text = number.human();
-                        if ver == RespVersion::Resp3 {
-                            out.push(b',');
-                            out.extend_from_slice(text.as_bytes());
-                            out.extend_from_slice(b"\r\n");
-                        } else {
-                            bulk(out, Some(text.as_bytes()));
-                        }
+                    #[cfg(feature = "lua")]
+                    if let Some(emit) = sink.as_deref_mut() {
+                        let mut text = [value.human(), applied.human()];
+                        emit(out, crate::engine::ReadReply::DecimalPair(&mut text));
+                        return Ok(true);
                     }
+                    wire_decimal_pair(out, &[value.human(), applied.human()], ver);
                 }
             }
         }
         b"SUBSTR" => {
             let (start, stop) = (integer(a.at(2))?, integer(a.at(3))?);
-            db.read_range(a.at(1), start, stop, |bytes| bulk(out, Some(bytes)))?;
+            db.read_range(a.at(1), start, stop, |bytes| {
+                super::scalar_item(sink, out, Some(bytes), ver)
+            })?;
         }
-        b"LCS" => lcs(engine, a, out, ver)?,
+        b"LCS" => lcs(engine, a, out, ver, sink)?,
         b"SWAPDB" => {
             if engine.cluster_mode() {
                 return Err(invalid("ERR SWAPDB is not allowed in cluster mode"));
@@ -195,7 +194,13 @@ fn increment_options(a: Args<'_>, now: Instant) -> io::Result<IncrementOptions> 
     Ok(options)
 }
 
-fn lcs(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, ver: RespVersion) -> io::Result<()> {
+fn lcs(
+    engine: &impl Engine,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    ver: RespVersion,
+    sink: &mut super::ReplySink<'_>,
+) -> io::Result<()> {
     engine.read_many_dyn(&[a.at(1), a.at(2)], |entries| -> io::Result<()> {
         let strings = nazo_state::native::lcs_strings(entries)?;
         let mut options = LcsOptions::default();
@@ -216,33 +221,35 @@ fn lcs(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, ver: RespVersion) -
                 return Err(invalid("ERR syntax error"));
             }
         }
+        if sink.is_some() {
+            options.max_temporary_bytes = options
+                .max_temporary_bytes
+                .min(crate::script_budget::SCRIPT_COLLECTION_WORK * std::mem::size_of::<u32>());
+        }
         let result =
             nazo_state::native::longest_common_subsequence(strings[0], strings[1], options)?;
-        if options.indexes {
-            count(
-                out,
-                if ver == RespVersion::Resp3 {
-                    b'%'
-                } else {
-                    b'*'
-                },
-                if ver == RespVersion::Resp3 { 2 } else { 4 },
-            );
-            bulk(out, Some(b"matches"));
-            count(out, b'*', result.matches.len());
-            for range in result.matches {
-                count(out, b'*', if with_length { 3 } else { 2 });
-                for (first, last) in [range.first, range.second] {
-                    count(out, b'*', 2);
-                    int(out, first as i64);
-                    int(out, last as i64);
+        #[cfg(feature = "lua")]
+        if sink.is_some() {
+            if options.indexes {
+                if result.matches.len() * (8 + usize::from(with_length)) + 5
+                    > crate::script_budget::SCRIPT_ITEMS
+                {
+                    return Err(invalid("ERR script command reply exceeds budget"));
                 }
-                if with_length {
-                    int(out, (range.first.1 - range.first.0 + 1) as i64);
-                }
+                let mut page = Some(result);
+                sink.as_deref_mut().expect("script sink")(
+                    out,
+                    crate::engine::ReadReply::Lcs(&mut page, with_length),
+                );
+            } else if options.length_only {
+                super::scalar_integer(sink, out, result.length as i64);
+            } else {
+                super::scalar_item(sink, out, Some(&result.sequence), ver);
             }
-            bulk(out, Some(b"len"));
-            int(out, result.length as i64);
+            return Ok(());
+        }
+        if options.indexes {
+            wire_lcs(out, &result, with_length, ver);
         } else if options.length_only {
             int(out, result.length as i64);
         } else {
@@ -250,4 +257,49 @@ fn lcs(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, ver: RespVersion) -
         }
         Ok(())
     })?
+}
+
+pub(crate) fn wire_lcs(
+    out: &mut Vec<u8>,
+    result: &nazo_state::native::LcsResult,
+    with_length: bool,
+    ver: RespVersion,
+) {
+    count(
+        out,
+        if ver == RespVersion::Resp3 {
+            b'%'
+        } else {
+            b'*'
+        },
+        if ver == RespVersion::Resp3 { 2 } else { 4 },
+    );
+    bulk(out, Some(b"matches"));
+    count(out, b'*', result.matches.len());
+    for range in &result.matches {
+        count(out, b'*', if with_length { 3 } else { 2 });
+        for (first, last) in [range.first, range.second] {
+            count(out, b'*', 2);
+            int(out, first as i64);
+            int(out, last as i64);
+        }
+        if with_length {
+            int(out, (range.first.1 - range.first.0 + 1) as i64);
+        }
+    }
+    bulk(out, Some(b"len"));
+    int(out, result.length as i64);
+}
+
+pub(crate) fn wire_decimal_pair(out: &mut Vec<u8>, values: &[String; 2], v: RespVersion) {
+    count(out, b'*', 2);
+    for text in values {
+        if v == RespVersion::Resp3 {
+            out.push(b',');
+            out.extend_from_slice(text.as_bytes());
+            out.extend_from_slice(b"\r\n");
+        } else {
+            bulk(out, Some(text.as_bytes()));
+        }
+    }
 }

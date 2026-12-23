@@ -274,6 +274,7 @@ impl Engine for Memory {
         &self,
         key: &[u8],
         out: &mut Vec<u8>,
+        _typed: bool,
         emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
     ) -> io::Result<()> {
         match self.try_take(key, |v| {
@@ -295,11 +296,17 @@ impl Engine for Memory {
         }
         Ok(())
     }
-    fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
+    fn getex(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        out: &mut Vec<u8>,
+        reply: &mut crate::engine::GetExReply<'_>,
+    ) -> io::Result<()> {
         // bulk writes the bounded error reply on failure. In that case the
         // deadline callback aborts, just as the generic engine returns Keep.
         self.native_expire_if(key, at, |entry| {
-            Ok(crate::engine::string_bulk(out, entry.map(|e| e.value)) && entry.is_some())
+            Ok(reply(out, entry.map(|e| e.value)) && entry.is_some())
         })?;
         Ok(())
     }

@@ -1,6 +1,6 @@
 //! Typed aggregate reducers. The input rows remain borrowed; only selected
 //! outputs and bounded statistical summaries acquire their own allocations.
-use super::{Row, Value, charge, invalid};
+use super::{Budget, Row, Value, charge, invalid};
 use std::{
     borrow::Cow,
     cmp::Ordering,
@@ -247,7 +247,11 @@ impl<'a> Reducer<'a> {
                 .collect(),
         }
     }
-    pub(super) fn apply(&self, rows: &[Row<'_>], budget: &mut usize) -> io::Result<Value<'static>> {
+    pub(super) fn apply(
+        &self,
+        rows: &[Row<'_>],
+        budget: &mut Budget,
+    ) -> io::Result<Value<'static>> {
         Ok(match &self.operation {
             Operation::Count => Value::Number(rows.len() as f64),
             #[cfg(feature = "cluster")]
@@ -308,11 +312,11 @@ impl<'a> Reducer<'a> {
                     }
                 }
                 let result = samples.query(*p, budget)?;
-                *budget = budget.saturating_sub(samples.allocated);
+                budget.release(samples.allocated);
                 Value::Number(result)
             }
             Operation::Sample(key, count) => {
-                let mut selected = Vec::with_capacity(*count);
+                let mut selected = Vec::with_capacity((*count).min(rows.len()));
                 let mut random = None;
                 for (seen, value) in rows.iter().filter_map(|row| row.get(key)).enumerate() {
                     if selected.len() < *count {
@@ -324,7 +328,7 @@ impl<'a> Reducer<'a> {
                         }
                         let at = random.as_mut().unwrap().below(seen + 1);
                         if at < *count {
-                            *budget = budget.saturating_sub(selected[at].size() + 32);
+                            budget.release(selected[at].size() + 32);
                             charge(budget, value.size() + 32)?;
                             selected[at] = value.borrowed().into_owned();
                         }
@@ -610,7 +614,7 @@ fn scalar(
     kind: Scalar,
     key: &[u8],
     rows: &[Row<'_>],
-    budget: &mut usize,
+    budget: &mut Budget,
 ) -> io::Result<Value<'static>> {
     let values = || rows.iter().filter_map(|row| row.get(key));
     if matches!(kind, Scalar::Distinct | Scalar::List) {
@@ -800,7 +804,7 @@ struct Quantiles {
     allocated: usize,
 }
 impl Quantiles {
-    fn new(resolution: usize, budget: &mut usize) -> io::Result<Self> {
+    fn new(resolution: usize, budget: &mut Budget) -> io::Result<Self> {
         let allocated = resolution * std::mem::size_of::<f64>();
         charge(budget, allocated)?;
         Ok(Self {
@@ -812,7 +816,7 @@ impl Quantiles {
             allocated,
         })
     }
-    fn add(&mut self, value: f64, budget: &mut usize) -> io::Result<()> {
+    fn add(&mut self, value: f64, budget: &mut Budget) -> io::Result<()> {
         self.buffer.push(value);
         if self.buffer.len() == self.resolution {
             self.flush(budget)?;
@@ -820,7 +824,7 @@ impl Quantiles {
         }
         Ok(())
     }
-    fn flush(&mut self, budget: &mut usize) -> io::Result<()> {
+    fn flush(&mut self, budget: &mut Budget) -> io::Result<()> {
         self.buffer
             .sort_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal));
         let required = self.samples.len() + self.buffer.len();
@@ -878,7 +882,7 @@ impl Quantiles {
         self.samples.copy_within(parent.., 0);
         self.samples.truncate(retained);
     }
-    fn query(&mut self, p: f64, budget: &mut usize) -> io::Result<f64> {
+    fn query(&mut self, p: f64, budget: &mut Budget) -> io::Result<f64> {
         if !self.buffer.is_empty() {
             self.flush(budget)?;
         }

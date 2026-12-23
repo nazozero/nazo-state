@@ -28,6 +28,8 @@ pub(crate) struct ScopeRows<'a> {
     read: &'a dyn TransactionRead,
     indexes: BTreeMap<Vec<u8>, usize>,
     expired: BTreeSet<usize>,
+    #[cfg(all(feature = "lua", feature = "replication"))]
+    script_transfers: BTreeSet<Vec<u8>>,
     rows: AtomicRows<'a>,
 }
 
@@ -188,6 +190,8 @@ impl<'a> ScopeRows<'a> {
 
             indexes: BTreeMap::new(),
             expired: BTreeSet::new(),
+            #[cfg(all(feature = "lua", feature = "replication"))]
+            script_transfers: BTreeSet::new(),
             rows: AtomicRows {
                 members: None,
                 original: Cow::Owned(Vec::new()),
@@ -245,6 +249,78 @@ impl<'a> ScopeRows<'a> {
     }
 }
 
+/// Run on the same index-aware overlay as EXEC without giving Lua access to
+/// undeclared data rows. Native edits still see their private index records.
+#[cfg(feature = "lua")]
+pub(super) fn run_scoped_script(
+    db: &impl Engine,
+    database: u64,
+    waiters: &Waiters,
+    (logical, physical): (&[&[u8]], &[&[u8]]),
+    publications: &crate::pubsub::Pending<'_>,
+    run: impl FnOnce(
+        crate::engine::DynEngineRef<'_>,
+        Option<&crate::scripting::ScriptQuery<'_>>,
+    ) -> io::Result<Vec<u8>>,
+    #[cfg(feature = "replication")] images: Option<&mut crate::replication::effects::ScriptImages>,
+) -> io::Result<(Vec<u8>, Vec<Vec<u8>>, bool)> {
+    #[cfg(feature = "search")]
+    let search = waiters.search.scope(waiters.search_distributed());
+    db.command_scope(|read| {
+        let mut rows = ScopeRows::new(read);
+        let script_keys = crate::pipeline::ScriptKeys::Scoped { physical, logical };
+        let engine = Staged::new(&[], &mut rows)
+            .with_transaction_config(db, waiters)
+            .with_publications(publications)
+            .with_script_keys(Some(&script_keys));
+        let scoped = Database::new(&engine, database).with_waiters(waiters);
+        #[cfg(feature = "search")]
+        let query = |args: resp::Args<'_>,
+                     version: RespVersion,
+                     out: &mut Vec<u8>,
+                     execution: &mut crate::commands::NativeExecution<'_>| {
+            search.run_script(&engine, DatabaseId(database), args, version, out, execution)
+        };
+        let reply = run(
+            crate::engine::DynEngineRef(&scoped),
+            #[cfg(feature = "search")]
+            Some(&query),
+            #[cfg(not(feature = "search"))]
+            None,
+        )?;
+        if crate::scripting::ldb::discard_writes() {
+            return Ok((Vec::new(), (reply, Vec::new(), false)));
+        }
+        #[cfg(feature = "search")]
+        search.finish(&engine)?;
+        #[cfg(feature = "replication")]
+        if !publications.can_publish_script_scope() {
+            return Err(io::Error::other(
+                crate::scripting::KeyRejection::ReplicationBudget,
+            ));
+        }
+        #[cfg(feature = "replication")]
+        if let Some(images) = images {
+            rows.rows
+                .capture_script_images(images, physical, |_, key| rows.indexes.get(key).copied())?;
+            for key in rows
+                .script_transfers
+                .iter()
+                .filter(|key| !physical.contains(&key.as_slice()))
+            {
+                rows.rows
+                    .capture_script_images(images, &[key.as_slice()], |_, key| {
+                        rows.indexes.get(key).copied()
+                    })?;
+            }
+        }
+        #[cfg(not(feature = "replication"))]
+        let _ = logical;
+        let (edits, wakes) = rows.finish();
+        Ok((edits, (reply, wakes, true)))
+    })
+}
+
 impl Rows for ScopeRows<'_> {
     fn set_access(&mut self, index: usize, state: nazo_state::AccessMetadata) -> io::Result<()> {
         self.rows.set_access(index, state)
@@ -267,6 +343,11 @@ impl Rows for ScopeRows<'_> {
     }
     fn dynamic_keys(&self) -> bool {
         true
+    }
+    #[cfg(all(feature = "lua", feature = "replication"))]
+    fn record_script_transfer(&mut self, keys: &[&[u8]]) {
+        self.script_transfers
+            .extend(keys.iter().map(|key| key.to_vec()));
     }
     fn visit_stored_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
         let mut retained = vec![false; self.rows.original.len()];
@@ -493,7 +574,13 @@ impl Transaction {
         let search = self
             .commands
             .iter()
-            .any(|command| crate::search::is_command(command.args().at(0)))
+            .any(|command| {
+                #[cfg(all(feature = "lua", feature = "search"))]
+                if matches!(command.keys, Keys::Eval | Keys::Fcall) {
+                    return true;
+                }
+                crate::search::is_command(command.args().at(0))
+            })
             .then(|| waiters.search.scope(waiters.search_distributed()));
 
         let mut imported = self
@@ -726,24 +813,37 @@ impl Transaction {
                 }
                 #[cfg(feature = "lua")]
                 if matches!(command.keys, Keys::Eval | Keys::Fcall) {
-                    // The bounded Lua bridge uses byte rows. Do not hand it
-                    // an indexed catalog in flight or resident deltas that it
-                    // cannot observe through that representation.
-                    if search.is_some() || !candidates.is_empty() {
+                    // The generic scope can project indexed document edits.
+                    // Keep the resident-delta path separate until Lua can read
+                    // that overlay through the same native operations.
+                    if !candidates.is_empty() {
                         resp::error(
                             &mut reply,
                             "-ERR scripting is not supported with projected rows in whole-store transactions",
                         );
                     } else {
+                        let script_keys =
+                            crate::pipeline::ScriptKeys::queued(args, Some(DatabaseId(selected)));
+                        let staged = staged.with_script_keys(script_keys.as_ref());
                         let database = Database::new(&staged, selected).with_waiters(waiters);
                         let indexed = |key: &[u8]| {
-                            DatabaseId(selected).with_key(key, |physical| db.search_matches(physical))
+                            !cfg!(feature = "search")
+                                && DatabaseId(selected).with_key(key, |physical| db.search_matches(physical))
                         };
+                        #[cfg(feature = "search")]
+                        let query = |args: resp::Args<'_>, version: RespVersion, out: &mut Vec<u8>, execution: &mut crate::commands::NativeExecution<'_>| {
+                            search.as_ref().expect("planned search scope")
+                                .run_script(&staged, DatabaseId(selected), args, version, out, execution)
+                        };
+                        #[cfg(feature = "search")]
+                        let query: Option<&crate::scripting::ScriptQuery<'_>> = Some(&query);
+                        #[cfg(not(feature = "search"))]
+                        let query = None;
                         #[cfg(feature = "replication")]
                         let effects = crate::replication::effects::Command::capture(&database, selected, args);
                         if matches!(command.keys, Keys::Fcall) {
                             crate::scripting::queued_fcall(
-                                &database, waiters, version, args, &mut reply, indexed, invocation, self.lua_cluster_admitted && selected == 0,
+                                &database, waiters, version, args, &mut reply, indexed, invocation, self.lua_cluster_admitted && selected == 0, query,
                             )?;
                         } else {
                             crate::scripting::queued_eval(
@@ -751,12 +851,12 @@ impl Transaction {
                                     cache: scripts.as_ref().expect("planned script cache").view(),
                                     version,
                                     cluster_routed: self.lua_cluster_admitted && selected == 0,
-                                }, args, &mut reply, indexed,
+                                }, args, &mut reply, indexed, query,
                             )?;
                         }
                         #[cfg(feature = "replication")]
                         if let Some(effects) = effects {
-                            replicated_script_writes |= effects.finish_staged_script(&database, selected)?;
+                            replicated_script_writes |= effects.finish_staged_script(&database)?;
                         }
                     }
                     if super::reply_exceeds_limit(&replies, &reply, reply_start) {

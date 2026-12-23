@@ -1,5 +1,5 @@
 use super::{
-    Adapter, Args, Engine, Native, RespVersion, Sketch, count, decimal, field, header, int,
+    Adapter, Args, Engine, Native, RespVersion, Sketch, emit_decimal, emit_decimals, emit_info,
     integer, invalid, io, is, resp,
 };
 use nazo_state::native::probabilistic::Digest;
@@ -23,14 +23,21 @@ pub(super) fn execute<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
+    sink: &mut crate::commands::ReplySink<'_>,
 ) -> io::Result<bool> {
     match verb {
-        b"TDIGEST.CREATE" | b"TDIGEST.ADD" | b"TDIGEST.RESET" => mutate(engine, verb, a, out),
-        b"TDIGEST.MERGE" => merge(engine, a, out),
-        _ => query(engine, verb, a, out, v),
+        b"TDIGEST.CREATE" | b"TDIGEST.ADD" | b"TDIGEST.RESET" => mutate(engine, verb, a, out, sink),
+        b"TDIGEST.MERGE" => merge(engine, a, out, sink),
+        _ => query(engine, verb, a, out, v, sink),
     }
 }
-fn mutate<E: Engine>(engine: &E, verb: &[u8], a: Args<'_>, out: &mut Vec<u8>) -> io::Result<bool> {
+fn mutate<E: Engine>(
+    engine: &E,
+    verb: &[u8],
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    sink: &mut crate::commands::ReplySink<'_>,
+) -> io::Result<bool> {
     let db = Native::new(Adapter(engine));
     let n = a.len();
     let key = a.at(1);
@@ -52,7 +59,7 @@ fn mutate<E: Engine>(engine: &E, verb: &[u8], a: Args<'_>, out: &mut Vec<u8>) ->
                 }
             })?;
             db.sketch_create(key, Sketch::Digest(Digest::new(compression)?))?;
-            out.extend_from_slice(resp::OK);
+            crate::commands::scalar_ok(sink, out);
         }
         b"TDIGEST.ADD" if n >= 3 => {
             let outcome = db.sketch_update(
@@ -73,12 +80,24 @@ fn mutate<E: Engine>(engine: &E, verb: &[u8], a: Args<'_>, out: &mut Vec<u8>) ->
                             Ok(value)
                         })
                         .collect::<io::Result<Vec<_>>>()?;
-                    // Commit the accepted observations before reporting a later add error.
-                    Ok(values.into_iter().try_for_each(|value| d.add(value, 1)))
+                    // Commit accepted observations before reporting a later add error.
+                    if sink.is_some() {
+                        let mut work = crate::script_budget::SCRIPT_COLLECTION_WORK;
+                        Ok(values.into_iter().try_for_each(|value| {
+                            d.add_bounded(
+                                value,
+                                1,
+                                &mut work,
+                                crate::script_budget::SCRIPT_VALUE_BYTES,
+                            )
+                        }))
+                    } else {
+                        Ok(values.into_iter().try_for_each(|value| d.add(value, 1)))
+                    }
                 },
             )?;
             outcome?;
-            out.extend_from_slice(resp::OK);
+            crate::commands::scalar_ok(sink, out);
         }
         b"TDIGEST.RESET" if n == 2 => {
             db.sketch_update(
@@ -91,7 +110,7 @@ fn mutate<E: Engine>(engine: &E, verb: &[u8], a: Args<'_>, out: &mut Vec<u8>) ->
                     Ok(())
                 },
             )?;
-            out.extend_from_slice(resp::OK);
+            crate::commands::scalar_ok(sink, out);
         }
         _ => resp::wrong_arity(out, a.at(0)),
     }
@@ -133,37 +152,64 @@ fn value_at_rank(d: &Digest<'_>, rank: u64, reverse: bool) -> f64 {
         })
     }
 }
+fn digest_query<P, R>(
+    db: &Native<impl nazo_state::native::NativeBackend>,
+    key: &[u8],
+    prepare: impl FnOnce() -> io::Result<P>,
+    read: impl FnOnce(&Digest<'_>, P) -> io::Result<R>,
+    script: bool,
+    queries: usize,
+) -> io::Result<R> {
+    if script {
+        db.digest_query_bounded(
+            key,
+            prepare,
+            read,
+            queries,
+            crate::script_budget::SCRIPT_COLLECTION_WORK,
+            crate::script_budget::SCRIPT_VALUE_BYTES,
+        )
+    } else {
+        db.digest_query(key, prepare, read)
+    }
+}
 fn query<E: Engine>(
     engine: &E,
     verb: &[u8],
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
+    sink: &mut crate::commands::ReplySink<'_>,
 ) -> io::Result<bool> {
     let db = Native::new(Adapter(engine));
     let n = a.len();
     let key = a.at(1);
+    let script = sink.is_some();
+    if script && n.saturating_sub(2) >= crate::script_budget::SCRIPT_ITEMS {
+        return Err(invalid("ERR script command reply exceeds budget"));
+    }
     match verb {
-        b"TDIGEST.MIN" | b"TDIGEST.MAX" if n == 2 => db.sketch_read(key, b'T', |s| {
+        b"TDIGEST.MIN" | b"TDIGEST.MAX" if n == 2 => {
+            db.sketch_read_mode(key, b'T', script, |s| {
+                let Some(Sketch::Digest(d)) = s else {
+                    return Err(absent());
+                };
+                let value = if d.size() == 0 {
+                    f64::NAN
+                } else if verb == b"TDIGEST.MIN" {
+                    d.min
+                } else {
+                    d.max
+                };
+                emit_decimal(sink, out, value, v);
+                Ok(())
+            })?
+        }
+        b"TDIGEST.INFO" if n == 2 => db.sketch_read_mode(key, b'T', script, |s| {
             let Some(Sketch::Digest(d)) = s else {
                 return Err(absent());
             };
-            let value = if d.size() == 0 {
-                f64::NAN
-            } else if verb == b"TDIGEST.MIN" {
-                d.min
-            } else {
-                d.max
-            };
-            decimal(out, value, v);
-            Ok(())
-        })?,
-        b"TDIGEST.INFO" if n == 2 => db.sketch_read(key, b'T', |s| {
-            let Some(Sketch::Digest(d)) = s else {
-                return Err(absent());
-            };
-            header(out, 9, v);
-            for (name, value) in [
+            let fields = [
                 ("Compression", d.compression),
                 ("Capacity", d.capacity()),
                 ("Merged nodes", u64::from(d.merged)),
@@ -173,16 +219,16 @@ fn query<E: Engine>(
                 ("Observations", d.size()),
                 ("Total compressions", d.compressions),
                 ("Memory usage", 80 + 16 * d.capacity()),
-            ] {
-                field(out, name);
-                int(out, value as i64);
-            }
+            ]
+            .map(|(name, value)| (name, Some(crate::engine::NumberValue::Unsigned(value))));
+            emit_info(sink, out, &fields, false, v);
             Ok(())
         })?,
         b"TDIGEST.QUANTILE" | b"TDIGEST.CDF" | b"TDIGEST.RANK" | b"TDIGEST.REVRANK" if n >= 3 => {
             let quantile = verb == b"TDIGEST.QUANTILE";
             let cdf = verb == b"TDIGEST.CDF";
-            db.digest_query(
+            digest_query(
+                &db,
                 key,
                 || {
                     a.tail(2)
@@ -205,24 +251,50 @@ fn query<E: Engine>(
                         .collect::<io::Result<Vec<_>>>()
                 },
                 |d, values| {
-                    count(out, b'*', values.len());
-                    for value in values {
-                        if quantile {
-                            decimal(out, d.quantile(value), v);
-                        } else if cdf {
-                            decimal(out, d.cdf(value), v);
+                    if script {
+                        if quantile || cdf {
+                            let rows: smallvec::SmallVec<[f64; 8]> = values
+                                .into_iter()
+                                .map(|value| {
+                                    if quantile {
+                                        d.quantile(value)
+                                    } else {
+                                        d.cdf(value)
+                                    }
+                                })
+                                .collect();
+                            emit_decimals(sink, out, &rows, v);
                         } else {
                             let reverse = verb == b"TDIGEST.REVRANK";
-                            int(out, rank_of(d, value, reverse));
+                            let rows: smallvec::SmallVec<[i64; 8]> = values
+                                .into_iter()
+                                .map(|value| rank_of(d, value, reverse))
+                                .collect();
+                            crate::commands::numeric_slice(sink, out, &rows, v);
+                        }
+                    } else {
+                        // Preserve the normal streaming wire path.
+                        super::count(out, b'*', values.len());
+                        for value in values {
+                            if quantile {
+                                super::decimal(out, d.quantile(value), v);
+                            } else if cdf {
+                                super::decimal(out, d.cdf(value), v);
+                            } else {
+                                super::int(out, rank_of(d, value, verb == b"TDIGEST.REVRANK"));
+                            }
                         }
                     }
                     Ok(())
                 },
+                script,
+                n - 2,
             )?;
         }
         b"TDIGEST.BYRANK" | b"TDIGEST.BYREVRANK" if n >= 3 => {
             let reverse = verb == b"TDIGEST.BYREVRANK";
-            db.digest_query(
+            digest_query(
+                &db,
                 key,
                 || {
                     a.tail(2)
@@ -235,39 +307,62 @@ fn query<E: Engine>(
                         .collect::<io::Result<Vec<_>>>()
                 },
                 |d, ranks| {
-                    count(out, b'*', ranks.len());
-                    for rank in ranks {
-                        decimal(out, value_at_rank(d, rank, reverse), v);
+                    if script {
+                        let rows: smallvec::SmallVec<[f64; 8]> = ranks
+                            .into_iter()
+                            .map(|rank| value_at_rank(d, rank, reverse))
+                            .collect();
+                        emit_decimals(sink, out, &rows, v);
+                    } else {
+                        super::count(out, b'*', ranks.len());
+                        for rank in ranks {
+                            super::decimal(out, value_at_rank(d, rank, reverse), v);
+                        }
                     }
                     Ok(())
                 },
+                script,
+                n - 2,
             )?;
         }
         b"TDIGEST.TRIMMED_MEAN" if n == 4 => {
-            db.digest_query(key, || {
-                let low_cut = parse(a.at(2), "ERR T-Digest: error parsing low_cut_percentile")?;
-                let high_cut = parse(a.at(3), "ERR T-Digest: error parsing high_cut_percentile")?;
-                if !(0.0..=1.0).contains(&low_cut) || !(0.0..=1.0).contains(&high_cut) {
-                    return Err(invalid(
-                        "ERR T-Digest: low_cut_percentile and high_cut_percentile should be in [0,1]"
-                    ));
-                }
-                if low_cut >= high_cut {
-                    return Err(invalid(
-                        "ERR T-Digest: low_cut_percentile should be lower than high_cut_percentile"
-                    ));
-                }
-                Ok((low_cut, high_cut))
-            }, |d, (low_cut, high_cut)| {
-                decimal(out, d.trimmed_mean(low_cut, high_cut), v);
-                Ok(())
-            })?;
+            digest_query(
+                &db,
+                key,
+                || {
+                    let low_cut = parse(a.at(2), "ERR T-Digest: error parsing low_cut_percentile")?;
+                    let high_cut =
+                        parse(a.at(3), "ERR T-Digest: error parsing high_cut_percentile")?;
+                    if !(0.0..=1.0).contains(&low_cut) || !(0.0..=1.0).contains(&high_cut) {
+                        return Err(invalid(
+                            "ERR T-Digest: low_cut_percentile and high_cut_percentile should be in [0,1]",
+                        ));
+                    }
+                    if low_cut >= high_cut {
+                        return Err(invalid(
+                            "ERR T-Digest: low_cut_percentile should be lower than high_cut_percentile",
+                        ));
+                    }
+                    Ok((low_cut, high_cut))
+                },
+                |d, (low_cut, high_cut)| {
+                    emit_decimal(sink, out, d.trimmed_mean(low_cut, high_cut), v);
+                    Ok(())
+                },
+                script,
+                1,
+            )?;
         }
         _ => resp::wrong_arity(out, a.at(0)),
     }
     Ok(true)
 }
-fn merge<E: Engine>(engine: &E, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<bool> {
+fn merge<E: Engine>(
+    engine: &E,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    sink: &mut crate::commands::ReplySink<'_>,
+) -> io::Result<bool> {
     let db = Native::new(Adapter(engine));
     let n = a.len();
     let key = a.at(1);
@@ -303,7 +398,18 @@ fn merge<E: Engine>(engine: &E, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<bo
         }
     }
     let sources: Vec<_> = a.tail(3).take(num).collect();
-    db.digest_merge(key, &sources, requested, replace)?;
-    out.extend_from_slice(resp::OK);
+    if sink.is_some() {
+        db.digest_merge_bounded(
+            key,
+            &sources,
+            requested,
+            replace,
+            crate::script_budget::SCRIPT_COLLECTION_WORK,
+            crate::script_budget::SCRIPT_VALUE_BYTES,
+        )?;
+    } else {
+        db.digest_merge(key, &sources, requested, replace)?;
+    }
+    crate::commands::scalar_ok(sink, out);
     Ok(true)
 }

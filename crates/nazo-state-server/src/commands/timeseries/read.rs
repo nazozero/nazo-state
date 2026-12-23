@@ -1,6 +1,6 @@
 use super::{
-    Args, Engine, RespVersion, Sample, Selection, TimeSeries, bound, count, emit_rows, eq, int,
-    invalid, io, numeric, resp,
+    Args, Engine, RangeBudget, RespVersion, Sample, Selection, TimeSeries, bound, count,
+    emit_sample_rows, eq, int, invalid, io, numeric, resp,
 };
 use std::collections::BTreeMap;
 
@@ -78,14 +78,33 @@ impl Read {
         out: &mut Vec<u8>,
         v: RespVersion,
     ) -> io::Result<bool> {
-        engine.get(key, |value| -> io::Result<bool> {
+        self.render_with(engine, key, flush, out, v, &mut None)
+    }
+    pub(super) fn render_with(
+        self,
+        engine: &impl Engine,
+        key: &[u8],
+        flush: bool,
+        out: &mut Vec<u8>,
+        v: RespVersion,
+        sink: &mut super::super::ReplySink<'_>,
+    ) -> io::Result<bool> {
+        let budget = sink.is_some().then(RangeBudget::new);
+        let mut read = |value: Option<&[u8]>| -> io::Result<bool> {
             let mut rows = Vec::new();
             if let Some(value) = value {
                 let view = TimeSeries::open(value).map_err(|_| {
                     invalid("WRONGTYPE Operation against a key holding the wrong kind of value")
                 })?;
                 let floor = self.cursor.max(view.cutoff());
-                for row in view.samples() {
+                let chunks = view
+                    .chunks
+                    .iter()
+                    .filter(|chunk| chunk.last().is_some_and(|row| row.0 >= floor));
+                for row in chunks.flat_map(|chunk| chunk.samples()) {
+                    if let Some(work) = &budget {
+                        work.charge(1)?;
+                    }
                     let row = row?;
                     if row.0 < floor {
                         continue;
@@ -99,9 +118,14 @@ impl Read {
             if !flush && rows.len() < self.min {
                 return Ok(false);
             }
-            emit_rows(out, &rows, v)?;
+            emit_sample_rows(sink, out, rows, v)?;
             Ok(true)
-        })?
+        };
+        if budget.is_some() {
+            engine.get_projected(key, &mut read)?
+        } else {
+            engine.get(key, read)?
+        }
     }
 }
 
@@ -111,7 +135,9 @@ pub(super) fn nrange(
     out: &mut Vec<u8>,
     v: RespVersion,
     reverse: bool,
+    sink: &mut super::super::ReplySink<'_>,
 ) -> io::Result<()> {
+    let budget = sink.is_some().then(RangeBudget::new);
     let n = super::super::integer::<usize>(a.at(1))
         .ok()
         .filter(|n| *n > 0)
@@ -187,10 +213,20 @@ pub(super) fn nrange(
             for (view, selection) in views.iter().zip(&selections) {
                 let mut selection = selection.clone();
                 selection.count = None;
-                columns.extend(selection.columns(view, lo, hi)?);
+                columns.extend(selection.columns_with_budget(view, lo, hi, budget.as_ref())?);
             }
-            let rows = aligned(&columns);
-            emit_aligned(out, &rows, reverse, selections[0].count, true, v)?;
+            let rows = aligned_with_budget(&columns, budget.as_ref())?;
+            super::emit_sample_aligned(
+                sink,
+                out,
+                super::AlignedPage {
+                    rows,
+                    reverse,
+                    limit: selections[0].count,
+                    nested: true,
+                },
+                v,
+            )?;
             Ok(more)
         })??;
         if more.is_empty() {
@@ -200,14 +236,29 @@ pub(super) fn nrange(
     }
 }
 pub(super) fn aligned(columns: &[Vec<Sample>]) -> BTreeMap<u64, Vec<f64>> {
+    aligned_with_budget(columns, None).expect("unbounded alignment has no budget error")
+}
+pub(super) fn aligned_with_budget(
+    columns: &[Vec<Sample>],
+    work: Option<&RangeBudget>,
+) -> io::Result<BTreeMap<u64, Vec<f64>>> {
+    use std::collections::btree_map::Entry;
     let mut rows = BTreeMap::new();
     for (i, col) in columns.iter().enumerate() {
         for &(t, value) in col {
-            rows.entry(t)
-                .or_insert_with(|| vec![f64::NAN; columns.len()])[i] = value;
+            let row = match rows.entry(t) {
+                Entry::Occupied(entry) => entry.into_mut(),
+                Entry::Vacant(entry) => {
+                    if let Some(work) = work {
+                        work.charge(columns.len())?;
+                    }
+                    entry.insert(vec![f64::NAN; columns.len()])
+                }
+            };
+            row[i] = value;
         }
     }
-    rows
+    Ok(rows)
 }
 pub(super) fn emit_aligned(
     out: &mut Vec<u8>,

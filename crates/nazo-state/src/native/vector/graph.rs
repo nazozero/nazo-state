@@ -109,6 +109,20 @@ impl<'a> Row<'a> {
     }
 }
 
+pub(super) struct SearchWork {
+    pub visits: usize,
+    pub units: usize,
+    pub bytes: usize,
+}
+impl SearchWork {
+    pub fn charge(&mut self, visits: usize, units: usize, bytes: usize) -> io::Result<()> {
+        let error = || invalid("ERR script vector search exceeds work budget");
+        self.visits = self.visits.checked_sub(visits).ok_or_else(error)?;
+        self.units = self.units.checked_sub(units).ok_or_else(error)?;
+        self.bytes = self.bytes.checked_sub(bytes).ok_or_else(error)?;
+        Ok(())
+    }
+}
 impl<'a> View<'a> {
     pub fn open(value: &'a [u8]) -> io::Result<Self> {
         let pack = Pack::open(Some(value), VECTOR)?;
@@ -281,10 +295,35 @@ impl<'a> View<'a> {
         effort: Option<usize>,
         mut accept: impl FnMut(usize) -> io::Result<bool>,
     ) -> io::Result<Vec<(u32, usize)>> {
+        self.search_layer_impl::<false>(
+            query,
+            entry,
+            level,
+            (ef, effort),
+            |id, _| accept(id),
+            &mut SearchWork {
+                visits: 0,
+                units: 0,
+                bytes: 0,
+            },
+        )
+    }
+    pub fn search_layer_impl<const BOUNDED: bool>(
+        &self,
+        query: &Embedding<'_>,
+        entry: usize,
+        level: usize,
+        (ef, effort): (usize, Option<usize>),
+        mut accept: impl FnMut(usize, &mut SearchWork) -> io::Result<bool>,
+        work: &mut SearchWork,
+    ) -> io::Result<Vec<(u32, usize)>> {
+        if BOUNDED {
+            work.charge(1, self.config.dim, 0)?;
+        }
         let seed = (self.score(entry, query)?, entry);
         let mut frontier = BinaryHeap::from([seed]);
         let mut best = BinaryHeap::new();
-        if accept(entry)? {
+        if accept(entry, work)? {
             best.push(Reverse(seed));
         }
         let mut seen = HashSet::from([entry]);
@@ -297,9 +336,15 @@ impl<'a> View<'a> {
             }
             evaluated += 1;
             for link in self.row(id)?.neighbors(level)? {
+                if BOUNDED {
+                    work.charge(0, 1, 0)?;
+                }
                 let neighbor = u32::from_le_bytes(*link) as usize;
                 if !seen.insert(neighbor) {
                     continue;
+                }
+                if BOUNDED {
+                    work.charge(1, self.config.dim, 0)?;
                 }
                 let next = (self.score(neighbor, query)?, neighbor);
                 let better = best.peek().is_none_or(|worst| next > worst.0);
@@ -312,7 +357,7 @@ impl<'a> View<'a> {
                 {
                     frontier.push(next);
                 }
-                if (best.len() < ef || better) && accept(neighbor)? {
+                if (best.len() < ef || better) && accept(neighbor, work)? {
                     best.push(Reverse(next));
                     if best.len() > ef {
                         best.pop();
@@ -328,9 +373,33 @@ impl<'a> View<'a> {
     }
 
     pub fn descend(&self, query: &Embedding<'_>, bottom: usize) -> io::Result<usize> {
+        self.descend_impl::<false>(
+            query,
+            bottom,
+            &mut SearchWork {
+                visits: 0,
+                units: 0,
+                bytes: 0,
+            },
+        )
+    }
+    pub fn descend_impl<const BOUNDED: bool>(
+        &self,
+        query: &Embedding<'_>,
+        bottom: usize,
+        work: &mut SearchWork,
+    ) -> io::Result<usize> {
         let mut entry = self.config.entry;
         for level in ((bottom + 1)..=self.config.max_level).rev() {
-            entry = self.search(query, entry, level, 1)?[0].1;
+            entry = self.search_layer_impl::<BOUNDED>(
+                query,
+                entry,
+                level,
+                (1, None),
+                |_, _| Ok(true),
+                work,
+            )?[0]
+                .1;
         }
         Ok(entry)
     }

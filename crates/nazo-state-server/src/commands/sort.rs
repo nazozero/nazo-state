@@ -1,5 +1,6 @@
 use super::{
-    Adapter, Args, Engine, NativeBackend, RespVersion, count, int, integer, invalid, io, item, resp,
+    Adapter, Args, Engine, NativeBackend, NativeExecution, RespVersion, count, integer, invalid,
+    io, item, resp,
 };
 use nazo_state::native::{SortOptions, sort_changes};
 
@@ -9,6 +10,7 @@ pub(super) fn run(
     args: Args<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
+    mut exec: NativeExecution<'_>,
 ) -> io::Result<bool> {
     if !matches!(name, b"SORT" | b"SORT_RO") {
         return Ok(false);
@@ -17,10 +19,59 @@ pub(super) fn run(
         resp::wrong_arity(out, name);
         return Ok(true);
     }
-    let mut options = SortOptions {
-        script: false,
-        ..Default::default()
-    };
+    let (mut options, get) = parse_options(args, name, |pattern, by| {
+        validate_pattern(engine, args, pattern, by)
+    })?;
+    options.script = exec.budget.script();
+    options.get = &get;
+    if options.script {
+        options.max_work = crate::script_budget::SCRIPT_COLLECTION_WORK;
+        options.max_results = if options.destination.is_some() {
+            options.max_work
+        } else {
+            crate::script_budget::SCRIPT_ITEMS - 1
+        };
+        options.max_bytes = if options.destination.is_some() {
+            crate::script_budget::SCRIPT_VALUE_BYTES
+        } else {
+            crate::script_budget::SCRIPT_FRAME_BYTES - 32
+        };
+    }
+    let now = Adapter(engine).native_time_millis();
+    let stored = engine.indexed_scope(now, options.destination.as_slice(), |read| {
+        let plan = sort_changes(read, args.at(1), options, now, engine.lazy_expiry_enabled())?;
+        let values = match plan.values {
+            Ok(values) => values,
+            Err(error) => return Ok((plan.changes, Err(error))),
+        };
+        if options.destination.is_some() {
+            super::scalar_integer(&mut exec.sink, out, values.len() as i64);
+        } else if options.script {
+            let rows: Vec<_> = values.iter().map(|value| value.as_deref()).collect();
+            super::projected_items(&mut exec, out, &rows, version, false)?;
+        } else {
+            count(out, b'*', values.len());
+            for value in &values {
+                item(out, value.as_deref(), version);
+            }
+        }
+        Ok((plan.changes, Ok(values.len())))
+    })??;
+    if stored != 0
+        && let Some(destination) = options.destination
+    {
+        engine.list_pushed(destination);
+    }
+    Ok(true)
+}
+
+/// One option parser for execution and the movable-key catalog extractor.
+pub(super) fn parse_options<'a>(
+    args: Args<'a>,
+    name: &[u8],
+    mut validate: impl FnMut(&'a [u8], bool) -> io::Result<()>,
+) -> io::Result<(SortOptions<'a>, Vec<&'a [u8]>)> {
+    let mut options = SortOptions::default();
     let mut get = Vec::new();
     let mut tokens = args.tail(2);
     let syntax = || invalid("ERR syntax error");
@@ -36,7 +87,7 @@ pub(super) fn run(
             let count = tokens.next().ok_or_else(syntax)?;
             options.offset = integer(first)?;
             options.count = integer(count)?;
-        } else if token.eq_ignore_ascii_case(b"STORE") && name == b"SORT" {
+        } else if token.eq_ignore_ascii_case(b"STORE") && name.eq_ignore_ascii_case(b"SORT") {
             options.destination = Some(tokens.next().ok_or_else(syntax)?);
         } else if token.eq_ignore_ascii_case(b"BY") {
             let pattern = tokens.next().ok_or_else(syntax)?;
@@ -48,39 +99,17 @@ pub(super) fn run(
             if constant {
                 options.skip_sort = true;
             } else {
-                validate_pattern(engine, args, pattern, true)?;
+                validate(pattern, true)?;
             }
         } else if token.eq_ignore_ascii_case(b"GET") {
             let pattern = tokens.next().ok_or_else(syntax)?;
-            validate_pattern(engine, args, pattern, false)?;
+            validate(pattern, false)?;
             get.push(pattern);
         } else {
             return Err(syntax());
         }
     }
-    options.get = &get;
-    let now = Adapter(engine).native_time_millis();
-    let stored = engine.indexed_scope(now, options.destination.as_slice(), |read| {
-        let plan = sort_changes(read, args.at(1), options, now, engine.lazy_expiry_enabled())?;
-        let result = plan.values.map(|values| {
-            if options.destination.is_some() {
-                int(out, values.len() as i64);
-            } else {
-                count(out, b'*', values.len());
-                for value in &values {
-                    item(out, value.as_deref(), version);
-                }
-            }
-            values.len()
-        });
-        Ok((plan.changes, result))
-    })??;
-    if stored != 0
-        && let Some(destination) = options.destination
-    {
-        engine.list_pushed(destination);
-    }
-    Ok(true)
+    Ok((options, get))
 }
 
 fn validate_pattern(

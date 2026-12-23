@@ -101,6 +101,7 @@ macro_rules! define_dyn_engine {
                 &self,
                 key: &[u8],
                 out: &mut Vec<u8>,
+                typed: bool,
                 emit: &mut GetDelEmit<'_>,
             ) -> io::Result<()>;
         }
@@ -161,9 +162,10 @@ macro_rules! define_dyn_engine {
                 &self,
                 key: &[u8],
                 out: &mut Vec<u8>,
+                typed: bool,
                 emit: &mut GetDelEmit<'_>,
             ) -> io::Result<()> {
-                <E as Engine>::getdel(self, key, out, emit)
+                <E as Engine>::getdel(self, key, out, typed, emit)
             }
         }
 
@@ -262,11 +264,12 @@ macro_rules! define_dyn_engine {
                 &self,
                 key: &[u8],
                 out: &mut Vec<u8>,
+                typed: bool,
                 emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
             ) -> io::Result<()> {
                 let mut emit = Some(emit);
                 self.0
-                    .getdel(key, out, &mut |out, value| emit.take().unwrap()(out, value))
+                    .getdel(key, out, typed, &mut |out, value| emit.take().unwrap()(out, value))
             }
         }
     };
@@ -323,6 +326,8 @@ define_dyn_engine! {
         fn observe_keys(&self, observer: &std::sync::Arc<nazo_state::KeyObserver>) -> io::Result<()>;
         fn set_expiry_pause(&self, until: u64);
         fn lazy_expiry_enabled(&self) -> bool;
+        #[cfg(feature = "lua")]
+        fn script_cross_transfer(&self, op: &crate::transfer::Transfer<'_>) -> io::Result<crate::transfer::Outcome>;
         fn list_pushed(&self, key: &[u8]);
         fn barrier(&self) -> io::Result<bool>;
         #[cfg(feature = "lua")]
@@ -342,7 +347,7 @@ define_dyn_engine! {
         fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
         fn contains_key(&self, key: &[u8]) -> io::Result<bool>;
         fn replace_if_present(&self, key: &[u8], value: &[u8]) -> io::Result<bool>;
-        fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()>;
+        fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>, reply: &mut crate::engine::GetExReply<'_>) -> io::Result<()>;
         fn sweep(&self) -> io::Result<()>;
     }
     visit_once {
@@ -351,6 +356,13 @@ define_dyn_engine! {
             read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R => EntryVisitor<'_>
         );
         fn get(&self, key: &[u8];
+            f: impl FnOnce(Option<&[u8]>) -> R => BytesVisitor<'_>
+        );
+        fn get_projected(&self, key: &[u8];
+            f: impl FnOnce(Option<&[u8]>) -> R => BytesVisitor<'_>
+        );
+        #[cfg(feature = "search")]
+        fn index_projection_get(&self, key: &[u8];
             f: impl FnOnce(Option<&[u8]>) -> R => BytesVisitor<'_>
         );
         fn entry(&self, key: &[u8];
@@ -370,6 +382,9 @@ define_dyn_engine! {
         fn indexed_rename(&self, keys: &[&[u8]];
             run: (rows: &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxEdit<'_>
         );
+        fn indexed_copy(&self, keys: &[&[u8]];
+            run: (rows: &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxEdit<'_>
+        );
         fn indexed_commit(&self, keys: &[&[u8]];
             run: (rows: &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxEdit<'_>
         );
@@ -383,6 +398,10 @@ define_dyn_engine! {
             run: (rows: &[Option<EntryRef<'_, [u8]>>], expired: &dyn Fn(usize) -> bool) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)> => TxLookupEdit<'_>
         );
         fn command_scope(&self;
+            run: (read: &dyn nazo_state::TransactionRead) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)> => ScopeEdit<'_>
+        );
+        #[cfg(feature = "search")]
+        fn index_projection_scope(&self;
             run: (read: &dyn nazo_state::TransactionRead) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)> => ScopeEdit<'_>
         );
         fn indexed_scope(&self, now_ms: u64, written_keys: &[&[u8]];

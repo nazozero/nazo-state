@@ -2,7 +2,8 @@ use super::{
     Id, Native, NativeBackend, Pack, StreamFieldsRef, StreamMeta, StreamProducerInfo,
     StreamRecords, display, first_id,
     groups::{
-        Group, Pending, decode_count, estimate_entries_with_first, missing, open_directory, split,
+        Group, Pending, check_work, decode_count, estimate_entries_with_first, missing,
+        open_directory, split,
     },
     idempotency, invalid, io, nodes, open,
 };
@@ -41,8 +42,20 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         render: impl FnOnce(StreamInfo<'_>) -> io::Result<T>,
     ) -> io::Result<T> {
+        self.visit_xinfo_stream_with_budget(key, None, render)
+    }
+
+    pub fn visit_xinfo_stream_with_budget<T>(
+        &self,
+        key: &[u8],
+        work: Option<usize>,
+        render: impl FnOnce(StreamInfo<'_>) -> io::Result<T>,
+    ) -> io::Result<T> {
         self.0.native_read(key, |v| {
             let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
+            if work.is_some_and(|limit| records.count > limit) {
+                return Err(invalid("ERR script stream info work exceeds budget"));
+            }
             let first = StreamRecords::seek(
                 records,
                 ((0, 0), false),
@@ -78,11 +91,24 @@ impl<B: NativeBackend> Native<B> {
     pub fn visit_xinfo_groups(
         &self,
         key: &[u8],
+        render: impl FnMut(StreamGroupInfo<'_>) -> io::Result<()>,
+    ) -> io::Result<usize> {
+        self.visit_xinfo_groups_with_budget(key, None, render)
+    }
+
+    pub fn visit_xinfo_groups_with_budget(
+        &self,
+        key: &[u8],
+        work: Option<usize>,
         mut render: impl FnMut(StreamGroupInfo<'_>) -> io::Result<()>,
     ) -> io::Result<usize> {
         self.0.native_read(key, |v| {
             let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
+            if work.is_some_and(|limit| records.count > limit) {
+                return Err(invalid("ERR script stream info work exceeds budget"));
+            }
             let groups = open_directory(split(v)?.1)?;
+            check_work(&groups, work, 0)?;
             for (name, state) in &groups {
                 let lag = lag(meta, records, state.last, state.entries_read)?;
                 render(StreamGroupInfo {
@@ -102,11 +128,22 @@ impl<B: NativeBackend> Native<B> {
         &self,
         key: &[u8],
         group: &[u8],
+        render: impl FnMut(StreamConsumerInfo<'_>) -> io::Result<()>,
+    ) -> io::Result<usize> {
+        self.visit_xinfo_consumers_with_budget(key, group, None, render)
+    }
+
+    pub fn visit_xinfo_consumers_with_budget(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        work: Option<usize>,
         mut render: impl FnMut(StreamConsumerInfo<'_>) -> io::Result<()>,
     ) -> io::Result<usize> {
         self.0.native_read(key, |v| {
             open(Some(v.ok_or_else(no_key)?))?;
             let groups = open_directory(split(v)?.1)?;
+            check_work(&groups, work, 0)?;
             let state = groups
                 .get(group)
                 .ok_or_else(|| missing(key, group, "XGROUP"))?;
@@ -291,10 +328,24 @@ impl<B: NativeBackend> Native<B> {
         count: usize,
         render: impl FnOnce(StreamFullInfo<'_, '_>) -> io::Result<T>,
     ) -> io::Result<T> {
+        self.visit_xinfo_stream_full_with_budget(key, count, None, render)
+    }
+
+    pub fn visit_xinfo_stream_full_with_budget<T>(
+        &self,
+        key: &[u8],
+        count: usize,
+        work: Option<usize>,
+        render: impl FnOnce(StreamFullInfo<'_, '_>) -> io::Result<T>,
+    ) -> io::Result<T> {
         self.0.native_read(key, |v| {
             let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
+            if work.is_some_and(|limit| records.count > limit) {
+                return Err(invalid("ERR script stream info work exceeds budget"));
+            }
             let first = first_id(records)?;
             let directory = open_directory(split(v)?.1)?;
+            check_work(&directory, work, 0)?;
             let view = StreamRecords::seek(
                 records,
                 ((0, 0), false),

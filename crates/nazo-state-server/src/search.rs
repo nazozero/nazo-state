@@ -1,6 +1,6 @@
 //! Query Engine index catalog and RESP command admission. Only FT commands take
 //! the catalog lock. Schemas live in the same WAL as their source documents.
-mod aggregate;
+pub(crate) mod aggregate;
 pub(crate) use aggregate::distributed;
 mod catalog;
 pub(crate) mod config;
@@ -8,15 +8,15 @@ mod cursor;
 mod debug;
 mod definition;
 mod expression;
-mod hybrid;
+pub(crate) mod hybrid;
 mod info;
-mod language;
-mod legacy;
+pub(crate) mod language;
+pub(crate) mod legacy;
 mod legacy_add;
 mod loader;
 mod presentation;
 mod profile;
-mod query;
+pub(crate) mod query;
 pub(crate) use catalog::new_identity;
 
 use crate::{
@@ -176,7 +176,7 @@ impl Scope<'_> {
         if state.pending_scans.is_empty() {
             return Ok(());
         }
-        db.command_scope(|read| {
+        db.index_projection_scope(|read| {
             Ok((
                 nazo_state::native::search::order::rescan(
                     read,
@@ -197,6 +197,54 @@ impl Scope<'_> {
         a: Args<'_>,
         version: RespVersion,
         out: &mut Vec<u8>,
+    ) -> io::Result<bool> {
+        self.run_with_budget(
+            db,
+            id,
+            a,
+            version,
+            out,
+            &mut crate::commands::NativeExecution {
+                budget: crate::commands::ExecutionBudget::Service,
+                sink: None,
+            },
+        )
+    }
+
+    #[cfg(feature = "lua")]
+    pub(super) fn run_script(
+        &self,
+        db: &impl Engine,
+        id: DatabaseId,
+        a: Args<'_>,
+        version: RespVersion,
+        out: &mut Vec<u8>,
+        execution: &mut crate::commands::NativeExecution<'_>,
+    ) -> io::Result<bool> {
+        #[cfg(feature = "replication")]
+        let effect = (crate::replication::effects::catalog_replay_name(a.at(0)).is_some()
+            || crate::replication::effects::catalog_drop(a.at(0))
+            || a.at(0).eq_ignore_ascii_case(b"FT.ADD")
+            || a.at(0).eq_ignore_ascii_case(b"FT.SAFEADD"))
+        .then(|| crate::replication::effects::Command::begin(db, id.0, a));
+        #[cfg(feature = "replication")]
+        let start = out.len();
+        let result = self.run_with_budget(db, id, a, version, out, execution)?;
+        #[cfg(feature = "replication")]
+        if let Some(effect) = effect {
+            effect.finish(db, id.0, a, &out[start..]);
+        }
+        Ok(result)
+    }
+
+    fn run_with_budget(
+        &self,
+        db: &impl Engine,
+        id: DatabaseId,
+        a: Args<'_>,
+        version: RespVersion,
+        out: &mut Vec<u8>,
+        execution: &mut crate::commands::NativeExecution<'_>,
     ) -> io::Result<bool> {
         if !is_command(a.at(0)) {
             return Ok(false);
@@ -221,6 +269,7 @@ impl Scope<'_> {
             None,
             self.settings,
             None,
+            execution,
         )
     }
 }
@@ -312,6 +361,61 @@ impl<'a> Cursor<'a> {
     }
 }
 use crate::resp::aggregate_header as header;
+/// An empty cache has no catalog to query. A late publication is not
+/// permission to acquire the catalog mutex while holding fixed-row locks.
+#[cfg(feature = "lua")]
+pub(super) fn script_catalog_present(db: &impl Engine) -> bool {
+    db.search_cache()
+        .is_none_or(|cache| cache.generation() != 0)
+}
+
+#[cfg(feature = "lua")]
+pub(super) fn script_without_catalog(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) {
+    if script_catalog_present(db) {
+        resp::error(out, "-TRYAGAIN Search catalog changed during script");
+    } else {
+        error_reply(
+            out,
+            &missing(args.at(if args.at(0).eq_ignore_ascii_case(b"FT.CURSOR") {
+                2
+            } else {
+                1
+            })),
+        );
+    }
+}
+
+fn catalog_status(out: &mut Vec<u8>, execution: &mut crate::commands::NativeExecution<'_>) {
+    #[cfg(feature = "lua")]
+    if let Some(emit) = execution.sink.as_deref_mut() {
+        emit(out, crate::engine::ReadReply::Status(b"OK"));
+        return;
+    }
+    #[cfg(not(feature = "lua"))]
+    let _ = execution;
+    out.extend_from_slice(resp::OK);
+}
+
+pub(crate) fn wire_status_names<'a>(
+    out: &mut Vec<u8>,
+    v: RespVersion,
+    names: impl ExactSizeIterator<Item = &'a [u8]>,
+) {
+    header(
+        out,
+        if v == RespVersion::Resp3 { b'~' } else { b'*' },
+        names.len(),
+    );
+    for name in names {
+        out.push(b'+');
+        out.extend(
+            name.iter()
+                .map(|&c| if matches!(c, b'\r' | b'\n') { b' ' } else { c }),
+        );
+        out.extend_from_slice(b"\r\n");
+    }
+}
+
 fn missing(name: &[u8]) -> io::Error {
     invalid(format!(
         "SEARCH_INDEX_NOT_FOUND Index not found: {}",
@@ -325,6 +429,18 @@ fn permitted(state: &catalog::State, args: Args<'_>) -> bool {
             || [
                 b"FT.SEARCH".as_slice(),
                 b"FT.AGGREGATE",
+                b"FT.CURSOR",
+                b"FT.GET",
+                b"FT.ADD",
+                b"FT.SAFEADD",
+                b"FT.MGET",
+                b"FT.DEL",
+                b"FT.TAGVALS",
+                b"FT.SPELLCHECK",
+                b"FT.ALIASLIST",
+                b"FT.EXPLAIN",
+                b"FT.EXPLAINCLI",
+                b"FT.SYNDUMP",
                 b"FT.PROFILE",
                 b"FT.HYBRID",
             ]
@@ -335,6 +451,7 @@ fn permitted(state: &catalog::State, args: Args<'_>) -> bool {
     }
     let name = if verb.eq_ignore_ascii_case(b"FT.ALIASADD")
         || verb.eq_ignore_ascii_case(b"FT.ALIASUPDATE")
+        || verb.eq_ignore_ascii_case(b"FT.CURSOR")
     {
         args.get(2)
     } else {
@@ -355,6 +472,7 @@ fn execute<E: Engine>(
     settings: &Mutex<config::Settings>,
     #[cfg(feature = "replication")] primary: Option<&crate::replication::primary::Primary>,
     shard: Option<&mut crate::search_cluster::query::Batch>,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
     let original = a.at(0);
     let verb = legacy::canonical(original);
@@ -397,9 +515,35 @@ fn execute<E: Engine>(
         )?;
     }
     if verb.eq_ignore_ascii_case(b"FT.CURSOR") {
-        return cursor::command(db, id, state, cursors, a, v, out);
+        return cursor::command(db, id, state, cursors, a, v, out, execution);
     }
-    if language::dictionary(db, a, v, state, out)? {
+    if execution.budget.script()
+        && [
+            b"FT.CREATE".as_slice(),
+            b"FT.ALTER",
+            b"FT.DROP",
+            b"FT.DROPINDEX",
+            b"FT.SYNUPDATE",
+        ]
+        .iter()
+        .any(|name| verb.eq_ignore_ascii_case(name))
+    {
+        state.script_mutation_bound(a)?;
+    }
+    if execution.budget.script()
+        && [
+            b"FT.DICTADD".as_slice(),
+            b"FT.DICTDEL",
+            b"FT.ALIASADD",
+            b"FT.ALIASDEL",
+            b"FT.ALIASUPDATE",
+        ]
+        .iter()
+        .any(|name| verb.eq_ignore_ascii_case(name))
+    {
+        state.script_mutation_bound(a)?;
+    }
+    if language::dictionary(db, a, v, state, out, execution)? {
         return Ok(());
     }
     if verb.eq_ignore_ascii_case(b"FT._LIST") {
@@ -408,19 +552,23 @@ fn execute<E: Engine>(
                 "ERR wrong number of arguments for 'ft._list' command",
             ));
         }
-        header(
-            out,
-            if v == RespVersion::Resp3 { b'~' } else { b'*' },
-            state.indices.len(),
-        );
-        for name in state.indices.keys() {
-            out.push(b'+');
-            out.extend(
-                name.iter()
-                    .map(|&c| if matches!(c, b'\r' | b'\n') { b' ' } else { c }),
-            );
-            out.extend_from_slice(b"\r\n");
+        #[cfg(feature = "lua")]
+        if let Some(emit) = execution.sink.as_deref_mut() {
+            if state.indices.len() >= crate::script_budget::SCRIPT_ITEMS
+                || state
+                    .indices
+                    .keys()
+                    .map(|name| name.len() + 8)
+                    .sum::<usize>()
+                    > crate::script_budget::SCRIPT_FRAME_BYTES
+            {
+                return Err(invalid("ERR script command reply exceeds budget"));
+            }
+            let names: Vec<_> = state.indices.keys().map(Vec::as_slice).collect();
+            emit(out, crate::engine::ReadReply::SearchStatusNames(&names));
+            return Ok(());
         }
+        wire_status_names(out, v, state.indices.keys().map(Vec::as_slice));
     } else {
         let Some(name) = a.get(1) else {
             resp::wrong_arity(out, verb);
@@ -429,7 +577,7 @@ fn execute<E: Engine>(
         if verb.eq_ignore_ascii_case(b"FT.CREATE") {
             if original.eq_ignore_ascii_case(b"FT._CREATEIFNX") && state.indices.contains_key(name)
             {
-                out.extend_from_slice(resp::OK);
+                catalog_status(out, execution);
                 return Ok(());
             }
             if id.0 != 0 {
@@ -446,6 +594,7 @@ fn execute<E: Engine>(
                 None,
                 &aliases,
                 catalog::SaveOptions {
+                    script: execution.budget.script(),
                     scan: if index.schema().options.skip_initial_scan {
                         catalog::Scan::Skip
                     } else {
@@ -454,9 +603,11 @@ fn execute<E: Engine>(
                     ..Default::default()
                 },
             )?;
-            index.refresh(|s, visit| db.index_snapshot(s, visit))?;
+            if !execution.budget.script() {
+                index.refresh(|s, visit| db.index_snapshot(s, visit))?;
+            }
             state.indices.insert(name.to_vec(), index);
-            out.extend_from_slice(resp::OK);
+            catalog_status(out, execution);
         } else if verb.eq_ignore_ascii_case(b"FT.DROPINDEX")
             || verb.eq_ignore_ascii_case(b"FT.DROP")
         {
@@ -465,7 +616,7 @@ fn execute<E: Engine>(
                 if original.eq_ignore_ascii_case(b"FT._DROPIFX")
                     || original.eq_ignore_ascii_case(b"FT._DROPINDEXIFX")
                 {
-                    out.extend_from_slice(resp::OK);
+                    catalog_status(out, execution);
                     return Ok(());
                 }
                 return Err(missing(name));
@@ -491,6 +642,7 @@ fn execute<E: Engine>(
                 Some(&canonical),
                 &aliases,
                 catalog::SaveOptions {
+                    script: execution.budget.script(),
                     delete_documents: delete_documents.then_some(id),
                     ..Default::default()
                 },
@@ -499,7 +651,7 @@ fn execute<E: Engine>(
             #[cfg(feature = "replication")]
             crate::replication::effects::drop_index(&canonical);
             state.aliases = aliases;
-            out.extend_from_slice(resp::OK);
+            catalog_status(out, execution);
         } else if verb.eq_ignore_ascii_case(b"FT.ALIASADD")
             || verb.eq_ignore_ascii_case(b"FT.ALIASUPDATE")
             || verb.eq_ignore_ascii_case(b"FT.ALIASDEL")
@@ -517,7 +669,7 @@ fn execute<E: Engine>(
                         ));
                     }
                     if original.eq_ignore_ascii_case(b"FT._ALIASDELIFX") {
-                        out.extend_from_slice(resp::OK);
+                        catalog_status(out, execution);
                         return Ok(());
                     }
                     return Err(invalid("Alias does not exist"));
@@ -552,7 +704,7 @@ fn execute<E: Engine>(
                     && let Some(existing) = aliases.get(name)
                 {
                     if original.eq_ignore_ascii_case(b"FT._ALIASADDIFNX") && existing == target {
-                        out.extend_from_slice(resp::OK);
+                        catalog_status(out, execution);
                         return Ok(());
                     }
                     return Err(invalid("SEARCH_INDEX_EXISTS Alias already exists"));
@@ -561,7 +713,7 @@ fn execute<E: Engine>(
             }
             state.save(db, None, None, &aliases, Default::default())?;
             state.aliases = aliases;
-            out.extend_from_slice(resp::OK);
+            catalog_status(out, execution);
         } else {
             let canonical = state.resolve(name).to_vec();
             state.touch(&canonical);
@@ -581,11 +733,16 @@ fn execute<E: Engine>(
                 if !state.indices.contains_key(&canonical) {
                     return Err(missing(name));
                 }
-                return legacy_add::execute(db, id, state, &canonical, a, out);
+                return legacy_add::execute(db, id, state, &canonical, a, out, execution);
             }
             if verb.eq_ignore_ascii_case(b"FT.ALIASLIST") {
                 if !state.indices.contains_key(name) {
                     return Err(missing(name));
+                }
+                if execution.budget.script()
+                    && state.aliases.len() > crate::script_budget::SCRIPT_COLLECTION_WORK
+                {
+                    return Err(invalid("ERR script alias enumeration exceeds work budget"));
                 }
                 let aliases: Vec<_> = state
                     .aliases
@@ -593,6 +750,21 @@ fn execute<E: Engine>(
                     .filter(|(_, target)| target.as_slice() == name)
                     .map(|(alias, _)| alias)
                     .collect();
+                #[cfg(feature = "lua")]
+                if let Some(emit) = execution.sink.as_deref_mut() {
+                    if aliases.len() >= crate::script_budget::SCRIPT_ITEMS
+                        || aliases.iter().map(|alias| alias.len() + 16).sum::<usize>()
+                            > crate::script_budget::SCRIPT_FRAME_BYTES
+                    {
+                        return Err(invalid("ERR script command reply exceeds budget"));
+                    }
+                    let aliases: Vec<_> = aliases
+                        .into_iter()
+                        .map(|alias| Some(alias.as_slice()))
+                        .collect();
+                    emit(out, crate::engine::ReadReply::Set(&aliases));
+                    return Ok(());
+                }
                 header(
                     out,
                     if v == RespVersion::Resp3 { b'~' } else { b'*' },
@@ -636,6 +808,7 @@ fn execute<E: Engine>(
                     Some(&canonical),
                     &aliases,
                     catalog::SaveOptions {
+                        script: execution.budget.script(),
                         scan: if skip_scan {
                             catalog::Scan::Skip
                         } else {
@@ -648,7 +821,7 @@ fn execute<E: Engine>(
                 let mut replacement = replacement;
                 replacement.retain_documents(previous);
                 state.indices.insert(canonical, replacement);
-                out.extend_from_slice(resp::OK);
+                catalog_status(out, execution);
                 return Ok(());
             }
             if verb.eq_ignore_ascii_case(b"FT.SYNDUMP") {
@@ -656,7 +829,7 @@ fn execute<E: Engine>(
                     resp::wrong_arity(out, verb);
                     return Ok(());
                 }
-                language::syndump(index, v, out);
+                language::syndump(index, v, out, execution)?;
                 return Ok(());
             }
             if verb.eq_ignore_ascii_case(b"FT.ALTER") {
@@ -681,7 +854,7 @@ fn execute<E: Engine>(
                             .iter()
                             .any(|existing| existing.name == field)
                     }) {
-                        out.extend_from_slice(resp::OK);
+                        catalog_status(out, execution);
                         return Ok(());
                     }
                 }
@@ -695,6 +868,7 @@ fn execute<E: Engine>(
                     Some(&canonical),
                     &aliases,
                     catalog::SaveOptions {
+                        script: execution.budget.script(),
                         scan: if skip_scan {
                             catalog::Scan::Skip
                         } else {
@@ -707,13 +881,13 @@ fn execute<E: Engine>(
                 let mut replacement = replacement;
                 replacement.retain_documents(previous);
                 state.indices.insert(canonical, replacement);
-                out.extend_from_slice(resp::OK);
+                catalog_status(out, execution);
                 return Ok(());
             }
             index.refresh(|s, visit| db.index_snapshot(s, visit))?;
             let garbage = index.take_stale_sources();
             if !garbage.is_empty() {
-                db.command_scope(|read| {
+                db.index_projection_scope(|read| {
                     let now = crate::engine::clock()
                         .sample_at(read.command_time())
                         .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
@@ -738,12 +912,13 @@ fn execute<E: Engine>(
                     Cursor { a, i: 2 },
                     v,
                     out,
+                    execution,
                 );
             }
             let instance = state.instance(&canonical).unwrap();
             let index = state.indices.get_mut(&canonical).unwrap();
             index.calibration_saved();
-            if legacy::execute(db, id, index, a, v, out)? {
+            if legacy::execute(db, id, index, a, v, out, execution)? {
                 return Ok(());
             }
             if verb.eq_ignore_ascii_case(b"FT.INFO") {
@@ -773,7 +948,20 @@ fn execute<E: Engine>(
                     resp::wrong_arity(out, verb);
                     return Ok(());
                 }
-                let tags = index.tags(a.at(2))?;
+                let tags = index.tags_bounded(
+                    a.at(2),
+                    if execution.budget.script() {
+                        crate::script_budget::SCRIPT_ITEMS - 1
+                    } else {
+                        usize::MAX
+                    },
+                )?;
+                #[cfg(feature = "lua")]
+                if let Some(emit) = execution.sink.as_deref_mut() {
+                    let tags: Vec<_> = tags.into_iter().map(Some).collect();
+                    emit(out, crate::engine::ReadReply::Set(&tags));
+                    return Ok(());
+                }
                 header(
                     out,
                     if v == RespVersion::Resp3 { b'~' } else { b'*' },
@@ -795,9 +983,20 @@ fn execute<E: Engine>(
                     verb.eq_ignore_ascii_case(b"FT.EXPLAINCLI"),
                     out,
                     &settings,
+                    execution,
                 )?;
             } else if verb.eq_ignore_ascii_case(b"FT.HYBRID") {
-                hybrid::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
+                hybrid::execute_with_budget(
+                    db,
+                    id,
+                    index,
+                    Cursor { a, i: 2 },
+                    v,
+                    out,
+                    &settings,
+                    None,
+                    execution,
+                )?;
             } else if verb.eq_ignore_ascii_case(b"FT.AGGREGATE") {
                 if let Some(batch) = shard {
                     return distributed::shard(
@@ -810,7 +1009,15 @@ fn execute<E: Engine>(
                         out,
                     );
                 }
-                let result = aggregate::execute(db, id, index, Cursor { a, i: 2 }, &settings)?;
+                let result = aggregate::execute_with_budget(
+                    db,
+                    id,
+                    index,
+                    Cursor { a, i: 2 },
+                    &settings,
+                    None,
+                    execution.budget.script(),
+                )?;
                 cursor::start(
                     cursor::Context { db, id, index },
                     cursors,
@@ -819,6 +1026,7 @@ fn execute<E: Engine>(
                     result,
                     v,
                     out,
+                    execution,
                 )?;
             } else {
                 if let Some(batch) = shard {
@@ -833,7 +1041,16 @@ fn execute<E: Engine>(
                         batch,
                     )?;
                 } else {
-                    query::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
+                    query::execute_with_budget(
+                        db,
+                        id,
+                        index,
+                        Cursor { a, i: 2 },
+                        v,
+                        out,
+                        &settings,
+                        execution,
+                    )?;
                 }
             }
         }
@@ -889,6 +1106,10 @@ pub(super) fn is_command(verb: &[u8]) -> bool {
         .any(|s| verb.eq_ignore_ascii_case(s))
 }
 
+pub(super) fn canonical_command(name: &[u8]) -> &[u8] {
+    legacy::canonical(name)
+}
+
 pub(super) fn valid_queue_arity(a: Args<'_>) -> bool {
     let Some((_, row)) = crate::commands::acl_metadata(a) else {
         return false;
@@ -927,6 +1148,10 @@ pub(super) fn run(
         Some(primary),
         &catalog.settings,
         None,
+        &mut crate::commands::NativeExecution {
+            budget: crate::commands::ExecutionBudget::Service,
+            sink: None,
+        },
     )
 }
 
@@ -955,6 +1180,10 @@ pub(crate) fn run_shard(
         Some(primary),
         &catalog.settings,
         Some(batch),
+        &mut crate::commands::NativeExecution {
+            budget: crate::commands::ExecutionBudget::Service,
+            sink: None,
+        },
     )?;
     Ok(())
 }
@@ -973,6 +1202,7 @@ fn run_in(
     #[cfg(feature = "replication")] primary: Option<&crate::replication::primary::Primary>,
     settings: &Mutex<config::Settings>,
     mut shard: Option<&mut crate::search_cluster::query::Batch>,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<bool> {
     if !valid_queue_arity(a) {
         wrong_arity(a, out);
@@ -1010,6 +1240,7 @@ fn run_in(
             #[cfg(feature = "replication")]
             primary,
             shard.as_deref_mut(),
+            execution,
         ) {
             out.truncate(start);
             if e.kind() == io::ErrorKind::WouldBlock {

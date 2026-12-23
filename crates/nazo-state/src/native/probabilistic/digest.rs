@@ -115,6 +115,62 @@ impl<'a> Digest<'a> {
         self.max = -f64::MAX;
         self.data = Cow::Owned(Vec::new());
     }
+    fn compression_work(&self) -> usize {
+        if self.unmerged_weight == 0 {
+            0
+        } else {
+            self.nodes().saturating_mul(
+                (self.nodes().checked_ilog2().unwrap_or(0) as usize)
+                    .saturating_mul(4)
+                    .saturating_add(8),
+            )
+        }
+    }
+    pub fn query_work(&self, queries: usize) -> usize {
+        self.compression_work()
+            .saturating_add(self.nodes().saturating_mul(queries).saturating_mul(3))
+    }
+    pub fn compress_bounded(&mut self, work: &mut usize, byte_limit: usize) -> io::Result<()> {
+        *work = work
+            .checked_sub(self.compression_work())
+            .ok_or_else(|| invalid("ERR script digest exceeds work budget"))?;
+        if self.data.len().saturating_add(62) > byte_limit {
+            return Err(invalid("ERR script sketch exceeds value budget"));
+        }
+        self.compress();
+        Ok(())
+    }
+    pub fn add_bounded(
+        &mut self,
+        mean: f64,
+        weight: u64,
+        work: &mut usize,
+        byte_limit: usize,
+    ) -> io::Result<()> {
+        *work = work
+            .checked_sub(1)
+            .ok_or_else(|| invalid("ERR script digest exceeds work budget"))?;
+        if self.nodes() as u64 >= self.capacity() - 1 {
+            self.compress_bounded(work, byte_limit)?;
+        }
+        if self.data.len().saturating_add(78) > byte_limit {
+            return Err(invalid("ERR script sketch exceeds value budget"));
+        }
+        self.add(mean, weight)
+    }
+    pub fn append_digest_bounded(
+        &mut self,
+        other: &Digest<'_>,
+        work: &mut usize,
+        byte_limit: usize,
+    ) -> io::Result<()> {
+        self.compress_bounded(work, byte_limit)?;
+        for i in 0..other.nodes() {
+            let (mean, weight) = other.centroid(i);
+            self.add_bounded(mean, weight, work, byte_limit)?;
+        }
+        Ok(())
+    }
     pub fn add(&mut self, mean: f64, weight: u64) -> io::Result<()> {
         if !mean.is_finite() {
             return Err(invalid("ERR T-Digest: overflow detected"));

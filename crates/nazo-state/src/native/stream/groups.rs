@@ -411,6 +411,21 @@ impl<'a> Records<'a> {
         }
     }
 }
+pub(super) fn check_work(all: &Groups, work: Option<usize>, additional: usize) -> io::Result<()> {
+    if let Some(limit) = work {
+        let entries = all
+            .values()
+            .fold(all.len().saturating_add(additional), |n, g| {
+                n.saturating_add(g.pending.len())
+                    .saturating_add(g.consumers.len())
+            });
+        if entries > limit {
+            return Err(invalid("ERR script stream group work exceeds budget"));
+        }
+    }
+    Ok(())
+}
+
 impl<B: NativeBackend> Native<B> {
     fn read_groups<R>(
         &self,
@@ -431,12 +446,14 @@ impl<B: NativeBackend> Native<B> {
     }
     // The same consumer state machine handles retained pages and compact
     // streams. A directory change never rewrites the stream record prefix.
-    fn change_groups<R>(
+    fn change_groups_with_budget<R>(
         &self,
         key: &[u8],
         create: Option<bool>,
+        work: Option<usize>,
         run: impl FnOnce(StreamMeta, Records<'_>, &mut Groups) -> io::Result<(bool, R)>,
     ) -> io::Result<R> {
+        let check = |all: &Groups| check_work(all, work, 0);
         let mut run = Some(run);
         let mut result = None;
         if let Some(store) = self.0.native_set_store()
@@ -446,6 +463,7 @@ impl<B: NativeBackend> Native<B> {
                     trim: None,
                     action: pages::Action::Resolve(&mut |view| {
                         let mut all = open_directory(view.groups())?;
+                        check(&all)?;
                         let (changed, r) = run.take().ok_or_else(corrupt)?(
                             view.meta(),
                             Records::Pages(view),
@@ -474,6 +492,7 @@ impl<B: NativeBackend> Native<B> {
                 .transpose()?;
             let (meta, records) = open(v.or(initial.as_deref()))?;
             let mut all = open_directory(split(v)?.1)?;
+            check(&all)?;
             let (changed, r) = run.ok_or_else(corrupt)?(meta, Records::Compact(records), &mut all)?;
             Ok((
                 if changed {
@@ -504,7 +523,19 @@ impl<B: NativeBackend> Native<B> {
         mkstream: bool,
         entries_read: Option<u64>,
     ) -> io::Result<()> {
-        self.change_groups(key, Some(mkstream), |last, _, groups| {
+        self.xgroup_create_with_budget(key, group, start, mkstream, entries_read, None)
+    }
+
+    pub fn xgroup_create_with_budget(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        start: &[u8],
+        mkstream: bool,
+        entries_read: Option<u64>,
+        work: Option<usize>,
+    ) -> io::Result<()> {
+        self.change_groups_with_budget(key, Some(mkstream), work, |last, _, groups| {
             if groups.contains_key(group) {
                 return Err(invalid("BUSYGROUP Consumer Group name already exists"));
             }
@@ -533,7 +564,18 @@ impl<B: NativeBackend> Native<B> {
         id: &[u8],
         entries_read: Option<u64>,
     ) -> io::Result<()> {
-        self.change_groups(key, Some(false), |meta, _, groups| {
+        self.xgroup_setid_with_budget(key, group, id, entries_read, None)
+    }
+
+    pub fn xgroup_setid_with_budget(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        id: &[u8],
+        entries_read: Option<u64>,
+        work: Option<usize>,
+    ) -> io::Result<()> {
+        self.change_groups_with_budget(key, Some(false), work, |meta, _, groups| {
             let state = groups
                 .get_mut(group)
                 .ok_or_else(|| missing(key, group, "XGROUP"))?;
@@ -544,7 +586,16 @@ impl<B: NativeBackend> Native<B> {
     }
 
     pub fn xgroup_destroy(&self, key: &[u8], group: &[u8]) -> io::Result<bool> {
-        self.change_groups(key, Some(false), |_, _, groups| {
+        self.xgroup_destroy_with_budget(key, group, None)
+    }
+
+    pub fn xgroup_destroy_with_budget(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        work: Option<usize>,
+    ) -> io::Result<bool> {
+        self.change_groups_with_budget(key, Some(false), work, |_, _, groups| {
             if groups.remove(group).is_none() {
                 return Ok((false, false));
             }
@@ -559,7 +610,18 @@ impl<B: NativeBackend> Native<B> {
         consumer: &[u8],
         remove: bool,
     ) -> io::Result<usize> {
-        self.change_groups(key, Some(false), |_, _, groups| {
+        self.xgroup_consumer_with_budget(key, group, consumer, remove, None)
+    }
+
+    pub fn xgroup_consumer_with_budget(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        consumer: &[u8],
+        remove: bool,
+        work: Option<usize>,
+    ) -> io::Result<usize> {
+        self.change_groups_with_budget(key, Some(false), work, |_, _, groups| {
             let g = groups
                 .get_mut(group)
                 .ok_or_else(|| missing(key, group, "XGROUP"))?;
@@ -582,11 +644,20 @@ impl<B: NativeBackend> Native<B> {
     }
 
     pub fn xack(&self, key: &[u8], group: &[u8], ids: &[&[u8]]) -> io::Result<usize> {
+        self.xack_with_budget(key, group, ids, None)
+    }
+    pub fn xack_with_budget(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        ids: &[&[u8]],
+        work: Option<usize>,
+    ) -> io::Result<usize> {
         let ids = ids
             .iter()
             .map(|id| parse(id, 0))
             .collect::<io::Result<Vec<_>>>()?;
-        self.change_groups(key, None, |_, _, groups| {
+        self.change_groups_with_budget(key, None, work, |_, _, groups| {
             let Some(g) = groups.get_mut(group) else {
                 return Ok((false, 0));
             };
@@ -610,7 +681,18 @@ impl<B: NativeBackend> Native<B> {
         retry_count: Option<u64>,
         force: bool,
     ) -> io::Result<usize> {
-        self.change_groups(key, None, |_, records, groups| {
+        self.xnack_with_budget(key, group, mode, ids, (retry_count, force), None)
+    }
+    pub fn xnack_with_budget(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        mode: StreamNackMode,
+        ids: &[&[u8]],
+        (retry_count, force): (Option<u64>, bool),
+        work: Option<usize>,
+    ) -> io::Result<usize> {
+        self.change_groups_with_budget(key, None, work, |_, records, groups| {
             let g = groups
                 .get_mut(group)
                 .ok_or_else(|| missing(key, group, ""))?;
@@ -625,6 +707,11 @@ impl<B: NativeBackend> Native<B> {
                     .copied()
                     .filter(|id| !g.pending.contains_key(id))
                     .collect();
+                if work.is_some_and(|limit| wanted.len().saturating_mul(records.count()) > limit) {
+                    return Err(invalid(
+                        "ERR script stream group lookup exceeds work budget",
+                    ));
+                }
                 let mut raw = records;
                 for id in wanted {
                     if raw.fields(id)?.is_some() {
@@ -669,7 +756,18 @@ impl<B: NativeBackend> Native<B> {
         ids: &[&[u8]],
         policy: StreamDeletePolicy,
     ) -> io::Result<Vec<i8>> {
-        self.delete_entries(key, Some(group), ids, policy)
+        self.xackdel_with_budget(key, group, ids, policy, None)
+    }
+
+    pub fn xackdel_with_budget(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        ids: &[&[u8]],
+        policy: StreamDeletePolicy,
+        work: Option<usize>,
+    ) -> io::Result<Vec<i8>> {
+        self.delete_entries(key, Some(group), ids, policy, work)
     }
 
     pub fn xdelex(
@@ -678,7 +776,17 @@ impl<B: NativeBackend> Native<B> {
         ids: &[&[u8]],
         policy: StreamDeletePolicy,
     ) -> io::Result<Vec<i8>> {
-        self.delete_entries(key, None, ids, policy)
+        self.xdelex_with_budget(key, ids, policy, None)
+    }
+
+    pub fn xdelex_with_budget(
+        &self,
+        key: &[u8],
+        ids: &[&[u8]],
+        policy: StreamDeletePolicy,
+        work: Option<usize>,
+    ) -> io::Result<Vec<i8>> {
+        self.delete_entries(key, None, ids, policy, work)
     }
 
     fn delete_entries(
@@ -687,6 +795,7 @@ impl<B: NativeBackend> Native<B> {
         group: Option<&[u8]>,
         ids: &[&[u8]],
         policy: StreamDeletePolicy,
+        work: Option<usize>,
     ) -> io::Result<Vec<i8>> {
         use std::collections::BTreeMap;
 
@@ -699,6 +808,15 @@ impl<B: NativeBackend> Native<B> {
             let mut result = vec![-1; ids.len()];
             if v.is_none() || group.is_some_and(|g| !groups.contains_key(g)) {
                 return Ok((Change::Keep, result));
+            }
+            if work.is_some() {
+                check_work(
+                    &groups,
+                    work,
+                    records
+                        .count
+                        .saturating_add(ids.len().saturating_mul(groups.len().max(1))),
+                )?;
             }
             // Validate the whole request before changing any group metadata.
             let ids = ids
@@ -770,7 +888,17 @@ impl<B: NativeBackend> Native<B> {
 
     /// Validate a group's existence without touching consumer or pending state.
     pub fn check_stream_group(&self, key: &[u8], group: &[u8]) -> io::Result<()> {
+        self.check_stream_group_with_budget(key, group, None)
+    }
+
+    pub fn check_stream_group_with_budget(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        work: Option<usize>,
+    ) -> io::Result<()> {
         self.read_groups(key, |groups| {
+            check_work(&groups, work, 0)?;
             groups
                 .get(group)
                 .ok_or_else(|| missing(key, group, ""))
@@ -779,7 +907,17 @@ impl<B: NativeBackend> Native<B> {
     }
 
     pub fn xpending(&self, key: &[u8], group: &[u8]) -> io::Result<PendingSummary> {
+        self.xpending_with_budget(key, group, None)
+    }
+
+    pub fn xpending_with_budget(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        work: Option<usize>,
+    ) -> io::Result<PendingSummary> {
         self.read_groups(key, |groups| {
+            check_work(&groups, work, 0)?;
             let g = groups.get(group).ok_or_else(|| missing(key, group, ""))?;
             let mut counts = std::collections::BTreeMap::new();
             for p in g.pending.values() {
@@ -802,12 +940,25 @@ impl<B: NativeBackend> Native<B> {
         group: &[u8],
         range: PendingRange<'_>,
     ) -> io::Result<Vec<PendingEntry>> {
+        self.xpending_range_with_budget(key, group, range, None, None)
+    }
+
+    pub fn xpending_range_with_budget(
+        &self,
+        key: &[u8],
+        group: &[u8],
+        range: PendingRange<'_>,
+        work: Option<usize>,
+        reply_rows: Option<usize>,
+    ) -> io::Result<Vec<PendingEntry>> {
         let (lo, exclude_lo) = bound(range.start, 0)?;
         let (hi, exclude_hi) = bound(range.end, u64::MAX)?;
         self.read_groups(key, |groups| {
+            check_work(&groups, work, 0)?;
             let g = groups.get(group).ok_or_else(|| missing(key, group, ""))?;
             let now = self.0.native_time_millis();
-            Ok(g.pending
+            let rows: Vec<_> = g
+                .pending
                 .range(lo..)
                 .take_while(|(id, _)| **id <= hi)
                 .filter_map(|(&id, p)| {
@@ -828,8 +979,16 @@ impl<B: NativeBackend> Native<B> {
                         deliveries: p.deliveries,
                     })
                 })
-                .take(range.count)
-                .collect())
+                .take(
+                    range
+                        .count
+                        .min(reply_rows.map_or(usize::MAX, |n| n.saturating_add(1))),
+                )
+                .collect();
+            if reply_rows.is_some_and(|n| rows.len() > n) {
+                return Err(invalid("ERR script command reply exceeds budget"));
+            }
+            Ok(rows)
         })
     }
 
@@ -839,6 +998,16 @@ impl<B: NativeBackend> Native<B> {
         &self,
         key: &[u8],
         request: StreamClaim<'_>,
+        visit: impl FnMut(&[u8], StreamFieldsRef<'_>) -> io::Result<()>,
+    ) -> io::Result<usize> {
+        self.visit_xclaim_with_budget(key, request, None, visit)
+    }
+
+    pub fn visit_xclaim_with_budget(
+        &self,
+        key: &[u8],
+        request: StreamClaim<'_>,
+        work: Option<usize>,
         mut visit: impl FnMut(&[u8], StreamFieldsRef<'_>) -> io::Result<()>,
     ) -> io::Result<usize> {
         let options = request.options;
@@ -850,7 +1019,10 @@ impl<B: NativeBackend> Native<B> {
             .map(|(i, s)| parse(s, 0).map(|id| (id, i)))
             .collect::<io::Result<Vec<_>>>()?;
         ids.sort_unstable();
-        self.change_groups(key, None, |_, records, all| {
+        self.change_groups_with_budget(key, None, work, |_, records, all| {
+            if work.is_some_and(|limit| records.count().saturating_add(ids.len()) > limit) {
+                return Err(invalid("ERR script stream claim work exceeds budget"));
+            }
             let g = all
                 .get_mut(request.group)
                 .ok_or_else(|| missing(key, request.group, ""))?;
@@ -930,6 +1102,16 @@ impl<B: NativeBackend> Native<B> {
         request: StreamAutoClaim<'_>,
         visit: impl FnOnce(StreamClaimPage<'_>) -> io::Result<()>,
     ) -> io::Result<()> {
+        self.visit_xautoclaim_with_budget(key, request, None, visit)
+    }
+
+    pub fn visit_xautoclaim_with_budget(
+        &self,
+        key: &[u8],
+        request: StreamAutoClaim<'_>,
+        work: Option<usize>,
+        visit: impl FnOnce(StreamClaimPage<'_>) -> io::Result<()>,
+    ) -> io::Result<()> {
         use std::ops::Bound::{Excluded, Included, Unbounded};
         if request.count == 0 {
             return Err(invalid("ERR COUNT must be > 0"));
@@ -943,7 +1125,10 @@ impl<B: NativeBackend> Native<B> {
         } else {
             Included(start)
         };
-        self.change_groups(key, None, |_, records, all| {
+        self.change_groups_with_budget(key, None, work, |_, records, all| {
+            if work.is_some_and(|limit| records.count() > limit) {
+                return Err(invalid("ERR script stream claim work exceeds budget"));
+            }
             let g = all
                 .get_mut(request.group)
                 .ok_or_else(|| missing(key, request.group, ""))?;
@@ -1043,6 +1228,18 @@ impl<B: NativeBackend> Native<B> {
         request: StreamDelivery<'_>,
         record_empty_attempt: bool,
         min_idle: Option<u64>,
+        visit: impl FnMut(&[u8], Option<StreamFieldsRef<'_>>, Option<(u64, u64)>) -> io::Result<bool>,
+    ) -> io::Result<(usize, Option<u64>)> {
+        self.visit_xreadgroup_with_budget(key, request, record_empty_attempt, min_idle, None, visit)
+    }
+
+    pub fn visit_xreadgroup_with_budget(
+        &self,
+        key: &[u8],
+        request: StreamDelivery<'_>,
+        record_empty_attempt: bool,
+        min_idle: Option<u64>,
+        work: Option<usize>,
         mut visit: impl FnMut(
             &[u8],
             Option<StreamFieldsRef<'_>>,
@@ -1053,7 +1250,12 @@ impl<B: NativeBackend> Native<B> {
             0 => usize::MAX,
             n => n,
         };
-        self.change_groups(key, None, |last, records, groups| {
+        self.change_groups_with_budget(key, None, work, |last, records, groups| {
+            // Compact cursors advance monotonically across the records; a
+            // native paged cursor may seek, but group work is still bounded.
+            if work.is_some_and(|limit| records.count() > limit) {
+                return Err(invalid("ERR script stream delivery work exceeds budget"));
+            }
             let group = groups
                 .get_mut(request.group)
                 .ok_or_else(|| missing(key, request.group, "XREADGROUP"))?;

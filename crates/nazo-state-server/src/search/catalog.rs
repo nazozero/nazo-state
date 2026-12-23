@@ -48,6 +48,7 @@ pub(super) struct SaveOptions<'a> {
     pub dictionaries: Option<&'a Dictionaries>,
     pub delete_documents: Option<DatabaseId>,
     pub scan: Scan,
+    pub script: bool,
 }
 
 #[derive(Default)]
@@ -73,9 +74,70 @@ impl Idle {
     }
 }
 
+/// Script-only budget on the native planner's actual borrowed visits. No
+/// extra keyspace scan or copy is needed to estimate catalog work.
+struct CatalogBudget<'a> {
+    read: &'a dyn nazo_state::TransactionRead,
+    remaining: std::cell::Cell<usize>,
+    bytes: std::cell::Cell<usize>,
+    exhausted: std::cell::Cell<bool>,
+}
+impl<'a> CatalogBudget<'a> {
+    fn new(read: &'a dyn nazo_state::TransactionRead) -> Self {
+        Self {
+            read,
+            remaining: std::cell::Cell::new(crate::script_budget::SCRIPT_COLLECTION_WORK),
+            bytes: std::cell::Cell::new(crate::script_budget::SCRIPT_VALUE_BYTES),
+            exhausted: std::cell::Cell::new(false),
+        }
+    }
+    fn charge(&self, bytes: usize) -> io::Result<()> {
+        if let (Some(work), Some(bytes)) = (
+            self.remaining.get().checked_sub(1),
+            self.bytes.get().checked_sub(bytes),
+        ) {
+            self.remaining.set(work);
+            self.bytes.set(bytes);
+            Ok(())
+        } else {
+            self.exhausted.set(true);
+            Err(invalid("ERR script search catalog exceeds work budget"))
+        }
+    }
+}
+impl nazo_state::TransactionRead for CatalogBudget<'_> {
+    fn entry(&self, key: &[u8]) -> Option<nazo_state::EntryRef<'_, [u8]>> {
+        let row = self.read.entry(key);
+        self.charge(
+            key.len()
+                .saturating_add(row.map_or(0, |entry| entry.value.len())),
+        )
+        .ok()?;
+        row
+    }
+    fn command_time(&self) -> Instant {
+        self.read.command_time()
+    }
+    fn visit(&self, visitor: &mut nazo_state::TransactionVisitor<'_>) -> io::Result<()> {
+        self.read.visit(&mut |key, entry| {
+            self.charge(key.len().saturating_add(entry.value.len()))?;
+            visitor(key, entry)
+        })
+    }
+    fn visit_stored_keys(
+        &self,
+        visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        self.read.visit_stored_keys(&mut |key| {
+            self.charge(key.len())?;
+            visitor(key)
+        })
+    }
+}
+
 impl State {
     pub fn reload(&mut self, db: &impl Engine) -> io::Result<()> {
-        let stale = db.get(CATALOG, |raw| {
+        let stale = db.index_projection_get(CATALOG, |raw| {
             (raw != self.image.as_deref()).then(|| raw.map(<[u8]>::to_vec))
         })?;
         if let Some(image) = stale {
@@ -165,6 +227,18 @@ impl State {
         }
         Ok(())
     }
+    pub(super) fn script_mutation_bound(&self, args: crate::resp::Args<'_>) -> io::Result<()> {
+        let bytes = args
+            .tail(0)
+            .fold(self.image.as_ref().map_or(0, Vec::len), |sum, word| {
+                sum.saturating_add(word.len() + 32)
+            });
+        if bytes > crate::script_budget::SCRIPT_VALUE_BYTES {
+            return Err(invalid("ERR script search catalog exceeds work budget"));
+        }
+        Ok(())
+    }
+
     pub fn save<E: Engine>(
         &mut self,
         db: &E,
@@ -201,36 +275,60 @@ impl State {
         if !changed && !force_scan {
             return Ok(());
         }
-        let committed = db.command_scope(|read| {
+        let committed = db.index_projection_scope(|read| {
             if read.entry(CATALOG).map(|v| v.value) != self.image.as_deref() {
                 return Ok((Vec::new(), false));
             }
-            let changes = if let Some(database) = options.delete_documents
-                && let Some(name) = drop
-            {
-                order::drop_index_changes(read, image.as_deref().unwrap(), name, database)?
-            } else if !changed {
-                if db.is_staged() {
-                    Vec::new()
-                } else {
-                    order::rescan(
-                        read,
-                        &BTreeSet::from([add.unwrap().0.to_vec()]),
-                        db.search_indexing_options(),
-                    )?
+            let budget = options.script.then(|| CatalogBudget::new(read));
+            let read: &dyn nazo_state::TransactionRead =
+                budget.as_ref().map_or(read, |budget| budget);
+            let changes = (|| -> io::Result<_> {
+                Ok(
+                    if let Some(database) = options.delete_documents
+                        && let Some(name) = drop
+                    {
+                        order::drop_index_changes(read, image.as_deref().unwrap(), name, database)?
+                    } else if !changed {
+                        if db.is_staged() && !options.script {
+                            Vec::new()
+                        } else {
+                            order::rescan(
+                                read,
+                                &BTreeSet::from([add.unwrap().0.to_vec()]),
+                                db.search_indexing_options(),
+                            )?
+                        }
+                    } else if (db.is_staged() && !options.script) || options.scan == Scan::Skip {
+                        order::catalog_changes_without_scan(read, image.as_deref())?
+                    } else if force_scan {
+                        order::catalog_changes_rescan(
+                            read,
+                            image.as_deref().unwrap(),
+                            add.unwrap().0,
+                            db.search_indexing_options(),
+                        )?
+                    } else {
+                        order::catalog_changes(
+                            read,
+                            image.as_deref(),
+                            db.search_indexing_options(),
+                        )?
+                    },
+                )
+            })();
+            if budget.as_ref().is_some_and(|budget| budget.exhausted.get()) {
+                return Err(invalid("ERR script search catalog exceeds work budget"));
+            }
+            let changes = changes?;
+            if options.script && options.delete_documents.is_some() {
+                // DD may discover rows, but only declared data keys can be
+                // deleted by Lua. Private index/catalog edits remain native.
+                for (key, _) in &changes {
+                    if !nazo_state::native::catalog::search_metadata(key) {
+                        db.routing_entry(key, read.command_time(), |_| ())?;
+                    }
                 }
-            } else if db.is_staged() || options.scan == Scan::Skip {
-                order::catalog_changes_without_scan(read, image.as_deref())?
-            } else if force_scan {
-                order::catalog_changes_rescan(
-                    read,
-                    image.as_deref().unwrap(),
-                    add.unwrap().0,
-                    db.search_indexing_options(),
-                )?
-            } else {
-                order::catalog_changes(read, image.as_deref(), db.search_indexing_options())?
-            };
+            }
             Ok((changes, true))
         })?;
         if !committed {
@@ -258,6 +356,7 @@ impl State {
             self.pending_scans.remove(name);
         }
         if db.is_staged()
+            && !options.script
             && options.scan != Scan::Skip
             && let Some((name, _)) = add
         {
