@@ -2882,8 +2882,8 @@
       "sha256": "1a29adce2ddbb58370037b876dc402f7bb604bec346ad74f1d5f70f984188b78"
     },
     "tools/acceptance/owned_many_wal_probe.c": {
-      "bytes": 2295,
-      "sha256": "58851ee84bb19aee86ca915a1e947e1264e3ac0b9b3c5fdd204215ce606b5b46"
+      "bytes": 2972,
+      "sha256": "4938d78050832299aed4e343588ef4973f507510ef1f60f7a8022527eb75c268"
     },
     "tools/acceptance/write_contract_probe.c": {
       "bytes": 5272,
