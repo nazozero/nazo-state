@@ -52,7 +52,6 @@ pub struct PersistentStore<const SYNC: bool> {
     pub(super) put_lanes: Box<[std::sync::OnceLock<Box<overlap::Lane>>]>,
     pub(super) journal: Committer<SYNC>,
     pub(super) checkpoint: parking_lot::Mutex<Option<CheckpointCut>>,
-    pub(super) checkpoint_capture: std::sync::atomic::AtomicU64,
     #[cfg(feature = "fixed-clock")]
     pub(super) clock: Option<crate::FixedClock>,
 }
@@ -189,7 +188,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 .collect(),
             journal,
             checkpoint: parking_lot::Mutex::new(None),
-            checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
             inner,
             #[cfg(feature = "fixed-clock")]
             clock,

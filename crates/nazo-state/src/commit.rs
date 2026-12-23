@@ -315,6 +315,7 @@ impl<const SYNC: bool> Committer<SYNC> {
             .fail_writes();
     }
 
+    #[cfg(test)]
     pub(crate) fn append(&self, payload: Vec<u8>) -> io::Result<()> {
         self.append_framed(crate::journal::wrap_frame(&payload))
     }
@@ -346,6 +347,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         self.await_write::<SYNC>(state, ticket)
     }
 
+    #[cfg(test)]
     pub(crate) fn append_ordered(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         self.append_ordered_framed(
             frames
@@ -365,7 +367,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         )
     }
 
-    #[cfg(any(target_os = "linux", feature = "fixed-clock"))]
+    #[cfg(all(test, any(target_os = "linux", feature = "fixed-clock")))]
     pub(crate) fn append_frames(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         self.append_frames_framed(
             frames
@@ -414,6 +416,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         Ok(ticket)
     }
 
+    #[cfg(test)]
     pub(crate) fn queue_visible(&self, frames: Vec<Vec<u8>>) -> io::Result<u64> {
         self.queue_visible_framed(
             frames
@@ -592,6 +595,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     }
 
     /// The caller excludes competing checkpoints and holds writers through snapshot capture.
+    #[cfg(test)]
     pub(crate) fn checkpoint(
         &self,
         payload: &mut crate::journal::SnapshotPayload<'_>,
@@ -609,6 +613,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         leader.finish(result, None)
     }
 
+    #[cfg(test)]
     fn checkpoint_state(&self) -> io::Result<parking_lot::MutexGuard<'_, State>> {
         let mut state = self.state.lock();
         self.healthy()?;

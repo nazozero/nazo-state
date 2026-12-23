@@ -1287,7 +1287,7 @@ impl Compact {
         visit!(&self.width, bank => bank.rows.len())
     }
 
-    #[cfg(feature = "persistence")]
+    #[cfg(all(test, feature = "persistence"))]
     pub(super) fn visit_deadlines(&self, visit: &mut impl FnMut(Instant)) {
         let time = &self.time;
         // After a large removal the deadline directory can have more holes than

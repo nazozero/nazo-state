@@ -139,7 +139,6 @@ fn invalid_or_rejected_patch_sets_never_publish_any_row() {
             put_lanes: Box::default(),
             journal: Committer::new(journal),
             checkpoint: parking_lot::Mutex::new(None),
-            checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
             #[cfg(feature = "fixed-clock")]
             clock: None,
         };

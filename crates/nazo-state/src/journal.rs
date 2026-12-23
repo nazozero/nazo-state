@@ -276,6 +276,7 @@ impl Journal {
         Ok(replacement)
     }
 
+    #[cfg(test)]
     pub(crate) fn checkpoint(&mut self, payload: &mut SnapshotPayload<'_>) -> io::Result<()> {
         self.check_healthy()?;
         self.poisoned = true;
@@ -311,6 +312,7 @@ pub(crate) fn seal_frame(frame: &mut [u8]) {
     frame[..FRAME_HEADER_LEN].copy_from_slice(&header);
 }
 
+#[cfg(test)]
 pub(crate) fn wrap_frame(payload: &[u8]) -> Vec<u8> {
     let mut frame = Vec::with_capacity(FRAME_HEADER_LEN + payload.len());
     frame.extend_from_slice(&frame_header(payload));
@@ -330,8 +332,10 @@ pub(crate) fn frame_header_from_parts(length: u64, checksum: u32) -> [u8; FRAME_
     header
 }
 
+#[cfg(test)]
 pub(crate) type SnapshotPayload<'a> = dyn FnMut(&mut File) -> io::Result<(u64, u32)> + 'a;
 
+#[cfg(test)]
 pub(crate) fn write_snapshot_frame<const N: usize>(
     file: &mut File,
     payload: &mut SnapshotPayload<'_>,
@@ -356,6 +360,7 @@ pub(crate) fn snapshot_bytes(bytes: &[u8]) -> impl FnMut(&mut File) -> io::Resul
 }
 
 /// Write two borrowed fields in order, finishing at the current file offset after a short write.
+#[cfg(test)]
 pub(crate) fn write_pair(file: &mut File, prefix: &[u8], field: &[u8]) -> io::Result<()> {
     if field.is_empty() {
         return file.write_all(prefix);

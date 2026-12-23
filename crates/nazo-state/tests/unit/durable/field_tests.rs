@@ -215,7 +215,6 @@ fn set_redo_failure_does_not_publish() {
         put_lanes: Box::default(),
         journal: Committer::new(journal),
         checkpoint: parking_lot::Mutex::new(None),
-        checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
         #[cfg(feature = "fixed-clock")]
         clock: None,
     };

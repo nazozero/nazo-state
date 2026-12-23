@@ -113,6 +113,23 @@ pub(super) enum Operation<K, V, S = WireStamp> {
 }
 
 impl Operation<&[u8], &[u8]> {
+    pub(super) fn expires_at(&self) -> Option<WireStamp> {
+        match *self {
+            Self::Put { expires_at, .. }
+            | Self::Renew { expires_at, .. }
+            | Self::Suffix { expires_at, .. }
+            | Self::SetDelta { expires_at, .. }
+            | Self::SetMember { expires_at, .. }
+            | Self::HashDelta { expires_at, .. }
+            | Self::SequenceDelta { expires_at, .. }
+            | Self::ScoreDelta { expires_at, .. } => expires_at,
+            Self::Deadline { expires_at, .. } | Self::TimedField { expires_at, .. } => {
+                Some(expires_at)
+            }
+            Self::Delete { .. } | Self::Field { .. } => None,
+        }
+    }
+
     pub(super) fn replay(
         self,
         table: &mut ByteStore,

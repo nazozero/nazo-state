@@ -850,27 +850,6 @@ impl Table {
         let bucket = self.find(hash, key).expect("published row");
         self.set_no_evict(bucket, no_evict);
     }
-    #[cfg(feature = "persistence")]
-    pub(crate) fn visit_deadlines(&self, [short, long]: [bool; 2], mut visit: impl FnMut(Instant)) {
-        if short {
-            self.short.visit_deadlines(&mut visit);
-        }
-        if short && self.heap_deadline.is_some() {
-            for row in &self.heap.rows {
-                if let Some(at) = row.expires_at {
-                    visit(at);
-                }
-            }
-        }
-        if long {
-            for row in &self.long.rows {
-                if let Some(at) = row.expires_at {
-                    visit(at);
-                }
-            }
-        }
-    }
-
     #[cfg(any(test, feature = "search"))]
     pub(crate) fn visit_rows(
         &self,
