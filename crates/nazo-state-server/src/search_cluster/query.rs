@@ -87,49 +87,48 @@ fn space(out: &[u8]) -> io::Result<()> {
 impl Shape {
     pub(crate) fn header(
         &self,
-        out: &mut Vec<u8>,
+        out: &mut impl crate::search::projection::Sink,
         version: RespVersion,
         count: usize,
         total: usize,
     ) {
         if version == RespVersion::Resp3 {
-            out.extend_from_slice(b"%5\r\n+attributes\r\n*0\r\n+format\r\n");
-            out.extend_from_slice(if self.expand {
-                b"+EXPAND\r\n"
-            } else {
-                b"+STRING\r\n"
-            });
-            out.extend_from_slice(b"+results\r\n");
-            array(out, count);
+            out.aggregate(b'%', 5);
+            out.text(b'+', b"attributes");
+            out.aggregate(b'*', 0);
+            out.text(b'+', b"format");
+            out.text(b'+', if self.expand { b"EXPAND" } else { b"STRING" });
+            out.text(b'+', b"results");
+            out.aggregate(b'*', count);
         } else {
-            array(
-                out,
+            out.aggregate(
+                b'*',
                 1 + count
                     * ((if self.no_content { 1 } else { 2 })
                         + usize::from(self.with_scores)
                         + usize::from(self.with_payloads)
                         + usize::from(self.with_sortkeys)),
             );
-            resp::int(out, total as i64);
+            out.integer(total as i64);
         }
     }
     pub(crate) fn footer(
-        out: &mut Vec<u8>,
+        out: &mut impl crate::search::projection::Sink,
         version: RespVersion,
         total: usize,
         prefix_limited: bool,
         timed_out: bool,
     ) {
         if version == RespVersion::Resp3 {
-            out.extend_from_slice(b"+total_results\r\n");
-            resp::int(out, total as i64);
-            out.extend_from_slice(b"+warning\r\n");
-            array(out, usize::from(prefix_limited) + usize::from(timed_out));
+            out.text(b'+', b"total_results");
+            out.integer(total as i64);
+            out.text(b'+', b"warning");
+            out.aggregate(b'*', usize::from(prefix_limited) + usize::from(timed_out));
             if timed_out {
-                out.extend_from_slice(b"+Timeout limit was reached\r\n");
+                out.text(b'+', b"Timeout limit was reached");
             }
             if prefix_limited {
-                out.extend_from_slice(b"+Max prefix expansions limit was reached\r\n");
+                out.text(b'+', b"Max prefix expansions limit was reached");
             }
         }
     }

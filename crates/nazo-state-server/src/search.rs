@@ -16,6 +16,7 @@ mod legacy_add;
 mod loader;
 mod presentation;
 pub(crate) mod profile;
+pub(crate) mod projection;
 pub(crate) mod query;
 pub(crate) use catalog::new_identity;
 
@@ -938,7 +939,7 @@ fn execute<E: Engine>(
                 #[cfg(feature = "lua")]
                 if let Some(emit) = execution.sink.as_deref_mut() {
                     let mut page = Some(info::bounded_page(index, &canonical, context, v)?);
-                    emit(out, crate::engine::ReadReply::SearchInfo(&mut page));
+                    emit(out, crate::engine::ReadReply::SearchProjection(&mut page));
                     return Ok(());
                 }
                 info::write(index, &canonical, context, v, out);

@@ -1,4 +1,4 @@
-use super::{Cursor, header, invalid, parse_usize};
+use super::{Cursor, header, invalid, parse_usize, projection::Sink};
 use crate::{engine::Engine, resp::bulk, resp_codec::RespVersion};
 use nazo_state::native::search::{
     DocumentKind, FieldKind, Knn, QueryFilter, Schema, SearchIndex, SearchMatch, SearchValue,
@@ -1034,7 +1034,7 @@ fn project_fields<'a>(
 
 #[allow(clippy::too_many_arguments)]
 fn emit_fields(
-    out: &mut Vec<u8>,
+    out: &mut impl Sink,
     v: RespVersion,
     doc: &SearchMatch<'_>,
     indexed: &SearchMatch<'_>,
@@ -1052,31 +1052,31 @@ fn emit_fields(
         opt,
         index,
         text_matches,
-        crate::limits::MAX_FRAME.saturating_sub(out.len()),
+        out.limit().saturating_sub(out.size()),
     )?;
     if v == RespVersion::Resp3 {
-        out.extend_from_slice(b"+extra_attributes\r\n");
-        header(out, b'%', values.len());
+        out.text(b'+', b"extra_attributes");
+        out.aggregate(b'%', values.len());
     } else {
-        header(out, b'*', values.len() * 2);
+        out.aggregate(b'*', values.len() * 2);
     }
     for (k, data) in values {
         if out
-            .len()
+            .size()
             .saturating_add(k.len())
             .saturating_add(data.as_bytes().map_or(0, <[u8]>::len))
-            > crate::limits::MAX_FRAME
+            > out.limit()
         {
             return Err(invalid("ERR search reply exceeds service limit"));
         }
-        bulk(out, Some(k));
+        out.text(b'$', k);
         match &data {
             ReturnedValue::Expanded(value) => super::expression::emit_expanded(value, out)?,
             ReturnedValue::Json(value) => super::expression::emit_json(value, out)?,
             ReturnedValue::Bytes(value) => {
-                bulk(out, Some(value));
+                out.text(b'$', value);
             }
-            ReturnedValue::Null => out.extend_from_slice(crate::resp::nil(v)),
+            ReturnedValue::Null => out.null(v),
         }
     }
     Ok(())
@@ -1341,13 +1341,6 @@ fn execute_mode(
     let schema = index.schema();
     let (mut opt, filter, knn, label) = prepare(c, v, settings, schema)?;
     if execution.budget.script() {
-        if profile.is_some()
-            && (opt.expand || opt.with_scores || opt.with_payloads || opt.with_sortkeys)
-        {
-            return Err(invalid(
-                "ERR script search profile requires a native result projection",
-            ));
-        }
         // Limit the result and the deadline independently of user TIMEOUT 0.
         if opt.limit.unwrap_or(10) >= crate::script_budget::SCRIPT_ITEMS {
             return Err(invalid("ERR script command reply exceeds budget"));
@@ -1427,18 +1420,77 @@ fn execute_mode(
         trace.mark("Sort", results.len());
     }
     #[cfg(feature = "lua")]
-    let mut direct_fields = (!opt.no_content
-        && !opt.expand
-        && !opt.with_scores
-        && !opt.with_payloads
-        && !opt.with_sortkeys
-        && execution.sink.is_some())
-    .then(crate::engine::SearchFields::default);
+    if (opt.expand || opt.with_scores || opt.with_payloads || opt.with_sortkeys)
+        && let Some(emit) = execution.sink.as_deref_mut()
+    {
+        use super::projection::ProjectionPage;
+        let LoadedPage {
+            hits,
+            mut total,
+            timed_out,
+        } = load_page::<ProjectionPage>(
+            db,
+            id,
+            index,
+            results,
+            &opt,
+            &label,
+            v,
+            settings,
+            text_matches.as_ref(),
+            timed_out,
+            None,
+        )?;
+        let count = hits.len();
+        if let Some(trace) = profile.as_deref_mut() {
+            trace.mark("Load", total);
+        }
+        if opt.count == Some(false) || opt.count.is_none() && opt.dialect == 4 {
+            total = count;
+        }
+        let mut page = ProjectionPage::default();
+        reply_shape(&opt).header(&mut page, v, count, total);
+        for (hit, fields) in hits {
+            let sort_value = if current_sort_values.is_empty() {
+                None
+            } else {
+                current_sort_values.remove(&hit.sequence)
+            };
+            emit_hit(
+                &mut page,
+                v,
+                &hit,
+                fields,
+                &opt,
+                schema,
+                sort_key,
+                sort_value.as_ref(),
+            )?;
+        }
+        crate::search_cluster::query::Shape::footer(
+            &mut page,
+            v,
+            total,
+            prefix_expansions_limited,
+            timed_out,
+        );
+        let mut page = Some(page.finish_data()?);
+        let read = crate::engine::ReadReply::SearchProjection(&mut page);
+        if let Some(trace) = profile.as_deref_mut() {
+            trace.mark("Project", count);
+            return super::profile::emit_projected(trace, false, v, out, read, emit);
+        }
+        emit(out, read);
+        return Ok(());
+    }
+    #[cfg(feature = "lua")]
+    let mut direct_fields =
+        (!opt.no_content && execution.sink.is_some()).then(crate::engine::SearchFields::default);
     let LoadedPage {
         hits,
         mut total,
         timed_out,
-    } = load_page(
+    } = load_page::<Vec<u8>>(
         db,
         id,
         index,
@@ -1485,9 +1537,6 @@ fn execute_mode(
     }
     #[cfg(feature = "lua")]
     if opt.no_content
-        && !opt.with_scores
-        && !opt.with_payloads
-        && !opt.with_sortkeys
         && let Some(emit) = execution.sink.as_deref_mut()
     {
         let names: smallvec::SmallVec<[&[u8]; 16]> = hits.iter().map(|(hit, _)| hit.name).collect();
@@ -1793,14 +1842,14 @@ fn sort_hits<'a>(
     })
 }
 
-struct LoadedPage<'a> {
-    hits: Vec<(SearchMatch<'a>, Option<Vec<u8>>)>,
+struct LoadedPage<'a, P> {
+    hits: Vec<(SearchMatch<'a>, Option<P>)>,
     total: usize,
     timed_out: bool,
 }
 
 #[allow(clippy::too_many_arguments)]
-fn load_page<'a>(
+fn load_page<'a, P: Sink + Default>(
     db: &impl Engine,
     id: nazo_state::DatabaseId,
     index: &SearchIndex,
@@ -1812,7 +1861,7 @@ fn load_page<'a>(
     text_matches: Option<&nazo_state::native::search::TextMatches>,
     mut timed_out: bool,
     #[cfg(feature = "lua")] mut direct_fields: Option<&mut crate::engine::SearchFields>,
-) -> io::Result<LoadedPage<'a>> {
+) -> io::Result<LoadedPage<'a, P>> {
     let schema = index.schema();
     let limit = opt.limit.unwrap_or(10);
     let mut hits = Vec::with_capacity(
@@ -1882,7 +1931,7 @@ fn load_page<'a>(
                     Err(error) => return Err(error),
                 }
             }
-            let mut rendered = Vec::new();
+            let mut rendered = P::default();
             let result = emit_fields(
                 &mut rendered,
                 v,
@@ -1896,8 +1945,8 @@ fn load_page<'a>(
             );
             match result {
                 Ok(()) => {
-                    prepared_bytes = prepared_bytes.saturating_add(rendered.len());
-                    if prepared_bytes > crate::limits::MAX_FRAME {
+                    prepared_bytes = prepared_bytes.saturating_add(rendered.size());
+                    if prepared_bytes > rendered.limit() {
                         return Err(invalid("ERR search reply exceeds service limit"));
                     }
                     Some(rendered)
@@ -1925,11 +1974,11 @@ fn load_page<'a>(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn emit_hit(
-    out: &mut Vec<u8>,
+fn emit_hit<P: Sink>(
+    out: &mut P,
     v: RespVersion,
     hit: &SearchMatch<'_>,
-    fields: Option<Vec<u8>>,
+    fields: Option<P>,
     opt: &Options<'_>,
     schema: &Schema,
     sort_key: SortKey<'_>,
@@ -1937,20 +1986,19 @@ fn emit_hit(
 ) -> io::Result<()> {
     let modern = v == RespVersion::Resp3;
     if modern {
-        header(
-            out,
+        out.aggregate(
             b'%',
             (if opt.no_content { 2 } else { 3 })
                 + usize::from(opt.with_scores)
                 + usize::from(opt.with_payloads)
                 + usize::from(opt.with_sortkeys),
         );
-        out.extend_from_slice(b"+id\r\n");
+        out.text(b'+', b"id");
     }
-    if out.len().saturating_add(hit.name.len()) > crate::limits::MAX_FRAME {
+    if out.size().saturating_add(hit.name.len()) > out.limit() {
         return Err(invalid("ERR search reply exceeds service limit"));
     }
-    bulk(out, Some(hit.name));
+    out.text(b'$', hit.name);
     if opt.with_scores {
         let score = if hit.score.is_nan() {
             "nan".to_owned()
@@ -1958,54 +2006,53 @@ fn emit_hit(
             hit.score.to_string()
         };
         if modern {
-            out.extend_from_slice(b"+score\r\n");
+            out.text(b'+', b"score");
         }
         if opt.explain_scores {
-            header(out, b'*', 2);
+            out.aggregate(b'*', 2);
         }
         if modern {
-            out.push(b',');
-            out.extend_from_slice(score.as_bytes());
-            out.extend_from_slice(b"\r\n");
+            out.text(b',', score.as_bytes());
         } else {
-            bulk(out, Some(score.as_bytes()));
+            out.text(b'$', score.as_bytes());
         }
         if opt.explain_scores {
             if let Some(explanation) = &hit.explanation {
                 emit_score_explanation(out, explanation)?;
             } else {
-                out.extend_from_slice(b"+Irrelevant token -> score is 0\r\n");
+                out.text(b'+', b"Irrelevant token -> score is 0");
             }
         }
     }
     if opt.with_payloads {
         if modern {
-            out.extend_from_slice(b"+payload\r\n");
+            out.text(b'+', b"payload");
         }
-        if hit.payload.is_none() {
-            out.extend_from_slice(crate::resp::nil(v));
+        if let Some(payload) = hit.payload {
+            out.text(b'$', payload);
         } else {
-            bulk(out, hit.payload);
+            out.null(v);
         }
     }
     if opt.with_sortkeys {
         if modern {
-            out.extend_from_slice(b"+sortkey\r\n");
+            out.text(b'+', b"sortkey");
         }
         if let Some(rendered) = &sort_key.render(hit, schema, opt.dialect, sort_value)? {
-            bulk(out, Some(rendered));
+            out.text(b'$', rendered);
         } else {
-            out.extend_from_slice(crate::resp::nil(v));
+            out.null(v);
         }
     }
     if let Some(fields) = fields {
-        if out.len().saturating_add(fields.len()) > crate::limits::MAX_FRAME {
+        if out.size().saturating_add(fields.size()) > out.limit() {
             return Err(invalid("ERR search reply exceeds service limit"));
         }
-        out.extend_from_slice(&fields);
+        out.combine(fields);
     }
     if modern {
-        out.extend_from_slice(b"+values\r\n*0\r\n");
+        out.text(b'+', b"values");
+        out.aggregate(b'*', 0);
     }
     Ok(())
 }
@@ -2028,31 +2075,23 @@ fn emit_query_warnings(out: &mut Vec<u8>, prefix_expansions_limited: bool, timed
 }
 
 fn emit_score_explanation(
-    out: &mut Vec<u8>,
+    out: &mut impl Sink,
     explanation: &nazo_state::native::search::ScoreExplanation,
 ) -> io::Result<()> {
     if out
-        .len()
+        .size()
         .saturating_add(explanation.description.len())
         .saturating_add(32)
-        > crate::limits::MAX_FRAME
+        > out.limit()
     {
         return Err(invalid("ERR search reply exceeds service limit"));
     }
     if !explanation.children.is_empty() {
-        header(out, b'*', 2);
+        out.aggregate(b'*', 2);
     }
-    out.push(b'+');
-    out.extend(explanation.description.bytes().map(|byte| {
-        if matches!(byte, b'\r' | b'\n') {
-            b' '
-        } else {
-            byte
-        }
-    }));
-    out.extend_from_slice(b"\r\n");
+    out.text(b'+', explanation.description.as_bytes());
     if !explanation.children.is_empty() {
-        header(out, b'*', explanation.children.len());
+        out.aggregate(b'*', explanation.children.len());
         for child in &explanation.children {
             emit_score_explanation(out, child)?;
         }

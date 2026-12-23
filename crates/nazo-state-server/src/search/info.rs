@@ -1,41 +1,13 @@
 //! Schema and live index statistics. Index refresh is synchronous.
-use crate::{resp, resp_codec::RespVersion};
+#[cfg(feature = "lua")]
+use super::projection::ProjectionPage;
+use super::projection::Sink;
+use crate::resp_codec::RespVersion;
 use nazo_state::native::search::{
     Algorithm, DocumentKind, FieldKind, IndexErrors, IndexStatistics, Metric, Precision,
     SearchIndex,
 };
 
-// The diagnostic has one projection. The wire encoder remains a direct Vec
-// sink; scripts use a bounded flat typed page and never serialize RESP.
-pub(super) trait Sink {
-    fn aggregate(&mut self, kind: u8, count: usize);
-    fn text(&mut self, kind: u8, value: &[u8]);
-    fn integer(&mut self, value: i64);
-}
-
-impl Sink for Vec<u8> {
-    fn aggregate(&mut self, kind: u8, count: usize) {
-        super::header(self, kind, count);
-    }
-    fn text(&mut self, kind: u8, value: &[u8]) {
-        if kind == b'$' {
-            resp::bulk(self, Some(value));
-            return;
-        }
-        self.push(kind);
-        self.extend(value.iter().map(|&c| {
-            if kind == b'+' && matches!(c, b'\r' | b'\n') {
-                b' '
-            } else {
-                c
-            }
-        }));
-        self.extend_from_slice(b"\r\n");
-    }
-    fn integer(&mut self, value: i64) {
-        resp::int(self, value);
-    }
-}
 fn simple(out: &mut impl Sink, value: &[u8]) {
     out.text(b'+', value);
 }
@@ -440,108 +412,14 @@ fn project(
 }
 
 #[cfg(feature = "lua")]
-#[derive(Debug)]
-pub(crate) enum InfoToken {
-    Aggregate(u8, usize),
-    Text(u8, std::ops::Range<usize>),
-    Integer(i64),
-}
-
-/// Bounded native diagnostic events; one byte arena, no RESP framing or
-/// per-node allocations. The function worker can take ownership directly.
-#[cfg(feature = "lua")]
-#[derive(Default)]
-pub(crate) struct InfoPage {
-    pub(crate) tokens: Vec<InfoToken>,
-    pub(crate) bytes: Vec<u8>,
-    bound: usize,
-    exceeded: bool,
-}
-
-#[cfg(feature = "lua")]
-impl InfoPage {
-    fn reserve(&mut self, bytes: usize) -> bool {
-        let Some(bound) = self
-            .bound
-            .checked_add(bytes)
-            .and_then(|n| n.checked_add(32))
-        else {
-            self.exceeded = true;
-            return false;
-        };
-        if self.exceeded
-            || bound > crate::script_budget::SCRIPT_FRAME_BYTES
-            || self.tokens.len() >= crate::script_budget::SCRIPT_COLLECTION_WORK
-        {
-            self.exceeded = true;
-            return false;
-        }
-        self.bound = bound;
-        true
-    }
-    pub(super) fn finish(self) -> std::io::Result<Self> {
-        if self.exceeded {
-            return Err(super::invalid(
-                "ERR script search diagnostic reply exceeds budget",
-            ));
-        }
-        Ok(self)
-    }
-    pub(crate) fn bound(&self) -> usize {
-        self.bound
-    }
-    pub(crate) fn append(&self, out: &mut Vec<u8>) {
-        for token in &self.tokens {
-            match token {
-                InfoToken::Aggregate(kind, count) => out.aggregate(*kind, *count),
-                InfoToken::Text(kind, range) => out.text(*kind, &self.bytes[range.clone()]),
-                InfoToken::Integer(n) => out.integer(*n),
-            }
-        }
-    }
-}
-
-#[cfg(feature = "lua")]
-impl Sink for InfoPage {
-    fn aggregate(&mut self, kind: u8, count: usize) {
-        if count > crate::script_budget::SCRIPT_ITEMS {
-            self.exceeded = true;
-        }
-        if self.reserve(0) {
-            self.tokens.push(InfoToken::Aggregate(kind, count));
-        }
-    }
-    fn text(&mut self, kind: u8, value: &[u8]) {
-        if !self.reserve(value.len()) {
-            return;
-        }
-        let start = self.bytes.len();
-        self.bytes.extend(value.iter().map(|&c| {
-            if kind == b'+' && matches!(c, b'\r' | b'\n') {
-                b' '
-            } else {
-                c
-            }
-        }));
-        self.tokens
-            .push(InfoToken::Text(kind, start..self.bytes.len()));
-    }
-    fn integer(&mut self, n: i64) {
-        if self.reserve(0) {
-            self.tokens.push(InfoToken::Integer(n));
-        }
-    }
-}
-
-#[cfg(feature = "lua")]
 pub(super) fn bounded_page(
     index: &SearchIndex,
     name: &[u8],
     context: Context,
     version: RespVersion,
-) -> std::io::Result<InfoPage> {
+) -> std::io::Result<ProjectionPage> {
     let stats = index.statistics_bounded(crate::script_budget::SCRIPT_COLLECTION_WORK)?;
-    let mut page = InfoPage::default();
+    let mut page = ProjectionPage::default();
     project(index, name, context, version, &stats, &mut page);
     page.finish()
 }

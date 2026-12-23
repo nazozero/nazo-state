@@ -4540,3 +4540,100 @@ fn scripting_profile_projects_shared_search_aggregate_and_hybrid() {
         }
     }
 }
+
+#[cfg(feature = "search")]
+#[test]
+fn scripting_decorated_search_and_profile_share_the_native_projection() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[
+            b"FT.CREATE",
+            b"decorated",
+            b"PREFIX",
+            b"1",
+            b"d:",
+            b"SCORE_FIELD",
+            b"score",
+            b"PAYLOAD_FIELD",
+            b"data",
+            b"SCHEMA",
+            b"body",
+            b"TEXT",
+            b"rank",
+            b"NUMERIC",
+            b"SORTABLE"
+        ]),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"HSET", b"d:a", b"body", b"hello", b"rank", b"2", b"score", b"0.5", b"data",
+            b"payload"
+        ]),
+        b":4\r\n"
+    );
+    let script=b"redis.setresp(tonumber(ARGV[1]));local function pick(t,k) for a,b in pairs(t.map) do if a.ok==k then return b end end end;local args={'decorated','hello','WITHSCORES','SCORER','DOCSCORE','WITHPAYLOADS','SORTBY','rank','ASC','WITHSORTKEYS','RETURN',2,'body','rank'};local r;if ARGV[2]=='P' then table.insert(args,2,'SEARCH');table.insert(args,3,'QUERY');r=redis.call('FT.PROFILE',unpack(args));r=r.map and pick(r,'Results') or r[1] else r=redis.call('FT.SEARCH',unpack(args)) end;if r.map then local row=pick(r,'results')[1];local f=pick(row,'extra_attributes').map;return {pick(r,'total_results'),pick(row,'score').double==0.5 and 1 or 0,pick(row,'payload'),pick(row,'sortkey'),f.body,f.rank} end;local f={};for i=1,#r[6],2 do f[r[6][i]]=r[6][i+1] end;return {r[1],r[3]=='0.5' and 1 or 0,r[4],r[5],f.body,f.rank}";
+    let library=[b"#!lua name=decorated_profile\nredis.register_function{function_name='decorated_read',flags={'no-writes'},callback=function(KEYS,ARGV) ".as_slice(),script,b" end}"].concat();
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", b"REPLACE", &library]),
+        b"$17\r\ndecorated_profile\r\n"
+    );
+    for inner in [b"2".as_slice(), b"3"] {
+        for mode in [b"S".as_slice(), b"P"] {
+            let eval = [b"EVAL_RO".as_slice(), script, b"0", inner, mode];
+            let func = [b"FCALL_RO".as_slice(), b"decorated_read", b"0", inner, mode];
+            let expected =
+                b"*6\r\n:1\r\n:1\r\n$7\r\npayload\r\n$2\r\n#2\r\n$5\r\nhello\r\n$1\r\n2\r\n";
+            assert_eq!(req(&eval), expected);
+            assert_eq!(req(&func), expected);
+            assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+            assert_eq!(req(&eval), b"+QUEUED\r\n");
+            assert_eq!(req(&func), b"+QUEUED\r\n");
+            assert_eq!(
+                req(&[b"EXEC"]),
+                [b"*2\r\n".as_slice(), expected, expected].concat()
+            );
+        }
+    }
+}
+
+#[cfg(all(feature = "search", feature = "json"))]
+#[test]
+fn scripting_expanded_profile_preserves_native_json_nulls_and_types() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(
+        req(&[
+            b"FT.CREATE",
+            b"expanded",
+            b"ON",
+            b"JSON",
+            b"PREFIX",
+            b"1",
+            b"j:",
+            b"SCHEMA",
+            b"$.body",
+            b"AS",
+            b"body",
+            b"TEXT"
+        ]),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        req(&[
+            b"JSON.SET",
+            b"j:a",
+            b"$",
+            br#"{"body":"hello","values":[1,null,3]}"#
+        ]),
+        b"+OK\r\n"
+    );
+    let script=b"redis.setresp(3);local function pick(t,k) for a,b in pairs(t.map) do if a.ok==k then return b end end end;local r=redis.call('FT.PROFILE','expanded','SEARCH','QUERY','hello','RETURN',3,'$.values[*]','AS','values','FORMAT','EXPAND','DIALECT',3);local a=pick(pick(pick(r,'Results'),'results')[1],'extra_attributes').map.values;return {a[1],a[2]==nil and 1 or 0,a[3]}";
+    assert_eq!(
+        req(&[b"EVAL_RO", script, b"0"]),
+        b"*3\r\n:1\r\n:1\r\n:3\r\n"
+    );
+}

@@ -167,11 +167,11 @@ pub(super) enum FunctionReply {
     #[cfg(feature = "search")]
     Hybrid(Box<crate::search::hybrid::HybridPage>),
     #[cfg(feature = "search")]
-    SearchInfo(crate::search::info::InfoPage),
+    SearchProjection(crate::search::projection::ProjectionPage),
     #[cfg(feature = "search")]
     SearchProfile {
         result: Box<FunctionReply>,
-        trace: crate::search::info::InfoPage,
+        trace: crate::search::projection::ProjectionPage,
         hybrid: bool,
     },
     #[cfg(feature = "search")]
@@ -526,8 +526,8 @@ impl FunctionReply {
                 Self::LegacyDocuments(Box::new(page.take().expect("reply present")))
             }
             #[cfg(feature = "search")]
-            crate::engine::ReadReply::SearchInfo(page) => {
-                Self::SearchInfo(page.take().expect("reply present"))
+            crate::engine::ReadReply::SearchProjection(page) => {
+                Self::SearchProjection(page.take().expect("reply present"))
             }
             #[cfg(feature = "search")]
             crate::engine::ReadReply::SearchProfile(page) => {
@@ -864,7 +864,7 @@ impl FunctionReply {
             #[cfg(feature = "search")]
             Self::Hybrid(page) => read_hybrid(lua, &page, inner),
             #[cfg(feature = "search")]
-            Self::SearchInfo(page) => read_search_info(lua, &page),
+            Self::SearchProjection(page) => read_search_projection(lua, &page),
             #[cfg(feature = "search")]
             Self::SearchProfile {
                 result,
@@ -1137,8 +1137,8 @@ pub(super) fn read_to_lua(
             read_legacy(lua, page.as_ref().expect("reply present"), inner)
         }
         #[cfg(feature = "search")]
-        crate::engine::ReadReply::SearchInfo(page) => {
-            read_search_info(lua, page.as_ref().expect("reply present"))
+        crate::engine::ReadReply::SearchProjection(page) => {
+            read_search_projection(lua, page.as_ref().expect("reply present"))
         }
         #[cfg(feature = "search")]
         crate::engine::ReadReply::SearchProfile(page) => {
@@ -3216,11 +3216,11 @@ fn read_status_names<'a>(
 fn read_search_profile(
     lua: &Lua,
     result: Value,
-    trace: &crate::search::info::InfoPage,
+    trace: &crate::search::projection::ProjectionPage,
     hybrid: bool,
     inner: RespVersion,
 ) -> omnilua::Result<Value> {
-    let diagnostic = read_search_info(lua, trace)?;
+    let diagnostic = read_search_projection(lua, trace)?;
     if hybrid {
         let Value::Table(table) = result else {
             return Err(invalid("invalid hybrid profile result"));
@@ -3249,11 +3249,14 @@ fn read_search_profile(
     }
 }
 #[cfg(feature = "search")]
-fn read_search_info(lua: &Lua, page: &crate::search::info::InfoPage) -> omnilua::Result<Value> {
-    use crate::search::info::InfoToken;
+fn read_search_projection(
+    lua: &Lua,
+    page: &crate::search::projection::ProjectionPage,
+) -> omnilua::Result<Value> {
+    use crate::search::projection::ProjectionToken;
     fn item(
         lua: &Lua,
-        page: &crate::search::info::InfoPage,
+        page: &crate::search::projection::ProjectionPage,
         at: &mut usize,
     ) -> omnilua::Result<Value> {
         let token = page
@@ -3262,26 +3265,27 @@ fn read_search_info(lua: &Lua, page: &crate::search::info::InfoPage) -> omnilua:
             .ok_or_else(|| invalid("incomplete search info projection"))?;
         *at += 1;
         Ok(match token {
-            InfoToken::Integer(n) => Value::Integer(*n),
-            InfoToken::Text(b'+', range) => tag(lua, "ok", &page.bytes[range.clone()])?,
-            InfoToken::Text(b'$', range) => {
+            ProjectionToken::Integer(n) => Value::Integer(*n),
+            ProjectionToken::Null(version) => read_item(lua, None, *version)?,
+            ProjectionToken::Text(b'+', range) => tag(lua, "ok", &page.bytes[range.clone()])?,
+            ProjectionToken::Text(b'$', range) => {
                 Value::String(lua.create_string(&page.bytes[range.clone()])?)
             }
-            InfoToken::Text(b',', range) => {
+            ProjectionToken::Text(b',', range) => {
                 let number = std::str::from_utf8(&page.bytes[range.clone()])
                     .ok()
                     .and_then(|s| s.parse::<f64>().ok())
                     .ok_or_else(|| invalid("invalid search info number"))?;
                 super::nested_double(lua, number)?
             }
-            InfoToken::Aggregate(b'*', n) => {
+            ProjectionToken::Aggregate(b'*', n) => {
                 let table = lua.create_table()?;
                 for i in 1..=*n {
                     table.raw_set(i, item(lua, page, at)?)?;
                 }
                 Value::Table(table)
             }
-            InfoToken::Aggregate(b'%', n) => {
+            ProjectionToken::Aggregate(b'%', n) => {
                 let table = lua.create_table()?;
                 for _ in 0..*n {
                     let key = item(lua, page, at)?;

@@ -1102,7 +1102,7 @@ fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion)
         #[cfg(feature = "search")]
         ReadReply::Spell(page) => Some(page.bound),
         #[cfg(feature = "search")]
-        ReadReply::SearchInfo(page) => Some(page.as_ref().expect("reply present").bound()),
+        ReadReply::SearchProjection(page) => Some(page.as_ref().expect("reply present").bound()),
         #[cfg(feature = "search")]
         ReadReply::SearchProfile(page) => {
             let result = nested_read_size(out, &page.result, inner)?;

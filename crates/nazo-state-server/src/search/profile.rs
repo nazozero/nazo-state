@@ -1,6 +1,6 @@
 //! Measured command phases. The profile describes this engine's work rather
 //! than inventing Redis iterator, worker queue or GIL internals.
-use super::{Cursor, aggregate, hybrid, info::Sink, invalid, query};
+use super::{Cursor, aggregate, hybrid, invalid, projection::Sink, query};
 use crate::{engine::Engine, resp_codec::RespVersion};
 use nazo_state::{DatabaseId, native::search::SearchIndex};
 use std::{
@@ -196,7 +196,7 @@ fn number(out: &mut impl Sink, modern: bool, duration: Duration) {
 #[cfg(feature = "lua")]
 pub(crate) struct ProfileView<'a> {
     pub(crate) result: crate::engine::ReadReply<'a>,
-    pub(crate) trace: super::info::InfoPage,
+    pub(crate) trace: super::projection::ProjectionPage,
     pub(crate) hybrid: bool,
 }
 
@@ -233,7 +233,7 @@ pub(super) fn emit_projected<'a>(
     read: crate::engine::ReadReply<'a>,
     emit: &mut dyn FnMut(&mut Vec<u8>, crate::engine::ReadReply<'_>),
 ) -> io::Result<()> {
-    let mut diagnostic = super::info::InfoPage::default();
+    let mut diagnostic = super::projection::ProjectionPage::default();
     trace.emit(
         ReportOptions {
             version,

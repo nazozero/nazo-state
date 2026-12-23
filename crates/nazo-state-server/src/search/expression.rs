@@ -1,31 +1,31 @@
 //! RESP rendering stays in the service; native document filters and pipelines
 //! use one scalar expression implementation.
-use super::invalid;
+use super::{invalid, projection::Sink};
 pub(super) use nazo_state::native::search::expression::{Expr, Value};
 use std::io;
 
-fn check_space(out: &[u8], additional: usize) -> io::Result<()> {
-    if out.len().saturating_add(additional) > crate::limits::MAX_FRAME {
+fn check_space(out: &impl Sink, additional: usize) -> io::Result<()> {
+    if out.size().saturating_add(additional) > out.limit() {
         return Err(invalid("ERR search reply exceeds service limit"));
     }
     Ok(())
 }
 
-fn expanded_bulk(out: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
+fn expanded_bulk(out: &mut impl Sink, value: &[u8]) -> io::Result<()> {
     let digits = value
         .len()
         .checked_ilog10()
         .map_or(1, |log| log as usize + 1);
     check_space(out, value.len().saturating_add(digits + 5))?;
-    crate::resp::bulk(out, Some(value));
+    out.text(b'$', value);
     Ok(())
 }
 
 /// FORMAT EXPAND exposes JSON's typed match sequence. The scalar expression
 /// path deliberately keeps its existing string/double rendering contract.
-pub(super) fn emit_expanded(value: &Value<'_>, out: &mut Vec<u8>) -> io::Result<()> {
-    use crate::{resp, resp_codec::RespVersion};
-    if out.len().saturating_add(value.size()) > crate::limits::MAX_FRAME {
+pub(super) fn emit_expanded(value: &Value<'_>, out: &mut impl Sink) -> io::Result<()> {
+    use crate::resp_codec::RespVersion;
+    if out.size().saturating_add(value.size()) > out.limit() {
         return Err(invalid("ERR search reply exceeds service limit"));
     }
     match value {
@@ -35,15 +35,15 @@ pub(super) fn emit_expanded(value: &Value<'_>, out: &mut Vec<u8>) -> io::Result<
         Value::Bytes(value) => {
             expanded_bulk(out, value)?;
         }
-        Value::Null | Value::Missing => out.extend_from_slice(resp::nil(RespVersion::Resp3)),
+        Value::Null | Value::Missing => out.null(RespVersion::Resp3),
         Value::Array(items) => {
-            super::header(out, b'*', items.len());
+            out.aggregate(b'*', items.len());
             for item in items {
                 emit_expanded(item, out)?;
             }
         }
         Value::Map(items) => {
-            super::header(out, b'%', items.len());
+            out.aggregate(b'%', items.len());
             for (key, item) in items {
                 expanded_bulk(out, key)?;
                 emit_expanded(item, out)?;
@@ -52,28 +52,26 @@ pub(super) fn emit_expanded(value: &Value<'_>, out: &mut Vec<u8>) -> io::Result<
     }
     check_space(out, 0)
 }
-fn expanded_number(number: f64, out: &mut Vec<u8>) -> io::Result<()> {
+fn expanded_number(number: f64, out: &mut impl Sink) -> io::Result<()> {
     check_space(out, 32)?;
     if number.fract() == 0. && number >= i64::MIN as f64 && number < i64::MAX as f64 {
-        crate::resp::int(out, number as i64);
+        out.integer(number as i64);
     } else {
-        out.push(b',');
-        out.extend_from_slice(nazo_state::native::format_float(number).as_bytes());
-        out.extend_from_slice(b"\r\n");
+        out.text(b',', nazo_state::native::format_float(number).as_bytes());
     }
     Ok(())
 }
-pub(super) fn emit_json(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
-    fn emit(value: &serde_json::Value, out: &mut Vec<u8>) -> io::Result<()> {
+pub(super) fn emit_json(raw: &[u8], out: &mut impl Sink) -> io::Result<()> {
+    fn emit(value: &serde_json::Value, out: &mut impl Sink) -> io::Result<()> {
         use serde_json::Value;
-        if out.len() > crate::limits::MAX_FRAME {
+        if out.size() > out.limit() {
             return Err(invalid("ERR search reply exceeds service limit"));
         }
         match value {
-            Value::Null => out.extend_from_slice(b"_\r\n"),
+            Value::Null => out.null(crate::resp_codec::RespVersion::Resp3),
             Value::Bool(value) => {
                 check_space(out, 4)?;
-                crate::resp::int(out, i64::from(*value));
+                out.integer(i64::from(*value));
             }
             Value::Number(value) => expanded_number(
                 value
@@ -85,13 +83,13 @@ pub(super) fn emit_json(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
                 expanded_bulk(out, value.as_bytes())?;
             }
             Value::Array(items) => {
-                super::header(out, b'*', items.len());
+                out.aggregate(b'*', items.len());
                 for item in items {
                     emit(item, out)?;
                 }
             }
             Value::Object(items) => {
-                super::header(out, b'%', items.len());
+                out.aggregate(b'%', items.len());
                 for (key, item) in items {
                     expanded_bulk(out, key.as_bytes())?;
                     emit(item, out)?;
