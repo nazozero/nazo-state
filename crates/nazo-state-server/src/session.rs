@@ -917,7 +917,12 @@ impl Session {
             crate::commands::replica_write(args)
         }
     }
-    pub(super) fn deny_oom(&self, args: Args<'_>) -> bool {
+    pub(super) fn deny_oom(
+        &self,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))] db: &impl crate::engine::Engine,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))] waiters: &Waiters,
+        args: Args<'_>,
+    ) -> io::Result<bool> {
         #[cfg(feature = "cluster")]
         let args = if self.auth.internal() {
             search_operation_args(args)
@@ -925,10 +930,18 @@ impl Session {
             args
         };
         if args.at(0).eq_ignore_ascii_case(b"EXEC") && args.len() == 1 {
-            self.transaction.as_ref().is_some_and(|tx| tx.deny_oom())
-        } else {
-            crate::memory_controls::deny_oom(args)
+            if let Some(tx) = self.transaction.as_ref() {
+                return tx.deny_oom(db, waiters);
+            }
+            return Ok(false);
         }
+        if crate::memory_controls::deny_oom(args) {
+            return Ok(true);
+        }
+        #[cfg(feature = "lua")]
+        return crate::scripting::command_denies_oom(db, waiters, args);
+        #[cfg(not(feature = "lua"))]
+        Ok(false)
     }
     pub(super) fn reject_oom(&mut self, args: Args<'_>, out: &mut Vec<u8>) {
         if args.at(0).eq_ignore_ascii_case(b"EXEC") && self.transaction.is_some() {

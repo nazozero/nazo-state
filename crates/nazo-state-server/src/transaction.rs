@@ -1325,10 +1325,22 @@ impl Transaction {
             .iter()
             .any(|command| crate::commands::replica_write(command.args()))
     }
-    pub(super) fn deny_oom(&self) -> bool {
-        self.commands
-            .iter()
-            .any(|command| crate::memory_controls::deny_oom(command.args()))
+    pub(super) fn deny_oom(
+        &self,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))] db: &impl Engine,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))]
+        waiters: &crate::session::Waiters,
+    ) -> io::Result<bool> {
+        for command in &self.commands {
+            if crate::memory_controls::deny_oom(command.args()) {
+                return Ok(true);
+            }
+            #[cfg(feature = "lua")]
+            if crate::scripting::command_denies_oom(db, waiters, command.args())? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
     pub(super) fn poison(&mut self) {
         self.poisoned = true;

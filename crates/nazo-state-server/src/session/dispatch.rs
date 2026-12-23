@@ -113,14 +113,15 @@ impl Session {
         waiters: &Waiters,
         args: Args<'_>,
         out: &mut Vec<u8>,
-    ) -> io::Result<bool> {
-        if waiters.memory.preflight(db, waiters)?.oom() && self.deny_oom(args) {
+    ) -> io::Result<Option<crate::memory_controls::Pressure>> {
+        let pressure = waiters.memory.preflight(db, waiters)?;
+        if pressure.oom() && self.deny_oom(db, waiters, args)? {
             let start = out.len();
             self.reject_oom(args, out);
             diagnostics::rejected(args, &out[start..]);
-            return Ok(false);
+            return Ok(None);
         }
-        Ok(true)
+        Ok(Some(pressure))
     }
 
     /// Admission stays live in the caller until it registers a wait or finishes the reply.

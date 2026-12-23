@@ -676,10 +676,10 @@ where
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);
     }
-    if !session.memory_permits(db, waiters, args, tx)? {
+    let Some(_pressure) = session.memory_permits(db, waiters, args, tx)? else {
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);
-    }
+    };
     let _access = nazo_state::AccessNoTouch::client(
         record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
     );

@@ -240,6 +240,7 @@ fn core_script_success_is_projected_without_internal_resp() {
                 &db,
                 &argv,
                 ScriptExecution {
+                    deny_oom: false,
                     keys: &[b"a", b"b"],
                     read_only: false,
                     inner,

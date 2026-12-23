@@ -4637,3 +4637,63 @@ fn scripting_expanded_profile_preserves_native_json_nulls_and_types() {
         b"*3\r\n:1\r\n:1\r\n:3\r\n"
     );
 }
+
+#[test]
+fn scripting_oom_uses_native_command_pressure_and_explicit_policy() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    assert_eq!(req(&[b"SET", b"oom:key", b"before"]), b"+OK\r\n");
+    let library=b"#!lua name=oom_test\nredis.register_function('oom_plain',function(KEYS) return redis.call('SET',KEYS[1],'plain') end);redis.register_function{function_name='oom_allowed',flags={'allow-oom'},callback=function(KEYS) return redis.call('SET',KEYS[1],'allowed') end};redis.register_function{function_name='oom_reader',flags={'no-writes'},callback=function(KEYS) return redis.call('GET',KEYS[1]) end}";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", library]), b"$8\r\noom_test\r\n");
+    let allowed = b"#!lua flags=allow-oom\nreturn redis.call('SET',KEYS[1],'allowed')";
+    let hash = req(&[b"SCRIPT", b"LOAD", allowed]);
+    assert!(hash.starts_with(b"$40\r\n"));
+    let digest = &hash[5..45];
+    let legacy = b"return redis.call('SET',KEYS[1],'legacy')";
+    let declared = b"#!lua\nreturn redis.call('SET',KEYS[1],'declared')";
+    assert_eq!(
+        req(&[b"CONFIG", b"SET", b"maxmemory-policy", b"noeviction"]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"CONFIG", b"SET", b"maxmemory", b"1"]), b"+OK\r\n");
+    assert!(req(&[b"SET", b"oom:key", b"bad"]).starts_with(b"-OOM "));
+    assert!(req(&[b"EVAL", legacy, b"1", b"oom:key"]).starts_with(b"-OOM "));
+    assert!(req(&[b"EVAL", declared, b"1", b"oom:key"]).starts_with(b"-OOM "));
+    assert!(req(&[b"FCALL", b"oom_plain", b"1", b"oom:key"]).starts_with(b"-OOM "));
+    assert_eq!(
+        req(&[b"FCALL_RO", b"oom_reader", b"1", b"oom:key"]),
+        b"$6\r\nbefore\r\n"
+    );
+    assert_eq!(req(&[b"EVAL_RO", b"return 7", b"0"]), b":7\r\n");
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    assert!(req(&[b"EVAL", declared, b"1", b"oom:key"]).starts_with(b"-OOM "));
+    assert!(req(&[b"EXEC"]).starts_with(b"-EXECABORT "));
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(req(&[b"EVAL", legacy, b"1", b"oom:key"]), b"+QUEUED\r\n");
+    assert!(req(&[b"EXEC"]).starts_with(b"*1\r\n-OOM "));
+    assert_eq!(req(&[b"GET", b"oom:key"]), b"$6\r\nbefore\r\n");
+    assert_eq!(req(&[b"EVALSHA", digest, b"1", b"oom:key"]), b"+OK\r\n");
+    assert_eq!(req(&[b"GET", b"oom:key"]), b"$7\r\nallowed\r\n");
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(
+        req(&[b"FCALL", b"oom_allowed", b"1", b"oom:key"]),
+        b"+QUEUED\r\n"
+    );
+    assert_eq!(req(&[b"EXEC"]), b"*1\r\n+OK\r\n");
+    // Once a legacy script has performed a non-growing write, retain the
+    // already-started script's write semantics rather than stop mid-turn.
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"redis.call('DEL',KEYS[1]);return redis.call('SET',KEYS[1],'after')",
+            b"1",
+            b"oom:key"
+        ]),
+        b"+OK\r\n"
+    );
+    assert_eq!(req(&[b"GET", b"oom:key"]), b"$5\r\nafter\r\n");
+    assert_eq!(req(&[b"CONFIG", b"SET", b"maxmemory", b"0"]), b"+OK\r\n");
+    assert_eq!(req(&[b"EVAL", legacy, b"1", b"oom:key"]), b"+OK\r\n");
+    assert_eq!(req(&[b"FCALL", b"oom_plain", b"1", b"oom:key"]), b"+OK\r\n");
+}

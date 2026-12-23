@@ -240,12 +240,17 @@ pub(super) fn list(
             resp::aggregate_header(
                 &mut out,
                 if resp3 { b'~' } else { b'*' },
-                usize::from(function.read_only) + usize::from(function.no_cluster),
+                usize::from(function.policy.no_writes)
+                    + usize::from(function.policy.no_cluster)
+                    + usize::from(function.policy.allow_oom),
             );
-            if function.read_only {
+            if function.policy.no_writes {
                 out.extend_from_slice(b"+no-writes\r\n");
             }
-            if function.no_cluster {
+            if function.policy.allow_oom {
+                out.extend_from_slice(b"+allow-oom\r\n");
+            }
+            if function.policy.no_cluster {
                 out.extend_from_slice(b"+no-cluster\r\n");
             }
         }

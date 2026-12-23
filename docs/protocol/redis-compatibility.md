@@ -155,6 +155,13 @@ scores and explanations, sort keys, payloads and structured FORMAT EXPAND
 values. Ordinary searches do not allocate a script projection page.
 Trace timing and native execution phase labels describe this engine rather
 than simulating Redis internals.
+Lua and registered functions inherit the existing maxmemory admission
+result at the enclosing command or EXEC boundary. Older scripts reject a
+memory-growing command under pressure before their first write, while a
+declared writable script or function requires the explicit allow-oom flag
+to start over the configured limit. Read-only scripts can still compute
+and query. This does not disable native script work, value, transaction
+or durability limits.
 
 The script-only native work bounds include a 1 MiB value limit,
 16,384 collection work items and a 128-item structured reply budget.

@@ -44,6 +44,7 @@ pub(super) struct FunctionFrame {
     pub(super) argv: Vec<Vec<u8>>,
     pub(super) key_count: usize,
     pub(super) in_cluster: bool,
+    pub(super) oom: bool,
 }
 impl FunctionFrame {
     pub(super) fn name(&self) -> &[u8] {
@@ -196,6 +197,9 @@ impl Turn {
     }
     pub(super) fn cancelled(&self) -> bool {
         self.state.load(Acquire) == CANCELLED
+    }
+    pub(super) fn write_started(&self) -> bool {
+        self.state.load(Acquire) == WRITE
     }
     pub(super) fn start_write(&self) -> bool {
         matches!(

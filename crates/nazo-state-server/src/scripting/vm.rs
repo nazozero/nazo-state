@@ -152,10 +152,25 @@ pub(super) struct Policy {
     pub(super) declared: bool,
     pub(super) no_writes: bool,
     pub(super) no_cluster: bool,
+    pub(super) allow_oom: bool,
 }
 
 impl Policy {
-    fn split(source: &[u8]) -> omnilua::Result<(Self, &[u8])> {
+    pub(super) fn set_flag(&mut self, flag: &[u8]) -> bool {
+        match flag {
+            b"no-writes" => self.no_writes = true,
+            b"no-cluster" => self.no_cluster = true,
+            b"allow-oom" => self.allow_oom = true,
+            _ => return false,
+        }
+        true
+    }
+
+    pub(super) fn denies_oom(self) -> bool {
+        self.declared && !self.no_writes && !self.allow_oom
+    }
+
+    pub(super) fn split(source: &[u8]) -> omnilua::Result<(Self, &[u8])> {
         if !source.starts_with(b"#!") {
             return Ok((Self::default(), source));
         }
@@ -187,10 +202,8 @@ impl Policy {
                 continue;
             }
             for flag in flags.split(|&byte| byte == b',') {
-                match flag {
-                    b"no-writes" => policy.no_writes = true,
-                    b"no-cluster" => policy.no_cluster = true,
-                    _ => return Err(invalid("Unsupported script flag")),
+                if !policy.set_flag(flag) {
+                    return Err(invalid("Unsupported script flag"));
                 }
             }
         }

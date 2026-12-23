@@ -352,6 +352,47 @@ pub(crate) fn is_eval(verb: &[u8]) -> bool {
         .any(|name| verb.eq_ignore_ascii_case(name))
 }
 
+/// Dynamic policy is inspected only when a service constraint requires it.
+pub(crate) fn command_denies_oom(
+    db: &impl Engine,
+    waiters: &Waiters,
+    args: Args<'_>,
+) -> io::Result<bool> {
+    let verb = args.at(0);
+    if !(is_eval(verb) || is_fcall(verb)) || args.len() < 3 || eval_key_count(args).is_err() {
+        return Ok(false);
+    }
+    if is_eval(verb) {
+        let cached =
+            if verb.eq_ignore_ascii_case(b"EVALSHA") || verb.eq_ignore_ascii_case(b"EVALSHA_RO") {
+                let Some(id) = Cache::id(args.at(1)) else {
+                    return Ok(false);
+                };
+                let Some(source) = waiters.scripts.get(id)? else {
+                    return Ok(false);
+                };
+                Some(source)
+            } else {
+                None
+            };
+        let source = cached.as_deref().unwrap_or_else(|| args.at(1));
+        if source.len() > SOURCE_LIMIT {
+            return Ok(false);
+        }
+        return Ok(vm::Policy::split(source).is_ok_and(|(policy, _)| policy.denies_oom()));
+    }
+    if is_fcall(verb) {
+        let worker = waiters.functions.worker(db)?;
+        let Ok(invocation) = worker.reserve() else {
+            return Ok(false);
+        };
+        return Ok(invocation
+            .policy(args.at(1))?
+            .is_some_and(vm::Policy::denies_oom));
+    }
+    Ok(false)
+}
+
 fn eval_read_only(verb: &[u8]) -> bool {
     verb.eq_ignore_ascii_case(b"EVAL_RO") || verb.eq_ignore_ascii_case(b"EVALSHA_RO")
 }
@@ -521,6 +562,13 @@ impl<'a> Eval<'a> {
             );
             return Ok(None);
         }
+        if script.policy.denies_oom() && crate::memory_controls::Pressure::script_oom() {
+            resp::error(
+                out,
+                "-OOM command not allowed when used memory > 'maxmemory'.",
+            );
+            return Ok(None);
+        }
         if !by_digest {
             cache.put(source, Admission::Eval)?;
         }
@@ -558,6 +606,8 @@ impl<'a> Eval<'a> {
         }
         let mut reply = Vec::new();
         let mut host_error = None;
+        let deny_oom =
+            !self.script.policy.allow_oom && crate::memory_controls::Pressure::script_oom();
         let result = self.script.run_controlled(
             active.token(),
             self.json_config.clone(),
@@ -572,6 +622,7 @@ impl<'a> Eval<'a> {
                     ScriptExecution {
                         keys: &self.keys,
                         read_only: self.read_only,
+                        deny_oom,
                         inner,
                         turn: active.token(),
                         query,
@@ -730,6 +781,7 @@ fn execute_nested(
         ScriptExecution {
             keys,
             read_only,
+            deny_oom: false,
             inner,
             turn: turn.token(),
             query: None,
@@ -763,6 +815,7 @@ fn execute_nested_controlled(
         ScriptExecution {
             keys,
             read_only,
+            deny_oom: false, // Function policy is checked on the owning VM before invocation.
             inner,
             turn,
             query,
@@ -790,6 +843,7 @@ fn execute_nested_controlled(
 struct ScriptExecution<'a, 'q> {
     keys: &'a [&'a [u8]],
     read_only: bool,
+    deny_oom: bool,
     inner: RespVersion,
     turn: &'a interrupt::Turn,
     query: Option<&'a ScriptQuery<'q>>,
@@ -804,6 +858,7 @@ fn execute_nested_with(
     let ScriptExecution {
         keys,
         read_only,
+        deny_oom,
         inner,
         turn,
         query,
@@ -852,6 +907,11 @@ fn execute_nested_with(
     }
     if !crate::acl::current_allowed(args) {
         return Ok(Err("ACL denied script command"));
+    }
+    if deny_oom && metadata.deny_oom && !turn.write_started() {
+        return Ok(Err(
+            "OOM command not allowed when used memory > 'maxmemory'.",
+        ));
     }
     if ldb::current().is_some_and(|driver| driver.aborted()) {
         return Ok(Err("Lua debugging aborted"));

@@ -624,6 +624,7 @@ impl<'a> Call<'a> {
             argv: args.tail(0).map(<[u8]>::to_vec).collect(),
             key_count: self.count,
             in_cluster,
+            oom: crate::memory_controls::Pressure::script_oom(),
         };
         let Some(active) = registry.begin_function(frame) else {
             let mut reply = Vec::new();

@@ -1,6 +1,6 @@
 //! Function registration and execution on the owning thread.
 use super::vm::{
-    MAX_ARGUMENTS, MAX_BYTES, MAX_SOURCE, bootstrap_interrupt, invalid, run_with_hooks,
+    MAX_ARGUMENTS, MAX_BYTES, MAX_SOURCE, Policy, bootstrap_interrupt, invalid, run_with_hooks,
 };
 use crate::resp_codec::RespVersion;
 use omnilua::{Function, Lua, Sandbox, Table, Value, Variadic};
@@ -30,8 +30,7 @@ struct Registered {
     name: Vec<u8>,
     callback: Function,
     description: Option<Vec<u8>>,
-    read_only: bool,
-    no_cluster: bool,
+    policy: Policy,
 }
 
 fn valid_name(name: &[u8]) -> bool {
@@ -50,8 +49,10 @@ impl Registered {
                 name: name.as_bytes()?,
                 callback: callback.clone(),
                 description: None,
-                read_only: false,
-                no_cluster: false,
+                policy: Policy {
+                    declared: true,
+                    ..Policy::default()
+                },
             });
         };
         let (mut name, mut callback, mut description, mut flags) = (None, None, None, None);
@@ -70,34 +71,34 @@ impl Registered {
                     description = Some(value.as_bytes()?)
                 }
                 (b"flags", Value::Table(values)) if flags.is_none() => {
-                    let mut read_only = false;
-                    let mut no_cluster = false;
+                    let mut policy = Policy {
+                        declared: true,
+                        ..Policy::default()
+                    };
                     for index in 1.. {
                         let flag = match values.raw_get::<_, Value>(index)? {
                             Value::Nil => break,
                             Value::String(flag) => flag.as_bytes()?,
                             _ => return Err(invalid("unknown or unsupported function flag")),
                         };
-                        if flag.eq_ignore_ascii_case(b"no-writes") {
-                            read_only = true;
-                        } else if flag.eq_ignore_ascii_case(b"no-cluster") {
-                            no_cluster = true;
-                        } else {
+                        if !policy.set_flag(&flag.to_ascii_lowercase()) {
                             return Err(invalid("unknown or unsupported function flag"));
                         }
                     }
-                    flags = Some((read_only, no_cluster));
+                    flags = Some(policy);
                 }
                 _ => return Err(invalid("unknown, duplicate or invalid function argument")),
             }
         }
-        let (read_only, no_cluster) = flags.unwrap_or_default();
+        let policy = flags.unwrap_or(Policy {
+            declared: true,
+            ..Policy::default()
+        });
         Ok(Self {
             name: name.ok_or_else(|| invalid("function name is required"))?,
             callback: callback.ok_or_else(|| invalid("function callback is required"))?,
             description,
-            read_only,
-            no_cluster,
+            policy,
         })
     }
 }
@@ -404,6 +405,7 @@ enum Job {
         version: RespVersion,
         reply: std::sync::mpsc::SyncSender<Vec<u8>>,
     },
+    Policy(Vec<u8>, std::sync::mpsc::SyncSender<Option<Policy>>),
     Counts(std::sync::mpsc::SyncSender<(usize, usize)>),
     Dump(std::sync::mpsc::SyncSender<std::io::Result<Vec<u8>>>),
     Call {
@@ -503,6 +505,10 @@ impl Worker {
                             let out = catalog::list(&libraries, pattern.as_deref(), code, version);
                             let _ = reply.send(out);
                         }
+                        Job::Policy(name, reply) => {
+                            let policy=libraries.values().find_map(|library| library.functions.get(&name).map(|f| f.policy));
+                            let _=reply.send(policy);
+                        }
                         Job::Counts(reply) => {
                             let _ = reply.send((
                                 libraries.len(),
@@ -521,12 +527,15 @@ impl Worker {
                                     .values()
                                     .find_map(|library| Some((library, library.functions.get(&name)?)))
                                     .ok_or_else(|| invalid("Function not found"))?;
-                                if function.no_cluster && frame.in_cluster {
+                                if function.policy.no_cluster && frame.in_cluster {
                                     return Err(invalid("Can not run script on cluster, 'no-cluster' flag is set."));
                                 }
-                                let read_only = function.read_only;
+                                let read_only = function.policy.no_writes;
                                 if require_read_only && !read_only {
                                     return Err(invalid("Can not execute a script with write flag using *_ro command."));
+                                }
+                                if frame.oom && function.policy.denies_oom() {
+                                    return Err(invalid("OOM command not allowed when used memory > 'maxmemory'."));
                                 }
                                 let keys: Vec<_> = frame.keys().iter().map(Vec::as_slice).collect();
                                 let args: Vec<_> = frame.args().iter().map(Vec::as_slice).collect();
@@ -698,6 +707,10 @@ impl Invocation<'_> {
         output.recv().map_err(|_| offline())
     }
 
+    pub(super) fn policy(&self, name: &[u8]) -> std::io::Result<Option<Policy>> {
+        self.observe(|reply| Job::Policy(name.to_ascii_lowercase(), reply))
+    }
+
     pub(super) fn counts(&self) -> std::io::Result<(usize, usize)> {
         self.observe(Job::Counts)
     }
@@ -749,6 +762,7 @@ impl Invocation<'_> {
                 argv,
                 key_count: count,
                 in_cluster: false,
+                oom: false,
             })
             .unwrap();
         self.call_controlled(
