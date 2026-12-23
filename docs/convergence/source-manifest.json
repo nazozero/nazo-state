@@ -938,8 +938,8 @@
       "sha256": "449733764145081f8f3fcab76ae56132c58c1318afcd93a74511e197693573f0"
     },
     "crates/nazo-state-server/tests/commit_recovery.rs": {
-      "bytes": 13398,
-      "sha256": "c23ce47749a822bc89f8068ac1919c4ada67a17d9d5e7e068aa2915e3e1f4e3d"
+      "bytes": 14685,
+      "sha256": "5592212fc8cfbf138ad64dd6e636152cf22b9797ae8c8352c83ac136d8fc3a03"
     },
     "crates/nazo-state-server/tests/config_rewrite.rs": {
       "bytes": 7208,
@@ -1590,8 +1590,8 @@
       "sha256": "78f1288302ff94ea8202061446f7183a924e46012c416a1d854d7e9a57bcd96a"
     },
     "crates/nazo-state/src/durable/checkpoint/online.rs": {
-      "bytes": 6847,
-      "sha256": "ca83e05f7ed19cafbe4f7d6d90cd7a2529e98ee283f2d9fec41040be1c4e0de2"
+      "bytes": 7719,
+      "sha256": "3564cf81ec8c756f841d67f0d6422fc8f04326b02a814a98b47b3c104663c3b5"
     },
     "crates/nazo-state/src/durable/edit.rs": {
       "bytes": 6320,
@@ -2830,8 +2830,8 @@
       "sha256": "b93113bd8095ef9d75c9861b7b17a70f4e35802e5af0424b53bebe065f1bf6d9"
     },
     "docs/operations/reliability.md": {
-      "bytes": 20982,
-      "sha256": "b7fbb17c385fd8ba9b4079b05a46681498c6e2afb1d3fa71f43ec4e839283f37"
+      "bytes": 21521,
+      "sha256": "2359fe93f50fc5dfd6c827f0e26c9225f14c20a25bdf975e1975ce4774a7fac0"
     },
     "docs/operations/server.md": {
       "bytes": 11214,
@@ -3680,5 +3680,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "2746d653cbaacc6a67cfd21a1691cb7dc3bf648c"
+  "upstream_main": "19292f2720db95672dcb3288f7d003eaf04a38b0"
 }
