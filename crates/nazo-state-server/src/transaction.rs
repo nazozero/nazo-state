@@ -508,6 +508,7 @@ fn plan_word(a: Args<'_>, name: &[u8], bounded_handler: &mut bool) -> Result<Key
                         | b"FT.SPELLCHECK"
                         | b"FT.SYNDUMP"
                         | b"FT.ALIASLIST"
+                        | b"FT.INFO"
                         | b"FT.EXPLAIN"
                         | b"FT.EXPLAINCLI"
                         | b"FT.ALIASADD"

@@ -1,57 +1,86 @@
 //! Schema and live index statistics. Index refresh is synchronous.
-use super::header;
-use crate::{
-    resp::{bulk, int},
-    resp_codec::RespVersion,
-};
+use crate::{resp, resp_codec::RespVersion};
 use nazo_state::native::search::{
-    Algorithm, DocumentKind, FieldKind, IndexErrors, Metric, Precision, SearchIndex,
+    Algorithm, DocumentKind, FieldKind, IndexErrors, IndexStatistics, Metric, Precision,
+    SearchIndex,
 };
 
-fn simple(out: &mut Vec<u8>, value: &[u8]) {
-    out.push(b'+');
-    out.extend(
-        value
-            .iter()
-            .map(|&c| if matches!(c, b'\r' | b'\n') { b' ' } else { c }),
-    );
-    out.extend_from_slice(b"\r\n");
+// The diagnostic has one projection. The wire encoder remains a direct Vec
+// sink; scripts use a bounded flat typed page and never serialize RESP.
+trait Sink {
+    fn aggregate(&mut self, kind: u8, count: usize);
+    fn text(&mut self, kind: u8, value: &[u8]);
+    fn integer(&mut self, value: i64);
 }
-fn pair(out: &mut Vec<u8>, key: &[u8], value: &[u8]) {
+
+impl Sink for Vec<u8> {
+    fn aggregate(&mut self, kind: u8, count: usize) {
+        super::header(self, kind, count);
+    }
+    fn text(&mut self, kind: u8, value: &[u8]) {
+        if kind == b'$' {
+            resp::bulk(self, Some(value));
+            return;
+        }
+        self.push(kind);
+        self.extend(value.iter().map(|&c| {
+            if kind == b'+' && matches!(c, b'\r' | b'\n') {
+                b' '
+            } else {
+                c
+            }
+        }));
+        self.extend_from_slice(b"\r\n");
+    }
+    fn integer(&mut self, value: i64) {
+        resp::int(self, value);
+    }
+}
+fn simple(out: &mut impl Sink, value: &[u8]) {
+    out.text(b'+', value);
+}
+fn bulk(out: &mut impl Sink, value: Option<&[u8]>) {
+    out.text(b'$', value.expect("info never emits a null bulk"));
+}
+fn int(out: &mut impl Sink, value: i64) {
+    out.integer(value);
+}
+fn header(out: &mut impl Sink, kind: u8, count: usize) {
+    out.aggregate(kind, count);
+}
+fn pair(out: &mut impl Sink, key: &[u8], value: &[u8]) {
     simple(out, key);
     simple(out, value);
 }
-fn number(out: &mut Vec<u8>, key: &[u8], value: usize) {
+fn number(out: &mut impl Sink, key: &[u8], value: usize) {
     simple(out, key);
     int(out, value.min(i64::MAX as usize) as i64);
 }
-fn counter(out: &mut Vec<u8>, key: &[u8], value: u64) {
+fn counter(out: &mut impl Sink, key: &[u8], value: u64) {
     simple(out, key);
     int(out, value.min(i64::MAX as u64) as i64);
 }
-fn map(out: &mut Vec<u8>, modern: bool, pairs: usize) {
+fn map(out: &mut impl Sink, modern: bool, pairs: usize) {
     header(
         out,
         if modern { b'%' } else { b'*' },
         if modern { pairs } else { pairs * 2 },
     );
 }
-fn floating(out: &mut Vec<u8>, modern: bool, value: f64) {
+fn floating(out: &mut impl Sink, modern: bool, value: f64) {
     let value = if value.is_nan() {
         "nan".to_owned()
     } else {
         super::query::score(value)
     };
     if modern {
-        out.push(b',');
-        out.extend_from_slice(value.as_bytes());
-        out.extend_from_slice(b"\r\n");
+        out.text(b',', value.as_bytes());
     } else {
         bulk(out, Some(value.as_bytes()));
     }
 }
 
-fn errors(out: &mut Vec<u8>, modern: bool, errors: Option<&IndexErrors>, background: bool) {
+fn errors(out: &mut impl Sink, modern: bool, errors: Option<&IndexErrors>, background: bool) {
     map(out, modern, 3 + usize::from(background));
     counter(
         out,
@@ -83,6 +112,17 @@ pub(super) fn write(
     context: Context,
     v: RespVersion,
     out: &mut Vec<u8>,
+) {
+    project(index, name, context, v, &index.statistics(), out);
+}
+
+fn project(
+    index: &SearchIndex,
+    name: &[u8],
+    context: Context,
+    v: RespVersion,
+    stats: &IndexStatistics,
+    out: &mut impl Sink,
 ) {
     let modern = v == RespVersion::Resp3;
     let schema = index.schema();
@@ -192,9 +232,7 @@ pub(super) fn write(
                 simple(out, b"WEIGHT");
                 let weight = super::query::score(f.options.weight);
                 if modern {
-                    out.push(b',');
-                    out.extend_from_slice(weight.as_bytes());
-                    out.extend_from_slice(b"\r\n");
+                    out.text(b',', weight.as_bytes());
                 } else {
                     bulk(out, Some(weight.as_bytes()));
                 }
@@ -287,7 +325,6 @@ pub(super) fn write(
             simple(out, flag);
         }
     }
-    let stats = index.statistics();
     number(out, b"num_docs", stats.documents);
     counter(out, b"max_doc_id", stats.max_document_id);
     number(out, b"num_terms", stats.terms);
@@ -400,4 +437,108 @@ pub(super) fn write(
             bulk(out, Some(word));
         }
     }
+}
+
+#[cfg(feature = "lua")]
+#[derive(Debug)]
+pub(crate) enum InfoToken {
+    Aggregate(u8, usize),
+    Text(u8, std::ops::Range<usize>),
+    Integer(i64),
+}
+
+/// Bounded native diagnostic events; one byte arena, no RESP framing or
+/// per-node allocations. The function worker can take ownership directly.
+#[cfg(feature = "lua")]
+#[derive(Default)]
+pub(crate) struct InfoPage {
+    pub(crate) tokens: Vec<InfoToken>,
+    pub(crate) bytes: Vec<u8>,
+    bound: usize,
+    exceeded: bool,
+}
+
+#[cfg(feature = "lua")]
+impl InfoPage {
+    fn reserve(&mut self, bytes: usize) -> bool {
+        let Some(bound) = self
+            .bound
+            .checked_add(bytes)
+            .and_then(|n| n.checked_add(32))
+        else {
+            self.exceeded = true;
+            return false;
+        };
+        if self.exceeded
+            || bound > crate::script_budget::SCRIPT_FRAME_BYTES
+            || self.tokens.len() >= crate::script_budget::SCRIPT_COLLECTION_WORK
+        {
+            self.exceeded = true;
+            return false;
+        }
+        self.bound = bound;
+        true
+    }
+    pub(crate) fn bound(&self) -> usize {
+        self.bound
+    }
+    pub(crate) fn append(&self, out: &mut Vec<u8>) {
+        for token in &self.tokens {
+            match token {
+                InfoToken::Aggregate(kind, count) => out.aggregate(*kind, *count),
+                InfoToken::Text(kind, range) => out.text(*kind, &self.bytes[range.clone()]),
+                InfoToken::Integer(n) => out.integer(*n),
+            }
+        }
+    }
+}
+
+#[cfg(feature = "lua")]
+impl Sink for InfoPage {
+    fn aggregate(&mut self, kind: u8, count: usize) {
+        if count > crate::script_budget::SCRIPT_ITEMS {
+            self.exceeded = true;
+        }
+        if self.reserve(0) {
+            self.tokens.push(InfoToken::Aggregate(kind, count));
+        }
+    }
+    fn text(&mut self, kind: u8, value: &[u8]) {
+        if !self.reserve(value.len()) {
+            return;
+        }
+        let start = self.bytes.len();
+        self.bytes.extend(value.iter().map(|&c| {
+            if kind == b'+' && matches!(c, b'\r' | b'\n') {
+                b' '
+            } else {
+                c
+            }
+        }));
+        self.tokens
+            .push(InfoToken::Text(kind, start..self.bytes.len()));
+    }
+    fn integer(&mut self, n: i64) {
+        if self.reserve(0) {
+            self.tokens.push(InfoToken::Integer(n));
+        }
+    }
+}
+
+#[cfg(feature = "lua")]
+pub(super) fn bounded_page(
+    index: &SearchIndex,
+    name: &[u8],
+    context: Context,
+    version: RespVersion,
+) -> std::io::Result<InfoPage> {
+    let stats = index.statistics_bounded(crate::script_budget::SCRIPT_COLLECTION_WORK)?;
+    let mut page = InfoPage::default();
+    project(index, name, context, version, &stats, &mut page);
+    if page.exceeded {
+        return Err(super::invalid(
+            "ERR script search info reply exceeds budget",
+        ));
+    }
+    Ok(page)
 }

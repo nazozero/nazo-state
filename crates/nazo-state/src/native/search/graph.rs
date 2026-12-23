@@ -79,9 +79,31 @@ impl Graph {
     pub(super) fn insertions(&self) -> u64 {
         self.insertions
     }
-    pub(super) fn memory_bytes(&self) -> usize {
+    pub(super) fn memory_bytes<const BOUNDED: bool>(
+        &self,
+        work: &mut super::statistics::StatisticsWork<BOUNDED>,
+    ) -> std::io::Result<usize> {
         use std::mem::{size_of, size_of_val};
-        size_of::<Self>()
+        work.charge(self.names.len())?;
+        work.charge(self.nodes.len())?;
+        let node_bytes = self
+            .nodes
+            .iter()
+            .flatten()
+            .try_fold(0usize, |bytes, node| {
+                work.charge(node.links.len())?;
+                Ok::<_, std::io::Error>(
+                    bytes
+                        + node.coordinates.memory_bytes()
+                        + node.links.capacity() * size_of::<Vec<usize>>()
+                        + node
+                            .links
+                            .iter()
+                            .map(|links| links.capacity() * size_of::<usize>())
+                            .sum::<usize>(),
+                )
+            })?;
+        Ok(size_of::<Self>()
             + self.nodes.capacity() * size_of::<Option<Node>>()
             + self.vacant.capacity() * size_of::<usize>()
             + self.active.len() * size_of::<usize>()
@@ -99,24 +121,11 @@ impl Graph {
                         }
                 })
                 .sum::<usize>()
-            + self
-                .nodes
-                .iter()
-                .flatten()
-                .map(|node| {
-                    node.coordinates.memory_bytes()
-                        + node.links.capacity() * size_of::<Vec<usize>>()
-                        + node
-                            .links
-                            .iter()
-                            .map(|links| links.capacity() * size_of::<usize>())
-                            .sum::<usize>()
-                })
-                .sum::<usize>()
+            + node_bytes
             + match &self.calibration {
                 Some(Calibration::Centered(values)) => size_of_val(values.as_slice()),
                 _ => 0,
-            }
+            })
     }
     fn node(&self, id: usize) -> &Node {
         self.nodes[id].as_ref().expect("live graph node")

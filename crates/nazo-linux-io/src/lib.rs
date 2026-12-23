@@ -6,6 +6,32 @@ use std::{
     os::fd::{AsRawFd, BorrowedFd},
 };
 
+/// Lower only the calling retirement thread's priority. A restricted host
+/// may deny both requests. Neither is required for correct reclamation.
+pub fn background_retirement() {
+    let param = libc::sched_param { sched_priority: 0 };
+    // SAFETY: pid 0 selects the calling thread on Linux. The parameter
+    // stays live for the call and setpriority takes only scalar arguments.
+    unsafe {
+        if libc::sched_setscheduler(0, libc::SCHED_IDLE, &param) != 0 {
+            libc::setpriority(libc::PRIO_PROCESS, 0, 19);
+        }
+    }
+}
+
+/// Best-effort eviction of one clean range. False stops advice for this file.
+pub fn discard_pages(fd: BorrowedFd<'_>, offset: u64, len: u64) -> bool {
+    // SAFETY: fd remains borrowed throughout. The kernel validates the range.
+    unsafe {
+        libc::posix_fadvise64(
+            fd.as_raw_fd(),
+            offset as i64,
+            len as i64,
+            libc::POSIX_FADV_DONTNEED,
+        ) == 0
+    }
+}
+
 /// Request writeback of a completed range in an unpublished checkpoint.
 /// Returns false if the hint is unavailable. Callers still synchronize
 /// the complete file before publishing it.

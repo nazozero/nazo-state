@@ -9,7 +9,7 @@ mod debug;
 mod definition;
 mod expression;
 pub(crate) mod hybrid;
-mod info;
+pub(crate) mod info;
 pub(crate) mod language;
 pub(crate) mod legacy;
 mod legacy_add;
@@ -930,17 +930,18 @@ fn execute<E: Engine>(
                     .lock()
                     .unwrap_or_else(|p| p.into_inner())
                     .statistics(&canonical, instance);
-                info::write(
-                    index,
-                    &canonical,
-                    info::Context {
-                        global_cursors,
-                        index_cursors,
-                        cursor_limit: settings.cursor_limit,
-                    },
-                    v,
-                    out,
-                );
+                let context = info::Context {
+                    global_cursors,
+                    index_cursors,
+                    cursor_limit: settings.cursor_limit,
+                };
+                #[cfg(feature = "lua")]
+                if let Some(emit) = execution.sink.as_deref_mut() {
+                    let mut page = Some(info::bounded_page(index, &canonical, context, v)?);
+                    emit(out, crate::engine::ReadReply::SearchInfo(&mut page));
+                    return Ok(());
+                }
+                info::write(index, &canonical, context, v, out);
                 return Ok(());
             }
             if verb.eq_ignore_ascii_case(b"FT.TAGVALS") {

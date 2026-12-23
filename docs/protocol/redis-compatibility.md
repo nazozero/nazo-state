@@ -141,12 +141,20 @@ declared. An index-wide DD deletion validates every actual document key
 before any deletion publishes. Internal migration commands such as
 RESTORE-ASKING, global destructive administrative operations, connection
 control and Redis-specific persistence mechanisms are outside the ordinary
-script data contract. Search diagnostic FT.INFO and FT.PROFILE remain
-unqualified for Lua; their synchronous index-statistics/tracing path needs
-a bounded native projection, rather than an internal RESP round trip.
+script data contract. FT.INFO now shares its native index-statistics
+projection with ordinary clients. A script accounts for the actual traversal
+of the bounded index snapshot, and directly projects the diagnostic's
+structured reply to Lua, including inside FCALL and scoped EXEC. Nazo-State
+reports its own synchronous indexing state and memory statistics; these
+need not match Redis's asynchronous indexing counters or allocation sizes.
+FT.PROFILE remains unqualified for Lua until its traced query and result
+projection are bounded together, without an internal RESP round trip.
 
 The script-only native work bounds include a 1 MiB value limit,
 16,384 collection work items and a 128-item structured reply budget.
+The FT.INFO diagnostic allows up to 128 children per aggregate and bounds
+the total typed events by the same collection-work limit and the reply-frame
+budget. It does not change the default limits for other operations.
 Commands that would exceed their actual work or resulting value budget
 reject the command before publishing its edits. Ordinary TCP and embedded
 data commands do not use these script budgets. Queries requiring an index

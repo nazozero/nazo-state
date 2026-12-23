@@ -167,6 +167,8 @@ pub(super) enum FunctionReply {
     #[cfg(feature = "search")]
     Hybrid(Box<crate::search::hybrid::HybridPage>),
     #[cfg(feature = "search")]
+    SearchInfo(crate::search::info::InfoPage),
+    #[cfg(feature = "search")]
     SearchStatusNames(Vec<Vec<u8>>),
     #[cfg(feature = "search")]
     SearchPlan(String, bool),
@@ -518,6 +520,10 @@ impl FunctionReply {
                 Self::LegacyDocuments(Box::new(page.take().expect("reply present")))
             }
             #[cfg(feature = "search")]
+            crate::engine::ReadReply::SearchInfo(page) => {
+                Self::SearchInfo(page.take().expect("reply present"))
+            }
+            #[cfg(feature = "search")]
             crate::engine::ReadReply::SearchStatusNames(names) => {
                 Self::SearchStatusNames(names.iter().map(|name| name.to_vec()).collect())
             }
@@ -839,6 +845,8 @@ impl FunctionReply {
             #[cfg(feature = "search")]
             Self::Hybrid(page) => read_hybrid(lua, &page, inner),
             #[cfg(feature = "search")]
+            Self::SearchInfo(page) => read_search_info(lua, &page),
+            #[cfg(feature = "search")]
             Self::SearchStatusNames(names) => {
                 read_status_names(lua, names.iter().map(Vec::as_slice), inner)
             }
@@ -1099,6 +1107,10 @@ pub(super) fn read_to_lua(
         #[cfg(feature = "search")]
         crate::engine::ReadReply::LegacyDocuments(page) => {
             read_legacy(lua, page.as_ref().expect("reply present"), inner)
+        }
+        #[cfg(feature = "search")]
+        crate::engine::ReadReply::SearchInfo(page) => {
+            read_search_info(lua, page.as_ref().expect("reply present"))
         }
         #[cfg(feature = "search")]
         crate::engine::ReadReply::SearchStatusNames(names) => {
@@ -3160,4 +3172,59 @@ fn read_status_names<'a>(
     } else {
         Ok(Value::Table(table))
     }
+}
+
+#[cfg(feature = "search")]
+fn read_search_info(lua: &Lua, page: &crate::search::info::InfoPage) -> omnilua::Result<Value> {
+    use crate::search::info::InfoToken;
+    fn item(
+        lua: &Lua,
+        page: &crate::search::info::InfoPage,
+        at: &mut usize,
+    ) -> omnilua::Result<Value> {
+        let token = page
+            .tokens
+            .get(*at)
+            .ok_or_else(|| invalid("incomplete search info projection"))?;
+        *at += 1;
+        Ok(match token {
+            InfoToken::Integer(n) => Value::Integer(*n),
+            InfoToken::Text(b'+', range) => tag(lua, "ok", &page.bytes[range.clone()])?,
+            InfoToken::Text(b'$', range) => {
+                Value::String(lua.create_string(&page.bytes[range.clone()])?)
+            }
+            InfoToken::Text(b',', range) => {
+                let number = std::str::from_utf8(&page.bytes[range.clone()])
+                    .ok()
+                    .and_then(|s| s.parse::<f64>().ok())
+                    .ok_or_else(|| invalid("invalid search info number"))?;
+                super::nested_double(lua, number)?
+            }
+            InfoToken::Aggregate(b'*', n) => {
+                let table = lua.create_table()?;
+                for i in 1..=*n {
+                    table.raw_set(i, item(lua, page, at)?)?;
+                }
+                Value::Table(table)
+            }
+            InfoToken::Aggregate(b'%', n) => {
+                let table = lua.create_table()?;
+                for _ in 0..*n {
+                    let key = item(lua, page, at)?;
+                    let value = item(lua, page, at)?;
+                    table.raw_set(key, value)?;
+                }
+                let result = lua.create_table()?;
+                result.raw_set("map", table)?;
+                Value::Table(result)
+            }
+            _ => return Err(invalid("invalid search info projection")),
+        })
+    }
+    let mut at = 0;
+    let result = item(lua, page, &mut at)?;
+    if at != page.tokens.len() {
+        return Err(invalid("trailing search info projection"));
+    }
+    Ok(result)
 }

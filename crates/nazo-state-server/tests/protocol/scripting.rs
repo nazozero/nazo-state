@@ -4371,3 +4371,65 @@ fn scripting_legacy_document_access_preserves_declarations() {
     );
     assert_eq!(req(&[b"EXISTS", b"d:1"]), b":0\r\n");
 }
+
+#[cfg(feature = "search")]
+#[test]
+fn scripting_search_info_uses_native_diagnostic_projection() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let index = if version == RespVersion::Resp2 {
+            b"info2".as_slice()
+        } else {
+            b"info3".as_slice()
+        };
+        let prefix = if version == RespVersion::Resp2 {
+            b"info2:".as_slice()
+        } else {
+            b"info3:".as_slice()
+        };
+        let doc = [prefix, b"doc"].concat();
+        assert_eq!(
+            req(&[
+                b"FT.CREATE",
+                index,
+                b"ON",
+                b"HASH",
+                b"PREFIX",
+                b"1",
+                prefix,
+                b"SCHEMA",
+                b"body",
+                b"TEXT"
+            ]),
+            b"+OK\r\n"
+        );
+        assert_eq!(req(&[b"HSET", &doc, b"body", b"hello"]), b":1\r\n");
+        let script = b"redis.setresp(tonumber(ARGV[2]));local r=redis.call('FT.INFO',ARGV[1]);if r.map then for k,v in pairs(r.map) do if k.ok=='num_docs' then return v end end else for i=1,#r,2 do if r[i].ok=='num_docs' then return r[i+1] end end end";
+        let library = [b"#!lua name=info_test\nredis.register_function{function_name='read_info',flags={'no-writes'},callback=function(KEYS,ARGV) ".as_slice(), script, b" end}"].concat();
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", &library]),
+            b"$9\r\ninfo_test\r\n"
+        );
+        for inner in [b"2".as_slice(), b"3"] {
+            assert_eq!(req(&[b"EVAL_RO", script, b"0", index, inner]), b":1\r\n");
+            assert_eq!(
+                req(&[b"FCALL_RO", b"read_info", b"0", index, inner]),
+                b":1\r\n"
+            );
+            assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+            assert_eq!(
+                req(&[b"EVAL_RO", script, b"0", index, inner]),
+                b"+QUEUED\r\n"
+            );
+            assert_eq!(
+                req(&[b"FCALL_RO", b"read_info", b"0", index, inner]),
+                b"+QUEUED\r\n"
+            );
+            assert_eq!(req(&[b"EXEC"]), b"*2\r\n:1\r\n:1\r\n");
+        }
+        assert_eq!(req(&[b"FT.DROPINDEX", index]), b"+OK\r\n");
+    }
+}
