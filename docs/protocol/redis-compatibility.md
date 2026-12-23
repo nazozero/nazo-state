@@ -162,6 +162,11 @@ declared writable script or function requires the explicit allow-oom flag
 to start over the configured limit. Read-only scripts can still compute
 and query. This does not disable native script work, value, transaction
 or durability limits.
+Function source catalogs participate in the same replication publication
+coverage as ordinary committed rows. A catalog update overlapping the
+first replica's snapshot is represented by the protected committed source
+bundle, not silently lost. A functions-only RDB filter transfers that
+catalog independently of application data.
 
 The script-only native work bounds include a 1 MiB value limit,
 16,384 collection work items and a 128-item structured reply budget.

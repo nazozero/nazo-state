@@ -168,3 +168,59 @@ fn invalid_function_snapshot_does_not_replace_existing_rows() {
     assert_eq!(store.get_owned(b"kept").unwrap(), b"old");
     assert!(store.get_owned(super::KEY).is_none());
 }
+
+#[test]
+fn replication_snapshot_filters_function_catalog_independently_of_data() {
+    use crate::engine::{Engine, Memory};
+    use crate::rdb::SnapshotOptions;
+    let db = Memory::new(1);
+    let raw = encode(&[SOURCE], 1, SOURCE.len()).unwrap();
+    db.commit_lookup(&[super::KEY], |_, _| {
+        Ok((
+            vec![nazo_state::TransactionEdit::Put {
+                value: raw.clone(),
+                no_evict: true,
+                expires_at: None,
+                access: Default::default(),
+            }],
+            (),
+        ))
+    })
+    .unwrap();
+    Engine::put(
+        &db,
+        b"filter:plain",
+        &nazo_state::native::encode_string(b"ordinary"),
+        None,
+    )
+    .unwrap();
+    for (exclude_data, exclude_functions) in
+        [(false, false), (true, false), (true, true), (false, true)]
+    {
+        let image = db
+            .command_scope(|read| {
+                Ok((
+                    Vec::new(),
+                    crate::rdb::snapshot_with(
+                        read,
+                        SnapshotOptions {
+                            exclude_data,
+                            exclude_functions,
+                            no_checksum: false,
+                        },
+                    )?,
+                ))
+            })
+            .unwrap();
+        assert_eq!(
+            image.windows(SOURCE.len()).any(|v| v == SOURCE),
+            !exclude_functions
+        );
+        assert_eq!(
+            image
+                .windows(b"filter:plain".len())
+                .any(|v| v == b"filter:plain"),
+            !exclude_data
+        );
+    }
+}

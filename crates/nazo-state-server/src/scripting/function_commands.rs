@@ -478,7 +478,11 @@ impl WriteControl {
                 write_catalog(store, prepared.raw)?;
                 #[cfg(feature = "replication")]
                 if let Some(frame) = frame {
-                    store.replicate_effect(frame, Vec::new(), 0);
+                    store.replicate_effect(
+                        frame,
+                        vec![codec::KEY.to_vec()],
+                        crate::replication::effects::owner(),
+                    );
                 }
                 Ok(prepared.name)
             }

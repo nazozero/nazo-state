@@ -1080,6 +1080,8 @@ mod collection_codec_tests;
 #[derive(Clone, Copy, Default)]
 pub(crate) struct SnapshotOptions {
     pub(crate) exclude_data: bool,
+    #[cfg(feature = "lua")]
+    pub(crate) exclude_functions: bool,
     pub(crate) no_checksum: bool,
 }
 
@@ -1154,7 +1156,7 @@ fn encode_snapshot(
         ));
     }
     #[cfg(feature = "lua")]
-    if !options.exclude_data
+    if !options.exclude_functions
         && let Some(row) = read.entry(function_payload::KEY)
     {
         function_payload::write(row, &mut out)?;

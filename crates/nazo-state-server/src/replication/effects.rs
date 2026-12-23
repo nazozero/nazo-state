@@ -59,6 +59,10 @@ impl Drop for Owner {
 }
 
 pub(crate) fn key(physical: &[u8]) -> bool {
+    #[cfg(feature = "lua")]
+    if physical == crate::rdb::function_payload::KEY {
+        return true;
+    }
     physical.first() != Some(&0xff)
         || physical.len() >= 9
         || physical == nazo_state::native::catalog::SEARCH
@@ -81,7 +85,7 @@ pub(crate) fn collecting() -> bool {
     CURRENT.with_borrow(|current| current.keys.is_some())
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "lua"))]
 pub(crate) fn owner() -> u64 {
     CURRENT.with_borrow(|current| current.owner)
 }
