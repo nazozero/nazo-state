@@ -769,6 +769,8 @@ impl ReadReply<'_> {
             #[cfg(all(feature = "lua", feature = "search"))]
             Self::SearchInfo(page) => page.as_ref().expect("reply present").append(out),
             #[cfg(all(feature = "lua", feature = "search"))]
+            Self::SearchProfile(page) => page.append(out, version),
+            #[cfg(all(feature = "lua", feature = "search"))]
             Self::SearchFields(page) => page.append(out, version),
             #[cfg(all(feature = "lua", feature = "search"))]
             Self::SearchStatusNames(names) => {
@@ -1398,6 +1400,8 @@ pub enum ReadReply<'a> {
     SearchIds(&'a SearchIds<'a>),
     #[cfg(all(feature = "lua", feature = "search"))]
     SearchInfo(&'a mut Option<crate::search::info::InfoPage>),
+    #[cfg(all(feature = "lua", feature = "search"))]
+    SearchProfile(Box<crate::search::profile::ProfileView<'a>>),
     #[cfg(all(feature = "lua", feature = "search"))]
     SearchFields(&'a mut SearchFields),
     #[cfg(all(feature = "lua", feature = "search"))]

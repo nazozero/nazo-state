@@ -1,7 +1,7 @@
 //! Measured command phases. The profile describes this engine's work rather
 //! than inventing Redis iterator, worker queue or GIL internals.
-use super::{Cursor, aggregate, header, hybrid, invalid, query};
-use crate::{engine::Engine, resp, resp_codec::RespVersion};
+use super::{Cursor, aggregate, hybrid, info::Sink, invalid, query};
+use crate::{engine::Engine, resp_codec::RespVersion};
 use nazo_state::{DatabaseId, native::search::SearchIndex};
 use std::{
     io,
@@ -14,6 +14,8 @@ pub(super) struct Trace {
     phases: Vec<Phase>,
     reads: usize,
     warning: bool,
+    #[cfg(feature = "lua")]
+    limited: bool,
 }
 struct Phase {
     kind: &'static str,
@@ -29,7 +31,7 @@ struct ReportOptions {
 }
 
 impl Trace {
-    fn new() -> Self {
+    fn new(_limited: bool) -> Self {
         let now = Instant::now();
         Self {
             started: now,
@@ -37,6 +39,8 @@ impl Trace {
             phases: Vec::new(),
             reads: 0,
             warning: false,
+            #[cfg(feature = "lua")]
+            limited: _limited,
         }
     }
     pub fn mark(&mut self, kind: &'static str, processed: usize) {
@@ -56,7 +60,7 @@ impl Trace {
         self.reads = self.reads.saturating_add(reads);
         self.warning |= warning;
     }
-    fn emit(&self, options: ReportOptions, out: &mut Vec<u8>) {
+    fn emit(&self, options: ReportOptions, out: &mut impl Sink) {
         let modern = options.version == RespVersion::Resp3;
         let limited = options.limited;
         map(out, modern, 2);
@@ -76,7 +80,7 @@ impl Trace {
             map(out, modern, 0);
         }
     }
-    fn section(&self, modern: bool, limited: bool, section: &str, out: &mut Vec<u8>) {
+    fn section(&self, modern: bool, limited: bool, section: &str, out: &mut impl Sink) {
         let phases: Vec<_> = self
             .phases
             .iter()
@@ -137,52 +141,119 @@ impl Trace {
         let reads = phases
             .iter()
             .fold(0usize, |sum, phase| sum.saturating_add(phase.reads));
-        resp::int(out, reads.min(i64::MAX as usize) as i64);
+        out.integer(reads.min(i64::MAX as usize) as i64);
         label(out, "Result processors profile");
         header(out, b'*', if limited { 1 } else { phases.len() });
-        let write_phase = |out: &mut Vec<u8>, kind: &str, duration, processed| {
+        fn write_phase(
+            out: &mut impl Sink,
+            modern: bool,
+            kind: &str,
+            duration: Duration,
+            processed: usize,
+        ) {
             map(out, modern, 3);
             label(out, "Type");
             label(out, kind);
             label(out, "Time");
             number(out, modern, duration);
             label(out, "Results processed");
-            resp::int(out, processed as i64);
-        };
+            out.integer(processed as i64);
+        }
         if limited {
             write_phase(
                 out,
+                modern,
                 "Query",
                 total,
                 phases.last().map_or(0, |phase| phase.processed),
             );
         } else {
             for phase in phases {
-                write_phase(out, phase.kind, phase.elapsed, phase.processed);
+                write_phase(out, modern, phase.kind, phase.elapsed, phase.processed);
             }
         }
     }
 }
 
-fn map(out: &mut Vec<u8>, modern: bool, count: usize) {
+fn map(out: &mut impl Sink, modern: bool, count: usize) {
     header(
         out,
         if modern { b'%' } else { b'*' },
         if modern { count } else { count * 2 },
     );
 }
-use crate::resp::simple as label;
-fn number(out: &mut Vec<u8>, modern: bool, duration: Duration) {
+fn label(out: &mut impl Sink, value: &str) {
+    out.text(b'+', value.as_bytes());
+}
+fn header(out: &mut impl Sink, kind: u8, count: usize) {
+    out.aggregate(kind, count);
+}
+fn number(out: &mut impl Sink, modern: bool, duration: Duration) {
     let value = (duration.as_secs_f64() * 1000.).to_string();
-    if modern {
-        out.push(b',');
-        out.extend_from_slice(value.as_bytes());
-        out.extend_from_slice(b"\r\n");
-    } else {
-        resp::bulk(out, Some(value.as_bytes()));
+    out.text(if modern { b',' } else { b'$' }, value.as_bytes());
+}
+
+#[cfg(feature = "lua")]
+pub(crate) struct ProfileView<'a> {
+    pub(crate) result: crate::engine::ReadReply<'a>,
+    pub(crate) trace: super::info::InfoPage,
+    pub(crate) hybrid: bool,
+}
+
+#[cfg(feature = "lua")]
+impl ProfileView<'_> {
+    pub(crate) fn append(self, out: &mut Vec<u8>, version: RespVersion) {
+        let modern = version == RespVersion::Resp3;
+        if self.hybrid {
+            let start = out.len();
+            self.result.append(out, version);
+            debug_assert!(out[start..].starts_with(if modern { b"%4\r\n" } else { b"*8\r\n" }));
+            out[start + 1] = if modern { b'5' } else { b'9' };
+        } else {
+            if modern {
+                out.extend_from_slice(b"%2\r\n+Results\r\n");
+            } else {
+                header(out, b'*', 2);
+            }
+            self.result.append(out, version);
+        }
+        if modern {
+            out.extend_from_slice(b"+Profile\r\n");
+        }
+        self.trace.append(out);
     }
 }
 
+#[cfg(feature = "lua")]
+pub(super) fn emit_projected<'a>(
+    trace: &mut Trace,
+    hybrid: bool,
+    version: RespVersion,
+    out: &mut Vec<u8>,
+    read: crate::engine::ReadReply<'a>,
+    emit: &mut dyn FnMut(&mut Vec<u8>, crate::engine::ReadReply<'_>),
+) -> io::Result<()> {
+    let mut diagnostic = super::info::InfoPage::default();
+    trace.emit(
+        ReportOptions {
+            version,
+            limited: trace.limited,
+            hybrid,
+        },
+        &mut diagnostic,
+    );
+    emit(
+        out,
+        crate::engine::ReadReply::SearchProfile(Box::new(ProfileView {
+            result: read,
+            trace: diagnostic.finish()?,
+            hybrid,
+        })),
+    );
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(super) fn execute(
     db: &impl Engine,
     id: DatabaseId,
@@ -191,6 +262,7 @@ pub(super) fn execute(
     version: RespVersion,
     out: &mut Vec<u8>,
     settings: &super::config::Settings,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
     let kind = c.get()?;
     if ![b"SEARCH".as_slice(), b"AGGREGATE", b"HYBRID"]
@@ -203,7 +275,65 @@ pub(super) fn execute(
     if !c.eat(b"QUERY") {
         return Err(invalid("The QUERY keyword is expected"));
     }
-    let mut trace = Trace::new();
+    let mut trace = Trace::new(limited);
+
+    #[cfg(feature = "lua")]
+    if execution.budget.script() {
+        if kind.eq_ignore_ascii_case(b"SEARCH") {
+            return query::execute_profile_with_budget(
+                db,
+                id,
+                index,
+                c,
+                version,
+                out,
+                settings,
+                Some(&mut trace),
+                execution,
+            );
+        }
+        if kind.eq_ignore_ascii_case(b"AGGREGATE") {
+            let values =
+                aggregate::execute_with_budget(db, id, index, c, settings, Some(&mut trace), true)?;
+            if values.page.is_some() {
+                return Err(invalid("FT.PROFILE does not support cursor"));
+            }
+            let count = values.rows.len();
+            trace.mark("Project", count);
+            let bound = aggregate::reply_bound(&values.rows, version, false)?;
+            let mut page = Some(aggregate::AggregatePage {
+                rows: values.rows,
+                total: values.total,
+                prefix_expansions_limited: values.prefix_expansions_limited,
+                cursor: None,
+                bound,
+            });
+            let emit = execution
+                .sink
+                .as_deref_mut()
+                .ok_or_else(|| invalid("missing script profile projection"))?;
+            return emit_projected(
+                &mut trace,
+                false,
+                version,
+                out,
+                crate::engine::ReadReply::SearchAggregate(&mut page),
+                emit,
+            );
+        }
+        return hybrid::execute_with_budget(
+            db,
+            id,
+            index,
+            c,
+            version,
+            out,
+            settings,
+            Some(&mut trace),
+            execution,
+        );
+    }
+    let _ = execution;
     let mut result = Vec::new();
     if kind.eq_ignore_ascii_case(b"SEARCH") {
         query::execute_profile(

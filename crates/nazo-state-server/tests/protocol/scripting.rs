@@ -4433,3 +4433,110 @@ fn scripting_search_info_uses_native_diagnostic_projection() {
         assert_eq!(req(&[b"FT.DROPINDEX", index]), b"+OK\r\n");
     }
 }
+
+#[cfg(feature = "search")]
+#[test]
+fn scripting_profile_projects_shared_search_aggregate_and_hybrid() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let index = if version == RespVersion::Resp2 {
+            b"prof2".as_slice()
+        } else {
+            b"prof3".as_slice()
+        };
+        let prefix = [index, b":"].concat();
+        let doc = [prefix.as_slice(), b"doc"].concat();
+        let vector = [0, 0, 128, 63, 0, 0, 0, 0];
+        assert_eq!(
+            req(&[
+                b"FT.CREATE",
+                index,
+                b"PREFIX",
+                b"1",
+                &prefix,
+                b"SCHEMA",
+                b"body",
+                b"TEXT",
+                b"v",
+                b"VECTOR",
+                b"FLAT",
+                b"6",
+                b"TYPE",
+                b"FLOAT32",
+                b"DIM",
+                b"2",
+                b"DISTANCE_METRIC",
+                b"L2"
+            ]),
+            b"+OK\r\n"
+        );
+        assert_eq!(
+            req(&[b"HSET", &doc, b"body", b"hello", b"v", &vector]),
+            b":2\r\n"
+        );
+        let script = b"redis.setresp(tonumber(ARGV[2]));local r=redis.call('FT.PROFILE',ARGV[1],unpack(ARGV,3));local found,profile;if r.map then for k,v in pairs(r.map) do if k.ok=='Results' then for rk,rv in pairs(v.map) do if rk.ok=='total_results' then found=rv end end elseif k.ok=='total_results' then found=v elseif k.ok=='Profile' then profile=v end end else if ARGV[3]=='HYBRID' then found=r[2];profile=r[9] else found=r[1][1];profile=r[2] end end;return {found,type(profile)=='table' and 1 or 0}";
+        let library = [b"#!lua name=profile_test\nredis.register_function{function_name='read_profile',flags={'no-writes'},callback=function(KEYS,ARGV) ".as_slice(),script,b" end}"].concat();
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", &library]),
+            b"$12\r\nprofile_test\r\n"
+        );
+        let search: &[&[u8]] = &[b"SEARCH", b"QUERY", b"hello", b"NOCONTENT"];
+        let fields: &[&[u8]] = &[
+            b"SEARCH", b"LIMITED", b"QUERY", b"hello", b"RETURN", b"1", b"body",
+        ];
+        let aggregate: &[&[u8]] = &[
+            b"AGGREGATE",
+            b"QUERY",
+            b"hello",
+            b"GROUPBY",
+            b"0",
+            b"REDUCE",
+            b"COUNT",
+            b"0",
+            b"AS",
+            b"count",
+        ];
+        let hybrid: &[&[u8]] = &[
+            b"HYBRID", b"QUERY", b"SEARCH", b"hello", b"VSIM", b"@v", b"$vec", b"PARAMS", b"2",
+            b"vec", &vector,
+        ];
+        assert_eq!(
+            req(&[
+                b"EVAL_RO",
+                b"local r=redis.pcall('FT.PROFILE',ARGV[1],'SEARCH','QUERY','hello','LIMIT',0,129);return r.err and 1 or 0",
+                b"0",
+                index
+            ]),
+            b":1\r\n"
+        );
+        assert_eq!(
+            req(&[b"FT.SEARCH", index, b"hello", b"NOCONTENT"])[0],
+            if version == RespVersion::Resp2 {
+                b'*'
+            } else {
+                b'%'
+            }
+        );
+        for inner in [b"2".as_slice(), b"3"] {
+            for args in [search, fields, aggregate, hybrid] {
+                let mut eval = vec![b"EVAL_RO".as_slice(), script.as_slice(), b"0", index, inner];
+                eval.extend_from_slice(args);
+                let mut func = vec![b"FCALL_RO".as_slice(), b"read_profile", b"0", index, inner];
+                func.extend_from_slice(args);
+                let expected = b"*2\r\n:1\r\n:1\r\n";
+                assert_eq!(req(&eval), expected, "{:?}", args);
+                assert_eq!(req(&func), expected, "{:?}", args);
+                assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+                assert_eq!(req(&eval), b"+QUEUED\r\n");
+                assert_eq!(req(&func), b"+QUEUED\r\n");
+                assert_eq!(
+                    req(&[b"EXEC"]),
+                    b"*2\r\n*2\r\n:1\r\n:1\r\n*2\r\n:1\r\n:1\r\n"
+                );
+            }
+        }
+    }
+}

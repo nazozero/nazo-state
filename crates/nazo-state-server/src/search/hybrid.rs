@@ -764,7 +764,12 @@ pub(super) fn execute_with_budget(
             elapsed: started.elapsed().as_secs_f64() * 1000.,
             bound,
         });
-        project(out, crate::engine::ReadReply::Hybrid(&mut page));
+        let read = crate::engine::ReadReply::Hybrid(&mut page);
+        if let Some(trace) = profile.as_deref_mut() {
+            trace.mark("Project", count);
+            return super::profile::emit_projected(trace, true, version, out, read, project);
+        }
+        project(out, read);
         return Ok(());
     }
     emit(result, opt.expand, version, started, out)?;

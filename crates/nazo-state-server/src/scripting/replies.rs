@@ -169,6 +169,12 @@ pub(super) enum FunctionReply {
     #[cfg(feature = "search")]
     SearchInfo(crate::search::info::InfoPage),
     #[cfg(feature = "search")]
+    SearchProfile {
+        result: Box<FunctionReply>,
+        trace: crate::search::info::InfoPage,
+        hybrid: bool,
+    },
+    #[cfg(feature = "search")]
     SearchStatusNames(Vec<Vec<u8>>),
     #[cfg(feature = "search")]
     SearchPlan(String, bool),
@@ -524,6 +530,19 @@ impl FunctionReply {
                 Self::SearchInfo(page.take().expect("reply present"))
             }
             #[cfg(feature = "search")]
+            crate::engine::ReadReply::SearchProfile(page) => {
+                let crate::search::profile::ProfileView {
+                    result,
+                    trace,
+                    hybrid,
+                } = *page;
+                Self::SearchProfile {
+                    result: Box::new(Self::from_read(result, capacity)),
+                    trace,
+                    hybrid,
+                }
+            }
+            #[cfg(feature = "search")]
             crate::engine::ReadReply::SearchStatusNames(names) => {
                 Self::SearchStatusNames(names.iter().map(|name| name.to_vec()).collect())
             }
@@ -847,6 +866,15 @@ impl FunctionReply {
             #[cfg(feature = "search")]
             Self::SearchInfo(page) => read_search_info(lua, &page),
             #[cfg(feature = "search")]
+            Self::SearchProfile {
+                result,
+                trace,
+                hybrid,
+            } => {
+                let result = result.into_lua(lua, inner)?;
+                read_search_profile(lua, result, &trace, hybrid, inner)
+            }
+            #[cfg(feature = "search")]
             Self::SearchStatusNames(names) => {
                 read_status_names(lua, names.iter().map(Vec::as_slice), inner)
             }
@@ -1111,6 +1139,16 @@ pub(super) fn read_to_lua(
         #[cfg(feature = "search")]
         crate::engine::ReadReply::SearchInfo(page) => {
             read_search_info(lua, page.as_ref().expect("reply present"))
+        }
+        #[cfg(feature = "search")]
+        crate::engine::ReadReply::SearchProfile(page) => {
+            let crate::search::profile::ProfileView {
+                result,
+                trace,
+                hybrid,
+            } = *page;
+            let result = read_to_lua(lua, result, inner)?;
+            read_search_profile(lua, result, &trace, hybrid, inner)
         }
         #[cfg(feature = "search")]
         crate::engine::ReadReply::SearchStatusNames(names) => {
@@ -3174,6 +3212,42 @@ fn read_status_names<'a>(
     }
 }
 
+#[cfg(feature = "search")]
+fn read_search_profile(
+    lua: &Lua,
+    result: Value,
+    trace: &crate::search::info::InfoPage,
+    hybrid: bool,
+    inner: RespVersion,
+) -> omnilua::Result<Value> {
+    let diagnostic = read_search_info(lua, trace)?;
+    if hybrid {
+        let Value::Table(table) = result else {
+            return Err(invalid("invalid hybrid profile result"));
+        };
+        if inner == RespVersion::Resp3 {
+            let Value::Table(map) = table.raw_get::<_, Value>("map")? else {
+                return Err(invalid("invalid hybrid profile map"));
+            };
+            map.raw_set(tag(lua, "ok", b"Profile")?, diagnostic)?;
+        } else {
+            table.raw_set(9, diagnostic)?;
+        }
+        return Ok(Value::Table(table));
+    }
+    let entries = lua.create_table()?;
+    if inner == RespVersion::Resp3 {
+        entries.raw_set(tag(lua, "ok", b"Results")?, result)?;
+        entries.raw_set(tag(lua, "ok", b"Profile")?, diagnostic)?;
+        let wrapper = lua.create_table()?;
+        wrapper.raw_set("map", entries)?;
+        Ok(Value::Table(wrapper))
+    } else {
+        entries.raw_set(1, result)?;
+        entries.raw_set(2, diagnostic)?;
+        Ok(Value::Table(entries))
+    }
+}
 #[cfg(feature = "search")]
 fn read_search_info(lua: &Lua, page: &crate::search::info::InfoPage) -> omnilua::Result<Value> {
     use crate::search::info::InfoToken;

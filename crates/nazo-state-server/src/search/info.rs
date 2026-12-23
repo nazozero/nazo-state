@@ -7,7 +7,7 @@ use nazo_state::native::search::{
 
 // The diagnostic has one projection. The wire encoder remains a direct Vec
 // sink; scripts use a bounded flat typed page and never serialize RESP.
-trait Sink {
+pub(super) trait Sink {
     fn aggregate(&mut self, kind: u8, count: usize);
     fn text(&mut self, kind: u8, value: &[u8]);
     fn integer(&mut self, value: i64);
@@ -479,6 +479,14 @@ impl InfoPage {
         self.bound = bound;
         true
     }
+    pub(super) fn finish(self) -> std::io::Result<Self> {
+        if self.exceeded {
+            return Err(super::invalid(
+                "ERR script search diagnostic reply exceeds budget",
+            ));
+        }
+        Ok(self)
+    }
     pub(crate) fn bound(&self) -> usize {
         self.bound
     }
@@ -535,10 +543,5 @@ pub(super) fn bounded_page(
     let stats = index.statistics_bounded(crate::script_budget::SCRIPT_COLLECTION_WORK)?;
     let mut page = InfoPage::default();
     project(index, name, context, version, &stats, &mut page);
-    if page.exceeded {
-        return Err(super::invalid(
-            "ERR script search info reply exceeds budget",
-        ));
-    }
-    Ok(page)
+    page.finish()
 }

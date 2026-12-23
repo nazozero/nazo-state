@@ -1104,6 +1104,17 @@ fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion)
         #[cfg(feature = "search")]
         ReadReply::SearchInfo(page) => Some(page.as_ref().expect("reply present").bound()),
         #[cfg(feature = "search")]
+        ReadReply::SearchProfile(page) => {
+            let result = nested_read_size(out, &page.result, inner)?;
+            let bound = result.saturating_add(page.trace.bound()).saturating_add(64);
+            if bound <= MAX_REPLY_FRAME {
+                Some(bound)
+            } else {
+                resp::error(out, "-ERR script command reply exceeds budget");
+                None
+            }
+        }
+        #[cfg(feature = "search")]
         ReadReply::SearchStatusNames(names) => Some(
             names
                 .iter()

@@ -1283,6 +1283,21 @@ pub(super) fn execute_profile(
         },
     )
 }
+#[cfg(feature = "lua")]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn execute_profile_with_budget(
+    db: &impl Engine,
+    id: nazo_state::DatabaseId,
+    index: &mut SearchIndex,
+    c: Cursor<'_>,
+    v: RespVersion,
+    out: &mut Vec<u8>,
+    settings: &super::config::Settings,
+    profile: Option<&mut super::profile::Trace>,
+    execution: &mut crate::commands::NativeExecution<'_>,
+) -> io::Result<()> {
+    execute_mode(db, id, index, c, v, out, settings, profile, None, execution)
+}
 #[allow(clippy::too_many_arguments)]
 pub(super) fn execute_shard(
     db: &impl Engine,
@@ -1326,6 +1341,13 @@ fn execute_mode(
     let schema = index.schema();
     let (mut opt, filter, knn, label) = prepare(c, v, settings, schema)?;
     if execution.budget.script() {
+        if profile.is_some()
+            && (opt.expand || opt.with_scores || opt.with_payloads || opt.with_sortkeys)
+        {
+            return Err(invalid(
+                "ERR script search profile requires a native result projection",
+            ));
+        }
         // Limit the result and the deadline independently of user TIMEOUT 0.
         if opt.limit.unwrap_or(10) >= crate::script_budget::SCRIPT_ITEMS {
             return Err(invalid("ERR script command reply exceeds budget"));
@@ -1453,7 +1475,12 @@ fn execute_mode(
             prefix_limited: prefix_expansions_limited,
             timed_out,
         };
-        emit(out, crate::engine::ReadReply::SearchFields(page));
+        let read = crate::engine::ReadReply::SearchFields(page);
+        if let Some(trace) = profile.as_deref_mut() {
+            trace.mark("Project", count);
+            return super::profile::emit_projected(trace, false, v, out, read, emit);
+        }
+        emit(out, read);
         return Ok(());
     }
     #[cfg(feature = "lua")]
@@ -1464,18 +1491,21 @@ fn execute_mode(
         && let Some(emit) = execution.sink.as_deref_mut()
     {
         let names: smallvec::SmallVec<[&[u8]; 16]> = hits.iter().map(|(hit, _)| hit.name).collect();
-        emit(
-            out,
-            crate::engine::ReadReply::SearchIds(&crate::engine::SearchIds {
-                meta: crate::engine::SearchPageMeta {
-                    total: total as i64,
-                    expand: opt.expand,
-                    prefix_limited: prefix_expansions_limited,
-                    timed_out,
-                },
-                names: &names,
-            }),
-        );
+        let page = crate::engine::SearchIds {
+            meta: crate::engine::SearchPageMeta {
+                total: total as i64,
+                expand: opt.expand,
+                prefix_limited: prefix_expansions_limited,
+                timed_out,
+            },
+            names: &names,
+        };
+        let read = crate::engine::ReadReply::SearchIds(&page);
+        if let Some(trace) = profile.as_deref_mut() {
+            trace.mark("Project", count);
+            return super::profile::emit_projected(trace, false, v, out, read, emit);
+        }
+        emit(out, read);
         return Ok(());
     }
     reply_shape(&opt).header(out, v, count, total);

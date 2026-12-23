@@ -147,8 +147,13 @@ of the bounded index snapshot, and directly projects the diagnostic's
 structured reply to Lua, including inside FCALL and scoped EXEC. Nazo-State
 reports its own synchronous indexing state and memory statistics; these
 need not match Redis's asynchronous indexing counters or allocation sizes.
-FT.PROFILE remains unqualified for Lua until its traced query and result
-projection are bounded together, without an internal RESP round trip.
+FT.PROFILE SEARCH (plain IDs and fields), AGGREGATE and HYBRID now
+compose their native bounded query result with the same diagnostic projection
+for EVAL, FCALL and scoped EXEC, without an internal RESP round trip.
+Decorated SEARCH (scores, sort keys, payloads and EXPAND) still needs a
+native result projection; those profile combinations are explicitly rejected.
+Trace timing and native execution phase labels describe this engine rather
+than simulating Redis internals.
 
 The script-only native work bounds include a 1 MiB value limit,
 16,384 collection work items and a 128-item structured reply budget.

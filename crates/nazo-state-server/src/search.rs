@@ -15,7 +15,7 @@ pub(crate) mod legacy;
 mod legacy_add;
 mod loader;
 mod presentation;
-mod profile;
+pub(crate) mod profile;
 pub(crate) mod query;
 pub(crate) use catalog::new_identity;
 
@@ -974,7 +974,16 @@ fn execute<E: Engine>(
                 return Ok(());
             }
             if verb.eq_ignore_ascii_case(b"FT.PROFILE") {
-                profile::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
+                profile::execute(
+                    db,
+                    id,
+                    index,
+                    Cursor { a, i: 2 },
+                    v,
+                    out,
+                    &settings,
+                    execution,
+                )?;
             } else if verb.eq_ignore_ascii_case(b"FT.EXPLAIN")
                 || verb.eq_ignore_ascii_case(b"FT.EXPLAINCLI")
             {
