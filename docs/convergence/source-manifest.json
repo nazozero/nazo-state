@@ -2151,7 +2151,7 @@
     },
     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.lock": {
       "bytes": 16622,
-      "sha256": "93803333bceecce1e91372746c248c1eb4c5348fb04028a04bdf3dfbdc35f1cb"
+      "sha256": "d3f7642a8e4d83c14edcb5f4559ee0aefcd70b5057c7c1d23277f6ac84c590d8"
     },
     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml": {
       "bytes": 560,
@@ -3672,5 +3672,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "3aa7c9f1e6ce9636a6ee33fcbe4158c3e967960d"
+  "upstream_main": "e769f1feec242660b677b68933c6f856e90374af"
 }
