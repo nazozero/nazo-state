@@ -117,3 +117,79 @@ fn configured_depth_cannot_raise_the_hard_limit() {
     .exec()
     .unwrap();
 }
+
+#[test]
+fn redis_cjson_extended_decode_options_preserve_native_budgets() {
+    let (lua, _) = bootstrap().unwrap();
+    install(&lua).unwrap();
+    lua.load(
+        br#"
+        assert(cjson.decode_invalid_numbers() == true)
+        assert(cjson.encode_keep_buffer() == true)
+        assert(cjson.decode_array_with_array_mt() == false)
+        local n = cjson.decode('NaN')
+        assert(n ~= n)
+        assert(cjson.decode('[0x10,+1,01,1.,-Infinity]')[1] == 16)
+        assert(cjson.decode('0x1.8p2') == 6)
+        assert(cjson.decode('-.1') == -0.1)
+        assert(cjson.decode('nan(payload)') ~= cjson.decode('nan(payload)'))
+        assert(cjson.decode('1e999') == math.huge)
+        assert(cjson.decode_invalid_numbers(false) == false)
+        for _, bad in ipairs({'NaN','0x10','+1','01','.1'}) do
+            assert(not pcall(cjson.decode,bad))
+        end
+        assert(cjson.decode('1.') == 1)
+        assert(cjson.decode('1e999') == math.huge)
+        assert(cjson.decode_array_with_array_mt(true) == true)
+        local a = cjson.decode('[]')
+        assert(cjson.encode(a) == '[]')
+        assert(getmetatable(a).__is_cjson_array)
+        assert(getmetatable(a) ~= getmetatable(cjson.decode('[]')))
+        a.x=1
+        assert(cjson.encode(a) == '[]')
+        a[1]=7
+        assert(cjson.encode(a) == '[7]')
+        assert(cjson.new().encode(a) == '[7]')
+        assert(cjson.decode_array_with_array_mt(false) == false)
+        assert(cjson.encode(cjson.decode('[]')) == '{}')
+        assert(cjson.encode_keep_buffer(false) == false)
+        assert(cjson.encode_keep_buffer() == false)
+        assert(cjson.new().encode_keep_buffer() == true)
+        assert(cjson.new().decode_invalid_numbers() == true)
+        assert(cjson.decode('{"string":"NaN +0x10","normal":123}').string == 'NaN +0x10')
+    "#,
+    )
+    .exec()
+    .unwrap();
+}
+
+#[test]
+fn cjson_shared_encode_buffer_and_extended_parse_remain_bounded() {
+    let (lua, _) = bootstrap().unwrap();
+    let budget = install(&lua).unwrap();
+    lua.globals()
+        .raw_set("input", lua.create_string(vec![b'x'; 4096]).unwrap())
+        .unwrap();
+    lua.load(
+        br#"
+        assert(#cjson.encode(input) == 4098)
+        assert(not pcall(cjson.decode,'0x1p999999999999999999999999999999'))
+        for _, malformed in ipairs({'[NaN,]','NaN true','{"a":0x10,}', '{"a":NaN "b":1}'}) do
+            assert(not pcall(cjson.decode,malformed))
+        end
+        assert(cjson.decode('{"x":NaN,"literal":"0x10"}').literal=='0x10')
+    "#,
+    )
+    .exec()
+    .unwrap_or_else(|error| panic!("{error}"));
+    let capacity = budget.limits.borrow().encode_buffer.capacity();
+    assert!((4098..=MAX_BYTES).contains(&capacity));
+    budget.reset();
+    assert_eq!(budget.limits.borrow().encode_buffer.capacity(), capacity);
+    lua.load(
+        b"assert(cjson.encode_keep_buffer(false)==false); assert(cjson.encode({1,2})=='[1,2]')",
+    )
+    .exec()
+    .unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(budget.limits.borrow().encode_buffer.capacity(), 0);
+}

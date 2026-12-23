@@ -20,6 +20,13 @@ behavior, not reuse of its C implementation or ABI. The differential
 pinned Redis server in RESP2 and RESP3, in each native persistence mode.
 Script-level `redis.setresp` is independent of the client's negotiated RESP
 version. The scripting API implements the status/error and SHA1-hex helpers.
+The guest environment is restricted rather than a general-purpose Lua
+process: dynamic code loaders, string.dump, coroutines and os.clock are
+not exposed. The Rust VM's coroutine budget alone is insufficient to
+establish that cancellation and debugging hooks apply across coroutine
+threads. The currently exposed getfenv, setfenv, newproxy and print
+differ from the Redis guest environment. These facts delimit language
+environment compatibility independently of data-command compatibility.
 The bounded Lua 5.1 table subset includes `insert`, `remove`, `concat`,
 `getn`, `maxn`, `sort`, `foreach`, `foreachi` and the obsolete `setn` error.
 Insert preserves Lua 5.1 sparse indices; shifts and scans are limited to 4,096
@@ -54,7 +61,8 @@ New module tables are independent and share the same null identity and invocatio
 budget; at most 64 new tables can be constructed per invocation.
 Each invocation has a cumulative 256 KiB conversion budget (counting input, structural
 rescans and output) and 8,192 nodes, with at most 32 levels of nesting. The
-decoder accepts standard UTF-8 JSON only. The `encode_number_precision` option
+decoder uses the same bounded UTF-8 JSON parser, with an opt-in/out numeric
+extension compatible with the tested Lua CJSON behavior. The `encode_number_precision` option
 applies 1–14 significant digits; EVAL shares one setting and function calls
 share another. SYNC/ASYNC flush resets only the corresponding family, and
 new module instances start at 14.
@@ -67,8 +75,19 @@ configure container depth separately. Their Redis-style setting defaults to
 1,000; the effective maximum is the smaller of the setting and the server’s
 32-container hard limit. `cjson.encode_invalid_numbers` defaults to rejecting
 non-finite numbers. Explicitly selecting `true` emits Redis’s `inf`, `-inf`
-and `nan` tokens; `"null"` emits JSON null. Nonstandard number decoding,
-metatable-marked arrays and other CJSON options are not implemented.
+and `nan` tokens; `"null"` emits JSON null. `decode_invalid_numbers`
+defaults to true and accepts the tested CJSON numeric extensions (NaN,
+infinity, hexadecimal, plus/leading zero). Hexadecimal conversion uses the
+same Lua VM numeric parser with an explicit work bound. The flag does not
+relax structural JSON validation. `decode_array_with_array_mt` preserves
+array identity, including empty arrays, via the Lua CJSON metatable
+marker. Each decoded array gets its own marker. Redis makes that marker
+read-only; the current Rust VM does not expose a read-only table primitive,
+so guest code can mutate it. This specific metatable behavior is not
+Redis-compatible. `encode_keep_buffer` controls a single bounded reusable scratch
+buffer shared by module instances; disabling it releases retained storage.
+Configuration follows the already established EVAL/Function/new-module
+lifetimes.
 
 `cmsgpack.pack`, `unpack`, `unpack_one` and `unpack_limit` support the
 Redis Lua wire subset during EVAL and function execution. Lua strings use

@@ -15,6 +15,7 @@ const MAX_NODES: usize = 8_192;
 const MAX_DEPTH: usize = 32;
 const DEFAULT_CONFIG_DEPTH: usize = 1_000;
 const MAX_MODULES: usize = 64;
+const NUMBER_CONVERTER: &str = "nazo:cjson:tonumber";
 static NULL: u8 = 0;
 
 fn null() -> Value {
@@ -56,6 +57,9 @@ struct Options {
     sparse_safe: usize,
     encode_depth: usize,
     decode_depth: usize,
+    decode_invalid_numbers: bool,
+    decode_array_with_array_mt: bool,
+    encode_keep_buffer: bool,
 }
 
 impl Default for Options {
@@ -68,6 +72,9 @@ impl Default for Options {
             sparse_safe: 10,
             encode_depth: DEFAULT_CONFIG_DEPTH,
             decode_depth: DEFAULT_CONFIG_DEPTH,
+            decode_invalid_numbers: true,
+            decode_array_with_array_mt: false,
+            encode_keep_buffer: true,
         }
     }
 }
@@ -99,6 +106,7 @@ struct Limits {
     bytes: usize,
     nodes: usize,
     modules: usize,
+    encode_buffer: Vec<u8>,
 }
 
 impl JsonBudget {
@@ -107,11 +115,10 @@ impl JsonBudget {
     }
 
     pub(super) fn reset(&self) {
-        *self.limits.borrow_mut() = Limits {
-            bytes: MAX_BYTES,
-            nodes: MAX_NODES,
-            modules: MAX_MODULES,
-        };
+        let mut limits = self.limits.borrow_mut();
+        limits.bytes = MAX_BYTES;
+        limits.nodes = MAX_NODES;
+        limits.modules = MAX_MODULES;
     }
 }
 
@@ -144,11 +151,14 @@ impl Limits {
 }
 
 pub(super) fn install(lua: &Lua) -> omnilua::Result<JsonBudget> {
+    let tonumber: omnilua::Function = lua.globals().raw_get("tonumber")?;
+    lua.set_named_registry_value(NUMBER_CONVERTER, tonumber)?;
     let budget = JsonBudget {
         limits: Rc::new(RefCell::new(Limits {
             bytes: 0,
             nodes: 0,
             modules: 0,
+            encode_buffer: Vec::new(),
         })),
         config: Rc::default(),
     };
@@ -191,12 +201,8 @@ fn module(
             };
             let limits = &mut *decode_limits.borrow_mut();
             let input = limits.string(input)?;
-            let maximum = decode_config
-                .borrow()
-                .options()?
-                .decode_depth
-                .min(MAX_DEPTH);
-            decode(lua, json(&input)?, limits, 0, maximum)
+            let options = *decode_config.borrow().options()?;
+            decode_input(lua, &input, limits, options)
         })?,
     )?;
     let setting = config.clone();
@@ -276,6 +282,38 @@ fn module(
             })
         })?,
     )?;
+    type BoolField = fn(&mut Options) -> &mut bool;
+    let options: [(&str, BoolField); 3] = [
+        ("decode_invalid_numbers", |opts| {
+            &mut opts.decode_invalid_numbers
+        }),
+        ("decode_array_with_array_mt", |opts| {
+            &mut opts.decode_array_with_array_mt
+        }),
+        ("encode_keep_buffer", |opts| &mut opts.encode_keep_buffer),
+    ];
+    for (name, field) in options {
+        let setting = config.clone();
+        let option_limits = limits.clone();
+        cjson.raw_set(
+            name,
+            lua.create_function(move |_, args: Variadic<Value>| {
+                let binding = setting.borrow();
+                let mut options = binding.options()?;
+                let value = field(&mut options);
+                let mut limits = option_limits.borrow_mut();
+                match args.as_slice() {
+                    [] | [Value::Nil] => {}
+                    [arg] => *value = bool_option(arg, &mut limits)?,
+                    _ => return Err(invalid("cjson option expects at most one argument")),
+                }
+                if name == "encode_keep_buffer" && !*value {
+                    limits.encode_buffer = Vec::new();
+                }
+                Ok(*value)
+            })?,
+        )?;
+    }
     for (name, encode) in [("encode_max_depth", true), ("decode_max_depth", false)] {
         let setting = config.clone();
         let option_limits = limits.clone();
@@ -308,13 +346,28 @@ fn module(
                 return Err(invalid("cjson.encode expects one value"));
             };
             let limits = &mut *limits.borrow_mut();
+            let options = *config.borrow().options()?;
+            // One bounded scratch buffer per invocation/VM, not one potentially
+            // unbounded allocation per cjson.new() instance.
+            let mut output = if options.encode_keep_buffer {
+                std::mem::take(&mut limits.encode_buffer)
+            } else {
+                Vec::new()
+            };
+            output.clear();
             let mut encoder = Encoder {
-                output: Vec::new(),
-                options: *config.borrow().options()?,
+                output,
+                options,
                 limits,
             };
-            encoder.value(value, 0)?;
-            lua.create_string(&encoder.output)
+            let result = encoder
+                .value(value, 0)
+                .and_then(|()| lua.create_string(&encoder.output));
+            if options.encode_keep_buffer && encoder.output.capacity() <= MAX_BYTES {
+                encoder.output.clear();
+                encoder.limits.encode_buffer = encoder.output;
+            }
+            result
         })?,
     )?;
     Ok(cjson)
@@ -366,18 +419,192 @@ fn json<'a, T: Deserialize<'a>>(input: &'a [u8]) -> omnilua::Result<T> {
     serde_json::from_slice(input).map_err(|_| invalid("invalid cjson input"))
 }
 
+const ARRAY_MT_FIELD: &str = "__is_cjson_array";
+
+struct DecodePolicy<'a> {
+    maximum: usize,
+    array_mt: bool,
+    input_start: usize,
+    numbers: &'a [(usize, f64)],
+}
+
+fn decode_input(
+    lua: &Lua,
+    input: &[u8],
+    limits: &mut Limits,
+    options: Options,
+) -> omnilua::Result<Value> {
+    let maximum = options.decode_depth.min(MAX_DEPTH);
+    let array_mt = options.decode_array_with_array_mt;
+    if let Ok(value) = json::<&RawValue>(input) {
+        return decode(
+            lua,
+            value,
+            limits,
+            0,
+            &DecodePolicy {
+                maximum,
+                array_mt,
+                input_start: input.as_ptr() as usize,
+                numbers: &[],
+            },
+        );
+    }
+    // Only nonstandard numeric syntax needs normalization. Preserve byte offsets
+    // and let the same JSON parser validate every structural and string token.
+    limits.spend(input.len())?;
+    let normalized = extended_numbers(lua, input, options.decode_invalid_numbers, limits)?;
+    decode(
+        lua,
+        json(&normalized.bytes)?,
+        limits,
+        0,
+        &DecodePolicy {
+            maximum,
+            array_mt,
+            input_start: normalized.bytes.as_ptr() as usize,
+            numbers: &normalized.values,
+        },
+    )
+}
+
+struct NormalizedNumbers {
+    bytes: Vec<u8>,
+    values: Vec<(usize, f64)>,
+}
+
+fn extended_numbers(
+    lua: &Lua,
+    input: &[u8],
+    allow_invalid: bool,
+    limits: &mut Limits,
+) -> omnilua::Result<NormalizedNumbers> {
+    let mut normalized = input.to_vec();
+    let mut numbers = Vec::new();
+    let delimiter =
+        |b: u8| b.is_ascii_whitespace() || matches!(b, b'[' | b']' | b'{' | b'}' | b',' | b':');
+    let mut at = 0;
+    while at < input.len() {
+        if delimiter(input[at]) {
+            at += 1;
+            continue;
+        }
+        if input[at] == b'"' {
+            at += 1;
+            while at < input.len() {
+                let ch = input[at];
+                at += 1;
+                if ch == b'"' {
+                    break;
+                }
+                if ch == b'\\' && at < input.len() {
+                    at += 1;
+                }
+            }
+            continue;
+        }
+        let start = at;
+        while at < input.len() && !delimiter(input[at]) && input[at] != b'"' {
+            at += 1;
+        }
+        let token = &input[start..at];
+        if json::<&RawValue>(token).is_ok() {
+            continue;
+        }
+        let number = parse_extended_number(lua, token, allow_invalid)?;
+        if numbers.len() >= limits.nodes {
+            return Err(invalid("cjson node budget exceeded"));
+        }
+        normalized[start] = b'0';
+        normalized[start + 1..at].fill(b' ');
+        numbers.push((start, number));
+    }
+    Ok(NormalizedNumbers {
+        bytes: normalized,
+        values: numbers,
+    })
+}
+
+fn parse_extended_number(lua: &Lua, token: &[u8], allow_invalid: bool) -> omnilua::Result<f64> {
+    let error = || invalid("invalid cjson number");
+    let text = std::str::from_utf8(token).map_err(|_| error())?;
+    let unsigned = text.strip_prefix(['-', '+']).unwrap_or(text);
+    let negative = text.starts_with('-');
+    if unsigned.is_empty() || text.starts_with('.') {
+        return Err(error());
+    }
+    let lower = unsigned.to_ascii_lowercase();
+    let special = lower == "inf"
+        || lower == "infinity"
+        || lower == "nan"
+        || lower
+            .strip_prefix("nan(")
+            .and_then(|p| p.strip_suffix(')'))
+            .is_some_and(|p| p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'));
+    let hex = lower.starts_with("0x");
+    if !allow_invalid
+        && (special
+            || hex
+            || text.starts_with('+')
+            || unsigned.starts_with('0')
+                && unsigned.as_bytes().get(1).is_some_and(u8::is_ascii_digit))
+    {
+        return Err(error());
+    }
+    if special {
+        let value = if lower.starts_with("nan") {
+            f64::NAN
+        } else {
+            f64::INFINITY
+        };
+        return Ok(if negative { -value } else { value });
+    }
+    if hex {
+        // The Lua 5.1 VM already implements the hex float grammar. Bound
+        // exponent and token work before passing untrusted bytes to it.
+        if token.len() > 256
+            || lower
+                .split_once('p')
+                .is_some_and(|(_, e)| e.parse::<i32>().map_or(true, |n| n.unsigned_abs() > 16384))
+        {
+            return Err(invalid("cjson extended number exceeds work budget"));
+        }
+        let tonumber: omnilua::Function = lua.named_registry_value(NUMBER_CONVERTER)?;
+        return match tonumber.call::<_, Value>(lua.create_string(token)?)? {
+            Value::Integer(n) => Ok(n as f64),
+            Value::Number(n) => Ok(n),
+            _ => Err(error()),
+        };
+    }
+    if !token
+        .first()
+        .is_some_and(|b| b.is_ascii_digit() || matches!(b, b'-' | b'+'))
+    {
+        return Err(error());
+    }
+    text.parse::<f64>().map_err(|_| error())
+}
+
 fn decode(
     lua: &Lua,
     value: &RawValue,
     limits: &mut Limits,
     depth: usize,
-    maximum: usize,
+    policy: &DecodePolicy<'_>,
 ) -> omnilua::Result<Value> {
     limits.node(depth)?;
     let text = value.get();
     let bytes = text.as_bytes();
+    if !policy.numbers.is_empty()
+        && let Some(offset) = (bytes.as_ptr() as usize).checked_sub(policy.input_start)
+        && let Ok(index) = policy
+            .numbers
+            .binary_search_by_key(&offset, |(offset, _)| *offset)
+    {
+        return Ok(Value::Number(policy.numbers[index].1));
+    }
     if matches!(bytes.first(), Some(b'[' | b'{')) {
-        check_container_depth(depth, maximum)?;
+        check_container_depth(depth, policy.maximum)?;
     }
     Ok(match bytes.first() {
         Some(b'n') => null(),
@@ -388,12 +615,16 @@ fn decode(
             Value::String(lua.create_string(string.as_bytes())?)
         }
         Some(b'[') => {
-            // Charge each additional scan before parsing child spans.
             limits.spend(bytes.len())?;
             let values: Vec<&RawValue> = json(bytes)?;
             let table = lua.create_table()?;
             for (index, value) in values.into_iter().enumerate() {
-                table.raw_set(index + 1, decode(lua, value, limits, depth + 1, maximum)?)?;
+                table.raw_set(index + 1, decode(lua, value, limits, depth + 1, policy)?)?;
+            }
+            if policy.array_mt {
+                let mt = lua.create_table()?;
+                mt.raw_set(ARRAY_MT_FIELD, true)?;
+                table.set_metatable(Some(&mt))?;
             }
             Value::Table(table)
         }
@@ -404,19 +635,15 @@ fn decode(
             for (key, value) in values {
                 table.raw_set(
                     lua.create_string(key.as_bytes())?,
-                    decode(lua, value, limits, depth + 1, maximum)?,
+                    decode(lua, value, limits, depth + 1, policy)?,
                 )?;
             }
             Value::Table(table)
         }
         _ => {
-            // Use exact decimal conversion only for Lua. Changing Serde's
-            // numeric parser feature would affect unrelated JSON commands.
             let number = text
                 .parse::<f64>()
-                .ok()
-                .filter(|value| value.is_finite())
-                .ok_or_else(|| invalid("unsupported cjson number"))?;
+                .map_err(|_| invalid("unsupported cjson number"))?;
             Value::Number(number)
         }
     })
@@ -495,6 +722,25 @@ impl Encoder<'_> {
     }
 
     fn table(&mut self, table: &omnilua::Table, depth: usize) -> omnilua::Result<()> {
+        if let Some(mt) = table.get_metatable()?
+            && !matches!(
+                mt.raw_get::<_, Value>(ARRAY_MT_FIELD)?,
+                Value::Nil | Value::Boolean(false)
+            )
+        {
+            let n =
+                usize::try_from(table.len()?).map_err(|_| invalid("cjson node budget exceeded"))?;
+            if n > self.limits.nodes {
+                return Err(invalid("cjson node budget exceeded"));
+            }
+            self.append(b"[")?;
+            for index in 0..n {
+                self.array_separator(index)?;
+                let value = table.raw_get::<_, Value>(index + 1)?;
+                self.value(&value, depth + 1)?;
+            }
+            return self.append(b"]");
+        }
         let mut pairs = Vec::new();
         for pair in table.raw_pairs_iter()? {
             if pairs.len() >= self.limits.nodes {
