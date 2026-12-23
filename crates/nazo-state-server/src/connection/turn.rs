@@ -521,7 +521,7 @@ where
     }
 
     #[cfg(feature = "replication")]
-    if !session.replica_permits(waiters, args, tx) {
+    if !session.replica_permits(db, waiters, args, tx)? {
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);
     }

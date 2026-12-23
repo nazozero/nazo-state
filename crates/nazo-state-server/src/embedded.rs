@@ -327,7 +327,7 @@ impl Client<'_> {
         }
         let _clock = crate::command_clock::CommandClock::enter();
         #[cfg(feature = "replication")]
-        if !session.replica_permits(waiters, args, &mut out) {
+        if !session.replica_permits(db, waiters, args, &mut out)? {
             return Ok(out);
         }
         let Some(_pressure) = session.memory_permits(db, waiters, args, &mut out)? else {

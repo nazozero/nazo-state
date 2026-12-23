@@ -241,6 +241,7 @@ fn core_script_success_is_projected_without_internal_resp() {
                 &argv,
                 ScriptExecution {
                     deny_oom: false,
+                    replica: ScriptReplica::default(),
                     keys: &[b"a", b"b"],
                     read_only: false,
                     inner,

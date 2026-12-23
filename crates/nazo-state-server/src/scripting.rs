@@ -302,11 +302,9 @@ pub(super) fn dispatch(
         return function_commands::dispatch(db, database, waiters, version, a, out);
     }
     let eval = is_eval(verb);
-    if let Some(reason) = unavailable_in(
-        waiters,
-        eval.then(|| eval_read_only(verb)),
-        eval && cluster_routed,
-    ) {
+    #[cfg(feature = "replication")]
+    let _apply = (eval && !crate::replay::replaying()).then(|| waiters.follower.lua_apply());
+    if let Some(reason) = unavailable_in(waiters, eval, eval && cluster_routed) {
         resp::error(out, reason);
         return Ok(());
     }
@@ -324,6 +322,7 @@ pub(super) fn dispatch(
             eval.run(
                 &waiters.scripts,
                 &waiters.scripts.interrupt,
+                ScriptReplica::capture(waiters),
                 &store,
                 version,
                 query,
@@ -353,23 +352,23 @@ pub(crate) fn is_eval(verb: &[u8]) -> bool {
 }
 
 /// Dynamic policy is inspected only when a service constraint requires it.
-pub(crate) fn command_denies_oom(
+fn command_policy(
     db: &impl Engine,
     waiters: &Waiters,
     args: Args<'_>,
-) -> io::Result<bool> {
+) -> io::Result<Option<vm::Policy>> {
     let verb = args.at(0);
     if !(is_eval(verb) || is_fcall(verb)) || args.len() < 3 || eval_key_count(args).is_err() {
-        return Ok(false);
+        return Ok(None);
     }
     if is_eval(verb) {
         let cached =
             if verb.eq_ignore_ascii_case(b"EVALSHA") || verb.eq_ignore_ascii_case(b"EVALSHA_RO") {
                 let Some(id) = Cache::id(args.at(1)) else {
-                    return Ok(false);
+                    return Ok(None);
                 };
                 let Some(source) = waiters.scripts.get(id)? else {
-                    return Ok(false);
+                    return Ok(None);
                 };
                 Some(source)
             } else {
@@ -377,20 +376,78 @@ pub(crate) fn command_denies_oom(
             };
         let source = cached.as_deref().unwrap_or_else(|| args.at(1));
         if source.len() > SOURCE_LIMIT {
-            return Ok(false);
+            return Ok(None);
         }
-        return Ok(vm::Policy::split(source).is_ok_and(|(policy, _)| policy.denies_oom()));
+        return Ok(vm::Policy::split(source).ok().map(|(policy, _)| policy));
     }
-    if is_fcall(verb) {
-        let worker = waiters.functions.worker(db)?;
-        let Ok(invocation) = worker.reserve() else {
-            return Ok(false);
+    let worker = waiters.functions.worker(db)?;
+    let Ok(invocation) = worker.reserve() else {
+        return Ok(None);
+    };
+    invocation.policy(args.at(1))
+}
+
+pub(crate) fn command_denies_oom(
+    db: &impl Engine,
+    waiters: &Waiters,
+    args: Args<'_>,
+) -> io::Result<bool> {
+    Ok(command_policy(db, waiters, args)?.is_some_and(vm::Policy::denies_oom))
+}
+
+#[derive(Default, Clone, Copy)]
+pub(super) struct ScriptReplica {
+    follower: bool,
+    pub(super) stale: bool,
+}
+impl ScriptReplica {
+    pub(super) fn capture(
+        #[cfg_attr(not(feature = "replication"), allow(unused_variables))] waiters: &Waiters,
+    ) -> Self {
+        #[cfg(feature = "replication")]
+        return Self {
+            follower: waiters.follower.active(),
+            stale: waiters.follower.stale(),
         };
-        return Ok(invocation
-            .policy(args.at(1))?
-            .is_some_and(vm::Policy::denies_oom));
+        #[cfg(not(feature = "replication"))]
+        Self::default()
     }
-    Ok(false)
+    fn reject(self, policy: vm::Policy, read_only: bool) -> Option<&'static str> {
+        if self.stale && !policy.allow_stale {
+            return Some(
+                "-MASTERDOWN Link with MASTER is down and replica-serve-stale-data is set to 'no'.",
+            );
+        }
+        if self.follower && !read_only && policy.declared {
+            return Some("-READONLY You can't write against a read only replica.");
+        }
+        None
+    }
+}
+
+#[cfg(feature = "replication")]
+pub(crate) fn replica_script_entry(verb: &[u8]) -> bool {
+    is_eval(verb) || is_fcall(verb)
+}
+#[cfg(feature = "replication")]
+pub(crate) fn replica_script_rejection(
+    db: &impl Engine,
+    waiters: &Waiters,
+    args: Args<'_>,
+) -> io::Result<Option<&'static str>> {
+    let role = ScriptReplica::capture(waiters);
+    let verb = args.at(0);
+    if !role.stale && (eval_read_only(verb) || verb.eq_ignore_ascii_case(b"FCALL_RO")) {
+        return Ok(None);
+    }
+    let Some(policy) = command_policy(db, waiters, args)? else {
+        // Let actual command preparation report NOSCRIPT, missing function,
+        // invalid shebang or arity instead of masking it as a mode error.
+        return Ok(None);
+    };
+    let read_only =
+        policy.no_writes || eval_read_only(verb) || verb.eq_ignore_ascii_case(b"FCALL_RO");
+    Ok(role.reject(policy, read_only))
 }
 
 fn eval_read_only(verb: &[u8]) -> bool {
@@ -419,7 +476,10 @@ pub(super) fn unavailable_for_function(
     {
         let read_only =
             FunctionRead::parse(args).is_some() || args.at(0).eq_ignore_ascii_case(b"FCALL_RO");
-        if waiters.follower.active() && (!read_only || waiters.follower.stale()) {
+        if !is_fcall(args.at(0))
+            && waiters.follower.active()
+            && (!read_only || waiters.follower.stale())
+        {
             return Some(if read_only {
                 crate::replication::follower::STALE_ERROR
             } else {
@@ -437,14 +497,12 @@ pub(super) fn unavailable_for_function(
 }
 
 pub(super) fn unavailable(waiters: &Waiters) -> Option<&'static str> {
-    unavailable_in(waiters, None, false)
+    unavailable_in(waiters, false, false)
 }
 
 fn unavailable_in(
     waiters: &Waiters,
-    #[cfg_attr(not(feature = "replication"), allow(unused_variables))] standalone_eval: Option<
-        bool,
-    >,
+    #[cfg_attr(not(feature = "replication"), allow(unused_variables))] standalone_eval: bool,
     routed_eval: bool,
 ) -> Option<&'static str> {
     if crate::replay::replaying() || (waiters.cluster_mode() && !routed_eval) {
@@ -452,19 +510,11 @@ fn unavailable_in(
     }
     #[cfg(feature = "replication")]
     {
-        if waiters.follower.active() {
-            if standalone_eval != Some(true) {
-                return Some("-ERR scripting is not supported while replication is active");
-            }
-            // Redis marks the command itself stale-capable for scripts opting in.
-            // This runtime does not expose that script flag; use the normal
-            // replica policy for all client read-only evaluations.
-            if waiters.follower.stale() {
-                return Some(crate::replication::follower::STALE_ERROR);
-            }
+        if waiters.follower.active() && !standalone_eval {
+            return Some("-ERR scripting is not supported while replication is active");
         }
         if waiters.primary.active()
-            && !(standalone_eval.is_some() && crate::replication::effects::collecting())
+            && !(standalone_eval && crate::replication::effects::collecting())
         {
             return Some("-ERR scripting is not supported while replication is active");
         }
@@ -547,11 +597,8 @@ impl<'a> Eval<'a> {
                 return Ok(None);
             }
         };
-        if script.policy.no_cluster && in_cluster {
-            resp::error(
-                out,
-                "-ERR Can not run script on cluster, 'no-cluster' flag is set.",
-            );
+        if let Some(reason) = script.policy.cluster_rejection(in_cluster) {
+            resp::error(out, &format!("-ERR {reason}"));
             return Ok(None);
         }
         let read_only_verb = eval_read_only(verb);
@@ -592,10 +639,16 @@ impl<'a> Eval<'a> {
         &self,
         cache: &Cache,
         registry: &interrupt::Registry,
+        replica: ScriptReplica,
         store: &impl Engine,
         version: RespVersion,
         query: Option<&ScriptQuery<'_>>,
     ) -> io::Result<Vec<u8>> {
+        if let Some(reason) = replica.reject(self.script.policy, self.read_only) {
+            let mut reply = Vec::new();
+            resp::error(&mut reply, reason);
+            return Ok(reply);
+        }
         let Some(active) = registry.begin(interrupt::Kind::Eval) else {
             let mut reply = Vec::new();
             resp::error(&mut reply, interrupt::BUSY);
@@ -623,6 +676,7 @@ impl<'a> Eval<'a> {
                         keys: &self.keys,
                         read_only: self.read_only,
                         deny_oom,
+                        replica,
                         inner,
                         turn: active.token(),
                         query,
@@ -684,7 +738,7 @@ pub(super) fn unavailable_for_queued_eval(
     waiters: &Waiters,
     cluster_routed: bool,
 ) -> Option<&'static str> {
-    unavailable_in(waiters, Some(false), cluster_routed)
+    unavailable_in(waiters, true, cluster_routed)
 }
 
 pub(super) struct QueuedEval<'a> {
@@ -720,6 +774,7 @@ pub(super) fn queued_eval(
         out.extend_from_slice(&eval.run(
             cache,
             &waiters.scripts.interrupt,
+            ScriptReplica::capture(waiters),
             store,
             version,
             query,
@@ -782,6 +837,7 @@ fn execute_nested(
             keys,
             read_only,
             deny_oom: false,
+            replica: ScriptReplica::default(),
             inner,
             turn: turn.token(),
             query: None,
@@ -816,6 +872,7 @@ fn execute_nested_controlled(
             keys,
             read_only,
             deny_oom: false, // Function policy is checked on the owning VM before invocation.
+            replica: turn.frame().replica,
             inner,
             turn,
             query,
@@ -844,6 +901,7 @@ struct ScriptExecution<'a, 'q> {
     keys: &'a [&'a [u8]],
     read_only: bool,
     deny_oom: bool,
+    replica: ScriptReplica,
     inner: RespVersion,
     turn: &'a interrupt::Turn,
     query: Option<&'a ScriptQuery<'q>>,
@@ -859,6 +917,7 @@ fn execute_nested_with(
         keys,
         read_only,
         deny_oom,
+        replica,
         inner,
         turn,
         query,
@@ -881,6 +940,9 @@ fn execute_nested_with(
         || (!read && read_only)
     {
         return Ok(Err("command is not allowed in this script"));
+    }
+    if replica.stale && !metadata.details().flags().contains(&"stale") {
+        return Ok(Err("ERR Can not execute the command on a stale replica"));
     }
     if let Err(error) = crate::commands::visit_keys(args, 0, metadata, |key, flags| {
         // Sharded pub/sub channels have a routing spec but are not data keys.
@@ -907,6 +969,9 @@ fn execute_nested_with(
     }
     if !crate::acl::current_allowed(args) {
         return Ok(Err("ACL denied script command"));
+    }
+    if replica.follower && !read && !read_only {
+        return Ok(Err("READONLY You can't write against a read only replica."));
     }
     if deny_oom && metadata.deny_oom && !turn.write_started() {
         return Ok(Err(

@@ -2147,7 +2147,17 @@ fn scripting_standalone_primary_propagates_committed_prefix_to_replica() {
     assert_eq!(dst(&[b"HGET", b"h", b"f"]), b"$1\r\nv\r\n");
     assert_eq!(dst(&[b"SELECT", b"0"]), b"+OK\r\n");
     assert_eq!(dst(&[b"GET", b"a"]), b"$-1\r\n");
-    assert!(dst(&[b"EVAL", b"return 1", b"0"]).starts_with(b"-ERR scripting"));
+    assert_eq!(dst(&[b"EVAL", b"return 1", b"0"]), b":1\r\n");
+    assert!(
+        dst(&[
+            b"EVAL",
+            b"return redis.call('SET',KEYS[1],'bad')",
+            b"1",
+            b"a"
+        ])
+        .starts_with(b"-READONLY ")
+    );
+    assert_eq!(dst(&[b"GET", b"a"]), b"$-1\r\n");
     assert_eq!(dst(&[b"SELECT", b"3"]), b"+OK\r\n");
     let safe = b"local e=redis.pcall('SET',KEYS[1],'unallowed');return {e.err and 1 or 0,redis.call('GET',KEYS[1])}";
     assert_eq!(
@@ -4696,4 +4706,72 @@ fn scripting_oom_uses_native_command_pressure_and_explicit_policy() {
     assert_eq!(req(&[b"CONFIG", b"SET", b"maxmemory", b"0"]), b"+OK\r\n");
     assert_eq!(req(&[b"EVAL", legacy, b"1", b"oom:key"]), b"+OK\r\n");
     assert_eq!(req(&[b"FCALL", b"oom_plain", b"1", b"oom:key"]), b"+OK\r\n");
+}
+
+#[cfg(feature = "replication")]
+#[test]
+fn scripting_allow_stale_admits_computation_but_not_stale_data() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    let math = b"#!lua flags=no-writes,allow-stale\nreturn 7";
+    let read=b"#!lua flags=no-writes,allow-stale\nlocal e=redis.pcall('GET',KEYS[1]);return e.err and 1 or 0";
+    let plain = b"#!lua flags=no-writes\nreturn 7";
+    let library=b"#!lua name=stale_test\nredis.register_function{function_name='stale_math',flags={'no-writes','allow-stale'},callback=function() return 7 end};redis.register_function{function_name='stale_read',flags={'no-writes','allow-stale'},callback=function(KEYS) local e=redis.pcall('GET',KEYS[1]);return e.err and 1 or 0 end};redis.register_function{function_name='stale_plain',flags={'no-writes'},callback=function() return 7 end}";
+    assert_eq!(req(&[b"SET", b"stale:key", b"before"]), b"+OK\r\n");
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", library]),
+        b"$10\r\nstale_test\r\n"
+    );
+    let hash = req(&[b"SCRIPT", b"LOAD", math]);
+    assert!(hash.starts_with(b"$40\r\n"));
+    let digest = &hash[5..45];
+    assert_eq!(
+        req(&[b"CONFIG", b"SET", b"replica-serve-stale-data", b"no"]),
+        b"+OK\r\n"
+    );
+    let port = std::net::TcpListener::bind(("127.0.0.1", 0))
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
+        .to_string();
+    assert_eq!(
+        req(&[b"REPLICAOF", b"127.0.0.1", port.as_bytes()]),
+        b"+OK\r\n"
+    );
+    assert!(req(&[b"GET", b"stale:key"]).starts_with(b"-MASTERDOWN "));
+    assert!(req(&[b"EVAL_RO", plain, b"0"]).starts_with(b"-MASTERDOWN "));
+    assert!(req(&[b"FCALL_RO", b"stale_plain", b"0"]).starts_with(b"-MASTERDOWN "));
+    assert_eq!(req(&[b"EVAL", math, b"0"]), b":7\r\n");
+    assert_eq!(req(&[b"EVALSHA_RO", digest, b"0"]), b":7\r\n");
+    assert_eq!(req(&[b"FCALL", b"stale_math", b"0"]), b":7\r\n");
+    assert_eq!(req(&[b"EVAL_RO", read, b"1", b"stale:key"]), b":1\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"stale_read", b"1", b"stale:key"]),
+        b":1\r\n"
+    );
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(req(&[b"EVAL_RO", math, b"0"]), b"+QUEUED\r\n");
+    assert_eq!(req(&[b"FCALL_RO", b"stale_math", b"0"]), b"+QUEUED\r\n");
+    assert_eq!(req(&[b"EXEC"]), b"*2\r\n:7\r\n:7\r\n");
+    assert_eq!(req(&[b"REPLICAOF", b"NO", b"ONE"]), b"+OK\r\n");
+    assert_eq!(req(&[b"GET", b"stale:key"]), b"$6\r\nbefore\r\n");
+}
+
+#[test]
+fn scripting_recognizes_cross_slot_flag_without_relaxing_declared_keys() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let math = b"#!lua flags=allow-cross-slot-keys\nreturn 7";
+    let library=b"#!lua name=cross_test\nredis.register_function{function_name='cross_math',flags={'allow-cross-slot-keys'},callback=function() return 7 end}";
+    assert_eq!(req(&[b"EVAL", math, b"0"]), b":7\r\n");
+    assert_eq!(
+        req(&[b"FUNCTION", b"LOAD", library]),
+        b"$10\r\ncross_test\r\n"
+    );
+    assert_eq!(req(&[b"FCALL", b"cross_math", b"0"]), b":7\r\n");
+    let undeclared=b"#!lua flags=allow-cross-slot-keys\nlocal r=redis.pcall('GET',ARGV[1]);return r.err and 1 or 0";
+    assert_eq!(req(&[b"EVAL", undeclared, b"0", b"private"]), b":1\r\n");
 }

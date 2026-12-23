@@ -98,8 +98,9 @@ does not participate in datastore transactions.
 
 Plain `#!lua` script headers are parsed without changing script digests or
 source line numbering. `no-writes` and `no-cluster` are enforced in
-direct and queued execution. Other flags are rejected. Replica admission
-still follows the explicit read-only command variant.
+direct and queued execution. The allow-oom, allow-stale and
+allow-cross-slot-keys policies are described below; unknown flags are
+rejected.
 
 ### Command execution and resource boundaries
 
@@ -167,6 +168,15 @@ coverage as ordinary committed rows. A catalog update overlapping the
 first replica's snapshot is represented by the protected committed source
 bundle, not silently lost. A functions-only RDB filter transfers that
 catalog independently of application data.
+The allow-stale script/function flag admits computation on a disconnected
+read-only replica, while each nested command still uses the native stale
+admission metadata; it cannot read stale dataset keys. Legacy EVAL on a
+connected read-only replica may perform reads and computation but cannot
+publish a data mutation. The allow-cross-slot-keys flag is recognized in
+source and function metadata, but cannot waive the declared-key transaction
+contract: dynamically accessed undeclared keys are rejected, and explicit
+cross-slot key declarations still route as CROSSSLOT. This is deliberately
+not Redis's permission to introduce local undeclared keys across slots.
 
 The script-only native work bounds include a 1 MiB value limit,
 16,384 collection work items and a 128-item structured reply budget.
@@ -229,8 +239,8 @@ WAL or replica propagation would change the native durability/failover
 contract. There is no AOF or WAITAOF compatibility layer.
 Scripts that exceed the replication batch limit are rejected before their
 data changes publish. Replicas also admit client EVAL_RO and EVALSHA_RO
-outside MULTI under their normal ACL and stale-read policy; the Lua
-allow-stale flag is not implemented. The local Lua cache is not sourced
+outside MULTI under their normal ACL and stale-read policy; allow-stale
+allows computation, not access to stale data keys. The local Lua cache is not sourced
 from the replication stream. On a standalone primary, EVAL and its
 variants can also be queued in a replicated EXEC on byte rows. Each
 script's afterimages appear at its position among other queued commands.
@@ -300,7 +310,9 @@ afterimages and committed function catalog replacements in order, including
 inside EXEC. A full sync resets the receiving library VM to the source
 catalog; it does not copy Lua closure state. A connected standalone replica
 admits catalog reads and FCALL_RO subject to its ACL and stale-data policy.
-Other registration flags are not supported. Lua library registration
+The allow-oom, allow-stale and allow-cross-slot-keys registration flags
+follow the invocation policies described above. Unknown flags are not
+supported. Lua library registration
 uses a restricted environment distinct
 from callback execution; the Redis API exposes the 8.12.0 compatibility
 version in both phases. The dedicated thread owns library VMs;

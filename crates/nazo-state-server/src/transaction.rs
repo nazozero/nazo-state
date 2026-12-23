@@ -1594,7 +1594,7 @@ impl Transaction {
             && self.commands.iter().any(|command| {
                 matches!(
                     command.keys,
-                    Keys::Fcall | Keys::FunctionRead(_) | Keys::FunctionWrite(_)
+                    Keys::Eval | Keys::Fcall | Keys::FunctionRead(_) | Keys::FunctionWrite(_)
                 )
             }))
         .then(|| waiters.follower.lua_apply());

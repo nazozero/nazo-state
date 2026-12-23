@@ -153,6 +153,8 @@ pub(super) struct Policy {
     pub(super) no_writes: bool,
     pub(super) no_cluster: bool,
     pub(super) allow_oom: bool,
+    pub(super) allow_stale: bool,
+    pub(super) allow_cross_slot: bool,
 }
 
 impl Policy {
@@ -161,9 +163,21 @@ impl Policy {
             b"no-writes" => self.no_writes = true,
             b"no-cluster" => self.no_cluster = true,
             b"allow-oom" => self.allow_oom = true,
+            b"allow-stale" => self.allow_stale = true,
+            b"allow-cross-slot-keys" => self.allow_cross_slot = true,
             _ => return false,
         }
         true
+    }
+
+    pub(super) fn cluster_rejection(self, in_cluster: bool) -> Option<&'static str> {
+        if !in_cluster {
+            return None;
+        }
+        if self.no_cluster {
+            return Some("Can not run script on cluster, 'no-cluster' flag is set.");
+        }
+        None
     }
 
     pub(super) fn denies_oom(self) -> bool {

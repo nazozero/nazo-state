@@ -45,6 +45,7 @@ pub(super) struct FunctionFrame {
     pub(super) key_count: usize,
     pub(super) in_cluster: bool,
     pub(super) oom: bool,
+    pub(super) replica: super::ScriptReplica,
 }
 impl FunctionFrame {
     pub(super) fn name(&self) -> &[u8] {

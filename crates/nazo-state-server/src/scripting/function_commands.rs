@@ -558,14 +558,7 @@ pub(super) fn dispatch(
     };
     let reply =
         crate::transaction::script_rows(db, database, waiters, &call.keys, true, |rows, query| {
-            call.run(
-                &rows,
-                &waiters.scripts.interrupt,
-                &invocation,
-                version,
-                waiters.cluster_mode(),
-                query,
-            )
+            call.run(&rows, waiters, &invocation, version, query)
         })?;
     out.extend_from_slice(&reply);
     Ok(())
@@ -616,10 +609,9 @@ impl<'a> Call<'a> {
     fn run(
         &self,
         store: &impl Engine,
-        registry: &super::interrupt::Registry,
+        waiters: &Waiters,
         invocation: &Invocation<'_>,
         version: RespVersion,
-        in_cluster: bool,
         query: Option<&super::ScriptQuery<'_>>,
     ) -> io::Result<Vec<u8>> {
         use super::interrupt::{BUSY, FunctionFrame, Kind};
@@ -627,10 +619,11 @@ impl<'a> Call<'a> {
         let frame = FunctionFrame {
             argv: args.tail(0).map(<[u8]>::to_vec).collect(),
             key_count: self.count,
-            in_cluster,
+            in_cluster: waiters.cluster_mode(),
             oom: crate::memory_controls::Pressure::script_oom(),
+            replica: super::ScriptReplica::capture(waiters),
         };
-        let Some(active) = registry.begin_function(frame) else {
+        let Some(active) = waiters.scripts.interrupt.begin_function(frame) else {
             let mut reply = Vec::new();
             resp::error(&mut reply, BUSY);
             return Ok(reply);
@@ -695,14 +688,7 @@ pub(crate) fn queued(
         return Ok(());
     };
     if super::check_queued_keys(&call.keys, indexed, out) {
-        out.extend_from_slice(&call.run(
-            store,
-            &waiters.scripts.interrupt,
-            invocation,
-            version,
-            waiters.cluster_mode(),
-            query,
-        )?);
+        out.extend_from_slice(&call.run(store, waiters, invocation, version, query)?);
     }
     Ok(())
 }

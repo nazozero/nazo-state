@@ -527,10 +527,13 @@ impl Worker {
                                     .values()
                                     .find_map(|library| Some((library, library.functions.get(&name)?)))
                                     .ok_or_else(|| invalid("Function not found"))?;
-                                if function.policy.no_cluster && frame.in_cluster {
-                                    return Err(invalid("Can not run script on cluster, 'no-cluster' flag is set."));
+                                if let Some(reason)=function.policy.cluster_rejection(frame.in_cluster) {
+                                    return Err(invalid(reason));
                                 }
                                 let read_only = function.policy.no_writes;
+                                if let Some(reason)=frame.replica.reject(function.policy,read_only) {
+                                    return Err(invalid(reason.strip_prefix('-').unwrap_or(reason)));
+                                }
                                 if require_read_only && !read_only {
                                     return Err(invalid("Can not execute a script with write flag using *_ro command."));
                                 }
@@ -763,6 +766,7 @@ impl Invocation<'_> {
                 key_count: count,
                 in_cluster: false,
                 oom: false,
+                replica: super::ScriptReplica::default(),
             })
             .unwrap();
         self.call_controlled(

@@ -89,21 +89,32 @@ impl Session {
     #[inline]
     pub(crate) fn replica_permits(
         &mut self,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))] db: &impl Engine,
         waiters: &Waiters,
         args: Args<'_>,
         out: &mut Vec<u8>,
-    ) -> bool {
+    ) -> io::Result<bool> {
         let start = out.len();
+        #[cfg(feature = "lua")]
+        if waiters.follower.active() && crate::scripting::replica_script_entry(args.at(0)) {
+            if let Some(reason) = crate::scripting::replica_script_rejection(db, waiters, args)? {
+                self.poison();
+                crate::resp::error(out, reason);
+                diagnostics::rejected(args, &out[start..]);
+                return Ok(false);
+            }
+            return Ok(true);
+        }
         if waiters.follower.active() && crate::commands::replica_write(args) {
             self.reject_replica_write(out);
         } else if !waiters.follower.permits(args) {
             self.poison();
             crate::resp::error(out, crate::replication::follower::STALE_ERROR);
         } else {
-            return true;
+            return Ok(true);
         }
         diagnostics::rejected(args, &out[start..]);
-        false
+        Ok(false)
     }
 
     #[inline]
