@@ -4557,6 +4557,12 @@ fn scripting_decorated_search_and_profile_share_the_native_projection() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    // This test verifies result projection, not the wall-clock search deadline.
+    // RETURN-on-timeout may legitimately produce a partial page on a busy runner.
+    assert_eq!(
+        req(&[b"CONFIG", b"SET", b"search-timeout", b"0"]),
+        b"+OK\r\n"
+    );
     assert_eq!(
         req(&[
             b"FT.CREATE",
@@ -4774,4 +4780,67 @@ fn scripting_recognizes_cross_slot_flag_without_relaxing_declared_keys() {
     assert_eq!(req(&[b"FCALL", b"cross_math", b"0"]), b":7\r\n");
     let undeclared=b"#!lua flags=allow-cross-slot-keys\nlocal r=redis.pcall('GET',ARGV[1]);return r.err and 1 or 0";
     assert_eq!(req(&[b"EVAL", undeclared, b"0", b"private"]), b":1\r\n");
+}
+
+#[test]
+fn scripting_bless_reuses_native_eviction_metadata() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(req(&[b"SET", b"k", b"v"]), b"+OK\r\n");
+    let code =
+        b"return {redis.call('BLESS','SET',KEYS[1],'NO-EVICT'),redis.call('BLESS','GET',KEYS[1])}";
+    assert_eq!(
+        req(&[b"EVAL", code, b"1", b"k"]),
+        b"*2\r\n:1\r\n*1\r\n$8\r\nNO-EVICT\r\n"
+    );
+    assert_eq!(req(&[b"BLESS", b"GET", b"k"]), b"*1\r\n$8\r\nNO-EVICT\r\n");
+    let clear = b"return redis.call('BLESS','CLEAR',KEYS[1],'NO-EVICT')";
+    assert!(req(&[b"EVAL_RO", clear, b"1", b"k"]).starts_with(b"-"));
+    assert_eq!(req(&[b"BLESS", b"GET", b"k"]), b"*1\r\n$8\r\nNO-EVICT\r\n");
+    let scan = b"local p=redis.call('BLESS','SCAN',0,'NO-EVICT'); return p[2]";
+    assert_eq!(req(&[b"EVAL_RO", scan, b"1", b"k"]), b"*1\r\n$1\r\nk\r\n");
+    assert!(req(&[b"EVAL", b"return redis.call('BLESS','GET','k')", b"0"]).starts_with(b"-"));
+    assert_eq!(req(&[b"SET", b"other", b"hidden"]), b"+OK\r\n");
+    assert!(req(&[b"EVAL_RO", scan, b"1", b"k"]).starts_with(b"-"));
+    assert_eq!(req(&[b"DEL", b"other"]), b":1\r\n");
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(req(&[b"EVAL", clear, b"1", b"k"]), b"+QUEUED\r\n");
+    assert_eq!(req(&[b"EXEC"]), b"*1\r\n:1\r\n");
+    assert_eq!(req(&[b"BLESS", b"GET", b"k"]), b"*0\r\n");
+    assert_eq!(req(&[b"GET", b"k"]), b"$1\r\nv\r\n");
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn scripting_json_debug_uses_native_bounded_size_projection() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
+    assert_eq!(
+        req(&[b"JSON.SET", b"j", b"$", br#"{"a":[1,2,3]}"#]),
+        b"+OK\r\n"
+    );
+    for path in [b".".as_slice(), b"$.a[*]"] {
+        let expected = req(&[b"JSON.DEBUG", b"MEMORY", b"j", path]);
+        assert!(!expected.starts_with(b"-"));
+        assert_eq!(
+            req(&[
+                b"EVAL_RO",
+                b"return redis.call('JSON.DEBUG','MEMORY',KEYS[1],ARGV[1])",
+                b"1",
+                b"j",
+                path
+            ]),
+            expected
+        );
+    }
+    assert!(
+        req(&[
+            b"EVAL_RO",
+            b"return redis.call('JSON.DEBUG','MEMORY','j')",
+            b"0"
+        ])
+        .starts_with(b"-")
+    );
 }

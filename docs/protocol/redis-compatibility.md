@@ -117,7 +117,8 @@ Covered command families include:
 
 - Strings, conditional and counted edits, multi-key reads/writes, numeric
   operations, range reads and edits; key metadata, expiration, scan and
-  random-key selection; DUMP/RESTORE, COPY, MOVE and RENAME. Cross-database
+  random-key selection; eviction protection (BLESS GET/SET/CLEAR and
+  SCAN over declared rows); DUMP/RESTORE, COPY, MOVE and RENAME. Cross-database
   transfers use the existing scoped transaction, declare their logical keys
   and propagate the actual database-qualified mutations. Cluster routing
   restrictions remain authoritative.
@@ -125,7 +126,8 @@ Covered command families include:
   blocking-list forms, sets (including expiry, algebra and random selection),
   sorted sets (including ranges, set operations and blocking pops), bitmaps,
   HyperLogLog, geospatial commands, arrays, streams and consumer groups.
-- Enabled optional data modules: JSON reads and edits, vector membership,
+- Enabled optional data modules: JSON reads and edits, including bounded
+  JSON.DEBUG MEMORY with this engine's native storage-size estimate; vector membership,
   search and links, probabilistic Bloom/Cuckoo/Count-Min/Top-K/t-digest,
   time-series samples, ranges, rules and queries, search documents,
   search/aggregate/hybrid queries, cursors, suggestions, spelling/dictionaries,
@@ -138,7 +140,9 @@ would wait inside the atomic scope cannot suspend the script waiting for
 another client to change that same scope. Module commands are available
 only when their own feature is enabled. Dynamic data dependencies (for
 example time-series compaction targets and SORT BY/GET keys) must also be
-declared. An index-wide DD deletion validates every actual document key
+declared. BLESS SCAN does not authorize access to undeclared key metadata;
+  ordinary SCAN can enumerate names without authorizing subsequent reads.
+  An index-wide DD deletion validates every actual document key
 before any deletion publishes. Internal migration commands such as
 RESTORE-ASKING, global destructive administrative operations, connection
 control and Redis-specific persistence mechanisms are outside the ordinary

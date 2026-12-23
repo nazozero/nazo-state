@@ -180,18 +180,15 @@ pub(super) fn execute(
     let result = (|| -> io::Result<()> {
         if name == b"JSON.DEBUG" {
             if key.eq_ignore_ascii_case(b"HELP") {
-                count(out, b'*', 2);
-                item(
+                return super::projected_array(
+                    exec,
                     out,
-                    Some(b"MEMORY <key> [path] - estimate bytes used by a JSON value"),
+                    &[
+                        Some(b"MEMORY <key> [path] - estimate bytes used by a JSON value"),
+                        Some(b"HELP                - show JSON.DEBUG syntax"),
+                    ],
                     ver,
                 );
-                item(
-                    out,
-                    Some(b"HELP                - show JSON.DEBUG syntax"),
-                    ver,
-                );
-                return Ok(());
             }
             if !key.eq_ignore_ascii_case(b"MEMORY") {
                 return Err(super::invalid(
@@ -204,16 +201,42 @@ pub(super) fn execute(
             };
             let path = a.get(3).unwrap_or(b".");
             let modern = !DocumentPath::is_legacy_syntax(path)?;
-            return db.json_selections(key, &[path], |selected| {
+            let limits = exec.budget.script().then_some((
+                crate::script_budget::SCRIPT_VALUE_BYTES,
+                crate::script_budget::SCRIPT_COLLECTION_WORK,
+            ));
+            return db.json_selections_with_limits(key, &[path], limits, |selected| {
                 let Some((_, selected)) = selected else {
                     if modern {
-                        count(out, b'*', 0);
+                        super::optional_integers(&mut exec.sink, out, &[], ver);
                     } else {
-                        int(out, 0);
+                        super::scalar_integer(&mut exec.sink, out, 0);
                     }
                     return Ok(());
                 };
                 if modern {
+                    #[cfg(feature = "lua")]
+                    if exec.sink.is_some() {
+                        if selected[0].len() >= crate::script_budget::SCRIPT_ITEMS {
+                            return Err(super::invalid("ERR script command reply exceeds budget"));
+                        }
+                        let mut work = 0usize;
+                        let sizes = selected[0]
+                            .iter()
+                            .map(|value| {
+                                let size = value.storage_size()?;
+                                work = work.saturating_add(size);
+                                if work > crate::script_budget::SCRIPT_VALUE_BYTES {
+                                    return Err(super::invalid(
+                                        "ERR script JSON path exceeds work budget",
+                                    ));
+                                }
+                                Ok(Some(size as i64))
+                            })
+                            .collect::<io::Result<Vec<_>>>()?;
+                        super::optional_integers(&mut exec.sink, out, &sizes, ver);
+                        return Ok(());
+                    }
                     count(out, b'*', selected[0].len());
                     for value in &selected[0] {
                         int(out, value.storage_size()? as i64);
@@ -222,7 +245,7 @@ pub(super) fn execute(
                     let value = selected[0]
                         .first()
                         .ok_or_else(|| super::invalid("ERR Path does not exist"))?;
-                    int(out, value.storage_size()? as i64);
+                    super::scalar_integer(&mut exec.sink, out, value.storage_size()? as i64);
                 }
                 Ok(())
             });

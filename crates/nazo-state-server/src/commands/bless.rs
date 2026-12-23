@@ -1,5 +1,5 @@
 //! Redis key eviction protection uses the shared native metadata transaction.
-use super::{Adapter, Engine, Native, count, integer, resp};
+use super::{Adapter, Engine, Native, NativeExecution, RespVersion, count, integer, resp};
 use crate::resp::Args;
 use std::io;
 
@@ -12,7 +12,13 @@ pub(crate) fn valid_arity(a: Args<'_>) -> bool {
     }
 }
 
-pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
+pub(super) fn run(
+    engine: &impl Engine,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    exec: &mut NativeExecution<'_>,
+) -> io::Result<()> {
     if a.len() < 2 {
         resp::wrong_arity(out, b"bless");
         return Ok(());
@@ -28,10 +34,8 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
     if sub.eq_ignore_ascii_case(b"GET") {
         match native.no_evict(a.at(2))? {
             Some(enabled) => {
-                count(out, b'*', usize::from(enabled));
-                if enabled {
-                    resp::bulk(out, Some(b"NO-EVICT"));
-                }
+                let flag = [Some(b"NO-EVICT".as_slice())];
+                super::projected_array(exec, out, &flag[..usize::from(enabled)], version)?;
             }
             None => resp::error(out, "-ERR no such key"),
         }
@@ -41,7 +45,7 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
             return Ok(());
         }
         match native.set_no_evict(a.at(2), sub.eq_ignore_ascii_case(b"SET"))? {
-            Some(changed) => resp::int(out, i64::from(changed)),
+            Some(changed) => super::scalar_integer(&mut exec.sink, out, i64::from(changed)),
             None => resp::error(out, "-ERR no such key"),
         }
     } else if sub.eq_ignore_ascii_case(b"SCAN") {
@@ -87,6 +91,16 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
             if native.no_evict(&key)? == Some(true) {
                 found.push(key);
             }
+        }
+        #[cfg(feature = "lua")]
+        if let Some(emit) = exec.sink.as_deref_mut() {
+            let mut page = super::iterate::ScanPage::default();
+            page.cursor = next.to_string();
+            for key in &found {
+                page.push(key)?;
+            }
+            emit(out, crate::engine::ReadReply::Scan(&mut page));
+            return Ok(());
         }
         count(out, b'*', 2);
         resp::bulk(out, Some(next.to_string().as_bytes()));

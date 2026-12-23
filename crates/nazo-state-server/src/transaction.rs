@@ -474,6 +474,11 @@ fn plan_word(a: Args<'_>, name: &[u8], bounded_handler: &mut bool) -> Result<Key
         );
     }
     if name == b"BLESS" {
+        *bounded_handler = a.get(1).is_some_and(|sub| {
+            [b"GET".as_slice(), b"SET", b"CLEAR", b"SCAN"]
+                .iter()
+                .any(|verb| sub.eq_ignore_ascii_case(verb))
+        });
         return if !crate::commands::bless::valid_arity(a) {
             Err("wrong number of arguments")
         } else if a
@@ -749,7 +754,7 @@ fn plan_word(a: Args<'_>, name: &[u8], bounded_handler: &mut bool) -> Result<Key
         #[cfg(feature = "json")]
         b"JSON.MSET" => bounded((Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3))),
         #[cfg(feature = "json")]
-        b"JSON.DEBUG" => (if n >= 3 { Keys::One(2) } else { Keys::None }, n >= 2),
+        b"JSON.DEBUG" => bounded((if n >= 3 { Keys::One(2) } else { Keys::None }, n >= 2)),
         #[cfg(feature = "json")]
         b"JSON.MGET" => bounded((Keys::AllButLast, n >= 3)),
         #[cfg(feature = "json")]

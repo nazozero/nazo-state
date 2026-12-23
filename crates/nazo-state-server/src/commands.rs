@@ -1197,7 +1197,7 @@ fn dispatch<E: Engine>(
         b"LPOP" | b"RPOP" if n == 3 => {
             return collections::run(&db, adapter.0, name, a, out, v, &mut exec);
         }
-        b"BLESS" => bless::run(adapter.0, a, out)?,
+        b"BLESS" => bless::run(adapter.0, a, out, v, &mut exec)?,
         b"MIGRATE" => migrate::run(adapter.0, a, out)?,
         b"TRIMSLOTS" => migrate::trim(adapter.0, a, out)?,
         b"COMMAND" => catalog::run(a, out, v),
