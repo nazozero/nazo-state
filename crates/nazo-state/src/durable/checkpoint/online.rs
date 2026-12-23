@@ -64,7 +64,20 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 self.project(input, plan.begin, plan.origin, &mut output, || {
                     wal.seal(&mut plan)
                 })?;
-            plan.publish(end, output)?;
+            // Serialize WriteStore/everysec prefix barriers against snapshot
+            // publication so an EIO during publish fences in-flight syncs
+            // before they can observe success. SYNC stores never call
+            // sync_prefix and keep foreground writers unblocked during publish.
+            let _publish_gate = (!SYNC).then(|| wal.lock_sync_gate());
+            if let Err(error) = plan.publish(end, output) {
+                if !matches!(
+                    error.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::InvalidData
+                ) {
+                    wal.fence();
+                }
+                return Err(error);
+            }
             if first_expiry.is_none() || self.fixed_deadline_mapping() {
                 *completed = Some(super::CheckpointCut {
                     prefix: sealed_ticket,

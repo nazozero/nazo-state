@@ -723,7 +723,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         }
     }
 
-    pub(super) fn lock_sync_gate(&self) -> GateGuard<'_, SYNC> {
+    pub(crate) fn lock_sync_gate(&self) -> GateGuard<'_, SYNC> {
         GateGuard {
             owner: self,
             gate: Some(self.sync_gate.lock()),
@@ -845,7 +845,7 @@ impl<const SYNC: bool> Drop for Leadership<'_, SYNC> {
 /// Releases `sync_gate` BEFORE synchronizing with `state` and waking `ready`,
 /// so no waiter that observed `sync_gate` locked under `state` can ever miss a
 /// wakeup—including on early returns, `?` errors, or panic unwinds.
-pub(super) struct GateGuard<'a, const SYNC: bool> {
+pub(crate) struct GateGuard<'a, const SYNC: bool> {
     owner: &'a Committer<SYNC>,
     gate: Option<parking_lot::MutexGuard<'a, ()>>,
 }
