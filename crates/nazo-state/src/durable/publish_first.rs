@@ -194,11 +194,6 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
     }
 
     #[cfg(test)]
-    pub(super) fn inner_store(&self) -> &PersistentStore<SYNC> {
-        &self.0
-    }
-
-    #[cfg(test)]
     pub(crate) fn test_committer(&self) -> &crate::commit::Committer<SYNC> {
         &self.0.journal
     }

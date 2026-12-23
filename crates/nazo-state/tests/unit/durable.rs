@@ -510,63 +510,125 @@ fn projected_tail_ttl_updates_first_expiry_across_sync_modes_and_retry() -> io::
 #[test]
 fn publish_first_concurrent_checkpoint_publish_fault_fences_and_preserves_barrier_prefix()
 -> io::Result<()> {
-    for fault in [io::ErrorKind::Other, io::ErrorKind::StorageFull] {
-        let dir =
-            std::env::temp_dir().join(format!("nazo-pf-cp-fault-{fault:?}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let store = PublishFirstStore::<false>::open_with_shards(&dir, 4)?;
-        store.ordered_batch(&[b"k1"], |batch| {
-            batch.set(0, Change::set(b"v1".to_vec()))?;
-            batch.finish_command()
-        })?;
-        store.durability_barrier()?;
+    let make_fault = |kind: io::ErrorKind| -> io::Error {
+        #[cfg(unix)]
+        if kind == io::ErrorKind::Other {
+            return io::Error::from_raw_os_error(5); // EIO
+        }
+        io::Error::new(kind, "injected publish fault")
+    };
+    for (label, fault_kind) in [
+        ("eio", io::ErrorKind::Other),
+        ("enospc", io::ErrorKind::StorageFull),
+    ] {
+        for concurrent_race in [false, true] {
+            let dir = std::env::temp_dir().join(format!(
+                "nazo-pf-cp-fault-{label}-{concurrent_race}-{}",
+                std::process::id()
+            ));
+            let _ = std::fs::remove_dir_all(&dir);
+            let store = PublishFirstStore::<false>::open_with_shards(&dir, 4)?;
+            store.ordered_batch(&[b"k1"], |batch| {
+                batch.set(0, Change::set(b"v1".to_vec()))?;
+                batch.finish_command()
+            })?;
+            store.durability_barrier()?;
 
-        // Simulate an in-progress checkpoint that has sealed wal-1 -> wal-2
-        // and is inside plan.publish() (without holding sync_gate).
-        let (mut plan, input, mut output) = store.inner_store().journal.fixed_plan()?;
-        let (_end, _sealed_ticket, _first_expiry) =
-            store
-                .inner_store()
-                .project(input, plan.begin, plan.origin, &mut output, || {
-                    store.inner_store().journal.seal(&mut plan)
-                })?;
+            let (in_publish_tx, in_publish_rx) = std::sync::mpsc::sync_channel::<()>(1);
+            let (release_tx, release_rx) = std::sync::mpsc::sync_channel::<()>(1);
+            let mut raced_ok = false;
 
-        // Concurrent write + durability_barrier() on wal-2 before publish fails
-        // must succeed without blocking on snapshot fsync.
-        store.ordered_batch(&[b"k2"], |batch| {
-            batch.set(0, Change::set(b"v2".to_vec()))?;
-            batch.finish_command()
-        })?;
-        store.durability_barrier()?;
+            std::thread::scope(|scope| -> io::Result<()> {
+                let cp_store = &store;
+                let cp_handle = scope.spawn(move || {
+                    crate::journal::fixed::tests::with_stage_hook(
+                        move |stage| {
+                            if stage == "synced" {
+                                // Checkpoint has sealed wal-1 -> wal-2 and finished
+                                // output.sync_all() inside Plan::publish(). Pause
+                                // here so the concurrent thread exercises
+                                // durability_barrier() while publish is in flight,
+                                // then return a real EIO / ENOSPC from Plan::publish().
+                                in_publish_tx.send(()).unwrap();
+                                release_rx.recv().unwrap();
+                                return Err(make_fault(fault_kind));
+                            }
+                            Ok(())
+                        },
+                        || cp_store.checkpoint(),
+                    )
+                });
 
-        // Simulate EIO / ENOSPC during plan.publish(): online_checkpoint_with_cut
-        // fences the journal and leaves the switch intent authoritative on disk.
-        let _ = (plan, output, fault);
-        store.inner_store().journal.fence();
+                in_publish_rx.recv().unwrap();
 
-        // Once fenced, every subsequent barrier, write, read, and checkpoint
-        // must fail closed with no false ACK.
-        assert!(store.durability_barrier().is_err());
-        assert!(store.checkpoint().is_err());
-        assert!(store.read(b"k1", |_| ()).is_err());
-        assert!(
-            store
-                .ordered_batch(&[b"k3"], |batch| {
-                    batch.set(0, Change::set(b"v3".to_vec()))?;
+                // 1) Before publish fails: concurrent write + durability_barrier()
+                //    on wal-2 must succeed without blocking on snapshot publish.
+                store.ordered_batch(&[b"k2"], |batch| {
+                    batch.set(0, Change::set(b"v2".to_vec()))?;
                     batch.finish_command()
-                })
-                .is_err()
-        );
-        drop(store);
+                })?;
+                store.durability_barrier()?;
 
-        // Reopen must recover both pre-seal (k1 in wal-1) and post-seal
-        // barrier-confirmed (k2 in wal-2) writes with no prefix loss.
-        let reopened = PublishFirstStore::<false>::open_with_shards(&dir, 4)?;
-        reopened.read(b"k1", |v| assert_eq!(v, Some(b"v1".as_slice())))?;
-        reopened.read(b"k2", |v| assert_eq!(v, Some(b"v2".as_slice())))?;
-        reopened.read(b"k3", |v| assert!(v.is_none()))?;
-        drop(reopened);
-        std::fs::remove_dir_all(dir)?;
+                if concurrent_race {
+                    // 2) Race an in-flight write + durability_barrier() directly
+                    //    against the publish fault & fence transition.
+                    let race_store = &store;
+                    let barrier = std::sync::Arc::new(std::sync::Barrier::new(2));
+                    let race_barrier = std::sync::Arc::clone(&barrier);
+                    let race_handle = scope.spawn(move || {
+                        race_barrier.wait();
+                        race_store
+                            .ordered_batch(&[b"k_race"], |batch| {
+                                batch.set(0, Change::set(b"v_race".to_vec()))?;
+                                batch.finish_command()
+                            })
+                            .and_then(|()| race_store.durability_barrier())
+                    });
+                    barrier.wait();
+                    release_tx.send(()).unwrap();
+                    raced_ok = race_handle.join().unwrap().is_ok();
+                } else {
+                    release_tx.send(()).unwrap();
+                }
+
+                // Checkpoint must fail with the exact injected fault and have
+                // fenced the store via online_checkpoint_with_cut().
+                let cp_err = cp_handle
+                    .join()
+                    .unwrap()
+                    .expect_err("injected publish fault must fail checkpoint");
+                assert_eq!(cp_err.kind(), make_fault(fault_kind).kind());
+
+                // 3) After publish failure & fence: every API must fail closed
+                //    with zero false ACK.
+                assert!(store.durability_barrier().is_err());
+                assert!(store.checkpoint().is_err());
+                assert!(store.read(b"k1", |_| ()).is_err());
+                assert!(
+                    store
+                        .ordered_batch(&[b"k3"], |batch| {
+                            batch.set(0, Change::set(b"v3".to_vec()))?;
+                            batch.finish_command()
+                        })
+                        .is_err()
+                );
+                Ok(())
+            })?;
+            drop(store);
+
+            // 4) Reopen must recover pre-seal (k1), post-seal barrier-confirmed
+            //    (k2), and any racing barrier that returned Ok(()) (k_race),
+            //    while never reviving fenced writes (k3).
+            let reopened = PublishFirstStore::<false>::open_with_shards(&dir, 4)?;
+            reopened.read(b"k1", |v| assert_eq!(v, Some(b"v1".as_slice())))?;
+            reopened.read(b"k2", |v| assert_eq!(v, Some(b"v2".as_slice())))?;
+            if raced_ok {
+                reopened.read(b"k_race", |v| assert_eq!(v, Some(b"v_race".as_slice())))?;
+            }
+            reopened.read(b"k3", |v| assert!(v.is_none()))?;
+            drop(reopened);
+            std::fs::remove_dir_all(dir)?;
+        }
     }
     Ok(())
 }

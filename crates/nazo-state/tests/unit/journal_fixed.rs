@@ -127,7 +127,35 @@ fn retry_offset_must_be_a_frame_boundary_and_root_is_not_overwritten_on_error() 
     fs::remove_dir_all(d).unwrap();
 }
 
+type StageHook = Box<dyn FnMut(&str) -> io::Result<()>>;
+
+std::thread_local! {
+    static STAGE_HOOK: std::cell::RefCell<Option<StageHook>> = std::cell::RefCell::new(None);
+}
+
+pub(crate) fn with_stage_hook<R>(
+    hook: impl FnMut(&str) -> io::Result<()> + 'static,
+    f: impl FnOnce() -> R,
+) -> R {
+    STAGE_HOOK.with(|slot| *slot.borrow_mut() = Some(Box::new(hook)));
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            STAGE_HOOK.with(|slot| *slot.borrow_mut() = None);
+        }
+    }
+    let _reset = Reset;
+    f()
+}
+
 pub(crate) fn at(stage: &str) -> io::Result<()> {
+    STAGE_HOOK.with(|slot| {
+        if let Some(hook) = slot.borrow_mut().as_mut() {
+            hook(stage)
+        } else {
+            Ok(())
+        }
+    })?;
     if std::env::var_os("NAZO_TEST_FIXED_KILL").is_some_and(|v| v == stage) {
         #[cfg(windows)]
         std::process::exit(137);
