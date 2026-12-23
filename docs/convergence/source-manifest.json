@@ -1559,7 +1559,7 @@
     },
     "crates/nazo-state/src/commit.rs": {
       "bytes": 33016,
-      "sha256": "d71da5a0d5a130aa0ce7880ce6a37a570fdfc00d5394f3979448200a5d436046"
+      "sha256": "53f85888c028a374f3c0fcea1cd9bad938e08a46759c5d07b9adf781063e0f3e"
     },
     "crates/nazo-state/src/commit/lanes.rs": {
       "bytes": 11196,
@@ -1590,8 +1590,8 @@
       "sha256": "8e34a3cc108ce63eb4cdc957542a90958ae49f3df315e80d61ae7fc63bd1a470"
     },
     "crates/nazo-state/src/durable/checkpoint/online.rs": {
-      "bytes": 9832,
-      "sha256": "f20996bc6bb5bf8d812eefabec5b281d29afa93a8cf5bbbcd7355b073500068c"
+      "bytes": 10487,
+      "sha256": "3692cbd13f4b725168e2ba0b9e5ef9f0f9f9154bd602d61101f013411b425d3d"
     },
     "crates/nazo-state/src/durable/edit.rs": {
       "bytes": 6320,
