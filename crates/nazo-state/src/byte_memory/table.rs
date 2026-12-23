@@ -827,36 +827,29 @@ impl Table {
 
     #[cfg(all(feature = "persistence", target_os = "linux"))]
     pub(crate) fn protected_at(&self, hash: u64, key: &[u8], now: Instant) -> bool {
-        self.locate(hash, key, super::clock::fixed(&now))
-            .and_then(|(_, row)| row)
-            .is_some_and(|row| row.no_evict)
+        let Some(bucket) = self.find(hash, key) else {
+            return false;
+        };
+        match bucket {
+            Bucket::Short(i) => {
+                let row = self.short.physical_entry(i);
+                row.no_evict && row.expires_at.is_none_or(|at| at > now)
+            }
+            Bucket::Heap(i) => {
+                let row = self.heap.rows.get_bucket(i).unwrap();
+                row.body.no_evict() && row.expires_at.is_none_or(|at| at > now)
+            }
+            Bucket::Long(i) => {
+                let row = self.long.rows.get_bucket(i).unwrap();
+                row.body.no_evict() && row.expires_at.is_none_or(|at| at > now)
+            }
+        }
     }
     #[cfg(all(feature = "persistence", target_os = "linux"))]
     pub(crate) fn overwrite_metadata(&mut self, hash: u64, key: &[u8], no_evict: bool) {
         let bucket = self.find(hash, key).expect("published row");
         self.set_no_evict(bucket, no_evict);
     }
-    #[cfg(feature = "persistence")]
-    pub(crate) fn visit_deadlines(&self, [short, long]: [bool; 2], mut visit: impl FnMut(Instant)) {
-        if short {
-            self.short.visit_deadlines(&mut visit);
-        }
-        if short && self.heap_deadline.is_some() {
-            for row in &self.heap.rows {
-                if let Some(at) = row.expires_at {
-                    visit(at);
-                }
-            }
-        }
-        if long {
-            for row in &self.long.rows {
-                if let Some(at) = row.expires_at {
-                    visit(at);
-                }
-            }
-        }
-    }
-
     #[cfg(any(test, feature = "search"))]
     pub(crate) fn visit_rows(
         &self,

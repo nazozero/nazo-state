@@ -181,7 +181,7 @@ fn byte_window_edges_and_repeated_keys_preserve_order_and_deadlines() -> io::Res
         ])
         .unwrap();
         let bytes = [
-            b"NZSTWAL2".as_slice(),
+            b"NZSTLOG1".as_slice(),
             &frame(&payload, crc32fast::hash(&payload)),
         ]
         .concat();
@@ -219,25 +219,6 @@ fn owned_replacement_transfers_the_previous_value_and_survives_checkpoint() -> i
     store.checkpoint()?;
     drop(store);
     W::open_with_shards(&bytes.0, 4)?.read(&k, |v| assert_eq!(v.unwrap(), &vec![3; 129]))?;
-    Ok(())
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn owned_bytes_follow_the_recorded_extent_format_after_reopen() -> io::Result<()> {
-    let dir = Temp::new();
-    let key = vec![0; 129];
-    let large = vec![9; 65537];
-    let expected = vec![71; 16384];
-    let sync = S::open_parallel_with_shards(&dir.0, 8)?;
-    assert!(sync.insert(key.clone(), large.clone())?.is_none());
-    drop(sync);
-    let write = W::open_with_shards(&dir.0, 8)?;
-    assert_eq!(write.insert(key.clone(), expected.clone())?, Some(large));
-    write.durability_barrier()?;
-    drop(write);
-    let reopened = S::open_with_shards(&dir.0, 8)?;
-    reopened.read(&key, |v| assert_eq!(v, Some(expected.as_slice())))?;
     Ok(())
 }
 
@@ -306,12 +287,6 @@ fn small_returned_predecessors_release_large_keys_across_reopen() -> io::Result<
         Ok(())
     };
     check(Temp::new())?;
-    #[cfg(target_os = "linux")]
-    {
-        let parallel = Temp::new();
-        drop(S::open_parallel_with_shards(&parallel.0, 4)?);
-        check(parallel)?;
-    }
     Ok(())
 }
 
@@ -334,10 +309,6 @@ fn foreign_nanosecond_wal_requires_exact_field_witness_and_survives_checkpoint()
         payload.extend([1, b'z']);
         frame(&payload, crc32fast::hash(&payload))
     }
-    let directory = Temp::new();
-    let wal = directory.0.join("state.wal");
-    let clock = FixedClock::new();
-    let open = || W::open_with_shards_and_clock(&directory.0, 4, clock);
     let seconds = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
@@ -347,6 +318,10 @@ fn foreign_nanosecond_wal_requires_exact_field_witness_and_survives_checkpoint()
     // A past predecessor followed by a live renewal forces the ordinary WAL's
     // second pass to recover its body and verify the historical field witness.
     for old in [stamp, Duration::new(1, 101)] {
+        let directory = Temp::new();
+        let wal = directory.0.join("state.wal");
+        let clock = FixedClock::new();
+        let open = || W::open_with_shards_and_clock(&directory.0, 4, clock);
         let mut renewal = Vec::new();
         if old != stamp {
             let mut payload = vec![1, 5, 1, b'k', 3, 1]; // Renew, body length 3, Some(deadline)
@@ -354,7 +329,7 @@ fn foreign_nanosecond_wal_requires_exact_field_witness_and_survives_checkpoint()
             payload.push(0); // no_evict = false
             renewal = frame(&payload, crc32fast::hash(&payload));
         }
-        let prefix = [b"NZSTWAL2".as_slice(), &timed_put_frame(b"abc", old)].concat();
+        let prefix = [b"NZSTLOG1".as_slice(), &timed_put_frame(b"abc", old)].concat();
         let mismatched = [
             prefix.as_slice(),
             &field(old + Duration::from_nanos(1)),
@@ -374,8 +349,11 @@ fn foreign_nanosecond_wal_requires_exact_field_witness_and_survives_checkpoint()
             db.checkpoint()?;
         }
         // A single live row produces exactly one Put in the replacement file.
-        let expected = [b"NZSTWAL2".as_slice(), &timed_put_frame(b"azc", stamp)].concat();
-        assert_eq!(fs::read(&wal)?, expected);
+        let expected = [b"NZSTLOG1".as_slice(), &timed_put_frame(b"azc", stamp)].concat();
+        assert_eq!(
+            fs::read(directory.0.join(".nazo-fixed/snapshot-2"))?,
+            expected
+        );
         open()?.read(b"k", |v| assert_eq!(v, Some(b"azc".as_slice())))?;
     }
     Ok(())
@@ -392,12 +370,12 @@ fn wal_timestamp_range_rejects_unreadable_deadlines_before_publication() -> io::
     let good = timed_put_frame(b"abc", max);
     let bad = timed_put_frame(b"new", beyond);
     // Even an operation overwritten by a valid row must be decoded and checked.
-    let unreadable = [b"NZSTWAL2".as_slice(), &bad, &good].concat();
+    let unreadable = [b"NZSTLOG1".as_slice(), &bad, &good].concat();
     fs::write(&wal, &unreadable)?;
     assert_eq!(open().err().unwrap().kind(), io::ErrorKind::InvalidData);
     assert_eq!(fs::read(&wal)?, unreadable);
 
-    let original = [b"NZSTWAL2".as_slice(), &good].concat();
+    let original = [b"NZSTLOG1".as_slice(), &good].concat();
     fs::write(&wal, &original)?;
     let db = open()?;
     let (wall, mono) = clock.sample().unwrap();
@@ -411,7 +389,10 @@ fn wal_timestamp_range_rejects_unreadable_deadlines_before_publication() -> io::
     db.read(b"k", |v| assert_eq!(v, Some(b"abc".as_slice())))?;
     db.checkpoint()?;
     drop(db);
-    assert_eq!(fs::read(&wal)?, original);
+    assert_eq!(
+        fs::read(directory.0.join(".nazo-fixed/snapshot-2"))?,
+        original
+    );
     open()?.read(b"k", |v| assert_eq!(v, Some(b"abc".as_slice())))?;
     Ok(())
 }

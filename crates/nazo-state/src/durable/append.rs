@@ -133,11 +133,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     let row = row.expect("validated metadata predecessor");
                     let op = put_operation(key, row.value, *expires_at, &mut times)?
                         .with_no_evict(*no_evict);
-                    Some(if self.ordinary_wal() {
-                        op.deadline_only(true)
-                    } else {
-                        op
-                    })
+                    Some(op.deadline_only(true))
                 }
                 crate::TransactionEdit::Value(change) => {
                     self.update_operation(key, row, change, &mut times)?
@@ -152,11 +148,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         put_operation(key, row.value, *at, &mut times)?.with_no_evict(row.no_evict);
                     let shorten =
                         can_shorten_deadline(row.expires_at, *at, self.fixed_deadline_mapping());
-                    Some(if shorten || self.ordinary_wal() {
-                        op.deadline_only(!shorten)
-                    } else {
-                        op
-                    })
+                    Some(op.deadline_only(!shorten))
                 }
             };
             if let Some(op) = op {
@@ -177,16 +169,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         Ok(())
     }
 
-    pub(super) fn frame_prefix_len(&self) -> usize {
-        #[cfg(target_os = "linux")]
-        {
-            self.journal.frame_prefix_len()
-        }
-        #[cfg(not(target_os = "linux"))]
-        {
-            0
-        }
-    }
     pub(super) fn append(&self, operations: &[WalOp<'_>]) -> io::Result<()> {
         self.healthy()?;
         if let [
@@ -198,9 +180,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             },
         ] = operations
         {
-            let mut frame = encode_put(key.0, value.0, Vec::new(), self.frame_prefix_len())?;
+            let mut frame =
+                encode_put(key.0, value.0, Vec::new(), crate::journal::FRAME_HEADER_LEN)?;
             set_put_frame_metadata(&mut frame, *no_evict);
-            return self.journal.append(frame);
+            crate::journal::seal_frame(&mut frame);
+            return self.journal.append_framed(frame);
         }
         // Wide multi-key writes can arrive through transaction edits as
         // well as replace_many_owned. Keep the same slice-oriented encoding.
@@ -212,7 +196,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(super) fn append_sized(&self, batch: &(impl Serialize + ?Sized)) -> io::Result<()> {
         // Count slice lengths without walking the payload. WriteFlavor
         // then appends whole slices, independent of iterator inlining.
-        let prefix = self.frame_prefix_len();
+        let prefix = crate::journal::FRAME_HEADER_LEN;
         let size = postcard::experimental::serialized_size(batch).map_err(codec_error)?;
         let capacity = prefix
             .checked_add(size)
@@ -223,22 +207,24 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             .map_err(io::Error::other)?;
         frame.resize(prefix, 0);
         postcard::to_io(batch, &mut frame).map_err(codec_error)?;
-        self.journal.append(frame)
+        crate::journal::seal_frame(&mut frame);
+        self.journal.append_framed(frame)
     }
     pub(super) fn append_operations(
         &self,
         operations: &(impl Serialize + ?Sized),
     ) -> io::Result<()> {
-        #[cfg(target_os = "linux")]
-        let bytes = self.journal.encode(operations).map_err(codec_error)?;
-        #[cfg(not(target_os = "linux"))]
-        let bytes = postcard::to_stdvec(operations).map_err(codec_error)?;
-        self.journal.append(bytes)
+        let prefix = crate::journal::FRAME_HEADER_LEN;
+        let mut frame = Vec::with_capacity(prefix + 64);
+        frame.resize(prefix, 0);
+        let mut bytes = postcard::to_extend(operations, frame).map_err(codec_error)?;
+        crate::journal::seal_frame(&mut bytes);
+        self.journal.append_framed(bytes)
     }
     #[doc(hidden)]
     #[cfg(feature = "fixed-clock")]
     pub fn supports_independent_puts(&self) -> bool {
-        SYNC && self.ordinary_wal()
+        SYNC
     }
     #[doc(hidden)]
     #[cfg(feature = "fixed-clock")]
@@ -254,29 +240,34 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return Ok(());
         };
         if !self.supports_independent_puts() {
-            return Err(io::Error::new(
-                io::ErrorKind::Unsupported,
-                "not a single WAL",
-            ));
+            return Err(io::Error::new(io::ErrorKind::Unsupported, "not a sync WAL"));
         }
+        let prefix = crate::journal::FRAME_HEADER_LEN;
         let mut frames = Vec::with_capacity(values.len() + 1);
         let mut buffer = Vec::new();
         for value in values {
-            frames.push(encode_put(&key, &value, buffer, 0)?);
+            let mut frame = encode_put(&key, &value, buffer, prefix)?;
+            crate::journal::seal_frame(&mut frame);
+            frames.push(frame);
             buffer = value;
             buffer.clear();
         }
-        frames.push(encode_put(&key, &last, buffer, 0)?);
+        let mut last_frame = encode_put(&key, &last, buffer, prefix)?;
+        crate::journal::seal_frame(&mut last_frame);
+        frames.push(last_frame);
         let mut frames = Some(frames);
         let direct = self.inner.update(&key, |entry| {
             #[cfg(feature = "search")]
             if self.search_cache().matches(&key) {
                 return (Change::Keep, Ok(false));
             }
-            for frame in frames.as_mut().unwrap() {
-                set_put_frame_metadata(frame, entry.is_some_and(|row| row.no_evict));
+            if entry.is_some_and(|row| row.no_evict) {
+                for frame in frames.as_mut().unwrap() {
+                    set_put_frame_metadata(frame, true);
+                    crate::journal::seal_frame(frame);
+                }
             }
-            match self.journal.append_frames(frames.take().unwrap()) {
+            match self.journal.append_frames_framed(frames.take().unwrap()) {
                 Ok(()) => (Change::set(last), Ok(true)),
                 Err(e) => (Change::Keep, Err(e)),
             }
@@ -285,7 +276,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         if !direct {
             for frame in frames.unwrap() {
                 let operations: Vec<Operation<&[u8], &[u8]>> =
-                    postcard::from_bytes(&frame).map_err(codec_error)?;
+                    postcard::from_bytes(&frame[prefix..]).map_err(codec_error)?;
                 let [
                     Operation::Put {
                         value,

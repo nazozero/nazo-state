@@ -259,13 +259,11 @@ impl<const SYNC: bool> Committer<SYNC> {
         sender
     }
 
-    pub(super) fn release_bytes(&self, state: &mut State) -> bool {
+    pub(super) fn release_bytes(&self, state: &mut State) {
         let charge = std::mem::take(&mut state.queued_bytes);
-        if charge == 0 {
-            return false;
+        if charge != 0 {
+            self.ingress.bytes.fetch_sub(charge, Ordering::Relaxed);
         }
-        self.ingress.bytes.fetch_sub(charge, Ordering::Relaxed);
-        true
     }
 
     // A descheduled producer blocks only its suffix. A writer with a

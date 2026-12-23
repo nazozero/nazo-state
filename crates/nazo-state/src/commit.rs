@@ -6,7 +6,6 @@ use parking_lot::{Condvar, Mutex};
 use std::io;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 pub(crate) mod lanes;
-#[cfg(target_os = "linux")]
 pub(crate) mod seal;
 use lanes::Ingress;
 
@@ -93,7 +92,8 @@ impl<const SYNC: bool> Committer<SYNC> {
         };
         self.healthy()?;
         // Another worker may already have included our cut in its prefix.
-        if state.completed >= cut.ticket {
+        let reached = if SYNC { state.durable } else { state.completed };
+        if reached >= cut.ticket {
             CUT.set(Cut::EMPTY);
             return Ok(());
         }
@@ -108,22 +108,32 @@ impl<const SYNC: bool> Committer<SYNC> {
             || (SYNC
                 && (through != cut.ticket
                     || state.completed != cut.ticket - 1
+                    || state.durable != cut.ticket - 1
                     || state.pending.len() != 1))
         {
             return Ok(());
         }
-        let Some(journal) = state.journal.take() else {
+        if state.journal.is_none() {
             return Ok(());
+        }
+        let _gate = if SYNC {
+            let Some(gate) = self.try_lock_sync_gate() else {
+                return Ok(());
+            };
+            Some(gate)
+        } else {
+            None
         };
+        let journal = state.journal.take().unwrap();
         self.release_bytes(&mut state);
         if state.pending.len() == 1 {
             let frame = state.pending.pop().unwrap();
             drop(state);
             self.write(journal, through, |journal| match &frame {
-                Payload::Single(bytes) if bytes.len() <= crate::journal::SMALL_PAYLOAD => {
-                    journal.append_buffered_frame::<SYNC>(bytes)
+                Payload::Single(bytes) | Payload::Return(_, bytes) => {
+                    journal.append_framed_single::<SYNC>(bytes)
                 }
-                _ => journal.append_segments::<SYNC>(std::iter::once(frame.segment())),
+                _ => journal.append_framed_gathered::<SYNC>(frame.segment().0.iter()),
             })?;
         } else {
             // Keep the admission buffer for the next pipeline. Never
@@ -131,7 +141,7 @@ impl<const SYNC: bool> Committer<SYNC> {
             let batch: smallvec::SmallVec<[Payload; 64]> = state.pending.drain(..).collect();
             drop(state);
             self.write(journal, through, |journal| {
-                journal.append_gathered::<SYNC>(batch.iter().flat_map(|p| p.segment().0))
+                journal.append_framed_gathered::<SYNC>(batch.iter().flat_map(|p| p.segment().0))
             })?;
         }
         CUT.set(Cut::EMPTY);
@@ -305,9 +315,14 @@ impl<const SYNC: bool> Committer<SYNC> {
             .fail_writes();
     }
 
+    #[cfg(test)]
     pub(crate) fn append(&self, payload: Vec<u8>) -> io::Result<()> {
+        self.append_framed(crate::journal::wrap_frame(&payload))
+    }
+
+    pub(crate) fn append_framed(&self, frame: Vec<u8>) -> io::Result<()> {
         if self.capturing() {
-            return self.defer(1, Payload::Single(payload));
+            return self.defer(1, Payload::Single(frame));
         }
         let mut state = self.state.lock();
         self.healthy()?;
@@ -316,23 +331,33 @@ impl<const SYNC: bool> Committer<SYNC> {
         // Taking the journal directly is correct only when no older ticket
         // is queued. Large payloads take the ordinary group path.
         if !SYNC
-            && payload.len() <= crate::journal::SMALL_PAYLOAD
+            && frame.len() <= crate::journal::SMALL_PAYLOAD + crate::journal::FRAME_HEADER_LEN
             && state.pending.is_empty()
             && let Some(journal) = state.journal.take()
         {
             state.next_ticket = ticket;
             drop(state);
             return self.write(journal, ticket, |journal| {
-                journal.append_batch_with_sync::<SYNC>(std::iter::once(payload))
+                journal.append_framed_single::<SYNC>(&frame)
             });
         }
-        state.pending.push(Payload::Single(payload));
+        state.pending.push(Payload::Single(frame));
         state.next_ticket = ticket;
 
-        self.await_write(state, ticket)
+        self.await_write::<SYNC>(state, ticket)
     }
 
+    #[cfg(test)]
     pub(crate) fn append_ordered(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
+        self.append_ordered_framed(
+            frames
+                .into_iter()
+                .map(|p| crate::journal::wrap_frame(&p))
+                .collect(),
+        )
+    }
+
+    pub(crate) fn append_ordered_framed(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         if self.capturing() && !frames.is_empty() {
             return self.defer(frames.len() as u64, Payload::Ordered(frames));
         }
@@ -342,22 +367,32 @@ impl<const SYNC: bool> Committer<SYNC> {
         )
     }
 
-    #[cfg(any(target_os = "linux", feature = "fixed-clock"))]
+    #[cfg(all(test, any(target_os = "linux", feature = "fixed-clock")))]
     pub(crate) fn append_frames(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
+        self.append_frames_framed(
+            frames
+                .into_iter()
+                .map(|p| crate::journal::wrap_frame(&p))
+                .collect(),
+        )
+    }
+
+    #[cfg(any(target_os = "linux", feature = "fixed-clock"))]
+    pub(crate) fn append_frames_framed(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         self.enqueue(1, frames.into_iter().map(Payload::Single))
     }
 
     // Publish borrowed puts from the exact frames the I/O leader commits.
     // The group shares ownership even when a different shard leads the I/O.
     #[cfg(target_os = "linux")]
-    pub(crate) fn append_shared(&self, frames: std::sync::Arc<[Vec<u8>]>) -> io::Result<()> {
+    pub(crate) fn append_shared_framed(&self, frames: std::sync::Arc<[Vec<u8>]>) -> io::Result<()> {
         self.enqueue(1, std::iter::once(Payload::Shared(frames)))
     }
 
     fn enqueue(&self, frames: u64, payloads: impl IntoIterator<Item = Payload>) -> io::Result<()> {
         let mut state = self.state.lock();
         let ticket = self.reserve(&mut state, frames, payloads)?;
-        self.await_write(state, ticket)
+        self.await_write::<SYNC>(state, ticket)
     }
 
     fn reserve(
@@ -381,10 +416,20 @@ impl<const SYNC: bool> Committer<SYNC> {
         Ok(ticket)
     }
 
+    #[cfg(test)]
+    pub(crate) fn queue_visible(&self, frames: Vec<Vec<u8>>) -> io::Result<u64> {
+        self.queue_visible_framed(
+            frames
+                .into_iter()
+                .map(|p| crate::journal::wrap_frame(&p))
+                .collect(),
+        )
+    }
+
     /// Limit outstanding early frames, including frames already in I/O.
     /// Under pressure a caller can drain previously published work while it
     /// still owns its shards. No I/O leader ever needs those guards.
-    pub(crate) fn queue_visible(&self, frames: Vec<Vec<u8>>) -> io::Result<u64> {
+    pub(crate) fn queue_visible_framed(&self, frames: Vec<Vec<u8>>) -> io::Result<u64> {
         // Tickets on a publish-first handle also bound the in-flight allocations.
         // Give small buffers room to overlap while retaining the limit of one
         // MAX_WRITE_KEYS group of arbitrarily large frames.
@@ -403,7 +448,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         let mut state = self.state.lock();
         while charge > 0 && self.issued() - state.completed > BUDGET - charge {
             let through = self.issued();
-            self.await_write(state, through)?;
+            self.await_write::<false>(state, through)?;
             state = self.state.lock();
         }
         if charge == 0 {
@@ -418,58 +463,114 @@ impl<const SYNC: bool> Committer<SYNC> {
     }
 
     pub(crate) fn complete_visible(&self, ticket: u64) -> io::Result<()> {
-        self.await_write(self.state.lock(), ticket)
+        self.await_write::<false>(self.state.lock(), ticket)
     }
 
     pub(crate) fn drain_visible(&self) -> io::Result<()> {
         let state = self.state.lock();
         let ticket = self.issued();
-        self.await_write(state, ticket)
+        self.await_write::<false>(state, ticket)
     }
 
-    fn await_write<'a>(
+    fn await_write<'a, const PIPELINE: bool>(
         &'a self,
         mut state: parking_lot::MutexGuard<'a, State>,
         ticket: u64,
     ) -> io::Result<()> {
         loop {
             self.healthy()?;
-            if state.completed >= ticket {
+            let reached = if SYNC { state.durable } else { state.completed };
+            if reached >= ticket {
                 return Ok(());
             }
             if state.journal.is_some() {
                 state.gather(self.issued());
-                if state.pending.is_empty() {
+                if !state.pending.is_empty() {
+                    // Overlap Stage 1 (writev) with Stage 2 (fdatasync) only
+                    // for concurrent multi-writer large frames (>= 256 KiB)
+                    // where kernel copy time overlaps with another writer's
+                    // fdatasync. Single-thread and single-owner TCP workers
+                    // skip the extra fd dup/close and lock round-trips.
+                    const PIPELINE_MIN_FRAME: usize = 256 * 1024;
+                    let is_large = |p: &Payload| {
+                        p.segment()
+                            .0
+                            .first()
+                            .is_some_and(|f| f.len() >= PIPELINE_MIN_FRAME)
+                    };
+                    let batch_large = PIPELINE
+                        && SYNC
+                        && (state.pending.len() > 1 || self.sync_gate.is_locked())
+                        && (state.pending.first().is_some_and(is_large)
+                            || state.pending.last().is_some_and(is_large));
+                    let defer_small = SYNC && !batch_large && self.sync_gate.is_locked();
+                    if !defer_small {
+                        let journal = state.journal.take().unwrap();
+                        // Tickets are assigned in queue order without gaps. Taking the
+                        // entire queue commits exactly through its last issued ticket.
+                        let completed = state.next_ticket;
+                        let batch = std::mem::take(&mut state.pending);
+                        self.release_bytes(&mut state);
+                        drop(state);
+                        let mut leader = Leadership {
+                            owner: self,
+                            journal: Some(journal),
+                        };
+                        if !SYNC || !batch_large {
+                            let result =
+                                write_batch::<SYNC>(leader.journal.as_mut().unwrap(), &batch);
+                            leader.finish_batch(result, Some(completed), batch)?;
+                            if completed >= ticket {
+                                return Ok(());
+                            }
+                            state = self.state.lock();
+                            continue;
+                        }
+                        let result = write_batch::<false>(leader.journal.as_mut().unwrap(), &batch);
+                        if result.is_err() {
+                            leader.finish_batch(result, Some(completed), batch)?;
+                            unreachable!();
+                        }
+                        // Pipeline Stage 2 (fdatasync) with the next Stage 1 (writev):
+                        // clone the active fd before returning the journal so another
+                        // writer can immediately append the next batch while we sync.
+                        let sync = self.try_lock_sync_gate().map(|gate| {
+                            let file = leader.journal.as_ref().unwrap().sync_handle();
+                            (gate, file)
+                        });
+                        leader.finish_write(completed, batch, sync.is_none());
+                        if let Some((gate, file)) = sync {
+                            let guard = SyncGuard {
+                                owner: self,
+                                gate: Some(gate),
+                            };
+                            guard.finish(file.and_then(|f| f.sync_data()), completed)?;
+                            if completed >= ticket {
+                                return Ok(());
+                            }
+                        }
+                        state = self.state.lock();
+                        continue;
+                    }
+                } else if !SYNC || state.completed < ticket {
                     self.wait_gap(&mut state)?;
                     continue;
                 }
-                let journal = state.journal.take().unwrap();
-                // Tickets are assigned in queue order without gaps. Taking the
-                // entire queue commits exactly through its last issued ticket.
-                let completed = state.next_ticket;
-                let batch = std::mem::take(&mut state.pending);
-                let gather = self.release_bytes(&mut state);
+            }
+            if SYNC
+                && state.completed >= ticket
+                && state.journal.is_some()
+                && let Some(gate) = self.try_lock_sync_gate()
+            {
+                let through = state.completed;
+                let file = state.journal.as_ref().unwrap().sync_handle();
                 drop(state);
-                let mut leader = Leadership {
+                let guard = SyncGuard {
                     owner: self,
-                    journal: Some(journal),
+                    gate: Some(gate),
                 };
-                let result = (|| {
-                    let journal = leader.journal.as_mut().unwrap();
-                    if gather
-                        && let [Payload::Single(bytes)] = &batch[..]
-                        && bytes.len() <= crate::journal::SMALL_PAYLOAD
-                    {
-                        return journal.append_buffered_frame::<SYNC>(bytes);
-                    }
-                    if gather && batch.len() > 1 {
-                        return journal
-                            .append_gathered::<SYNC>(batch.iter().flat_map(|p| p.segment().0));
-                    }
-                    journal.append_segments::<SYNC>(batch.iter().map(Payload::segment))
-                })();
-                leader.finish_batch(result, Some(completed), batch)?;
-                if completed >= ticket {
+                guard.finish(file.and_then(|f| f.sync_data()), through)?;
+                if through >= ticket {
                     return Ok(());
                 }
                 state = self.state.lock();
@@ -494,11 +595,12 @@ impl<const SYNC: bool> Committer<SYNC> {
     }
 
     /// The caller excludes competing checkpoints and holds writers through snapshot capture.
+    #[cfg(test)]
     pub(crate) fn checkpoint(
         &self,
         payload: &mut crate::journal::SnapshotPayload<'_>,
-    ) -> io::Result<std::fs::File> {
-        let _gate = self.sync_gate.lock();
+    ) -> io::Result<()> {
+        let _gate = self.lock_sync_gate();
         // Own the append cursor before snapshot serialization. Once the
         // encoder releases the shard guards, later tickets may queue, but
         // cannot reach the old inode or advance the checkpoint's prefix.
@@ -507,20 +609,17 @@ impl<const SYNC: bool> Committer<SYNC> {
             journal: self.checkpoint_state()?.journal.take(),
         };
         let journal = leader.journal.as_mut().unwrap();
-        let path = journal.checkpoint_path();
-        let replacement = Journal::prepare_checkpoint(&path, payload)?;
-        let result = journal.publish_checkpoint(&path, replacement);
+        let result = journal.checkpoint(payload);
         leader.finish(result, None)
     }
 
+    #[cfg(test)]
     fn checkpoint_state(&self) -> io::Result<parking_lot::MutexGuard<'_, State>> {
         let mut state = self.state.lock();
         self.healthy()?;
-        if !SYNC {
-            while state.journal.is_none() && state.pending.is_empty() {
-                self.ready.wait(&mut state);
-                self.healthy()?;
-            }
+        while state.journal.is_none() && state.pending.is_empty() {
+            self.ready.wait(&mut state);
+            self.healthy()?;
         }
         if state.journal.is_none()
             || !state.pending.is_empty()
@@ -537,7 +636,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     pub(crate) fn written_prefix(&self) -> io::Result<u64> {
         let state = self.state.lock();
         self.healthy()?;
-        Ok(state.completed)
+        Ok(if SYNC { state.durable } else { state.completed })
     }
 
     #[cold]
@@ -549,11 +648,12 @@ impl<const SYNC: bool> Committer<SYNC> {
 
     #[cold]
     #[inline(never)]
-    pub(crate) fn snapshot_end(&self) -> io::Result<(u64, u64)> {
+    pub(crate) fn snapshot_end(&self) -> io::Result<(u64, u64, u64)> {
         self.complete_visible(self.issued())?;
         let mut state = self.idle_journal()?;
         let end = state.journal.as_mut().unwrap().end()?;
-        Ok((end, state.written_frames()))
+        let ticket = if SYNC { state.durable } else { state.completed };
+        Ok((end, state.written_frames(), ticket))
     }
 
     fn idle_journal(&self) -> io::Result<parking_lot::MutexGuard<'_, State>> {
@@ -564,87 +664,6 @@ impl<const SYNC: bool> Committer<SYNC> {
         }
         self.healthy()?;
         Ok(state)
-    }
-    // The caller serializes checkpoints. Only the writer owns the append
-    // cursor. Copy from a separate descriptor at complete batch boundaries.
-    #[cold]
-    #[inline(never)]
-    pub(crate) fn compact(
-        &self,
-        build: impl FnOnce(std::fs::File, u64, u64, &mut std::fs::File) -> io::Result<u64>,
-    ) -> io::Result<std::fs::File> {
-        use std::io::{Read, Seek, SeekFrom};
-        let (path, input, begin, frames) = {
-            let mut state = self.idle_journal()?;
-            let journal = state.journal.as_mut().unwrap();
-            let (input, end) = journal.checkpoint_source()?;
-            (
-                journal.checkpoint_path(),
-                input,
-                end,
-                state.written_frames(),
-            )
-        };
-        let mut tail = input.try_clone()?;
-        let mut next = Journal::new_generation(&path)?;
-        let mut copied = build(input, begin, frames, &mut next)?;
-        tail.seek(SeekFrom::Start(copied))?;
-        let mut copy = |file: &mut std::fs::File, n: u64| -> io::Result<()> {
-            if io::copy(&mut tail.by_ref().take(n), file)? != n {
-                return Err(io::ErrorKind::UnexpectedEof.into());
-            }
-            Ok(())
-        };
-        // Bound catch-up under sustained overload. The original generation
-        // stays authoritative until the replacement is complete and synced.
-        // Reuse the temporary file and cursor. Never interrupt an in-flight sync.
-        const MAX_PASSES: usize = 96;
-        const MAX_CATCHUP: std::time::Duration = std::time::Duration::from_secs(2);
-        let started = std::time::Instant::now();
-        let mut pass = 0;
-        loop {
-            pass += 1;
-            let end = self.idle_journal()?.journal.as_mut().unwrap().end()?;
-            copy(&mut next, end - copied)?;
-            copied = end;
-            next.sync_all()?;
-            #[cfg(test)]
-            tests::after_catchup_sync(self, pass)?;
-            let _gate = self.sync_gate.lock();
-            let mut state = self.idle_journal()?;
-            let remaining = state.journal.as_mut().unwrap().end()? - copied;
-            if remaining > 256 * 1024 {
-                let elapsed = started.elapsed();
-                #[cfg(test)]
-                let elapsed = tests::catchup_elapsed(elapsed);
-                if elapsed >= MAX_CATCHUP || pass == MAX_PASSES {
-                    drop(state);
-                    drop(_gate);
-                    return Err(io::Error::new(
-                        io::ErrorKind::WouldBlock,
-                        format!(
-                            "checkpoint catch-up exhausted after {pass} passes in {elapsed:?} ({remaining} WAL bytes pending)"
-                        ),
-                    ));
-                }
-                continue;
-            }
-            let mut leader = Leadership {
-                owner: self,
-                journal: state.journal.take(),
-            };
-            drop(state);
-            if remaining != 0 {
-                copy(&mut next, remaining)?;
-                next.sync_all()?;
-            }
-            let result = leader
-                .journal
-                .as_mut()
-                .unwrap()
-                .publish_checkpoint(&path, next);
-            return leader.finish(result, None);
-        }
     }
 
     pub(crate) fn sync_through(&self, ticket: u64) -> io::Result<()> {
@@ -661,7 +680,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     // with the WAL owner. A concurrent append may reach disk too, but only
     // the completed prefix sampled *before* sync_data is proven durable.
     pub(crate) fn sync_dirty(&self) -> io::Result<()> {
-        let _gate = self.sync_gate.lock();
+        let _gate = self.lock_sync_gate();
         let (file, through) = {
             let mut state = self.state.lock();
             loop {
@@ -684,7 +703,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     }
 
     pub(crate) fn sync_prefix(&self) -> io::Result<()> {
-        let _gate = self.sync_gate.lock();
+        let _gate = self.lock_sync_gate();
         let mut state = self.state.lock();
         loop {
             self.healthy()?;
@@ -704,6 +723,20 @@ impl<const SYNC: bool> Committer<SYNC> {
         }
     }
 
+    pub(crate) fn lock_sync_gate(&self) -> GateGuard<'_, SYNC> {
+        GateGuard {
+            owner: self,
+            gate: Some(self.sync_gate.lock()),
+        }
+    }
+
+    fn try_lock_sync_gate(&self) -> Option<GateGuard<'_, SYNC>> {
+        self.sync_gate.try_lock().map(|gate| GateGuard {
+            owner: self,
+            gate: Some(gate),
+        })
+    }
+
     fn healthy(&self) -> io::Result<()> {
         if self.is_failed() {
             Err(io::Error::other(
@@ -713,6 +746,13 @@ impl<const SYNC: bool> Committer<SYNC> {
             Ok(())
         }
     }
+}
+
+fn write_batch<const SYNC: bool>(journal: &mut Journal, batch: &[Payload]) -> io::Result<()> {
+    if let [Payload::Single(bytes) | Payload::Return(_, bytes)] = batch {
+        return journal.append_framed_single::<SYNC>(bytes);
+    }
+    journal.append_framed_gathered::<SYNC>(batch.iter().flat_map(|p| p.segment().0))
 }
 
 /// No user code runs while this guard owns the journal. The guard still makes
@@ -728,6 +768,21 @@ impl<const SYNC: bool> Leadership<'_, SYNC> {
         self.finish_batch(result, completed, Vec::new())
     }
 
+    fn finish_write(mut self, completed: u64, mut batch: Vec<Payload>, notify_all: bool) {
+        let mut state = self.owner.state.lock();
+        state.completed = completed;
+        for payload in &mut batch {
+            if let Payload::Return(origin, bytes) = payload {
+                state.lanes[*origin].give_back(bytes);
+            }
+        }
+        state.journal = self.journal.take();
+        drop(state);
+        if notify_all {
+            self.owner.ready.notify_all();
+        }
+    }
+
     fn finish_batch<T>(
         mut self,
         result: io::Result<T>,
@@ -735,7 +790,8 @@ impl<const SYNC: bool> Leadership<'_, SYNC> {
         mut batch: Vec<Payload>,
     ) -> io::Result<T> {
         let mut state = self.owner.state.lock();
-        if result.is_err() {
+        let failed = result.is_err() || self.owner.is_failed();
+        if failed {
             self.owner.failed.store(true, Ordering::Release);
             state.pending.clear();
         } else if let Some(completed) = completed {
@@ -750,6 +806,12 @@ impl<const SYNC: bool> Leadership<'_, SYNC> {
         } else {
             // Successful explicit sync or publication of a synced snapshot.
             state.durable = state.completed;
+            if SYNC {
+                self.owner
+                    .ingress
+                    .completed
+                    .store(state.durable, Ordering::Relaxed);
+            }
         }
         for payload in &mut batch {
             if let Payload::Return(origin, bytes) = payload {
@@ -759,7 +821,11 @@ impl<const SYNC: bool> Leadership<'_, SYNC> {
         state.journal = self.journal.take();
         drop(state);
         self.owner.ready.notify_all();
-        result
+        if failed {
+            result.and_then(|_| self.owner.healthy().map(|()| unreachable!()))
+        } else {
+            result
+        }
     }
 }
 
@@ -772,6 +838,71 @@ impl<const SYNC: bool> Drop for Leadership<'_, SYNC> {
             state.journal = Some(journal);
             drop(state);
             self.owner.ready.notify_all();
+        }
+    }
+}
+
+/// Releases `sync_gate` BEFORE synchronizing with `state` and waking `ready`,
+/// so no waiter that observed `sync_gate` locked under `state` can ever miss a
+/// wakeup—including on early returns, `?` errors, or panic unwinds.
+pub(crate) struct GateGuard<'a, const SYNC: bool> {
+    owner: &'a Committer<SYNC>,
+    gate: Option<parking_lot::MutexGuard<'a, ()>>,
+}
+
+impl<const SYNC: bool> Drop for GateGuard<'_, SYNC> {
+    fn drop(&mut self) {
+        if let Some(gate) = self.gate.take() {
+            drop(gate);
+            drop(self.owner.state.lock());
+            self.owner.ready.notify_all();
+        }
+    }
+}
+
+/// Fail-closed guard for Stage 2 (`fdatasync`) in the SYNC write/fsync pipeline.
+struct SyncGuard<'a, const SYNC: bool> {
+    owner: &'a Committer<SYNC>,
+    gate: Option<GateGuard<'a, SYNC>>,
+}
+
+impl<const SYNC: bool> SyncGuard<'_, SYNC> {
+    fn finish(mut self, result: io::Result<()>, through: u64) -> io::Result<()> {
+        let outcome = {
+            let mut state = self.owner.state.lock();
+            if result.is_err() || self.owner.is_failed() {
+                self.owner.failed.store(true, Ordering::Release);
+                state.pending.clear();
+                result.and_then(|()| self.owner.healthy())
+            } else {
+                state.durable = state.durable.max(through);
+                if SYNC {
+                    self.owner
+                        .ingress
+                        .completed
+                        .store(state.durable, Ordering::Relaxed);
+                }
+                #[cfg(test)]
+                if let Some(journal) = state.journal.as_mut() {
+                    journal.record_sync();
+                }
+                Ok(())
+            }
+        };
+        drop(self.gate.take());
+        outcome
+    }
+}
+
+impl<const SYNC: bool> Drop for SyncGuard<'_, SYNC> {
+    fn drop(&mut self) {
+        if let Some(gate) = self.gate.take() {
+            {
+                let mut state = self.owner.state.lock();
+                self.owner.failed.store(true, Ordering::Release);
+                state.pending.clear();
+            }
+            drop(gate);
         }
     }
 }

@@ -10,6 +10,7 @@ fn fixture(name: &str) -> PathBuf {
             .as_nanos()
     ));
     fs::create_dir_all(dir.join(DIR)).unwrap();
+    fs::write(dir.join(DIR).join("owner"), ROOT).unwrap();
     dir
 }
 fn data(path: &Path, payload: &[u8]) -> u64 {
@@ -26,6 +27,18 @@ fn replay(dir: &Path) -> io::Result<Vec<Vec<u8>>> {
     Ok(rows)
 }
 #[test]
+fn missing_or_unknown_root_never_initializes_a_fresh_store() {
+    let d = fixture("missing");
+    assert!(replay(&d).is_err());
+    let path = d.join(WAL_NAME);
+    assert!(!path.exists());
+    fs::write(&path, b"OBSOLETE").unwrap();
+    assert!(replay(&d).is_err());
+    assert_eq!(fs::read(path).unwrap(), b"OBSOLETE");
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
 fn intent_with_empty_successor_and_torn_active_tail() {
     for tail in [false, true] {
         let d = fixture("intent");
@@ -41,6 +54,12 @@ fn intent_with_empty_successor_and_torn_active_tail() {
                 .unwrap();
         } else {
             Journal::new_generation(&active).unwrap();
+            OpenOptions::new()
+                .append(true)
+                .open(wal(&d, 1))
+                .unwrap()
+                .write_all(b"torn")
+                .unwrap();
         }
         Root {
             snapshot: 0,
@@ -56,6 +75,11 @@ fn intent_with_empty_successor_and_torn_active_tail() {
             expected.push(b"next".to_vec());
         }
         assert_eq!(replay(&d).unwrap(), expected);
+        if !tail {
+            let mut next = OpenOptions::new().append(true).open(&active).unwrap();
+            write_frame::<true>(&mut next, b"after").unwrap();
+            expected.push(b"after".to_vec());
+        }
         assert_eq!(replay(&d).unwrap(), expected);
         fs::remove_dir_all(d).unwrap();
     }
@@ -63,12 +87,12 @@ fn intent_with_empty_successor_and_torn_active_tail() {
 #[test]
 fn retry_offset_must_be_a_frame_boundary_and_root_is_not_overwritten_on_error() {
     let d = fixture("offset");
-    let length = data(&snapshot(&d, 1), b"snapshot");
+    let length = data(&snapshot(&d, 2), b"snapshot");
     let start = data(&wal(&d, 2), b"covered");
     let mut f = OpenOptions::new().append(true).open(wal(&d, 2)).unwrap();
     write_frame::<true>(&mut f, b"suffix").unwrap();
     let root = Root {
-        snapshot: 1,
+        snapshot: 2,
         length,
         previous: 0,
         active: 2,
@@ -103,11 +127,43 @@ fn retry_offset_must_be_a_frame_boundary_and_root_is_not_overwritten_on_error() 
     fs::remove_dir_all(d).unwrap();
 }
 
+type StageHook = Box<dyn FnMut(&str) -> io::Result<()>>;
+
+std::thread_local! {
+    static STAGE_HOOK: std::cell::RefCell<Option<StageHook>> = std::cell::RefCell::new(None);
+}
+
+pub(crate) fn with_stage_hook<R>(
+    hook: impl FnMut(&str) -> io::Result<()> + 'static,
+    f: impl FnOnce() -> R,
+) -> R {
+    STAGE_HOOK.with(|slot| *slot.borrow_mut() = Some(Box::new(hook)));
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            STAGE_HOOK.with(|slot| *slot.borrow_mut() = None);
+        }
+    }
+    let _reset = Reset;
+    f()
+}
+
 pub(crate) fn at(stage: &str) -> io::Result<()> {
+    STAGE_HOOK.with(|slot| {
+        if let Some(hook) = slot.borrow_mut().as_mut() {
+            hook(stage)
+        } else {
+            Ok(())
+        }
+    })?;
     if std::env::var_os("NAZO_TEST_FIXED_KILL").is_some_and(|v| v == stage) {
+        #[cfg(windows)]
+        std::process::exit(137);
+        #[cfg(unix)]
         std::process::Command::new("kill")
             .args(["-KILL", &std::process::id().to_string()])
             .status()?;
+        #[cfg(unix)]
         panic!("SIGKILL did not terminate child");
     }
     Ok(())
@@ -115,6 +171,7 @@ pub(crate) fn at(stage: &str) -> io::Result<()> {
 
 #[test]
 fn fixed_publication_crash_matrix() -> io::Result<()> {
+    #[cfg(unix)]
     use std::os::unix::process::ExitStatusExt;
     if let Some(path) = std::env::var_os("NAZO_TEST_FIXED_CHILD") {
         let wal =
@@ -122,7 +179,7 @@ fn fixed_publication_crash_matrix() -> io::Result<()> {
         wal.append(b"prior".to_vec())?;
         wal.sync_dirty()?;
         let (mut plan, input, mut out) = wal.fixed_plan()?;
-        let (end, _) = wal.seal(&mut plan)?;
+        let (end, _, _) = wal.seal(&mut plan)?;
         wal.append(b"later".to_vec())?;
         wal.sync_dirty()?;
         write_frame::<false>(&mut out, b"prior")?;
@@ -139,7 +196,7 @@ fn fixed_publication_crash_matrix() -> io::Result<()> {
                 .open(self::wal(Path::new(&path), 1))?
                 .set_len(64 << 20)?;
         }
-        plan.publish(end, out)?;
+        plan.publish(end, out)?.retire();
         if retiring {
             std::thread::sleep(std::time::Duration::from_secs(5));
         }
@@ -155,15 +212,20 @@ fn fixed_publication_crash_matrix() -> io::Result<()> {
         "published",
         "retired",
         "closing",
+        #[cfg(target_os = "linux")]
         "discarding",
     ] {
         let d = fixture(point);
+        fs::remove_file(d.join(DIR).join("owner"))?;
         fs::remove_dir(d.join(DIR))?;
         let status = std::process::Command::new(std::env::current_exe()?)
             .arg("fixed_publication_crash_matrix")
             .env("NAZO_TEST_FIXED_CHILD", &d)
             .env("NAZO_TEST_FIXED_KILL", point)
             .status()?;
+        #[cfg(windows)]
+        assert_eq!(status.code(), Some(137));
+        #[cfg(unix)]
         assert_eq!(status.signal(), Some(9), "{point} {d:?}");
         let mut expected = vec![b"prior".to_vec()];
         if !matches!(point, "prebuilt" | "intent" | "exchanged") {
@@ -180,8 +242,12 @@ static CLOSING: std::sync::OnceLock<std::sync::mpsc::Sender<std::thread::Thread>
     std::sync::OnceLock::new();
 
 pub(crate) fn before_close(files: &[Option<File>; 2]) {
+    #[cfg(unix)]
     use std::os::unix::fs::MetadataExt;
+    #[cfg(not(unix))]
+    let _ = files;
     if let Some(sender) = CLOSING.get() {
+        #[cfg(unix)]
         assert!(
             files
                 .iter()
@@ -193,6 +259,7 @@ pub(crate) fn before_close(files: &[Option<File>; 2]) {
     at("closing").unwrap();
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn one_background_generation_and_synchronous_overflow() -> io::Result<()> {
     // Isolate the process-wide permit and the test barrier from other tests.
@@ -207,11 +274,12 @@ fn one_background_generation_and_synchronous_overflow() -> io::Result<()> {
         return Ok(());
     }
     let d = fixture("close");
+    fs::remove_file(d.join(DIR).join("owner"))?;
     fs::remove_dir(d.join(DIR))?;
     let wal = crate::commit::Committer::<false>::new(Journal::open(&d, |_| Ok(()))?);
     let checkpoint = |id| -> io::Result<()> {
         let (mut plan, input, mut out) = wal.fixed_plan()?;
-        let (end, _) = wal.seal(&mut plan)?;
+        let (end, _, _) = wal.seal(&mut plan)?;
         drop(input);
         write_frame::<false>(&mut out, b"image")?;
         let log = self::wal(&d, id);
@@ -223,7 +291,7 @@ fn one_background_generation_and_synchronous_overflow() -> io::Result<()> {
                 .open(&log)?
                 .set_len(64 << 20)?;
         }
-        plan.publish(end, out)?;
+        plan.publish(end, out)?.retire();
         assert!(!log.exists() && !image.exists());
         Ok(())
     };

@@ -101,7 +101,7 @@ fn fixed_clock_field_reopens_at_its_exact_absolute_deadline() -> io::Result<()> 
     // The future monotonic anchor keeps execution time outside the boundary check.
     for (wall, live) in [(stamp - tick, true), (stamp, false), (stamp + tick, false)] {
         let mono = Instant::now() + Duration::from_secs(3600);
-        let db = WriteStore::open_at::<false>(&dir, 2, wall, mono, false, None)?;
+        let db = WriteStore::open_at(&dir, 2, wall, mono, false, None)?;
         db.read(b"k", |row| {
             assert_eq!(row, live.then_some(expected.as_slice()))
         })?;
@@ -215,7 +215,6 @@ fn set_redo_failure_does_not_publish() {
         put_lanes: Box::default(),
         journal: Committer::new(journal),
         checkpoint: parking_lot::Mutex::new(None),
-        checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
         #[cfg(feature = "fixed-clock")]
         clock: None,
     };

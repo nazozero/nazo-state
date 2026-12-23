@@ -79,13 +79,14 @@ fn gathered_short_and_interrupted_writes_cross_frame_and_chunk_boundaries() {
         }
     }
     let payloads: Vec<_> = (0..35).map(|n| vec![n; (n % 5) as usize]).collect();
+    let framed: Vec<_> = payloads.iter().map(|p| wrap_frame(p)).collect();
     let mut expected = vec![];
     for p in &payloads {
         expected.extend(frame_header(p));
         expected.extend(p);
     }
     let mut short = Short(vec![], false);
-    write_group(&mut short, payloads.iter(), 16).unwrap();
+    write_framed_group(&mut short, framed.iter(), 16).unwrap();
     assert_eq!(short.0, expected);
 }
 

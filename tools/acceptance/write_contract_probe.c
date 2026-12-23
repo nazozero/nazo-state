@@ -108,13 +108,17 @@ int fsync(int fd) {
         if (mode("checkpoint-temp-eio")) { event("temp-eio\n"); errno=EIO; return -1; }
         int result=(int)syscall(SYS_fsync,fd);
         if (mode("checkpoint-lag")) {
-            event("catchup\n");
+            event("snapshot-sync\n");
             usleep(2100000);
         }
         if (mode("kill-checkpoint-temp")) { event("temp-synced\n"); raise(SIGSTOP); }
         return result;
     }
+    // Only the final root rename has a complete snapshot in the first generation.
     if (same(fd,".")) {
+        char image[4096];
+        snprintf(image, sizeof image, "%s/.nazo-fixed/snapshot-2", getenv("NAZO_WRITE_DIR"));
+        if (access(image, F_OK)) return (int)syscall(SYS_fsync,fd);
         if (mode("checkpoint-dir-eio")) { event("directory-eio\n"); errno=EIO; return -1; }
         if (mode("kill-checkpoint-renamed")) { event("renamed\n"); raise(SIGSTOP); }
     }

@@ -25,28 +25,44 @@ static void event(const char *text) {
 }
 
 ssize_t write(int fd, const void *data, size_t len) {
-    static unsigned writes;
+    static uint64_t end, written;
+    static int started, cut;
+    const size_t header = 20;
     if (target(fd)) {
         const char *mode = getenv("NAZO_OWNED_PHASE");
-        ++writes;
-        if (writes == 1 && strcmp(mode, "enospc-header") == 0) {
-            event("header-enospc\n");
-            errno = ENOSPC;
-            return -1;
+        if (!started) {
+            started = 1;
+            if (len < header) _exit(109);
+            const unsigned char *bytes = data;
+            uint64_t payload = 0;
+            for (unsigned i = 0; i < 8; ++i) payload |= (uint64_t)bytes[i] << (8 * i);
+            end = header + payload;
+            if (strcmp(mode, "enospc-header") == 0) {
+                event("header-enospc\n");
+                errno = ENOSPC;
+                return -1;
+            }
         }
-        if (writes == 2 && (strcmp(mode, "enospc-partial") == 0 || strcmp(mode, "kill-partial") == 0)) {
-            if (len < 2) _exit(109);
-            ssize_t written = syscall(SYS_write, fd, data, len / 2);
-            if (written != (ssize_t)(len / 2)) _exit(110);
+        int partial = strcmp(mode, "enospc-partial") == 0 || strcmp(mode, "kill-partial") == 0;
+        uint64_t offset = header + (end - header) / 2;
+        if (!cut && partial && written < offset && len >= offset - written) {
+            size_t part = (size_t)(offset - written);
+            ssize_t result = syscall(SYS_write, fd, data, part);
+            if (result != (ssize_t)part) _exit(110);
+            written += (uint64_t)result;
+            cut = 1;
             event("payload-partial\n");
             if (strcmp(mode, "kill-partial") == 0) raise(SIGSTOP);
-            return written;
+            return result;
         }
-        if (writes == 3 && strcmp(mode, "enospc-partial") == 0) {
+        if (cut && strcmp(mode, "enospc-partial") == 0) {
             event("payload-enospc\n");
             errno = ENOSPC;
             return -1;
         }
+        ssize_t result = syscall(SYS_write, fd, data, len);
+        if (result > 0) written += (uint64_t)result;
+        return result;
     }
     return syscall(SYS_write, fd, data, len);
 }

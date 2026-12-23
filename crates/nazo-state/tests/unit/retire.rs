@@ -1,5 +1,5 @@
 use super::*;
-use std::{fs, os::fd::AsRawFd};
+use std::{fs, io, os::fd::AsRawFd};
 
 #[test]
 fn only_unlinked_large_files_are_advised_and_failure_still_closes() -> io::Result<()> {

@@ -10,9 +10,6 @@ use std::{
     time::{Instant, SystemTime},
 };
 
-#[cfg(target_os = "linux")]
-use std::io::Read;
-
 type Stamp = Option<super::WireStamp>;
 type Op<'a> = Operation<&'a [u8], &'a [u8]>;
 
@@ -67,13 +64,6 @@ impl<'a> Recovery<'a> {
             mono,
             window: Vec::new(),
         }
-    }
-
-    #[cfg(target_os = "linux")]
-    pub(crate) fn extent(&mut self, r: &mut dyn Read, n: usize, crc: u32) -> io::Result<()> {
-        byte_recovery::visit(r, n, crc, &mut self.window, |op| {
-            op.replay(self.table, self.wall, self.mono)
-        })
     }
 
     pub(crate) fn ordinary(&mut self, file: &mut File) -> io::Result<Option<u64>> {

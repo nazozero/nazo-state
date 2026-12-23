@@ -67,7 +67,7 @@ def checkpoint_lag(binary, shim):
             assert reply(other) == reply(other) == b"+OK\r\n"
             assert reply(stream) == b"+OK\r\n"
             if not mute:
-                assert reply(stream) == b"-TRYAGAIN checkpoint catch-up budget exhausted\r\n"
+                assert reply(stream) == b"+OK\r\n"
             assert reply(stream) == b"+PONG\r\n"
         sock.sendall(frame(b"SET", b"a", b"after") + frame(b"GET", b"a") +
                      frame(b"NZSYNC") + frame(b"NZCHECKPOINT"))

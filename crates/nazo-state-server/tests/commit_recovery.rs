@@ -157,27 +157,30 @@ fn get(stream: &mut TcpStream, key: &[u8]) -> Vec<u8> {
     value
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn online_writeback_preserves_snapshot_and_suffix() {
     let payload = vec![b'x'; 64 << 10];
-    for fixed in ["0", "1"] {
+    for range in ["0", "4"] {
         let dir = Directory::new();
         {
             let server = Server::with_env(
                 &dir.0,
                 "everysec",
                 "yes",
-                &[
-                    ("NAZO_FIXED_SEAL", fixed),
-                    ("NAZO_CHECKPOINT_SYNC_RANGE_MIB", "4"),
-                ],
+                &[("NAZO_CHECKPOINT_SYNC_RANGE_MIB", range)],
             );
             let mut client = server.connect();
             for key in 0..144u16 {
                 okay(&mut client, &[b"SET", &key.to_be_bytes(), &payload]);
             }
-            okay(&mut client, &[b"NZCHECKPOINT"]);
+            for _ in 0..2 {
+                okay(&mut client, &[b"NZCHECKPOINT"]);
+                assert!(
+                    fs::read(dir.0.join("state.wal"))
+                        .unwrap()
+                        .starts_with(b"NZSTFIX1")
+                );
+            }
             okay(&mut client, &[b"SET", b"tail", b"after"]);
             okay(&mut client, &[b"NZSYNC"]);
         }
@@ -187,6 +190,11 @@ fn online_writeback_preserves_snapshot_and_suffix() {
             assert_eq!(get(&mut client, &key.to_be_bytes()), payload);
         }
         assert_eq!(get(&mut client, b"tail"), b"after");
+        assert!(
+            fs::read(dir.0.join("state.wal"))
+                .unwrap()
+                .starts_with(b"NZSTFIX1")
+        );
     }
 }
 

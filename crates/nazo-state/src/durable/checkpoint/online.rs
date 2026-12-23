@@ -36,42 +36,88 @@ fn write_frame(mut dst: impl Write, count: usize, body: &[u8]) -> io::Result<()>
 impl<const SYNC: bool> PersistentStore<SYNC> {
     #[cold]
     #[inline(never)]
-    pub(in crate::durable) fn online_checkpoint(&self) -> io::Result<()> {
-        let mut cut = self.checkpoint.lock();
-        *cut = None;
-        let wal = self.ordinary();
-        #[cfg(target_os = "linux")]
-        if std::env::var_os("NAZO_FIXED_SEAL").is_some_and(|v| v == "1") {
-            let (mut plan, input, mut output) = wal.fixed_plan()?;
-            let end = self.project(input, plan.begin, plan.origin, &mut output, || {
-                wal.seal(&mut plan)
-            })?;
-            plan.publish(end, output)?;
-            return self.healthy();
-        }
-        let old = wal.compact(|input, begin, origin, file| {
-            self.project(input, begin, origin, file, || wal.snapshot_end())
-        })?;
-        #[cfg(target_os = "linux")]
-        crate::route::RetiredJournal::Original(old).remove()?;
-        #[cfg(not(target_os = "linux"))]
-        drop(old);
-        self.healthy()
+    pub(in crate::durable) fn online_checkpoint(&self, serialize_publish: bool) -> io::Result<()> {
+        self.online_checkpoint_with_cut(serialize_publish, || Ok(()))
     }
 
-    fn project(
+    #[cold]
+    #[inline(never)]
+    pub(in crate::durable) fn online_checkpoint_with_cut(
+        &self,
+        serialize_publish: bool,
+        cut: impl FnOnce() -> io::Result<()>,
+    ) -> io::Result<()> {
+        let mut completed = self.checkpoint.lock();
+        self.healthy()?;
+        cut()?;
+        let wal = &self.journal;
+        let (_, mono) = self.times()?;
+        let prefix = wal.written_prefix()?;
+        if completed.as_ref().is_some_and(|prev| {
+            prev.prefix == prefix && prev.first_expiry.is_none_or(|at| mono < at)
+        }) {
+            return Ok(());
+        }
+        *completed = None;
+        let result = (|| -> io::Result<()> {
+            let (mut plan, input, mut output) = wal.fixed_plan()?;
+            let (end, sealed_ticket, first_expiry) =
+                self.project(input, plan.begin, plan.origin, &mut output, || {
+                    wal.seal(&mut plan)
+                })?;
+            // Embedded WriteStore checkpoints serialize snapshot publication
+            // against in-flight WrittenPrefix::sync() barriers so an EIO
+            // during publish fences them before returning. Background TCP
+            // checkpoints (everysec/NZSYNC) and SYNC stores skip this gate so
+            // snapshot fsync never stalls periodic sync or foreground ACKs.
+            let retired = {
+                let _publish_gate = serialize_publish.then(|| wal.lock_sync_gate());
+                match plan.publish(end, output) {
+                    Ok(retired) => retired,
+                    Err(error) => {
+                        if !matches!(
+                            error.kind(),
+                            io::ErrorKind::WouldBlock | io::ErrorKind::InvalidData
+                        ) {
+                            wal.fence();
+                        }
+                        return Err(error);
+                    }
+                }
+            };
+            retired.retire();
+            if first_expiry.is_none() || self.fixed_deadline_mapping() {
+                *completed = Some(super::CheckpointCut {
+                    prefix: sealed_ticket,
+                    first_expiry,
+                });
+            }
+            self.healthy()
+        })();
+        if let Err(error) = &result
+            && !matches!(
+                error.kind(),
+                io::ErrorKind::WouldBlock | io::ErrorKind::InvalidData
+            )
+        {
+            wal.fence();
+        }
+        result
+    }
+
+    pub(in crate::durable) fn project(
         &self,
         mut input: std::fs::File,
         begin: u64,
         origin: u64,
         file: &mut std::fs::File,
-        seal: impl FnOnce() -> io::Result<(u64, u64)>,
-    ) -> io::Result<u64> {
+        seal: impl FnOnce() -> io::Result<(u64, u64, u64)>,
+    ) -> io::Result<(u64, u64, Option<std::time::Instant>)> {
         let (wall, mono) = self.times()?;
-        let wal = self.ordinary();
+        let wal = &self.journal;
         let mut frame = 0u64;
-        let mut out = SnapshotFile::new(None, 0)?;
-        out.buffer = Vec::with_capacity(BLOCK);
+        let mut first_expiry: Option<std::time::Instant> = None;
+        let mut out = SnapshotFile::with_capacity(BLOCK);
         let mut ready = Vec::new();
         let mut spare = None;
         let mut dst = BufWriter::with_capacity(128 * 1024, file);
@@ -84,16 +130,23 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let mut window = Vec::new();
         let mut body = Vec::new();
         let mut cuts = Vec::with_capacity(self.inner.shard_count());
+        out.buffer.clear();
+        let mut count = 0usize;
         for shard in 0..self.inner.shard_count() {
             let mut positions = [0; STRIPES];
             for (stripe, pos) in positions.iter_mut().enumerate() {
-                out.buffer.clear();
-                let mut count = 0;
                 self.inner.snapshot_shard(shard, |table| {
                     *pos = wal.snapshot_position().wrapping_sub(origin);
                     table.visit_payloads(|key, value, at, flag| {
                         if self.inner.write_route(key).0 as usize & (STRIPES - 1) != stripe {
                             return Ok(());
+                        }
+                        if let Some(deadline) = at {
+                            if deadline <= mono {
+                                return Ok(());
+                            }
+                            first_expiry =
+                                Some(first_expiry.map_or(deadline, |old| old.min(deadline)));
                         }
                         let value_len = match &value {
                             crate::byte_memory::SnapshotValue::Bytes(v) => v.len(),
@@ -118,7 +171,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         spare = Some(bytes);
                     }
                 }
-                write_frame(&mut dst, count, &out.buffer)?;
+                if count != 0 && out.buffer.len() >= BLOCK {
+                    write_frame(&mut dst, count, &out.buffer)?;
+                    out.buffer.clear();
+                    count = 0;
+                    if out.buffer.capacity() > BLOCK {
+                        out.buffer = Vec::with_capacity(BLOCK);
+                    }
+                }
                 // Outside the shard guard. Only hint complete ranges already
                 // passed to the file, leaving the BufWriter and final fsync alone.
                 #[cfg(target_os = "linux")]
@@ -136,15 +196,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         writeback = Some(end);
                     }
                 }
-                if out.buffer.capacity() > BLOCK {
-                    out.buffer = Vec::with_capacity(BLOCK);
-                }
                 std::thread::yield_now();
             }
             cuts.push(positions);
         }
+        write_frame(&mut dst, count, &out.buffer)?;
         drop((out, spare, ready));
-        let (end, through) = seal()?;
+        let (end, through, sealed_ticket) = seal()?;
         let through = through.wrapping_sub(origin);
         let torn = journal::scan_frames(&mut reader, begin, end, &mut |r, n, crc, _| {
             frame += 1;
@@ -157,6 +215,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             if n <= r.buffer().len() {
                 byte_recovery::visit_encoded(&r.buffer()[..n], crc, |op, bytes| {
                     if after_cut(op.key()) {
+                        if let Some(stamp) = op.expires_at() {
+                            let deadline = crate::durable::recovered_deadline(stamp, wall, mono)?
+                                .unwrap_or(mono);
+                            first_expiry =
+                                Some(first_expiry.map_or(deadline, |old| old.min(deadline)));
+                        }
                         body.extend_from_slice(bytes);
                         count += 1;
                     }
@@ -166,6 +230,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             } else {
                 byte_recovery::visit_input(r, n, crc, &mut window, |op| {
                     if after_cut(op.key()) {
+                        if let Some(stamp) = op.expires_at() {
+                            let deadline = crate::durable::recovered_deadline(stamp, wall, mono)?
+                                .unwrap_or(mono);
+                            first_expiry =
+                                Some(first_expiry.map_or(deadline, |old| old.min(deadline)));
+                        }
                         postcard::to_io(&op, &mut body).map_err(codec_error)?;
                         count += 1;
                     }
@@ -178,6 +248,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return Err(invalid("checkpoint WAL frame boundary mismatch"));
         }
         dst.flush()?;
-        Ok(end)
+        Ok((end, sealed_ticket, first_expiry))
     }
 }

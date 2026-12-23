@@ -31,8 +31,11 @@ impl Drop for Directory {
 }
 
 fn frame_tags(dir: &Path) -> Vec<u8> {
-    let bytes = fs::read(dir.join("state.wal")).unwrap();
-    assert_eq!(&bytes[..8], b"NZSTWAL2");
+    let mut bytes = fs::read(dir.join("state.wal")).unwrap();
+    if bytes.starts_with(b"NZSTFIX1") {
+        bytes = fs::read(dir.join(".nazo-fixed/snapshot-2")).unwrap();
+    }
+    assert_eq!(&bytes[..8], b"NZSTLOG1");
     let mut rest = &bytes[8..];
     let mut tags = Vec::new();
     while !rest.is_empty() {
@@ -131,50 +134,6 @@ fn compact_staging_counts_live_owned_capacities_across_commands() {
         Ok(())
     })
     .unwrap();
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn compact_deadlines_follow_extent_tickets_and_checkpoint_generations() {
-    let d = Directory::new("extent");
-    let body = vec![0x57; 96 * 1024];
-    let at = Instant::now() + Duration::from_secs(3600);
-    {
-        let db = nazo_state::DurableStore::open_parallel_with_shards(&d.0, 4).unwrap();
-        assert_eq!(&fs::read(d.0.join("state.wal")).unwrap()[..8], b"NZSTPAR2");
-        db.put(b"timed", &body, None).unwrap();
-        db.put(b"untimed", &body, None).unwrap();
-        db.checkpoint().unwrap();
-    }
-    {
-        let db = WriteStore::open_with_shards_and_clock(&d.0, 4, FixedClock::new()).unwrap();
-        db.ordered_batch(&[b"timed", b"untimed"], |b| {
-            b.expire(0, Some(at))?;
-            b.expire(1, Some(at))?;
-            b.finish_command()
-        })
-        .unwrap();
-        db.durability_barrier().unwrap();
-    }
-    {
-        let db = nazo_state::DurableStore::open_with_shards_and_clock(&d.0, 4, FixedClock::new())
-            .unwrap();
-        assert!(db.ttl(b"timed").unwrap().flatten().is_some());
-        assert!(db.ttl(b"untimed").unwrap().flatten().is_some());
-        db.ordered_batch(&[b"timed", b"untimed"], |b| {
-            b.expire(0, Some(at - Duration::from_secs(30)))?;
-            b.finish_command()?;
-            b.expire(1, None)?;
-            b.finish_command()
-        })
-        .unwrap();
-    }
-    let db = WriteStore::open_with_shards(&d.0, 4).unwrap();
-    assert_eq!(db.ttl(b"untimed").unwrap(), Some(None));
-    assert!(db.ttl(b"timed").unwrap().flatten().is_some());
-    for key in [b"timed".as_slice(), b"untimed"] {
-        assert!(db.read(key, |v| v == Some(body.as_slice())).unwrap());
-    }
 }
 
 #[test]

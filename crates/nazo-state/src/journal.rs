@@ -9,17 +9,17 @@ use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
-#[cfg(target_os = "linux")]
 pub(crate) mod fixed;
+pub(crate) mod retire;
 
-const MAGIC: &[u8; 8] = b"NZSTWAL2";
-const FRAME_HEADER_LEN: usize = 20;
+const MAGIC: &[u8; 8] = b"NZSTLOG1";
+pub(crate) const FRAME_HEADER_LEN: usize = 20;
 // A short Write frame uses this much staging space on the I/O leader's
 // stack, independent of queue length.
 const SMALL_FRAME: usize = 128;
 pub(crate) const SMALL_PAYLOAD: usize = SMALL_FRAME - FRAME_HEADER_LEN;
 const WAL_NAME: &str = "state.wal";
-const TEMP_NAME: &str = "checkpoint.tmp";
+pub(crate) const TEMP_NAME: &str = "checkpoint.tmp";
 const LOCK_NAME: &str = ".lock";
 
 // A separately owned, explicitly released file lock. On Unix a fork or dup can
@@ -35,7 +35,7 @@ impl Drop for DirectoryLock {
 
 pub(crate) struct Journal {
     file: File,
-    directory: File,
+
     path: PathBuf,
     // Keep a separate inode locked while checkpoint replaces the WAL inode.
     _lock: DirectoryLock,
@@ -93,24 +93,21 @@ impl Journal {
         }
         let directory = open_directory(&path)?;
         let wal_path = path.join(WAL_NAME);
-        #[cfg(target_os = "linux")]
-        let mut file = if let Some(root) = fixed::Root::read(&path)? {
+        let root = fixed::Root::read(&path)?;
+        let mut file = if let Some(root) = root {
             fixed::recover(&path, root, replay)?
         } else {
             open_ordinary(&wal_path, replay)?
         };
-        #[cfg(not(target_os = "linux"))]
-        let mut file = open_ordinary(&wal_path, replay)?;
         file.seek(SeekFrom::End(0))?;
         file.sync_all()?;
         // Also sync on reopen: a preceding failed open may have created a valid
         // WAL but failed before making its directory entry durable.
         directory.sync_all()?;
-        #[cfg(target_os = "linux")]
-        fixed::cleanup(&path)?;
+        fixed::cleanup(&path, root)?;
         Ok(Self {
             file,
-            directory,
+
             path,
             _lock: lock,
             poisoned: false,
@@ -136,6 +133,7 @@ impl Journal {
         self.append_batch_with_sync::<true>(payloads)
     }
 
+    #[cfg(test)]
     pub(crate) fn append_batch_with_sync<const SYNC: bool>(
         &mut self,
         payloads: impl IntoIterator<Item = impl AsRef<[u8]>>,
@@ -148,44 +146,44 @@ impl Journal {
         })
     }
 
-    // Explicit ordered groups may gather writes. Ordinary concurrent callers
-    // keep their established frame I/O while sharing the same final barrier.
-    pub(crate) fn append_buffered_frame<const SYNC: bool>(
+    /// Write one already-framed `[20B header | payload]` buffer in a single syscall.
+    pub(crate) fn append_framed_single<const SYNC: bool>(
         &mut self,
-        payload: &[u8],
+        frame: &[u8],
     ) -> io::Result<()> {
-        self.append_with_sync::<SYNC>(|file| write_small(file, payload))
+        debug_assert!(frame.len() >= FRAME_HEADER_LEN);
+        self.append_with_sync::<SYNC>(|file| file.write_all(frame))
     }
 
-    // Linux accepts 1024 iovecs. Each WAL frame uses a header and a body.
-    pub(crate) fn append_gathered<'a, const SYNC: bool>(
+    // Linux accepts 1024 iovecs. Each pre-framed WAL record uses one iovec.
+    pub(crate) fn append_framed_gathered<'a, const SYNC: bool>(
         &mut self,
         mut frames: impl Iterator<Item = &'a Vec<u8>>,
     ) -> io::Result<()> {
         if SYNC {
             return self.append_with_sync::<SYNC>(|file| {
-                write_group(
+                write_framed_group(
                     file,
                     frames,
-                    if cfg!(target_os = "linux") { 512 } else { 16 },
+                    if cfg!(target_os = "linux") { 1024 } else { 32 },
                 )
             });
         }
-        // Small records amortize one kernel copy over many WAL frames.
+        // Small pre-framed records amortize one kernel copy over many WAL frames.
         // Large payloads still use vectored I/O without an extra copy.
         let mut buffer = self.gathered.take();
         let result = self.append_with_sync::<SYNC>(|file| {
             let mut used = 0;
             for frame in frames.by_ref() {
-                let len = FRAME_HEADER_LEN + frame.len();
+                let len = frame.len();
                 if len > 512 {
                     if let Some(bytes) = &buffer {
                         file.write_all(&bytes[..used])?;
                     }
-                    return write_group(
+                    return write_framed_group(
                         file,
                         std::iter::once(frame).chain(frames),
-                        if cfg!(target_os = "linux") { 64 } else { 16 },
+                        if cfg!(target_os = "linux") { 128 } else { 32 },
                     );
                 }
                 let scratch = buffer.get_or_insert_with(|| Box::new([0; 32768]));
@@ -193,8 +191,7 @@ impl Journal {
                     file.write_all(&scratch[..used])?;
                     used = 0;
                 }
-                scratch[used..used + FRAME_HEADER_LEN].copy_from_slice(&frame_header(frame));
-                scratch[used + FRAME_HEADER_LEN..used + len].copy_from_slice(frame);
+                scratch[used..used + len].copy_from_slice(frame);
                 used += len;
             }
             if let Some(bytes) = &buffer {
@@ -204,24 +201,6 @@ impl Journal {
         });
         self.gathered = buffer;
         result
-    }
-
-    pub(crate) fn append_segments<'a, const SYNC: bool>(
-        &mut self,
-        segments: impl Iterator<Item = (&'a [Vec<u8>], bool)>,
-    ) -> io::Result<()> {
-        self.append_with_sync::<SYNC>(|file| {
-            for (frames, ordered) in segments {
-                if ordered && frames.len() > 1 {
-                    write_group(file, frames.iter(), 16)?;
-                } else {
-                    for payload in frames {
-                        write_frame::<SYNC>(file, payload)?;
-                    }
-                }
-            }
-            Ok(())
-        })
     }
 
     fn append_with_sync<const SYNC: bool>(
@@ -259,6 +238,11 @@ impl Journal {
     }
 
     #[cfg(test)]
+    pub(crate) fn record_sync(&mut self) {
+        self.syncs += 1;
+    }
+
+    #[cfg(test)]
     pub(crate) fn sync_count(&self) -> usize {
         self.syncs
     }
@@ -269,41 +253,16 @@ impl Journal {
         self.file = File::open(self.path.join(WAL_NAME)).unwrap();
     }
 
-    #[cfg(target_os = "linux")]
     pub(crate) fn directory_path(&self) -> &Path {
         &self.path
     }
 
-    #[cfg(target_os = "linux")]
     pub(crate) fn swap_file(&mut self, next: File) -> File {
         std::mem::replace(&mut self.file, next)
     }
 
     pub(crate) fn end(&mut self) -> io::Result<u64> {
         self.file.stream_position()
-    }
-
-    pub(crate) fn checkpoint_source(&mut self) -> io::Result<(File, u64)> {
-        // A clone shares the append offset. Open a separate read cursor instead.
-        Ok((
-            File::open(self.path.join(WAL_NAME))?,
-            self.file.stream_position()?,
-        ))
-    }
-
-    pub(crate) fn checkpoint_path(&self) -> PathBuf {
-        self.path.join(TEMP_NAME)
-    }
-
-    /// Write and sync the unpublished inode before switching the append cursor.
-    pub(crate) fn prepare_checkpoint(
-        path: &Path,
-        payload: &mut SnapshotPayload<'_>,
-    ) -> io::Result<File> {
-        let mut replacement = Self::new_generation(path)?;
-        write_snapshot_frame(&mut replacement, payload, frame_header_from_parts)?;
-        replacement.sync_all()?;
-        Ok(replacement)
     }
 
     pub(crate) fn new_generation(path: &Path) -> io::Result<File> {
@@ -317,27 +276,22 @@ impl Journal {
         Ok(replacement)
     }
 
-    pub(crate) fn publish_checkpoint(
-        &mut self,
-        path: &Path,
-        replacement: File,
-    ) -> io::Result<File> {
+    #[cfg(test)]
+    pub(crate) fn checkpoint(&mut self, payload: &mut SnapshotPayload<'_>) -> io::Result<()> {
         self.check_healthy()?;
         self.poisoned = true;
-        fs::rename(path, self.path.join(WAL_NAME))?;
-        self.directory.sync_all()?;
-        let old = std::mem::replace(&mut self.file, replacement);
+        // Embedded callers already own an exact cut and exclude appenders.
+        // Use the same intent, exchange, and publication as an online scan.
+        let (mut plan, _, mut output) =
+            crate::commit::seal::Plan::prepare(self.directory_path().to_owned())?;
+        write_snapshot_frame(&mut output, payload, frame_header_from_parts)?;
+        let end = self.end()?;
+        if let Some(next) = plan.prepare_switch()? {
+            self.swap_file(next).sync_data()?;
+        }
+        plan.publish(end, output)?.retire();
         self.poisoned = false;
-        Ok(old)
-    }
-
-    #[cfg(test)]
-    fn checkpoint(&mut self, payload: &mut SnapshotPayload<'_>) -> io::Result<()> {
-        self.check_healthy()?;
-        let path = self.checkpoint_path();
-        let replacement =
-            Self::prepare_checkpoint(&path, payload).inspect_err(|_| self.poisoned = true)?;
-        self.publish_checkpoint(&path, replacement).map(drop)
+        Ok(())
     }
 
     fn check_healthy(&self) -> io::Result<()> {
@@ -349,6 +303,21 @@ impl Journal {
             Ok(())
         }
     }
+}
+
+/// Populate the leading 20-byte WAL frame header for a pre-allocated `[header | payload]` buffer.
+pub(crate) fn seal_frame(frame: &mut [u8]) {
+    debug_assert!(frame.len() >= FRAME_HEADER_LEN);
+    let header = frame_header(&frame[FRAME_HEADER_LEN..]);
+    frame[..FRAME_HEADER_LEN].copy_from_slice(&header);
+}
+
+#[cfg(test)]
+pub(crate) fn wrap_frame(payload: &[u8]) -> Vec<u8> {
+    let mut frame = Vec::with_capacity(FRAME_HEADER_LEN + payload.len());
+    frame.extend_from_slice(&frame_header(payload));
+    frame.extend_from_slice(payload);
+    frame
 }
 
 fn frame_header(payload: &[u8]) -> [u8; FRAME_HEADER_LEN] {
@@ -363,10 +332,10 @@ pub(crate) fn frame_header_from_parts(length: u64, checksum: u32) -> [u8; FRAME_
     header
 }
 
-// Both WAL formats publish a fresh file after the complete checkpoint is synced.
-// This private temporary file can be backpatched without changing the on-disk header.
+#[cfg(test)]
 pub(crate) type SnapshotPayload<'a> = dyn FnMut(&mut File) -> io::Result<(u64, u32)> + 'a;
 
+#[cfg(test)]
 pub(crate) fn write_snapshot_frame<const N: usize>(
     file: &mut File,
     payload: &mut SnapshotPayload<'_>,
@@ -391,6 +360,7 @@ pub(crate) fn snapshot_bytes(bytes: &[u8]) -> impl FnMut(&mut File) -> io::Resul
 }
 
 /// Write two borrowed fields in order, finishing at the current file offset after a short write.
+#[cfg(test)]
 pub(crate) fn write_pair(file: &mut File, prefix: &[u8], field: &[u8]) -> io::Result<()> {
     if field.is_empty() {
         return file.write_all(prefix);
@@ -412,6 +382,7 @@ pub(crate) fn write_pair(file: &mut File, prefix: &[u8], field: &[u8]) -> io::Re
     file.write_all(&field[sent.saturating_sub(prefix.len())..])
 }
 
+#[cfg(test)]
 fn write_frame<const SYNC: bool>(file: &mut File, payload: &[u8]) -> io::Result<()> {
     if !SYNC && payload.len() <= SMALL_PAYLOAD {
         write_small(file, payload)
@@ -425,15 +396,15 @@ fn write_frame<const SYNC: bool>(file: &mut File, payload: &[u8]) -> io::Result<
 
 // Bound the descriptor work space independently of the number or size of
 // queued frames. Complete short writes before taking the next chunk.
-fn write_group<T: AsRef<[u8]>>(
+fn write_framed_group<T: AsRef<[u8]>>(
     file: &mut impl Write,
-    mut payloads: impl Iterator<Item = T>,
+    mut frames: impl Iterator<Item = T>,
     max_frames: usize,
 ) -> io::Result<()> {
     use io::IoSlice;
     use smallvec::SmallVec;
     loop {
-        let group: SmallVec<[T; 16]> = payloads.by_ref().take(max_frames).collect();
+        let group: SmallVec<[T; 32]> = frames.by_ref().take(max_frames).collect();
         if group.is_empty() {
             return Ok(());
         }
@@ -441,17 +412,14 @@ fn write_group<T: AsRef<[u8]>>(
         // embedded API usable even for a frame larger than that limit.
         #[cfg(windows)]
         if group.iter().any(|p| p.as_ref().len() > u32::MAX as usize) {
-            for payload in &group {
-                file.write_all(&frame_header(payload.as_ref()))?;
-                file.write_all(payload.as_ref())?;
+            for frame in &group {
+                file.write_all(frame.as_ref())?;
             }
             continue;
         }
-        let headers: SmallVec<[_; 16]> = group.iter().map(|p| frame_header(p.as_ref())).collect();
-        let mut slices = SmallVec::<[IoSlice<'_>; 32]>::with_capacity(2 * group.len());
-        for (header, payload) in headers.iter().zip(&group) {
-            slices.push(IoSlice::new(header));
-            slices.push(IoSlice::new(payload.as_ref()));
+        let mut slices = SmallVec::<[IoSlice<'_>; 32]>::with_capacity(group.len());
+        for frame in &group {
+            slices.push(IoSlice::new(frame.as_ref()));
         }
         let mut rest = slices.as_mut_slice();
         while !rest.is_empty() {
@@ -475,6 +443,7 @@ fn write_group<T: AsRef<[u8]>>(
     }
 }
 
+#[cfg(test)]
 fn write_small(file: &mut File, payload: &[u8]) -> io::Result<()> {
     let mut frame = [0; SMALL_FRAME];
     let end = FRAME_HEADER_LEN + payload.len();
@@ -588,7 +557,7 @@ pub(crate) fn lock_directory(dir: &Path) -> io::Result<(PathBuf, DirectoryLock)>
     Ok((path, lock))
 }
 
-fn open_directory(path: &Path) -> io::Result<File> {
+pub(crate) fn open_directory(path: &Path) -> io::Result<File> {
     #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;

@@ -1,5 +1,3 @@
-#[cfg(target_os = "linux")]
-use super::Committer;
 use super::{OrderedBatch, PersistentStore};
 use crate::SweepStats;
 use std::{
@@ -8,30 +6,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Publish to memory after reserving an ordinary WAL position and wait for
-/// the selected OS write (false) or sync (true) before returning success.
-/// Concurrent readers may observe an unacknowledged change. After I/O fails,
-/// all future access is fenced until reopen, which restores complete frames.
-/// A callback must not make its own externally visible acknowledgement.
-/// A new directory uses the ordinary WAL. Existing extent stores are rejected.
+/// Publish to memory after reserving a WAL position and wait for the selected
+/// OS write (false) or sync (true) before returning success. Concurrent readers
+/// may observe an unacknowledged change. After I/O fails, all future access is
+/// fenced until reopen, which restores complete frames. A callback must not
+/// make its own externally visible acknowledgement.
 pub struct PublishFirstStore<const SYNC: bool>(PersistentStore<SYNC>);
-
-impl<const SYNC: bool> PersistentStore<SYNC> {
-    pub(super) fn ordinary(&self) -> &crate::commit::Committer<SYNC> {
-        // The caller has excluded extent roots before accessing the ordinary journal.
-        #[cfg(target_os = "linux")]
-        {
-            let Committer::Original(journal) = &self.journal else {
-                unreachable!("extent on ordinary-only handle")
-            };
-            journal
-        }
-        #[cfg(not(target_os = "linux"))]
-        {
-            &self.journal
-        }
-    }
-}
 
 impl<const SYNC: bool> crate::MemoryIntrospection for PublishFirstStore<SYNC> {
     fn track_access(&self, word: u32) -> Option<Box<crate::AccessState>> {
@@ -215,14 +195,14 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
 
     #[cfg(test)]
     pub(crate) fn test_committer(&self) -> &crate::commit::Committer<SYNC> {
-        self.0.ordinary()
+        &self.0.journal
     }
 
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
         Self::open_with_shards(path, crate::default_shard_count())
     }
     pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
-        PersistentStore::open_default::<true>(path.as_ref(), shards, false).map(Self)
+        PersistentStore::open_default(path.as_ref(), shards, false).map(Self)
     }
     #[cfg(feature = "fixed-clock")]
     pub fn open_with_shards_and_clock(
@@ -233,8 +213,7 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
         let (wall, mono) = clock
             .sample()
             .ok_or_else(|| super::invalid("clock range"))?;
-        PersistentStore::open_at::<true>(path.as_ref(), shards, wall, mono, false, Some(clock))
-            .map(Self)
+        PersistentStore::open_at(path.as_ref(), shards, wall, mono, false, Some(clock)).map(Self)
     }
 
     /// Execute the same bounded, ordered commands as PersistentStore::ordered_batch.
@@ -304,7 +283,7 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
     /// Make every position visible at entry durable, including those for
     /// which another caller is still awaiting its acknowledgement.
     pub fn durability_barrier(&self) -> io::Result<()> {
-        let journal = self.0.ordinary();
+        let journal = &self.0.journal;
         journal.drain_visible()?;
         if SYNC {
             self.0.healthy()
@@ -314,7 +293,7 @@ impl<const SYNC: bool> PublishFirstStore<SYNC> {
     }
     pub fn checkpoint(&self) -> io::Result<()> {
         self.0
-            .checkpoint_after(|| self.0.ordinary().drain_visible())
+            .online_checkpoint_with_cut(false, || self.0.journal.drain_visible())
     }
 }
 
@@ -346,7 +325,3 @@ impl<const SYNC: bool> Drop for Ticket<'_, SYNC> {
         }
     }
 }
-
-#[cfg(all(test, target_os = "linux"))]
-#[path = "../../tests/unit/durable/publish_first.rs"]
-mod tests;
