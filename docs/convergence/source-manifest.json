@@ -1478,12 +1478,12 @@
       "sha256": "5b4cc9c1743ba72da24aa6d9a962e76ea103eaa9c58b907b6a6538a5951887d4"
     },
     "crates/nazo-state/src/byte_memory/table.rs": {
-      "bytes": 69631,
-      "sha256": "49191d3864a000a53e4a3260059354d95050ceecb7a9945c8121dc749a106e20"
+      "bytes": 69552,
+      "sha256": "de87b362e66ab9a087df961c2837aaa76e004d83e2e73bd8f6f8c9375c85885a"
     },
     "crates/nazo-state/src/byte_memory/table/compact.rs": {
-      "bytes": 63337,
-      "sha256": "54b21f7e53bd52ded71cef366e3fc093c8690898a4edf3e4cd2ea4439c0ec8a1"
+      "bytes": 63348,
+      "sha256": "3432420b484bcaa7b1b319125589c21bd975d6d4eb2c73a12223016efde60cd5"
     },
     "crates/nazo-state/src/byte_memory/table/resident/directory.rs": {
       "bytes": 21568,
@@ -1530,12 +1530,12 @@
       "sha256": "98552a95da1fdcd9034e2c91551e0afc3c844d5b8d1c70d7ba6b365db9a9eca0"
     },
     "crates/nazo-state/src/byte_memory/transaction.rs": {
-      "bytes": 29909,
-      "sha256": "5185e5194931cd5f9e329c12cbbe0d825260f0d4199ce29db1e54fbe1da41b9a"
+      "bytes": 29618,
+      "sha256": "76c151672d0a34c9396de0d2e8c79ca2ef425186531d3683d592703b0933dfa4"
     },
     "crates/nazo-state/src/byte_memory/usage.rs": {
-      "bytes": 26304,
-      "sha256": "2472c0e1b781c1f23c8b6fda4660eece4ad5e3c6a902e27db3430105cf88a565"
+      "bytes": 26162,
+      "sha256": "35b3b66129dab0354a588291d6dc9e56d794cce37eae351a7f5d3a01d4abe6d2"
     },
     "crates/nazo-state/src/byte_memory/watch.rs": {
       "bytes": 9581,
@@ -1558,16 +1558,16 @@
       "sha256": "dded36897b4efd3d3d4a90ada6c87753eb46b68586ec89ea8f7d29e9ca24e94b"
     },
     "crates/nazo-state/src/commit.rs": {
-      "bytes": 24575,
-      "sha256": "55c76623e71d07e0e4598186eca9e080a32a44c8130bb8295d0eefdca13f75df"
+      "bytes": 33016,
+      "sha256": "d71da5a0d5a130aa0ce7880ce6a37a570fdfc00d5394f3979448200a5d436046"
     },
     "crates/nazo-state/src/commit/lanes.rs": {
-      "bytes": 11239,
-      "sha256": "8fc07108aebd8141de413ec13a2e0932acc90aac5a42e230444ef3380b579784"
+      "bytes": 11196,
+      "sha256": "7d5dd05f1d4166b009b11dcde016dda31ecb673794ff650fd57e44e1b6541179"
     },
     "crates/nazo-state/src/commit/seal.rs": {
-      "bytes": 7926,
-      "sha256": "3aafa0d73942326534825e89170748e635bf8883892e6ce6bb1679b1531f5644"
+      "bytes": 8256,
+      "sha256": "b0b92c1819d7f430b6fd26a498aa242b4444d532b792d9b841a7c4dec79d894b"
     },
     "crates/nazo-state/src/contract.rs": {
       "bytes": 6388,
@@ -1578,20 +1578,20 @@
       "sha256": "efa0209abaa70dc4fdb4ad76aaf09373b51952153d546f99fce2986dbc82cb46"
     },
     "crates/nazo-state/src/durable/append.rs": {
-      "bytes": 12871,
-      "sha256": "240acd24d673e7164736b10973309c85fa8e3477579c438842414a0d5b2b135b"
+      "bytes": 12873,
+      "sha256": "c956cb26bed69870b247a2e1ccee4eb6497800ecf76264075e4a9c03ac347a5e"
     },
     "crates/nazo-state/src/durable/byte_recovery.rs": {
       "bytes": 6276,
       "sha256": "79d89025c13d414dda46f91e1ab1dde8957e402f32d03729f77b533b0361b79b"
     },
     "crates/nazo-state/src/durable/checkpoint.rs": {
-      "bytes": 12893,
-      "sha256": "0bf6377d7ff54b52f9ace34751498f5cddec481b59c98eba2993a1017452d386"
+      "bytes": 4657,
+      "sha256": "8e34a3cc108ce63eb4cdc957542a90958ae49f3df315e80d61ae7fc63bd1a470"
     },
     "crates/nazo-state/src/durable/checkpoint/online.rs": {
-      "bytes": 7234,
-      "sha256": "4f9ab8ac25aa06b0dff52fa75fb4c584043a443332facb46164a3e516379302f"
+      "bytes": 9832,
+      "sha256": "f20996bc6bb5bf8d812eefabec5b281d29afa93a8cf5bbbcd7355b073500068c"
     },
     "crates/nazo-state/src/durable/edit.rs": {
       "bytes": 6320,
@@ -1602,48 +1602,48 @@
       "sha256": "af931deba7f9d5146380d879e3007cf63a854d1138dd3b4002e741fcc0068c7c"
     },
     "crates/nazo-state/src/durable/mod.rs": {
-      "bytes": 1741,
-      "sha256": "6286e1cfa0302329c736508c61eec95bac827af26872dc1965fbd114ced40a59"
+      "bytes": 1607,
+      "sha256": "2d863270932123c6f728724162feade5d80615c8e0f3e2f66c776198be75db45"
     },
     "crates/nazo-state/src/durable/mutation.rs": {
-      "bytes": 21948,
-      "sha256": "cf0ae6ddd236e663da688982654c70a13738ee716a62e06e44545f5dd374405e"
+      "bytes": 21565,
+      "sha256": "fe7dc78602db0da8fef6c3c4a13dc6b05ff6bcb5c9c10901b1d6b1c2331ce660"
     },
     "crates/nazo-state/src/durable/ordered.rs": {
-      "bytes": 28941,
-      "sha256": "163bdc83b9c6eebcde1ea187fc0681546eae8aa1b51d4643809ba17f2f960474"
+      "bytes": 28701,
+      "sha256": "7259c3e039394dfc7f1464c1b6eb9486915accbb94f612672aaf81fee9786382"
     },
     "crates/nazo-state/src/durable/overlap.rs": {
-      "bytes": 26537,
-      "sha256": "0ef5e9c99a7c8cc44ee44d7595e0640a2cea9bff1dd2ad62f919dfce0691438c"
+      "bytes": 22783,
+      "sha256": "0f9e3a9b2284569f9e6f7a255c6cc269c820dfb5352b6518e58d1eddab279a03"
     },
     "crates/nazo-state/src/durable/pipeline.rs": {
-      "bytes": 13426,
-      "sha256": "71d349b88a810db2edb52bf3f6af360061bdd63f68478fad3a33d45733dd86ae"
+      "bytes": 12964,
+      "sha256": "1344e6cdea6a19f56ee985af5e1132e335927e8890455a23920d0ba19559d2fe"
     },
     "crates/nazo-state/src/durable/publish_first.rs": {
-      "bytes": 12579,
-      "sha256": "54accbb9f9f50e9b006965a5eb5ea16ba88c00b0e340be0c2539b92998c1f37b"
+      "bytes": 11785,
+      "sha256": "6ca486a50d9189a905a01433f8fbd3a265c15682a76707744489109008aa3fdf"
     },
     "crates/nazo-state/src/durable/recovery.rs": {
-      "bytes": 16934,
-      "sha256": "49887f43f8e3135925a15270ed78ae5a29279485f6243204f68c6b0c7bfa3367"
+      "bytes": 16621,
+      "sha256": "a1b67ed70e73f113720108b5ebb7b994b974ec3622975f36158adc5014584dfb"
     },
     "crates/nazo-state/src/durable/set_redo.rs": {
-      "bytes": 14112,
-      "sha256": "88c531e8adb379b7f8510458fe73764a6c8daf2a3f396b502b9d7a704138e322"
+      "bytes": 14089,
+      "sha256": "33a48431a8f044f786eb19706026ebebd5ce90db6eca8dc9c377919b863d1e47"
     },
     "crates/nazo-state/src/durable/store.rs": {
-      "bytes": 15726,
-      "sha256": "bae97394a514bcb29fd5d2baf48553563a1511b4ae622332bdfa6b0f410c1f55"
+      "bytes": 14899,
+      "sha256": "662840c0409daaf6e263b3f48aff1fcdf582f2de7e3a245b2651b280d27b3692"
     },
     "crates/nazo-state/src/durable/transaction.rs": {
       "bytes": 11510,
       "sha256": "0c3229c3b4be41c3b92a0df6f0a60fcb0a263661409110d908afc96b974e760b"
     },
     "crates/nazo-state/src/durable/wire.rs": {
-      "bytes": 14580,
-      "sha256": "60ba3ae43fc50b0ed4f57fcfda66acff0ac3c817bfc9cf1afbb2e6dd7a627c76"
+      "bytes": 15272,
+      "sha256": "13f9a1002e2ceda41d4a73760cccd4c696cf033f6afcda3b125e316b03f15a87"
     },
     "crates/nazo-state/src/durable/zset_redo.rs": {
       "bytes": 5476,
@@ -1654,8 +1654,8 @@
       "sha256": "6f5dea6826466e58e97bd5ac3fcda58aade91e312425e31aae6fe2df695c5533"
     },
     "crates/nazo-state/src/journal.rs": {
-      "bytes": 21307,
-      "sha256": "072cb7b2537ae3c5f63885238256873edcac29bdb1f1af5f24c344d6e90188f5"
+      "bytes": 20941,
+      "sha256": "116cb8885440d0b2063609e91e24897e3ccd689e471843c6b095a258fbfa410c"
     },
     "crates/nazo-state/src/journal/fixed.rs": {
       "bytes": 8952,
@@ -1666,8 +1666,8 @@
       "sha256": "53919472e201d58ceb54ae3b09b8064df715366a5c983f477bc666ecf98c1ec2"
     },
     "crates/nazo-state/src/lib.rs": {
-      "bytes": 2264,
-      "sha256": "e7584312df48f640678b6528b33298ae94203f6611bbdf4b5cb2d958be6f08bd"
+      "bytes": 2124,
+      "sha256": "a58886c73403f7c99d30002e7bfe836e1f39dd65c3c32474debb513be5940030"
     },
     "crates/nazo-state/src/native/array.rs": {
       "bytes": 24906,
@@ -2126,20 +2126,20 @@
       "sha256": "d11abf18e3560aceafd7d142be5daffbcb77c98260e8ee8f9f5bd499e7f7b8da"
     },
     "crates/nazo-state/tests/byte_reopen.rs": {
-      "bytes": 15397,
-      "sha256": "df2fbdfa1b6105dc6e57c4d478cbbc610a638f2b14bf375c90d781a01e06ad9e"
+      "bytes": 14537,
+      "sha256": "f4941a8d3c07b939a5b9906a80bdaafe7cc2e4b072c66bbb241081bea172e400"
     },
     "crates/nazo-state/tests/compact_deadline.rs": {
-      "bytes": 8175,
-      "sha256": "49f516d14b4d1b09f6d9a6c224ff9052a4b64957d2b2d8a41e8434e712fe881c"
+      "bytes": 6465,
+      "sha256": "94bc60ce41b3788aadbf8e6ad56d16b80f0ee7bfe8c7a5df643ce88c87853c16"
     },
     "crates/nazo-state/tests/compact_refill.rs": {
       "bytes": 1683,
       "sha256": "61f7d52f5e171c28deb21c5083a2e8c42164e37b5e706e1a48cd1de6c9f50bee"
     },
     "crates/nazo-state/tests/crash.rs": {
-      "bytes": 10774,
-      "sha256": "137e7f9c496384b2989d4a9d7343544c887cc4cb39ac551e321be5d8be45a40b"
+      "bytes": 10695,
+      "sha256": "3c99fa4295637cf48e2c410268670a93e1ff9e66457d33a8fe358d2ee22b97b7"
     },
     "crates/nazo-state/tests/databases.rs": {
       "bytes": 4038,
@@ -2230,8 +2230,8 @@
       "sha256": "a7c6d4492fa4f5b31309709b9070714c96e345f038244a4a084d26b6d44aa714"
     },
     "crates/nazo-state/tests/sync_overlap.rs": {
-      "bytes": 5140,
-      "sha256": "d6a5697f3c87f3df0f26fd58baf87fbe9eb6cfe136748e8e33248dca573b5941"
+      "bytes": 4728,
+      "sha256": "38bb600a055eb05cb081f16716d23193233a8878f77c0dc769bc30ef60a63d16"
     },
     "crates/nazo-state/tests/timeseries_storage.rs": {
       "bytes": 10166,
@@ -2330,8 +2330,8 @@
       "sha256": "31be357fda97e15ef506bc75f8b50f603e981551ab03aa9dfe827d3798953892"
     },
     "crates/nazo-state/tests/unit/commit.rs": {
-      "bytes": 30141,
-      "sha256": "c0d45e5ca3ca5599bc958549ec7ec04efe8c744689665a757f79cad7a8e18d13"
+      "bytes": 41903,
+      "sha256": "8a145bf61a32bbf236a7b1582887ca4eb3c5632540d5f38a7470815bf3b66573"
     },
     "crates/nazo-state/tests/unit/commit_lanes_layout.rs": {
       "bytes": 515,
@@ -2342,44 +2342,44 @@
       "sha256": "3434151b425abfda020915f69e6b2344472e46b4f644eb469da67111a78d42f1"
     },
     "crates/nazo-state/tests/unit/durable.rs": {
-      "bytes": 12276,
-      "sha256": "cceec5259e6256e1fd2c995e714699354c2d78622d3d5a1cac3210cbeab92fe4"
+      "bytes": 18908,
+      "sha256": "9ad548f555bda607ec3553e53189627e1ae84790d46d88586fb50b1eb6ba0e02"
     },
     "crates/nazo-state/tests/unit/durable/byte_recovery.rs": {
       "bytes": 3498,
       "sha256": "9f8f1bb9133694d9f43be6d8a874bf313e2d28c5a3679f420a0a1fc92c8d43cb"
     },
     "crates/nazo-state/tests/unit/durable/field_tests.rs": {
-      "bytes": 19798,
-      "sha256": "5185aadb893efe6773fcc2593372f83bb6c7cb1f6f6928fd1b68c8a0ba18ba0a"
+      "bytes": 19723,
+      "sha256": "7c22225f31fcc687df3353125d3174df1f3e7b449ad61ba9023cf8911498d7c3"
     },
     "crates/nazo-state/tests/unit/durable/overlap/admission_tests.rs": {
-      "bytes": 15191,
-      "sha256": "cdfc669d3a56ff24cd1af8227dff8901d9cb9c659336197638a3e8d752c664a0"
+      "bytes": 15027,
+      "sha256": "f6c802669d3013fd31d66698643642ebe1122a33721ae7ac7980bba5f2ba2baf"
     },
     "crates/nazo-state/tests/unit/durable/patch_tests.rs": {
-      "bytes": 9661,
-      "sha256": "694343a593872c65032afd1810ecdc0106e94606cde47504802a91bb828aa72e"
+      "bytes": 9573,
+      "sha256": "0ba1bb1f7886bc015574ee2716ecea31c96fc295aa26a144fe535ff285a2b56c"
     },
     "crates/nazo-state/tests/unit/durable/renewal_tests.rs": {
-      "bytes": 13788,
-      "sha256": "390491bc1cc46a9d4397220cd2a6ff7f14c3bb14caeca19f929d23512e99c152"
+      "bytes": 13179,
+      "sha256": "48b0e6c2613e1b29f2297b767ecf0d512c22ca4f219eb203a4af75488a3d2f50"
     },
     "crates/nazo-state/tests/unit/durable/replay_prefix_tests.rs": {
-      "bytes": 4352,
-      "sha256": "6dd37915abefcdec08579e58a8a4c422add01ec896125524c1d609299c865c39"
+      "bytes": 4343,
+      "sha256": "618d1c2c6518d35a374e7fc3efb9eee51bb6a24a6a13a586e3f13a3982af4bbd"
     },
     "crates/nazo-state/tests/unit/engine.rs": {
       "bytes": 1387,
       "sha256": "096f66802334149927322f156927276c4a35dd97a2bc639a4877339cff2d59cf"
     },
     "crates/nazo-state/tests/unit/journal.rs": {
-      "bytes": 14021,
-      "sha256": "a59749da1fa4ab231aef23881cf5936497db30b5af7881cae20290ecbc02d5fa"
+      "bytes": 14101,
+      "sha256": "9d6924a4e0ed540b9bedd8ff32df0ac5eb8451012c031ed00334fd96e863f980"
     },
     "crates/nazo-state/tests/unit/journal_fixed.rs": {
-      "bytes": 9287,
-      "sha256": "16446f0f635dfa264ea8f0f434cfb470e56b660534dc45a27e176c166ccbac44"
+      "bytes": 9293,
+      "sha256": "315b41e4ec8d2ec2acc741c1f282dcd3734e4c374d05844d7584f563f3546a47"
     },
     "crates/nazo-state/tests/unit/native/field_expiry.rs": {
       "bytes": 2805,
@@ -2514,8 +2514,8 @@
       "sha256": "cb4a28acc7cb4e1ca158d83ff11c579f7b9eaa706e70cee637f1f9d2c44973f6"
     },
     "crates/nazo-state/tests/write_contract.rs": {
-      "bytes": 25022,
-      "sha256": "1f1463321097a52bad3ce35c3d86f8fc1c8d4f7a21d04d576478a011d647b0c6"
+      "bytes": 24051,
+      "sha256": "273406e89131f0209395490827a69c659b64842b69d43ad11ce928ec04a30486"
     },
     "docs/README.md": {
       "bytes": 1536,
@@ -2874,8 +2874,8 @@
       "sha256": "a2b0dd32171139f2ed3d16b36e086e5d406d4bf74522cca0606a61a322c0c59b"
     },
     "tools/acceptance/check_write_contract.py": {
-      "bytes": 6737,
-      "sha256": "ed9f3d0a848d9bad71d3b7bd5a10c1735c9ad2230b120cd50804e4fdcc3a92db"
+      "bytes": 6718,
+      "sha256": "979070d75df249dfe64dafee148c5599a0081da3415652e173301fd0837ceeee"
     },
     "tools/acceptance/directory_sync_probe.c": {
       "bytes": 1439,
