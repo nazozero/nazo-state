@@ -80,6 +80,10 @@ fn nested_admission_uses_catalog_keys_and_write_flags() {
     let keys = [binary_key.as_slice()];
     assert_eq!(run(&[b"pInG"], &[], true).unwrap(), b"+PONG\r\n");
     assert_eq!(
+        run(&[b"get"], &[], false),
+        Err("ERR Wrong number of args calling Redis command from script")
+    );
+    assert_eq!(
         run(&[b"get", binary_key], &[], true),
         Err("script accessed an undeclared key")
     );

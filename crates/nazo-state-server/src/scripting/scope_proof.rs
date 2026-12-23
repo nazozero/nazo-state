@@ -47,6 +47,9 @@ fn argument<'a>(input: &mut &'a [u8], keys: &[&'a [u8]], argv: &[&'a [u8]]) -> O
 
 fn proof<'a>(mut input: &'a [u8], keys: &[&'a [u8]], argv: &[&'a [u8]]) -> Option<bool> {
     eat(&mut input, b"return")?;
+    if !input.first().is_some_and(u8::is_ascii_whitespace) {
+        return None;
+    }
     eat(&mut input, b"redis")?;
     eat(&mut input, b".")?;
     if eat(&mut input, b"call").is_none() {

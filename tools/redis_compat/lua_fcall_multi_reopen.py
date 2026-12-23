@@ -40,6 +40,9 @@ def guards(binary, version):
 redis.register_function('g_write',function(keys,args)
     return redis.call('SET',keys[1] or args[1],'changed')
 end)
+redis.register_function('g_hash',function(keys,args)
+    return redis.call('HSET',keys[1],'title','changed')
+end)
 redis.register_function{function_name='g_read',flags={'no-writes'},
 callback=function(keys) return redis.call('STRLEN',keys[1]) end}
 """
@@ -53,7 +56,7 @@ callback=function(keys) return redis.call('STRLEN',keys[1]) end}
             assert client.request("MULTI") == ["+", "OK"]
             for call in (
                 ("DBSIZE",),
-                ("FCALL", "g_write", 1, "ix:1"),
+                ("FCALL", "g_hash", 1, "ix:1"),
                 ("FCALL", "g_write", 0, "missing"),
                 ("FCALL_RO", "g_write", 1, "readonly"),
                 ("FCALL_RO", "g_read", 1, "huge"),
@@ -62,21 +65,25 @@ callback=function(keys) return redis.call('STRLEN',keys[1]) end}
                 assert client.request(*call) == ["+", "QUEUED"], call
             result = client.request("EXEC")
             assert result[0] == "*" and len(result[1]) == 6, result
-            for item, reason in zip(result[1][1:5],
-                                    ("indexed keys", "undeclared key", "write flag", "value limit"),
-                                    strict=True):
+            assert result[1][1] == [":", "0"], result
+            for item, reason in zip(result[1][2:4], ("undeclared key", "write flag"), strict=True):
                 assert item[0] == "-" and reason in item[1], result
-            assert result[1][5] == ["$", "6f726967696e616c"], result
+            assert result[1][4] == [":", "1048577"], result
+            assert result[1][5] == ["$", "6368616e676564"], result
 
             assert client.request("MULTI") == ["+", "OK"]
             assert client.request("FT.CREATE", "newidx", "ON", "HASH", "PREFIX", 1,
                                   "fresh:", "SCHEMA", "title", "TEXT") == ["+", "QUEUED"]
-            assert client.request("FCALL", "g_write", 1, "fresh:1") == ["+", "QUEUED"]
+            assert client.request("FCALL", "g_hash", 1, "fresh:1") == ["+", "QUEUED"]
             result = client.request("EXEC")
             assert result[0] == "*" and result[1][0] == ["+", "OK"], result
-            assert result[1][1][0] == "-" and "projected rows" in result[1][1][1], result
+            assert result[1][1] == [":", "1"], result
+            assert client.request("HGET", "fresh:1", "title") == ["$", "6368616e676564"]
             null = ["$", None] if version == 2 else ["_", ""]
-            assert client.request("MGET", "missing", "readonly", "fresh:1") == ["*", [null] * 3]
+            assert client.request("MGET", "missing", "readonly") == ["*", [null] * 2]
+            assert client.request("EVAL_RO",
+                "return redis.call('FT.SEARCH','newidx','changed','NOCONTENT')", 0) == [
+                    "*", [[":", "1"], ["$", "66726573683a31"]]]
 
 
 if __name__ == "__main__":

@@ -21,12 +21,19 @@ pinned Redis server in RESP2 and RESP3, in each native persistence mode.
 Script-level `redis.setresp` is independent of the client's negotiated RESP
 version. The scripting API implements the status/error and SHA1-hex helpers.
 The guest environment is restricted rather than a general-purpose Lua
-process: dynamic code loaders, string.dump, coroutines and os.clock are
-not exposed. The Rust VM's coroutine budget alone is insufficient to
-establish that cancellation and debugging hooks apply across coroutine
-threads. The currently exposed getfenv, setfenv, newproxy and print
-differ from the Redis guest environment. These facts delimit language
-environment compatibility independently of data-command compatibility.
+process. Lua 5.1 `load` (a reader function) and `loadstring` accept in-memory
+text only, at most 32 KiB per chunk and 1,024 reader calls, sharing the
+invocation's 256 KiB string-work budget. `string.dump` is bounded and may
+serialize a Lua function, but binary loading is rejected even for a
+VM-generated chunk, matching the Redis 8.12 text-only parser boundary.
+Coroutines share the VM's instruction/memory budget and inherit its existing
+cancellation and debugger callback before any resume, including through
+`coroutine.wrap`. The standard `os.clock` returns process CPU time using
+the same platform accounting as diagnostics; other OS/file/package access
+is not exposed. Like Redis, the guest excludes `getfenv`, `setfenv`,
+`newproxy` and `print`. Redis's patched VM-only read-only-table flag is
+not provided by omniLua; CJSON's array-marker table remains mutable. These
+boundaries distinguish language compatibility from native data commands.
 The bounded Lua 5.1 table subset includes `insert`, `remove`, `concat`,
 `getn`, `maxn`, `sort`, `foreach`, `foreachi` and the obsolete `setn` error.
 Insert preserves Lua 5.1 sparse indices; shifts and scans are limited to 4,096
@@ -249,9 +256,11 @@ Subsequent commands in that transaction see the staged cache and JSON settings;
 other connections see the new cache only after the store commits. WATCH aborts
 and storage failures discard the staged changes. Other SCRIPT controls cannot
 be queued. Index-aware EXEC scopes can run the EVAL and FCALL families on
-indexed documents. A queued script cannot use another EXEC element's key
-declarations to read an implicit data dependency. The resident member-delta
-overlay still rejects scripts. Function admission happens before acquiring storage locks; a queued call uses the caller authorized for
+indexed documents, including an index created by an earlier EXEC element.
+A queued script cannot use another EXEC element's key declarations to read an
+implicit data dependency. The transaction planner selects the shared staged
+scope before executing EVAL or FCALL; it does not run scripts on the narrower
+resident member-delta overlay. Function admission happens before acquiring storage locks; a queued call uses the caller authorized for
 that EXEC element. Standalone EVAL, EVALSHA and their read-only variants
 can run on a replication primary. A bounded group of committed afterimages
 is propagated as one transaction; replicas do not evaluate the Lua source.
@@ -276,8 +285,9 @@ queue on a cluster connection; EXEC must pass aggregate slot and migration
 routing before the staged scripts run. Routed FCALL and FCALL_RO use the same
 key routing and EXEC checks. FUNCTION libraries are node-local catalog
 objects: an application that uses several cluster primaries must load each
-target primary. Indexed script keys and writable scripts on replicas remain
-unsupported.
+target primary. Routed EVAL and FCALL, including queued calls, may update
+indexed documents through the same local staged index scope when Search is
+enabled. Writable scripts on replicas remain unsupported.
 The three-primary Redis comparison lives in
 `tools/redis_compat/lua_cluster_routing.py` (Redis server, Redis CLI,
 Nazo-State server).

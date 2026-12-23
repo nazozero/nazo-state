@@ -54,6 +54,222 @@ fn scripting_resp_and_commit_prefix() {
 }
 
 #[test]
+fn scripting_direct_cache_isolation_across_args_flush_and_read_only() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        assert_eq!(req(&[b"SET", b"cache:a", b"A"]), b"+OK\r\n");
+        assert_eq!(req(&[b"SET", b"cache:b", b"B"]), b"+OK\r\n");
+        let source = b"return redis.call('GET',KEYS[1])";
+        let loaded = req(&[b"SCRIPT", b"LOAD", source]);
+        let id = &loaded[5..45];
+        for _ in 0..20 {
+            assert_eq!(req(&[b"EVALSHA", id, b"1", b"cache:a"]), b"$1\r\nA\r\n");
+            assert_eq!(req(&[b"EVALSHA", id, b"1", b"cache:b"]), b"$1\r\nB\r\n");
+        }
+        assert_eq!(req(&[b"SCRIPT", b"FLUSH", b"SYNC"]), b"+OK\r\n");
+        let missing = req(&[b"EVALSHA", id, b"1", b"cache:a"]);
+        assert!(missing.starts_with(b"-NOSCRIPT"));
+        assert_eq!(req(&[b"SCRIPT", b"LOAD", source]), loaded);
+        assert_eq!(req(&[b"EVALSHA", id, b"1", b"cache:b"]), b"$1\r\nB\r\n");
+        let write = b"return redis.call('SET',KEYS[1],ARGV[1])";
+        assert_eq!(req(&[b"EVAL", write, b"1", b"cache:a", b"new"]), b"+OK\r\n");
+        let denied = req(&[b"EVAL_RO", write, b"1", b"cache:a", b"bad"]);
+        assert_eq!(denied.first(), Some(&b'-'));
+        assert_eq!(req(&[b"GET", b"cache:a"]), b"$3\r\nnew\r\n");
+    }
+}
+
+#[test]
+fn scripting_os_clock_only_exposes_bounded_cpu_time() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let script = b"local a=os.clock(); local n=0; for i=1,100 do n=n+i end;local b=os.clock();return {type(a),b>=a and 1 or 0,type(rawget(os,'execute')),type(rawget(os,'time'))}";
+        assert_eq!(
+            req(&[b"EVAL", script, b"0"]),
+            b"*4\r\n$6\r\nnumber\r\n:1\r\n$3\r\nnil\r\n$3\r\nnil\r\n"
+        );
+    }
+}
+
+#[test]
+fn scripting_coroutines_share_native_dispatch_and_transaction_budget() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let yields = b"local c=coroutine.create(function(x) local y=coroutine.yield(x+1);return y+2 end);local a,b=coroutine.resume(c,3);local f,g=coroutine.resume(c,5);return {a and 1 or 0,b,f and 1 or 0,g,coroutine.status(c)}";
+        assert_eq!(
+            req(&[b"EVAL", yields, b"0"]),
+            b"*5\r\n:1\r\n:4\r\n:1\r\n:7\r\n$4\r\ndead\r\n"
+        );
+        let command = b"local c=coroutine.create(function() return redis.call('SET',KEYS[1],'ok').ok end); local a,b=coroutine.resume(c);return {a and 1 or 0,b}";
+        assert_eq!(
+            req(&[b"EVAL", command, b"1", b"co:key"]),
+            b"*2\r\n:1\r\n$2\r\nOK\r\n"
+        );
+        assert_eq!(req(&[b"GET", b"co:key"]), b"$2\r\nok\r\n");
+        let wrapped =
+            b"local f=coroutine.wrap(function() coroutine.yield(2);return 3 end);return {f(),f()}";
+        assert_eq!(req(&[b"EVAL", wrapped, b"0"]), b"*2\r\n:2\r\n:3\r\n");
+        let nested = b"local outer=coroutine.wrap(function() local inner=coroutine.wrap(function() return redis.call('GET',KEYS[1]) end);return inner() end);return outer()";
+        assert_eq!(req(&[b"EVAL", nested, b"1", b"co:key"]), b"$2\r\nok\r\n");
+        let readonly = b"local c=coroutine.create(function() return redis.call('SET',KEYS[1],'bad').ok end);local ok=coroutine.resume(c);return ok and 1 or 0";
+        assert_eq!(req(&[b"EVAL_RO", readonly, b"1", b"co:key"]), b":0\r\n");
+        assert_eq!(req(&[b"GET", b"co:key"]), b"$2\r\nok\r\n");
+        let loop_body = b"local c=coroutine.create(function() while true do end end);coroutine.resume(c);return 9";
+        let error = req(&[b"EVAL", loop_body, b"0"]);
+        assert_eq!(error.first(), Some(&b'-'), "{error:?}");
+        assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
+        let library = b"#!lua name=co_lib\nredis.register_function{function_name='co_read',flags={'no-writes'},callback=function(keys) local f=coroutine.wrap(function() return redis.call('GET',keys[1]) end);return f() end}";
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", library]),
+            b"$6\r\nco_lib\r\n"
+        );
+        assert_eq!(
+            req(&[b"FCALL_RO", b"co_read", b"1", b"co:key"]),
+            b"$2\r\nok\r\n"
+        );
+    }
+}
+
+#[test]
+fn scripting_bounded_dynamic_loaders_share_database_and_sandbox() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"local f=assert(loadstring('return 7'));return f()",
+                b"0"
+            ]),
+            b":7\r\n"
+        );
+        assert_eq!(req(&[b"EVAL", b"local i=0;local f=assert(load(function() i=i+1;if i==1 then return 'return ' elseif i==2 then return '9' end end));return f()", b"0"]), b":9\r\n");
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"local f,e=loadstring('return +'); return {f==nil and 1 or 0,type(e)}",
+                b"0"
+            ]),
+            b"*2\r\n:1\r\n$6\r\nstring\r\n"
+        );
+        assert_eq!(req(&[b"EVAL", b"local f=assert(loadstring([[return redis.call('SET',KEYS[1],'ok').ok]]));return f()", b"1", b"load:key"]), b"$2\r\nOK\r\n");
+        assert_eq!(req(&[b"GET", b"load:key"]), b"$2\r\nok\r\n");
+        let dump = b"local d=string.dump(function() return 33 end);local f,e=loadstring(d);return {type(d),type(f),type(e)}";
+        assert_eq!(
+            req(&[b"EVAL", dump, b"0"]),
+            b"*3\r\n$6\r\nstring\r\n$3\r\nnil\r\n$6\r\nstring\r\n"
+        );
+        let dump_reader = b"local d=string.dump(function() return 34 end);local i=0;local f,e=load(function() i=i+1; if i==1 then return string.sub(d,1,3) elseif i==2 then return string.sub(d,4) end end);return {type(f),type(e)}";
+        assert_eq!(
+            req(&[b"EVAL", dump_reader, b"0"]),
+            b"*2\r\n$3\r\nnil\r\n$6\r\nstring\r\n"
+        );
+        let foreign_reader = b"local f,e=load(function() return string.char(27)..'foreign' end);return f==nil and 1 or 0";
+        assert_eq!(req(&[b"EVAL", foreign_reader, b"0"]), b":1\r\n");
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"local f,e=loadstring(string.char(27)..'bad');return {f==nil and 1 or 0,type(e)}",
+                b"0"
+            ]),
+            b"*2\r\n:1\r\n$6\r\nstring\r\n"
+        );
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"local f,e=loadstring(string.rep(' ',32769));return f==nil and 1 or 0",
+                b"0"
+            ]),
+            b":1\r\n"
+        );
+        let bad = req(&[
+            b"EVAL_RO",
+            b"local f=assert(loadstring([[return redis.call('SET',KEYS[1],'bad')]]));return f()",
+            b"1",
+            b"load:key",
+        ]);
+        assert_eq!(bad.first(), Some(&b'-'));
+        assert_eq!(req(&[b"GET", b"load:key"]), b"$2\r\nok\r\n");
+        let no_host = b"return {type(rawget(_G,'dofile')),type(rawget(_G,'loadfile')),type(rawget(_G,'require')),type(rawget(_G,'io')),type(rawget(_G,'getfenv')),type(rawget(_G,'setfenv')),type(rawget(_G,'newproxy')),type(rawget(_G,'print'))}";
+        assert_eq!(
+            req(&[b"EVAL", no_host, b"0"]),
+            b"*8\r\n$3\r\nnil\r\n$3\r\nnil\r\n$3\r\nnil\r\n$3\r\nnil\r\n$3\r\nnil\r\n$3\r\nnil\r\n$3\r\nnil\r\n$3\r\nnil\r\n"
+        );
+    }
+}
+
+#[test]
+fn scripting_direct_call_does_not_change_general_library_environment() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        assert_eq!(req(&[b"SET", b"lazy:hit", b"hello"]), b"+OK\r\n");
+        let direct = b"return redis.call('GET',KEYS[1])";
+        let loaded = req(&[b"SCRIPT", b"LOAD", direct]);
+        assert_eq!(&loaded[..5], b"$40\r\n");
+        assert_eq!(
+            req(&[b"EVALSHA", &loaded[5..45], b"1", b"lazy:hit"]),
+            b"$5\r\nhello\r\n"
+        );
+        assert_eq!(
+            req(&[b"EVAL", direct, b"1", b"lazy:hit"]),
+            b"$5\r\nhello\r\n"
+        );
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"return redis.call('GET',KEYS[1]) or bit.band(7,3)",
+                b"1",
+                b"lazy:miss"
+            ]),
+            b":3\r\n"
+        );
+        let libraries =
+            b"return {table.concat({'a','b'},'-'), string.match('abc123','%d+'), bit.band(7,3)}";
+        assert_eq!(
+            req(&[b"EVAL", libraries, b"0"]),
+            b"*3\r\n$3\r\na-b\r\n$3\r\n123\r\n:3\r\n"
+        );
+        let error = req(&[
+            b"EVAL",
+            b"returnredis.call('GET',KEYS[1])",
+            b"1",
+            b"lazy:hit",
+        ]);
+        assert_eq!(error.first(), Some(&b'-'));
+        let wrong_arity = req(&[b"EVAL", b"return redis.call('GET')", b"0"]);
+        let reference = b"ERR Wrong number of args calling Redis command from script";
+        assert!(
+            wrong_arity
+                .windows(reference.len())
+                .any(|window| window == reference),
+            "{wrong_arity:?}"
+        );
+        let protected = req(&[b"EVAL", b"return redis.pcall('GET').err", b"0"]);
+        assert!(
+            protected
+                .windows(reference.len())
+                .any(|window| window == reference),
+            "{protected:?}"
+        );
+        assert_eq!(req(&[b"GET", b"lazy:hit"]), b"$5\r\nhello\r\n");
+    }
+}
+
+#[test]
 fn scripting_native_read_replies_preserve_binary_values_and_nulls() {
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {

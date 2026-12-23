@@ -815,6 +815,7 @@ dependencies = [
  "indexmap",
  "io-uring",
  "libc",
+ "lua-gc",
  "lua-types",
  "lua-vm",
  "nazo-regex",

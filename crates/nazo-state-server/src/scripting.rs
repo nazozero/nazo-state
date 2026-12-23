@@ -1,14 +1,17 @@
 //! Server-side routing and bounded script cache.
 mod bit;
 mod cjson;
+mod coroutines;
 mod function_commands;
 mod function_vm;
 pub(crate) mod interrupt;
 pub(crate) mod ldb;
+mod loaders;
 mod logging;
 mod lua_format;
 mod lua_struct;
 mod msgpack;
+mod os_clock;
 mod patterns;
 mod strings;
 mod tables;
@@ -89,6 +92,7 @@ pub(crate) struct Cache {
     admission: RwLock<()>,
     pub(crate) interrupt: interrupt::Registry,
     state: Mutex<Scripts>,
+    direct_owner: OnceLock<Arc<()>>,
 }
 
 fn retire_scripts(scripts: Scripts) {
@@ -330,6 +334,7 @@ pub(super) fn dispatch(
         },
     )?;
     out.extend_from_slice(&reply);
+    eval.script.recycle();
     Ok(())
 }
 
@@ -590,7 +595,9 @@ impl<'a> Eval<'a> {
         };
         let source = cached.as_ref().map_or(a.at(1), |(_, s)| s.as_ref());
         let json_config = cache.lock()?.json_config.clone();
-        let script = match Script::compile(source, &keys, &argv) {
+        let direct_call = ldb::current().is_none() && scope_proof::fixed_call(source, &keys, &argv);
+        let owner = direct_call.then(|| cache.direct_owner.get_or_init(|| Arc::new(())));
+        let script = match Script::compile_for(source, &keys, &argv, direct_call, owner) {
             Ok(script) => script,
             Err(error) => {
                 script_error(out, &error);
@@ -620,8 +627,7 @@ impl<'a> Eval<'a> {
             cache.put(source, Admission::Eval)?;
         }
         let read_only = read_only_verb || script.policy.no_writes;
-        let scope_required =
-            ldb::current().is_some() || !scope_proof::fixed_call(source, &keys, &argv);
+        let scope_required = !direct_call;
         keys.sort_unstable();
         keys.dedup();
         Ok(Some(Self {
@@ -721,6 +727,9 @@ impl<'a> Eval<'a> {
             resp::error(&mut reply, "-ERR Lua debugging aborted");
             return Ok(reply);
         }
+        if result.is_ok() {
+            self.script.mark_reusable();
+        }
         if let Err(error) = result {
             reply.clear();
             let id = self
@@ -779,6 +788,7 @@ pub(super) fn queued_eval(
             version,
             query,
         )?);
+        eval.script.recycle();
     }
     Ok(())
 }
@@ -935,10 +945,18 @@ fn execute_nested_with(
         return Ok(Err("ERR Unknown Redis command called from script"));
     };
     let read = !metadata.script_writes();
-    if metadata.details().flags().contains(&"noscript")
-        || !crate::transaction::script_scope_supports(args, name)
-        || (!read && read_only)
-    {
+    if metadata.details().flags().contains(&"noscript") || (!read && read_only) {
+        return Ok(Err("command is not allowed in this script"));
+    }
+    if !crate::transaction::script_scope_supports(args, name) {
+        // Use public arity only to classify a rejected plan. Some legacy
+        // search commands advertise a different arity from their native plan;
+        // do not use metadata to reject any plan that the engine admitted.
+        if !metadata.family && !metadata.accepts_arity(argv.len()) {
+            return Ok(Err(
+                "ERR Wrong number of args calling Redis command from script",
+            ));
+        }
         return Ok(Err("command is not allowed in this script"));
     }
     if replica.stale && !metadata.details().flags().contains(&"stale") {

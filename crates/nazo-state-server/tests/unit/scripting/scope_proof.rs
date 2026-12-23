@@ -20,6 +20,10 @@ fn only_complete_provable_calls_use_fixed_rows() {
         b"return redis.call('G\\069T',KEYS[1])",
         b"return redis.call('GET',KEYS[1]) -- comment",
         b"return redis.call('GET',KEYS[1]),redis.call('TS.QUERYINDEX','x=y')",
+        b"returnredis.call('GET',KEYS[1])",
+        b"return redis.call('GET',KEYS[1]) or bit.band(7,3)",
+        b"return redis.call('GET',KEYS[1]) or table.concat({'a','b'})",
+        b"return redis.call('GET',KEYS[1]) or ('abc'):match('a')",
     ] {
         assert!(!fixed_call(source, &[b"a", b"b"], &[b"a"]), "{source:?}");
     }

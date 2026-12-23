@@ -4,7 +4,7 @@ use omnilua::{Error, Function, Lua, LuaError, LuaVersion, SandboxConfig, Value, 
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
-    sync::{Arc, OnceLock},
+    sync::{Arc, OnceLock, Weak},
 };
 
 pub(super) const MAX_SOURCE: usize = 32 * 1024;
@@ -52,6 +52,16 @@ pub(super) struct Script {
     json_budget: super::cjson::JsonBudget,
     msgpack_budget: super::msgpack::Budget,
     string_budget: super::strings::Budget,
+    sandbox: omnilua::Sandbox,
+    owner: Option<Weak<()>>,
+    source: Vec<u8>,
+    reusable: Cell<bool>,
+}
+
+thread_local! {
+    // One optional guest per worker. Only complete fixed-call proofs may
+    // reuse this VM, and never across service instances.
+    static DIRECT_VM: RefCell<Option<Script>> = const { RefCell::new(None) };
 }
 
 pub(super) fn invalid(reason: &str) -> Error {
@@ -72,28 +82,35 @@ pub(super) fn bootstrap_interrupt() -> omnilua::Result<(Lua, omnilua::Sandbox, H
     let debugger = super::ldb::current();
     let mut runtime =
         omnilua::LuaRuntime::with_hooks_versioned(Default::default(), LuaVersion::V51)?;
-    if debugger.is_some() {
-        runtime.state_mut().set_hook_mask(1 << 2); // Lua line hook; sandbox additionally installs count events.
-    }
-    runtime
-        .state_mut()
-        .set_hook(Some(Box::new(move |state, event| {
-            if slot.borrow().as_ref().is_some_and(|turn| turn.cancelled())
-                || debugger.as_ref().is_some_and(|driver| {
-                    driver.aborted()
-                        || (event.event == 2
-                            && !driver.pause(
-                                event.currentline,
-                                |request| super::ldb::inspect_running(state, request),
-                                || slot.borrow().as_ref().is_some_and(|turn| turn.cancelled()),
-                            ))
-                })
-            {
-                let _ = state.sandbox_charge(u64::MAX);
-            }
-        })));
+    super::coroutines::prepare(runtime.state_mut(), &interrupt)?;
+    install_hook(runtime.state_mut(), slot, debugger);
     let (lua, sandbox) = configure(runtime.into_lua())?;
     Ok((lua, sandbox, interrupt))
+}
+
+pub(super) fn install_hook(
+    state: &mut lua_vm::state::LuaState,
+    slot: HookSlot,
+    debugger: Option<Rc<super::ldb::Driver>>,
+) {
+    if debugger.is_some() {
+        state.set_hook_mask(state.hook_mask() | 1 << 2);
+    }
+    state.set_hook(Some(Box::new(move |state, event| {
+        if slot.borrow().as_ref().is_some_and(|turn| turn.cancelled())
+            || debugger.as_ref().is_some_and(|driver| {
+                driver.aborted()
+                    || (event.event == 2
+                        && !driver.pause(
+                            event.currentline,
+                            |request| super::ldb::inspect_running(state, request),
+                            || slot.borrow().as_ref().is_some_and(|turn| turn.cancelled()),
+                        ))
+            })
+        {
+            let _ = state.sandbox_charge(u64::MAX);
+        }
+    })));
 }
 
 #[cfg(test)]
@@ -108,13 +125,23 @@ fn configure(lua: Lua) -> omnilua::Result<(Lua, omnilua::Sandbox)> {
     limits.check_interval = 128;
     // Do not expose libraries that can perform unmetered host work.
     limits.remove_globals.extend(
-        [b"table".as_slice(), b"coroutine", b"utf8"]
-            .into_iter()
-            .map(<[u8]>::to_vec),
+        [
+            b"table".as_slice(),
+            b"coroutine",
+            b"utf8",
+            b"getfenv",
+            b"setfenv",
+            b"newproxy",
+            b"print",
+        ]
+        .into_iter()
+        .map(<[u8]>::to_vec),
     );
     // String method syntax can retain the original library via its
     // metatable; clear that library before removing the global.
+    super::coroutines::retain(&lua)?;
     let strings: omnilua::Table = lua.globals().raw_get("string")?;
+    super::loaders::retain(&lua, &strings)?;
     super::patterns::retain(&lua, &strings)?;
     super::lua_format::retain(&lua, &strings)?;
     for name in [
@@ -227,8 +254,33 @@ impl Policy {
     }
 }
 
+fn set_arguments(lua: &Lua, keys: &[&[u8]], args: &[&[u8]]) -> omnilua::Result<()> {
+    let globals = lua.globals();
+    for (name, values) in [("KEYS", keys), ("ARGV", args)] {
+        let table = lua.create_table()?;
+        for (index, value) in values.iter().enumerate() {
+            table.raw_set(index + 1, lua.create_string(value)?)?;
+        }
+        globals.raw_set(name, table)?;
+    }
+    Ok(())
+}
+
 impl Script {
     pub(super) fn compile(source: &[u8], keys: &[&[u8]], args: &[&[u8]]) -> omnilua::Result<Self> {
+        Self::compile_for(source, keys, args, false, None)
+    }
+
+    /// A caller-proved whole-script direct call cannot access these
+    /// libraries. Keep the same isolated VM, budgets, compilation and
+    /// command execution; defer only guest libraries proven unreachable.
+    pub(super) fn compile_for(
+        source: &[u8],
+        keys: &[&[u8]],
+        args: &[&[u8]],
+        direct_call: bool,
+        owner: Option<&Arc<()>>,
+    ) -> omnilua::Result<Self> {
         if source.len() > MAX_SOURCE || source.starts_with(b"\x1b") {
             return Err(invalid("invalid script source"));
         }
@@ -246,23 +298,45 @@ impl Script {
         if bytes.is_none() {
             return Err(invalid("script arguments exceed byte limit"));
         }
-        let (lua, _, interrupt) = bootstrap_interrupt()?;
+        let cache_owner = owner
+            .filter(|_| bytes.is_some_and(|n| n <= 16 * 1024))
+            .map(Arc::downgrade);
+        if let Some(owner) = &cache_owner
+            && let Some(mut script) = DIRECT_VM.with(|entry| entry.borrow_mut().take())
+            && script.owner.as_ref().is_some_and(|old| old.ptr_eq(owner))
+        {
+            script.sandbox.reset();
+            script.reusable.set(false);
+            script.set_arguments(keys, args)?;
+            if script.source != source {
+                script.function = script
+                    .lua
+                    .load(source)
+                    .set_name("@user_script")
+                    .into_function()?;
+                script.source.clear();
+                script.source.extend_from_slice(source);
+            }
+            return Ok(script);
+        }
+        let (lua, sandbox, interrupt) = bootstrap_interrupt()?;
         let string_budget = super::strings::install(&lua)?;
         super::logging::prepare(&lua, &string_budget)?;
-        super::tables::install(&lua, &string_budget)?;
-        super::patterns::install(&lua, &string_budget)?;
+        if !direct_call {
+            super::tables::install(&lua, &string_budget)?;
+            super::patterns::install(&lua, &string_budget)?;
+        }
         super::lua_struct::install(&lua, &string_budget)?;
         super::random::install(&lua, interrupt.clone())?;
-        super::bit::install(&lua)?;
+        if !direct_call {
+            super::bit::install(&lua)?;
+            super::loaders::install(&lua, &string_budget)?;
+            super::coroutines::install(&lua)?;
+            super::os_clock::install(&lua)?;
+        }
         let json_budget = super::cjson::install(&lua)?;
         let msgpack_budget = super::msgpack::install(&lua)?;
-        for (name, values) in [("KEYS", keys), ("ARGV", args)] {
-            let table = lua.create_table()?;
-            for (index, value) in values.iter().enumerate() {
-                table.raw_set(index + 1, lua.create_string(value)?)?;
-            }
-            lua.globals().raw_set(name, table)?;
-        }
+        set_arguments(&lua, keys, args)?;
         let function = lua.load(source).set_name("@user_script").into_function()?;
         Ok(Self {
             policy,
@@ -272,7 +346,42 @@ impl Script {
             json_budget,
             msgpack_budget,
             string_budget,
+            sandbox,
+            owner: cache_owner,
+            source: if direct_call {
+                source.to_vec()
+            } else {
+                Vec::new()
+            },
+            reusable: Cell::new(false),
         })
+    }
+
+    fn set_arguments(&self, keys: &[&[u8]], args: &[&[u8]]) -> omnilua::Result<()> {
+        set_arguments(&self.lua, keys, args)
+    }
+
+    pub(super) fn mark_reusable(&self) {
+        self.reusable.set(self.owner.is_some());
+    }
+
+    pub(super) fn recycle(self) {
+        if !self.reusable.get() {
+            return;
+        }
+        // Drop all guest argument and scoped host references. No guest code
+        // ran other than a proven direct call, so its globals cannot mutate.
+        let globals = self.lua.globals();
+        for name in ["KEYS", "ARGV", "redis"] {
+            if globals.raw_set(name, Value::Nil).is_err() {
+                return;
+            }
+        }
+        // Do not retain a VM whose live/garbage heap has become large.
+        if !self.lua.gc().count().is_ok_and(|kb| kb <= 512.0) {
+            return;
+        }
+        DIRECT_VM.with(|entry| entry.replace(Some(self)));
     }
 
     #[cfg(test)]
@@ -492,11 +601,13 @@ pub(super) fn check_command_acl(argv: &[Vec<u8>]) -> Result<bool, &'static str> 
     {
         (_, command) = child(command, subcommand).ok_or(unknown)?;
     }
-    let argc = argv.len() as i64;
-    let arity = command.arity;
-    if (arity >= 0 && argc != arity) || (arity < 0 && argc < -arity) {
+    if !command.accepts_arity(argv.len()) {
         return Err("Wrong number of args for redis.acl_check_cmd()");
     }
     let refs: Vec<_> = argv.iter().map(Vec::as_slice).collect();
     Ok(crate::acl::current_allowed(Args::Borrowed(&refs)))
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/scripting/direct_vm_cache.rs"]
+mod direct_vm_cache_tests;

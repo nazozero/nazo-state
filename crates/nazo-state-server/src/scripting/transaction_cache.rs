@@ -81,6 +81,7 @@ impl Cache {
             .map_err(|_| io::Error::other("script cache admission poisoned"))?;
         let scripts = self.lock()?;
         let shadow = Cache {
+            direct_owner: Default::default(),
             admission: RwLock::default(),
             interrupt: Default::default(),
             state: Mutex::new(Scripts {

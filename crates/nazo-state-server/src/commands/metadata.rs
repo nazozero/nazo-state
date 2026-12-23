@@ -65,6 +65,16 @@ impl Metadata {
         self.writes || matches!(self.lookup, "pfcount" | "publish" | "spublish")
     }
 
+    #[cfg(feature = "lua")]
+    pub(crate) fn accepts_arity(&self, argc: usize) -> bool {
+        let argc = argc as i64;
+        if self.arity >= 0 {
+            argc == self.arity
+        } else {
+            argc >= -self.arity
+        }
+    }
+
     pub(crate) fn details(&self) -> &'static Details {
         &DETAILS[self.detail as usize]
     }

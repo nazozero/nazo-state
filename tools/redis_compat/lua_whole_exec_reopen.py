@@ -49,11 +49,12 @@ def guards(binary, version):
                 assert client.request(*call) == ["+", "QUEUED"], call
             result = client.request("EXEC")
             assert result[0] == "*" and len(result[1]) == 6, result
-            for reply, reason in zip(result[1][1:5],
-                                     ("indexed keys", "undeclared key", "not allowed", "value limit"),
-                                     strict=True):
+            assert result[1][1] == [":", "0"], result
+            for reply, reason in zip(result[1][2:4], ("undeclared key", "not allowed"), strict=True):
                 assert reply[0] == "-" and reason in reply[1], result
-            assert result[1][5] == ["$", "6f726967696e616c"], result
+            # Metadata-only reads do not materialize a large declared value.
+            assert result[1][4] == [":", "1048577"], result
+            assert result[1][5] == ["$", "6368616e676564"], result
             null = ["$", None] if version == 2 else ["_", ""]
             assert client.request("MGET", "plain:missing", "plain:readonly") == ["*", [null, null]]
 
@@ -64,8 +65,12 @@ def guards(binary, version):
                                   1, "fresh:1") == ["+", "QUEUED"]
             result = client.request("EXEC")
             assert result[0] == "*" and result[1][0] == ["+", "OK"], result
-            assert result[1][1][0] == "-" and "projected rows" in result[1][1][1], result
-            assert client.request("HGET", "fresh:1", "title") == null
+            assert result[1][1] == [":", "1"], result
+            assert client.request("HGET", "fresh:1", "title") == ["$", "6e6577"]
+            # The index created in the same EXEC must see the script's write.
+            assert client.request("EVAL_RO",
+                "return redis.call('FT.SEARCH','newidx','new','NOCONTENT')", 0) == [
+                    "*", [[":", "1"], ["$", "66726573683a31"]]]
 
 
 if __name__ == "__main__":
