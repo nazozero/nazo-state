@@ -31,11 +31,11 @@
     },
     "Cargo.lock": {
       "bytes": 42503,
-      "sha256": "f71e41f692ae1c61860cc64132eb2b86534da92e222994340cbea75b93136aa3"
+      "sha256": "be2645b45223ee8971dad089bef2c71eeb9b6915ce03400177637b693cc427da"
     },
     "Cargo.toml": {
       "bytes": 1080,
-      "sha256": "ad97ba25fd9669c2d891bbdbe3381c5b409039b5b55be24a0a46d7f42fb4a481"
+      "sha256": "352ce2e5d4a7e15520a07bdc1276189003bb32dbb47e611daba92124185fa33a"
     },
     "LICENSE": {
       "bytes": 11358,
@@ -2845,6 +2845,10 @@
       "bytes": 1916,
       "sha256": "91cee2cd21024d77dbbc3c94609b89b5c5a5c30b29a0ca3e372427f28bde6ded"
     },
+    "docs/releases/v0.1.1.md": {
+      "bytes": 2569,
+      "sha256": "8f74d6f3be7189dd2011c2c6a1f68a30d68cea63559a3a2d821029ed914f6497"
+    },
     "rust-toolchain.toml": {
       "bytes": 87,
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
@@ -3668,5 +3672,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "3cbefb5d35040ee6c03c140fa266e0bb928977fc"
+  "upstream_main": "3aa7c9f1e6ce9636a6ee33fcbe4158c3e967960d"
 }
