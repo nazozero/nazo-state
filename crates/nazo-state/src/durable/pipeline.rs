@@ -81,10 +81,7 @@ impl CheckpointWorker {
                         retry_at = result
                             .as_ref()
                             .err()
-                            .filter(|e| {
-                                e.kind() == io::ErrorKind::WouldBlock
-                                    && std::env::var_os("NAZO_FIXED_SEAL").is_some_and(|v| v == "1")
-                            })
+                            .filter(|e| e.kind() == io::ErrorKind::WouldBlock)
                             .map(|_| std::time::Instant::now() + std::time::Duration::from_secs(1));
                         result
                     };

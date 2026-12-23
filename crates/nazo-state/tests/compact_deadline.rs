@@ -31,8 +31,11 @@ impl Drop for Directory {
 }
 
 fn frame_tags(dir: &Path) -> Vec<u8> {
-    let bytes = fs::read(dir.join("state.wal")).unwrap();
-    assert_eq!(&bytes[..8], b"NZSTWAL2");
+    let mut bytes = fs::read(dir.join("state.wal")).unwrap();
+    if bytes.starts_with(b"NZSTFIX1") {
+        bytes = fs::read(dir.join(".nazo-fixed/snapshot-2")).unwrap();
+    }
+    assert_eq!(&bytes[..8], b"NZSTLOG1");
     let mut rest = &bytes[8..];
     let mut tags = Vec::new();
     while !rest.is_empty() {

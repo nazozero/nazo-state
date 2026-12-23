@@ -1,5 +1,5 @@
 //! A single successor is prepared by the checkpoint worker, never by append.
-//! Only the ordinary Linux TCP checkpoint worker opts in. Both SYNC policies
+//! Online and embedded checkpoints share publication. Both SYNC policies
 //! use the same cut. A failed projection leaves a recoverable two-WAL intent.
 use super::*;
 use crate::journal::fixed::{self, HEADER, Root};
@@ -8,6 +8,7 @@ use std::{
     path::PathBuf,
 };
 
+#[cfg(target_os = "linux")]
 fn space(file: &File, estimate: u64) -> io::Result<()> {
     use std::os::fd::AsFd;
     let left = nazo_linux_io::available_bytes(file.as_fd())?;
@@ -17,6 +18,11 @@ fn space(file: &File, estimate: u64) -> io::Result<()> {
             "fixed checkpoint disk reserve",
         ));
     }
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn space(_: &File, _: u64) -> io::Result<()> {
     Ok(())
 }
 
@@ -40,76 +46,20 @@ impl<const SYNC: bool> Committer<SYNC> {
             .unwrap()
             .directory_path()
             .to_owned();
-        let current = Root::read(&dir)?;
-        let area = dir.join(fixed::DIR);
-        if current.is_none() {
-            fixed::prepare(&dir)?;
-        }
-        let root = current.unwrap_or(Root {
-            snapshot: 0,
-            length: 0,
-            previous: 0,
-            active: 1,
-            start: HEADER,
-        });
-        let input = File::open(fixed::wal(&dir, root.active))?;
-        // Reserve one more compact image plus recovery headroom. The live
-        // WAL remains authoritative on refusal. No allocator or append hook.
-        space(&input, root.length.saturating_add(input.metadata()?.len()))?;
-        let (intent, successor) = if root.previous == 0 {
-            let active = root
-                .active
-                .checked_add(1)
-                .ok_or_else(|| io::Error::other("generation overflow"))?;
-            let file = Journal::new_generation(&fixed::wal(&dir, active))?;
-            file.sync_all()?;
-            File::open(&area)?.sync_all()?;
-            File::open(&dir)?.sync_all()?;
-            (
-                Root {
-                    previous: root.active,
-                    active,
-                    ..root
-                },
-                Some(file),
-            )
-        } else {
-            // Retry: snapshot the current table and project only the active suffix.
-            // No third log. The next root starts at the verified second cut.
-            (root, None)
-        };
-        let output = Journal::new_generation(&area.join("checkpoint.tmp"))?;
-        #[cfg(test)]
-        fixed::tests::at("prebuilt")?;
+        let (mut plan, input, output) = Plan::prepare(dir)?;
         let mut state = self.idle_journal()?;
-        let begin = state.journal.as_mut().unwrap().end()?;
-        Ok((
-            Plan {
-                dir,
-                intent,
-                retry: successor.is_none(),
-                successor,
-                begin,
-                origin: state.written_frames(),
-            },
-            input,
-            output,
-        ))
+        plan.begin = state.journal.as_mut().unwrap().end()?;
+        plan.origin = state.written_frames();
+        Ok((plan, input, output))
     }
 
     #[cold]
     #[inline(never)]
     pub(crate) fn seal(&self, plan: &mut Plan) -> io::Result<(u64, u64)> {
         // Recheck after the scan, before publishing an intent.
-        plan.check_reserve()?;
-        let Some(next) = plan.successor.take() else {
+        let Some(next) = plan.prepare_switch()? else {
             return self.snapshot_end();
         };
-        // Publish intent before any writer can see the successor. A crash before
-        // the exchange leaves an empty (header-only) active file.
-        plan.intent.publish(&plan.dir)?;
-        #[cfg(test)]
-        fixed::tests::at("intent")?;
         self.complete_visible(self.issued())?;
         let _gate = self.sync_gate.lock();
         let mut state = self.idle_journal()?;
@@ -135,15 +85,80 @@ impl<const SYNC: bool> Committer<SYNC> {
 }
 
 impl Plan {
+    pub(crate) fn prepare(dir: PathBuf) -> io::Result<(Self, File, File)> {
+        let current = Root::read(&dir)?;
+        let area = dir.join(fixed::DIR);
+        if current.is_none() {
+            fixed::prepare(&dir)?;
+        }
+        let root = current.unwrap_or(Root {
+            snapshot: 0,
+            length: 0,
+            previous: 0,
+            active: 1,
+            start: HEADER,
+        });
+        let input = File::open(fixed::wal(&dir, root.active))?;
+        // Reserve one more compact image plus recovery headroom. The live
+        // WAL remains authoritative on refusal. No allocator or append hook.
+        space(&input, root.length.saturating_add(input.metadata()?.len()))?;
+        let (intent, successor) = if root.previous == 0 {
+            let active = root
+                .active
+                .checked_add(1)
+                .ok_or_else(|| io::Error::other("generation overflow"))?;
+            let file = Journal::new_generation(&fixed::wal(&dir, active))?;
+            file.sync_all()?;
+            crate::journal::open_directory(&area)?.sync_all()?;
+            crate::journal::open_directory(&dir)?.sync_all()?;
+            (
+                Root {
+                    previous: root.active,
+                    active,
+                    ..root
+                },
+                Some(file),
+            )
+        } else {
+            // Retry: snapshot the current table and project only the active suffix.
+            // No third log. The next root starts at the verified second cut.
+            (root, None)
+        };
+        let output = Journal::new_generation(&dir.join(crate::journal::TEMP_NAME))?;
+        #[cfg(test)]
+        fixed::tests::at("prebuilt")?;
+        Ok((
+            Self {
+                dir,
+                intent,
+                retry: successor.is_none(),
+                successor,
+                begin: 0,
+                origin: 0,
+            },
+            input,
+            output,
+        ))
+    }
+    pub(crate) fn prepare_switch(&mut self) -> io::Result<Option<File>> {
+        self.check_reserve()?;
+        if self.successor.is_some() {
+            self.intent.publish(&self.dir)?;
+            #[cfg(test)]
+            fixed::tests::at("intent")?;
+        }
+        Ok(self.successor.take())
+    }
+
     fn check_reserve(&self) -> io::Result<()> {
-        let result = space(&File::open(&self.dir)?, 0);
+        let result = space(&crate::journal::open_directory(&self.dir)?, 0);
         if result
             .as_ref()
             .is_err_and(|e| e.kind() == io::ErrorKind::WouldBlock)
         {
             // Only the unpublished image is disposable. After F the root
             // still names both files. The next scan must keep that chain.
-            fs::remove_file(self.dir.join(fixed::DIR).join("checkpoint.tmp"))?;
+            fs::remove_file(self.dir.join(crate::journal::TEMP_NAME))?;
         }
         result
     }
@@ -153,17 +168,20 @@ impl Plan {
         // the active inode, so persist its covered prefix without advancing
         // any ticket or holding the Journal. Normal cuts skip this sync.
         if self.retry {
-            File::open(fixed::wal(&self.dir, self.intent.active))?.sync_data()?;
+            File::options()
+                .write(true)
+                .open(fixed::wal(&self.dir, self.intent.active))?
+                .sync_data()?;
         }
         output.sync_all()?;
         #[cfg(test)]
         fixed::tests::at("synced")?;
         let id = self.intent.active;
         fs::rename(
-            self.dir.join(fixed::DIR).join("checkpoint.tmp"),
+            self.dir.join(crate::journal::TEMP_NAME),
             fixed::snapshot(&self.dir, id),
         )?;
-        File::open(self.dir.join(fixed::DIR))?.sync_all()?;
+        crate::journal::open_directory(&self.dir.join(fixed::DIR))?.sync_all()?;
         // Metadata publication alone never advances durable. In particular do
         // not use Leadership::finish(None), which would certify post-cut writes.
         Root {
@@ -184,7 +202,7 @@ impl Plan {
         let snapshot = (self.intent.snapshot != 0)
             .then(|| unlink_retired(fixed::snapshot(&self.dir, self.intent.snapshot)))
             .flatten();
-        crate::route::retire_unlinked([wal, snapshot]);
+        crate::journal::retire::retire_unlinked([wal, snapshot]);
         Ok(())
     }
 }

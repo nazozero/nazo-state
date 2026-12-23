@@ -113,49 +113,50 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     postcard::to_io(&stamp, io::sink()).map_err(codec_error)?;
                 }
             }
-            let retired = self.journal.checkpoint(&mut |file| {
-                use io::Write;
-                let mut output = SnapshotFile::new(Some(file), count)?;
-                for table in tables.iter() {
-                    table.visit_payloads(|key, value, at, no_evict| {
-                        if at.is_none_or(|at| at > mono) {
-                            output.row(key, value, at, no_evict, wall, mono)?;
-                        }
-                        Ok(())
-                    })?;
-                }
-                output.flush()?;
-                let next = self
-                    .checkpoint_capture
-                    .load(Ordering::Relaxed)
-                    .checked_add(1);
-                if (first.is_none() || self.fixed_deadline_mapping())
-                    && let Some(next) = next
-                {
-                    // Carry the earliest expiry to the joining caller. The marker
-                    // alone does not order clock samples across threads.
-                    self.checkpoint_capture.store(next, Ordering::Release);
-                    shareable = Some(CheckpointCut {
-                        prefix,
-                        first_expiry: first,
-                    });
-                }
-                // The ordinary committer owns the append cursor through
-                // rename and directory sync. Release the shards before I/O
-                // waits. Extent snapshots retain their original exclusion.
-                if self.ordinary_wal() {
-                    tables.clear();
-                }
-                Ok((output.bytes, output.crc.finalize()))
-            })?;
-            Ok(Some(retired))
+            self.journal
+                .checkpoint(&mut |file| {
+                    use io::Write;
+                    let mut output = SnapshotFile::new(Some(file), count)?;
+                    for table in tables.iter() {
+                        table.visit_payloads(|key, value, at, no_evict| {
+                            if at.is_none_or(|at| at > mono) {
+                                output.row(key, value, at, no_evict, wall, mono)?;
+                            }
+                            Ok(())
+                        })?;
+                    }
+                    output.flush()?;
+                    let next = self
+                        .checkpoint_capture
+                        .load(Ordering::Relaxed)
+                        .checked_add(1);
+                    if (first.is_none() || self.fixed_deadline_mapping())
+                        && let Some(next) = next
+                    {
+                        // Carry the earliest expiry to the joining caller. The marker
+                        // alone does not order clock samples across threads.
+                        self.checkpoint_capture.store(next, Ordering::Release);
+                        shareable = Some(CheckpointCut {
+                            prefix,
+                            first_expiry: first,
+                        });
+                    }
+                    // The ordinary committer owns the append cursor through
+                    // rename and directory sync. Release the shards before I/O
+                    // waits. Extent snapshots retain their original exclusion.
+                    if self.ordinary_wal() {
+                        tables.clear();
+                    }
+                    Ok((output.bytes, output.crc.finalize()))
+                })
+                .map(Some)
         })?;
-        if let Some(retired) = retired {
-            #[cfg(target_os = "linux")]
-            retired.remove()?;
-            #[cfg(not(target_os = "linux"))]
-            drop(retired);
+        #[cfg(target_os = "linux")]
+        if let Some(Some(files)) = retired {
+            files.remove()?;
         }
+        #[cfg(not(target_os = "linux"))]
+        let _ = retired;
         *completed = shareable;
         Ok(())
     }

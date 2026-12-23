@@ -42,7 +42,7 @@ fn renew_after_expiry_replays_real_fields_across_a_checkpoint_and_torn_tail() ->
         expected[70000..70004].copy_from_slice(b"past");
         expected[3..6].copy_from_slice(b"now");
         drop(db);
-        let wal = dir.join("state.wal");
+        let wal = crate::journal::fixed::wal(&dir, 2);
         let intact = fs::read(&wal)?;
         OpenOptions::new()
             .append(true)

@@ -46,7 +46,7 @@ enum Operation {
 
 fn frames(path: &Path) -> Vec<Vec<Operation>> {
     let wal = fs::read(path.join("state.wal")).unwrap();
-    assert_eq!(&wal[..8], b"NZSTWAL2");
+    assert_eq!(&wal[..8], b"NZSTLOG1");
     let mut at = 8;
     let mut result = vec![];
     while at < wal.len() {

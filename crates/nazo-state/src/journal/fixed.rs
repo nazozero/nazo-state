@@ -1,4 +1,4 @@
-//! Checkpoint-only generations. state.wal is either NZSTWAL2 or a checksummed
+//! Checkpoint-only generations. state.wal is either NZSTLOG1 or a checksummed
 //! root. A nonzero previous identifies a durable switch intent. File numbers
 //! never encode a process-local shard or RandomState hash.
 use super::*;
@@ -17,9 +17,8 @@ pub(crate) struct Root {
     pub start: u64,
 }
 
-// Only remove files in our own private namespace, after the ordinary root
-// was replayed successfully and made durable. Ignore unrelated directories.
-pub(crate) fn cleanup(dir: &Path) -> io::Result<()> {
+// Never remove a live generation, including either side of a switch intent.
+pub(crate) fn cleanup(dir: &Path, root: Option<Root>) -> io::Result<()> {
     let area = dir.join(DIR);
     if !area.symlink_metadata().is_ok_and(|m| m.is_dir())
         || fs::read(area.join("owner")).as_deref().ok() != Some(ROOT.as_slice())
@@ -30,6 +29,16 @@ pub(crate) fn cleanup(dir: &Path) -> io::Result<()> {
         let entry = item?;
         let name = entry.file_name();
         let name = name.to_string_lossy();
+        if root.is_some_and(|r| {
+            [
+                wal(dir, r.active),
+                wal(dir, r.previous),
+                snapshot(dir, r.snapshot),
+            ]
+            .contains(&entry.path())
+        }) {
+            continue;
+        }
         if matches!(name.as_ref(), "checkpoint.tmp" | "recover.tmp" | "root.tmp")
             || ["wal-", "snapshot-"].iter().any(|prefix| {
                 name.strip_prefix(prefix)
@@ -55,7 +64,7 @@ pub(crate) fn prepare(dir: &Path) -> io::Result<()> {
                 && area.symlink_metadata()?.is_dir()
                 && fs::read(area.join("owner"))? == ROOT =>
         {
-            cleanup(dir)?
+            cleanup(dir, None)?
         }
         Err(e) => return Err(e),
     }
@@ -79,8 +88,11 @@ impl Root {
         }
         let mut magic = [0; 8];
         f.read_exact(&mut magic)?;
-        if &magic != ROOT {
+        if &magic == MAGIC {
             return Ok(None);
+        }
+        if &magic != ROOT {
+            return Err(invalid("unknown state root"));
         }
         if len != 52 {
             return Err(invalid("wrong fixed WAL root length"));
@@ -97,6 +109,12 @@ impl Root {
         });
         if active == 0
             || previous >= active
+            || snapshot
+                != match previous {
+                    0 => active,
+                    1 => 0,
+                    _ => previous,
+                }
             || start < HEADER
             || (snapshot == 0 && (length != 0 || previous == 0))
             || (snapshot != 0 && length < HEADER)
@@ -153,7 +171,7 @@ fn append(
     start: u64,
     exact: Option<u64>,
     tail: bool,
-) -> io::Result<()> {
+) -> io::Result<Option<u64>> {
     let mut file = File::open(path)?;
     let len = file.metadata()?.len();
     if exact.is_some_and(|n| len != n) || start > len {
@@ -188,7 +206,7 @@ fn append(
     if io::copy(&mut file.take(size), dst)? != size {
         return Err(invalid("short fixed WAL copy"));
     }
-    Ok(())
+    Ok(torn)
 }
 
 pub(super) fn recover(
@@ -197,6 +215,15 @@ pub(super) fn recover(
     replay: impl FnOnce(&mut File) -> io::Result<Option<u64>>,
 ) -> io::Result<File> {
     let tmp = dir.join(DIR).join("recover.tmp");
+    // Never follow a foreign directory or truncate an aliased scratch file.
+    if !dir.join(DIR).symlink_metadata()?.is_dir() || fs::read(dir.join(DIR).join("owner"))? != ROOT
+    {
+        return Err(invalid("invalid generation directory"));
+    }
+    match fs::remove_file(&tmp) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
     let mut rebuilt = Journal::new_generation(&tmp)?;
     if root.snapshot != 0 {
         append(
@@ -208,27 +235,41 @@ pub(super) fn recover(
         )?;
     }
     let active = wal(dir, root.active);
-    let start = if root.previous != 0 {
+    let (start, predecessor_tail) = if root.previous != 0 {
         // An empty successor also covers a crash before the descriptor swap.
-        append(
+        let tail = append(
             &mut rebuilt,
             &wal(dir, root.previous),
             root.start,
             None,
             active.metadata()?.len() == HEADER,
         )?;
-        HEADER
+        (HEADER, tail)
     } else {
-        root.start
+        (root.start, None)
     };
-    append(&mut rebuilt, &active, start, None, true)?;
+    let torn = append(&mut rebuilt, &active, start, None, true)?;
     rebuilt.rewind()?;
     if replay(&mut rebuilt)?.is_some() {
         return Err(invalid("incomplete reconstructed WAL"));
     }
-    rebuilt.sync_all()?;
-    install(dir, &tmp, false)?;
-    Ok(rebuilt)
+    // The scratch file is only a two-pass replay cursor. Keep the published
+    // root and append to its existing active generation, even after a crash.
+    drop(rebuilt);
+    // Repair the interrupted cut before new writes make the predecessor sealed.
+    if let Some(end) = predecessor_tail {
+        let previous = OpenOptions::new()
+            .write(true)
+            .open(wal(dir, root.previous))?;
+        previous.set_len(end)?;
+        previous.sync_data()?;
+    }
+    fs::remove_file(tmp)?;
+    let file = OpenOptions::new().read(true).write(true).open(active)?;
+    if let Some(end) = torn {
+        file.set_len(end)?;
+    }
+    Ok(file)
 }
 
 #[cfg(test)]

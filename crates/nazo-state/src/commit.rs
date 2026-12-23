@@ -6,7 +6,6 @@ use parking_lot::{Condvar, Mutex};
 use std::io;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 pub(crate) mod lanes;
-#[cfg(target_os = "linux")]
 pub(crate) mod seal;
 use lanes::Ingress;
 
@@ -497,7 +496,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     pub(crate) fn checkpoint(
         &self,
         payload: &mut crate::journal::SnapshotPayload<'_>,
-    ) -> io::Result<std::fs::File> {
+    ) -> io::Result<()> {
         let _gate = self.sync_gate.lock();
         // Own the append cursor before snapshot serialization. Once the
         // encoder releases the shard guards, later tickets may queue, but
@@ -507,9 +506,7 @@ impl<const SYNC: bool> Committer<SYNC> {
             journal: self.checkpoint_state()?.journal.take(),
         };
         let journal = leader.journal.as_mut().unwrap();
-        let path = journal.checkpoint_path();
-        let replacement = Journal::prepare_checkpoint(&path, payload)?;
-        let result = journal.publish_checkpoint(&path, replacement);
+        let result = journal.checkpoint(payload);
         leader.finish(result, None)
     }
 
@@ -564,87 +561,6 @@ impl<const SYNC: bool> Committer<SYNC> {
         }
         self.healthy()?;
         Ok(state)
-    }
-    // The caller serializes checkpoints. Only the writer owns the append
-    // cursor. Copy from a separate descriptor at complete batch boundaries.
-    #[cold]
-    #[inline(never)]
-    pub(crate) fn compact(
-        &self,
-        build: impl FnOnce(std::fs::File, u64, u64, &mut std::fs::File) -> io::Result<u64>,
-    ) -> io::Result<std::fs::File> {
-        use std::io::{Read, Seek, SeekFrom};
-        let (path, input, begin, frames) = {
-            let mut state = self.idle_journal()?;
-            let journal = state.journal.as_mut().unwrap();
-            let (input, end) = journal.checkpoint_source()?;
-            (
-                journal.checkpoint_path(),
-                input,
-                end,
-                state.written_frames(),
-            )
-        };
-        let mut tail = input.try_clone()?;
-        let mut next = Journal::new_generation(&path)?;
-        let mut copied = build(input, begin, frames, &mut next)?;
-        tail.seek(SeekFrom::Start(copied))?;
-        let mut copy = |file: &mut std::fs::File, n: u64| -> io::Result<()> {
-            if io::copy(&mut tail.by_ref().take(n), file)? != n {
-                return Err(io::ErrorKind::UnexpectedEof.into());
-            }
-            Ok(())
-        };
-        // Bound catch-up under sustained overload. The original generation
-        // stays authoritative until the replacement is complete and synced.
-        // Reuse the temporary file and cursor. Never interrupt an in-flight sync.
-        const MAX_PASSES: usize = 96;
-        const MAX_CATCHUP: std::time::Duration = std::time::Duration::from_secs(2);
-        let started = std::time::Instant::now();
-        let mut pass = 0;
-        loop {
-            pass += 1;
-            let end = self.idle_journal()?.journal.as_mut().unwrap().end()?;
-            copy(&mut next, end - copied)?;
-            copied = end;
-            next.sync_all()?;
-            #[cfg(test)]
-            tests::after_catchup_sync(self, pass)?;
-            let _gate = self.sync_gate.lock();
-            let mut state = self.idle_journal()?;
-            let remaining = state.journal.as_mut().unwrap().end()? - copied;
-            if remaining > 256 * 1024 {
-                let elapsed = started.elapsed();
-                #[cfg(test)]
-                let elapsed = tests::catchup_elapsed(elapsed);
-                if elapsed >= MAX_CATCHUP || pass == MAX_PASSES {
-                    drop(state);
-                    drop(_gate);
-                    return Err(io::Error::new(
-                        io::ErrorKind::WouldBlock,
-                        format!(
-                            "checkpoint catch-up exhausted after {pass} passes in {elapsed:?} ({remaining} WAL bytes pending)"
-                        ),
-                    ));
-                }
-                continue;
-            }
-            let mut leader = Leadership {
-                owner: self,
-                journal: state.journal.take(),
-            };
-            drop(state);
-            if remaining != 0 {
-                copy(&mut next, remaining)?;
-                next.sync_all()?;
-            }
-            let result = leader
-                .journal
-                .as_mut()
-                .unwrap()
-                .publish_checkpoint(&path, next);
-            return leader.finish(result, None);
-        }
     }
 
     pub(crate) fn sync_through(&self, ticket: u64) -> io::Result<()> {

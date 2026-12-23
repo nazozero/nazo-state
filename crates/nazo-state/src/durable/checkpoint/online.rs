@@ -40,22 +40,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let mut cut = self.checkpoint.lock();
         *cut = None;
         let wal = self.ordinary();
-        #[cfg(target_os = "linux")]
-        if std::env::var_os("NAZO_FIXED_SEAL").is_some_and(|v| v == "1") {
-            let (mut plan, input, mut output) = wal.fixed_plan()?;
-            let end = self.project(input, plan.begin, plan.origin, &mut output, || {
-                wal.seal(&mut plan)
-            })?;
-            plan.publish(end, output)?;
-            return self.healthy();
-        }
-        let old = wal.compact(|input, begin, origin, file| {
-            self.project(input, begin, origin, file, || wal.snapshot_end())
+        let (mut plan, input, mut output) = wal.fixed_plan()?;
+        let end = self.project(input, plan.begin, plan.origin, &mut output, || {
+            wal.seal(&mut plan)
         })?;
-        #[cfg(target_os = "linux")]
-        crate::route::RetiredJournal::Original(old).remove()?;
-        #[cfg(not(target_os = "linux"))]
-        drop(old);
+        plan.publish(end, output)?;
         self.healthy()
     }
 

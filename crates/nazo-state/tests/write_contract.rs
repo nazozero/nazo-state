@@ -336,7 +336,13 @@ fn checkpoint_failure_fences_inflight_write_barrier() {
         );
     });
     assert!(store.insert(vec![1], vec![2]).is_err());
-    assert_eq!(fs::read(dir.join("state.wal")).unwrap(), root);
+    // A failed snapshot sync leaves the switch intent authoritative.
+    let prior = if parallel {
+        dir.join("state.wal")
+    } else {
+        dir.join(".nazo-fixed/wal-1")
+    };
+    assert_eq!(fs::read(prior).unwrap(), root);
     fs::remove_file(dir.join("armed")).unwrap();
     drop(store);
     let reopened = WriteStore::open_with_shards(&dir, 2).unwrap();

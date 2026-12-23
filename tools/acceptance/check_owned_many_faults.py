@@ -20,7 +20,7 @@ def sha(data):
 
 def inspect(wal):
     data = wal.read_bytes()
-    assert data[:8] == b"NZSTWAL2"
+    assert data[:8] == b"NZSTLOG1"
     at, complete = 8, 0
     while len(data) - at >= 20:
         size, inverse, crc = struct.unpack_from("<QQI", data, at)

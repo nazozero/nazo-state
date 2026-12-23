@@ -9,17 +9,17 @@ use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
-#[cfg(target_os = "linux")]
 pub(crate) mod fixed;
+pub(crate) mod retire;
 
-const MAGIC: &[u8; 8] = b"NZSTWAL2";
+const MAGIC: &[u8; 8] = b"NZSTLOG1";
 const FRAME_HEADER_LEN: usize = 20;
 // A short Write frame uses this much staging space on the I/O leader's
 // stack, independent of queue length.
 const SMALL_FRAME: usize = 128;
 pub(crate) const SMALL_PAYLOAD: usize = SMALL_FRAME - FRAME_HEADER_LEN;
 const WAL_NAME: &str = "state.wal";
-const TEMP_NAME: &str = "checkpoint.tmp";
+pub(crate) const TEMP_NAME: &str = "checkpoint.tmp";
 const LOCK_NAME: &str = ".lock";
 
 // A separately owned, explicitly released file lock. On Unix a fork or dup can
@@ -35,7 +35,7 @@ impl Drop for DirectoryLock {
 
 pub(crate) struct Journal {
     file: File,
-    directory: File,
+
     path: PathBuf,
     // Keep a separate inode locked while checkpoint replaces the WAL inode.
     _lock: DirectoryLock,
@@ -93,24 +93,21 @@ impl Journal {
         }
         let directory = open_directory(&path)?;
         let wal_path = path.join(WAL_NAME);
-        #[cfg(target_os = "linux")]
-        let mut file = if let Some(root) = fixed::Root::read(&path)? {
+        let root = fixed::Root::read(&path)?;
+        let mut file = if let Some(root) = root {
             fixed::recover(&path, root, replay)?
         } else {
             open_ordinary(&wal_path, replay)?
         };
-        #[cfg(not(target_os = "linux"))]
-        let mut file = open_ordinary(&wal_path, replay)?;
         file.seek(SeekFrom::End(0))?;
         file.sync_all()?;
         // Also sync on reopen: a preceding failed open may have created a valid
         // WAL but failed before making its directory entry durable.
         directory.sync_all()?;
-        #[cfg(target_os = "linux")]
-        fixed::cleanup(&path)?;
+        fixed::cleanup(&path, root)?;
         Ok(Self {
             file,
-            directory,
+
             path,
             _lock: lock,
             poisoned: false,
@@ -269,41 +266,16 @@ impl Journal {
         self.file = File::open(self.path.join(WAL_NAME)).unwrap();
     }
 
-    #[cfg(target_os = "linux")]
     pub(crate) fn directory_path(&self) -> &Path {
         &self.path
     }
 
-    #[cfg(target_os = "linux")]
     pub(crate) fn swap_file(&mut self, next: File) -> File {
         std::mem::replace(&mut self.file, next)
     }
 
     pub(crate) fn end(&mut self) -> io::Result<u64> {
         self.file.stream_position()
-    }
-
-    pub(crate) fn checkpoint_source(&mut self) -> io::Result<(File, u64)> {
-        // A clone shares the append offset. Open a separate read cursor instead.
-        Ok((
-            File::open(self.path.join(WAL_NAME))?,
-            self.file.stream_position()?,
-        ))
-    }
-
-    pub(crate) fn checkpoint_path(&self) -> PathBuf {
-        self.path.join(TEMP_NAME)
-    }
-
-    /// Write and sync the unpublished inode before switching the append cursor.
-    pub(crate) fn prepare_checkpoint(
-        path: &Path,
-        payload: &mut SnapshotPayload<'_>,
-    ) -> io::Result<File> {
-        let mut replacement = Self::new_generation(path)?;
-        write_snapshot_frame(&mut replacement, payload, frame_header_from_parts)?;
-        replacement.sync_all()?;
-        Ok(replacement)
     }
 
     pub(crate) fn new_generation(path: &Path) -> io::Result<File> {
@@ -317,27 +289,21 @@ impl Journal {
         Ok(replacement)
     }
 
-    pub(crate) fn publish_checkpoint(
-        &mut self,
-        path: &Path,
-        replacement: File,
-    ) -> io::Result<File> {
+    pub(crate) fn checkpoint(&mut self, payload: &mut SnapshotPayload<'_>) -> io::Result<()> {
         self.check_healthy()?;
         self.poisoned = true;
-        fs::rename(path, self.path.join(WAL_NAME))?;
-        self.directory.sync_all()?;
-        let old = std::mem::replace(&mut self.file, replacement);
+        // Embedded callers already own an exact cut and exclude appenders.
+        // Use the same intent, exchange, and publication as an online scan.
+        let (mut plan, _, mut output) =
+            crate::commit::seal::Plan::prepare(self.directory_path().to_owned())?;
+        write_snapshot_frame(&mut output, payload, frame_header_from_parts)?;
+        let end = self.end()?;
+        if let Some(next) = plan.prepare_switch()? {
+            self.swap_file(next).sync_data()?;
+        }
+        plan.publish(end, output)?;
         self.poisoned = false;
-        Ok(old)
-    }
-
-    #[cfg(test)]
-    fn checkpoint(&mut self, payload: &mut SnapshotPayload<'_>) -> io::Result<()> {
-        self.check_healthy()?;
-        let path = self.checkpoint_path();
-        let replacement =
-            Self::prepare_checkpoint(&path, payload).inspect_err(|_| self.poisoned = true)?;
-        self.publish_checkpoint(&path, replacement).map(drop)
+        Ok(())
     }
 
     fn check_healthy(&self) -> io::Result<()> {
@@ -588,7 +554,7 @@ pub(crate) fn lock_directory(dir: &Path) -> io::Result<(PathBuf, DirectoryLock)>
     Ok((path, lock))
 }
 
-fn open_directory(path: &Path) -> io::Result<File> {
+pub(crate) fn open_directory(path: &Path) -> io::Result<File> {
     #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;

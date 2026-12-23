@@ -424,7 +424,7 @@ where
                                 peer.tx.truncate(peer.tx.len() - b"+OK\r\n".len());
                                 crate::resp::error(
                                     &mut peer.tx,
-                                    "-TRYAGAIN checkpoint catch-up budget exhausted",
+                                    "-TRYAGAIN checkpoint disk reserve unavailable",
                                 );
                             }
                         } else if peer.wal_wait && sent > 1 {

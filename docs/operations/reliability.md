@@ -117,53 +117,39 @@ Each stripe has a WAL frame position sampled under its guard. After the
 last stripe, the worker captures a complete WAL boundary and scans the
 interval once. It retains operations newer than the affected stripe's cut,
 copying their encoded bytes directly when the frame fits the input window.
-Cross-key
-transactions are projected by physical key because their records describe
-the result for each key independently. The unpublished file becomes a consistent prefix only after all shards
-and these corrections are present. The worker copies subsequent complete
-frames verbatim and syncs the temporary generation while appends continue.
-The worker reuses the same unpublished inode and cursor for up to 96
-catch-up passes. If more than 256 KiB remains after 96 passes or two
-seconds of catch-up, the request fails and the old generation stays
-authoritative. The time budget does not interrupt a pending filesystem call. Final publication excludes appends while it copies
-and syncs at most 256 KiB of remaining data, renames the replacement and
-syncs the directory. This limits bytes, not storage latency. Recovery
-opens only the published journal. Peak disk space includes both files.
-A request waits for publication and cleanup before receiving success.
+Cross-key transactions are projected by physical key. Each operation records
+the result for its own key. The worker closes the scan at one complete WAL
+boundary and projects the finite interval once. Writes after that boundary
+continue on the successor. Embedded callers already have a consistent image
+under their writer guards and use the same publication protocol.
 
-### Linux fixed-seal checkpoint (experimental)
+### Fixed-seal checkpoints
 
-Set `NAZO_FIXED_SEAL=1` before starting the Linux TCP server to opt in for
-ordinary WAL stores, including always, everysec and no. The default remains
-the bounded catch-up procedure above. Embedded checkpoints, extent storage
-and other operating systems keep their existing algorithms.
+**Disk format change on Linux, Windows and macOS. Start with a new data
+directory. There is no in-place upgrade or downgrade.** Never copy just
+`state.wal`. Stop the server before copying the entire directory, including
+`.nazo-fixed`. The Linux extent backend retains its separate storage format.
 
-The worker prepares one successor at checkpoint time. A directory-synced
-intent references both WALs before the descriptor exchange. The first
-conversion hard-links the old ordinary WAL, so the filesystem must support
-hard links and directory synchronization. Only the append owner writes the
-successor. An everysec or explicit fence waits for the sealed predecessor.
-Always has already synced each completed batch. The worker projects the
-finite scan interval once, then syncs and publishes the snapshot. Publication
-does not acknowledge later writes. A retry with two WALs retains the active
-file and records a complete-frame offset instead of rotating again.
+Before the first checkpoint, `state.wal` contains the initial `NZSTLOG1`
+generation. The first cut hard-links that generation into the private
+directory. The filesystem must support hard links, replacement of open
+files and directory synchronization. A checksummed `NZSTFIX1` root names
+both generations before the append handle changes. The predecessor is
+synchronized before a fence can confirm later writes. The snapshot is
+synchronized and renamed before publishing the final root. Only after
+synchronizing its parent directory may the old files be retired.
 
-Keep **the entire store directory**, including `.nazo-fixed`. While the
-checksummed `NZSTFIX1` root is in use, copying only `state.wal` is insufficient.
-Older readers reject this magic. To downgrade, restart with this build and
-the flag unset, verify successful recovery and stop cleanly. Startup replays
-a separately reconstructed ordinary WAL before replacing the root and
-reclaiming unreferenced generations. Allow disk space for that additional
-copy. Admission reserves twice the prior snapshot plus active log estimate
-and 256 MiB of headroom. This is a free-space check, not a filesystem quota.
-The foreground log can still grow during a checkpoint. A space refusal
-backs off for one second. Real I/O errors fence the writer.
+Recovery validates the chain and replays it through a private temporary
+file, keeping the root and active log in place. Allow space for this copy.
+A retry with two logs records a verified frame boundary in the active log
+instead of creating a third one. On Linux, admission reserves twice the
+estimated image size plus 256 MiB. An online space refusal backs off for
+one second. Real I/O failures fence the writer.
 
 ### Linux online checkpoint writeback experiment
 
 Set `NAZO_CHECKPOINT_SYNC_RANGE_MIB=4` to request background writeback of
-each complete 4 MiB snapshot range after releasing the shard guard. This
-works with either online checkpoint policy. All other values (including
+each complete 4 MiB snapshot range after releasing the shard guard. All other values (including
 the default, 0) and non-Linux builds leave the hint disabled. Unsupported
 or denied hints disable further requests for that scan. Storage errors
 propagate. The kernel may block even a write-only hint under pressure.
@@ -173,39 +159,27 @@ File and directory syncs still determine durability.
 
 If the store contains `.nazo-parts/base`, opening it fails to prevent
 silent loss of writes outside `state.wal`. Keep the entire directory intact.
-Stop the writer and back up the directory. Use the Linux build from
-`e4757a6d` with its default single-file configuration to reopen the store,
-complete a checkpoint and shut down cleanly. Verify that the marker is gone
-before upgrading. Never delete the marker manually.
+Recover with the original build and export the data before starting a new
+store. Never remove the marker manually.
 
 ### Embedded checkpoint
 
-The embedded checkpoint takes one upgradable read guard per shard, in shard order. This
-excludes mutations through durable publication. Ordinary reads
-can continue. The checkpoint captures one time for all expiry decisions and
-converts live finite deadlines to their absolute WAL timestamps. It streams the
-existing frame format into a temporary file, fills in its length and checksum,
-and synchronizes the unpublished replacement. On Linux the encoder can start writeback of completed 4 MiB ranges while it continues to generate the snapshot. It stops requesting ranges if the kernel declines the hint or a request takes as long as generating its preceding range. A Write barrier can still
-synchronize the published WAL during preparation. A barrier that finishes its
-I/O after a checkpoint preparation error rechecks the terminal health flag.
+The embedded API locks shards in order, samples the clock once and encodes
+live values with absolute deadlines. For the ordinary WAL it holds the
+append cursor and the sync gate through publication. Shard guards can be
+released after encoding, but later writes cannot pass the cut until the
+new root is durable. Large unlinked files close in a bounded background
+task. Small files and overlapping retirements close on the caller.
 
-Publication takes exclusive journal ownership. It waits for an active
-barrier, rechecks journal health, renames the replacement, and synchronizes the
-directory. The extent format also synchronizes each new lane and the directory
-before the rename. Once the replacement is durable, shard writers can proceed
-while the checkpoint caller reclaims the old history. For the single-file WAL,
-this includes closing the last descriptor of the unlinked WAL inode. For the
-extent format, it includes removing the old files and synchronizing their
-directory. A second checkpoint waits for reclamation before locking any shards.
-An extent cleanup failure fences the store. Writes already acknowledged on the
-new generation retain their normal recovery guarantee.
+The Linux extent backend retains shard exclusion through publication.
+It syncs each new lane and the directory before replacing the root, then
+removes the old files and syncs their directory. A cleanup failure fences
+that backend.
+
 A caller that arrives before an overlapping checkpoint finishes encoding
 can share its publication when the image has no live finite deadlines. On a
 fixed-clock handle, it can also share the cut if the earliest live deadline
-still lies in the future when the waiting caller acquires the checkpoint lock. Writers remain excluded
-until the replacement is durable.
-The caller waits for successful synchronization, replacement and old-file
-reclamation. A later call may reuse that durable image after excluding writers,
+still lies in the future when the waiting caller acquires the checkpoint lock. A later call may reuse that durable image after excluding writers,
 draining any published work and checking the journal prefix. Intervening writes
 or an elapsed deadline require a fresh image. A resampled wall clock with live
 finite deadlines also requires a fresh image.

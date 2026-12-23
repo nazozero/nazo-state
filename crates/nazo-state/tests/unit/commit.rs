@@ -682,7 +682,11 @@ fn online_checkpoint_preserves_a_concurrent_synced_suffix() {
             let (done, wait) = mpsc::channel();
             let owner = &wal;
             let checkpoint = scope.spawn(move || {
-                owner.compact(|_, begin, _, next| {
+                let (mut plan, input, mut output) = owner.fixed_plan()?;
+                let (end, _) = owner.seal(&mut plan)?;
+                drop(input);
+                let next = &mut output;
+                {
                     ready.send(()).unwrap();
                     wait.recv_timeout(Duration::from_secs(10)).unwrap();
                     crate::journal::write_snapshot_frame(
@@ -690,14 +694,14 @@ fn online_checkpoint_preserves_a_concurrent_synced_suffix() {
                         &mut crate::journal::snapshot_bytes(b"snapshot"),
                         crate::journal::frame_header_from_parts,
                     )?;
-                    Ok(begin)
-                })
+                    plan.publish(end, output)
+                }
             });
             start.recv_timeout(Duration::from_secs(10)).unwrap();
             wal.append(b"later".to_vec()).unwrap();
             wal.sync_prefix().unwrap();
             done.send(()).unwrap();
-            drop(checkpoint.join().unwrap().unwrap());
+            checkpoint.join().unwrap().unwrap();
         });
         wal.append(b"after".to_vec()).unwrap();
         drop(wal);
@@ -829,65 +833,6 @@ fn concurrent_acknowledgements_survive_process_kill() {
     );
 }
 
-thread_local! {
-    static CATCHUP_PRESSURE: std::cell::Cell<Option<(usize,Duration)>> = const { std::cell::Cell::new(None) };
-}
-
-pub(super) fn after_catchup_sync<const SYNC: bool>(
-    wal: &Committer<SYNC>,
-    pass: usize,
-) -> io::Result<()> {
-    if CATCHUP_PRESSURE
-        .get()
-        .is_some_and(|(writes, _)| pass <= writes)
-    {
-        wal.append(vec![pass as u8; 256 * 1024 + 1])?;
-    }
-    Ok(())
-}
-
-pub(super) fn catchup_elapsed(real: Duration) -> Duration {
-    CATCHUP_PRESSURE.get().map_or(real, |(_, elapsed)| elapsed)
-}
-
-fn exercise_catchup(writes: usize, elapsed: Duration, exhausted: bool) {
-    let dir = Directory::new();
-    let wal = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
-    CATCHUP_PRESSURE.set(Some((writes, elapsed)));
-    let result = wal.compact(|_, begin, _, _| Ok(begin));
-    CATCHUP_PRESSURE.set(None);
-    if exhausted {
-        let err = result.unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::WouldBlock);
-        assert!(err.to_string().contains(&format!("after {writes} passes")));
-    } else {
-        drop(result.unwrap());
-    }
-    wal.append(b"after".to_vec()).unwrap();
-    wal.sync_prefix().unwrap();
-    drop(wal);
-    let frames = dir.replay();
-    assert_eq!(frames.len(), writes + 1);
-    for (i, data) in frames[..writes].iter().enumerate() {
-        assert_eq!(*data, vec![(i + 1) as u8; 256 * 1024 + 1]);
-    }
-    assert_eq!(frames[writes], b"after");
-}
-
-#[test]
-fn checkpoint_continues_the_same_snapshot_past_two_windows() {
-    exercise_catchup(72, Duration::from_millis(500), false);
-}
-#[test]
-fn checkpoint_time_budget_preserves_the_old_generation() {
-    exercise_catchup(1, Duration::from_secs(2), true);
-}
-#[test]
-fn checkpoint_pass_budget_preserves_the_old_generation() {
-    exercise_catchup(96, Duration::ZERO, true);
-}
-
-#[cfg(target_os = "linux")]
 #[test]
 fn fixed_cut_counts_frames_not_tickets_and_retries_without_a_third_log() -> std::io::Result<()> {
     let dir = std::mem::ManuallyDrop::new(Directory::new());
@@ -920,7 +865,9 @@ fn fixed_cut_counts_frames_not_tickets_and_retries_without_a_third_log() -> std:
     wal.sync_dirty()?;
     drop((input, wal));
     assert_eq!(dir.replay(), vec![image.to_vec(), vec![5]]);
-    assert!(!crate::journal::fixed::wal(&dir.0, 2).exists());
+    assert!(crate::journal::fixed::wal(&dir.0, 2).exists());
+    assert!(!crate::journal::fixed::wal(&dir.0, 1).exists());
+    assert_eq!(dir.replay(), vec![image.to_vec(), vec![5]]);
     drop(std::mem::ManuallyDrop::into_inner(dir));
     Ok(())
 }

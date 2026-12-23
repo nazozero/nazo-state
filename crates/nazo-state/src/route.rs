@@ -11,89 +11,6 @@ use std::{
     io::{self, Read},
     path::Path,
 };
-pub(crate) enum RetiredJournal<'a> {
-    Original(File),
-    Parallel(crate::prefix::RetiredGeneration<'a>),
-}
-
-impl RetiredJournal<'_> {
-    pub(crate) fn remove(self) -> io::Result<()> {
-        match self {
-            Self::Original(old) => {
-                #[cfg(target_os = "linux")]
-                retire_unlinked([Some(old), None]);
-                #[cfg(not(target_os = "linux"))]
-                drop(old);
-                Ok(())
-            }
-            Self::Parallel(old) => old.remove(),
-        }
-    }
-}
-
-const LARGE_FILE: u64 = 64 << 20;
-// Bound time spent in a single kernel call before yielding to foreground work.
-const RETIRE_CHUNK: usize = 8 << 20;
-
-// Only the detached generation is eligible. A surviving hard link may
-// still be in use, so leave its page cache alone. Advice never gates close.
-fn retire_file(file: File, mut discard: impl FnMut(std::os::fd::BorrowedFd<'_>, u64, u64) -> bool) {
-    use std::os::{fd::AsFd, unix::fs::MetadataExt};
-    let Ok(meta) = file.metadata() else { return };
-    if !meta.is_file() || meta.nlink() != 0 || meta.len() < LARGE_FILE {
-        return;
-    }
-    for offset in (0..meta.len()).step_by(RETIRE_CHUNK) {
-        let len = (meta.len() - offset).min(RETIRE_CHUNK as u64);
-        let advised = discard(file.as_fd(), offset, len);
-        #[cfg(test)]
-        crate::journal::fixed::tests::at("discarding").unwrap();
-        if !advised {
-            break;
-        }
-        std::thread::yield_now();
-    }
-}
-
-// Linux can spend hundreds of milliseconds reclaiming an unlinked WAL on
-// final close. The replacement and its directory are already durable here.
-// Bound outstanding disk space to one retired generation per process. Small files,
-// simultaneous retirements and thread creation failures close on the caller.
-#[cfg(target_os = "linux")]
-pub(crate) fn retire_unlinked(files: [Option<File>; 2]) {
-    use std::sync::atomic::{AtomicBool, Ordering};
-
-    static BUSY: AtomicBool = AtomicBool::new(false);
-    struct Permit;
-    impl Drop for Permit {
-        fn drop(&mut self) {
-            BUSY.store(false, Ordering::Release);
-        }
-    }
-
-    if !files
-        .iter()
-        .flatten()
-        .any(|file| file.metadata().is_ok_and(|meta| meta.len() >= LARGE_FILE))
-        || BUSY.swap(true, Ordering::Acquire)
-    {
-        return;
-    }
-    let permit = Permit;
-    // A failed spawn drops the closure, including the files and permit.
-    let _ = std::thread::Builder::new()
-        .name("nazo-wal-close".into())
-        .spawn(move || {
-            #[cfg(test)]
-            crate::journal::fixed::tests::before_close(&files);
-            nazo_linux_io::background_retirement();
-            for file in files.into_iter().flatten() {
-                retire_file(file, nazo_linux_io::discard_pages);
-            }
-            drop(permit);
-        });
-}
-
 pub(crate) enum Committer<const SYNC: bool> {
     Original(Original<SYNC>),
     Parallel(Box<Prefix>),
@@ -252,10 +169,10 @@ impl<const SYNC: bool> Committer<SYNC> {
     pub(crate) fn checkpoint(
         &self,
         b: &mut journal::SnapshotPayload<'_>,
-    ) -> io::Result<RetiredJournal<'_>> {
+    ) -> io::Result<Option<crate::prefix::RetiredGeneration<'_>>> {
         match self {
-            Self::Original(c) => c.checkpoint(b).map(RetiredJournal::Original),
-            Self::Parallel(p) => p.snapshot(b).map(RetiredJournal::Parallel),
+            Self::Original(c) => c.checkpoint(b).map(|()| None),
+            Self::Parallel(p) => p.snapshot(b).map(Some),
         }
     }
     #[cfg(test)]
@@ -284,7 +201,3 @@ fn has_extent_files(path: &Path) -> io::Result<bool> {
     }
     Ok(false)
 }
-
-#[cfg(test)]
-#[path = "../tests/unit/retire.rs"]
-mod retire_tests;
