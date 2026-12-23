@@ -54,8 +54,8 @@
       "sha256": "90d887048f4c56d8f223611202c01de933b42ac243fa9728781a48267fcfb33a"
     },
     "crates/nazo-linux-io/src/lib.rs": {
-      "bytes": 6068,
-      "sha256": "23e1411e72b9a4f64834684b39276d374fbd460faae4455248636bca0dc1ebc2"
+      "bytes": 7034,
+      "sha256": "65f733adcd905202db3fb061279cb037f97c53a7c46d0c17f0b2c88dff77f365"
     },
     "crates/nazo-regex/Cargo.toml": {
       "bytes": 503,
@@ -2114,8 +2114,8 @@
       "sha256": "3a9cfb50ca3e0c3e2d2fb0b81b7bc33d06feab4233b16b01d6fffbd6f373249a"
     },
     "crates/nazo-state/src/route.rs": {
-      "bytes": 8985,
-      "sha256": "98b5ac785dde4f12aaea30247c684215c94ecb9092bfadeb78c7ca580c017356"
+      "bytes": 10177,
+      "sha256": "db24d5338f82ebd5b24c3f5676a04c6a5248f8bdc85a574d79a505e69d09a40a"
     },
     "crates/nazo-state/src/sharded_bytes.rs": {
       "bytes": 596,
@@ -2390,8 +2390,8 @@
       "sha256": "a59749da1fa4ab231aef23881cf5936497db30b5af7881cae20290ecbc02d5fa"
     },
     "crates/nazo-state/tests/unit/journal_fixed.rs": {
-      "bytes": 7916,
-      "sha256": "4d0e5e6a92624c2e29bf970f74cb66666383a04521ecffc72d27c3141b5a0764"
+      "bytes": 8001,
+      "sha256": "e89fbe4beea562d9d4208232d32165533d5597171c2245d20fdceeb8265f95bc"
     },
     "crates/nazo-state/tests/unit/native/field_expiry.rs": {
       "bytes": 2805,
@@ -2524,6 +2524,10 @@
     "crates/nazo-state/tests/unit/prefix.rs": {
       "bytes": 710,
       "sha256": "1c51e08f69a144809a376405247ee685997713177adf2cbf10e9a54ad4e31f08"
+    },
+    "crates/nazo-state/tests/unit/retire.rs": {
+      "bytes": 947,
+      "sha256": "a288f098a67b0439970f1be7f4cafddaf5c0fea2c26a43672b7fa33906bd06fd"
     },
     "crates/nazo-state/tests/write_contract.rs": {
       "bytes": 24850,
@@ -3680,5 +3684,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "c8f797655dd95a758dc4d6d3aadce810cd17b8c0"
+  "upstream_main": "46c1cd134f42b6f77f24e88fa805fab4cc80fbc1"
 }

@@ -127,7 +127,10 @@ fn fixed_publication_crash_matrix() -> io::Result<()> {
         wal.sync_dirty()?;
         write_frame::<false>(&mut out, b"prior")?;
         at("projecting")?;
-        let retiring = std::env::var_os("NAZO_TEST_FIXED_KILL").unwrap() == "closing";
+        let retiring = matches!(
+            std::env::var("NAZO_TEST_FIXED_KILL").unwrap().as_str(),
+            "closing" | "discarding"
+        );
         drop(input);
         if retiring {
             // A sparse, already sealed WAL exercises the large-file threshold.
@@ -152,6 +155,7 @@ fn fixed_publication_crash_matrix() -> io::Result<()> {
         "published",
         "retired",
         "closing",
+        "discarding",
     ] {
         let d = fixture(point);
         fs::remove_dir(d.join(DIR))?;
