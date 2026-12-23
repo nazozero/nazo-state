@@ -1566,8 +1566,8 @@
       "sha256": "8fc07108aebd8141de413ec13a2e0932acc90aac5a42e230444ef3380b579784"
     },
     "crates/nazo-state/src/commit/seal.rs": {
-      "bytes": 6686,
-      "sha256": "fe35e89c12d2fb04a36644b3d72a72fdab7a375027aeb51a319c0405e61d0f6f"
+      "bytes": 7623,
+      "sha256": "29758e494b7cce33f9ac9de51c28e9d881cf1dc58729bf9d7e355bc3e34c67ea"
     },
     "crates/nazo-state/src/contract.rs": {
       "bytes": 6388,
@@ -2114,8 +2114,8 @@
       "sha256": "3a9cfb50ca3e0c3e2d2fb0b81b7bc33d06feab4233b16b01d6fffbd6f373249a"
     },
     "crates/nazo-state/src/route.rs": {
-      "bytes": 8787,
-      "sha256": "ba4890064644824364c882bb1be93f96de2b2582678f90870bff2040f590f08a"
+      "bytes": 9244,
+      "sha256": "b1e55809f2f5f91e7680c5ea50926642798523e647aa3b7fcbd5bda592880a48"
     },
     "crates/nazo-state/src/sharded_bytes.rs": {
       "bytes": 596,
@@ -2390,8 +2390,8 @@
       "sha256": "a59749da1fa4ab231aef23881cf5936497db30b5af7881cae20290ecbc02d5fa"
     },
     "crates/nazo-state/tests/unit/journal_fixed.rs": {
-      "bytes": 4764,
-      "sha256": "5a0b9bd441b47ed1c0b37122ddfe16a9f7835dade51c0c7163d3ae7cfc3966d8"
+      "bytes": 7916,
+      "sha256": "4d0e5e6a92624c2e29bf970f74cb66666383a04521ecffc72d27c3141b5a0764"
     },
     "crates/nazo-state/tests/unit/native/field_expiry.rs": {
       "bytes": 2805,
@@ -3680,5 +3680,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "19292f2720db95672dcb3288f7d003eaf04a38b0"
+  "upstream_main": "c8f797655dd95a758dc4d6d3aadce810cd17b8c0"
 }
