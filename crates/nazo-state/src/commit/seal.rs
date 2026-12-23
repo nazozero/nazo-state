@@ -176,12 +176,29 @@ impl Plan {
         .publish(&self.dir)?;
         #[cfg(test)]
         fixed::tests::at("published")?;
-        fs::remove_file(fixed::wal(&self.dir, self.intent.previous))?;
+        // Keep both inodes open across unlink. Their blocks still count
+        // against fstatvfs until the bounded closer releases the generation.
+        let wal = unlink_retired(fixed::wal(&self.dir, self.intent.previous));
         #[cfg(test)]
         fixed::tests::at("retired")?;
-        if self.intent.snapshot != 0 {
-            fs::remove_file(fixed::snapshot(&self.dir, self.intent.snapshot))?;
-        }
+        let snapshot = (self.intent.snapshot != 0)
+            .then(|| unlink_retired(fixed::snapshot(&self.dir, self.intent.snapshot)))
+            .flatten();
+        crate::route::retire_unlinked([wal, snapshot]);
         Ok(())
+    }
+}
+
+// Publication is durable. A leftover file is orphaned and startup cleanup
+// can retry it. Propagating this error would fence a healthy active WAL.
+fn unlink_retired(path: PathBuf) -> Option<File> {
+    let handle = File::open(&path).ok();
+    match fs::remove_file(&path) {
+        Ok(()) => handle,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+        Err(e) => {
+            eprintln!("cannot retire {}: {e}", path.display());
+            None
+        }
     }
 }
