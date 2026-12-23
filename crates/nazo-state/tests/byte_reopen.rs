@@ -222,25 +222,6 @@ fn owned_replacement_transfers_the_previous_value_and_survives_checkpoint() -> i
     Ok(())
 }
 
-#[cfg(target_os = "linux")]
-#[test]
-fn owned_bytes_follow_the_recorded_extent_format_after_reopen() -> io::Result<()> {
-    let dir = Temp::new();
-    let key = vec![0; 129];
-    let large = vec![9; 65537];
-    let expected = vec![71; 16384];
-    let sync = S::open_parallel_with_shards(&dir.0, 8)?;
-    assert!(sync.insert(key.clone(), large.clone())?.is_none());
-    drop(sync);
-    let write = W::open_with_shards(&dir.0, 8)?;
-    assert_eq!(write.insert(key.clone(), expected.clone())?, Some(large));
-    write.durability_barrier()?;
-    drop(write);
-    let reopened = S::open_with_shards(&dir.0, 8)?;
-    reopened.read(&key, |v| assert_eq!(v, Some(expected.as_slice())))?;
-    Ok(())
-}
-
 #[test]
 fn checkpoint_counts_live_rows_across_a_varint_boundary_and_reopens_after_an_append()
 -> io::Result<()> {
@@ -306,12 +287,6 @@ fn small_returned_predecessors_release_large_keys_across_reopen() -> io::Result<
         Ok(())
     };
     check(Temp::new())?;
-    #[cfg(target_os = "linux")]
-    {
-        let parallel = Temp::new();
-        drop(S::open_parallel_with_shards(&parallel.0, 4)?);
-        check(parallel)?;
-    }
     Ok(())
 }
 

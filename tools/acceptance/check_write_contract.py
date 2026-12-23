@@ -84,7 +84,7 @@ def main():
                 receipt["cases"].append({"phase": phase, "events": events.splitlines(), "recovered": 1 if old else 2,
                                          "passed": True, "poison_checked": "POISON" in output})
                 print(phase, "passed", flush=True)
-        for phase in ("barrier-single", "barrier-parallel"):
+        for phase in ("barrier-single",):
             with tempfile.TemporaryDirectory(prefix="write-barrier-", dir=a.data_root) as state:
                 directory = Path(state)
                 for name in ("checkpoint-gate", "barrier-gate"):

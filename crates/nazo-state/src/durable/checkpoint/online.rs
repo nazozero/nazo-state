@@ -39,7 +39,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(in crate::durable) fn online_checkpoint(&self) -> io::Result<()> {
         let mut cut = self.checkpoint.lock();
         *cut = None;
-        let wal = self.ordinary();
+        let wal = &self.journal;
         let (mut plan, input, mut output) = wal.fixed_plan()?;
         let end = self.project(input, plan.begin, plan.origin, &mut output, || {
             let (end, frames, _) = wal.seal(&mut plan)?;
@@ -58,7 +58,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         seal: impl FnOnce() -> io::Result<(u64, u64)>,
     ) -> io::Result<u64> {
         let (wall, mono) = self.times()?;
-        let wal = self.ordinary();
+        let wal = &self.journal;
         let mut frame = 0u64;
         let mut out = SnapshotFile::new(None, 0)?;
         out.buffer = Vec::with_capacity(BLOCK);

@@ -48,8 +48,7 @@ fn renew_after_expiry_replays_real_fields_across_a_checkpoint_and_torn_tail() ->
             .append(true)
             .open(&wal)?
             .write_all(b"short")?;
-        let db =
-            PersistentStore::<SYNC>::open_at::<false>(&dir, 2, stamp, Instant::now(), false, None)?;
+        let db = PersistentStore::<SYNC>::open_at(&dir, 2, stamp, Instant::now(), true, None)?;
         db.read(b"keep", |v| assert_eq!(v, Some(expected.as_slice())))?;
         db.read(b"replace", |v| assert_eq!(v, Some(&b"new"[..])))?;
         db.read(b"gone", |v| assert!(v.is_none()))?;
@@ -109,27 +108,6 @@ fn invalid_final_renewal_leaves_a_torn_tail_and_releases_the_directory_lock() ->
         fs::remove_dir_all(dir)?;
     }
     Ok(())
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn extent_root_rejects_fully_checksummed_ordinary_only_renewal() -> io::Result<()> {
-    let dir = path("extent");
-    let db = DurableStore::open_parallel_with_shards(&dir, 2)?;
-    db.put(b"k", b"value", None)?;
-    let op: WalOp = Operation::Renew {
-        no_evict: false,
-        key: Bytes(b"k"),
-        value_len: 5,
-        expires_at: None,
-    };
-    db.append(&[op])?;
-    drop(db);
-    assert_eq!(
-        DurableStore::open(&dir).err().unwrap().kind(),
-        io::ErrorKind::InvalidData
-    );
-    fs::remove_dir_all(dir)
 }
 
 #[test]
@@ -218,7 +196,7 @@ fn acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline() -> io
     }
     child.kill()?;
     child.wait()?;
-    let db = DurableStore::open_at::<false>(&dir, 4, stamp, Instant::now(), false, None)?;
+    let db = DurableStore::open_at(&dir, 4, stamp, Instant::now(), true, None)?;
     let mut expected = [0x37; 256];
     expected[..4].copy_from_slice(b"EDIT");
     db.read(b"k", |row| assert_eq!(row, Some(expected.as_slice())))?;

@@ -26,14 +26,12 @@ pub struct OrderedBatch<'a> {
     lazy_expiry: bool,
     deadline_only: u64,
     renew: u64,
-    ordinary_wal: bool,
     fixed_clock: bool,
     observed: Cell<Option<Instant>>,
     frames: Vec<Vec<u8>>,
     commands: usize,
     bytes: usize,
     owned_bytes: usize,
-    prefix: usize,
     times: &'a dyn Fn() -> io::Result<(SystemTime, Instant)>,
 }
 
@@ -266,11 +264,9 @@ impl OrderedBatch<'_> {
         expires_at: Option<Instant>,
         no_evict: bool,
     ) -> io::Result<()> {
-        let entry = self
-            .entry(index)
+        self.entry(index)
             .ok_or_else(|| invalid("metadata requires a live value"))?;
         let relative = self.dirty & (1u64 << index) == 0;
-        let prior_expiry = entry.expires_at;
         match &mut self.changes[index] {
             RowChange::Put {
                 expires_at: at,
@@ -299,11 +295,9 @@ impl OrderedBatch<'_> {
         self.patches[index] = None;
         self.dirty |= 1u64 << index;
         self.deadline_only &= !(1u64 << index);
-        if relative && self.ordinary_wal {
+        if relative {
             self.deadline_only |= 1u64 << index;
             self.renew |= 1u64 << index;
-        } else if relative && prior_expiry == expires_at {
-            self.renew &= !(1u64 << index);
         }
         Ok(())
     }
@@ -426,7 +420,7 @@ impl OrderedBatch<'_> {
         // own frame yet. Only reference a previous completed command.
         let relative = self.dirty & bit == 0;
         let shorten = relative && can_shorten_deadline(entry.expires_at, at, self.fixed_clock);
-        let compact = shorten || (relative && self.ordinary_wal);
+        let compact = relative;
         self.patches[index] = None;
         if at.is_some_and(|deadline| deadline <= Instant::now()) {
             // An already-due change deletes the resident row itself. Do not
@@ -574,8 +568,12 @@ impl OrderedBatch<'_> {
                     });
                 }
             }
-            let frame = encode_after_images(operations.as_slice(), self.prefix)?;
-            self.bytes = self.bytes.saturating_add(frame.len() - self.prefix);
+            let mut frame =
+                encode_after_images(operations.as_slice(), crate::journal::FRAME_HEADER_LEN)?;
+            crate::journal::seal_frame(&mut frame);
+            self.bytes = self
+                .bytes
+                .saturating_add(frame.len() - crate::journal::FRAME_HEADER_LEN);
             self.frames.push(frame);
             drop(operations);
             self.dirty = 0;
@@ -647,7 +645,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 TooManyWriteKeys,
             ));
         }
-        let prefix = self.frame_prefix_len();
         let mut admitted = None;
         let mut callback = Some(run);
         let mut rejected = None;
@@ -667,14 +664,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     lazy_expiry: self.inner.lazy_expiry_enabled(),
                     deadline_only: 0,
                     renew: 0,
-                    ordinary_wal: self.ordinary_wal(),
                     fixed_clock: self.fixed_deadline_mapping(),
                     observed: Cell::new(None),
                     frames: Vec::new(),
                     commands: 0,
                     bytes: 0,
                     owned_bytes: 0,
-                    prefix,
                     times: &|| self.times(),
                 };
                 let result = callback.take().unwrap()(&mut batch)?;
@@ -684,14 +679,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         "unfinished ordered command",
                     ))
                 } else if EARLY {
-                    let journal = self.ordinary();
+                    let journal = &self.journal;
                     journal
-                        .queue_visible(batch.frames)
+                        .queue_visible_framed(batch.frames)
                         .map(|at| admitted = Some(super::publish_first::Ticket::new(journal, at)))
                 } else if batch.frames.is_empty() {
                     self.healthy()
                 } else {
-                    self.journal.append_ordered(batch.frames)
+                    self.journal.append_ordered_framed(batch.frames)
                 };
                 if let Err(error) = commit {
                     // A caller-supplied result can own arbitrary destructors.

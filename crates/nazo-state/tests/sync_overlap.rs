@@ -29,18 +29,7 @@ use std::time::{Duration, Instant};
 
 #[test]
 fn overlapping_bytes_return_exact_predecessors_through_checkpoints_and_reopen() {
-    for ordinary_wal in [false, true] {
-        check_overlapping_bytes(ordinary_wal);
-    }
-}
-
-fn check_overlapping_bytes(ordinary_wal: bool) {
     let directory = TestDir::new("overlap-bytes");
-    // A fresh Linux Sync store chooses extents. Seed the other format using
-    // the public Write opener, then run the same history through both formats.
-    if ordinary_wal {
-        drop(nazo_state::WriteStore::open_with_shards(&directory.0, 1).unwrap());
-    }
     let s = DurableStore::open_with_shards(&directory.0, 1).unwrap();
     // Distinct keys share the same lane. Equal keys share predecessor chains.
     let key = |n: usize| [n as u8];

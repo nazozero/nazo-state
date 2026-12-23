@@ -52,8 +52,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
 
     pub fn checkpoint(&self) -> io::Result<()> {
-        if self.ordinary_wal() && self.ordinary().capturing() {
-            self.ordinary().control(true);
+        if self.journal.capturing() {
+            self.journal.control(true);
             return self.healthy();
         }
         self.checkpoint_after(|| Ok(()))
@@ -141,21 +141,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                             first_expiry: first,
                         });
                     }
-                    // The ordinary committer owns the append cursor through
-                    // rename and directory sync. Release the shards before I/O
-                    // waits. Extent snapshots retain their original exclusion.
-                    if self.ordinary_wal() {
-                        tables.clear();
-                    }
+                    tables.clear();
                     Ok((output.bytes, output.crc.finalize()))
                 })
                 .map(Some)
         })?;
-        #[cfg(target_os = "linux")]
-        if let Some(Some(files)) = retired {
-            files.remove()?;
-        }
-        #[cfg(not(target_os = "linux"))]
         let _ = retired;
         *completed = shareable;
         Ok(())
