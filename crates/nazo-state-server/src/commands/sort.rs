@@ -22,9 +22,9 @@ pub(super) fn run(
     let (mut options, get) = parse_options(args, name, |pattern, by| {
         validate_pattern(engine, args, pattern, by)
     })?;
-    options.script = exec.budget.script();
+    options.canonical_set_order = exec.budget.script();
     options.get = &get;
-    if options.script {
+    if exec.budget.script() {
         options.max_work = crate::script_budget::SCRIPT_COLLECTION_WORK;
         options.max_results = if options.destination.is_some() {
             options.max_work
@@ -46,7 +46,7 @@ pub(super) fn run(
         };
         if options.destination.is_some() {
             super::scalar_integer(&mut exec.sink, out, values.len() as i64);
-        } else if options.script {
+        } else if exec.sink.is_some() {
             let rows: Vec<_> = values.iter().map(|value| value.as_deref()).collect();
             super::projected_items(&mut exec, out, &rows, version, false)?;
         } else {

@@ -2197,14 +2197,13 @@ impl<'a> AtomicRows<'a> {
         ) {
             Ok(op) => {
                 let offset = std::mem::replace(&mut self.offset, 0);
-                let result = op.apply(
+                let result = op.apply_result(
                     self,
                     qualified.binary_search(&op.source).unwrap(),
                     qualified.binary_search(&op.destination).unwrap(),
-                    reply,
                 );
                 self.offset = offset;
-                result?;
+                result?.append(reply);
             }
             Err(e) => error(reply, e),
         }

@@ -161,11 +161,11 @@ impl<'a> ScopeRows<'a> {
                             );
                             #[cfg(feature = "replication")]
                             effects.observe(&staged, destination);
-                            let pushed = operation.commit(&staged, keys, |entries| {
-                                let mut values = AtomicRows::new(entries, staged.command_time());
-                                operation.apply(&mut values, 0, keys.len() - 1, reply)?;
-                                Ok((values.changes, !values.list_pushes.is_empty()))
-                            });
+                            let pushed =
+                                operation.commit(&staged, keys).map(|(outcome, pushed)| {
+                                    outcome.append(reply);
+                                    pushed
+                                });
                             #[cfg(not(feature = "search"))]
                             let pushed = crate::indexing::reply(pushed, reply, reply_start, false);
                             let pushed = pushed?;

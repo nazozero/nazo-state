@@ -1045,7 +1045,7 @@ fn execute_nested_with(
         }
         return Ok(Ok(reply));
     }
-    let result = engine::execute_version_with::<false>(
+    let result = engine::execute_version_with::<false, true>(
         store,
         args,
         Some(name),

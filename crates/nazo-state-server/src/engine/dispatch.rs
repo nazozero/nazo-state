@@ -25,7 +25,7 @@ pub fn execute_version(
 ) -> io::Result<bool> {
     let mut scratch = [0; 32];
     let word = command_word(args.at(0), &mut scratch);
-    execute_version_with::<true>(
+    execute_version_with::<true, false>(
         db,
         args,
         word,
@@ -39,7 +39,7 @@ pub fn execute_version(
     )
 }
 
-pub(crate) fn execute_version_with<const CAPTURE: bool>(
+pub(crate) fn execute_version_with<const CAPTURE: bool, const TYPED: bool>(
     db: &impl Engine,
     args: Args<'_>,
     word: Option<&[u8]>,
@@ -52,10 +52,17 @@ pub(crate) fn execute_version_with<const CAPTURE: bool>(
     let observation = crate::diagnostics::Probe::start(args);
     let start = out.len();
     let mut direct = 0;
-    let result =
-        execute_with_budget::<CAPTURE, _>(db, args, word, out, version, budget, |out, reply| {
+    let result = execute_with_budget::<CAPTURE, TYPED, _>(
+        db,
+        args,
+        word,
+        out,
+        version,
+        budget,
+        |out, reply| {
             direct = emit(out, reply);
-        });
+        },
+    );
     observation.finish(args, out.get(start..).unwrap_or_default(), direct);
     result
 }
@@ -83,10 +90,18 @@ pub(crate) fn execute_observed<const CAPTURE: bool, E: Engine>(
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
-    execute_with_budget::<CAPTURE, _>(db, args, word, out, version, ExecutionBudget::Service, emit)
+    execute_with_budget::<CAPTURE, false, _>(
+        db,
+        args,
+        word,
+        out,
+        version,
+        ExecutionBudget::Service,
+        emit,
+    )
 }
 
-fn execute_with_budget<const CAPTURE: bool, E: Engine>(
+fn execute_with_budget<const CAPTURE: bool, const TYPED: bool, E: Engine>(
     db: &E,
     args: Args<'_>,
     word: Option<&[u8]>,
@@ -111,13 +126,9 @@ fn execute_with_budget<const CAPTURE: bool, E: Engine>(
                     emit(out, reply);
                     0
                 };
-                if budget.script() {
-                    execute_core::<true, _>(db, cmd, args, out, version, emit).map(|_| false)
-                } else {
-                    execute_core::<false, _>(db, cmd, args, out, version, emit).map(|_| false)
-                }
+                execute_core::<TYPED, _>(db, cmd, args, out, version, emit).map(|_| false)
             }
-            None => execute_extended(db, args, name, out, version, budget, emit),
+            None => execute_extended::<TYPED, _>(db, args, name, out, version, budget, emit),
         },
         None => {
             crate::resp::unknown_command(out, args);
@@ -153,7 +164,7 @@ pub(crate) fn execute_native_unified<E: Engine>(
     emit: &mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     let start = out.len();
-    let result = execute_extended(
+    let result = execute_extended::<false, _>(
         db,
         args,
         name,
@@ -173,7 +184,7 @@ pub(crate) fn execute_native_unified<E: Engine>(
 
 // Both callers have already ruled out core commands. Keep a single
 // implementation for the remaining verbs, including their arity errors.
-fn execute_extended<E: Engine>(
+fn execute_extended<const TYPED: bool, E: Engine>(
     db: &E,
     args: Args<'_>,
     name: &[u8],
@@ -216,7 +227,7 @@ fn execute_extended<E: Engine>(
                 Ok(())
             })?;
             #[cfg(feature = "lua")]
-            if budget.script() {
+            if TYPED {
                 emit(out, ReadReply::Integer(n));
                 return Ok(false);
             }
@@ -226,7 +237,7 @@ fn execute_extended<E: Engine>(
         b"PUBLISH" | b"SPUBLISH" | b"PUBSUB" => {
             crate::pubsub::command(db, args, out, |out, count| {
                 #[cfg(feature = "lua")]
-                if budget.script() {
+                if TYPED {
                     emit(out, ReadReply::Integer(count));
                     return;
                 }
@@ -243,7 +254,7 @@ fn execute_extended<E: Engine>(
             if exact(2) {
                 conditional::digest(db, unary(), out, |out, value| {
                     #[cfg(feature = "lua")]
-                    if budget.script() {
+                    if TYPED {
                         emit(
                             out,
                             value.map_or(ReadReply::Null, |bytes| ReadReply::Value {
@@ -261,7 +272,7 @@ fn execute_extended<E: Engine>(
         b"DELEX" => {
             conditional::delete(db, args, out, |out, value| {
                 #[cfg(feature = "lua")]
-                if budget.script() {
+                if TYPED {
                     emit(out, ReadReply::Integer(value));
                     return;
                 }
@@ -273,7 +284,7 @@ fn execute_extended<E: Engine>(
             if exact(2) {
                 let count = i64::from(db.contains_key(unary())?);
                 #[cfg(feature = "lua")]
-                if budget.script() {
+                if TYPED {
                     emit(out, ReadReply::Integer(count));
                     return Ok(false);
                 }
@@ -282,11 +293,11 @@ fn execute_extended<E: Engine>(
             }
             if n >= 2 {
                 if n - 1 > nazo_state::MAX_READ_KEYS {
-                    wide::read(db, args, out, false, budget.script(), emit)?;
+                    wide::read(db, args, out, false, TYPED, emit)?;
                 } else {
                     let count = exists(db, args)?;
                     #[cfg(feature = "lua")]
-                    if budget.script() {
+                    if TYPED {
                         emit(out, ReadReply::Integer(count));
                         return Ok(false);
                     }
@@ -304,7 +315,7 @@ fn execute_extended<E: Engine>(
                 let sec = t.as_secs().to_string();
                 let usec = t.subsec_micros().to_string();
                 #[cfg(feature = "lua")]
-                if budget.script() {
+                if TYPED {
                     emit(
                         out,
                         ReadReply::Array(&[Some(sec.as_bytes()), Some(usec.as_bytes())]),
@@ -338,7 +349,7 @@ fn execute_extended<E: Engine>(
                     }
                 };
                 #[cfg(feature = "lua")]
-                if budget.script() {
+                if TYPED {
                     emit(out, ReadReply::Integer(value));
                     return Ok(false);
                 }
@@ -353,7 +364,7 @@ fn execute_extended<E: Engine>(
                     ..SetOptions::default()
                 };
                 #[cfg(feature = "lua")]
-                if budget.script() {
+                if TYPED {
                     store::<true>(db, out, unary(), args.at(2), options, emit)?;
                     return Ok(false);
                 }
@@ -388,7 +399,7 @@ fn execute_extended<E: Engine>(
         b"MSETEX" | b"MSETNX" => {
             multi_set::execute(db, args, out, |out, accepted| {
                 #[cfg(feature = "lua")]
-                if budget.script() {
+                if TYPED {
                     emit(out, ReadReply::Integer(accepted));
                     return;
                 }
@@ -442,7 +453,7 @@ fn execute_extended<E: Engine>(
                     emit(out, reply);
                 }
             };
-            let sink = budget.script().then_some(&mut deliver as &mut _);
+            let sink = TYPED.then_some(&mut deliver as &mut _);
             let exec = crate::commands::NativeExecution { budget, sink };
             if !crate::blocking_list::execute_immediate(db, args, version, out, exec)? {
                 crate::resp::unknown_command(out, args);
@@ -456,7 +467,7 @@ fn execute_extended<E: Engine>(
                     emit(out, reply);
                 }
             };
-            let sink = budget.script().then_some(&mut deliver as &mut _);
+            let sink = TYPED.then_some(&mut deliver as &mut _);
             let exec = crate::commands::NativeExecution { budget, sink };
             if !crate::commands::execute(db, name, args, out, version, exec)? {
                 crate::resp::unknown_command(out, args);

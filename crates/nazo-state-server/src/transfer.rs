@@ -32,14 +32,22 @@ pub(super) struct Transfer<'a> {
 }
 
 impl<'a> Transfer<'a> {
-    pub(super) fn commit<R>(
+    /// Produce the native edits and typed outcome once, irrespective of which
+    /// command entry point owns the transaction or reply.
+    pub(super) fn stage(
         &self,
-        db: &impl Engine,
-        keys: &[&[u8]],
-        run: impl FnOnce(
-            &[Option<nazo_state::EntryRef<'_, [u8]>>],
-        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
+        entries: &[Option<nazo_state::EntryRef<'_, [u8]>>],
+        at: std::time::Instant,
+    ) -> io::Result<(Vec<nazo_state::TransactionEdit>, (Outcome, bool))> {
+        let mut rows = AtomicRows::new(entries, at);
+        let outcome = self.apply_result(&mut rows, 0, entries.len() - 1)?;
+        Ok((rows.changes, (outcome, !rows.list_pushes.is_empty())))
+    }
+
+    pub(super) fn commit(&self, db: &impl Engine, keys: &[&[u8]]) -> io::Result<(Outcome, bool)> {
+        let run = |entries: &[Option<nazo_state::EntryRef<'_, [u8]>>]| {
+            self.stage(entries, db.command_time())
+        };
         if self.kind == Kind::Move {
             db.indexed_move(keys, run)
         } else if matches!(self.kind, Kind::Rename | Kind::RenameNx) {
@@ -101,17 +109,6 @@ impl<'a> Transfer<'a> {
         })
     }
 
-    pub(super) fn apply(
-        &self,
-        rows: &mut impl Rows,
-        src: usize,
-        dst: usize,
-        out: &mut Vec<u8>,
-    ) -> io::Result<()> {
-        self.apply_result(rows, src, dst)?.append(out);
-        Ok(())
-    }
-
     pub(super) fn apply_result(
         &self,
         rows: &mut impl Rows,
@@ -166,7 +163,7 @@ pub(super) enum Outcome {
     Error(&'static str),
 }
 impl Outcome {
-    fn append(self, out: &mut Vec<u8>) {
+    pub(super) fn append(self, out: &mut Vec<u8>) {
         match self {
             Self::Status => out.extend_from_slice(resp::OK),
             Self::Integer(n) => resp::int(out, n),
@@ -203,11 +200,7 @@ pub(crate) fn script_run(
         } else {
             &pair[..]
         };
-        let (outcome, pushed) = op.commit(db, keys, |entries| {
-            let mut rows = AtomicRows::new(entries, db.command_time());
-            let reply = op.apply_result(&mut rows, 0, keys.len() - 1)?;
-            Ok((rows.changes, (reply, !rows.list_pushes.is_empty())))
-        })?;
+        let (outcome, pushed) = op.commit(db, keys)?;
         if pushed {
             db.list_pushed(op.destination.1);
         }
@@ -259,17 +252,14 @@ pub(super) fn run<E: Engine>(
         .with_key(op.destination.1, |key| effects.observe(&effects_db, key));
     #[cfg(feature = "replication")]
     let reply_start = out.len();
-    let pushed = DatabaseId(current).with_key(op.source.1, |s| {
+    let (outcome, pushed) = DatabaseId(current).with_key(op.source.1, |s| {
         dest.with_key(op.destination.1, |d| {
             let pair = [s, d];
             let keys = if s == d { &pair[..1] } else { &pair[..] };
-            op.commit(db, keys, |entries| {
-                let mut rows = AtomicRows::new(entries, db.command_time());
-                op.apply(&mut rows, 0, keys.len() - 1, out)?;
-                Ok((rows.changes, !rows.list_pushes.is_empty()))
-            })
+            op.commit(db, keys)
         })
     })?;
+    outcome.append(out);
     if pushed {
         waiters.lists.pushed(dest, op.destination.1)
     }

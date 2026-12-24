@@ -1007,10 +1007,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
                 self.bounded_key(src)?;
                 self.bounded_key(dst)?;
                 let (reply, pushed) = self.indexed_transfer(op.kind, &keys, |entries| {
-                    let mut rows =
-                        crate::transaction::AtomicRows::new(entries, self.command_time());
-                    let outcome = op.apply_result(&mut rows, 0, 1)?;
-                    Ok((rows.changes, (outcome, !rows.list_pushes.is_empty())))
+                    op.stage(entries, self.command_time())
                 })?;
                 #[cfg(feature = "replication")]
                 self.batch.borrow_mut().record_script_transfer(&keys);

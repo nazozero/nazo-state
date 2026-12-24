@@ -4,7 +4,7 @@ use super::{
     hash::expiry,
     invalid,
     list::{ListView, encode_list},
-    set_members_at, sorted_set_rows, value_type, wrong_type,
+    set_members_at, sorted_set_stream, value_type, wrong_type,
 };
 use crate::{TransactionEdit, TransactionRead};
 use std::{
@@ -13,6 +13,10 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     io,
 };
+
+#[cfg(test)]
+#[path = "../../tests/unit/native/sort.rs"]
+mod tests;
 
 #[derive(Clone, Copy)]
 pub struct SortOptions<'a> {
@@ -24,7 +28,8 @@ pub struct SortOptions<'a> {
     pub by: Option<&'a [u8]>,
     pub get: &'a [&'a [u8]],
     pub destination: Option<&'a [u8]>,
-    pub script: bool,
+    /// Make the otherwise unspecified order of SORT BY nosort on a set canonical.
+    pub canonical_set_order: bool,
     pub max_work: usize,
     pub max_results: usize,
     pub max_bytes: usize,
@@ -41,7 +46,7 @@ impl Default for SortOptions<'_> {
             by: None,
             get: &[],
             destination: None,
-            script: false,
+            canonical_set_order: false,
             max_work: usize::MAX,
             max_results: usize::MAX,
             max_bytes: usize::MAX,
@@ -149,26 +154,46 @@ pub fn sort_changes<'a>(
 ) -> io::Result<SortResult<'a>> {
     let raw = read.entry(source).map(|entry| entry.value);
     let kind = raw.map_or(Ok("list"), value_type)?;
+    let max_members = options.max_work / (1 + usize::from(options.by.is_some()));
+    let check_len = |len| {
+        if len > max_members {
+            Err(invalid("ERR script sort exceeds work budget"))
+        } else {
+            Ok(())
+        }
+    };
+    // Charge work before allocating or walking the full collection. The
+    // unbounded caller keeps the same representation and native iterators.
     let mut members = match kind {
-        "list" => ListView::open(raw)?.values()?,
-        "set" => set_members_at(raw, now)?
-            .into_iter()
-            .map(Cow::Borrowed)
-            .collect(),
-        "zset" => sorted_set_rows(raw)?
-            .into_iter()
-            .map(|(member, _)| Cow::Borrowed(member))
-            .collect(),
+        "list" => {
+            let view = ListView::open(raw)?;
+            check_len(view.h.count)?;
+            view.values()?
+        }
+        "set" => if options.max_work == usize::MAX {
+            set_members_at(raw, now)?
+        } else {
+            super::set::expiry::set_members_at_bounded(raw, now, max_members)?
+        }
+        .into_iter()
+        .map(Cow::Borrowed)
+        .collect(),
+        "zset" => {
+            let mut data = sorted_set_stream(raw)?;
+            check_len(data.len())?;
+            let mut members = Vec::with_capacity(data.len());
+            while let Some((member, _)) = data.next_entry()? {
+                members.push(Cow::Borrowed(member));
+            }
+            data.finish()?;
+            members
+        }
         _ => return Err(wrong_type()),
     };
-    if members
-        .len()
-        .saturating_mul(1 + usize::from(options.by.is_some()))
-        > options.max_work
+    if kind == "set"
+        && options.skip_sort
+        && (options.destination.is_some() || options.canonical_set_order)
     {
-        return Err(invalid("ERR script sort exceeds work budget"));
-    }
-    if kind == "set" && options.skip_sort && (options.destination.is_some() || options.script) {
         options.skip_sort = false;
         options.alphabetic = true;
         options.by = None;
@@ -256,7 +281,7 @@ pub fn sort_changes<'a>(
     let mut values = Vec::new();
     let mut bytes = 0usize;
     let mut push = |value: Option<Cow<'a, [u8]>>| {
-        if options.script {
+        if options.max_bytes != usize::MAX {
             bytes =
                 bytes.saturating_add(value.as_deref().map_or(0, <[u8]>::len).saturating_add(32));
             if bytes > options.max_bytes {

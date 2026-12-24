@@ -133,8 +133,25 @@ pub fn expire_set_members(value: &[u8], now: u64) -> io::Result<Change<Vec<u8>>>
 }
 
 pub fn set_members_at(value: Option<&[u8]>, now: u64) -> io::Result<BTreeSet<&[u8]>> {
+    set_members_at_impl::<false>(value, now, usize::MAX)
+}
+
+/// Reject an oversized stored set before building the ordered member tree.
+pub(in crate::native) fn set_members_at_bounded(
+    value: Option<&[u8]>,
+    now: u64,
+    max_members: usize,
+) -> io::Result<BTreeSet<&[u8]>> {
+    set_members_at_impl::<true>(value, now, max_members)
+}
+
+fn set_members_at_impl<const BOUNDED: bool>(
+    value: Option<&[u8]>,
+    now: u64,
+    mut remaining: usize,
+) -> io::Result<BTreeSet<&[u8]>> {
     let mut members = BTreeSet::new();
-    visit_set_members(value, now, |member, _| {
+    visit_set_members_impl::<BOUNDED>(value, now, &mut remaining, |member, _| {
         members.insert(member);
         Ok(())
     })?;
