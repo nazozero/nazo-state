@@ -23,12 +23,14 @@ pub(super) fn execute<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut crate::commands::ReplySink<'_>,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<bool> {
     match verb {
-        b"TDIGEST.CREATE" | b"TDIGEST.ADD" | b"TDIGEST.RESET" => mutate(engine, verb, a, out, sink),
-        b"TDIGEST.MERGE" => merge(engine, a, out, sink),
-        _ => query(engine, verb, a, out, v, sink),
+        b"TDIGEST.CREATE" | b"TDIGEST.ADD" | b"TDIGEST.RESET" => {
+            mutate(engine, verb, a, out, execution)
+        }
+        b"TDIGEST.MERGE" => merge(engine, a, out, execution),
+        _ => query(engine, verb, a, out, v, execution),
     }
 }
 fn mutate<E: Engine>(
@@ -36,8 +38,10 @@ fn mutate<E: Engine>(
     verb: &[u8],
     a: Args<'_>,
     out: &mut Vec<u8>,
-    sink: &mut crate::commands::ReplySink<'_>,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<bool> {
+    let budget = execution.budget;
+    let sink = &mut execution.sink;
     let db = Native::new(Adapter(engine));
     let n = a.len();
     let key = a.at(1);
@@ -81,16 +85,12 @@ fn mutate<E: Engine>(
                         })
                         .collect::<io::Result<Vec<_>>>()?;
                     // Commit accepted observations before reporting a later add error.
-                    if sink.is_some() {
-                        let mut work = crate::script_budget::SCRIPT_COLLECTION_WORK;
-                        Ok(values.into_iter().try_for_each(|value| {
-                            d.add_bounded(
-                                value,
-                                1,
-                                &mut work,
-                                crate::script_budget::SCRIPT_VALUE_BYTES,
-                            )
-                        }))
+                    if let Some((mut work, bytes)) =
+                        budget.collection_work().zip(budget.max_value_bytes())
+                    {
+                        Ok(values
+                            .into_iter()
+                            .try_for_each(|value| d.add_bounded(value, 1, &mut work, bytes)))
                     } else {
                         Ok(values.into_iter().try_for_each(|value| d.add(value, 1)))
                     }
@@ -157,18 +157,11 @@ fn digest_query<P, R>(
     key: &[u8],
     prepare: impl FnOnce() -> io::Result<P>,
     read: impl FnOnce(&Digest<'_>, P) -> io::Result<R>,
-    script: bool,
+    limits: Option<(usize, usize)>,
     queries: usize,
 ) -> io::Result<R> {
-    if script {
-        db.digest_query_bounded(
-            key,
-            prepare,
-            read,
-            queries,
-            crate::script_budget::SCRIPT_COLLECTION_WORK,
-            crate::script_budget::SCRIPT_VALUE_BYTES,
-        )
+    if let Some((work, bytes)) = limits {
+        db.digest_query_bounded(key, prepare, read, queries, work, bytes)
     } else {
         db.digest_query(key, prepare, read)
     }
@@ -179,18 +172,23 @@ fn query<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut crate::commands::ReplySink<'_>,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<bool> {
+    let budget = execution.budget;
+    let sink = &mut execution.sink;
     let db = Native::new(Adapter(engine));
     let n = a.len();
     let key = a.at(1);
-    let script = sink.is_some();
-    if script && n.saturating_sub(2) >= crate::script_budget::SCRIPT_ITEMS {
+    let limits = budget.collection_work().zip(budget.max_value_bytes());
+    if budget
+        .reply_items()
+        .is_some_and(|limit| n.saturating_sub(2) > limit)
+    {
         return Err(invalid("ERR script command reply exceeds budget"));
     }
     match verb {
         b"TDIGEST.MIN" | b"TDIGEST.MAX" if n == 2 => {
-            db.sketch_read_mode(key, b'T', script, |s| {
+            db.sketch_read_mode(key, b'T', limits.is_some(), |s| {
                 let Some(Sketch::Digest(d)) = s else {
                     return Err(absent());
                 };
@@ -205,7 +203,7 @@ fn query<E: Engine>(
                 Ok(())
             })?
         }
-        b"TDIGEST.INFO" if n == 2 => db.sketch_read_mode(key, b'T', script, |s| {
+        b"TDIGEST.INFO" if n == 2 => db.sketch_read_mode(key, b'T', limits.is_some(), |s| {
             let Some(Sketch::Digest(d)) = s else {
                 return Err(absent());
             };
@@ -251,7 +249,7 @@ fn query<E: Engine>(
                         .collect::<io::Result<Vec<_>>>()
                 },
                 |d, values| {
-                    if script {
+                    if sink.is_some() {
                         if quantile || cdf {
                             let rows: smallvec::SmallVec<[f64; 8]> = values
                                 .into_iter()
@@ -287,7 +285,7 @@ fn query<E: Engine>(
                     }
                     Ok(())
                 },
-                script,
+                limits,
                 n - 2,
             )?;
         }
@@ -307,7 +305,7 @@ fn query<E: Engine>(
                         .collect::<io::Result<Vec<_>>>()
                 },
                 |d, ranks| {
-                    if script {
+                    if sink.is_some() {
                         let rows: smallvec::SmallVec<[f64; 8]> = ranks
                             .into_iter()
                             .map(|rank| value_at_rank(d, rank, reverse))
@@ -321,7 +319,7 @@ fn query<E: Engine>(
                     }
                     Ok(())
                 },
-                script,
+                limits,
                 n - 2,
             )?;
         }
@@ -349,7 +347,7 @@ fn query<E: Engine>(
                     emit_decimal(sink, out, d.trimmed_mean(low_cut, high_cut), v);
                     Ok(())
                 },
-                script,
+                limits,
                 1,
             )?;
         }
@@ -361,8 +359,10 @@ fn merge<E: Engine>(
     engine: &E,
     a: Args<'_>,
     out: &mut Vec<u8>,
-    sink: &mut crate::commands::ReplySink<'_>,
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<bool> {
+    let budget = execution.budget;
+    let sink = &mut execution.sink;
     let db = Native::new(Adapter(engine));
     let n = a.len();
     let key = a.at(1);
@@ -398,15 +398,8 @@ fn merge<E: Engine>(
         }
     }
     let sources: Vec<_> = a.tail(3).take(num).collect();
-    if sink.is_some() {
-        db.digest_merge_bounded(
-            key,
-            &sources,
-            requested,
-            replace,
-            crate::script_budget::SCRIPT_COLLECTION_WORK,
-            crate::script_budget::SCRIPT_VALUE_BYTES,
-        )?;
+    if let Some((work, bytes)) = budget.collection_work().zip(budget.max_value_bytes()) {
+        db.digest_merge_bounded(key, &sources, requested, replace, work, bytes)?;
     } else {
         db.digest_merge(key, &sources, requested, replace)?;
     }

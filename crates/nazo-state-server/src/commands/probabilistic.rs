@@ -20,23 +20,22 @@ fn number(a: &[u8]) -> io::Result<f64> {
 use super::wire_boolean as flag;
 
 fn check_query_work(
-    sink: &super::ReplySink<'_>,
+    budget: super::ExecutionBudget,
     args: Args<'_>,
     cost: impl FnOnce() -> (usize, usize),
 ) -> io::Result<()> {
     // Charge both repeated probes and repeated access to item bytes. Ordinary
     // requests do not compute either bound; script checks occur in the read view.
-    if sink.is_some() {
+    if let Some((work_limit, byte_limit)) = budget.collection_work().zip(budget.max_value_bytes()) {
         let (probes, byte_passes) = cost();
-        let exceeds = (args.len() - 2).saturating_mul(probes)
-            > crate::script_budget::SCRIPT_COLLECTION_WORK
+        let exceeds = (args.len() - 2).saturating_mul(probes) > work_limit
             || byte_passes > 1
                 && args
                     .tail(2)
                     .map(<[u8]>::len)
                     .sum::<usize>()
                     .saturating_mul(byte_passes)
-                    > crate::script_budget::SCRIPT_VALUE_BYTES;
+                    > byte_limit;
         if exceeds {
             return Err(invalid("ERR script sketch query exceeds work budget"));
         }
@@ -213,16 +212,10 @@ fn create_cuckoo(
     bucket: u32,
     iterations: u32,
     expansion: u32,
-    bounded: bool,
+    max_bytes: Option<usize>,
 ) -> io::Result<Cuckoo<'static>> {
-    if bounded {
-        Cuckoo::new_bounded(
-            capacity,
-            bucket,
-            iterations,
-            expansion,
-            crate::script_budget::SCRIPT_VALUE_BYTES,
-        )
+    if let Some(max_bytes) = max_bytes {
+        Cuckoo::new_bounded(capacity, bucket, iterations, expansion, max_bytes)
     } else {
         Cuckoo::new(capacity, bucket, iterations, expansion)
     }
@@ -232,16 +225,10 @@ fn create_bloom(
     error: f64,
     expansion: u32,
     scalable: bool,
-    bounded: bool,
+    max_bytes: Option<usize>,
 ) -> io::Result<Bloom<'static>> {
-    if bounded {
-        Bloom::new_bounded(
-            capacity,
-            error,
-            expansion,
-            scalable,
-            crate::script_budget::SCRIPT_VALUE_BYTES,
-        )
+    if let Some(max_bytes) = max_bytes {
+        Bloom::new_bounded(capacity, error, expansion, scalable, max_bytes)
     } else {
         Bloom::new(capacity, error, expansion, scalable)
     }
@@ -267,10 +254,10 @@ pub(super) fn execute<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    execution: &mut super::NativeExecution<'_>,
 ) -> io::Result<bool> {
     let begin = out.len();
-    match execute_inner(engine, verb, a, out, v, sink) {
+    match execute_inner(engine, verb, a, out, v, execution) {
         Ok(done) => Ok(done),
         Err(e) => {
             out.truncate(begin);
@@ -285,7 +272,7 @@ fn execute_inner<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    execution: &mut super::NativeExecution<'_>,
 ) -> io::Result<bool> {
     let n = a.len();
     let seeded = matches!(verb, b"TOPK._ADD_SEEDED" | b"TOPK._INCRBY_SEEDED");
@@ -297,25 +284,25 @@ fn execute_inner<E: Engine>(
         return Ok(true);
     }
     if verb.starts_with(b"TDIGEST.") {
-        return digest::execute(engine, verb, a, out, v, sink);
+        return digest::execute(engine, verb, a, out, v, execution);
     }
     if verb.starts_with(b"TOPK.") {
-        return topk(engine, verb, a, out, v, seeded, sink);
+        return topk(engine, verb, a, out, v, seeded, execution);
     }
     if verb.starts_with(b"CMS.") {
-        return count_min(engine, verb, a, out, v, sink);
+        return count_min(engine, verb, a, out, v, execution);
     }
     if matches!(
         verb,
         b"BF.SCANDUMP" | b"CF.SCANDUMP" | b"BF.LOADCHUNK" | b"CF.LOADCHUNK"
     ) {
-        return filter_dump(engine, verb, a, out, v, sink);
+        return filter_dump(engine, verb, a, out, v, execution);
     }
     if verb.starts_with(b"BF.") {
-        return bloom(engine, verb, a, out, v, sink);
+        return bloom(engine, verb, a, out, v, execution);
     }
     if verb.starts_with(b"CF.") {
-        return cuckoo(engine, verb, a, out, v, sink);
+        return cuckoo(engine, verb, a, out, v, execution);
     }
     resp::wrong_arity(out, a.at(0));
     Ok(true)
@@ -340,12 +327,14 @@ fn filter_dump<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    execution: &mut super::NativeExecution<'_>,
 ) -> io::Result<bool> {
+    let budget = execution.budget;
+    let sink = &mut execution.sink;
     let n = a.len();
     let db = Native::new(Adapter(engine));
     let key = a.at(1);
-    let script = sink.is_some();
+    let limits = budget.collection_work().zip(budget.max_value_bytes());
     match verb {
         b"BF.SCANDUMP" | b"CF.SCANDUMP" if n == 3 => {
             let cursor = integer(a.at(2)).map_err(|_| {
@@ -356,16 +345,16 @@ fn filter_dump<E: Engine>(
                 })
             })?;
             let kind = if verb == b"BF.SCANDUMP" { b'B' } else { b'C' };
-            db.sketch_read_mode(key, kind, script, |s| {
+            db.sketch_read_mode(key, kind, limits.is_some(), |s| {
                 let value = s.ok_or_else(missing)?;
                 let (next, data) = match &value {
                     Sketch::Bloom(b) => {
-                        if script
-                            && (b.filters().len() > crate::script_budget::SCRIPT_COLLECTION_WORK
+                        if limits.is_some_and(|(work, bytes)| {
+                            b.filters().len() > work
                                 || (cursor == 0
                                     && b.filters().len().saturating_mul(53).saturating_add(20)
-                                        > crate::script_budget::SCRIPT_VALUE_BYTES))
-                        {
+                                        > bytes)
+                        }) {
                             return Err(invalid("ERR script sketch dump exceeds budget"));
                         }
                         let (n, data) = b.dump(cursor);
@@ -378,10 +367,9 @@ fn filter_dump<E: Engine>(
                     cursor: next,
                     data: data.as_deref(),
                 };
-                if script
-                    && chunk
-                        .data
-                        .is_some_and(|bytes| bytes.len() > crate::script_budget::SCRIPT_VALUE_BYTES)
+                if budget
+                    .max_value_bytes()
+                    .is_some_and(|limit| chunk.data.is_some_and(|bytes| bytes.len() > limit))
                 {
                     return Err(invalid("ERR script command reply exceeds budget"));
                 }
@@ -402,17 +390,14 @@ fn filter_dump<E: Engine>(
             let kind = if verb == b"BF.LOADCHUNK" { b'B' } else { b'C' };
             if cursor == 1 {
                 let sketch = if kind == b'B' {
-                    Sketch::Bloom(if script {
-                        Bloom::from_dump_bounded(a.at(3), crate::script_budget::SCRIPT_VALUE_BYTES)?
+                    Sketch::Bloom(if let Some(bytes) = budget.max_value_bytes() {
+                        Bloom::from_dump_bounded(a.at(3), bytes)?
                     } else {
                         Bloom::from_dump(a.at(3))?
                     })
                 } else {
-                    Sketch::Cuckoo(if script {
-                        Cuckoo::from_dump_bounded(
-                            a.at(3),
-                            crate::script_budget::SCRIPT_VALUE_BYTES,
-                        )?
+                    Sketch::Cuckoo(if let Some(bytes) = budget.max_value_bytes() {
+                        Cuckoo::from_dump_bounded(a.at(3), bytes)?
                     } else {
                         Cuckoo::from_dump(a.at(3))?
                     })
@@ -425,13 +410,19 @@ fn filter_dump<E: Engine>(
                     || Err(missing()),
                     |s| match s {
                         Sketch::Bloom(b) => {
-                            if script && b.info().bytes > crate::script_budget::SCRIPT_VALUE_BYTES {
+                            if budget
+                                .max_value_bytes()
+                                .is_some_and(|limit| b.info().bytes > limit)
+                            {
                                 return Err(invalid("ERR script sketch exceeds value budget"));
                             }
                             b.load_chunk(cursor, a.at(3))
                         }
                         Sketch::Cuckoo(c) => {
-                            if script && c.info().bytes > crate::script_budget::SCRIPT_VALUE_BYTES {
+                            if budget
+                                .max_value_bytes()
+                                .is_some_and(|limit| c.info().bytes > limit)
+                            {
                                 return Err(invalid("ERR script sketch exceeds value budget"));
                             }
                             c.load_chunk(cursor, a.at(3))
@@ -478,11 +469,11 @@ fn apply_topk<const BOUNDED: bool>(
     first: usize,
     update: TopKUpdate,
     seed: u64,
+    (mut work, mut bytes): (usize, usize),
 ) -> Vec<TopKReply> {
     t.set_seed(seed);
     let mut rows = Vec::new();
-    let mut work = crate::script_budget::SCRIPT_COLLECTION_WORK;
-    let mut bytes = crate::script_budget::SCRIPT_VALUE_BYTES;
+    let max_bytes = bytes;
     let mut reply_bytes = 0;
     for i in (first..a.len()).step_by(update.stride()) {
         let amount = if matches!(update, TopKUpdate::Increment) {
@@ -500,7 +491,7 @@ fn apply_topk<const BOUNDED: bool>(
             t.add_bounded(
                 a.at(i),
                 amount,
-                crate::script_budget::SCRIPT_VALUE_BYTES,
+                max_bytes,
                 &mut work,
                 &mut bytes,
                 &mut reply_bytes,
@@ -570,8 +561,10 @@ fn topk<E: Engine>(
     out: &mut Vec<u8>,
     v: RespVersion,
     seeded: bool,
-    sink: &mut super::ReplySink<'_>,
+    execution: &mut super::NativeExecution<'_>,
 ) -> io::Result<bool> {
+    let budget = execution.budget;
+    let sink = &mut execution.sink;
     let db = Native::new(Adapter(engine));
     let n = a.len();
     let key = a.at(1);
@@ -595,14 +588,8 @@ fn topk<E: Engine>(
             } else {
                 (8, 7, 0.9)
             };
-            let sketch = if sink.is_some() {
-                TopK::new_bounded(
-                    k,
-                    width,
-                    depth,
-                    decay,
-                    crate::script_budget::SCRIPT_VALUE_BYTES,
-                )?
+            let sketch = if let Some(bytes) = budget.max_value_bytes() {
+                TopK::new_bounded(k, width, depth, decay, bytes)?
             } else {
                 TopK::new(k, width, depth, decay)?
             };
@@ -633,8 +620,11 @@ fn topk<E: Engine>(
                     .finish()
                     & i64::MAX as u64
             };
-            let bounded = sink.is_some();
-            if bounded && (n - first) / update.stride() >= crate::script_budget::SCRIPT_ITEMS {
+            let limits = budget.collection_work().zip(budget.max_value_bytes());
+            if budget
+                .reply_items()
+                .is_some_and(|limit| (n - first) / update.stride() > limit)
+            {
                 return Err(invalid("ERR script command reply exceeds budget"));
             }
             let mut rows = db.sketch_update(
@@ -643,10 +633,10 @@ fn topk<E: Engine>(
                 || Err(invalid("TopK: key does not exist")),
                 |s| {
                     let Sketch::TopK(t) = s else { unreachable!() };
-                    Ok(if bounded {
-                        apply_topk::<true>(t, a, first, update, seed)
+                    Ok(if let Some(limits) = limits {
+                        apply_topk::<true>(t, a, first, update, seed, limits)
                     } else {
-                        apply_topk::<false>(t, a, first, update, seed)
+                        apply_topk::<false>(t, a, first, update, seed, (0, 0))
                     })
                 },
             )?;
@@ -667,7 +657,7 @@ fn topk<E: Engine>(
                 return Err(invalid("TopK: key does not exist"));
             };
             let boolean = verb == b"TOPK.QUERY";
-            check_query_work(sink, a, || {
+            check_query_work(budget, a, || {
                 let depth = if boolean { 0 } else { t.depth as usize };
                 (t.k as usize + depth, t.k as usize + depth + 1)
             })?;
@@ -688,7 +678,10 @@ fn topk<E: Engine>(
             let Some(Sketch::TopK(t)) = s else {
                 return Err(invalid("TopK: key does not exist"));
             };
-            if sink.is_some() && t.k as usize > crate::script_budget::SCRIPT_COLLECTION_WORK {
+            if budget
+                .collection_work()
+                .is_some_and(|limit| t.k as usize > limit)
+            {
                 return Err(invalid("ERR script sketch query exceeds work budget"));
             }
             let rows = t.list();
@@ -726,7 +719,7 @@ fn topk<E: Engine>(
     Ok(true)
 }
 
-fn bloom_reserve(a: Args<'_>, bounded: bool) -> io::Result<Bloom<'static>> {
+fn bloom_reserve(a: Args<'_>, max_bytes: Option<usize>) -> io::Result<Bloom<'static>> {
     let error = number(a.at(2))?;
     let capacity = integer(a.at(3))?;
     let (mut expansion, mut scalable) = (2, true);
@@ -748,7 +741,7 @@ fn bloom_reserve(a: Args<'_>, bounded: bool) -> io::Result<Bloom<'static>> {
     if !scalable && explicit_expansion && expansion != 0 {
         return Err(invalid("Nonscaling filters cannot expand"));
     }
-    create_bloom(capacity, error, expansion, scalable, bounded)
+    create_bloom(capacity, error, expansion, scalable, max_bytes)
 }
 
 struct BloomInsert {
@@ -812,14 +805,19 @@ fn bloom<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    execution: &mut super::NativeExecution<'_>,
 ) -> io::Result<bool> {
+    let budget = execution.budget;
+    let sink = &mut execution.sink;
     let db = Native::new(Adapter(engine));
     let n = a.len();
     let key = a.at(1);
     match verb {
         b"BF.RESERVE" if n >= 4 => {
-            db.sketch_create(key, Sketch::Bloom(bloom_reserve(a, sink.is_some())?))?;
+            db.sketch_create(
+                key,
+                Sketch::Bloom(bloom_reserve(a, budget.max_value_bytes())?),
+            )?;
             super::scalar_ok(sink, out);
         }
         b"BF.ADD" | b"BF.MADD" | b"BF.INSERT" => {
@@ -840,8 +838,8 @@ fn bloom<E: Engine>(
                 nocreate,
                 from,
             } = BloomInsert::parse(a, verb == b"BF.INSERT")?;
-            let bounded = sink.is_some();
-            if bounded && n - from >= crate::script_budget::SCRIPT_ITEMS {
+            let limits = budget.collection_work().zip(budget.max_value_bytes());
+            if budget.reply_items().is_some_and(|limit| n - from > limit) {
                 return Err(invalid("ERR script command reply exceeds budget"));
             }
             let values = db.sketch_update(
@@ -852,7 +850,11 @@ fn bloom<E: Engine>(
                         Err(missing())
                     } else {
                         Ok(Sketch::Bloom(create_bloom(
-                            capacity, error, expansion, scalable, bounded,
+                            capacity,
+                            error,
+                            expansion,
+                            scalable,
+                            budget.max_value_bytes(),
                         )?))
                     }
                 },
@@ -861,13 +863,13 @@ fn bloom<E: Engine>(
                         unreachable!()
                     };
                     let mut values = Vec::new();
-                    let mut work = crate::script_budget::SCRIPT_COLLECTION_WORK;
-                    let mut bytes = crate::script_budget::SCRIPT_VALUE_BYTES;
-                    if bounded && filter.info().bytes > bytes {
+                    let (mut work, mut bytes) = limits.unwrap_or((0, 0));
+                    let max_bytes = bytes;
+                    if limits.is_some() && filter.info().bytes > bytes {
                         return Err(invalid("ERR script sketch exceeds value budget"));
                     }
                     for item in a.tail(from) {
-                        let status = if bounded {
+                        let status = if limits.is_some() {
                             // Two hashes, a membership scan across layers, then a
                             // write to the last (possibly newly grown) layer.
                             let probes = filter
@@ -884,7 +886,7 @@ fn bloom<E: Engine>(
                             ) {
                                 work = next;
                                 bytes = left;
-                                filter.add_bounded(item, crate::script_budget::SCRIPT_VALUE_BYTES)
+                                filter.add_bounded(item, max_bytes)
                             } else {
                                 Err(invalid("ERR script sketch update exceeds work budget"))
                             }
@@ -909,7 +911,7 @@ fn bloom<E: Engine>(
             }
             let multi = verb == b"BF.MEXISTS";
             let mut emit = |filter: Option<Bloom<'_>>| -> io::Result<()> {
-                check_query_work(sink, a, || {
+                check_query_work(budget, a, || {
                     (
                         filter.as_ref().map_or(0, |f| {
                             f.filters().iter().map(|level| level.hashes as usize).sum()
@@ -958,7 +960,10 @@ fn bloom<E: Engine>(
             let Some(Sketch::Bloom(filter)) = s else {
                 return Err(missing());
             };
-            if sink.is_some() && filter.filters().len() + 2 > crate::script_budget::SCRIPT_ITEMS {
+            if budget
+                .reply_limits()
+                .is_some_and(|limits| filter.filters().len() + 2 > limits.nodes)
+            {
                 return Err(invalid("ERR script command reply exceeds budget"));
             }
             let rows = filter.debug();
@@ -1005,7 +1010,7 @@ fn bloom<E: Engine>(
     Ok(true)
 }
 
-fn cuckoo_reserve(a: Args<'_>, bounded: bool) -> io::Result<Cuckoo<'static>> {
+fn cuckoo_reserve(a: Args<'_>, max_bytes: Option<usize>) -> io::Result<Cuckoo<'static>> {
     let capacity = integer(a.at(2))?;
     let (mut bucket, mut iterations, mut expansion) = (2, 20, 1);
     let mut i = 3;
@@ -1025,7 +1030,7 @@ fn cuckoo_reserve(a: Args<'_>, bounded: bool) -> io::Result<Cuckoo<'static>> {
         }
         i += 2;
     }
-    create_cuckoo(capacity, bucket, iterations, expansion, bounded)
+    create_cuckoo(capacity, bucket, iterations, expansion, max_bytes)
 }
 
 struct CuckooInsert {
@@ -1071,8 +1076,10 @@ fn cuckoo<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    execution: &mut super::NativeExecution<'_>,
 ) -> io::Result<bool> {
+    let budget = execution.budget;
+    let sink = &mut execution.sink;
     let db = Native::new(Adapter(engine));
     let n = a.len();
     let key = a.at(1);
@@ -1085,7 +1092,10 @@ fn cuckoo<E: Engine>(
             Ok(())
         })?,
         b"CF.RESERVE" if n >= 3 => {
-            db.sketch_create(key, Sketch::Cuckoo(cuckoo_reserve(a, sink.is_some())?))?;
+            db.sketch_create(
+                key,
+                Sketch::Cuckoo(cuckoo_reserve(a, budget.max_value_bytes())?),
+            )?;
             super::scalar_ok(sink, out);
         }
         b"CF.ADD" | b"CF.ADDNX" | b"CF.INSERT" | b"CF.INSERTNX" => {
@@ -1101,8 +1111,8 @@ fn cuckoo<E: Engine>(
                 nocreate,
                 from,
             } = CuckooInsert::parse(a, insert)?;
-            let bounded = sink.is_some();
-            if bounded && n - from >= crate::script_budget::SCRIPT_ITEMS {
+            let limits = budget.collection_work().zip(budget.max_value_bytes());
+            if budget.reply_items().is_some_and(|limit| n - from > limit) {
                 return Err(invalid("ERR script command reply exceeds budget"));
             }
             let result = db.sketch_update(
@@ -1112,16 +1122,21 @@ fn cuckoo<E: Engine>(
                     if nocreate {
                         Err(missing())
                     } else {
-                        Ok(Sketch::Cuckoo(create_cuckoo(capacity, 2, 20, 1, bounded)?))
+                        Ok(Sketch::Cuckoo(create_cuckoo(
+                            capacity,
+                            2,
+                            20,
+                            1,
+                            budget.max_value_bytes(),
+                        )?))
                     }
                 },
                 |s| {
                     let Sketch::Cuckoo(filter) = s else {
                         unreachable!()
                     };
-                    if bounded {
-                        let mut work = crate::script_budget::SCRIPT_COLLECTION_WORK;
-                        let mut bytes = crate::script_budget::SCRIPT_VALUE_BYTES;
+                    if let Some((mut work, mut bytes)) = limits {
+                        let max_bytes = bytes;
                         Ok(a.tail(from)
                             .map(|item| {
                                 bytes = bytes
@@ -1133,12 +1148,7 @@ fn cuckoo<E: Engine>(
                                     .ok_or_else(|| {
                                         invalid("ERR script sketch update exceeds work budget")
                                     })?;
-                                filter.add_bounded(
-                                    item,
-                                    unique,
-                                    crate::script_budget::SCRIPT_VALUE_BYTES,
-                                    &mut work,
-                                )
+                                filter.add_bounded(item, unique, max_bytes, &mut work)
                             })
                             .collect::<Vec<_>>())
                     } else {
@@ -1168,7 +1178,7 @@ fn cuckoo<E: Engine>(
                 return Ok(true);
             }
             let mut emit = |filter: Option<Cuckoo<'_>>| -> io::Result<()> {
-                check_query_work(sink, a, || {
+                check_query_work(budget, a, || {
                     (
                         filter.as_ref().map_or(0, |f| {
                             f.filters()
@@ -1217,12 +1227,10 @@ fn cuckoo<E: Engine>(
                 || Err(invalid("Not found")),
                 |s| {
                     let Sketch::Cuckoo(b) = s else { unreachable!() };
-                    if sink.is_some() {
-                        b.delete_bounded(
-                            a.at(2),
-                            crate::script_budget::SCRIPT_VALUE_BYTES,
-                            crate::script_budget::SCRIPT_COLLECTION_WORK,
-                        )
+                    if let Some((work, bytes)) =
+                        budget.collection_work().zip(budget.max_value_bytes())
+                    {
+                        b.delete_bounded(a.at(2), bytes, work)
                     } else {
                         Ok(b.delete(a.at(2)))
                     }
@@ -1237,12 +1245,10 @@ fn cuckoo<E: Engine>(
                 || Err(invalid("Cuckoo filter was not found")),
                 |s| {
                     let Sketch::Cuckoo(b) = s else { unreachable!() };
-                    if sink.is_some() {
-                        b.compact_bounded(
-                            true,
-                            crate::script_budget::SCRIPT_VALUE_BYTES,
-                            crate::script_budget::SCRIPT_COLLECTION_WORK,
-                        )
+                    if let Some((work, bytes)) =
+                        budget.collection_work().zip(budget.max_value_bytes())
+                    {
+                        b.compact_bounded(true, bytes, work)
                     } else {
                         b.compact(true);
                         Ok(())
@@ -1326,16 +1332,18 @@ fn count_min<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    execution: &mut super::NativeExecution<'_>,
 ) -> io::Result<bool> {
+    let budget = execution.budget;
+    let sink = &mut execution.sink;
     let db = Native::new(Adapter(engine));
     let n = a.len();
     let key = a.at(1);
     match verb {
         b"CMS.INITBYDIM" | b"CMS.INITBYPROB" if n == 4 || n == 6 => {
             let (width, depth, cell) = cms_dimensions(a, verb)?;
-            let sketch = if sink.is_some() {
-                CountMin::new_bounded(width, depth, cell, crate::script_budget::SCRIPT_VALUE_BYTES)?
+            let sketch = if let Some(bytes) = budget.max_value_bytes() {
+                CountMin::new_bounded(width, depth, cell, bytes)?
             } else {
                 CountMin::new(width, depth, cell)?
             };
@@ -1343,23 +1351,28 @@ fn count_min<E: Engine>(
                 .map_err(|e| exists_error(e, "CMS: key already exists"))?;
             super::scalar_ok(sink, out);
         }
-        b"CMS.QUERY" if n >= 3 => db.sketch_read_mode(key, b'M', sink.is_some(), |s| {
-            let Some(Sketch::CountMin(c)) = s else {
-                return Err(invalid("CMS: key does not exist"));
-            };
-            check_query_work(sink, a, || (c.depth as usize, c.depth as usize))?;
-            super::numeric_list(
-                sink,
-                out,
-                a.tail(2).map(|item| c.query(item) as i64),
-                false,
-                v,
-            );
-            Ok(())
-        })?,
+        b"CMS.QUERY" if n >= 3 => {
+            db.sketch_read_mode(key, b'M', budget.collection_work().is_some(), |s| {
+                let Some(Sketch::CountMin(c)) = s else {
+                    return Err(invalid("CMS: key does not exist"));
+                };
+                check_query_work(budget, a, || (c.depth as usize, c.depth as usize))?;
+                super::numeric_list(
+                    sink,
+                    out,
+                    a.tail(2).map(|item| c.query(item) as i64),
+                    false,
+                    v,
+                );
+                Ok(())
+            })?
+        }
         b"CMS.INCRBY" if n >= 4 && n.is_multiple_of(2) => {
-            let bounded = sink.is_some();
-            if bounded && (n - 2) / 2 >= crate::script_budget::SCRIPT_ITEMS {
+            let limits = budget.collection_work().zip(budget.max_value_bytes());
+            if budget
+                .reply_items()
+                .is_some_and(|limit| (n - 2) / 2 > limit)
+            {
                 return Err(invalid("ERR script command reply exceeds budget"));
             }
             let results = db.sketch_update(
@@ -1378,14 +1391,10 @@ fn count_min<E: Engine>(
                                 .map_err(|_| invalid("CMS: Cannot parse number"))
                         })
                         .collect::<io::Result<Vec<_>>>()?;
-                    if bounded {
-                        if c.cells().len().saturating_add(26)
-                            > crate::script_budget::SCRIPT_VALUE_BYTES
-                        {
+                    if let Some((mut work, mut bytes)) = limits {
+                        if c.cells().len().saturating_add(26) > bytes {
                             return Err(invalid("ERR script sketch exceeds value budget"));
                         }
-                        let mut work = crate::script_budget::SCRIPT_COLLECTION_WORK;
-                        let mut bytes = crate::script_budget::SCRIPT_VALUE_BYTES;
                         let probes = (c.depth as usize).saturating_mul(2);
                         Ok(increments
                             .into_iter()
@@ -1411,20 +1420,22 @@ fn count_min<E: Engine>(
             )?;
             emit_sketch_numbers(sink, out, &results);
         }
-        b"CMS.INFO" if n == 2 => db.sketch_read_mode(key, b'M', sink.is_some(), |s| {
-            let Some(Sketch::CountMin(c)) = s else {
-                return Err(invalid("CMS: key does not exist"));
-            };
-            let fields = [
-                ("width", u64::from(c.width)),
-                ("depth", u64::from(c.depth)),
-                ("count", c.count),
-                ("cell_size", u64::from(c.cell_size)),
-            ]
-            .map(|(key, n)| (key, Some(NumberValue::Unsigned(n))));
-            emit_info(sink, out, &fields, false, v);
-            Ok(())
-        })?,
+        b"CMS.INFO" if n == 2 => {
+            db.sketch_read_mode(key, b'M', budget.collection_work().is_some(), |s| {
+                let Some(Sketch::CountMin(c)) = s else {
+                    return Err(invalid("CMS: key does not exist"));
+                };
+                let fields = [
+                    ("width", u64::from(c.width)),
+                    ("depth", u64::from(c.depth)),
+                    ("count", c.count),
+                    ("cell_size", u64::from(c.cell_size)),
+                ]
+                .map(|(key, n)| (key, Some(NumberValue::Unsigned(n))));
+                emit_info(sink, out, &fields, false, v);
+                Ok(())
+            })?
+        }
         b"CMS.MERGE" if n >= 4 => {
             let num = integer::<usize>(a.at(2))?;
             if num == 0 || num > n - 3 {
@@ -1440,13 +1451,8 @@ fn count_min<E: Engine>(
                 return Err(invalid("CMS: wrong number of arguments"));
             };
             let sources: Vec<_> = a.tail(3).take(num).zip(weights).collect();
-            if sink.is_some() {
-                db.cms_merge_bounded(
-                    key,
-                    &sources,
-                    crate::script_budget::SCRIPT_VALUE_BYTES,
-                    crate::script_budget::SCRIPT_COLLECTION_WORK,
-                )?;
+            if let Some((work, bytes)) = budget.collection_work().zip(budget.max_value_bytes()) {
+                db.cms_merge_bounded(key, &sources, bytes, work)?;
             } else {
                 db.cms_merge(key, &sources)?;
             }

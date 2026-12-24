@@ -1760,7 +1760,7 @@ fn dispatch<E: Engine>(
             .iter()
             .any(|prefix| name.starts_with(prefix)) =>
         {
-            return probabilistic::execute(adapter.0, name, a, out, v, &mut exec.sink);
+            return probabilistic::execute(adapter.0, name, a, out, v, &mut exec);
         }
         #[cfg(feature = "search")]
         name if name.starts_with(b"FT.SUG") => return suggest::run(&db, name, a, out, v, exec),

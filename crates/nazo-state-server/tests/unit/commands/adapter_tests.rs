@@ -497,3 +497,51 @@ fn constrained_native_wire_reply_uses_actual_limits_without_a_sink() {
     );
     assert_eq!(out, b"*2\r\n$1\r\na\r\n$1\r\nb\r\n");
 }
+
+#[cfg(all(feature = "lua", feature = "probabilistic"))]
+#[test]
+fn constrained_sketch_wire_dispatch_enforces_concrete_work_and_storage_limits() {
+    use super::{
+        Args, ExecutionBudget, ExecutionLimits, NativeExecution, ReplyLimits, RespVersion, execute,
+    };
+    const LIMIT: ExecutionLimits = ExecutionLimits {
+        collection_work: 1,
+        reply: ReplyLimits {
+            nodes: 128,
+            value_bytes: 256,
+            frame_bytes: 512,
+        },
+        canonical_set_order: false,
+        pattern_bytes: 16,
+        #[cfg(feature = "search")]
+        search_timeout: std::time::Duration::from_millis(10),
+        #[cfg(feature = "search")]
+        aggregation_bytes: 4096,
+        #[cfg(feature = "search")]
+        spelling_work: 32,
+    };
+    let db = ByteStore::new(4);
+    let reserve = [b"BF.RESERVE".as_slice(), b"bloom", b"0.01", b"100000"];
+    let query = [b"BF.EXISTS".as_slice(), b"bloom", b"item"];
+    let run = |words: &[&[u8]], budget| {
+        let mut out = Vec::new();
+        assert!(
+            execute(
+                &db,
+                words[0],
+                Args::Borrowed(words),
+                &mut out,
+                RespVersion::Resp2,
+                NativeExecution { budget, sink: None }
+            )
+            .unwrap()
+        );
+        out
+    };
+    let limited = ExecutionBudget::Limited(&LIMIT);
+    assert!(run(&reserve, limited).starts_with(b"-ERR"));
+    assert!(db.read(b"bloom", |row| row.is_none()));
+    assert_eq!(run(&reserve, ExecutionBudget::Service), b"+OK\r\n");
+    assert!(run(&query, limited).starts_with(b"-ERR script sketch query exceeds work budget"));
+    assert_eq!(run(&query, ExecutionBudget::Service), b":0\r\n");
+}
