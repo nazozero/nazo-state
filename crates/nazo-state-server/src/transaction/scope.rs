@@ -279,7 +279,7 @@ pub(super) fn run_scoped_script(
                      version: RespVersion,
                      out: &mut Vec<u8>,
                      execution: &mut crate::commands::NativeExecution<'_>| {
-            search.run_script(&engine, DatabaseId(database), args, version, out, execution)
+            search.run_with_budget(&engine, DatabaseId(database), args, version, out, execution)
         };
         let reply = run(
             crate::engine::DynEngineRef(&scoped),
@@ -833,7 +833,7 @@ impl Transaction {
                         #[cfg(feature = "search")]
                         let query = |args: resp::Args<'_>, version: RespVersion, out: &mut Vec<u8>, execution: &mut crate::commands::NativeExecution<'_>| {
                             search.as_ref().expect("planned search scope")
-                                .run_script(&staged, DatabaseId(selected), args, version, out, execution)
+                                .run_with_budget(&staged, DatabaseId(selected), args, version, out, execution)
                         };
                         #[cfg(feature = "search")]
                         let query: Option<&crate::scripting::ScriptQuery<'_>> = Some(&query);

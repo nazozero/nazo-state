@@ -176,3 +176,83 @@ fn scripting_index_refresh_limits_actual_scope_work_without_changing_tcp() {
         b"*2\r\n:1\r\n$5\r\ndoc:1\r\n"
     );
 }
+
+#[cfg(all(feature = "search", feature = "replication"))]
+#[test]
+fn scripting_catalog_only_effects_preserve_live_replication_history() {
+    let primary = Server::start(None);
+    let replica = Server::start(None);
+    let mut writer = primary.connect();
+    let mut reader = replica.connect();
+    let mut src = |args: &[&[u8]]| request(&mut writer, args);
+    let mut dst = |args: &[&[u8]]| request(&mut reader, args);
+    let port = primary.address.port().to_string();
+    assert_eq!(src(&[b"SET", b"seed", b"1"]), b"+OK\r\n");
+    assert_eq!(
+        dst(&[b"REPLICAOF", b"127.0.0.1", port.as_bytes()]),
+        b"+OK\r\n"
+    );
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(4);
+    while dst(&[b"GET", b"seed"]) != b"$1\r\n1\r\n" {
+        assert!(std::time::Instant::now() < until, "replica did not sync");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    fn history(reply: &[u8]) -> String {
+        String::from_utf8_lossy(reply)
+            .lines()
+            .find_map(|line| line.strip_prefix("master_replid:"))
+            .expect("primary replication id")
+            .to_owned()
+    }
+    assert_eq!(src(&[b"WAIT", b"1", b"3000"]), b":1\r\n");
+    let initial = history(&src(&[b"INFO", b"replication"]));
+    assert_eq!(
+        src(&[b"EVAL", b"return redis.call('FT.CREATE','idx','ON','HASH','PREFIX',1,'doc:','SCHEMA','title','TEXT')", b"0"]),
+        b"+OK\r\n"
+    );
+    assert_eq!(src(&[b"WAIT", b"1", b"3000"]), b":1\r\n");
+    assert_eq!(history(&src(&[b"INFO", b"replication"])), initial);
+    assert_eq!(dst(&[b"FT._LIST"]), b"*1\r\n+idx\r\n");
+    let library = b"#!lua name=cat_only\nredis.register_function('alias_write',function()return redis.call('FT.ALIASADD','alias','idx')end)";
+    assert_eq!(src(&[b"FUNCTION", b"LOAD", library]), b"$8\r\ncat_only\r\n");
+    assert_eq!(src(&[b"FCALL", b"alias_write", b"0"]), b"+OK\r\n");
+    assert_eq!(src(&[b"WAIT", b"1", b"3000"]), b":1\r\n");
+    assert_eq!(history(&src(&[b"INFO", b"replication"])), initial);
+    assert_eq!(src(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(
+        src(&[
+            b"EVAL",
+            b"return redis.call('FT.DICTADD','words','word')",
+            b"0"
+        ]),
+        b"+QUEUED\r\n"
+    );
+    assert_eq!(
+        src(&[b"HSET", b"doc:1", b"title", b"hello"]),
+        b"+QUEUED\r\n"
+    );
+    assert_eq!(src(&[b"EXEC"]), b"*2\r\n:1\r\n:1\r\n");
+    assert_eq!(src(&[b"WAIT", b"1", b"3000"]), b":1\r\n");
+    assert_eq!(history(&src(&[b"INFO", b"replication"])), initial);
+    assert_eq!(
+        dst(&[b"FT.DICTDUMP", b"words"]),
+        src(&[b"FT.DICTDUMP", b"words"])
+    );
+    assert_eq!(
+        dst(&[b"FT.SEARCH", b"alias", b"hello", b"NOCONTENT"]),
+        b"*2\r\n:1\r\n$5\r\ndoc:1\r\n"
+    );
+    assert_eq!(
+        src(&[
+            b"EVAL",
+            b"return redis.call('FT.DROPINDEX','idx','DD')",
+            b"1",
+            b"doc:1"
+        ]),
+        b"+OK\r\n"
+    );
+    assert_eq!(src(&[b"WAIT", b"1", b"3000"]), b":1\r\n");
+    assert_eq!(history(&src(&[b"INFO", b"replication"])), initial);
+    assert_eq!(dst(&[b"EXISTS", b"doc:1"]), b":0\r\n");
+    assert_eq!(dst(&[b"FT._LIST"]), b"*0\r\n");
+}

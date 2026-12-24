@@ -418,3 +418,20 @@ fn script_images_cover_only_confirmed_prepared_keys() {
     assert_eq!(frame, &expected);
     assert!(db.entries.borrow().is_empty());
 }
+
+#[cfg(all(feature = "lua", feature = "search"))]
+#[test]
+fn committed_catalog_only_scope_does_not_reencode_private_catalog_key() {
+    let _context = IsolatedContext::new();
+    let db = Probe::default();
+    let args = Args::Borrowed(&[b"EVAL", b"test", b"0"]);
+    let command = Command::begin(&db, 0, args);
+    // The inner semantic catalog command has already published its effect.
+    // The enclosing storage commit reports the same physical catalog key.
+    written(nazo_state::native::catalog::SEARCH);
+    ScriptImages::default().committed();
+    db.forbidden.set(true);
+    command.finish(&db, 0, args, b"+OK\r\n");
+    assert!(db.entries.borrow().is_empty());
+    assert!(db.events.borrow().is_empty());
+}

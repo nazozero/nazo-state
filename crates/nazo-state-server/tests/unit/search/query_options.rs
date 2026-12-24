@@ -123,7 +123,7 @@ fn script_nocontent_emits_borrowed_native_ids_without_wire() {
     };
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         scope
-            .run_script(
+            .run_with_budget(
                 &db,
                 DatabaseId(0),
                 Args::Borrowed(&[b"FT.SEARCH", b"idx", b"@tag:{live}", b"NOCONTENT"]),
@@ -158,7 +158,7 @@ fn script_nocontent_emits_borrowed_native_ids_without_wire() {
     };
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         scope
-            .run_script(
+            .run_with_budget(
                 &db,
                 DatabaseId(0),
                 Args::Borrowed(&[

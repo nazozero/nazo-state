@@ -2789,7 +2789,7 @@ pub(super) fn script_rows(
     match result {
         Ok((reply, mut pushes, published)) => {
             #[cfg(feature = "replication")]
-            if let Some(images) = images {
+            if published && let Some(images) = images {
                 images.committed();
             }
             if published {

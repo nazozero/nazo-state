@@ -212,33 +212,7 @@ impl Scope<'_> {
         )
     }
 
-    #[cfg(feature = "lua")]
-    pub(super) fn run_script(
-        &self,
-        db: &impl Engine,
-        id: DatabaseId,
-        a: Args<'_>,
-        version: RespVersion,
-        out: &mut Vec<u8>,
-        execution: &mut crate::commands::NativeExecution<'_>,
-    ) -> io::Result<bool> {
-        #[cfg(feature = "replication")]
-        let effect = (crate::replication::effects::catalog_replay_name(a.at(0)).is_some()
-            || crate::replication::effects::catalog_drop(a.at(0))
-            || a.at(0).eq_ignore_ascii_case(b"FT.ADD")
-            || a.at(0).eq_ignore_ascii_case(b"FT.SAFEADD"))
-        .then(|| crate::replication::effects::Command::begin(db, id.0, a));
-        #[cfg(feature = "replication")]
-        let start = out.len();
-        let result = self.run_with_budget(db, id, a, version, out, execution)?;
-        #[cfg(feature = "replication")]
-        if let Some(effect) = effect {
-            effect.finish(db, id.0, a, &out[start..]);
-        }
-        Ok(result)
-    }
-
-    fn run_with_budget(
+    pub(super) fn run_with_budget(
         &self,
         db: &impl Engine,
         id: DatabaseId,

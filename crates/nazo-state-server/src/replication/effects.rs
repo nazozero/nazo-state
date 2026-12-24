@@ -168,7 +168,11 @@ impl ScriptImages {
 
     pub(crate) fn committed(self) {
         CURRENT.with_borrow_mut(|current| {
-            if current.keys.is_some() && !self.rows.is_empty() {
+            // A committed scope may contain only semantic catalog effects
+            // already captured by the ordinary command executor. Even with
+            // zero data afterimages, suppress the enclosing generic replay:
+            // private catalog keys are not Redis RESTORE-able data keys.
+            if current.keys.is_some() {
                 current.replacement = Some(Replacement::Script(self));
             }
         });
