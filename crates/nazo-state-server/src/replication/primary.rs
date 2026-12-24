@@ -302,7 +302,12 @@ impl State {
                 selected = Some(database);
             }
             if let Some(row) = row {
-                let data = crate::rdb::object_at(row.value, key, true, usize::MAX)?;
+                let data = crate::rdb::object_at(
+                    row.value,
+                    key,
+                    true,
+                    crate::rdb::ObjectBudget::UNBOUNDED,
+                )?;
                 let dump = crate::rdb::dump(data);
                 wire(
                     &mut fallback,

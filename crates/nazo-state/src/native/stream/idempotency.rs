@@ -80,7 +80,16 @@ impl<'a> Registry<'a> {
             producers: BTreeMap::new(),
         }
     }
-    pub fn decode(mut raw: &'a [u8]) -> io::Result<Self> {
+    pub fn decode(raw: &'a [u8]) -> io::Result<Self> {
+        Self::decode_impl::<false>(raw, &mut 0)
+    }
+    pub(super) fn decode_with_remaining(raw: &'a [u8], remaining: &mut usize) -> io::Result<Self> {
+        Self::decode_impl::<true>(raw, remaining)
+    }
+    fn decode_impl<const BOUNDED: bool>(
+        mut raw: &'a [u8],
+        remaining: &mut usize,
+    ) -> io::Result<Self> {
         let mut state = Self::configured(StreamConfig::default());
         if raw.is_empty() {
             return Ok(state);
@@ -97,6 +106,11 @@ impl<'a> Registry<'a> {
             let n = u32::from_le_bytes(take_array(&mut raw)?) as usize;
             if producer.is_empty() || n > state.max_size {
                 return Err(corrupt());
+            }
+            if BOUNDED {
+                *remaining = remaining
+                    .checked_sub(n.saturating_add(1))
+                    .ok_or_else(|| invalid("ERR script stream snapshot exceeds work budget"))?;
             }
             let mut entries = VecDeque::new();
             for _ in 0..n {

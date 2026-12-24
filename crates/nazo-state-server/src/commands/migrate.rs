@@ -374,7 +374,12 @@ fn send_commands(
             .expires_at
             .map_or(0, |at| at.saturating_duration_since(now).as_millis().max(1))
             .to_string();
-        let dump = crate::rdb::dump(crate::rdb::object_at(entry.value, key, false, usize::MAX)?);
+        let dump = crate::rdb::dump(crate::rdb::object_at(
+            entry.value,
+            key,
+            false,
+            crate::rdb::ObjectBudget::UNBOUNDED,
+        )?);
         let args = [verb, key, ttl.as_bytes(), dump.as_slice(), b"REPLACE"];
         command(&mut writer, &args[..if replace { 5 } else { 4 }])?;
     }

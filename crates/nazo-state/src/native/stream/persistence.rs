@@ -1,8 +1,8 @@
 //! Portable Stream snapshot rows. Live records borrow the packed value during
 //! export. Import builds a complete value before publication by the caller.
 use super::{
-    BTreeSet, HEADER, Pack, StreamMeta, VecDeque, append, corrupt, groups, idempotency, io, nodes,
-    open, push_id, stream_header,
+    BTreeSet, HEADER, Pack, StreamMeta, VecDeque, append, corrupt, groups, idempotency, invalid,
+    io, nodes, open, push_id, stream_header,
 };
 use std::{borrow::Cow, collections::BTreeMap};
 
@@ -80,8 +80,21 @@ impl Default for Image<'_> {
     }
 }
 
-fn entry<'a>(records: &mut Pack<'a>, deleted: bool) -> io::Result<Entry<'a>> {
+fn charge<const BOUNDED: bool>(remaining: &mut usize, n: usize) -> io::Result<()> {
+    if BOUNDED {
+        *remaining = remaining
+            .checked_sub(n)
+            .ok_or_else(|| invalid("ERR script stream snapshot exceeds work budget"))?;
+    }
+    Ok(())
+}
+fn entry<'a, const BOUNDED: bool>(
+    records: &mut Pack<'a>,
+    deleted: bool,
+    remaining: &mut usize,
+) -> io::Result<Entry<'a>> {
     let (id, fields) = groups::next_fields(records)?;
+    charge::<BOUNDED>(remaining, fields.len())?;
     let fields = fields
         .map(|pair| pair.map(|(name, value)| (Cow::Borrowed(name), Cow::Borrowed(value))))
         .collect::<io::Result<_>>()?;
@@ -93,9 +106,22 @@ fn entry<'a>(records: &mut Pack<'a>, deleted: bool) -> io::Result<Entry<'a>> {
 }
 
 pub fn read(value: &[u8], now: u64) -> io::Result<Image<'_>> {
+    read_impl::<false>(value, now, &mut 0)
+}
+pub fn read_with_work(value: &[u8], now: u64, work: Option<usize>) -> io::Result<Image<'_>> {
+    match work {
+        None => read(value, now),
+        Some(mut work) => read_impl::<true>(value, now, &mut work),
+    }
+}
+fn read_impl<'a, const BOUNDED: bool>(
+    value: &'a [u8],
+    now: u64,
+    remaining: &mut usize,
+) -> io::Result<Image<'a>> {
     let (meta, mut records) = open(Some(value))?;
     let (base, registry) = nodes::split(records.data)?;
-    let (body, layout) = nodes::split(base)?;
+    let (body, mut layout) = nodes::split(base)?;
     records.data = body;
     let mut output = Image {
         last: meta.last,
@@ -103,18 +129,21 @@ pub fn read(value: &[u8], now: u64) -> io::Result<Image<'_>> {
         entries_added: meta.added,
         ..Default::default()
     };
-    for node in nodes::decode(layout)? {
+    while !layout.is_empty() {
+        let node = nodes::Node::decode(&mut layout)?;
+        charge::<BOUNDED>(remaining, node.total.saturating_add(1))?;
         let mut names = Pack {
             count: 0,
             data: node.names,
         };
         let mut master_names = Vec::new();
         while !names.data.is_empty() {
+            charge::<BOUNDED>(remaining, 1)?;
             master_names.push(Cow::Borrowed(names.one()?));
         }
         let mut entries = Vec::new();
         for _ in 0..node.live {
-            let row = entry(&mut records, false)?;
+            let row = entry::<BOUNDED>(&mut records, false, remaining)?;
             if row.id < node.first || row.id > node.last {
                 return Err(corrupt());
             }
@@ -129,7 +158,7 @@ pub fn read(value: &[u8], now: u64) -> io::Result<Image<'_>> {
             data: tombstones,
         };
         while deleted.count != 0 {
-            entries.push(entry(&mut deleted, true)?);
+            entries.push(entry::<BOUNDED>(&mut deleted, true, remaining)?);
         }
         deleted.done()?;
         entries.sort_unstable_by_key(|row| row.id);
@@ -141,7 +170,13 @@ pub fn read(value: &[u8], now: u64) -> io::Result<Image<'_>> {
         });
     }
     records.done()?;
-    for (name, state) in groups::open_directory(groups::split(Some(value))?.1)? {
+    let dir = groups::split(Some(value))?.1;
+    let directory = if BOUNDED {
+        groups::open_directory_with_remaining(dir, remaining)?
+    } else {
+        groups::open_directory(dir)?
+    };
+    for (name, state) in directory {
         output.groups.push(Group {
             name,
             last: state.last,
@@ -168,7 +203,11 @@ pub fn read(value: &[u8], now: u64) -> io::Result<Image<'_>> {
                 .collect(),
         });
     }
-    let mut registry = idempotency::Registry::decode(registry)?;
+    let mut registry = if BOUNDED {
+        idempotency::Registry::decode_with_remaining(registry, remaining)?
+    } else {
+        idempotency::Registry::decode(registry)?
+    };
     registry.expire(now);
     output.duration = registry.duration;
     output.max_size = registry.max_size;

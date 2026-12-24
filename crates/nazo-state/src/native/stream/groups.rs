@@ -107,21 +107,27 @@ fn decode_optional(data: &mut &[u8]) -> io::Result<Option<u64>> {
 }
 
 pub(super) fn open_directory(data: &[u8]) -> io::Result<Groups> {
-    open_directory_impl::<false>(data, 0)
+    open_directory_impl::<false>(data, &mut 0)
 }
 pub(super) fn open_directory_with_work(data: &[u8], work: Option<usize>) -> io::Result<Groups> {
     match work {
-        Some(work) => open_directory_impl::<true>(data, work),
+        Some(mut work) => open_directory_with_remaining(data, &mut work),
         None => open_directory(data),
     }
 }
+pub(super) fn open_directory_with_remaining(
+    data: &[u8],
+    remaining: &mut usize,
+) -> io::Result<Groups> {
+    open_directory_impl::<true>(data, remaining)
+}
 fn open_directory_impl<const BOUNDED: bool>(
     mut data: &[u8],
-    mut remaining: usize,
+    remaining: &mut usize,
 ) -> io::Result<Groups> {
     let mut charge = |n: usize| -> io::Result<()> {
         if BOUNDED {
-            remaining = remaining
+            *remaining = remaining
                 .checked_sub(n)
                 .ok_or_else(|| invalid("ERR script stream group work exceeds budget"))?;
         }

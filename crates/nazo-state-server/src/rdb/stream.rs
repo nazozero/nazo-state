@@ -26,41 +26,55 @@ fn raw_id(s: &mut &[u8]) -> Result<StreamId, String> {
         u64::from_be_bytes(bytes[8..].try_into().unwrap()),
     ))
 }
-fn raw_id_out(out: &mut Vec<u8>, id: StreamId) {
-    out.extend_from_slice(&id.0.to_be_bytes());
-    out.extend_from_slice(&id.1.to_be_bytes());
-}
 fn id(s: &mut &[u8]) -> Result<StreamId, String> {
     Ok((length(s)? as u64, length(s)? as u64))
-}
-fn id_out(out: &mut Vec<u8>, id: StreamId) {
-    len(out, id.0);
-    len(out, id.1);
 }
 fn time(s: &mut &[u8]) -> Result<u64, String> {
     Ok(u64::from_le_bytes(take(s, 8)?.try_into().unwrap()))
 }
 
-struct Listpack {
+struct Listpack<const BOUNDED: bool> {
     bytes: Vec<u8>,
     count: usize,
+    max: usize,
 }
-impl Listpack {
-    fn new() -> Self {
-        Self {
+impl<const BOUNDED: bool> Listpack<BOUNDED> {
+    fn new(max: usize) -> io::Result<Self> {
+        if BOUNDED && max < 7 {
+            return Err(dump_budget());
+        }
+        Ok(Self {
             bytes: vec![0; 6],
             count: 0,
-        }
+            max,
+        })
     }
-    fn back(&mut self, start: usize) {
-        let size = self.bytes.len() - start;
-        let count = match size {
+    fn back_size(size: usize) -> usize {
+        match size {
             0..=127 => 1,
             128..=16382 => 2,
             16383..=2097150 => 3,
             2097151..=268435454 => 4,
             _ => 5,
-        };
+        }
+    }
+    fn room(&self, payload: usize) -> io::Result<()> {
+        if BOUNDED
+            && self
+                .bytes
+                .len()
+                .saturating_add(payload)
+                .saturating_add(Self::back_size(payload))
+                .saturating_add(1)
+                > self.max
+        {
+            return Err(dump_budget());
+        }
+        Ok(())
+    }
+    fn back(&mut self, start: usize) {
+        let size = self.bytes.len() - start;
+        let count = Self::back_size(size);
         for position in (0..count).rev() {
             let part = ((size >> (position * 7)) & 127) as u8;
             self.bytes
@@ -68,7 +82,18 @@ impl Listpack {
         }
         self.count += 1;
     }
-    fn integer(&mut self, value: i64) {
+    fn integer(&mut self, value: i64) -> io::Result<()> {
+        if BOUNDED {
+            let size = match value {
+                0..=127 => 1,
+                -4096..=4095 => 2,
+                -32768..=32767 => 3,
+                -8388608..=8388607 => 4,
+                -2147483648..=2147483647 => 5,
+                _ => 9,
+            };
+            self.room(size)?;
+        }
         let start = self.bytes.len();
         match value {
             0..=127 => self.bytes.push(value as u8),
@@ -95,11 +120,19 @@ impl Listpack {
             }
         }
         self.back(start);
+        Ok(())
     }
     fn value(&mut self, value: &[u8]) -> io::Result<()> {
         if let Ok(number) = DecimalI64::decode(value) {
-            self.integer(number);
-            return Ok(());
+            return self.integer(number);
+        }
+        if BOUNDED {
+            let prefix = match value.len() {
+                0..=63 => 1,
+                64..=4095 => 2,
+                _ => 5,
+            };
+            self.room(value.len().saturating_add(prefix))?;
         }
         let start = self.bytes.len();
         match value.len() {
@@ -130,16 +163,16 @@ impl Listpack {
     }
 }
 
-fn node_out(node: &Node<'_>) -> io::Result<Vec<u8>> {
-    let mut output = Listpack::new();
+fn node_out<const BOUNDED: bool>(node: &Node<'_>, max: usize) -> io::Result<Vec<u8>> {
+    let mut output = Listpack::<BOUNDED>::new(max)?;
     let live = node.entries.iter().filter(|entry| !entry.deleted).count();
-    output.integer(live as i64);
-    output.integer((node.entries.len() - live) as i64);
-    output.integer(node.names.len() as i64);
+    output.integer(live as i64)?;
+    output.integer((node.entries.len() - live) as i64)?;
+    output.integer(node.names.len() as i64)?;
     for name in &node.names {
         output.value(name)?;
     }
-    output.integer(0);
+    output.integer(0)?;
     for entry in &node.entries {
         let same = entry.fields.len() == node.names.len()
             && entry
@@ -147,11 +180,11 @@ fn node_out(node: &Node<'_>) -> io::Result<Vec<u8>> {
                 .iter()
                 .zip(&node.names)
                 .all(|((name, _), master)| name == master);
-        output.integer(i64::from(entry.deleted) | if same { 2 } else { 0 });
-        output.integer(entry.id.0.wrapping_sub(node.master.0) as i64);
-        output.integer(entry.id.1.wrapping_sub(node.master.1) as i64);
+        output.integer(i64::from(entry.deleted) | if same { 2 } else { 0 })?;
+        output.integer(entry.id.0.wrapping_sub(node.master.0) as i64)?;
+        output.integer(entry.id.1.wrapping_sub(node.master.1) as i64)?;
         if !same {
-            output.integer(entry.fields.len() as i64);
+            output.integer(entry.fields.len() as i64)?;
         }
         for (name, value) in &entry.fields {
             if !same {
@@ -165,22 +198,92 @@ fn node_out(node: &Node<'_>) -> io::Result<Vec<u8>> {
             } else {
                 4 + 2 * entry.fields.len()
             }) as i64,
-        );
+        )?;
     }
     output.finish()
 }
 
-pub(super) fn encode(value: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
-    let image = stream_snapshot::read(value, now())?;
-    out.push(27);
-    len(out, image.nodes.len() as u64);
+fn dump_budget() -> io::Error {
+    io::Error::other("script dump exceeds reply budget")
+}
+fn prefix_bytes(n: u64) -> usize {
+    if n < 64 {
+        1
+    } else if n < 16384 {
+        2
+    } else if n <= u64::from(u32::MAX) {
+        5
+    } else {
+        9
+    }
+}
+struct Output<'a, const BOUNDED: bool> {
+    bytes: &'a mut Vec<u8>,
+    max: usize,
+}
+impl<const BOUNDED: bool> Output<'_, BOUNDED> {
+    fn room(&self, n: usize) -> io::Result<()> {
+        if BOUNDED && n > self.max.saturating_sub(self.bytes.len()) {
+            return Err(dump_budget());
+        }
+        Ok(())
+    }
+    fn raw(&mut self, bytes: &[u8]) -> io::Result<()> {
+        self.room(bytes.len())?;
+        self.bytes.extend_from_slice(bytes);
+        Ok(())
+    }
+    fn len(&mut self, n: u64) -> io::Result<()> {
+        self.room(prefix_bytes(n))?;
+        len(self.bytes, n);
+        Ok(())
+    }
+    fn string(&mut self, value: &[u8]) -> io::Result<()> {
+        self.room(prefix_bytes(value.len() as u64).saturating_add(value.len()))?;
+        string_out(self.bytes, value);
+        Ok(())
+    }
+    fn id(&mut self, id: StreamId) -> io::Result<()> {
+        self.len(id.0)?;
+        self.len(id.1)
+    }
+    fn raw_id(&mut self, id: StreamId) -> io::Result<()> {
+        self.raw(&id.0.to_be_bytes())?;
+        self.raw(&id.1.to_be_bytes())
+    }
+}
+pub(super) fn encode(
+    value: &[u8],
+    out: &mut Vec<u8>,
+    budget: super::ObjectBudget,
+) -> io::Result<()> {
+    if budget.output == usize::MAX {
+        encode_impl::<false>(value, out, budget)
+    } else {
+        encode_impl::<true>(value, out, budget)
+    }
+}
+fn encode_impl<const BOUNDED: bool>(
+    value: &[u8],
+    bytes: &mut Vec<u8>,
+    budget: super::ObjectBudget,
+) -> io::Result<()> {
+    let image = stream_snapshot::read_with_work(value, now(), budget.work)?;
+    let mut out = Output::<BOUNDED> {
+        bytes,
+        max: budget.output,
+    };
+    out.raw(&[27])?;
+    out.len(image.nodes.len() as u64)?;
     let mut length = 0;
     let mut first = None;
     for node in &image.nodes {
-        let mut master = Vec::with_capacity(16);
-        raw_id_out(&mut master, node.master);
-        string_out(out, &master);
-        string_out(out, &node_out(node)?);
+        let mut master = [0u8; 16];
+        master[..8].copy_from_slice(&node.master.0.to_be_bytes());
+        master[8..].copy_from_slice(&node.master.1.to_be_bytes());
+        out.string(&master)?;
+        let remaining = out.max.saturating_sub(out.bytes.len());
+        out.string(&node_out::<BOUNDED>(node, remaining)?)?;
         for entry in &node.entries {
             if !entry.deleted {
                 length += 1;
@@ -188,21 +291,21 @@ pub(super) fn encode(value: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
             }
         }
     }
-    len(out, length);
-    id_out(out, image.last);
-    id_out(out, first.unwrap_or((0, 0)));
-    id_out(out, image.max_deleted);
-    len(out, image.entries_added);
-    len(out, image.groups.len() as u64);
+    out.len(length)?;
+    out.id(image.last)?;
+    out.id(first.unwrap_or((0, 0)))?;
+    out.id(image.max_deleted)?;
+    out.len(image.entries_added)?;
+    out.len(image.groups.len() as u64)?;
     for group in &image.groups {
-        string_out(out, &group.name);
-        id_out(out, group.last);
-        len(out, group.entries_read.unwrap_or(u64::MAX));
-        len(out, group.pending.len() as u64);
+        out.string(&group.name)?;
+        out.id(group.last)?;
+        out.len(group.entries_read.unwrap_or(u64::MAX))?;
+        out.len(group.pending.len() as u64)?;
         for pending in &group.pending {
-            raw_id_out(out, pending.id);
-            out.extend_from_slice(&pending.delivered_at.to_le_bytes());
-            len(out, pending.deliveries);
+            out.raw_id(pending.id)?;
+            out.raw(&pending.delivered_at.to_le_bytes())?;
+            out.len(pending.deliveries)?;
         }
         let mut owners = BTreeMap::<&[u8], Vec<StreamId>>::new();
         for pending in &group.pending {
@@ -210,17 +313,17 @@ pub(super) fn encode(value: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
                 owners.entry(owner).or_default().push(pending.id);
             }
         }
-        len(out, group.consumers.len() as u64);
+        out.len(group.consumers.len() as u64)?;
         for consumer in &group.consumers {
-            string_out(out, &consumer.name);
-            out.extend_from_slice(&consumer.seen_at.to_le_bytes());
-            out.extend_from_slice(&consumer.active_at.unwrap_or(u64::MAX).to_le_bytes());
+            out.string(&consumer.name)?;
+            out.raw(&consumer.seen_at.to_le_bytes())?;
+            out.raw(&consumer.active_at.unwrap_or(u64::MAX).to_le_bytes())?;
             let owned = owners
                 .get(consumer.name.as_slice())
                 .map_or(&[][..], Vec::as_slice);
-            len(out, owned.len() as u64);
+            out.len(owned.len() as u64)?;
             for id in owned {
-                raw_id_out(out, *id);
+                out.raw_id(*id)?;
             }
         }
         let mut nacked: Vec<_> = group
@@ -229,24 +332,24 @@ pub(super) fn encode(value: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
             .filter(|pending| pending.owner.is_none())
             .collect();
         nacked.sort_unstable_by_key(|pending| pending.order);
-        len(out, nacked.len() as u64);
+        out.len(nacked.len() as u64)?;
         for pending in nacked {
-            raw_id_out(out, pending.id);
+            out.raw_id(pending.id)?;
         }
     }
-    len(out, image.duration);
-    len(out, image.max_size as u64);
-    len(out, image.producers.len() as u64);
+    out.len(image.duration)?;
+    out.len(image.max_size as u64)?;
+    out.len(image.producers.len() as u64)?;
     for producer in &image.producers {
-        string_out(out, &producer.name);
-        len(out, producer.entries.len() as u64);
+        out.string(&producer.name)?;
+        out.len(producer.entries.len() as u64)?;
         for (token, id) in &producer.entries {
-            string_out(out, token);
-            id_out(out, *id);
+            out.string(token)?;
+            out.id(*id)?;
         }
     }
-    len(out, image.iids_added);
-    len(out, image.iids_duplicates);
+    out.len(image.iids_added)?;
+    out.len(image.iids_duplicates)?;
     Ok(())
 }
 

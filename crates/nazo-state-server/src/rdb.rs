@@ -403,13 +403,24 @@ pub(crate) fn dump(mut v: Vec<u8>) -> Vec<u8> {
 
 #[cfg(test)]
 pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
-    object_at(value, b"", false, usize::MAX)
+    object_at(value, b"", false, ObjectBudget::UNBOUNDED)
+}
+#[derive(Clone, Copy)]
+pub(crate) struct ObjectBudget {
+    pub(crate) output: usize,
+    pub(crate) work: Option<usize>,
+}
+impl ObjectBudget {
+    pub(crate) const UNBOUNDED: Self = Self {
+        output: usize::MAX,
+        work: None,
+    };
 }
 pub(crate) fn object_at(
     value: &[u8],
     _logical_key: &[u8],
     _full_snapshot: bool,
-    max_output: usize,
+    budget: ObjectBudget,
 ) -> io::Result<Vec<u8>> {
     use nazo_state::EntryRef;
     use nazo_state::native::{Native, NativeBackend};
@@ -457,7 +468,7 @@ pub(crate) fn object_at(
                 Ok(())
             })?;
         }
-        "stream" => stream::encode(value, &mut out)?,
+        "stream" => stream::encode(value, &mut out, budget)?,
         "array" => array::save(value, &mut out)?,
         "bitmap" => {
             let bitmap = nazo_state::native::BitmapView::new(value)?;
@@ -478,11 +489,11 @@ pub(crate) fn object_at(
         #[cfg(feature = "timeseries")]
         "TSDB-TYPE" => timeseries::save(value, _logical_key, _full_snapshot, &mut out)?,
         #[cfg(feature = "json")]
-        "ReJSON-RL" => json::save(value, &mut out, max_output)?,
+        "ReJSON-RL" => json::save(value, &mut out, budget.output)?,
         #[cfg(feature = "search")]
         "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
         #[cfg(feature = "vector")]
-        "vectorset" => vector::save(value, &mut out, max_output)?,
+        "vectorset" => vector::save(value, &mut out, budget.output)?,
         "set" => subkeys::set(value, native.scard(b"")?, &mut out)?,
         "hash" => subkeys::hash(value, native.hlen(b"")?, &mut out)?,
         "zset" => {
@@ -500,7 +511,7 @@ pub(crate) fn object_at(
             )));
         }
     }
-    if out.len() > max_output {
+    if out.len() > budget.output {
         return Err(io::Error::other("script dump exceeds reply budget"));
     }
     Ok(out)
@@ -861,9 +872,12 @@ pub(crate) fn command<const TYPED: bool>(
             resp::wrong_arity(out, b"dump");
             return Ok(true);
         }
-        let limit = budget
-            .max_value_bytes()
-            .map_or(usize::MAX, |limit| limit.saturating_sub(10));
+        let limit = ObjectBudget {
+            output: budget
+                .max_value_bytes()
+                .map_or(usize::MAX, |limit| limit.saturating_sub(10)),
+            work: budget.collection_work(),
+        };
         nazo_state::native::Native::new(crate::commands::Adapter(db)).snapshot_read(
             a.at(1),
             |v| {
@@ -1200,7 +1214,7 @@ fn encode_snapshot(
                 string_out(&mut out, key);
                 string_out(&mut out, nazo_state::native::decode_string(row.value)?);
             } else {
-                let data = object_at(row.value, key, true, usize::MAX)?;
+                let data = object_at(row.value, key, true, ObjectBudget::UNBOUNDED)?;
                 out.push(data[0]);
                 string_out(&mut out, key);
                 out.extend_from_slice(&data[1..]);
