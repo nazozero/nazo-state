@@ -11,7 +11,6 @@ use catalog::stage;
 pub(super) use catalog::{Mutation, RestorePolicy};
 
 const MAX_FUNCTIONS: usize = 128;
-const CALLBACKS: &str = "nazo-private-lua-function-callbacks";
 const REGISTRATION: &str = "nazo-private-lua-function-registration";
 
 pub(super) struct LibraryVm {
@@ -23,6 +22,7 @@ pub(super) struct LibraryVm {
     json_budget: super::cjson::JsonBudget,
     msgpack_budget: super::msgpack::Budget,
     string_budget: super::strings::Budget,
+    hook_slot: Table,
     lua: Lua,
 }
 
@@ -209,7 +209,9 @@ impl LibraryVm {
         super::strings::install_existing(&lua, &string_budget)?;
         super::tables::install(&lua, &string_budget)?;
         super::patterns::install(&lua, &string_budget)?;
-        super::loaders::install(&lua, &string_budget)?;
+        // Preserve the non-dumpable host-function contract of Redis callbacks.
+        let private = lua.create_table()?;
+        super::loaders::install(&lua, &string_budget, Some(private.clone()))?;
         super::coroutines::install(&lua)?;
         super::os_clock::install(&lua)?;
         super::lua_struct::install(&lua, &string_budget)?;
@@ -217,6 +219,14 @@ impl LibraryVm {
         let redis = lua.create_table()?;
         super::vm::version_fields(&redis)?;
         super::logging::expose(&lua, &redis)?;
+        // Stable functions can be retained by a registered callback. Keep only
+        // the current host hooks in a private slot. Forward varargs inside
+        // the VM rather than round-tripping through a second native callback.
+        let hook_slot = lua.create_table()?;
+        static TRAMPOLINE: super::vm::StaticChunk = super::vm::StaticChunk::new(
+            b"return function(slot,name) return function(...) return slot[1][name](...) end end",
+        );
+        let make = TRAMPOLINE.factory(&lua)?;
         for name in [
             "call",
             "pcall",
@@ -228,11 +238,8 @@ impl LibraryVm {
             "status_reply",
             "error_reply",
         ] {
-            let trampoline = lua.create_function(move |lua, args: Variadic<Value>| {
-                let hooks: Table = lua.named_registry_value(CALLBACKS)?;
-                let hook: Function = hooks.raw_get(name)?;
-                hook.call::<_, Variadic<Value>>(args)
-            })?;
+            let trampoline: Function = make.call((hook_slot.clone(), name))?;
+            private.raw_set(trampoline.clone(), true)?;
             redis.raw_set(name, trampoline)?;
         }
         globals.raw_set("redis", redis)?;
@@ -245,6 +252,7 @@ impl LibraryVm {
             json_budget,
             msgpack_budget,
             string_budget,
+            hook_slot,
             lua,
         })
     }
@@ -323,8 +331,7 @@ impl LibraryVm {
             Ok(table)
         };
         let hooks = self.lua.create_table()?;
-        self.lua
-            .set_named_registry_value(CALLBACKS, hooks.clone())?;
+        self.hook_slot.raw_set(1, hooks.clone())?;
         self.interrupt.replace(turn);
         let result = run_with_hooks(
             &self.lua,
@@ -341,7 +348,7 @@ impl LibraryVm {
             finish,
         );
         self.interrupt.replace(None);
-        self.lua.unset_named_registry_value(CALLBACKS)?;
+        self.hook_slot.raw_set(1, Value::Nil)?;
         result
     }
 }

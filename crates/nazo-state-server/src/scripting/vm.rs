@@ -330,7 +330,7 @@ impl Script {
         super::random::install(&lua, interrupt.clone())?;
         if !direct_call {
             super::bit::install(&lua)?;
-            super::loaders::install(&lua, &string_budget)?;
+            super::loaders::install(&lua, &string_budget, None)?;
             super::coroutines::install(&lua)?;
             super::os_clock::install(&lua)?;
         }

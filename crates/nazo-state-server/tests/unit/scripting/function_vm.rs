@@ -768,3 +768,81 @@ redis.register_function('other',function() return 20 end)";
     assert!(call(b"other").is_err());
     assert_eq!(owner.counts().unwrap(), (1, 1));
 }
+
+#[test]
+fn captured_bridge_forwards_all_variadic_arguments_across_invocations() {
+    use crate::resp_codec::RespVersion::Resp3;
+    let source = br"#!lua name=varargs
+local call, protected
+redis.register_function('f',function(keys,args)
+    call=call or redis.call
+    protected=protected or redis.pcall
+    redis.setresp(3)
+    local n=tonumber(args[1])
+    local t={}
+    for i=1,n do t[i]=keys[1] end
+    local answer=call('EXISTS',unpack(t))
+    local e=protected('GET',keys[1])
+    if not e.err then error('expected host error') end
+    return answer
+end)";
+    let lib = LibraryVm::load(source).unwrap();
+    for (key, count) in [
+        (b"a".as_slice(), 48usize),
+        (b"b", 80),
+        (b"c", 120),
+        (b"z", 1),
+    ] {
+        let count_arg = count.to_string();
+        let mut calls = 0;
+        let actual = lib
+            .invoke_scoped(
+                b"f",
+                &[key],
+                &[count_arg.as_bytes()],
+                |_, args, protocol| {
+                    calls += 1;
+                    assert_eq!(protocol, Resp3);
+                    if calls == 1 {
+                        assert_eq!(args.len(), count + 1);
+                        assert_eq!(args[0], b"EXISTS");
+                        assert!(args[1..].iter().all(|arg| arg == key));
+                        Ok(Value::Integer(count as i64))
+                    } else {
+                        assert_eq!(args, [b"GET".to_vec(), key.to_vec()]);
+                        Err(super::invalid("host error"))
+                    }
+                },
+                |_| unreachable!(),
+                |value, version| {
+                    assert_eq!(version, Resp3);
+                    Ok(value)
+                },
+            )
+            .unwrap();
+        assert_eq!(calls, 2);
+        assert!(
+            matches!(actual, Value::Integer(n) if n == count as i64)
+                || matches!(actual, Value::Number(n) if n == count as f64)
+        );
+    }
+}
+
+#[test]
+fn host_bridge_is_not_dumpable_while_user_functions_remain_dumpable() {
+    let lib = LibraryVm::load(
+        br"#!lua name=nodump
+redis.register_function('f',function()
+    local call=redis.call
+    local a=pcall(string.dump,call)
+    local b=pcall(string.dump,redis.pcall)
+    local c=pcall(string.dump,function() return 7 end)
+    return (not a) and (not b) and c
+end)",
+    )
+    .unwrap();
+    assert!(matches!(
+        lib.invoke(b"f", &[], &[]).unwrap(),
+        Value::Boolean(true)
+    ));
+}

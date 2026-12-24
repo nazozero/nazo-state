@@ -3,7 +3,7 @@ use super::{
     strings::Budget,
     vm::{StaticChunk, invalid},
 };
-use omnilua::{Function, Lua, Table, Variadic};
+use omnilua::{Function, Lua, Table, Value, Variadic};
 
 const LOAD: &str = "nazo:lua:load";
 const LOADSTRING: &str = "nazo:lua:loadstring";
@@ -16,7 +16,7 @@ pub(super) fn retain(lua: &Lua, strings: &Table) -> omnilua::Result<()> {
     lua.set_named_registry_value(DUMP, strings.raw_get::<_, Function>("dump")?)
 }
 
-pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
+pub(super) fn install(lua: &Lua, budget: &Budget, private: Option<Table>) -> omnilua::Result<()> {
     let budget = budget.clone();
     let charge = lua.create_function(move |_, bytes: usize| {
         budget
@@ -26,7 +26,7 @@ pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
     static FACTORY: StaticChunk = StaticChunk::new(
         br#"
         local type, tostring, error, byte = type, tostring, error, string.byte
-        return function(rawload, rawloadstring, rawdump, charge)
+        return function(rawload, rawloadstring, rawdump, charge, private)
             local function text(v, name)
                 if type(v) == 'number' then v = tostring(v) end
                 if type(v) ~= 'string' then error(name .. ' expects a string', 3) end
@@ -65,6 +65,7 @@ pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
             end
             local function dump(f)
                 if type(f) ~= 'function' then error('string.dump expects a function', 2) end
+                if private and private[f] then error('unable to dump given function', 2) end
                 charge(4096)
                 local source = rawdump(f)
                 if #source > 262144 then error('Lua binary chunk exceeds byte limit', 2) end
@@ -78,9 +79,14 @@ pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
     let load: Function = lua.named_registry_value(LOAD)?;
     let loadstring: Function = lua.named_registry_value(LOADSTRING)?;
     let dump: Function = lua.named_registry_value(DUMP)?;
-    let (load, loadstring, dump): (Function, Function, Function) = FACTORY
-        .factory(lua)?
-        .call(Variadic::from(vec![load, loadstring, dump, charge]))?;
+    let (load, loadstring, dump): (Function, Function, Function) =
+        FACTORY.factory(lua)?.call(Variadic::from(vec![
+            Value::Function(load),
+            Value::Function(loadstring),
+            Value::Function(dump),
+            Value::Function(charge),
+            private.map_or(Value::Nil, Value::Table),
+        ]))?;
     let globals = lua.globals();
     globals.raw_set("load", load)?;
     globals.raw_set("loadstring", loadstring)?;

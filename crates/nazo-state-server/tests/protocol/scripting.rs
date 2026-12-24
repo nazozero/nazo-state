@@ -4774,9 +4774,31 @@ fn scripting_decorated_search_and_profile_share_the_native_projection() {
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
     // This test verifies result projection, not the wall-clock search deadline.
-    // RETURN-on-timeout may legitimately produce a partial page on a busy runner.
+    // The service timeout can be disabled, but Lua retains its own work deadline.
+    // Make deadlines explicit and rerun only timed-out read-only requests, never
+    // an unexpected projection. Every required result still has to match.
+    fn exact(mut run: impl FnMut() -> Vec<u8>, expected: &[u8]) {
+        const TIMEOUT: &[u8] = b"Timeout limit was reached";
+        for attempt in 0..3 {
+            let result = run();
+            if result == expected {
+                return;
+            }
+            if attempt < 2 && result.windows(TIMEOUT.len()).any(|part| part == TIMEOUT) {
+                eprintln!(
+                    "search projection probe exceeded its Lua deadline, retrying read-only request"
+                );
+                continue;
+            }
+            assert_eq!(result, expected);
+        }
+    }
     assert_eq!(
         req(&[b"CONFIG", b"SET", b"search-timeout", b"0"]),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        req(&[b"CONFIG", b"SET", b"search-on-timeout", b"fail"]),
         b"+OK\r\n"
     );
     assert_eq!(
@@ -4818,14 +4840,16 @@ fn scripting_decorated_search_and_profile_share_the_native_projection() {
             let func = [b"FCALL_RO".as_slice(), b"decorated_read", b"0", inner, mode];
             let expected =
                 b"*6\r\n:1\r\n:1\r\n$7\r\npayload\r\n$2\r\n#2\r\n$5\r\nhello\r\n$1\r\n2\r\n";
-            assert_eq!(req(&eval), expected);
-            assert_eq!(req(&func), expected);
-            assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
-            assert_eq!(req(&eval), b"+QUEUED\r\n");
-            assert_eq!(req(&func), b"+QUEUED\r\n");
-            assert_eq!(
-                req(&[b"EXEC"]),
-                [b"*2\r\n".as_slice(), expected, expected].concat()
+            exact(|| req(&eval), expected);
+            exact(|| req(&func), expected);
+            exact(
+                || {
+                    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+                    assert_eq!(req(&eval), b"+QUEUED\r\n");
+                    assert_eq!(req(&func), b"+QUEUED\r\n");
+                    req(&[b"EXEC"])
+                },
+                &[b"*2\r\n".as_slice(), expected, expected].concat(),
             );
         }
     }
