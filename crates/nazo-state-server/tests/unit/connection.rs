@@ -118,3 +118,45 @@ fn connection_layout() {
         (40, 8)
     );
 }
+
+#[test]
+fn idle_buffer_reclamation_respects_activity_partial_frame_and_inflight_send() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let _peer = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let mut conn = Connection::<TcpStream>::new(listener.accept().unwrap().0).unwrap();
+
+    // Active connection with empty oversized buffers must NOT be reclaimed.
+    conn.rx.reserve(IDLE_RETAIN_BUFFER * 2);
+    conn.tx.reserve(IDLE_RETAIN_BUFFER * 2);
+    conn.reclaim_idle_buffers(IDLE_RECLAIM_MS - 1);
+    assert!(conn.rx.capacity() > IDLE_RETAIN_BUFFER);
+    assert!(conn.tx.capacity() > IDLE_RETAIN_BUFFER);
+
+    // Partial frame in rx must NOT be reclaimed even when idle_ms >= IDLE_RECLAIM_MS.
+    conn.rx.extend_from_slice(b"*1\r\n$4\r\nPI");
+    conn.partial = Some(Instant::now());
+    conn.reclaim_idle_buffers(IDLE_RECLAIM_MS * 2);
+    assert!(conn.rx.capacity() > IDLE_RETAIN_BUFFER);
+    assert!(conn.tx.capacity() > IDLE_RETAIN_BUFFER);
+    conn.rx.clear();
+    conn.partial = None;
+
+    // Pending/in-flight tx or coalescing/wal_wait must NOT be reclaimed.
+    conn.tx.extend_from_slice(b"+OK\r\n");
+    conn.reclaim_idle_buffers(IDLE_RECLAIM_MS * 2);
+    assert!(conn.tx.capacity() > IDLE_RETAIN_BUFFER);
+    conn.tx.clear();
+    conn.wal_wait = true;
+    conn.reclaim_idle_buffers(IDLE_RECLAIM_MS * 2);
+    assert!(conn.rx.capacity() > IDLE_RETAIN_BUFFER);
+    conn.wal_wait = false;
+    conn.coalescing = true;
+    conn.reclaim_idle_buffers(IDLE_RECLAIM_MS * 2);
+    assert!(conn.rx.capacity() > IDLE_RETAIN_BUFFER);
+    conn.coalescing = false;
+
+    // Truly idle connection with empty buffers IS reclaimed.
+    conn.reclaim_idle_buffers(IDLE_RECLAIM_MS);
+    assert_eq!(conn.rx.capacity(), 0);
+    assert_eq!(conn.tx.capacity(), 0);
+}

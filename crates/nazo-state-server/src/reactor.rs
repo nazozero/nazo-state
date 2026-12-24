@@ -222,16 +222,26 @@ where
             }
             // Idle peers are visited on the maintenance tick, never per request.
             for (index, peer) in peers.iter_mut().enumerate() {
-                if let Some((p, _)) = peer
-                    && (p.pending_timed_out(now)
+                if let Some((p, _)) = peer {
+                    if p.pending_timed_out(now)
                         || waiters
                             .clients
-                            .idle_expired(&p.session.record, waiters.config.timeout()))
-                {
-                    poller.closing(raw_socket(p.socket.tcp()), index)?;
-                    p.unregister(&mut pubsub, index);
-                    *peer = None;
-                    free.push(index);
+                            .idle_expired(&p.session.record, waiters.config.timeout())
+                    {
+                        poller.closing(raw_socket(p.socket.tcp()), index)?;
+                        p.unregister(&mut pubsub, index);
+                        p.discard_oversized_buffers();
+                        *peer = None;
+                        free.push(index);
+                    } else {
+                        #[cfg(all(target_os = "linux", feature = "io-uring"))]
+                        let sending = batch_tcp && poller.ring().unwrap().sending(index);
+                        #[cfg(not(all(target_os = "linux", feature = "io-uring")))]
+                        let sending = false;
+                        if !sending {
+                            p.reclaim_idle_buffers(waiters.clients.idle_millis(&p.session.record));
+                        }
+                    }
                 }
             }
             next_sweep = now + MAINTENANCE;
@@ -245,7 +255,9 @@ where
         } else if !sweep && free.len() + 2 == peers.len() && accept_resume.is_none() {
             #[cfg(target_os = "linux")]
             nazo_state::ByteStore::maintain_buffers(true);
-            if E::MAY_BLOCK {
+            if input.capacity() > connection::IDLE_RETAIN_BUFFER {
+                discard_pages(std::mem::take(&mut input));
+            } else if E::MAY_BLOCK {
                 input = Vec::new();
             }
             // An empty worker can only receive a socket or dispatcher EOF through its source.
@@ -554,6 +566,7 @@ where
             if !matches!(result, Ok(true)) {
                 poller.closing(raw_socket(peer.socket.tcp()), index)?;
                 peer.unregister(&mut pubsub, index);
+                peer.discard_oversized_buffers();
                 peers[index] = None;
                 free.push(index);
                 continue;
@@ -589,6 +602,7 @@ where
                 }
                 poller.closing(raw_socket(peer.socket.tcp()), index)?;
                 peer.unregister(&mut pubsub, index);
+                peer.discard_oversized_buffers();
                 peers[index] = None;
                 free.push(index);
                 continue;
