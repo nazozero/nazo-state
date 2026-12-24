@@ -657,3 +657,139 @@ fn rebuilding_inactive_indexes_does_not_serialize_resident_values() {
         );
     }
 }
+
+#[test]
+fn staged_set_pop_preflights_due_heap_and_member_work() {
+    let db = ByteStore::new(4);
+    let key = b"timed";
+    let names: Vec<_> = (0u32..256).map(u32::to_be_bytes).collect();
+    let xs: Vec<_> = names.iter().map(|x| x.as_slice()).collect();
+    let c = Native::new(&db);
+    c.sadd(key, &xs).unwrap();
+    let at = 2_000_000_000_000;
+    c.smember_expire(
+        key,
+        &xs[..16],
+        Some(at),
+        crate::native::SetExpireCondition::Always,
+    )
+    .unwrap();
+    db.stage_members(
+        crate::native::SetPlan {
+            physical: &[key],
+            logical: &[key],
+            member_keys: &[crate::native::RowUse::Members],
+            bound: 2,
+            changed: |_| {},
+            published: || {},
+            millis: &|| at + 1,
+            resident_only: false,
+        },
+        false,
+        &mut |s, _| {
+            let budget = || crate::native::SetPopBudget {
+                max_items: 8,
+                max_input_bytes: 4096,
+                max_work: 2,
+                remaining_bytes: 4096,
+            };
+            let err = s
+                .pop_staged(
+                    key,
+                    2,
+                    &mut |_| panic!("must check work before selection"),
+                    Some(&mut budget()),
+                )
+                .unwrap()
+                .unwrap_err();
+            assert!(err.to_string().contains("work budget"));
+            let err = s
+                .pop_resident(
+                    key,
+                    &mut |_| panic!("must check deadlines before selection"),
+                    &mut Vec::new(),
+                    Some(&mut budget()),
+                )
+                .unwrap()
+                .unwrap_err();
+            assert!(err.to_string().contains("work budget"));
+            assert_eq!(s.staged_set(key), Some((256, None)));
+            s.visit_resident(key, &mut |view| {
+                let SetView::Overlay(_, edits, count) = view else {
+                    panic!("resident overlay");
+                };
+                assert_eq!(count, 256);
+                assert!(edits.is_empty());
+            })?;
+            Ok(vec![crate::Change::Keep.into()])
+        },
+        |_, _| Ok(()),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(
+        db.read_set_index(key, |s| (s.count(), s.has_terms())),
+        Some((256, true))
+    );
+}
+
+#[test]
+fn staged_single_pop_charges_only_actual_rank_traversal() {
+    let db = ByteStore::new(4);
+    let key = b"untimed";
+    let names: Vec<_> = (0u32..256).map(u32::to_be_bytes).collect();
+    let xs: Vec<_> = names.iter().map(|x| x.as_slice()).collect();
+    let c = Native::new(&db);
+    c.sadd(key, &xs).unwrap();
+    db.stage_members(
+        crate::native::SetPlan {
+            physical: &[key],
+            logical: &[key],
+            member_keys: &[crate::native::RowUse::Members],
+            bound: 4,
+            changed: |_| {},
+            published: || {},
+            millis: &|| 0,
+            resident_only: false,
+        },
+        false,
+        &mut |s, _| {
+            let budget = |max_work| crate::native::SetPopBudget {
+                max_items: 1,
+                max_input_bytes: 4096,
+                max_work,
+                remaining_bytes: 4096,
+            };
+            let mut out = Vec::new();
+            // Even a large set can sample the first intact leaf in one visit.
+            assert_eq!(
+                s.pop_resident(key, &mut |_| 0, &mut out, Some(&mut budget(1)))
+                    .unwrap()?,
+                1
+            );
+            assert_eq!(out, xs[0]);
+            assert_eq!(s.change_set_index(key, &[b"zz"], true).unwrap()?, 1);
+            out.clear();
+            assert!(
+                s.pop_resident(key, &mut |n| n - 1, &mut out, Some(&mut budget(2)))
+                    .unwrap()
+                    .is_err()
+            );
+            assert!(out.is_empty());
+            assert_eq!(s.staged_set(key), Some((256, None)));
+            assert_eq!(
+                s.pop_resident(key, &mut |n| n - 1, &mut out, Some(&mut budget(2048)))
+                    .unwrap()?,
+                1
+            );
+            assert_eq!(out, b"zz");
+            Ok(vec![crate::Change::Keep.into()])
+        },
+        |_, _| Ok(()),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(c.scard(key).unwrap(), 255);
+    assert!(!c.sismember(key, xs[0]).unwrap());
+    assert!(!c.sismember(key, b"zz").unwrap());
+}

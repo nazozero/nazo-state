@@ -98,17 +98,35 @@ impl MemberTimes {
         now: u64,
         visit: &mut impl FnMut(&[u8]),
     ) -> Option<u64> {
-        let (member, stamp) = self.items.get(i)?;
-        if *stamp >= now {
-            return Some(*stamp);
+        match self.try_visit_due(i, now, &mut |member| {
+            visit(member);
+            Ok::<_, std::convert::Infallible>(())
+        }) {
+            Ok(next) => next,
+            Err(never) => match never {},
         }
-        visit(member);
-        let left = self.visit_due(2 * i + 1, now, visit);
-        let right = self.visit_due(2 * i + 2, now, visit);
-        match (left, right) {
+    }
+    /// Stop immediately when a caller's work or byte allowance is exhausted;
+    /// the ordinary visitor is the same monomorphized traversal.
+    pub(in crate::byte_memory::table::resident) fn try_visit_due<E>(
+        &self,
+        i: usize,
+        now: u64,
+        visit: &mut impl FnMut(&[u8]) -> Result<(), E>,
+    ) -> Result<Option<u64>, E> {
+        let Some((member, stamp)) = self.items.get(i) else {
+            return Ok(None);
+        };
+        if *stamp >= now {
+            return Ok(Some(*stamp));
+        }
+        visit(member)?;
+        let left = self.try_visit_due(2 * i + 1, now, visit)?;
+        let right = self.try_visit_due(2 * i + 2, now, visit)?;
+        Ok(match (left, right) {
             (Some(a), Some(b)) => Some(a.min(b)),
             _ => left.or(right),
-        }
+        })
     }
     pub(super) fn allocated(&self) -> usize {
         size_of::<Self>()

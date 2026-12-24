@@ -1662,8 +1662,8 @@
       "sha256": "3164e918e7f2c88f50cb50f6828fbfa7f8192f2c0f2927a3ed6172132ecfc645"
     },
     "crates/nazo-state/src/byte_memory/table/resident/directory/expiry.rs": {
-      "bytes": 4320,
-      "sha256": "eaf2a2ffd6280b4e6ce029c97cff85d32d81405115aee7a873bb7c3b88c7bd2e"
+      "bytes": 4979,
+      "sha256": "7063291a398b75451e03d24851d01e28f2a746dd093f0fe5a13b850410bd01f9"
     },
     "crates/nazo-state/src/byte_memory/table/resident/hash.rs": {
       "bytes": 48125,
@@ -1686,8 +1686,8 @@
       "sha256": "e26f3facbe9ebf4d5a4b1c2bc2ee4aba61f84cf5d4f31eababf7ffeb36aa10a5"
     },
     "crates/nazo-state/src/byte_memory/table/resident/transaction.rs": {
-      "bytes": 49643,
-      "sha256": "48594e6dcf4fe0b1d243e351b70644f5ba01fd9504078a0739597345d1c06b2d"
+      "bytes": 52213,
+      "sha256": "8b66d5597707279b0cccfb504b3bcdd118b7ddeb4c36db5c3c98c5c3d33cc133"
     },
     "crates/nazo-state/src/byte_memory/table/resident/transaction/delta.rs": {
       "bytes": 11104,
@@ -2466,8 +2466,8 @@
       "sha256": "136e1d57d824a3bf577c81838d9ccf1a837c01803cd10521e41d5ef2762a052d"
     },
     "crates/nazo-state/tests/unit/byte_memory/table/resident.rs": {
-      "bytes": 23981,
-      "sha256": "7902431f81b44731140e67f85453d6d92b54a9948c90c7bf1a229b826dba68d3"
+      "bytes": 28438,
+      "sha256": "0a18e5dd931d196d18005aed9011701fb0d7fd5105f040e36d13848a1116b8c8"
     },
     "crates/nazo-state/tests/unit/byte_memory/table/resident/hash.rs": {
       "bytes": 7702,
