@@ -5060,3 +5060,50 @@ fn scripting_json_debug_uses_native_bounded_size_projection() {
         .starts_with(b"-")
     );
 }
+
+#[test]
+fn scripting_sorted_rank_direct_and_typed_paths_match() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        let key = b"rank:shared";
+        req(&[b"DEL", key]);
+        let members: Vec<_> = (0..256).map(|i| format!("member-{i:03}")).collect();
+        let mut add = vec![b"ZADD".as_slice(), key];
+        for member in &members {
+            add.extend([b"1".as_slice(), member.as_bytes()]);
+        }
+        assert_eq!(req(&add), b":256\r\n");
+        // Exercise forward/backward cursors, near/far seek plans, and empty ranges.
+        for (start, end) in [
+            (b"0".as_slice(), b"3".as_slice()),
+            (b"-4", b"-1"),
+            (b"252", b"300"),
+            (b"5", b"4"),
+        ] {
+            for name in [b"ZRANGE".as_slice(), b"ZREVRANGE"] {
+                let normal = req(&[name, key, start, end]);
+                let lua = req(&[
+                    b"EVAL_RO",
+                    b"return redis.call(ARGV[1],KEYS[1],ARGV[2],ARGV[3])",
+                    b"1",
+                    key,
+                    name,
+                    start,
+                    end,
+                ]);
+                assert_eq!(normal, lua, "{name:?} {start:?} {end:?}");
+            }
+        }
+        assert_eq!(
+            req(&[b"ZRANGESTORE", b"rank:dest", key, b"-4", b"-1"]),
+            b":4\r\n"
+        );
+        assert_eq!(
+            req(&[b"ZRANGE", b"rank:dest", b"0", b"-1"]),
+            req(&[b"ZRANGE", key, b"-4", b"-1"])
+        );
+    }
+}

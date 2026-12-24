@@ -70,14 +70,7 @@ pub(super) fn run(
         let target = keys.binary_search(&a.at(1)).unwrap();
         let size = engine.indexed_commit(&keys, |entries| {
             let value = entries[source].map(|entry| entry.value);
-            #[cfg(feature = "lua")]
-            let rows = if exec.budget.script() {
-                selection.rows_bounded(value)?
-            } else {
-                selection.rows(value)?
-            };
-            #[cfg(not(feature = "lua"))]
-            let rows = selection.rows(value)?;
+            let rows = selection.rows(value, exec.budget.collection_work())?;
             let size = rows.len();
             let mut edits: Vec<nazo_state::TransactionEdit> =
                 keys.iter().map(|_| Change::Keep.into()).collect();
@@ -100,11 +93,10 @@ pub(super) fn run(
         let max = reverse(a.at(number + 2))?;
         let count = take(a, number + 3, 1)?;
         let source: Vec<_> = a.tail(2).take(number).collect();
-        let max_results = if exec.budget.script() {
-            (crate::script_budget::SCRIPT_ITEMS - 3) / 3
-        } else {
-            usize::MAX
-        };
+        let max_results = exec
+            .budget
+            .reply_items()
+            .map_or(usize::MAX, |items| items.saturating_sub(2) / 3);
         db.zmpop_projected(&source, count, max, max_results, |selection| {
             if let Some((key, members)) = selection {
                 super::scored_selection(&mut exec, out, Some(&key), members, false, ver)?;
@@ -176,14 +168,12 @@ pub(super) fn run(
         };
         ZMoveSelection::Members(&members)
     };
-    let limits = if exec.budget.script() {
-        (
-            (crate::script_budget::SCRIPT_ITEMS - 1) / 3,
-            crate::script_budget::SCRIPT_COLLECTION_WORK,
-        )
-    } else {
-        (usize::MAX, usize::MAX)
-    };
+    let limits = (
+        exec.budget
+            .reply_items()
+            .map_or(usize::MAX, |items| items / 3),
+        exec.budget.collection_work().unwrap_or(usize::MAX),
+    );
     let moved = db.zmove_projected(a.at(1), a.at(2), selection, condition, limits, |members| {
         if members.is_empty() {
             super::selection_empty(&mut exec, out, ver);
