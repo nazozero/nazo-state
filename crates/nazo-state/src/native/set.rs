@@ -429,6 +429,14 @@ impl<B: NativeBackend> Native<B> {
         self.edit(key, |raw| {
             if let Some(budget) = budget.as_deref() {
                 budget.check_input(raw.map_or(0, <[u8]>::len))?;
+                let stored = expiry::stored_count(raw)?;
+                // Zero removals do not traverse or materialize the collection.
+                if count == 0 {
+                    return Ok((Change::Keep, Vec::new()));
+                }
+                // Charge the stored cardinality, not merely live members after
+                // constructing the member tree and filtering expired ones.
+                budget.check_work(stored)?;
             }
             if expiry::timed(raw) {
                 let mut members = expiry::set_expirations(raw)?;
@@ -510,7 +518,14 @@ impl SetPopBudget {
         if count > self.max_items {
             return Err(invalid("ERR script command reply exceeds budget"));
         }
-        if count != 0 && work > self.max_work {
+        if count != 0 {
+            self.check_work(work)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn check_work(&self, work: usize) -> io::Result<()> {
+        if work > self.max_work {
             return Err(invalid("ERR script set scan exceeds work budget"));
         }
         Ok(())

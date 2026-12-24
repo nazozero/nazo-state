@@ -12,11 +12,13 @@ pub(super) fn membership(
     version: RespVersion,
 ) -> io::Result<()> {
     let answers = db.smismember(args.at(1), &args.tail(2).collect::<Vec<_>>())?;
-    if exec.budget.script() {
+    #[cfg(feature = "lua")]
+    if exec.sink.is_some() {
         let numbers: smallvec::SmallVec<[i64; 8]> = answers.into_iter().map(i64::from).collect();
         super::numeric_slice(&mut exec.sink, out, &numbers, version);
         return Ok(());
     }
+    let _ = (exec, version);
     count(out, b'*', answers.len());
     for answer in answers {
         int(out, answer as i64);
@@ -52,13 +54,8 @@ pub(super) fn run<E: Engine>(
             ));
         }
         let db = Native::new(Adapter(engine));
-        let moved = if exec.budget.script() {
-            db.smove_bounded(
-                a.at(1),
-                a.at(2),
-                a.at(3),
-                crate::script_budget::SCRIPT_COLLECTION_WORK,
-            )?
+        let moved = if let Some(max_work) = exec.budget.collection_work() {
+            db.smove_bounded(a.at(1), a.at(2), a.at(3), max_work)?
         } else {
             db.smove(a.at(1), a.at(2), a.at(3))?
         };
@@ -117,19 +114,15 @@ pub(super) fn run<E: Engine>(
             ));
         }
         let db = Native::new(Adapter(engine));
-        let length = if exec.budget.script() {
-            db.set_store_bounded(
-                a.at(1),
-                &source,
-                operation,
-                crate::script_budget::SCRIPT_COLLECTION_WORK,
-            )?
+        let length = if let Some(max_work) = exec.budget.collection_work() {
+            db.set_store_bounded(a.at(1), &source, operation, max_work)?
         } else {
             db.set_store(a.at(1), &source, operation)?
         };
         super::scalar_integer(&mut exec.sink, out, length as i64);
     } else {
-        if !exec.budget.script()
+        if exec.budget.collection_work().is_none()
+            && exec.sink.is_none()
             && matches!(operation, SetOperation::Intersection)
             && let Some(backend) = engine.set_backend()
         {
@@ -160,13 +153,8 @@ pub(super) fn run<E: Engine>(
         }
         engine.read_many_dyn(&source, |values| -> io::Result<()> {
             let now = Adapter(engine).native_time_millis();
-            let result = if exec.budget.script() {
-                combine_set_values_bounded(
-                    values,
-                    operation,
-                    now,
-                    crate::script_budget::SCRIPT_COLLECTION_WORK,
-                )?
+            let result = if let Some(max_work) = exec.budget.collection_work() {
+                combine_set_values_bounded(values, operation, now, max_work)?
             } else {
                 combine_set_values(values, operation, now)?
             };
@@ -181,10 +169,15 @@ pub(super) fn run<E: Engine>(
                     } as i64,
                 )
             } else {
-                if exec.budget.script() {
-                    if result.len() >= crate::script_budget::SCRIPT_ITEMS {
-                        return Err(invalid("ERR script command reply exceeds budget"));
-                    }
+                if exec
+                    .budget
+                    .reply_items()
+                    .is_some_and(|max| result.len() > max)
+                {
+                    return Err(invalid("ERR script command reply exceeds budget"));
+                }
+                #[cfg(feature = "lua")]
+                if exec.sink.is_some() {
                     let values: smallvec::SmallVec<[Option<&[u8]>; 8]> =
                         result.keys().map(|member| Some(*member)).collect();
                     return super::projected_items(&mut exec, out, &values, ver, true);

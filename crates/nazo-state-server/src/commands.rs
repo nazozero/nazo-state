@@ -63,6 +63,25 @@ impl ExecutionBudget {
         }
     }
 
+    /// Maximum work for collection algorithms, independent of reply transport.
+    #[inline]
+    pub(crate) fn collection_work(self) -> Option<usize> {
+        match self {
+            Self::Service => None,
+            #[cfg(feature = "lua")]
+            Self::Script => Some(crate::script_budget::SCRIPT_COLLECTION_WORK),
+        }
+    }
+
+    #[inline]
+    pub(crate) fn reply_items(self) -> Option<usize> {
+        match self {
+            Self::Service => None,
+            #[cfg(feature = "lua")]
+            Self::Script => Some(crate::script_budget::SCRIPT_ITEMS - 1),
+        }
+    }
+
     #[inline]
     fn value_bytes(self, service_limit: usize) -> usize {
         if self.script() {

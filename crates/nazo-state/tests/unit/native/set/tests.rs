@@ -123,3 +123,56 @@ fn set_store_accepts_more_than_sixty_four_source_keys() -> io::Result<()> {
     assert_eq!(db.smembers(b"all")?.len(), keys.len());
     Ok(())
 }
+
+#[test]
+fn random_removal_budget_precedes_packed_member_materialization() -> io::Result<()> {
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    let budget = || SetPopBudget {
+        max_items: 8,
+        max_input_bytes: 4096,
+        max_work: 2,
+        remaining_bytes: 4096,
+    };
+    // Multi-member pop on a byte-backed row uses the generic native edit.
+    // Include expired members in its work cost even when only one is live.
+    store.native_update(b"plain", |_| {
+        let members = [b"a".as_slice(), b"b", b"c"].into_iter().collect();
+        (encode_set(&members).unwrap(), ())
+    })?;
+    store.native_update(b"timed", |_| {
+        let members = BTreeMap::from([
+            (b"a".as_slice(), 1),
+            (b"b".as_slice(), 1),
+            (b"c".as_slice(), 0),
+        ]);
+        (encode_set_expirations(&members).unwrap(), ())
+    })?;
+    for key in [b"plain".as_slice(), b"timed"] {
+        let before = store.native_read(key, |value| value.map(<[u8]>::to_vec))?;
+        assert!(
+            db.spop_count_bounded(key, 0, |_| panic!("zero selection"), Some(&mut budget()))?
+                .is_empty()
+        );
+        let error = db
+            .spop_count_bounded(
+                key,
+                2,
+                |_| panic!("work must be checked before selection"),
+                Some(&mut budget()),
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("work budget"));
+        assert_eq!(
+            store.native_read(key, |value| value.map(<[u8]>::to_vec))?,
+            before
+        );
+        assert!(!db.spop_count(key, 2, |_| 0)?.is_empty());
+    }
+    db.set(b"wrong", b"string")?;
+    assert!(
+        db.spop_count_bounded(b"wrong", 0, |_| 0, Some(&mut budget()))
+            .is_err()
+    );
+    Ok(())
+}
