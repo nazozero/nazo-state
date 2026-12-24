@@ -17,21 +17,29 @@ pub struct ScanPage {
     bytes: Vec<u8>,
     spans: Vec<std::ops::Range<usize>>,
     bound: usize,
+    limits: Option<super::ReplyLimits>,
 }
 
 #[cfg(feature = "lua")]
 impl ScanPage {
+    pub(crate) fn new(limits: Option<super::ReplyLimits>) -> Self {
+        Self {
+            limits,
+            ..Default::default()
+        }
+    }
     pub(crate) fn push(&mut self, bytes: &[u8]) -> io::Result<()> {
-        if self.spans.len() >= crate::script_budget::SCRIPT_ITEMS - 4
-            || bytes.len() > crate::script_budget::SCRIPT_VALUE_BYTES
-            || self
-                .bound
-                .saturating_add(bytes.len() + resp::decimal_digits(bytes.len()) + 5)
-                > crate::script_budget::SCRIPT_FRAME_BYTES - 64
-        {
+        let wire = bytes
+            .len()
+            .saturating_add(resp::decimal_digits(bytes.len()) + 5);
+        if self.limits.is_some_and(|limits| {
+            self.spans.len() >= limits.nodes.saturating_sub(4)
+                || bytes.len() > limits.value_bytes
+                || self.bound.saturating_add(wire) > limits.frame_bytes.saturating_sub(64)
+        }) {
             return Err(invalid("ERR script command reply exceeds budget"));
         }
-        self.bound += bytes.len() + resp::decimal_digits(bytes.len()) + 5;
+        self.bound += wire;
         let start = self.bytes.len();
         self.bytes.extend_from_slice(bytes);
         self.spans.push(start..self.bytes.len());
@@ -545,7 +553,10 @@ pub(super) fn run(
     }
     let mut payload = Vec::new();
     #[cfg(feature = "lua")]
-    let mut page = exec.sink.is_some().then(ScanPage::default);
+    let mut page = exec
+        .sink
+        .is_some()
+        .then(|| ScanPage::new(exec.budget.reply_limits()));
     let mut returned = 0;
     let mut position = 0usize;
     let stop = cursor.saturating_add(limit);

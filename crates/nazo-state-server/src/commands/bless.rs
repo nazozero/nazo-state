@@ -81,8 +81,14 @@ pub(super) fn run(
         // can hold read guards and must not recursively acquire the same shard.
         let mut names = Vec::new();
         let mut bytes = 0usize;
+        let byte_limit = exec.budget.max_value_bytes();
         let next = engine.scan_keys(0, cursor, hint.min(1024), |key, _| {
             bytes = bytes.saturating_add(key.len());
+            if byte_limit.is_some_and(|limit| bytes > limit) {
+                return Err(super::invalid(
+                    "ERR script keyspace scan exceeds work budget",
+                ));
+            }
             names.push(key.to_vec());
             Ok(bytes < 64 * 1024 && names.len() < hint.min(1024))
         })?;
@@ -94,7 +100,7 @@ pub(super) fn run(
         }
         #[cfg(feature = "lua")]
         if let Some(emit) = exec.sink.as_deref_mut() {
-            let mut page = super::iterate::ScanPage::default();
+            let mut page = super::iterate::ScanPage::new(exec.budget.reply_limits());
             page.cursor = next.to_string();
             for key in &found {
                 page.push(key)?;

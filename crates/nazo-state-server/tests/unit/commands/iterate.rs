@@ -65,3 +65,22 @@ fn reservoir_preserves_replacement_distribution_and_unique_draws() {
     assert!((20..180).contains(&duplicates), "duplicates={duplicates}");
     assert!(counts.into_iter().all(|n| (20..125).contains(&n)));
 }
+
+#[cfg(feature = "lua")]
+#[test]
+fn scan_page_respects_supplied_reply_limits_before_copy() {
+    let mut page = ScanPage::new(Some(crate::commands::ReplyLimits {
+        nodes: 5,
+        value_bytes: 3,
+        frame_bytes: 75,
+    }));
+    assert!(page.push(b"four").is_err());
+    assert!(page.bytes.is_empty());
+    page.push(b"abc").unwrap();
+    assert!(page.push(b"d").is_err());
+    assert_eq!(page.items().collect::<Vec<_>>(), [b"abc".as_slice()]);
+    let mut unlimited = ScanPage::new(None);
+    unlimited.push(b"four").unwrap();
+    unlimited.push(b"d").unwrap();
+    assert_eq!(unlimited.items().count(), 2);
+}

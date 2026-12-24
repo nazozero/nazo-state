@@ -133,7 +133,7 @@ fn unsigned(value: &[u8]) -> Option<u64> {
     })
 }
 
-pub(crate) fn run(
+pub(crate) fn run<const TYPED: bool>(
     db: &impl Engine,
     a: Args<'_>,
     out: &mut Vec<u8>,
@@ -174,7 +174,7 @@ pub(crate) fn run(
     }
     let mut keys = Vec::new();
     #[cfg(feature = "lua")]
-    let mut page = budget.script().then(super::iterate::ScanPage::default);
+    let mut page = TYPED.then(|| super::iterate::ScanPage::new(budget.reply_limits()));
     let mut found = 0;
     let mut work = MATCH_WORK;
     let next = db.scan_keys(0, cursor, count, |key, value| {
@@ -250,12 +250,16 @@ pub(super) fn all_keys(
     let tokens = pattern(glob);
     #[cfg(feature = "lua")]
     if execution.sink.is_some() {
-        let mut page = super::iterate::ScanPage::default();
+        let mut page = super::iterate::ScanPage::new(execution.budget.reply_limits());
         let mut work = MATCH_WORK;
         let mut visited = 0usize;
         db.visit_live_rows(&mut |key, _| {
             visited += 1;
-            if visited > crate::script_budget::SCRIPT_COLLECTION_WORK {
+            if execution
+                .budget
+                .collection_work()
+                .is_some_and(|limit| visited > limit)
+            {
                 return Err(super::invalid(
                     "ERR script keyspace scan exceeds work budget",
                 ));

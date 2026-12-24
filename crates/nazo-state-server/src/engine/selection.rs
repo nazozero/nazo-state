@@ -313,19 +313,22 @@ pub struct GeoHits<'a> {
 }
 #[cfg(feature = "lua")]
 impl GeoHits<'_> {
-    pub(crate) fn wire_bound(&self) -> Option<usize> {
+    pub(crate) fn wire_bound(&self, limits: crate::commands::ReplyLimits) -> Option<usize> {
         let o = self.options;
         let nodes = 1usize.checked_add(self.rows.len().checked_mul(
             1 + usize::from(o.extra() > 0) + o.extra() + 2 * usize::from(o.withcoord),
         )?)?;
-        if nodes > crate::script_budget::SCRIPT_ITEMS {
+        if nodes > limits.nodes {
             return None;
         }
         let size = self.rows.iter().try_fold(8usize, |size, row| {
+            if row.member.len() > limits.value_bytes {
+                return None;
+            }
             size.checked_add(row.member.len())?
                 .checked_add(16 + 40 * o.extra() + 40 * usize::from(o.withcoord))
         })?;
-        (size <= crate::script_budget::SCRIPT_FRAME_BYTES).then_some(size)
+        (size <= limits.frame_bytes).then_some(size)
     }
 }
 

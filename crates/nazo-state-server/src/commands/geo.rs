@@ -31,6 +31,20 @@ pub(super) fn position(out: &mut Vec<u8>, p: GeoPoint, ver: RespVersion) {
     float(out, p.longitude, ver);
     float(out, p.latitude, ver);
 }
+fn points<'a, const BOUNDED: bool>(
+    iter: nazo_state::native::SortedSetIter<'_>,
+    members: impl Iterator<Item = &'a [u8]>,
+    mut work: usize,
+) -> io::Result<smallvec::SmallVec<[Option<GeoPoint>; 8]>> {
+    members
+        .map(|member| {
+            Ok(iter
+                .score_with_budget::<BOUNDED>(member, &mut work)?
+                .map(GeoPoint::decode))
+        })
+        .collect()
+}
+
 pub(super) fn run(
     engine: &impl Engine,
     name: &[u8],
@@ -78,28 +92,21 @@ pub(super) fn run(
             super::scalar_integer(&mut exec.sink, out, if ch { changed } else { added } as i64);
         }
         b"GEOPOS" | b"GEOHASH" if n >= 2 => {
-            let script = exec.budget.script();
-            if script && n - 1 > crate::script_budget::SCRIPT_ITEMS {
+            let work_limit = exec.budget.collection_work();
+            let reply = exec.budget.reply_limits();
+            if reply.is_some_and(|limits| n - 1 > limits.nodes) {
                 return Err(invalid("ERR script command reply exceeds budget"));
             }
             let read = |iter: nazo_state::native::SortedSetIter<'_>| -> io::Result<()> {
-                let mut work = crate::script_budget::SCRIPT_COLLECTION_WORK;
-                let points = a
-                    .tail(2)
-                    .map(|member| {
-                        let value = if script {
-                            iter.score_with_budget::<true>(member, &mut work)
-                        } else {
-                            iter.score(member)
-                        }?;
-                        Ok(value.map(GeoPoint::decode))
-                    })
-                    .collect::<io::Result<smallvec::SmallVec<[Option<GeoPoint>; 8]>>>()?;
+                let points = if let Some(work) = work_limit {
+                    points::<true>(iter, a.tail(2), work)?
+                } else {
+                    points::<false>(iter, a.tail(2), 0)?
+                };
                 if name == b"GEOPOS" {
-                    if script
-                        && 1 + points.len() + 2 * points.iter().flatten().count()
-                            > crate::script_budget::SCRIPT_ITEMS
-                    {
+                    if reply.is_some_and(|limits| {
+                        1 + points.len() + 2 * points.iter().flatten().count() > limits.nodes
+                    }) {
                         return Err(invalid("ERR script command reply exceeds budget"));
                     }
                     #[cfg(feature = "lua")]
@@ -108,7 +115,7 @@ pub(super) fn run(
                         return Ok(());
                     }
                     super::wire_coordinates(out, &points, ver);
-                } else if script {
+                } else if exec.sink.is_some() {
                     let hashes: smallvec::SmallVec<[Option<[u8; 11]>; 8]> =
                         points.iter().map(|p| p.map(GeoPoint::geohash)).collect();
                     let values: smallvec::SmallVec<[Option<&[u8]>; 8]> = hashes
@@ -128,7 +135,7 @@ pub(super) fn run(
                 }
                 Ok(())
             };
-            if script {
+            if work_limit.is_some() {
                 db.with_sorted_set_projected(key, read)?;
             } else {
                 db.with_sorted_set(key, read)?;
@@ -136,18 +143,16 @@ pub(super) fn run(
         }
         b"GEODIST" if n == 4 || n == 5 => {
             let scale = a.get(4).map(unit).transpose()?.unwrap_or(1.);
-            let script = exec.budget.script();
+            let work_limit = exec.budget.collection_work();
             let read = |iter: nazo_state::native::SortedSetIter<'_>| -> io::Result<()> {
-                let mut work = crate::script_budget::SCRIPT_COLLECTION_WORK;
-                let mut lookup = |member| {
-                    if script {
-                        iter.score_with_budget::<true>(member, &mut work)
-                    } else {
-                        iter.score(member)
-                    }
+                let (left, right) = if let Some(mut work) = work_limit {
+                    (
+                        iter.score_with_budget::<true>(a.at(2), &mut work)?,
+                        iter.score_with_budget::<true>(a.at(3), &mut work)?,
+                    )
+                } else {
+                    (iter.score(a.at(2))?, iter.score(a.at(3))?)
                 };
-                let left = lookup(a.at(2))?;
-                let right = lookup(a.at(3))?;
                 if let Some((left, right)) = left.zip(right) {
                     let distance = GeoPoint::decode(left).distance(GeoPoint::decode(right)) / scale;
                     super::scalar_item(
@@ -161,7 +166,7 @@ pub(super) fn run(
                 }
                 Ok(())
             };
-            if script {
+            if work_limit.is_some() {
                 db.with_sorted_set_projected(key, read)?;
             } else {
                 db.with_sorted_set(key, read)?;

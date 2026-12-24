@@ -52,7 +52,9 @@ pub(super) fn run(
         return Ok(true);
     }
     let source = a.at(if name == b"GEOSEARCHSTORE" { 2 } else { 1 });
-    let script = exec.budget.script();
+    let work_limit = exec.budget.collection_work();
+    #[cfg(feature = "lua")]
+    let reply_limits = exec.budget.reply_limits();
     if let Some(target) = destination(name, a) {
         let mut keys = vec![source, target];
         keys.sort_unstable();
@@ -61,10 +63,10 @@ pub(super) fn run(
         let target_index = keys.binary_search(&target).unwrap();
         let size = engine.indexed_commit(&keys, |entries| {
             let value = entries[source_index].map(|entry| entry.value);
-            let result = if script {
-                select::<true>(value, name, a)?
+            let result = if let Some(work) = work_limit {
+                select::<true>(value, name, a, work)?
             } else {
-                select::<false>(value, name, a)?
+                select::<false>(value, name, a, 0)?
             };
             let size = result.hits.len();
             let mut edits: Vec<nazo_state::TransactionEdit> =
@@ -94,10 +96,10 @@ pub(super) fn run(
         crate::commands::scalar_integer(&mut exec.sink, out, size as i64);
     } else {
         let read = |value: Option<&[u8]>| -> io::Result<()> {
-            let result = if script {
-                select::<true>(value, name, a)?
+            let result = if let Some(work) = work_limit {
+                select::<true>(value, name, a, work)?
             } else {
-                select::<false>(value, name, a)?
+                select::<false>(value, name, a, 0)?
             };
             #[cfg(feature = "lua")]
             if let Some(emit) = exec.sink.as_deref_mut() {
@@ -106,7 +108,7 @@ pub(super) fn run(
                     scale: result.scale,
                     options: result.options,
                 };
-                if reply.wire_bound().is_none() {
+                if reply_limits.is_some_and(|limits| reply.wire_bound(limits).is_none()) {
                     return Err(invalid("ERR script command reply exceeds budget"));
                 }
                 emit(out, crate::engine::ReadReply::GeoHits(&reply));
@@ -121,7 +123,7 @@ pub(super) fn run(
             );
             Ok(())
         };
-        if script {
+        if work_limit.is_some() {
             engine.get_projected(source, read)??;
         } else {
             engine.get(source, read)??;
@@ -158,10 +160,10 @@ fn select<'a, const BOUNDED: bool>(
     value: Option<&'a [u8]>,
     name: &[u8],
     a: Args<'_>,
+    mut work: usize,
 ) -> io::Result<Selected<'a>> {
     // Type precedence and all membership reads refer to this same snapshot.
     let points = sorted_set_stream(value)?;
-    let mut work = crate::script_budget::SCRIPT_COLLECTION_WORK;
     let search = name == b"GEOSEARCH" || name == b"GEOSEARCHSTORE";
     let store = destination(name, a).is_some();
     let mut result = Selected {

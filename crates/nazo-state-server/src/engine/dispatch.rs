@@ -414,7 +414,7 @@ fn execute_extended<const TYPED: bool, E: Engine>(
             }
         }
         b"SCAN" => {
-            crate::commands::scan::run(db, args, out, budget, emit)?;
+            crate::commands::scan::run::<TYPED>(db, args, out, budget, emit)?;
             return Ok(false);
         }
         b"MULTI" | b"WATCH" | b"UNWATCH" => {

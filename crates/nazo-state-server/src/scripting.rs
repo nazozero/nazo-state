@@ -1097,7 +1097,7 @@ fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion)
         {
             Some(8 + points.len() * 80)
         }
-        ReadReply::GeoHits(page) => page.wire_bound(),
+        ReadReply::GeoHits(page) => page.wire_bound(crate::script_budget::reply_limits()),
         ReadReply::NumericFields(fields) if fields.len() * 2 < MAX_ARGUMENTS => Some(
             8 + fields
                 .iter()
