@@ -54,6 +54,97 @@ fn scripting_resp_and_commit_prefix() {
 }
 
 #[test]
+fn scripting_control_catalog_and_acl_share_exact_subcommand_identity() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut admin = server.connect();
+        hello(&mut admin, version);
+        for name in [b"script|kill".as_slice(), b"script|debug", b"function|kill"] {
+            let info = request(&mut admin, version, &[b"COMMAND", b"INFO", name]);
+            assert!(
+                info.windows(name.len()).any(|part| part == name),
+                "{info:?}"
+            );
+        }
+        assert_eq!(
+            request(
+                &mut admin,
+                version,
+                &[
+                    b"ACL",
+                    b"SETUSER",
+                    b"lua-control",
+                    b"reset",
+                    b"on",
+                    b">test",
+                    b"+script",
+                    b"+function",
+                    b"-script|kill",
+                    b"-function|kill",
+                    b"-script|debug"
+                ]
+            ),
+            b"+OK\r\n"
+        );
+        let mut restricted = server.connect();
+        hello(&mut restricted, version);
+        assert_eq!(
+            request(
+                &mut restricted,
+                version,
+                &[b"AUTH", b"lua-control", b"test"]
+            ),
+            b"+OK\r\n"
+        );
+        for args in [
+            &[b"SCRIPT".as_slice(), b"KILL"][..],
+            &[b"FUNCTION".as_slice(), b"KILL"][..],
+            &[b"SCRIPT".as_slice(), b"DEBUG", b"NO"][..],
+        ] {
+            let denied = request(&mut restricted, version, args);
+            assert!(denied.starts_with(b"-NOPERM"), "{denied:?}");
+        }
+        assert_eq!(
+            request(
+                &mut admin,
+                version,
+                &[
+                    b"ACL",
+                    b"SETUSER",
+                    b"lua-control",
+                    b"reset",
+                    b"on",
+                    b">test",
+                    b"+script|kill",
+                    b"+function|kill",
+                    b"+script|debug"
+                ]
+            ),
+            b"+OK\r\n"
+        );
+        let mut permitted = server.connect();
+        hello(&mut permitted, version);
+        assert_eq!(
+            request(&mut permitted, version, &[b"AUTH", b"lua-control", b"test"]),
+            b"+OK\r\n"
+        );
+        for args in [
+            &[b"SCRIPT".as_slice(), b"KILL"][..],
+            &[b"FUNCTION".as_slice(), b"KILL"][..],
+        ] {
+            let idle = request(&mut permitted, version, args);
+            assert!(idle.starts_with(b"-NOTBUSY"), "{idle:?}");
+        }
+        assert_eq!(
+            request(&mut permitted, version, &[b"SCRIPT", b"DEBUG", b"NO"]),
+            b"+OK\r\n"
+        );
+        let denied = request(&mut permitted, version, &[b"SCRIPT", b"LOAD", b"return 1"]);
+        assert!(denied.starts_with(b"-NOPERM"), "{denied:?}");
+    }
+}
+
+#[test]
 fn scripting_direct_cache_isolation_across_args_flush_and_read_only() {
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
