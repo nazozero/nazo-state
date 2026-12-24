@@ -614,3 +614,83 @@ fn constrained_vector_wire_dispatch_enforces_limits_without_a_sink() {
     assert!(run(&emb, limited).starts_with(b"-ERR script command reply exceeds budget"));
     assert!(run(&emb, ExecutionBudget::Service).starts_with(b"*3\r\n"));
 }
+
+#[cfg(all(feature = "lua", feature = "timeseries"))]
+#[test]
+fn constrained_series_wire_dispatch_bounds_metadata_and_reply_without_sink() {
+    use super::{
+        Args, ExecutionBudget, ExecutionLimits, NativeExecution, ReplyLimits, RespVersion, execute,
+    };
+    const LIMIT: ExecutionLimits = ExecutionLimits {
+        collection_work: 1,
+        reply: ReplyLimits {
+            nodes: 3,
+            value_bytes: 256,
+            frame_bytes: 512,
+        },
+        canonical_set_order: false,
+        pattern_bytes: 16,
+        #[cfg(feature = "vector")]
+        vector_work: 1024,
+        #[cfg(feature = "vector")]
+        vector_filter_bytes: 1024,
+        #[cfg(feature = "search")]
+        search_timeout: std::time::Duration::from_millis(10),
+        #[cfg(feature = "search")]
+        aggregation_bytes: 4096,
+        #[cfg(feature = "search")]
+        spelling_work: 32,
+    };
+    const REPLY_LIMIT: ExecutionLimits = ExecutionLimits {
+        collection_work: 128,
+        ..LIMIT
+    };
+    let db = ByteStore::new(4);
+    let run = |words: &[&[u8]], budget| {
+        let mut out = Vec::new();
+        assert!(
+            execute(
+                &db,
+                words[0],
+                Args::Borrowed(words),
+                &mut out,
+                RespVersion::Resp2,
+                NativeExecution { budget, sink: None }
+            )
+            .unwrap()
+        );
+        out
+    };
+    let service = ExecutionBudget::Service;
+    assert_eq!(
+        run(
+            &[
+                b"TS.CREATE",
+                b"series",
+                b"LABELS",
+                b"a",
+                b"one",
+                b"b",
+                b"two"
+            ],
+            service
+        ),
+        b"+OK\r\n"
+    );
+    assert_eq!(run(&[b"TS.ADD", b"series", b"1", b"2"], service), b":1\r\n");
+    let range = [b"TS.RANGE".as_slice(), b"series", b"-", b"+"];
+    let get = [b"TS.GET".as_slice(), b"series"];
+    assert!(
+        run(&get, ExecutionBudget::Limited(&LIMIT))
+            .starts_with(b"-ERR script time-series work exceeds budget")
+    );
+    assert!(
+        run(&range, ExecutionBudget::Limited(&LIMIT))
+            .starts_with(b"-ERR script time-series work exceeds budget")
+    );
+    assert!(
+        run(&range, ExecutionBudget::Limited(&REPLY_LIMIT))
+            .starts_with(b"-ERR script command reply exceeds budget")
+    );
+    assert!(run(&range, service).starts_with(b"*1\r\n*2\r\n"));
+}

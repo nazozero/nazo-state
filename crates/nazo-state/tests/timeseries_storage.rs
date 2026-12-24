@@ -328,3 +328,38 @@ fn historical_keep_validates_compressed_tail_before_returning() -> io::Result<()
     assert_eq!(store.get_owned(b"s").unwrap(), damaged);
     Ok(())
 }
+
+#[test]
+fn metadata_decode_consumes_work_before_materializing_entries() -> io::Result<()> {
+    use std::cell::Cell;
+    let store = ByteStore::new(4);
+    let db = Native::new(&store);
+    let options = SeriesOptions {
+        chunk_size: Some(48),
+        compressed: Some(false),
+        labels: Some(vec![
+            (b"a".to_vec(), b"one".to_vec()),
+            (b"b".to_vec(), b"two".to_vec()),
+        ]),
+        ..Default::default()
+    };
+    db.ts_configure(b"s", &options, true)?;
+    for t in 1..=32 {
+        db.ts_add(b"s", (t, t as f64), &options, None, SeriesWrite::Add)?;
+    }
+    let raw = store.get_owned(b"s").unwrap();
+    let ordinary = TimeSeries::open(&raw)?;
+    let cost = ordinary.meta.labels.len() + ordinary.meta.rules.len() + ordinary.chunks.len();
+    assert!(ordinary.chunks.len() > 1);
+    let exact = Cell::new(cost);
+    let bounded = TimeSeries::open_with_work(&raw, Some(&exact))?;
+    assert_eq!(exact.get(), 0);
+    assert_eq!(bounded.encode()?, ordinary.encode()?);
+    let too_few_labels = Cell::new(1);
+    assert!(TimeSeries::open_with_work(&raw, Some(&too_few_labels)).is_err());
+    assert_eq!(too_few_labels.get(), 1);
+    let too_few_chunks = Cell::new(cost - 1);
+    assert!(TimeSeries::open_with_work(&raw, Some(&too_few_chunks)).is_err());
+    assert_eq!(too_few_chunks.get(), ordinary.chunks.len() - 1);
+    Ok(())
+}

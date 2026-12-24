@@ -4,7 +4,10 @@ mod query;
 #[cfg(feature = "lua")]
 pub use query::{QueryPage, QuerySamples};
 mod read;
-use super::{Adapter, Args, Native, NativeBackend, RespVersion, bulk, count, int, invalid, resp};
+use super::{
+    Adapter, Args, ExecutionBudget, Native, NativeBackend, NativeExecution, ReplyLimits,
+    RespVersion, bulk, count, int, invalid, resp,
+};
 use crate::{engine::Engine, pipeline::Staged, transaction::AtomicRows};
 use nazo_state::native::timeseries::aggregate::{aggregate_samples, weighted_average};
 use nazo_state::native::timeseries::{Duplicate, Sample, SeriesOptions, SeriesWrite, TimeSeries};
@@ -217,8 +220,7 @@ impl<B> SeriesInfo<B> {
     }
 }
 impl SeriesInfo<&[u8]> {
-    #[cfg(feature = "lua")]
-    pub(crate) fn wire_bound(&self) -> Option<usize> {
+    pub(crate) fn wire_bound(&self, limits: ReplyLimits) -> Option<usize> {
         let items = 29usize
             .saturating_add(self.labels.len().saturating_mul(3))
             .saturating_add(self.rules.len().saturating_mul(5))
@@ -227,7 +229,7 @@ impl SeriesInfo<&[u8]> {
                     .as_ref()
                     .map_or(0, |(_, c)| 4 + c.len().saturating_mul(11)),
             );
-        if items > crate::script_budget::SCRIPT_ITEMS {
+        if items > limits.nodes {
             return None;
         }
         let bytes = self
@@ -244,7 +246,7 @@ impl SeriesInfo<&[u8]> {
             )
             .saturating_add(self.debug.as_ref().map_or(0, |(key, _)| key.len()))
             .saturating_add(items.saturating_mul(40));
-        (bytes <= crate::script_budget::SCRIPT_FRAME_BYTES).then_some(bytes)
+        (bytes <= limits.frame_bytes).then_some(bytes)
     }
 }
 fn info_page<'a>(
@@ -252,6 +254,7 @@ fn info_page<'a>(
     key: &'a [u8],
     debug: bool,
     work: Option<&RangeBudget>,
+    limits: Option<ReplyLimits>,
 ) -> io::Result<SeriesInfo<&'a [u8]>> {
     let floor = view.cutoff();
     let mut visible = 0u64;
@@ -284,7 +287,7 @@ fn info_page<'a>(
         }
     }
     let m = view.meta;
-    if work.is_some() {
+    if let Some(limits) = limits {
         let nodes = 29usize
             .saturating_add(m.labels.len().saturating_mul(3))
             .saturating_add(m.rules.len().saturating_mul(5))
@@ -293,7 +296,7 @@ fn info_page<'a>(
             } else {
                 0
             });
-        if nodes > crate::script_budget::SCRIPT_ITEMS {
+        if nodes > limits.nodes {
             return Err(invalid("ERR script command reply exceeds budget"));
         }
     }
@@ -709,10 +712,11 @@ impl Selection {
 
 pub(super) struct RangeBudget(std::cell::Cell<usize>);
 impl RangeBudget {
-    fn new() -> Self {
-        Self(std::cell::Cell::new(
-            crate::script_budget::SCRIPT_COLLECTION_WORK,
-        ))
+    fn new(work: usize) -> Self {
+        Self(std::cell::Cell::new(work))
+    }
+    fn open<'a>(work: Option<&Self>, row: &'a [u8]) -> io::Result<TimeSeries<'a>> {
+        TimeSeries::open_with_work(row, work.map(|work| &work.0))
     }
     fn charge(&self, n: usize) -> io::Result<()> {
         let remaining = self
@@ -733,57 +737,62 @@ pub struct AlignedPage {
     pub(crate) nested: bool,
 }
 impl AlignedPage {
-    #[cfg(feature = "lua")]
-    pub(crate) fn wire_bound(&self) -> Option<usize> {
+    pub(crate) fn wire_bound(&self, limits: ReplyLimits) -> Option<usize> {
         let mut items = 1usize;
         let limit = self.limit.unwrap_or(usize::MAX).min(self.rows.len());
         let values = self.rows.values().take(limit);
         for row in values {
             items = items.checked_add(row.len() + 2 + usize::from(self.nested))?;
-            if items > crate::script_budget::SCRIPT_ITEMS {
+            if items > limits.nodes {
                 return None;
             }
         }
-        Some(8 + items * 40)
+        let bytes = items.checked_mul(40)?.checked_add(8)?;
+        (bytes <= limits.frame_bytes).then_some(bytes)
     }
     pub(crate) fn wire(&self, out: &mut Vec<u8>, v: RespVersion) -> io::Result<()> {
         read::emit_aligned(out, &self.rows, self.reverse, self.limit, self.nested, v)
     }
 }
 pub(crate) fn emit_sample_rows(
-    sink: &mut super::ReplySink<'_>,
+    exec: &mut NativeExecution<'_>,
     out: &mut Vec<u8>,
     rows: Vec<Sample>,
     v: RespVersion,
 ) -> io::Result<()> {
+    if let Some(limits) = exec.budget.reply_limits()
+        && (1 + rows.len().saturating_mul(3) > limits.nodes
+            || 8usize.saturating_add(rows.len().saturating_mul(64)) > limits.frame_bytes)
+    {
+        return Err(invalid("ERR script command reply exceeds budget"));
+    }
     #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        if 1 + rows.len().saturating_mul(3) > crate::script_budget::SCRIPT_ITEMS {
-            return Err(invalid("ERR script command reply exceeds budget"));
-        }
+    if let Some(emit) = exec.sink.as_deref_mut() {
         let mut rows = rows;
         emit(out, crate::engine::ReadReply::SeriesRows(&mut rows));
         return Ok(());
     }
-    let _ = sink;
     emit_rows(out, &rows, v)
 }
 pub(crate) fn emit_sample_aligned(
-    sink: &mut super::ReplySink<'_>,
+    exec: &mut NativeExecution<'_>,
     out: &mut Vec<u8>,
     page: AlignedPage,
     v: RespVersion,
 ) -> io::Result<()> {
+    if exec
+        .budget
+        .reply_limits()
+        .is_some_and(|limits| page.wire_bound(limits).is_none())
+    {
+        return Err(invalid("ERR script command reply exceeds budget"));
+    }
     #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        if page.wire_bound().is_none() {
-            return Err(invalid("ERR script command reply exceeds budget"));
-        }
+    if let Some(emit) = exec.sink.as_deref_mut() {
         let mut page = page;
         emit(out, crate::engine::ReadReply::SeriesAligned(&mut page));
         return Ok(());
     }
-    let _ = sink;
     page.wire(out, v)
 }
 pub(crate) fn emit_rows(out: &mut Vec<u8>, rows: &[Sample], v: RespVersion) -> io::Result<()> {
@@ -809,13 +818,20 @@ fn madd<B: NativeBackend>(
     db: &Native<B>,
     a: Args<'_>,
     out: &mut Vec<u8>,
-    sink: &mut super::ReplySink<'_>,
+    exec: &mut NativeExecution<'_>,
 ) -> io::Result<()> {
+    #[cfg(feature = "lua")]
+    let sink = &mut exec.sink;
     let amount = (a.len() - 1) / 3;
-    let work = sink
-        .is_some()
-        .then_some(crate::script_budget::SCRIPT_COLLECTION_WORK / amount.max(1));
-    if sink.is_some() && amount >= crate::script_budget::SCRIPT_ITEMS {
+    let work = exec
+        .budget
+        .collection_work()
+        .map(|work| work / amount.max(1));
+    if exec
+        .budget
+        .reply_items()
+        .is_some_and(|limit| amount > limit)
+    {
         return Err(invalid("ERR script command reply exceeds budget"));
     }
     let results = (1..a.len()).step_by(3).map(|i| {
@@ -865,14 +881,23 @@ pub(crate) fn multi_query<E: Engine>(
     out: &mut Vec<u8>,
     v: RespVersion,
 ) -> io::Result<()> {
-    multi_query_with_sink(engine, a, out, v, &mut None)
+    multi_query_with(
+        engine,
+        a,
+        out,
+        v,
+        &mut NativeExecution {
+            budget: ExecutionBudget::Service,
+            sink: None,
+        },
+    )
 }
-fn multi_query_with_sink<E: Engine>(
+fn multi_query_with<E: Engine>(
     engine: &E,
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    exec: &mut NativeExecution<'_>,
 ) -> io::Result<()> {
     let mut name = [0; 16];
     let Some(verb) = name.get_mut(..a.at(0).len()) else {
@@ -893,9 +918,9 @@ fn multi_query_with_sink<E: Engine>(
     }
     let start = out.len();
     let result = if verb == b"TS.QUERYLABELS" {
-        query::label_values(engine, a, out, v, sink)
+        query::label_values(engine, a, out, v, exec)
     } else {
-        query::execute(engine, verb, a, out, v, sink)
+        query::execute(engine, verb, a, out, v, exec)
     };
     if out.len() - start > resp::MAX_FRAME {
         out.truncate(start);
@@ -917,13 +942,13 @@ pub(super) fn execute<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    exec: &mut NativeExecution<'_>,
 ) -> io::Result<bool> {
-    let work = sink
-        .is_some()
-        .then_some(crate::script_budget::SCRIPT_COLLECTION_WORK);
+    let policy = exec.budget;
+    let work = policy.collection_work();
+    let sink = &mut exec.sink;
     if crate::timeseries_cluster::query(verb) {
-        multi_query_with_sink(engine, a, out, v, sink)?;
+        multi_query_with(engine, a, out, v, exec)?;
         return Ok(true);
     }
     let db = Native::new(Adapter(engine));
@@ -943,14 +968,14 @@ pub(super) fn execute<E: Engine>(
     match verb {
         b"TS.READ" => {
             let request = Read::parse(engine, a)?;
-            if !request.render_with(engine, key(), request.block.is_none(), out, v, sink)? {
+            if !request.render_with(engine, key(), request.block.is_none(), out, v, exec)? {
                 return Err(invalid(
                     "TSDB: blocking TS.READ (with BLOCK) is not allowed inside MULTI, EVAL, or a deny-blocking context",
                 ));
             }
         }
         b"TS.NRANGE" | b"TS.NREVRANGE" => {
-            read::nrange(engine, a, out, v, verb == b"TS.NREVRANGE", sink)?
+            read::nrange(engine, a, out, v, verb == b"TS.NREVRANGE", exec)?
         }
         b"TS.CREATERULE" if n == 6 || n == 7 => {
             if !eq(a.at(3), b"AGGREGATION") {
@@ -1049,7 +1074,10 @@ pub(super) fn execute<E: Engine>(
                             &Native::new(Adapter(&Staged::new(&keys, &mut rows))),
                             a,
                             out,
-                            &mut None,
+                            &mut NativeExecution {
+                                budget: ExecutionBudget::Service,
+                                sink: None,
+                            },
                         )?;
                         Ok((rows.changes, extra))
                     })?;
@@ -1059,11 +1087,20 @@ pub(super) fn execute<E: Engine>(
                     dependencies.extend(missing);
                 }
             } else {
-                madd(&db, a, out, sink)?;
+                madd(&db, a, out, exec)?;
             }
         }
         b"TS.GET" if n == 2 || n == 3 && eq(a.at(2), b"LATEST") => {
-            let value = if n == 2 {
+            let value = if let Some(work) = work {
+                let work = std::cell::Cell::new(work);
+                db.ts_read_range(key(), n == 3, Some(&work), |s| {
+                    Ok(if n == 3 {
+                        s.meta.latest.or(s.last)
+                    } else {
+                        s.last
+                    })
+                })?
+            } else if n == 2 {
                 db.ts_read_samples(key(), |s| Ok(s.last))?
             } else {
                 db.ts_latest_sample(key())?
@@ -1086,26 +1123,32 @@ pub(super) fn execute<E: Engine>(
             }
             sample(out, value, v);
         }
-        b"TS.INFO" if n >= 2 => db.ts_read(key(), |s| {
-            let budget = sink.is_some().then(RangeBudget::new);
-            let page = info_page(
-                s,
-                key(),
-                a.tail(2).any(|t| eq(t, b"DEBUG")),
-                budget.as_ref(),
-            )?;
-            #[cfg(feature = "lua")]
-            if let Some(emit) = sink.as_deref_mut() {
-                if page.wire_bound().is_none() {
+        b"TS.INFO" if n >= 2 => {
+            let budget = work.map(RangeBudget::new);
+            db.ts_read_with_work(key(), budget.as_ref().map(|work| &work.0), |s| {
+                let page = info_page(
+                    s,
+                    key(),
+                    a.tail(2).any(|t| eq(t, b"DEBUG")),
+                    budget.as_ref(),
+                    policy.reply_limits(),
+                )?;
+                if policy
+                    .reply_limits()
+                    .is_some_and(|limits| page.wire_bound(limits).is_none())
+                {
                     return Err(invalid("ERR script command reply exceeds budget"));
                 }
-                let mut page = Some(page);
-                emit(out, crate::engine::ReadReply::SeriesInfo(&mut page));
-                return Ok(());
-            }
-            wire_series_info(out, &page, v);
-            Ok(())
-        })?,
+                #[cfg(feature = "lua")]
+                if let Some(emit) = sink.as_deref_mut() {
+                    let mut page = Some(page);
+                    emit(out, crate::engine::ReadReply::SeriesInfo(&mut page));
+                    return Ok(());
+                }
+                wire_series_info(out, &page, v);
+                Ok(())
+            })?;
+        }
         b"TS.DEL" if n == 4 => super::scalar_integer(
             sink,
             out,
@@ -1116,30 +1159,35 @@ pub(super) fn execute<E: Engine>(
             let hi = bound(a.at(3))?;
             let s = Selection::parse_options(&a.tail(4).collect::<Vec<_>>(), lo, hi)?;
             let reverse = verb == b"TS.REVRANGE";
-            let budget = sink.is_some().then(RangeBudget::new);
-            db.ts_read_range(key(), s.latest, sink.is_some(), |view| {
-                if s.agg.as_ref().is_some_and(|(name, _)| name.contains(&b',')) {
-                    let columns = s.columns_with_budget(&view, lo, hi, budget.as_ref())?;
-                    emit_sample_aligned(
-                        sink,
-                        out,
-                        AlignedPage {
-                            rows: read::aligned_with_budget(&columns, budget.as_ref())?,
-                            reverse,
-                            limit: s.count,
-                            nested: false,
-                        },
-                        v,
-                    )
-                } else {
-                    emit_sample_rows(
-                        sink,
-                        out,
-                        s.rows_with_budget(&view, lo, hi, reverse, budget.as_ref())?,
-                        v,
-                    )
-                }
-            })?;
+            let budget = work.map(RangeBudget::new);
+            db.ts_read_range(
+                key(),
+                s.latest,
+                budget.as_ref().map(|work| &work.0),
+                |view| {
+                    if s.agg.as_ref().is_some_and(|(name, _)| name.contains(&b',')) {
+                        let columns = s.columns_with_budget(&view, lo, hi, budget.as_ref())?;
+                        emit_sample_aligned(
+                            exec,
+                            out,
+                            AlignedPage {
+                                rows: read::aligned_with_budget(&columns, budget.as_ref())?,
+                                reverse,
+                                limit: s.count,
+                                nested: false,
+                            },
+                            v,
+                        )
+                    } else {
+                        emit_sample_rows(
+                            exec,
+                            out,
+                            s.rows_with_budget(&view, lo, hi, reverse, budget.as_ref())?,
+                            v,
+                        )
+                    }
+                },
+            )?;
         }
         _ => return Ok(false),
     }

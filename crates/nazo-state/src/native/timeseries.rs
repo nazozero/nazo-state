@@ -202,6 +202,34 @@ impl<'a> TimeSeries<'a> {
         self.chunks.iter().map(|c| c.data().len()).sum()
     }
     pub fn open(v: &'a [u8]) -> io::Result<Self> {
+        Self::open_impl::<false>(v, &std::cell::Cell::new(0))
+    }
+    /// Limit metadata decoding before allocating labels, rule headers or chunk descriptors.
+    /// The caller owns the remaining work so subsequent sample decoding can share it.
+    pub fn open_with_work(
+        v: &'a [u8],
+        remaining: Option<&std::cell::Cell<usize>>,
+    ) -> io::Result<Self> {
+        match remaining {
+            Some(remaining) => Self::open_impl::<true>(v, remaining),
+            None => Self::open(v),
+        }
+    }
+    fn open_impl<const BOUNDED: bool>(
+        v: &'a [u8],
+        remaining: &std::cell::Cell<usize>,
+    ) -> io::Result<Self> {
+        let charge = |n| -> io::Result<()> {
+            if BOUNDED {
+                remaining.set(
+                    remaining
+                        .get()
+                        .checked_sub(n)
+                        .ok_or_else(|| invalid("ERR script time-series work exceeds budget"))?,
+                );
+            }
+            Ok(())
+        };
         let mut p = v.strip_prefix(&[super::ESC, TAG]).ok_or_else(|| {
             invalid("ERR WRONGTYPE Operation against a key holding the wrong kind of value")
         })?;
@@ -222,6 +250,7 @@ impl<'a> TimeSeries<'a> {
         if n > p.len() / 8 {
             return Err(corrupt());
         }
+        charge(n)?;
         let mut labels = Vec::with_capacity(n);
         for _ in 0..n {
             labels.push((bytes(&mut p)?, bytes(&mut p)?));
@@ -232,6 +261,7 @@ impl<'a> TimeSeries<'a> {
             if n as usize > p.len() / 32 {
                 return Err(corrupt());
             }
+            charge(n as usize)?;
             for _ in 0..n {
                 let dest = bytes(&mut p)?;
                 let aggregation = bytes(&mut p)?;
@@ -280,6 +310,7 @@ impl<'a> TimeSeries<'a> {
         if count == 0 || count > p.len() / 28 {
             return Err(corrupt());
         }
+        charge(count)?;
         let mut chunks = Vec::with_capacity(count);
         let mut total = 0usize;
         for _ in 0..count {

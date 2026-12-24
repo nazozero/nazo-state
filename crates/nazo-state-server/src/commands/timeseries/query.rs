@@ -1,6 +1,6 @@
 use super::{
-    Args, Engine, RespVersion, Sample, Selection, TimeSeries, aggregate_samples, bound, bulk,
-    count, emit_rows, eq, invalid, io, read, resp, sample, syntax,
+    Args, Engine, RespVersion, Sample, Selection, aggregate_samples, bound, bulk, count, emit_rows,
+    eq, invalid, io, read, resp, sample, syntax,
 };
 use crate::timeseries_cluster::{Coordinator, QueryBudget, Request, Topology};
 use std::collections::BTreeMap;
@@ -133,15 +133,23 @@ pub enum QuerySamples {
 }
 #[cfg(feature = "lua")]
 impl QueryPage {
-    pub(crate) fn wire_bound(&self) -> Option<usize> {
+    pub(crate) fn wire_bound(&self, limits: super::ReplyLimits) -> Option<usize> {
         let mut items = 1usize;
         let mut bytes = 8usize;
         for r in &self.rows {
             items = items
                 .checked_add(3)?
                 .checked_add(r.labels.len().checked_mul(3)?)?;
+            if r.key.len() > limits.value_bytes {
+                return None;
+            }
             bytes = bytes.checked_add(r.key.len())?;
             for (k, val) in &r.labels {
+                if k.len() > limits.value_bytes
+                    || val.as_ref().is_some_and(|v| v.len() > limits.value_bytes)
+                {
+                    return None;
+                }
                 bytes = bytes
                     .checked_add(k.len())?
                     .checked_add(val.as_ref().map_or(0, Vec::len))?;
@@ -150,6 +158,9 @@ impl QueryPage {
                 items = items.checked_add(3)?.checked_add(vals.len())?;
                 bytes = bytes.checked_add(k.len())?;
                 for val in vals {
+                    if val.len() > limits.value_bytes {
+                        return None;
+                    }
                     bytes = bytes.checked_add(val.len())?;
                 }
             }
@@ -164,15 +175,15 @@ impl QueryPage {
                     let n = page.limit.unwrap_or(usize::MAX).min(page.rows.len());
                     let width = page.rows.values().next().map_or(0, Vec::len);
                     items = items.checked_add(1 + n.checked_mul(2 + width)?)?;
-                    bytes = bytes.checked_add(page.wire_bound()?)?;
+                    bytes = bytes.checked_add(page.wire_bound(limits)?)?;
                 }
             }
         }
-        if items > crate::script_budget::SCRIPT_ITEMS {
+        if items > limits.nodes {
             return None;
         }
         bytes = bytes.checked_add(items.checked_mul(40)?)?;
-        (bytes <= crate::script_budget::SCRIPT_FRAME_BYTES).then_some(bytes)
+        (bytes <= limits.frame_bytes).then_some(bytes)
     }
     pub(crate) fn wire(&self, out: &mut Vec<u8>, v: RespVersion) -> io::Result<()> {
         let modern = v == RespVersion::Resp3;
@@ -203,6 +214,24 @@ impl QueryPage {
         }
         Ok(())
     }
+}
+fn check_names<'a>(
+    policy: super::ExecutionBudget,
+    names: impl Iterator<Item = &'a [u8]>,
+) -> io::Result<()> {
+    if let Some(limits) = policy.reply_limits() {
+        let mut items = 1usize;
+        let mut bytes = 8usize;
+        for name in names {
+            items += 1;
+            bytes = bytes.saturating_add(name.len()).saturating_add(16);
+            if items > limits.nodes || bytes > limits.frame_bytes || name.len() > limits.value_bytes
+            {
+                return Err(invalid("ERR script command reply exceeds budget"));
+            }
+        }
+    }
+    Ok(())
 }
 #[cfg(feature = "lua")]
 fn own_labels(labels: LabelSet<'_>) -> Vec<(Vec<u8>, Option<Vec<u8>>)> {
@@ -295,10 +324,10 @@ pub(super) fn execute<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::super::ReplySink<'_>,
+    exec: &mut super::NativeExecution<'_>,
 ) -> io::Result<()> {
     let start = out.len();
-    let result = execute_inner(engine, verb, a, out, v, sink);
+    let result = execute_inner(engine, verb, a, out, v, exec);
     finish(result, out, start)
 }
 fn execute_inner<E: Engine>(
@@ -307,8 +336,10 @@ fn execute_inner<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::super::ReplySink<'_>,
+    exec: &mut super::NativeExecution<'_>,
 ) -> io::Result<()> {
+    let policy = exec.budget;
+    let sink = &mut exec.sink;
     let only = verb == b"TS.QUERYINDEX";
     let get = verb == b"TS.MGET";
     let rev = verb == b"TS.MREVRANGE";
@@ -415,7 +446,7 @@ fn execute_inner<E: Engine>(
     }
     let remote = topology(engine)?;
     crate::timeseries_cluster::check_deadline()?;
-    let work = sink.is_some().then(super::RangeBudget::new);
+    let work = policy.collection_work().map(super::RangeBudget::new);
     let mut budget = QueryBudget::default();
     let mut hits = Vec::new();
     let mut sources = BTreeMap::<Vec<u8>, (Vec<u8>, Option<Sample>)>::new();
@@ -436,7 +467,7 @@ fn execute_inner<E: Engine>(
             if let Some(work) = &work {
                 work.charge(value.len().div_ceil(64))?;
             }
-            let view = TimeSeries::open(value)?;
+            let view = super::RangeBudget::open(work.as_ref(), value)?;
             if selection.latest {
                 for rule in &view.meta.rules {
                     budget.charge(
@@ -449,7 +480,10 @@ fn execute_inner<E: Engine>(
                 }
             }
             if matchers.iter().all(|q| q.matches(&view.meta.labels)) {
-                if work.is_some() && hits.len() + 1 >= crate::script_budget::SCRIPT_ITEMS {
+                if policy
+                    .reply_items()
+                    .is_some_and(|limit| hits.len() >= limit)
+                {
                     return Err(invalid("ERR script command reply exceeds budget"));
                 }
                 if !only && !crate::acl::current_key_allowed(a, key, 1) {
@@ -499,7 +533,7 @@ fn execute_inner<E: Engine>(
     }
     for (i, raw) in previews {
         let hit = &mut hits[i];
-        let mut view = TimeSeries::open(&raw)?;
+        let mut view = super::RangeBudget::open(work.as_ref(), &raw)?;
         view.meta.latest = sources
             .get(&hit.key)
             .filter(|(source, _)| Some(source.as_slice()) == view.meta.source)
@@ -553,10 +587,10 @@ fn execute_inner<E: Engine>(
                 columns: row.columns,
             };
             if let Some(raw) = row.encoded {
-                let mut view = TimeSeries::open(&raw)?;
+                let mut view = super::RangeBudget::open(work.as_ref(), &raw)?;
                 if selection.latest {
                     view.meta.latest = if let Some(source) = row.source {
-                        TimeSeries::open(&source)?
+                        super::RangeBudget::open(work.as_ref(), &source)?
                             .meta
                             .rules
                             .iter()
@@ -582,13 +616,11 @@ fn execute_inner<E: Engine>(
     }
     hits.sort_unstable_by(|l, r| l.key.cmp(&r.key));
     if only {
+        check_names(policy, hits.iter().map(|hit| hit.key.as_slice()))?;
         #[cfg(feature = "lua")]
         if let Some(emit) = sink.as_deref_mut() {
             let items: smallvec::SmallVec<[Option<&[u8]>; 8]> =
                 hits.iter().map(|h| Some(h.key.as_slice())).collect();
-            if items.len() >= crate::script_budget::SCRIPT_ITEMS {
-                return Err(invalid("ERR script command reply exceeds budget"));
-            }
             emit(out, crate::engine::ReadReply::Set(&items));
             return Ok(());
         }
@@ -599,8 +631,10 @@ fn execute_inner<E: Engine>(
         }
         return Ok(());
     }
+    let want_projection =
+        cfg!(feature = "lua") && (sink.is_some() || policy.reply_limits().is_some());
     #[cfg(feature = "lua")]
-    let mut projected = sink.is_some().then(|| QueryPage { rows: Vec::new() });
+    let mut projected = want_projection.then(|| QueryPage { rows: Vec::new() });
     if let Some((label, op)) = groupby {
         let mut groups: BTreeMap<Vec<u8>, Vec<&Hit>> = BTreeMap::new();
         for hit in &hits {
@@ -609,7 +643,7 @@ fn execute_inner<E: Engine>(
                 groups.entry(val.clone()).or_default().push(hit);
             }
         }
-        if sink.is_none() {
+        if !want_projection {
             count(out, if resp3 { b'%' } else { b'*' }, groups.len());
         }
         for (value, members) in groups {
@@ -656,7 +690,10 @@ fn execute_inner<E: Engine>(
                     metadata,
                     samples: QuerySamples::Rows(rows),
                 });
-                if page.wire_bound().is_none() {
+                if page
+                    .wire_bound(policy.reply_limits().unwrap_or(super::ReplyLimits::SERVICE))
+                    .is_none()
+                {
                     return Err(invalid("ERR script command reply exceeds budget"));
                 }
                 continue;
@@ -684,7 +721,7 @@ fn execute_inner<E: Engine>(
             emit_rows(out, &rows, v)?;
         }
     } else {
-        if sink.is_none() {
+        if !want_projection {
             count(out, if resp3 { b'%' } else { b'*' }, hits.len());
         }
         for hit in hits {
@@ -731,7 +768,10 @@ fn execute_inner<E: Engine>(
                     metadata,
                     samples,
                 });
-                if page.wire_bound().is_none() {
+                if page
+                    .wire_bound(policy.reply_limits().unwrap_or(super::ReplyLimits::SERVICE))
+                    .is_none()
+                {
                     return Err(invalid("ERR script command reply exceeds budget"));
                 }
                 continue;
@@ -777,8 +817,12 @@ fn execute_inner<E: Engine>(
         }
     }
     #[cfg(feature = "lua")]
-    if let (Some(emit), Some(mut page)) = (sink.as_deref_mut(), projected) {
-        emit(out, crate::engine::ReadReply::SeriesQuery(&mut page));
+    if let Some(mut page) = projected {
+        if let Some(emit) = sink.as_deref_mut() {
+            emit(out, crate::engine::ReadReply::SeriesQuery(&mut page));
+        } else {
+            page.wire(out, v)?;
+        }
     }
     Ok(())
 }
@@ -788,10 +832,10 @@ pub(super) fn label_values<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::super::ReplySink<'_>,
+    exec: &mut super::NativeExecution<'_>,
 ) -> io::Result<()> {
     let start = out.len();
-    let result = label_values_inner(engine, a, out, v, sink);
+    let result = label_values_inner(engine, a, out, v, exec);
     finish(result, out, start)
 }
 fn label_values_inner<E: Engine>(
@@ -799,8 +843,11 @@ fn label_values_inner<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::super::ReplySink<'_>,
+    exec: &mut super::NativeExecution<'_>,
 ) -> io::Result<()> {
+    let policy = exec.budget;
+    #[cfg(feature = "lua")]
+    let sink = &mut exec.sink;
     let all = eq(a.at(1), b"LABELS");
     if !all && !eq(a.at(1), b"VALUES") {
         return Err(invalid(
@@ -829,7 +876,7 @@ fn label_values_inner<E: Engine>(
     }
     let remote = topology(engine)?;
     crate::timeseries_cluster::check_deadline()?;
-    let work = sink.is_some().then(super::RangeBudget::new);
+    let work = policy.collection_work().map(super::RangeBudget::new);
     let mut budget = QueryBudget::default();
     let mut words = std::collections::BTreeSet::new();
     let mut visited = 0usize;
@@ -851,7 +898,7 @@ fn label_values_inner<E: Engine>(
             if let Some(work) = &work {
                 work.charge(value.len().div_ceil(64))?;
             }
-            let view = TimeSeries::open(value)?;
+            let view = super::RangeBudget::open(work.as_ref(), value)?;
             if matchers.iter().all(|m| m.matches(&view.meta.labels)) {
                 for (label, val) in view.meta.labels {
                     if let Some(word) = if all {
@@ -860,7 +907,10 @@ fn label_values_inner<E: Engine>(
                         (label == a.at(2)).then_some(val)
                     } && !words.contains(word)
                     {
-                        if work.is_some() && words.len() + 1 >= crate::script_budget::SCRIPT_ITEMS {
+                        if policy
+                            .reply_items()
+                            .is_some_and(|limit| words.len() >= limit)
+                        {
                             return Err(invalid("ERR script command reply exceeds budget"));
                         }
                         budget.charge(word.len().saturating_add(64))?;
@@ -894,11 +944,9 @@ fn label_values_inner<E: Engine>(
             }
         }
     }
+    check_names(policy, words.iter().map(Vec::as_slice))?;
     #[cfg(feature = "lua")]
     if let Some(emit) = sink.as_deref_mut() {
-        if words.len() >= crate::script_budget::SCRIPT_ITEMS {
-            return Err(invalid("ERR script command reply exceeds budget"));
-        }
         let values: smallvec::SmallVec<[Option<&[u8]>; 8]> =
             words.iter().map(|w| Some(w.as_slice())).collect();
         emit(out, crate::engine::ReadReply::Set(&values));

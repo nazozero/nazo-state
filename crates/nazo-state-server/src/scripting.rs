@@ -1144,11 +1144,13 @@ fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion)
         #[cfg(feature = "timeseries")]
         ReadReply::SeriesRows(rows) if rows.len() * 3 < MAX_ARGUMENTS => Some(8 + rows.len() * 64),
         #[cfg(feature = "timeseries")]
-        ReadReply::SeriesAligned(page) => page.wire_bound(),
+        ReadReply::SeriesAligned(page) => page.wire_bound(crate::script_budget::reply_limits()),
         #[cfg(feature = "timeseries")]
-        ReadReply::SeriesQuery(page) => page.wire_bound(),
+        ReadReply::SeriesQuery(page) => page.wire_bound(crate::script_budget::reply_limits()),
         #[cfg(feature = "timeseries")]
-        ReadReply::SeriesInfo(page) => page.as_ref()?.wire_bound(),
+        ReadReply::SeriesInfo(page) => page
+            .as_ref()?
+            .wire_bound(crate::script_budget::reply_limits()),
         #[cfg(feature = "probabilistic")]
         ReadReply::SketchFlags { values, .. } if values.len() < MAX_ARGUMENTS => Some(
             8 + values

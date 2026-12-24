@@ -78,7 +78,17 @@ impl Read {
         out: &mut Vec<u8>,
         v: RespVersion,
     ) -> io::Result<bool> {
-        self.render_with(engine, key, flush, out, v, &mut None)
+        self.render_with(
+            engine,
+            key,
+            flush,
+            out,
+            v,
+            &mut super::NativeExecution {
+                budget: super::ExecutionBudget::Service,
+                sink: None,
+            },
+        )
     }
     pub(super) fn render_with(
         self,
@@ -87,15 +97,14 @@ impl Read {
         flush: bool,
         out: &mut Vec<u8>,
         v: RespVersion,
-        sink: &mut super::super::ReplySink<'_>,
+        exec: &mut super::NativeExecution<'_>,
     ) -> io::Result<bool> {
-        let budget = sink.is_some().then(RangeBudget::new);
+        let policy = exec.budget;
+        let budget = exec.budget.collection_work().map(RangeBudget::new);
         let mut read = |value: Option<&[u8]>| -> io::Result<bool> {
             let mut rows = Vec::new();
             if let Some(value) = value {
-                let view = TimeSeries::open(value).map_err(|_| {
-                    invalid("WRONGTYPE Operation against a key holding the wrong kind of value")
-                })?;
+                let view = RangeBudget::open(budget.as_ref(), value)?;
                 let floor = self.cursor.max(view.cutoff());
                 let chunks = view
                     .chunks
@@ -109,6 +118,12 @@ impl Read {
                     if row.0 < floor {
                         continue;
                     }
+                    if policy
+                        .reply_items()
+                        .is_some_and(|limit| rows.len() >= limit / 3)
+                    {
+                        return Err(invalid("ERR script command reply exceeds budget"));
+                    }
                     rows.push(row);
                     if rows.len() >= self.max.unwrap_or(usize::MAX) {
                         break;
@@ -118,7 +133,7 @@ impl Read {
             if !flush && rows.len() < self.min {
                 return Ok(false);
             }
-            emit_sample_rows(sink, out, rows, v)?;
+            emit_sample_rows(exec, out, rows, v)?;
             Ok(true)
         };
         if budget.is_some() {
@@ -135,9 +150,9 @@ pub(super) fn nrange(
     out: &mut Vec<u8>,
     v: RespVersion,
     reverse: bool,
-    sink: &mut super::super::ReplySink<'_>,
+    exec: &mut super::NativeExecution<'_>,
 ) -> io::Result<()> {
-    let budget = sink.is_some().then(RangeBudget::new);
+    let budget = exec.budget.collection_work().map(RangeBudget::new);
     let n = super::super::integer::<usize>(a.at(1))
         .ok()
         .filter(|n| *n > 0)
@@ -181,7 +196,10 @@ pub(super) fn nrange(
             let mut views = values[..n]
                 .iter()
                 .map(|v| {
-                    TimeSeries::open(v.ok_or_else(|| invalid("ERR TSDB: the key does not exist"))?)
+                    RangeBudget::open(
+                        budget.as_ref(),
+                        v.ok_or_else(|| invalid("ERR TSDB: the key does not exist"))?,
+                    )
                 })
                 .collect::<io::Result<Vec<_>>>()?;
             let mut more = Vec::new();
@@ -190,17 +208,16 @@ pub(super) fn nrange(
                     && let Some(source) = view.meta.source
                 {
                     if let Some(pos) = keys.iter().position(|k| *k == source) {
-                        view.meta.latest =
-                            values[pos]
-                                .map(TimeSeries::open)
-                                .transpose()?
-                                .and_then(|s| {
-                                    s.meta
-                                        .rules
-                                        .iter()
-                                        .find(|r| r.dest == keys[index])
-                                        .and_then(|r| r.latest())
-                                });
+                        view.meta.latest = values[pos]
+                            .map(|row| RangeBudget::open(budget.as_ref(), row))
+                            .transpose()?
+                            .and_then(|s| {
+                                s.meta
+                                    .rules
+                                    .iter()
+                                    .find(|r| r.dest == keys[index])
+                                    .and_then(|r| r.latest())
+                            });
                     } else {
                         more.push(source.to_vec());
                     }
@@ -217,7 +234,7 @@ pub(super) fn nrange(
             }
             let rows = aligned_with_budget(&columns, budget.as_ref())?;
             super::emit_sample_aligned(
-                sink,
+                exec,
                 out,
                 super::AlignedPage {
                     rows,

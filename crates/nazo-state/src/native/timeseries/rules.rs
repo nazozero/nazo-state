@@ -219,15 +219,22 @@ fn set_bucket(samples: &mut Vec<Sample>, bucket: u64, value: Option<Sample>) {
         (Err(_), None) => {}
     }
 }
-fn open_linked(value: Option<&[u8]>) -> io::Result<Option<TimeSeries<'_>>> {
+fn open_linked<'a>(
+    value: Option<&'a [u8]>,
+    work: Option<&std::cell::Cell<usize>>,
+) -> io::Result<Option<TimeSeries<'a>>> {
     value
         .filter(|v| v.starts_with(&[super::super::ESC, TAG]))
-        .map(TimeSeries::open)
+        .map(|v| TimeSeries::open_with_work(v, work))
         .transpose()
 }
 
-fn incoming_rule<'a>(value: Option<&'a [u8]>, key: &[u8]) -> io::Result<Option<Rule<'a>>> {
-    Ok(open_linked(value)?
+fn incoming_rule<'a>(
+    value: Option<&'a [u8]>,
+    key: &[u8],
+    work: Option<&std::cell::Cell<usize>>,
+) -> io::Result<Option<Rule<'a>>> {
+    Ok(open_linked(value, work)?
         .and_then(|source| source.meta.rules.into_iter().find(|rule| rule.dest == key)))
 }
 
@@ -236,17 +243,18 @@ fn reconcile(
     key: &[u8],
     keys: &[&[u8]],
     values: &[Option<&[u8]>],
+    work: Option<&std::cell::Cell<usize>>,
 ) -> io::Result<()> {
     let get = |name: &[u8]| keys.iter().position(|k| *k == name).and_then(|i| values[i]);
     if let Some(source) = view.meta.source {
-        let rule = incoming_rule(get(source), key)?;
+        let rule = incoming_rule(get(source), key, work)?;
         view.meta.latest = rule.as_ref().and_then(Rule::latest);
         if rule.is_none() {
             view.meta.source = None;
         }
     }
     for rule in std::mem::take(&mut view.meta.rules) {
-        if open_linked(get(rule.dest))?.is_some_and(|v| v.meta.source == Some(key)) {
+        if open_linked(get(rule.dest), work)?.is_some_and(|v| v.meta.source == Some(key)) {
             view.meta.rules.push(rule);
         }
     }
@@ -265,7 +273,9 @@ fn project_latest(
     if let Some((checked, row)) = source
         && incoming == checked
     {
-        let latest = incoming_rule(row, key)?.as_ref().and_then(Rule::latest);
+        let latest = incoming_rule(row, key, None)?
+            .as_ref()
+            .and_then(Rule::latest);
         return Ok(Ok(latest.or(view.last)));
     }
     Ok(Err(incoming.to_vec()))
@@ -297,7 +307,7 @@ impl<B: NativeBackend> Native<B> {
         &self,
         key: &[u8],
         latest: bool,
-        projected: bool,
+        work: Option<&std::cell::Cell<usize>>,
         read: impl FnOnce(TimeSeries<'_>) -> io::Result<R>,
     ) -> io::Result<R> {
         let mut read = Some(read);
@@ -306,13 +316,15 @@ impl<B: NativeBackend> Native<B> {
             let mut visit = |row: Option<&[u8]>,
                              checked: Option<(&[u8], Option<&[u8]>)>|
              -> io::Result<Edit<R>> {
-                let mut view = TimeSeries::open(row.ok_or_else(|| invalid(NO_KEY))?)?;
+                let row = row.ok_or_else(|| invalid(NO_KEY))?;
+                let mut view = TimeSeries::open_with_work(row, work)?;
                 if latest && let Some(incoming) = view.meta.source {
                     if let Some((name, value)) = checked
                         && name == incoming
                     {
-                        view.meta.latest =
-                            incoming_rule(value, key)?.as_ref().and_then(Rule::latest);
+                        view.meta.latest = incoming_rule(value, key, work)?
+                            .as_ref()
+                            .and_then(Rule::latest);
                     } else {
                         return Ok(Edit::Discover(vec![incoming.to_vec()]));
                     }
@@ -323,7 +335,7 @@ impl<B: NativeBackend> Native<B> {
                 self.0.native_read_many(&[key, name], |rows| {
                     visit(rows[0], Some((name, rows[1])))
                 })??
-            } else if projected {
+            } else if work.is_some() {
                 self.0
                     .native_read_projected(key, |row| visit(row, None))??
             } else {
@@ -343,6 +355,14 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         read: impl FnOnce(TimeSeries<'_>) -> io::Result<R>,
     ) -> io::Result<R> {
+        self.ts_read_with_work(key, None, read)
+    }
+    pub fn ts_read_with_work<R>(
+        &self,
+        key: &[u8],
+        work: Option<&std::cell::Cell<usize>>,
+        read: impl FnOnce(TimeSeries<'_>) -> io::Result<R>,
+    ) -> io::Result<R> {
         let mut read = Some(read);
         let mut extra = Vec::<Vec<u8>>::new();
         loop {
@@ -350,7 +370,7 @@ impl<B: NativeBackend> Native<B> {
             keys.extend(extra.iter().map(Vec::as_slice));
             let mut visit = |values: &[Option<&[u8]>]| -> io::Result<Edit<R>> {
                 let value = values[0].ok_or_else(|| invalid(NO_KEY))?;
-                let mut view = TimeSeries::open(value)?;
+                let mut view = TimeSeries::open_with_work(value, work)?;
                 let more: Vec<_> = view
                     .meta
                     .rules
@@ -363,7 +383,7 @@ impl<B: NativeBackend> Native<B> {
                 if !more.is_empty() {
                     return Ok(Edit::Discover(more));
                 }
-                reconcile(&mut view, key, &keys, values)?;
+                reconcile(&mut view, key, &keys, values, work)?;
                 (read.take().expect("single visit"))(view).map(Edit::Applied)
             };
             let result = if extra.is_empty() {
@@ -435,12 +455,12 @@ impl<B: NativeBackend> Native<B> {
                     return Ok((edits, missing));
                 }
                 let mut src = TimeSeries::open(entries[0].ok_or_else(|| invalid(NO_KEY))?.value)?;
-                reconcile(&mut src, source, &keys, &values)?;
+                reconcile(&mut src, source, &keys, &values, None)?;
                 if create.is_none() && !src.meta.rules.iter().any(|r| r.dest == dest) {
                     return Err(invalid("ERR TSDB: compaction rule does not exist"));
                 }
                 let mut dst = TimeSeries::open(entries[1].ok_or_else(|| invalid(NO_KEY))?.value)?;
-                reconcile(&mut dst, dest, &keys, &values)?;
+                reconcile(&mut dst, dest, &keys, &values, None)?;
                 if let Some((op, width, align)) = create {
                     if src.meta.source.is_some() {
                         return Err(invalid(

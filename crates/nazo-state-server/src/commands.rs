@@ -1770,7 +1770,7 @@ fn dispatch<E: Engine>(
         name if name.starts_with(b"FT.SUG") => return suggest::run(&db, name, a, out, v, exec),
         #[cfg(feature = "timeseries")]
         name if name.starts_with(b"TS.") => {
-            return timeseries::execute(adapter.0, name, a, out, v, &mut exec.sink);
+            return timeseries::execute(adapter.0, name, a, out, v, &mut exec);
         }
         #[cfg(feature = "timeseries")]
         name if name.starts_with(b"TIMESERIES.") => {
