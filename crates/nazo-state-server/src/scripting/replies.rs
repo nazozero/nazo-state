@@ -22,6 +22,69 @@ pub(super) fn tag(lua: &Lua, key: &str, bytes: &[u8]) -> omnilua::Result<Value> 
 #[cfg(feature = "search")]
 type OwnedSpellRows = Vec<(Vec<u8>, Vec<(Vec<u8>, usize)>)>;
 
+#[cfg(feature = "json")]
+enum OwnedJsonReadAtom {
+    Scalar(crate::engine::JsonScalar),
+    Keys(std::ops::Range<usize>),
+}
+#[cfg(feature = "json")]
+pub(super) struct OwnedJsonRead {
+    atoms: smallvec::SmallVec<[OwnedJsonReadAtom; 1]>,
+    bytes: Vec<u8>,
+    spans: Vec<std::ops::Range<usize>>,
+    array: bool,
+    extra: bool,
+}
+#[cfg(feature = "json")]
+impl OwnedJsonRead {
+    fn from_page(page: &crate::engine::JsonReadPage<'_>) -> Self {
+        let mut bytes = Vec::new();
+        let mut spans = Vec::new();
+        let atoms = page
+            .atoms
+            .iter()
+            .map(|atom| match atom {
+                crate::engine::JsonAtom::Scalar(scalar) => OwnedJsonReadAtom::Scalar(*scalar),
+                crate::engine::JsonAtom::Keys(map) => {
+                    let start = spans.len();
+                    for key in map.keys() {
+                        let at = bytes.len();
+                        bytes.extend_from_slice(key.as_bytes());
+                        spans.push(at..bytes.len());
+                    }
+                    OwnedJsonReadAtom::Keys(start..spans.len())
+                }
+            })
+            .collect();
+        Self {
+            atoms,
+            bytes,
+            spans,
+            array: page.array,
+            extra: page.extra,
+        }
+    }
+    fn into_lua(self, lua: &Lua, inner: RespVersion) -> omnilua::Result<Value> {
+        read_json_projection(
+            lua,
+            self.array,
+            self.extra,
+            self.atoms.len(),
+            |i| match &self.atoms[i] {
+                OwnedJsonReadAtom::Scalar(scalar) => json_scalar(lua, *scalar, inner),
+                OwnedJsonReadAtom::Keys(keys) => read_array(
+                    lua,
+                    self.spans[keys.clone()]
+                        .iter()
+                        .map(|span| Some(&self.bytes[span.clone()])),
+                    inner,
+                    None,
+                ),
+            },
+        )
+    }
+}
+
 /// The Function VM lives on another thread. Hold one packed payload for
 /// arrays instead of serializing protocol frames or allocating per element.
 pub(super) enum FunctionReply {
@@ -44,10 +107,7 @@ pub(super) enum FunctionReply {
     #[cfg(feature = "json")]
     JsonDocument(Box<crate::engine::JsonDocumentPage<'static>>),
     #[cfg(feature = "json")]
-    JsonReadScalar {
-        scalar: crate::engine::JsonScalar,
-        wrappers: u8,
-    },
+    JsonRead(OwnedJsonRead),
     Integer(i64),
     Score(f64),
     Scores(Vec<Option<f64>>),
@@ -155,8 +215,6 @@ pub(super) enum FunctionReply {
         bytes: Vec<u8>,
         spans: Vec<Option<std::ops::Range<usize>>>,
         set: bool,
-        #[cfg(feature = "json")]
-        wrappers: u8,
         #[cfg(feature = "search")]
         search: Option<crate::engine::SearchPageMeta>,
     },
@@ -222,20 +280,9 @@ impl FunctionReply {
                 Self::JsonDocument(Box::new(page.take_owned()))
             }
             #[cfg(feature = "json")]
-            crate::engine::ReadReply::JsonRead(page) => match &page.atom {
-                crate::engine::JsonAtom::Scalar(scalar) => Self::JsonReadScalar {
-                    scalar: *scalar,
-                    wrappers: page.wrappers,
-                },
-                crate::engine::JsonAtom::Keys(map) => Self::pack_array(
-                    map.keys().map(|key| Some(key.as_bytes())),
-                    capacity,
-                    false,
-                    page.wrappers,
-                    #[cfg(feature = "search")]
-                    None,
-                ),
-            },
+            crate::engine::ReadReply::JsonRead(page) => {
+                Self::JsonRead(OwnedJsonRead::from_page(page))
+            }
             crate::engine::ReadReply::Integer(n) => Self::Integer(n),
             crate::engine::ReadReply::Score(n) => Self::Score(n),
             crate::engine::ReadReply::Scores(scores) => Self::Scores(scores.to_vec()),
@@ -498,8 +545,6 @@ impl FunctionReply {
                 values.iter().copied(),
                 capacity,
                 false,
-                #[cfg(feature = "json")]
-                0,
                 #[cfg(feature = "search")]
                 None,
             ),
@@ -507,8 +552,6 @@ impl FunctionReply {
                 values.iter().copied(),
                 capacity,
                 true,
-                #[cfg(feature = "json")]
-                0,
                 #[cfg(feature = "search")]
                 None,
             ),
@@ -517,8 +560,6 @@ impl FunctionReply {
                 page.names.iter().copied().map(Some),
                 capacity,
                 false,
-                #[cfg(feature = "json")]
-                0,
                 Some(page.meta),
             ),
             #[cfg(feature = "search")]
@@ -599,7 +640,6 @@ impl FunctionReply {
         values: impl ExactSizeIterator<Item = Option<&'a [u8]>>,
         capacity: usize,
         set: bool,
-        #[cfg(feature = "json")] wrappers: u8,
         #[cfg(feature = "search")] search: Option<crate::engine::SearchPageMeta>,
     ) -> Self {
         let mut bytes = Vec::with_capacity(if values.len() == 0 { 0 } else { capacity });
@@ -616,8 +656,6 @@ impl FunctionReply {
             bytes,
             spans,
             set,
-            #[cfg(feature = "json")]
-            wrappers,
             #[cfg(feature = "search")]
             search,
         }
@@ -643,9 +681,7 @@ impl FunctionReply {
             #[cfg(feature = "json")]
             Self::JsonDocument(page) => read_json_document(lua, &page, inner),
             #[cfg(feature = "json")]
-            Self::JsonReadScalar { scalar, wrappers } => {
-                wrap_json_read(lua, json_scalar(lua, scalar, inner)?, wrappers)
-            }
+            Self::JsonRead(page) => page.into_lua(lua, inner),
             Self::Integer(n) => Ok(Value::Integer(n)),
             Self::Score(n) => read_score(lua, n, inner),
             Self::Scores(scores) => read_optional_scores(lua, &scores, inner),
@@ -840,8 +876,6 @@ impl FunctionReply {
                 bytes,
                 spans,
                 set,
-                #[cfg(feature = "json")]
-                wrappers,
                 #[cfg(feature = "search")]
                 search,
             } => {
@@ -853,11 +887,7 @@ impl FunctionReply {
                 if set {
                     return read_set(lua, items, inner);
                 }
-                let value = read_array(lua, items, inner, None)?;
-                #[cfg(feature = "json")]
-                return wrap_json_read(lua, value, wrappers);
-                #[cfg(not(feature = "json"))]
-                Ok(value)
+                read_array(lua, items, inner, None)
             }
             #[cfg(feature = "search")]
             Self::SearchAggregate(page) => read_aggregate(lua, &page, inner),
@@ -943,15 +973,18 @@ pub(super) fn read_to_lua(
         #[cfg(feature = "json")]
         crate::engine::ReadReply::JsonDocument(page) => read_json_document(lua, &page, inner),
         #[cfg(feature = "json")]
-        crate::engine::ReadReply::JsonRead(page) => {
-            let value = match &page.atom {
-                crate::engine::JsonAtom::Scalar(scalar) => json_scalar(lua, *scalar, inner)?,
+        crate::engine::ReadReply::JsonRead(page) => read_json_projection(
+            lua,
+            page.array,
+            page.extra,
+            page.atoms.len(),
+            |i| match &page.atoms[i] {
+                crate::engine::JsonAtom::Scalar(scalar) => json_scalar(lua, *scalar, inner),
                 crate::engine::JsonAtom::Keys(map) => {
-                    read_array(lua, map.keys().map(|key| Some(key.as_bytes())), inner, None)?
+                    read_array(lua, map.keys().map(|key| Some(key.as_bytes())), inner, None)
                 }
-            };
-            wrap_json_read(lua, value, page.wrappers)
-        }
+            },
+        ),
         crate::engine::ReadReply::Integer(n) => Ok(Value::Integer(n)),
         crate::engine::ReadReply::Score(n) => read_score(lua, n, inner),
         crate::engine::ReadReply::Scores(scores) => read_optional_scores(lua, scores, inner),
@@ -2197,20 +2230,35 @@ fn json_scalar(
     use crate::engine::JsonScalar::*;
     match scalar {
         Null => Ok(super::nested_null(inner)),
-        EmptyArray => lua.create_table().map(Value::Table),
         Integer(n) => Ok(Value::Integer(n)),
         Text(value) => read_item(lua, Some(value), inner),
     }
 }
 
 #[cfg(feature = "json")]
-fn wrap_json_read(lua: &Lua, mut value: Value, wrappers: u8) -> omnilua::Result<Value> {
-    for _ in 0..wrappers {
+fn read_json_projection(
+    lua: &Lua,
+    array: bool,
+    extra: bool,
+    count: usize,
+    mut read: impl FnMut(usize) -> omnilua::Result<Value>,
+) -> omnilua::Result<Value> {
+    let value = if array {
+        let table = lua.create_table()?;
+        for i in 0..count {
+            table.raw_set(i + 1, read(i)?)?;
+        }
+        Value::Table(table)
+    } else {
+        read(0)?
+    };
+    if extra {
         let table = lua.create_table()?;
         table.raw_set(1, value)?;
-        value = Value::Table(table);
+        Ok(Value::Table(table))
+    } else {
+        Ok(value)
     }
-    Ok(value)
 }
 
 #[cfg(feature = "json")]

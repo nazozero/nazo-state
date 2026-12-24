@@ -1049,8 +1049,6 @@ impl ReadReply<'_> {
 #[derive(Clone, Copy)]
 pub enum JsonScalar {
     Null,
-    #[cfg(feature = "lua")]
-    EmptyArray,
     Integer(i64),
     Text(&'static [u8]),
 }
@@ -1066,8 +1064,6 @@ impl JsonAtom<'_> {
     pub(crate) fn append(&self, out: &mut Vec<u8>, version: RespVersion) {
         match self {
             Self::Scalar(JsonScalar::Null) => out.extend_from_slice(crate::resp::nil(version)),
-            #[cfg(feature = "lua")]
-            Self::Scalar(JsonScalar::EmptyArray) => crate::resp::array(out, 0),
             Self::Scalar(JsonScalar::Integer(n)) => crate::resp::int(out, *n),
             Self::Scalar(JsonScalar::Text(bytes)) => {
                 bulk(out, Some(bytes));
@@ -1084,18 +1080,24 @@ impl JsonAtom<'_> {
 
 #[cfg(all(feature = "lua", feature = "json"))]
 pub struct JsonReadPage<'a> {
-    pub(crate) atom: JsonAtom<'a>,
-    pub(crate) wrappers: u8,
+    pub(crate) atoms: &'a [JsonAtom<'a>],
+    pub(crate) array: bool,
+    pub(crate) extra: bool,
     pub(crate) wire_bound: usize,
 }
 
 #[cfg(all(feature = "lua", feature = "json"))]
 impl JsonReadPage<'_> {
     pub(crate) fn append(&self, out: &mut Vec<u8>, version: RespVersion) {
-        for _ in 0..self.wrappers {
+        if self.extra {
             crate::resp::array(out, 1);
         }
-        self.atom.append(out, version);
+        if self.array {
+            crate::resp::array(out, self.atoms.len());
+        }
+        for atom in self.atoms {
+            atom.append(out, version);
+        }
     }
 }
 

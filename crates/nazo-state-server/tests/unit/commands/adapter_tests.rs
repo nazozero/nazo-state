@@ -348,8 +348,8 @@ fn native_json_read_reply_borrows_object_keys_without_wire() {
         assert!(wire.is_empty());
         match reply {
             ReadReply::JsonRead(page) => {
-                assert_eq!(page.wrappers, 1);
-                let JsonAtom::Keys(map) = &page.atom else {
+                assert!(page.array && !page.extra);
+                let JsonAtom::Keys(map) = &page.atoms[0] else {
                     panic!("expected borrowed keys")
                 };
                 assert_eq!(
@@ -868,4 +868,121 @@ fn native_wire_collection_and_lcs_admit_concrete_limits_without_sink() {
     }
     assert!(run(&[b"LCS", b"a", b"b"], limited).starts_with(b"-ERR Insufficient memory"));
     assert_eq!(run(&[b"LCS", b"a", b"b"], service), b"$4\r\nabef\r\n");
+}
+
+#[cfg(all(feature = "lua", feature = "json"))]
+#[test]
+fn json_multi_selection_uses_one_borrowed_projection_and_actual_reply_limits() {
+    use super::{
+        Args, ExecutionBudget, ExecutionLimits, NativeExecution, ReadReply, ReplyLimits,
+        RespVersion, execute,
+    };
+    use crate::engine::JsonAtom;
+    const LIMIT: ExecutionLimits = ExecutionLimits {
+        collection_work: 128,
+        reply: ReplyLimits {
+            nodes: 3,
+            value_bytes: 1024,
+            frame_bytes: 512,
+        },
+        canonical_set_order: false,
+        pattern_bytes: 32,
+        #[cfg(feature = "vector")]
+        vector_work: 1024,
+        #[cfg(feature = "vector")]
+        vector_filter_bytes: 1024,
+        #[cfg(feature = "search")]
+        search_timeout: std::time::Duration::from_millis(10),
+        #[cfg(feature = "search")]
+        aggregation_bytes: 4096,
+        #[cfg(feature = "search")]
+        spelling_work: 32,
+    };
+    let db = ByteStore::new(4);
+    let mut out = Vec::new();
+    let setup = [
+        b"JSON.SET".as_slice(),
+        b"doc",
+        b"$",
+        br#"{"items":[{"a":1},{"b":2}]}"#,
+    ];
+    assert!(
+        execute(
+            &db,
+            setup[0],
+            Args::Borrowed(&setup),
+            &mut out,
+            RespVersion::Resp2,
+            NativeExecution {
+                budget: ExecutionBudget::Service,
+                sink: None
+            }
+        )
+        .unwrap()
+    );
+    assert_eq!(out, b"+OK\r\n");
+    let args = [b"JSON.OBJKEYS".as_slice(), b"doc", b"$.items[*]"];
+    out.clear();
+    let mut seen = false;
+    let mut emit = |wire: &mut Vec<u8>, reply: ReadReply<'_>| {
+        assert!(wire.is_empty());
+        let ReadReply::JsonRead(page) = reply else {
+            panic!("expected native JSON projection")
+        };
+        assert!(page.array && !page.extra);
+        assert_eq!(page.atoms.len(), 2);
+        for (atom, key) in page.atoms.iter().zip(["a", "b"]) {
+            let JsonAtom::Keys(map) = atom else {
+                panic!("expected borrowed map")
+            };
+            assert!(map.contains_key(key));
+        }
+        seen = true;
+    };
+    assert!(
+        execute(
+            &db,
+            args[0],
+            Args::Borrowed(&args),
+            &mut out,
+            RespVersion::Resp2,
+            NativeExecution {
+                budget: crate::script_budget::EXECUTION,
+                sink: Some(&mut emit)
+            }
+        )
+        .unwrap()
+    );
+    assert!(seen && out.is_empty());
+    assert!(
+        execute(
+            &db,
+            args[0],
+            Args::Borrowed(&args),
+            &mut out,
+            RespVersion::Resp2,
+            NativeExecution {
+                budget: ExecutionBudget::Limited(&LIMIT),
+                sink: None
+            }
+        )
+        .unwrap()
+    );
+    assert!(out.starts_with(b"-ERR script command reply exceeds budget"));
+    out.clear();
+    assert!(
+        execute(
+            &db,
+            args[0],
+            Args::Borrowed(&args),
+            &mut out,
+            RespVersion::Resp2,
+            NativeExecution {
+                budget: ExecutionBudget::Service,
+                sink: None
+            }
+        )
+        .unwrap()
+    );
+    assert_eq!(out, b"*2\r\n*1\r\n$1\r\na\r\n*1\r\n$1\r\nb\r\n");
 }

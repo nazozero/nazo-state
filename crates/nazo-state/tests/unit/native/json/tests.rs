@@ -20,7 +20,10 @@ fn diagnostic_size_counts_the_stored_encoding_including_typed_metadata() -> io::
             db.json_set_with_hint(b"doc", &path("$"), value, JsonSetMode::Set, hint)?;
             let stored = store.read(b"doc", |bytes| bytes.unwrap().len());
             db.json_selections(b"doc", &[b"$"], |selected| {
-                assert_eq!(selected.unwrap().1[0][0].storage_size()?, stored);
+                let selected = &selected.unwrap().1[0][0];
+                assert_eq!(selected.storage_size()?, stored);
+                assert_eq!(selected.storage_size_with_limit(stored)?, stored);
+                assert!(selected.storage_size_with_limit(stored - 1).is_err());
                 Ok(())
             })?;
         }

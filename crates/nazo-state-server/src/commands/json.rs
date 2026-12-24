@@ -204,37 +204,47 @@ pub(super) fn execute(
                     return Ok(());
                 };
                 if modern {
+                    if exec.budget.reply_limits().is_some_and(|limits| {
+                        selected[0].len() >= limits.nodes
+                            || selected[0].len().saturating_mul(24).saturating_add(8)
+                                > limits.frame_bytes
+                    }) {
+                        return Err(super::invalid("ERR script command reply exceeds budget"));
+                    }
+                    let mut remaining = exec.budget.max_value_bytes();
+                    let sizes = selected[0].iter().map(|value| {
+                        let size =
+                            value.storage_size_with_limit(remaining.unwrap_or(usize::MAX))?;
+                        if let Some(remaining) = &mut remaining {
+                            *remaining = remaining.checked_sub(size).ok_or_else(|| {
+                                super::invalid("ERR script JSON path exceeds work budget")
+                            })?;
+                        }
+                        Ok::<_, io::Error>(size as i64)
+                    });
                     #[cfg(feature = "lua")]
                     if exec.sink.is_some() {
-                        if selected[0].len() >= crate::script_budget::SCRIPT_ITEMS {
-                            return Err(super::invalid("ERR script command reply exceeds budget"));
-                        }
-                        let mut work = 0usize;
-                        let sizes = selected[0]
-                            .iter()
-                            .map(|value| {
-                                let size = value.storage_size()?;
-                                work = work.saturating_add(size);
-                                if work > crate::script_budget::SCRIPT_VALUE_BYTES {
-                                    return Err(super::invalid(
-                                        "ERR script JSON path exceeds work budget",
-                                    ));
-                                }
-                                Ok(Some(size as i64))
-                            })
+                        let sizes = sizes
+                            .map(|size| size.map(Some))
                             .collect::<io::Result<Vec<_>>>()?;
                         super::optional_integers(&mut exec.sink, out, &sizes, ver);
                         return Ok(());
                     }
                     count(out, b'*', selected[0].len());
-                    for value in &selected[0] {
-                        int(out, value.storage_size()? as i64);
+                    for size in sizes {
+                        int(out, size?);
                     }
                 } else {
                     let value = selected[0]
                         .first()
                         .ok_or_else(|| super::invalid("ERR Path does not exist"))?;
-                    super::scalar_integer(&mut exec.sink, out, value.storage_size()? as i64);
+                    super::scalar_integer(
+                        &mut exec.sink,
+                        out,
+                        value.storage_size_with_limit(
+                            exec.budget.max_value_bytes().unwrap_or(usize::MAX),
+                        )? as i64,
+                    );
                 }
                 Ok(())
             });
@@ -439,38 +449,69 @@ fn read_projection(
             Err(super::invalid("ERR Path does not exist"))
         }
     };
+    let mut work = exec.budget.collection_work();
+    let mut needle = None;
     #[cfg(feature = "lua")]
-    if let Some(emit) = exec.sink.as_deref_mut() {
-        // One native static selection. Keep aggregate shape separate from
-        // the selected value, including an empty path and a missing key.
-        let (atom, wrappers) = match values {
-            None => (JsonAtom::Scalar(JsonScalar::Null), u8::from(extra)),
-            Some([]) if modern => (JsonAtom::Scalar(JsonScalar::EmptyArray), u8::from(extra)),
-            Some([]) => (missing()?, u8::from(extra)),
-            Some([node]) => (
-                project_node(name, a, node, modern, exec.budget)?,
-                u8::from(extra) + u8::from(modern),
-            ),
-            Some(_) => return Err(super::invalid("ERR script JSON path exceeds work budget")),
-        };
-        let mut size = 64 + usize::from(wrappers) * 4;
-        if let JsonAtom::Keys(map) = &atom {
-            if map.len() + usize::from(wrappers) + 1 > crate::script_budget::SCRIPT_ITEMS {
+    if let Some(limits) = exec
+        .budget
+        .reply_limits()
+        .or_else(|| exec.sink.is_some().then_some(super::ReplyLimits::SERVICE))
+    {
+        let array = modern && values.is_some();
+        let mut atoms = smallvec::SmallVec::<[JsonAtom<'_>; 1]>::new();
+        let mut nodes = usize::from(extra) + usize::from(array);
+        let mut size = 8 + usize::from(extra) * 4 + usize::from(array) * 8;
+        let mut push = |atom| -> io::Result<()> {
+            nodes = nodes.saturating_add(1);
+            size = size.saturating_add(64);
+            if let JsonAtom::Keys(map) = &atom {
+                nodes = nodes.saturating_add(map.len());
+                if nodes > limits.nodes {
+                    return Err(super::invalid("ERR script command reply exceeds budget"));
+                }
+                for key in map.keys() {
+                    if key.len() > limits.value_bytes {
+                        return Err(super::invalid("ERR script command reply exceeds budget"));
+                    }
+                    size = size.saturating_add(key.len()).saturating_add(32);
+                    if size > limits.frame_bytes {
+                        return Err(super::invalid("ERR script command reply exceeds budget"));
+                    }
+                }
+            }
+            if matches!(&atom, JsonAtom::Scalar(JsonScalar::Text(value)) if value.len() > limits.value_bytes)
+                || nodes > limits.nodes
+                || size > limits.frame_bytes
+            {
                 return Err(super::invalid("ERR script command reply exceeds budget"));
             }
-            for key in map.keys() {
-                size = size.saturating_add(key.len() + 32);
-                if size > crate::script_budget::SCRIPT_FRAME_BYTES {
-                    return Err(super::invalid("ERR script command reply exceeds budget"));
+            atoms.push(atom);
+            Ok(())
+        };
+        match values {
+            None => push(JsonAtom::Scalar(JsonScalar::Null))?,
+            Some([]) if !modern => push(missing()?)?,
+            Some(values) => {
+                let selected = if modern { values } else { &values[..1] };
+                for node in selected {
+                    push(project_node(name, a, node, modern, &mut work, &mut needle)?)?;
                 }
             }
         }
+        if nodes > limits.nodes || size > limits.frame_bytes {
+            return Err(super::invalid("ERR script command reply exceeds budget"));
+        }
         let page = crate::engine::JsonReadPage {
-            atom,
-            wrappers,
+            atoms: &atoms,
+            array,
+            extra,
             wire_bound: size,
         };
-        emit(out, crate::engine::ReadReply::JsonRead(&page));
+        if let Some(emit) = exec.sink.as_deref_mut() {
+            emit(out, crate::engine::ReadReply::JsonRead(&page));
+        } else {
+            page.append(out, ver);
+        }
         return Ok(());
     }
     if extra {
@@ -488,7 +529,7 @@ fn read_projection(
     }
     let values = if modern { values } else { &values[..1] };
     for node in values {
-        project_node(name, a, node, modern, exec.budget)?.append(out, ver);
+        project_node(name, a, node, modern, &mut work, &mut needle)?.append(out, ver);
     }
     Ok(())
 }
@@ -498,7 +539,8 @@ fn project_node<'v>(
     a: Args<'_>,
     node: &'v Value,
     modern: bool,
-    budget: super::ExecutionBudget,
+    work: &mut Option<usize>,
+    needle: &mut Option<Value>,
 ) -> io::Result<JsonAtom<'v>> {
     use JsonAtom::*;
     use JsonScalar::*;
@@ -513,8 +555,13 @@ fn project_node<'v>(
         }
         b"JSON.ARRINDEX" => {
             if let Some(array) = node.as_array() {
-                let needle: Value = serde_json::from_slice(a.at(3))
-                    .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
+                if needle.is_none() {
+                    *needle = Some(
+                        serde_json::from_slice(a.at(3))
+                            .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?,
+                    );
+                }
+                let needle = needle.as_ref().expect("parsed array search value");
                 let len = array.len() as i64;
                 let start: i64 = a.get(4).map(super::integer).transpose()?.unwrap_or(0);
                 let stop: i64 = a.get(5).map(super::integer).transpose()?.unwrap_or(0);
@@ -528,14 +575,16 @@ fn project_node<'v>(
                 let start = offset(start) as usize;
                 let end = if stop == 0 { len } else { offset(stop) } as usize;
                 let range = array.get(start..end);
-                if let Some(work) = budget.collection_work()
-                    && range.is_some_and(|r| r.len() > work)
-                {
-                    return Err(super::invalid("ERR script JSON array work exceeds budget"));
+                if let Some(remaining) = work {
+                    *remaining = remaining
+                        .checked_sub(range.map_or(0, <[Value]>::len))
+                        .ok_or_else(|| {
+                            super::invalid("ERR script JSON array work exceeds budget")
+                        })?;
                 }
                 Integer(
                     range
-                        .and_then(|s| s.iter().position(|v| v == &needle))
+                        .and_then(|s| s.iter().position(|v| v == needle))
                         .map_or(-1, |i| (i + start) as i64),
                 )
             } else if modern {

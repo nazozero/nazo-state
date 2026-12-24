@@ -72,13 +72,27 @@ impl<'a> JsonSelection<'a> {
     /// entry and allocator overhead. Count the stream without allocating a
     /// second document, including numeric-array metadata and precision data.
     pub fn storage_size(&self) -> io::Result<usize> {
-        struct Size(usize);
+        self.storage_size_with_limit(usize::MAX)
+    }
+
+    pub fn storage_size_with_limit(&self, limit: usize) -> io::Result<usize> {
+        struct Size {
+            bytes: usize,
+            limit: usize,
+        }
+        impl Size {
+            fn charge(&mut self, bytes: usize) -> io::Result<()> {
+                self.bytes = self
+                    .bytes
+                    .checked_add(bytes)
+                    .filter(|n| *n <= self.limit)
+                    .ok_or_else(|| invalid("ERR script JSON path exceeds work budget"))?;
+                Ok(())
+            }
+        }
         impl io::Write for Size {
             fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-                self.0 = self
-                    .0
-                    .checked_add(bytes.len())
-                    .ok_or_else(|| invalid("JSON size overflow"))?;
+                self.charge(bytes.len())?;
                 Ok(bytes.len())
             }
             fn flush(&mut self) -> io::Result<()> {
@@ -87,36 +101,63 @@ impl<'a> JsonSelection<'a> {
         }
         fn arrays(
             value: &Value,
-            path: &str,
+            path_bytes: usize,
             types: &std::collections::HashMap<usize, typed::Kind>,
             found: &mut bool,
-            size: &mut usize,
-        ) {
+            size: &mut Size,
+        ) -> io::Result<()> {
+            if types.is_empty() && *found {
+                return Ok(());
+            }
             match value {
                 Value::Array(values) => {
-                    *found = true;
+                    if !*found {
+                        size.charge(10)?;
+                        *found = true;
+                    }
                     if let Some(kind) = types.get(&(value as *const Value as usize)) {
-                        let width = match kind {
+                        let width: usize = match kind {
                             typed::Kind::F16 | typed::Kind::BF16 => 2,
                             typed::Kind::F32 => 4,
                             _ => 0,
                         };
-                        *size += 9 + path.len() + width * values.len();
+                        size.charge(
+                            9usize
+                                .saturating_add(path_bytes)
+                                .saturating_add(width.saturating_mul(values.len())),
+                        )?;
                     }
                     for (index, value) in values.iter().enumerate() {
-                        arrays(value, &format!("{path}/{index}"), types, found, size);
+                        arrays(
+                            value,
+                            path_bytes
+                                .saturating_add(1)
+                                .saturating_add(index_pointer_bytes(index)),
+                            types,
+                            found,
+                            size,
+                        )?;
                     }
                 }
                 Value::Object(values) => {
                     for (key, value) in values {
-                        let escaped = key.replace('~', "~0").replace('/', "~1");
-                        arrays(value, &format!("{path}/{escaped}"), types, found, size);
+                        arrays(
+                            value,
+                            path_bytes
+                                .saturating_add(1)
+                                .saturating_add(field_pointer_bytes(key)),
+                            types,
+                            found,
+                            size,
+                        )?;
                     }
                 }
                 _ => (),
             }
+            Ok(())
         }
-        let mut size = Size(HEADER.len());
+        let mut size = Size { bytes: 0, limit };
+        size.charge(HEADER.len())?;
         json_write(
             &mut size,
             &typed::Rendered {
@@ -125,8 +166,8 @@ impl<'a> JsonSelection<'a> {
             },
         )?;
         let mut found = false;
-        arrays(self.value, "", self.types, &mut found, &mut size.0);
-        Ok(size.0 + if found { 10 } else { 0 })
+        arrays(self.value, 0, self.types, &mut found, &mut size)?;
+        Ok(size.bytes)
     }
 }
 
@@ -1136,6 +1177,7 @@ impl<B: NativeBackend> Native<B> {
             let Some(raw) = raw else {
                 return visit(None);
             };
+            let contents = contents(raw)?;
             let mut paths = raw_paths
                 .iter()
                 .map(|raw| DocumentPath::parse(raw))
@@ -1149,7 +1191,7 @@ impl<B: NativeBackend> Native<B> {
                     path.limit_selection(work / n, bytes)?;
                 }
             }
-            let doc = typed::Document::stored(contents(raw)?)?;
+            let doc = typed::Document::stored(contents)?;
             let types = doc.types();
             let computed = paths
                 .iter()
