@@ -77,30 +77,164 @@ fn indices(len: usize, count: i64, rng: &mut Random) -> io::Result<Vec<usize>> {
         Ok(indexes)
     }
 }
-fn charge_sample(script: bool, seen: usize, copied: &mut usize, bytes: usize) -> io::Result<()> {
-    if script {
-        *copied = copied.saturating_add(bytes);
-        if seen > crate::script_budget::SCRIPT_COLLECTION_WORK
-            || *copied > crate::script_budget::SCRIPT_VALUE_BYTES
-        {
-            return Err(invalid("ERR script random selection exceeds work budget"));
-        }
-    }
-    Ok(())
+#[derive(Clone, Copy)]
+struct SampleLimits {
+    work: usize,
+    bytes: usize,
+    items: usize,
 }
 
-fn check_count(script: bool, population: usize, requested: i64, width: usize) -> io::Result<()> {
-    if script && population != 0 {
-        let count = if requested < 0 {
-            requested.unsigned_abs()
+// All random reads sample the same way. A reservoir needs only the requested
+// rows, even when the population is much larger. Bounds apply to real visits
+// and copied bytes, while the ordinary visitor is monomorphized without them.
+struct Reservoir<T> {
+    values: Vec<T>,
+    requested: i64,
+    limit: usize,
+    width: usize,
+    seen: usize,
+    copied: usize,
+    limits: Option<SampleLimits>,
+}
+impl<T> Reservoir<T> {
+    fn new(requested: i64, width: usize, limits: Option<SampleLimits>) -> Self {
+        let limit = if requested.unsigned_abs() <= resp::MAX_FRAME as u64 / 5 {
+            requested.unsigned_abs() as usize
         } else {
-            (requested as u64).min(population as u64)
+            0
         };
-        if count.saturating_mul(width as u64) >= crate::script_budget::SCRIPT_ITEMS as u64 {
-            return Err(invalid("ERR script command reply exceeds budget"));
+        Self {
+            values: Vec::new(),
+            requested,
+            limit,
+            width,
+            seen: 0,
+            copied: 0,
+            limits,
         }
     }
-    Ok(())
+
+    fn visit<const BOUNDED: bool>(
+        &mut self,
+        rng: &mut Random,
+        bytes: usize,
+        make: impl FnOnce() -> T,
+    ) -> io::Result<()> {
+        self.seen += 1;
+        if BOUNDED {
+            let limits = self.limits.expect("bounded sampling limits");
+            let count = if self.requested < 0 {
+                self.requested.unsigned_abs()
+            } else {
+                (self.requested as u64).min(self.seen as u64)
+            };
+            if count.saturating_mul(self.width as u64) > limits.items as u64 {
+                return Err(invalid("ERR script command reply exceeds budget"));
+            }
+            if self.seen > limits.work {
+                return Err(invalid("ERR script random selection exceeds work budget"));
+            }
+        }
+        let slot = if self.seen <= self.limit {
+            self.seen - 1
+        } else {
+            rng.next(self.seen)
+        };
+        if slot < self.limit {
+            if BOUNDED {
+                self.copied = self.copied.saturating_add(bytes);
+                if self.copied > self.limits.expect("bounded sampling limits").bytes {
+                    return Err(invalid("ERR script random selection exceeds work budget"));
+                }
+            }
+            let value = make();
+            if slot == self.values.len() {
+                self.values.push(value);
+            } else {
+                self.values[slot] = value;
+            }
+        }
+        Ok(())
+    }
+    fn finish(self, rng: &mut Random) -> io::Result<(Vec<T>, Vec<usize>)> {
+        let mut selection = indices(
+            if self.requested < 0 {
+                self.seen
+            } else {
+                self.values.len()
+            },
+            self.requested,
+            rng,
+        )?;
+        if self.requested < 0 && self.seen > self.values.len() {
+            // With replacement, preserve the equality pattern of draws from
+            // the full population. Map distinct draws uniformly to the
+            // distinct sampled rows, rather than sampling the reservoir with
+            // replacement (which would exaggerate duplicate probability).
+            let mut order = indices(self.values.len(), self.limit as i64, rng)?.into_iter();
+            let mut slots = std::collections::HashMap::new();
+            for slot in &mut selection {
+                *slot = *slots.entry(*slot).or_insert_with(|| order.next().unwrap());
+            }
+        }
+        Ok((self.values, selection))
+    }
+}
+
+fn sample_set<const BOUNDED: bool>(
+    db: &Native<impl NativeBackend>,
+    key: &[u8],
+    requested: i64,
+    limits: Option<SampleLimits>,
+    rng: &mut Random,
+) -> io::Result<(Vec<Vec<u8>>, Vec<usize>)> {
+    let mut sample = Reservoir::new(requested, 1, limits);
+    db.visit_smembers(key, |member| {
+        sample.visit::<BOUNDED>(rng, member.len(), || member.to_vec())
+    })?;
+    sample.finish(rng)
+}
+
+fn sample_hash<const BOUNDED: bool>(
+    db: &Native<impl NativeBackend>,
+    key: &[u8],
+    requested: i64,
+    width: usize,
+    extra: bool,
+    limits: Option<SampleLimits>,
+    rng: &mut Random,
+) -> io::Result<(Vec<(Vec<u8>, Vec<u8>)>, Vec<usize>)> {
+    let mut sample = Reservoir::new(requested, width, limits);
+    db.visit_hgetall(key, |field, value| {
+        sample.visit::<BOUNDED>(
+            rng,
+            field
+                .len()
+                .saturating_add(if extra { value.len() } else { 0 }),
+            || {
+                (
+                    field.to_vec(),
+                    if extra { value.to_vec() } else { Vec::new() },
+                )
+            },
+        )
+    })?;
+    sample.finish(rng)
+}
+
+fn sample_scores<const BOUNDED: bool>(
+    db: &Native<impl NativeBackend>,
+    key: &[u8],
+    requested: i64,
+    width: usize,
+    limits: Option<SampleLimits>,
+    rng: &mut Random,
+) -> io::Result<(Vec<(Vec<u8>, f64)>, Vec<usize>)> {
+    let mut sample = Reservoir::new(requested, width, limits);
+    db.visit_zrange(key, 0, -1, |member, score| {
+        sample.visit::<BOUNDED>(rng, member.len(), || (member.to_vec(), score))
+    })?;
+    sample.finish(rng)
 }
 
 pub(super) fn run(
@@ -137,34 +271,65 @@ pub(super) fn run(
         } else {
             false
         };
+        let mut rng = Random::new();
+        let reply_limits = exec.budget.reply_limits();
+        let sample_limits = exec
+            .budget
+            .collection_work()
+            .zip(reply_limits)
+            .map(|(work, reply)| SampleLimits {
+                work,
+                bytes: reply.value_bytes,
+                items: reply.nodes.saturating_sub(1),
+            });
+        // These two commands may physically reclaim expired members before
+        // sampling. Their full stored cardinality is constant-time metadata;
+        // reject an oversized scan before any reclamation. The same staged
+        // row is used by the following native read, without an extra access
+        // observation.
+        if let Some(limits) = sample_limits {
+            let _peek = nazo_state::AccessNoTouch::enter();
+            let stored = if name == b"HRANDFIELD" {
+                Some(db.hlen(a.at(1))?)
+            } else if name == b"SRANDMEMBER" {
+                Some(db.scard(a.at(1))?)
+            } else {
+                None
+            };
+            if stored.is_some_and(|count| count > limits.work) {
+                return Err(invalid("ERR script random selection exceeds work budget"));
+            }
+        }
         if name == b"HRANDFIELD" {
             db.hpurge_expired(a.at(1))?;
         } else if name == b"SRANDMEMBER" {
             db.spurge_expired(a.at(1))?;
         }
-        let mut rng = Random::new();
+        let width = if extra {
+            if ver == RespVersion::Resp3 { 3 } else { 2 }
+        } else {
+            1
+        };
         if name == b"SPOP" {
             let take = usize::try_from(requested)
                 .map_err(|_| invalid("ERR value is out of range, must be positive"))?;
-            let mut budget = exec
-                .budget
-                .script()
-                .then_some(nazo_state::native::SetPopBudget {
-                    max_items: crate::script_budget::SCRIPT_ITEMS - 1,
-                    max_input_bytes: crate::script_budget::SCRIPT_VALUE_BYTES,
-                    max_work: crate::script_budget::SCRIPT_COLLECTION_WORK,
+            let mut budget = sample_limits.zip(reply_limits).map(|(sample, reply)| {
+                nazo_state::native::SetPopBudget {
+                    max_items: sample.items,
+                    max_input_bytes: sample.bytes,
+                    max_work: sample.work,
                     remaining_bytes: if n == 2 {
-                        crate::script_budget::SCRIPT_VALUE_BYTES
+                        reply.value_bytes
                     } else {
-                        crate::script_budget::SCRIPT_FRAME_BYTES
-                            - 32 * crate::script_budget::SCRIPT_ITEMS
+                        reply.frame_bytes.saturating_sub(32 * reply.nodes)
                     },
-                });
+                }
+            });
             let values =
                 db.spop_count_bounded(a.at(1), take, |limit| rng.next(limit), budget.as_mut())?;
             if n == 2 {
                 super::scalar_item(&mut exec.sink, out, values.first().map(Vec::as_slice), ver);
-            } else if exec.budget.script() {
+            } else if reply_limits.is_some() || exec.sink.is_some() {
                 let values: Vec<_> = values.iter().map(|v| Some(v.as_slice())).collect();
                 super::projected_items(&mut exec, out, &values, ver, true)?;
             } else {
@@ -182,20 +347,11 @@ pub(super) fn run(
                 }
             }
         } else if name == b"SRANDMEMBER" {
-            let values = if exec.budget.script() {
-                let mut rows = Vec::new();
-                let mut copied = 0;
-                db.visit_smembers(a.at(1), |m| {
-                    charge_sample(true, rows.len() + 1, &mut copied, m.len())?;
-                    rows.push(m.to_vec());
-                    Ok(())
-                })?;
-                rows
+            let (values, selection) = if sample_limits.is_some() {
+                sample_set::<true>(db, a.at(1), requested, sample_limits, &mut rng)?
             } else {
-                db.smembers(a.at(1))?
+                sample_set::<false>(db, a.at(1), requested, None, &mut rng)?
             };
-            check_count(exec.budget.script(), values.len(), requested, 1)?;
-            let selection = indices(values.len(), requested, &mut rng)?;
             if n == 2 {
                 super::scalar_item(
                     &mut exec.sink,
@@ -203,7 +359,7 @@ pub(super) fn run(
                     selection.first().map(|&i| values[i].as_slice()),
                     ver,
                 );
-            } else if exec.budget.script() {
+            } else if reply_limits.is_some() || exec.sink.is_some() {
                 let rows: Vec<_> = selection
                     .iter()
                     .map(|&i| Some(values[i].as_slice()))
@@ -216,65 +372,19 @@ pub(super) fn run(
                 }
             }
         } else if name == b"HRANDFIELD" {
-            // Reservoir sampling keeps only the requested rows under the
-            // read guard. Never copy values unless WITHVALUES was requested.
-            let limit = if requested.unsigned_abs() <= resp::MAX_FRAME as u64 / 5 {
-                requested.unsigned_abs() as usize
-            } else {
-                0
-            };
-            let mut values = Vec::new();
-            let mut seen = 0usize;
-            let mut copied = 0usize;
-            db.visit_hgetall(a.at(1), |k, v| {
-                seen += 1;
-                check_count(
-                    exec.budget.script(),
-                    seen,
+            let (values, selection) = if sample_limits.is_some() {
+                sample_hash::<true>(
+                    db,
+                    a.at(1),
                     requested,
-                    if extra {
-                        if ver == RespVersion::Resp3 { 3 } else { 2 }
-                    } else {
-                        1
-                    },
-                )?;
-                charge_sample(exec.budget.script(), seen, &mut copied, 0)?;
-                let i = if seen <= limit {
-                    seen - 1
-                } else {
-                    rng.next(seen)
-                };
-                if i < limit {
-                    charge_sample(
-                        exec.budget.script(),
-                        seen,
-                        &mut copied,
-                        k.len().saturating_add(if extra { v.len() } else { 0 }),
-                    )?;
-                    let pair = (k.to_vec(), if extra { v.to_vec() } else { Vec::new() });
-                    if i == values.len() {
-                        values.push(pair);
-                    } else {
-                        values[i] = pair;
-                    }
-                }
-                Ok(())
-            })?;
-            let mut selection = indices(
-                if requested < 0 { seen } else { values.len() },
-                requested,
-                &mut rng,
-            )?;
-            if requested < 0 && seen > values.len() {
-                // With replacement, the equality pattern is that of draws
-                // from the *full* population. Assign each distinct draw a
-                // different randomly ordered member of the uniform sample.
-                let mut order = indices(values.len(), limit as i64, &mut rng)?.into_iter();
-                let mut slots = std::collections::HashMap::new();
-                for slot in &mut selection {
-                    *slot = *slots.entry(*slot).or_insert_with(|| order.next().unwrap());
-                }
-            }
+                    width,
+                    extra,
+                    sample_limits,
+                    &mut rng,
+                )?
+            } else {
+                sample_hash::<false>(db, a.at(1), requested, width, extra, None, &mut rng)?
+            };
             if n == 2 {
                 super::scalar_item(
                     &mut exec.sink,
@@ -282,27 +392,38 @@ pub(super) fn run(
                     selection.first().map(|&i| values[i].0.as_slice()),
                     ver,
                 );
-            } else if exec.budget.script() {
+            } else if reply_limits.is_some() || exec.sink.is_some() {
                 #[cfg(feature = "lua")]
                 if extra && ver == RespVersion::Resp3 {
                     let pairs: Vec<_> = selection
                         .iter()
                         .map(|&i| (values[i].0.as_slice(), values[i].1.as_slice()))
                         .collect();
+                    let max_frame =
+                        reply_limits.map_or(resp::MAX_FRAME, |limits| limits.frame_bytes);
                     let bound = pairs
                         .iter()
                         .try_fold(8usize, |n, (field, value)| {
                             n.checked_add(field.len() + value.len() + 64)
                         })
-                        .filter(|&n| n <= crate::script_budget::SCRIPT_FRAME_BYTES)
+                        .filter(|&n| n <= max_frame)
                         .ok_or_else(|| invalid("ERR script command reply exceeds budget"))?;
-                    exec.sink.as_deref_mut().expect("native reply sink")(
-                        out,
-                        crate::engine::ReadReply::HashPairs(&HashPairs {
-                            rows: &pairs,
-                            bound,
-                        }),
-                    );
+                    if let Some(emit) = exec.sink.as_deref_mut() {
+                        emit(
+                            out,
+                            crate::engine::ReadReply::HashPairs(&HashPairs {
+                                rows: &pairs,
+                                bound,
+                            }),
+                        );
+                    } else {
+                        count(out, b'*', pairs.len());
+                        for (field, value) in pairs {
+                            count(out, b'*', 2);
+                            bulk(out, Some(field));
+                            bulk(out, Some(value));
+                        }
+                    }
                     return Ok(true);
                 }
                 let rows: Vec<_> = selection
@@ -331,29 +452,11 @@ pub(super) fn run(
                 }
             }
         } else {
-            let values = if exec.budget.script() {
-                let mut rows = Vec::new();
-                let mut copied = 0;
-                db.visit_zrange(a.at(1), 0, -1, |m, score| {
-                    charge_sample(true, rows.len() + 1, &mut copied, m.len())?;
-                    rows.push((m.to_vec(), score));
-                    Ok(())
-                })?;
-                rows
+            let (values, selection) = if sample_limits.is_some() {
+                sample_scores::<true>(db, a.at(1), requested, width, sample_limits, &mut rng)?
             } else {
-                db.zrange_withscores(a.at(1), 0, -1)?
+                sample_scores::<false>(db, a.at(1), requested, width, None, &mut rng)?
             };
-            check_count(
-                exec.budget.script(),
-                values.len(),
-                requested,
-                if extra {
-                    if ver == RespVersion::Resp3 { 3 } else { 2 }
-                } else {
-                    1
-                },
-            )?;
-            let selection = indices(values.len(), requested, &mut rng)?;
             if n == 2 {
                 super::scalar_item(
                     &mut exec.sink,
@@ -361,7 +464,7 @@ pub(super) fn run(
                     selection.first().map(|&i| values[i].0.as_slice()),
                     ver,
                 );
-            } else if exec.budget.script() {
+            } else if reply_limits.is_some() || exec.sink.is_some() {
                 #[cfg(feature = "lua")]
                 if extra {
                     let rows: Vec<_> = selection
@@ -379,10 +482,11 @@ pub(super) fn run(
                     {
                         return Err(invalid("ERR script command reply exceeds budget"));
                     }
-                    exec.sink.as_deref_mut().expect("native reply sink")(
-                        out,
-                        crate::engine::ReadReply::BorrowedScores(&scores),
-                    );
+                    if let Some(emit) = exec.sink.as_deref_mut() {
+                        emit(out, crate::engine::ReadReply::BorrowedScores(&scores));
+                    } else {
+                        scores.append(out, ver);
+                    }
                     return Ok(true);
                 }
                 let rows: Vec<_> = selection
@@ -446,7 +550,11 @@ pub(super) fn run(
     let mut emit = |k: &[u8], v: &[u8]| {
         let i = position;
         position += 1;
-        if exec.budget.script() && position > crate::script_budget::SCRIPT_COLLECTION_WORK {
+        if exec
+            .budget
+            .collection_work()
+            .is_some_and(|work| position > work)
+        {
             return Err(invalid("ERR script scan exceeds work budget"));
         }
         if i < cursor || i >= stop || pattern.is_some_and(|p| !super::scan::binary_matches(p, k)) {
@@ -496,3 +604,7 @@ pub(super) fn run(
     out.extend_from_slice(&payload);
     Ok(true)
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/commands/iterate.rs"]
+mod tests;
