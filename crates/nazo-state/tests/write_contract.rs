@@ -186,12 +186,11 @@ fn checkpoint_reuses_a_clean_root_and_replaces_it_after_a_write() {
 
 #[cfg(target_os = "linux")]
 #[test]
-fn finite_extent_checkpoint_reuse_tracks_the_clock_mapping() {
+fn finite_checkpoint_reuse_tracks_the_clock_mapping() {
     use std::os::unix::fs::MetadataExt;
     use std::time::{Duration, Instant};
     fn check(open: impl FnOnce(&std::path::Path) -> WriteStore, reuse: bool) {
         let dir = Directory::new();
-        drop(DurableStore::open_parallel_with_shards(&dir.0, 2).unwrap());
         let store = open(&dir.0);
         store
             .put(
@@ -278,15 +277,6 @@ fn checkpoint_failure_fences_inflight_write_barrier() {
     let dir = PathBuf::from(std::env::var_os("NAZO_WRITE_DIR").unwrap());
     let (wal, temp) = match std::env::var("NAZO_WRITE_PHASE").unwrap().as_str() {
         "barrier-single" => (dir.join("state.wal"), "checkpoint.tmp"),
-        "barrier-parallel" => {
-            drop(DurableStore::open_parallel_with_shards(&dir, 2).unwrap());
-            let wal = fs::read_dir(&dir)
-                .unwrap()
-                .map(|entry| entry.unwrap().path())
-                .find(|p| p.extension().is_some_and(|ext| ext == "write"))
-                .unwrap();
-            (wal, "prefix.tmp")
-        }
         phase => panic!("unexpected phase {phase}"),
     };
     let store = WriteStore::open_with_shards(&dir, 2).unwrap();
@@ -296,9 +286,7 @@ fn checkpoint_failure_fences_inflight_write_barrier() {
     symlink(temp, dir.join("checkpoint-target")).unwrap();
     fs::write(dir.join("armed"), []).unwrap();
 
-    let parallel = temp == "prefix.tmp";
     let checkpoint_gate = dir.join("checkpoint-gate");
-    let barrier_gate = dir.join("barrier-gate");
     std::thread::scope(|scope| {
         let checkpoint = scope.spawn(|| store.checkpoint());
         fs::File::open(&checkpoint_gate).unwrap();
@@ -310,23 +298,13 @@ fn checkpoint_failure_fences_inflight_write_barrier() {
         });
         ready.recv().unwrap();
         // The single WAL serializes sync and checkpoint on sync_gate. Its
-        // captured prefix must fail without reaching fdatasync. Parallel WAL
-        // can already be syncing the old descriptor when preparation fails.
-        if parallel {
-            fs::File::open(&barrier_gate).unwrap();
-        }
+        // captured prefix must fail without reaching fdatasync.
         fs::OpenOptions::new()
             .write(true)
             .open(checkpoint_gate)
             .unwrap();
         let checkpoint_result = checkpoint.join().unwrap();
         let fenced = store.written_prefix().is_err();
-        if parallel {
-            fs::OpenOptions::new()
-                .write(true)
-                .open(barrier_gate)
-                .unwrap();
-        }
         let result = barrier.join().unwrap();
         assert_eq!(checkpoint_result.unwrap_err().raw_os_error(), Some(5)); // Linux EIO
         assert!(fenced);
@@ -336,7 +314,8 @@ fn checkpoint_failure_fences_inflight_write_barrier() {
         );
     });
     assert!(store.insert(vec![1], vec![2]).is_err());
-    assert_eq!(fs::read(dir.join("state.wal")).unwrap(), root);
+    // A failed snapshot sync leaves the switch intent authoritative.
+    assert_eq!(fs::read(dir.join(".nazo-fixed/wal-1")).unwrap(), root);
     fs::remove_file(dir.join("armed")).unwrap();
     drop(store);
     let reopened = WriteStore::open_with_shards(&dir, 2).unwrap();

@@ -237,7 +237,7 @@ impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
             .map(|r| r.and_then(|()| self.healthy()))
     }
     fn stages_deadlines(&self) -> bool {
-        self.fixed_deadline_mapping() && self.ordinary_wal()
+        self.fixed_deadline_mapping()
     }
     fn stage_set(
         &self,

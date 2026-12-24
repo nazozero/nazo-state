@@ -1,6 +1,6 @@
 //! Publish local deltas under the table guard. Aggregate only on observation.
 use super::Table;
-#[cfg(feature = "persistence")]
+#[cfg(all(test, feature = "persistence"))]
 use parking_lot::RwLockUpgradableReadGuard;
 use parking_lot::{RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::{
@@ -225,13 +225,9 @@ impl TableLock {
     pub(crate) fn try_upgradable_read(&self) -> Option<RwLockUpgradableReadGuard<'_, Table>> {
         self.inner.try_upgradable_read()
     }
-    #[cfg(feature = "persistence")]
+    #[cfg(all(test, feature = "persistence"))]
     pub(crate) fn upgradable_read(&self) -> RwLockUpgradableReadGuard<'_, Table> {
         self.inner.upgradable_read()
-    }
-    #[cfg(all(feature = "persistence", target_os = "linux"))]
-    pub(crate) fn is_locked_exclusive(&self) -> bool {
-        self.inner.is_locked_exclusive()
     }
     pub(crate) fn write(&self) -> TableWrite<'_> {
         self.prepare().track()
@@ -344,8 +340,11 @@ impl<'a> Prepared<'a> {
         at: Option<std::time::Instant>,
     ) {
         self.guard.touch(key);
-        let before =
-            matches!(bucket, super::table::Bucket::Short(_)).then(|| self.guard.deadline_bytes());
+        let before = matches!(
+            bucket,
+            super::table::Bucket::Short(_) | super::table::Bucket::Heap(_)
+        )
+        .then(|| self.guard.deadline_bytes());
         self.guard.set_deadline(bucket, at);
         if let Some(before) = before {
             self.settle_deadline(before);
@@ -648,6 +647,11 @@ impl super::ByteStore {
         self.note_search_catalog(key, Some(val));
         self.note(s, key, at);
         drop(t);
+        #[cfg(target_os = "linux")]
+        if let Some(super::table::resident::Payload::Raw(v)) = retired {
+            super::reuse::retire(v);
+        }
+        #[cfg(not(target_os = "linux"))]
         drop(retired);
     }
 }

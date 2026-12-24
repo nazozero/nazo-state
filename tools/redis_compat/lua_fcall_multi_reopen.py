@@ -35,6 +35,34 @@ def reopen(binary, mode, version, *, whole=False):
             assert client.request("EXEC") == ["*", prefix + [["$", "6166746572"]]]
 
 
+def checkpoint_reopen(binary, mode, version):
+    # The function catalog and user writes must both survive the FIX1 cut and
+    # acknowledged suffix, without requiring an additional explicit sync.
+    library = """#!lua name=checkpoint_suffix
+redis.register_function('suffix_write', function(keys,args)
+    return redis.call('SET',keys[1],args[1])
+end)
+"""
+    with TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        command = [str(binary), "127.0.0.1:0", "32", str(directory / "db")]
+        if mode == "write":
+            command += ["--appendfsync", "no", "--ack-after-write", "yes"]
+        with running(command, directory, crash=True) as port, closing(Connection(port, version)) as client:
+            assert client.request("FUNCTION", "LOAD", SOURCE) == ["$", "717565756564"]
+            assert client.request("FCALL", "q_write", 1, "f:before", "first") == ["-", "TEST queued function error"]
+            assert client.request("NZCHECKPOINT") == ["+", "OK"]
+            assert client.request("FUNCTION", "LOAD", library) == ["$", "636865636b706f696e745f737566666978"]
+            assert client.request("MULTI") == ["+", "OK"]
+            assert client.request("FCALL", "suffix_write", 1, "f:after", "second") == ["+", "QUEUED"]
+            assert client.request("EXEC") == ["*", [["+", "OK"]]]
+        with running(command, directory) as port, closing(Connection(port, version)) as client:
+            assert client.request("FCALL_RO", "q_read", 1, "f:before") == ["$", "6669727374"]
+            assert client.request("FCALL_RO", "q_read", 1, "f:after") == ["$", "7365636f6e64"]
+            assert client.request("FCALL", "suffix_write", 1, "f:third", "third") == ["+", "OK"]
+            assert client.request("GET", "f:third") == ["$", "7468697264"]
+
+
 def guards(binary, version):
     source = """#!lua name=guards
 redis.register_function('g_write',function(keys,args)
@@ -99,3 +127,5 @@ if __name__ == "__main__":
         for version in (2, 3):
             reopen(options.nazo_server, mode, version, whole=options.whole)
             print(json.dumps({"mode": mode, "protocol": version, "process_reopen": "pass"}))
+            checkpoint_reopen(options.nazo_server, mode, version)
+            print(json.dumps({"mode": mode, "protocol": version, "checkpoint_reopen": "pass"}))

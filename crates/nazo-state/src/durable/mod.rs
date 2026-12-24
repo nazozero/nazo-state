@@ -27,12 +27,8 @@ pub use store::{
 };
 
 use crate::byte_memory::{BytePreparedRead, detached_value};
-#[cfg(not(target_os = "linux"))]
 use crate::commit::Committer;
-#[cfg(any(test, not(target_os = "linux")))]
 use crate::journal::Journal;
-#[cfg(target_os = "linux")]
-use crate::route::Committer;
 use crate::{ByteStore, Change, EntryRef, SweepStats};
 use checkpoint::CheckpointCut;
 use serde::{Deserialize, Serialize};

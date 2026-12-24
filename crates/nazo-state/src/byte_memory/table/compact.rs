@@ -55,25 +55,25 @@ impl<const N: usize> Storage for Short<N> {
 }
 use super::{EntryRef, HashTable, Instant, RandomState, Storage};
 
-const PERMANENT: u32 = u32::MAX;
-const BY_KEY: u32 = u32::MAX - 1;
-enum DeadlineSlot {
+pub(super) const PERMANENT: u32 = u32::MAX;
+pub(super) const BY_KEY: u32 = u32::MAX - 1;
+pub(super) enum DeadlineSlot {
     Live(Instant),
     Free(u32),
 }
 // A shard owns this typed slot arena. Handles can move during sweep because
 // compact rows are their only owners, under the same exclusive guard.
-const WARM_DEADLINES: usize = 128;
+pub(super) const WARM_DEADLINES: usize = 128;
 // Only overflow owners need to count separately allocated keys.
 #[derive(Default)]
 struct OverflowDeadlines {
     rows: hashbrown::HashMap<Box<[u8]>, Instant, RandomState>,
     key_bytes: usize,
 }
-struct Deadlines {
-    slots: Vec<DeadlineSlot>,
-    free: u32,
-    live: u32,
+pub(super) struct Deadlines {
+    pub(super) slots: Vec<DeadlineSlot>,
+    pub(super) free: u32,
+    pub(super) live: u32,
     // Keep the overflow map header outside every ordinary shard.
     excess: Option<Box<OverflowDeadlines>>,
 }
@@ -88,7 +88,47 @@ impl Default for Deadlines {
     }
 }
 impl Deadlines {
-    fn sparse(&self) -> bool {
+    pub(super) fn is_empty(&self) -> bool {
+        self.live == 0 && !self.has_excess()
+    }
+    pub(super) fn bytes(&self) -> usize {
+        let deadlines = self.slots.capacity() * std::mem::size_of::<DeadlineSlot>();
+        let excess = self.excess.as_ref().map_or(0, |x| {
+            x.rows.allocation_size() + std::mem::size_of::<OverflowDeadlines>() + x.key_bytes
+        });
+        deadlines + excess
+    }
+    pub(super) fn slot_bytes(id: u32, key_len: usize) -> usize {
+        match id {
+            PERMANENT => 0,
+            BY_KEY => std::mem::size_of::<(Box<[u8]>, Instant)>() + key_len + 1,
+            _ => std::mem::size_of::<DeadlineSlot>(),
+        }
+    }
+    pub(super) fn reclaim_idle(&mut self) -> bool {
+        if self.slots.is_empty() && self.slots.capacity() > WARM_DEADLINES {
+            self.slots = Vec::new();
+        }
+        if self
+            .excess
+            .as_ref()
+            .is_some_and(|x| x.rows.is_empty() && x.rows.capacity() > WARM_DEADLINES)
+        {
+            self.excess = None;
+        }
+        self.sparse() || self.sparse_excess()
+    }
+    pub(super) fn shrink_excess_if_sparse(&mut self) {
+        if self.sparse_excess() {
+            let mut replacement = hashbrown::HashMap::with_hasher(RandomState::new());
+            let rows = &mut self.excess.as_deref_mut().unwrap().rows;
+            if replacement.try_reserve(rows.len()).is_ok() {
+                replacement.extend(rows.drain());
+                *rows = replacement;
+            }
+        }
+    }
+    pub(super) fn sparse(&self) -> bool {
         self.live != 0
             && self.slots.capacity() > WARM_DEADLINES
             && self.live as usize <= self.slots.capacity() / 8
@@ -96,7 +136,7 @@ impl Deadlines {
     fn has_excess(&self) -> bool {
         self.excess.as_ref().is_some_and(|x| !x.rows.is_empty())
     }
-    fn sparse_excess(&self) -> bool {
+    pub(super) fn sparse_excess(&self) -> bool {
         self.excess.as_ref().is_some_and(|x| {
             let rows = &x.rows;
             !rows.is_empty()
@@ -125,7 +165,8 @@ impl Deadlines {
         }
         Some((due, next))
     }
-    fn get(&self, id: u32, key: &[u8]) -> Option<Instant> {
+    #[inline]
+    pub(super) fn get(&self, id: u32, key: &[u8]) -> Option<Instant> {
         match id {
             PERMANENT => None,
             BY_KEY => Some(self.excess.as_ref().unwrap().rows[key]),
@@ -161,7 +202,7 @@ impl Deadlines {
         }
         BY_KEY
     }
-    fn assign(&mut self, id: &mut u32, key: &[u8], at: Option<Instant>, limit: u32) {
+    pub(super) fn assign(&mut self, id: &mut u32, key: &[u8], at: Option<Instant>, limit: u32) {
         if *id == PERMANENT && at.is_none() {
             return;
         }
@@ -178,7 +219,7 @@ impl Deadlines {
     // Exchange and removal need both liveness and retirement. Take the
     // deadline once, including when it is owned by the keyed overflow map.
     #[inline(never)]
-    fn release(&mut self, id: u32, key: &[u8]) -> Instant {
+    pub(super) fn release(&mut self, id: u32, key: &[u8]) -> Instant {
         if id == BY_KEY {
             let excess = self.excess.as_mut().unwrap();
             let at = excess.rows.remove(key).expect("occupied keyed deadline");
@@ -440,11 +481,11 @@ struct Wide<P> {
     stamp: AtomicU32,
     header: u32,
 }
-const WIDE_SHIFT: u32 = 12;
+const WIDE_SHIFT: u32 = 13;
 const WIDE_ESCAPE: u32 = (u32::MAX >> 1) >> WIDE_SHIFT;
 impl<P> Wide<P> {
     fn len(&self) -> usize {
-        ((self.header >> 5) & 127) as usize
+        ((self.header >> 5) & 255) as usize
     }
     fn key_len(&self) -> usize {
         (self.header & 31) as usize
@@ -530,7 +571,7 @@ impl<P: Backing> Body for Wide<P> {
         } else {
             self.data = P::pack(self.key(), v);
         }
-        self.header = (self.header & !(127 << 5)) | ((v.len() as u32) << 5);
+        self.header = (self.header & !(255 << 5)) | ((v.len() as u32) << 5);
     }
     fn into_value(self) -> Vec<u8> {
         let len = self.len();
@@ -566,7 +607,7 @@ impl<const N: usize> Dense<N> {
         self.0[N - 4..].copy_from_slice(&h.to_ne_bytes());
     }
     fn len(&self) -> usize {
-        ((self.header() >> 5) & 127) as usize
+        ((self.header() >> 5) & 255) as usize
     }
 }
 impl<const N: usize> Storage for Dense<N> {
@@ -624,7 +665,7 @@ impl<const N: usize> Body for Dense<N> {
     }
     fn overwrite(&mut self, v: &[u8]) {
         self.0[..N - 4 - super::SHORT_KEY][..v.len()].copy_from_slice(v);
-        self.set_header((self.header() & !(127 << 5)) | ((v.len() as u32) << 5));
+        self.set_header((self.header() & !(255 << 5)) | ((v.len() as u32) << 5));
     }
     fn into_value(self) -> Vec<u8> {
         let len = self.len();
@@ -654,10 +695,11 @@ impl<const N: usize> Body for Dense<N> {
 // A shard has exactly one inline table. Small tables can widen before a new key
 // is inserted. Once populated, a wider value spills without moving its neighbours.
 const REPACK_LIMIT: usize = 16;
-pub(super) const MAX_VALUE: usize = 106;
+pub(super) const MAX_VALUE: usize = 204;
 pub(super) const INLINE_CAPACITY: usize = 52;
-// The first three shapes budget key and value together. Wide shapes budget
-// payload independently, reserving a short key at the end of the allocation.
+// The first three shapes budget key and value together. Wide shapes align to
+// jemalloc size classes (80..=224 B) and budget payload independently,
+// reserving a short key and 4-byte descriptor at the end of the allocation.
 macro_rules! banks{
     ($($name:ident:$body:ty:$room:expr),+) => {
         enum Width{$($name(Bank<$body>)),+}
@@ -672,7 +714,8 @@ macro_rules! banks{
     }
 }
 banks!(B24:Short<20>:|k:usize|20-k,B40:Short<36>:|k:usize|36-k,B56:Short<INLINE_CAPACITY>:|k:usize|INLINE_CAPACITY-k,
-    W50:Dense<70>:|_|50,W66:Dense<86>:|_|66,W82:Dense<102>:|_|82,W98:Dense<118>:|_|98,W106:Wide<Box<[u8;122]>>:|_|MAX_VALUE,
+    W60:Dense<80>:|_|60,W76:Dense<96>:|_|76,W108:Dense<128>:|_|108,
+    W140:Dense<160>:|_|140,W204:Dense<224>:|_|MAX_VALUE,
     Mixed:Wide<Mixed>:|_|MAX_VALUE);
 impl Width {
     // Share destination dispatch across source widths. Insertion already
@@ -1287,7 +1330,7 @@ impl Compact {
         visit!(&self.width, bank => bank.rows.len())
     }
 
-    #[cfg(feature = "persistence")]
+    #[cfg(all(test, feature = "persistence"))]
     pub(super) fn visit_deadlines(&self, visit: &mut impl FnMut(Instant)) {
         let time = &self.time;
         // After a large removal the deadline directory can have more holes than

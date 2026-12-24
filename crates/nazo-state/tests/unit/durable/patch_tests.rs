@@ -139,7 +139,6 @@ fn invalid_or_rejected_patch_sets_never_publish_any_row() {
             put_lanes: Box::default(),
             journal: Committer::new(journal),
             checkpoint: parking_lot::Mutex::new(None),
-            checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
             #[cfg(feature = "fixed-clock")]
             clock: None,
         };
@@ -183,7 +182,7 @@ fn invalid_or_rejected_patch_sets_never_publish_any_row() {
 #[test]
 fn patch_redo_bounds_repeated_large_keys_and_relative_deadlines() -> io::Result<()> {
     let dir = std::env::temp_dir().join(format!("nazo-patch-fallback-{}", std::process::id()));
-    let store = WriteStore::open_at::<false>(
+    let store = WriteStore::open_at(
         &dir,
         2,
         SystemTime::now(),
@@ -242,7 +241,7 @@ fn timed_transaction_patch_replays_at_the_exclusive_deadline() -> io::Result<()>
     drop(store);
     let tick = Duration::from_nanos(if cfg!(windows) { 100 } else { 1 });
     for (wall, live) in [(wall - tick, true), (wall, false), (wall + tick, false)] {
-        let store = WriteStore::open_at::<false>(
+        let store = WriteStore::open_at(
             &dir,
             2,
             wall,

@@ -1,5 +1,5 @@
 //! A single successor is prepared by the checkpoint worker, never by append.
-//! Only the ordinary Linux TCP checkpoint worker opts in. Both SYNC policies
+//! Online and embedded checkpoints share publication. Both SYNC policies
 //! use the same cut. A failed projection leaves a recoverable two-WAL intent.
 use super::*;
 use crate::journal::fixed::{self, HEADER, Root};
@@ -8,6 +8,7 @@ use std::{
     path::PathBuf,
 };
 
+#[cfg(target_os = "linux")]
 fn space(file: &File, estimate: u64) -> io::Result<()> {
     use std::os::fd::AsFd;
     let left = nazo_linux_io::available_bytes(file.as_fd())?;
@@ -17,6 +18,11 @@ fn space(file: &File, estimate: u64) -> io::Result<()> {
             "fixed checkpoint disk reserve",
         ));
     }
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn space(_: &File, _: u64) -> io::Result<()> {
     Ok(())
 }
 
@@ -40,6 +46,53 @@ impl<const SYNC: bool> Committer<SYNC> {
             .unwrap()
             .directory_path()
             .to_owned();
+        let (mut plan, input, output) = Plan::prepare(dir)?;
+        let mut state = self.idle_journal()?;
+        plan.begin = state.journal.as_mut().unwrap().end()?;
+        plan.origin = state.written_frames();
+        Ok((plan, input, output))
+    }
+
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn seal(&self, plan: &mut Plan) -> io::Result<(u64, u64, u64)> {
+        // Recheck after the scan, before publishing an intent.
+        let Some(next) = plan.prepare_switch()? else {
+            return self.snapshot_end();
+        };
+        self.complete_visible(self.issued())?;
+        let _gate = self.lock_sync_gate();
+        let mut state = self.idle_journal()?;
+        let journal = state.journal.as_mut().unwrap();
+        let end = journal.end()?;
+        let old = journal.swap_file(next);
+        let frames = state.written_frames();
+        let ticket = state.completed;
+        let needs_sync = !SYNC || state.durable < ticket;
+        drop(state);
+        #[cfg(test)]
+        fixed::tests::at("exchanged")?;
+        // Appends proceed on the new descriptor. Periodic and explicit fences
+        // cannot pass this gate until the old prefix is durable. Any pipelined
+        // SYNC writes that landed on the old descriptor before the exchange
+        // must also be synchronized here before releasing their waiters.
+        if needs_sync {
+            old.sync_data().inspect_err(|_| self.fence())?;
+            let mut state = self.state.lock();
+            debug_assert!(state.durable <= ticket && ticket <= state.completed);
+            state.durable = state.durable.max(ticket);
+            if SYNC {
+                self.ingress
+                    .completed
+                    .store(state.durable, Ordering::Relaxed);
+            }
+        }
+        Ok((end, frames, ticket))
+    }
+}
+
+impl Plan {
+    pub(crate) fn prepare(dir: PathBuf) -> io::Result<(Self, File, File)> {
         let current = Root::read(&dir)?;
         let area = dir.join(fixed::DIR);
         if current.is_none() {
@@ -63,8 +116,8 @@ impl<const SYNC: bool> Committer<SYNC> {
                 .ok_or_else(|| io::Error::other("generation overflow"))?;
             let file = Journal::new_generation(&fixed::wal(&dir, active))?;
             file.sync_all()?;
-            File::open(&area)?.sync_all()?;
-            File::open(&dir)?.sync_all()?;
+            crate::journal::open_directory(&area)?.sync_all()?;
+            crate::journal::open_directory(&dir)?.sync_all()?;
             (
                 Root {
                     previous: root.active,
@@ -78,92 +131,64 @@ impl<const SYNC: bool> Committer<SYNC> {
             // No third log. The next root starts at the verified second cut.
             (root, None)
         };
-        let output = Journal::new_generation(&area.join("checkpoint.tmp"))?;
+        let output = Journal::new_generation(&dir.join(crate::journal::TEMP_NAME))?;
         #[cfg(test)]
         fixed::tests::at("prebuilt")?;
-        let mut state = self.idle_journal()?;
-        let begin = state.journal.as_mut().unwrap().end()?;
         Ok((
-            Plan {
+            Self {
                 dir,
                 intent,
                 retry: successor.is_none(),
                 successor,
-                begin,
-                origin: state.written_frames(),
+                begin: 0,
+                origin: 0,
             },
             input,
             output,
         ))
     }
-
-    #[cold]
-    #[inline(never)]
-    pub(crate) fn seal(&self, plan: &mut Plan) -> io::Result<(u64, u64)> {
-        // Recheck after the scan, before publishing an intent.
-        plan.check_reserve()?;
-        let Some(next) = plan.successor.take() else {
-            return self.snapshot_end();
-        };
-        // Publish intent before any writer can see the successor. A crash before
-        // the exchange leaves an empty (header-only) active file.
-        plan.intent.publish(&plan.dir)?;
-        #[cfg(test)]
-        fixed::tests::at("intent")?;
-        self.complete_visible(self.issued())?;
-        let _gate = self.sync_gate.lock();
-        let mut state = self.idle_journal()?;
-        let journal = state.journal.as_mut().unwrap();
-        let end = journal.end()?;
-        let old = journal.swap_file(next);
-        let frames = state.written_frames();
-        let ticket = state.completed;
-        drop(state);
-        #[cfg(test)]
-        fixed::tests::at("exchanged")?;
-        // Appends proceed on the new descriptor. Periodic and explicit fences
-        // cannot pass this gate until the old prefix is durable. SYNC appends
-        // already synchronized every completed batch before the exchange.
-        if !SYNC {
-            old.sync_data().inspect_err(|_| self.fence())?;
-            let mut state = self.state.lock();
-            debug_assert!(state.durable <= ticket && ticket <= state.completed);
-            state.durable = ticket;
+    pub(crate) fn prepare_switch(&mut self) -> io::Result<Option<File>> {
+        self.check_reserve()?;
+        if self.successor.is_some() {
+            self.intent.publish(&self.dir)?;
+            #[cfg(test)]
+            fixed::tests::at("intent")?;
         }
-        Ok((end, frames))
+        Ok(self.successor.take())
     }
-}
 
-impl Plan {
     fn check_reserve(&self) -> io::Result<()> {
-        let result = space(&File::open(&self.dir)?, 0);
+        let result = space(&crate::journal::open_directory(&self.dir)?, 0);
         if result
             .as_ref()
             .is_err_and(|e| e.kind() == io::ErrorKind::WouldBlock)
         {
             // Only the unpublished image is disposable. After F the root
             // still names both files. The next scan must keep that chain.
-            fs::remove_file(self.dir.join(fixed::DIR).join("checkpoint.tmp"))?;
+            fs::remove_file(self.dir.join(crate::journal::TEMP_NAME))?;
         }
         result
     }
-    pub(crate) fn publish(self, end: u64, output: File) -> io::Result<()> {
+    pub(crate) fn publish(self, end: u64, output: File) -> io::Result<Retired> {
         self.check_reserve()?;
         // Never publish an offset beyond a durable EOF. The retry reuses
         // the active inode, so persist its covered prefix without advancing
         // any ticket or holding the Journal. Normal cuts skip this sync.
         if self.retry {
-            File::open(fixed::wal(&self.dir, self.intent.active))?.sync_data()?;
+            File::options()
+                .write(true)
+                .open(fixed::wal(&self.dir, self.intent.active))?
+                .sync_data()?;
         }
         output.sync_all()?;
         #[cfg(test)]
         fixed::tests::at("synced")?;
         let id = self.intent.active;
         fs::rename(
-            self.dir.join(fixed::DIR).join("checkpoint.tmp"),
+            self.dir.join(crate::journal::TEMP_NAME),
             fixed::snapshot(&self.dir, id),
         )?;
-        File::open(self.dir.join(fixed::DIR))?.sync_all()?;
+        crate::journal::open_directory(&self.dir.join(fixed::DIR))?.sync_all()?;
         // Metadata publication alone never advances durable. In particular do
         // not use Leadership::finish(None), which would certify post-cut writes.
         Root {
@@ -176,16 +201,31 @@ impl Plan {
         .publish(&self.dir)?;
         #[cfg(test)]
         fixed::tests::at("published")?;
+        Ok(Retired {
+            dir: self.dir,
+            previous: self.intent.previous,
+            snapshot: self.intent.snapshot,
+        })
+    }
+}
+
+pub(crate) struct Retired {
+    dir: PathBuf,
+    previous: u64,
+    snapshot: u64,
+}
+
+impl Retired {
+    pub(crate) fn retire(self) {
         // Keep both inodes open across unlink. Their blocks still count
         // against fstatvfs until the bounded closer releases the generation.
-        let wal = unlink_retired(fixed::wal(&self.dir, self.intent.previous));
+        let wal = unlink_retired(fixed::wal(&self.dir, self.previous));
         #[cfg(test)]
-        fixed::tests::at("retired")?;
-        let snapshot = (self.intent.snapshot != 0)
-            .then(|| unlink_retired(fixed::snapshot(&self.dir, self.intent.snapshot)))
+        let _ = fixed::tests::at("retired");
+        let snapshot = (self.snapshot != 0)
+            .then(|| unlink_retired(fixed::snapshot(&self.dir, self.snapshot)))
             .flatten();
-        crate::route::retire_unlinked([wal, snapshot]);
-        Ok(())
+        crate::journal::retire::retire_unlinked([wal, snapshot]);
     }
 }
 

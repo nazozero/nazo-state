@@ -17,7 +17,6 @@ fn publication_hook_follows_wal_success_and_is_not_called_after_write_failure() 
             put_lanes: Box::default(),
             journal: Committer::new(journal),
             checkpoint: parking_lot::Mutex::new(None),
-            checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
             #[cfg(feature = "fixed-clock")]
             clock: None,
         };
@@ -161,7 +160,6 @@ fn rejected_wal_keeps_the_original_field_and_conditional_take_value() {
             inner: ByteStore::new(1),
             journal: Committer::new(journal),
             checkpoint: parking_lot::Mutex::new(None),
-            checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
             #[cfg(feature = "fixed-clock")]
             clock: None,
         };
@@ -202,7 +200,6 @@ fn ordered_write_failure_rejects_publication_and_fences_followers() {
             put_lanes: Box::default(),
             journal: Committer::new(journal),
             checkpoint: parking_lot::Mutex::new(None),
-            checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
             #[cfg(feature = "fixed-clock")]
             clock: None,
         };
@@ -257,7 +254,6 @@ fn concurrent_failure_after_admission_prevents_publication() {
             inner: ByteStore::new(2),
             journal: Committer::new(journal),
             checkpoint: parking_lot::Mutex::new(None),
-            checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
             #[cfg(feature = "fixed-clock")]
             clock: None,
         };
@@ -306,21 +302,21 @@ fn layout_matches_linux_baseline() {
             size_of::<PersistentStore<true>>(),
             align_of::<PersistentStore<true>>()
         ),
-        (480, 8)
+        (464, 8)
     );
     assert_eq!(
         (
             size_of::<PersistentStore<false>>(),
             align_of::<PersistentStore<false>>()
         ),
-        (480, 8)
+        (464, 8)
     );
     assert_eq!(
         (
             size_of::<PublishFirstStore<true>>(),
             align_of::<PublishFirstStore<true>>()
         ),
-        (480, 8)
+        (464, 8)
     );
     assert_eq!(
         (
@@ -347,6 +343,292 @@ fn layout_matches_linux_baseline() {
     assert_eq!((size_of::<CommitPort>(), align_of::<CommitPort>()), (96, 8));
     assert_eq!(
         (size_of::<OrderedBatch>(), align_of::<OrderedBatch>()),
-        (208, 8)
+        (200, 8)
     );
+}
+
+#[test]
+fn concurrent_checkpoint_after_post_seal_write_never_skips_cut_or_reuses_stale_snapshot()
+-> io::Result<()> {
+    fn check<const SYNC: bool>(post_seal_write: bool) -> io::Result<()> {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let dir = std::env::temp_dir().join(format!(
+            "nazo-cp-reuse-race-{SYNC}-{post_seal_write}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store = PersistentStore::<SYNC>::open_with_shards(&dir, 4)?;
+        store.put(b"k1", b"v1", None)?;
+        let cut_calls = AtomicUsize::new(0);
+        std::thread::scope(|scope| -> io::Result<()> {
+            let mut guard = store.checkpoint.lock();
+            let (mut plan, input, mut output) = store.journal.fixed_plan()?;
+            let (end, sealed_ticket, first_expiry) =
+                store.project(input, plan.begin, plan.origin, &mut output, || {
+                    store.journal.seal(&mut plan)
+                })?;
+            if post_seal_write {
+                // Commit a new write after CP1 sealed but before CP1 publishes.
+                store.put(b"k2", b"v2", None)?;
+            }
+            let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+            let (store_ref, cut_ref) = (&store, &cut_calls);
+            let cp2 = scope.spawn(move || {
+                entered_tx.send(()).unwrap();
+                store_ref.online_checkpoint_with_cut(!SYNC, || {
+                    cut_ref.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                })
+            });
+            entered_rx.recv().unwrap();
+            plan.publish(end, output)?.retire();
+            if first_expiry.is_none() || store.fixed_deadline_mapping() {
+                *guard = Some(CheckpointCut::new(sealed_ticket, first_expiry));
+            }
+            drop(guard);
+            cp2.join().unwrap()?;
+            Ok(())
+        })?;
+        assert_eq!(cut_calls.load(Ordering::SeqCst), 1);
+        let snap2 = crate::journal::fixed::snapshot(&dir, 2).exists();
+        let snap3 = crate::journal::fixed::snapshot(&dir, 3).exists();
+        if post_seal_write {
+            assert!(
+                snap3,
+                "CP2 must not reuse CP1 snapshot when a write committed after CP1 sealed"
+            );
+            assert!(!snap2, "CP1 snapshot should have been retired by CP2");
+        } else {
+            assert!(
+                snap2 && !snap3,
+                "CP2 should reuse clean CP1 snapshot when no write occurred"
+            );
+        }
+        drop(store);
+        let reopened = PersistentStore::<SYNC>::open_with_shards(&dir, 4)?;
+        reopened.read(b"k1", |v| assert_eq!(v, Some(b"v1".as_slice())))?;
+        if post_seal_write {
+            reopened.read(b"k2", |v| assert_eq!(v, Some(b"v2".as_slice())))?;
+        }
+        drop(reopened);
+        std::fs::remove_dir_all(dir)
+    }
+    for post_seal_write in [false, true] {
+        check::<true>(post_seal_write)?;
+        check::<false>(post_seal_write)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn projected_tail_ttl_updates_first_expiry_across_sync_modes_and_retry() -> io::Result<()> {
+    fn check<const SYNC: bool>(retry_generation: bool) -> io::Result<()> {
+        let dir = std::env::temp_dir().join(format!(
+            "nazo-cp-proj-ttl-{SYNC}-{retry_generation}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store = PersistentStore::<SYNC>::open_with_shards(&dir, 4)?;
+        store.put(b"base", b"perm", None)?;
+        if retry_generation {
+            // Simulate an interrupted prior checkpoint that published switch
+            // intent (previous != 0) before failing prior to final publish.
+            let (mut aborted, _, _) = store.journal.fixed_plan()?;
+            let _ = store.journal.seal(&mut aborted)?;
+            drop(aborted);
+        }
+        let ttl = Duration::from_secs(3600);
+        let deadline = Instant::now() + ttl;
+        let sealed_ticket = {
+            let mut guard = store.checkpoint.lock();
+            let (mut plan, input, mut output) = store.journal.fixed_plan()?;
+            let (end, sealed_ticket, first_expiry) =
+                store.project(input, plan.begin, plan.origin, &mut output, || {
+                    // Write a timed key AFTER all stripes are scanned so it
+                    // enters the snapshot exclusively via WAL tail projection.
+                    store.put(b"late_ttl", b"ephemeral", Some(deadline))?;
+                    store.journal.seal(&mut plan)
+                })?;
+            let captured =
+                first_expiry.expect("projected tail TTL must be captured in first_expiry");
+            let diff = captured
+                .checked_duration_since(deadline)
+                .or_else(|| deadline.checked_duration_since(captured))
+                .unwrap();
+            assert!(
+                diff < Duration::from_secs(5),
+                "projected first_expiry must match the late TTL deadline (diff={diff:?})"
+            );
+            plan.publish(end, output)?.retire();
+            if store.fixed_deadline_mapping() {
+                *guard = Some(CheckpointCut::new(sealed_ticket, first_expiry));
+            }
+            sealed_ticket
+        };
+        let snap_before = (1u64..10)
+            .find(|&id| crate::journal::fixed::snapshot(&dir, id).exists())
+            .expect("published snapshot must exist");
+        // Advance the cached cut's deadline into the past without sleeping to
+        // deterministically verify that once first_expiry elapses, checkpoint()
+        // refuses to reuse the stale snapshot.
+        *store.checkpoint.lock() = Some(CheckpointCut::new(
+            sealed_ticket,
+            Some(Instant::now() - Duration::from_secs(1)),
+        ));
+        store.checkpoint()?;
+        let snap_after = (1u64..10)
+            .find(|&id| crate::journal::fixed::snapshot(&dir, id).exists())
+            .expect("replacement snapshot must exist");
+        assert!(
+            snap_after > snap_before,
+            "expired projected TTL must prevent stale snapshot reuse (before={snap_before}, after={snap_after})"
+        );
+        drop(store);
+        // Reopen at a wall time strictly past the projected TTL without sleeping.
+        let future_wall = SystemTime::now() + ttl + Duration::from_secs(60);
+        let reopened = PersistentStore::<SYNC>::open_at(
+            &dir,
+            4,
+            future_wall,
+            Instant::now(),
+            true,
+            #[cfg(feature = "fixed-clock")]
+            None,
+        )?;
+        reopened.read(b"base", |v| assert_eq!(v, Some(b"perm".as_slice())))?;
+        reopened.read(b"late_ttl", |v| assert!(v.is_none()))?;
+        drop(reopened);
+        std::fs::remove_dir_all(dir)
+    }
+    for retry in [false, true] {
+        check::<true>(retry)?;
+        check::<false>(retry)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn publish_first_concurrent_checkpoint_publish_fault_fences_and_preserves_barrier_prefix()
+-> io::Result<()> {
+    let make_fault = |kind: io::ErrorKind| -> io::Error {
+        #[cfg(unix)]
+        if kind == io::ErrorKind::Other {
+            return io::Error::from_raw_os_error(5); // EIO
+        }
+        io::Error::new(kind, "injected publish fault")
+    };
+    for (label, fault_kind) in [
+        ("eio", io::ErrorKind::Other),
+        ("enospc", io::ErrorKind::StorageFull),
+    ] {
+        for concurrent_race in [false, true] {
+            let dir = std::env::temp_dir().join(format!(
+                "nazo-pf-cp-fault-{label}-{concurrent_race}-{}",
+                std::process::id()
+            ));
+            let _ = std::fs::remove_dir_all(&dir);
+            let store = PublishFirstStore::<false>::open_with_shards(&dir, 4)?;
+            store.ordered_batch(&[b"k1"], |batch| {
+                batch.set(0, Change::set(b"v1".to_vec()))?;
+                batch.finish_command()
+            })?;
+            store.durability_barrier()?;
+
+            let (in_publish_tx, in_publish_rx) = std::sync::mpsc::sync_channel::<()>(1);
+            let (release_tx, release_rx) = std::sync::mpsc::sync_channel::<()>(1);
+            let mut raced_ok = false;
+
+            std::thread::scope(|scope| -> io::Result<()> {
+                let cp_store = &store;
+                let cp_handle = scope.spawn(move || {
+                    crate::journal::fixed::tests::with_stage_hook(
+                        move |stage| {
+                            if stage == "synced" {
+                                // Checkpoint has sealed wal-1 -> wal-2 and finished
+                                // output.sync_all() inside Plan::publish(). Pause
+                                // here so the concurrent thread exercises
+                                // durability_barrier() while publish is in flight,
+                                // then return a real EIO / ENOSPC from Plan::publish().
+                                in_publish_tx.send(()).unwrap();
+                                release_rx.recv().unwrap();
+                                return Err(make_fault(fault_kind));
+                            }
+                            Ok(())
+                        },
+                        || cp_store.checkpoint(),
+                    )
+                });
+
+                in_publish_rx.recv().unwrap();
+
+                // 1) Before publish fails: concurrent write + durability_barrier()
+                //    on wal-2 must succeed without blocking on snapshot publish.
+                store.ordered_batch(&[b"k2"], |batch| {
+                    batch.set(0, Change::set(b"v2".to_vec()))?;
+                    batch.finish_command()
+                })?;
+                store.durability_barrier()?;
+
+                if concurrent_race {
+                    // 2) Race an in-flight write + durability_barrier() directly
+                    //    against the publish fault & fence transition.
+                    let race_store = &store;
+                    let barrier = std::sync::Arc::new(std::sync::Barrier::new(2));
+                    let race_barrier = std::sync::Arc::clone(&barrier);
+                    let race_handle = scope.spawn(move || {
+                        race_barrier.wait();
+                        race_store
+                            .ordered_batch(&[b"k_race"], |batch| {
+                                batch.set(0, Change::set(b"v_race".to_vec()))?;
+                                batch.finish_command()
+                            })
+                            .and_then(|()| race_store.durability_barrier())
+                    });
+                    barrier.wait();
+                    release_tx.send(()).unwrap();
+                    raced_ok = race_handle.join().unwrap().is_ok();
+                } else {
+                    release_tx.send(()).unwrap();
+                }
+
+                // Checkpoint must fail with the exact injected fault and have
+                // fenced the store via online_checkpoint_with_cut().
+                let cp_err = cp_handle
+                    .join()
+                    .unwrap()
+                    .expect_err("injected publish fault must fail checkpoint");
+                assert_eq!(cp_err.kind(), make_fault(fault_kind).kind());
+
+                // 3) After publish failure & fence: every API must fail closed
+                //    with zero false ACK.
+                assert!(store.durability_barrier().is_err());
+                assert!(store.checkpoint().is_err());
+                assert!(store.read(b"k1", |_| ()).is_err());
+                assert!(
+                    store
+                        .ordered_batch(&[b"k3"], |batch| {
+                            batch.set(0, Change::set(b"v3".to_vec()))?;
+                            batch.finish_command()
+                        })
+                        .is_err()
+                );
+                Ok(())
+            })?;
+            drop(store);
+
+            // 4) Reopen must recover pre-seal (k1), post-seal barrier-confirmed
+            //    (k2), and any racing barrier that returned Ok(()) (k_race),
+            //    while never reviving fenced writes (k3).
+            let reopened = PublishFirstStore::<false>::open_with_shards(&dir, 4)?;
+            reopened.read(b"k1", |v| assert_eq!(v, Some(b"v1".as_slice())))?;
+            reopened.read(b"k2", |v| assert_eq!(v, Some(b"v2".as_slice())))?;
+            if raced_ok {
+                reopened.read(b"k_race", |v| assert_eq!(v, Some(b"v_race".as_slice())))?;
+            }
+            reopened.read(b"k3", |v| assert!(v.is_none()))?;
+            drop(reopened);
+            std::fs::remove_dir_all(dir)?;
+        }
+    }
+    Ok(())
 }

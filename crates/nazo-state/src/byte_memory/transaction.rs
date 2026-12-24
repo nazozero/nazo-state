@@ -711,18 +711,11 @@ impl ByteStore {
     }
 
     #[cfg(feature = "persistence")]
-    pub(crate) fn shard_deadline_banks(&self, shard: usize) -> [bool; 2] {
-        let shard = &self.shards[shard];
-        [&shard.short_deadline, &shard.long_deadline]
-            .map(|hint| hint.load(std::sync::atomic::Ordering::Relaxed) != super::NEVER)
-    }
-
-    #[cfg(feature = "persistence")]
     pub(crate) fn snapshot_shard<R>(&self, index: usize, visit: impl FnOnce(&Table) -> R) -> R {
         visit(&self.shards[index].table.read())
     }
 
-    #[cfg(feature = "persistence")]
+    #[cfg(all(test, feature = "persistence"))]
     pub(crate) fn with_locked_tables<R>(
         &self,
         f: impl FnOnce(&mut Vec<parking_lot::RwLockUpgradableReadGuard<'_, Table>>) -> R,

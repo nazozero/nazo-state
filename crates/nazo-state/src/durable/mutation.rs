@@ -1,5 +1,3 @@
-#[cfg(target_os = "linux")]
-use super::Committer;
 use super::{
     Bytes, Change, EntryRef, Instant, Operation, PersistentStore, Serialize, SystemTime, WalOp,
     can_shorten_deadline, detached_value, encode_put, io, operation, set_put_frame_metadata,
@@ -7,10 +5,6 @@ use super::{
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
     pub fn insert(&self, key: Vec<u8>, value: Vec<u8>) -> io::Result<Option<Vec<u8>>> {
-        #[cfg(target_os = "linux")]
-        if SYNC && let Committer::Parallel(prefix) = &self.journal {
-            return self.blind_put(prefix, key, value);
-        }
         self.exchange(&key, Change::set(value))
     }
     pub fn insert_until(
@@ -233,19 +227,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(not(feature = "search"))] native: bool,
     ) -> io::Result<()> {
         // A blind permanent put's WAL bytes depend only on its input. Build the
-        // exact frame outside the shard lock; append and publish under that lock.
+        // exact frame and header outside the shard lock; append and publish under that lock.
         self.healthy()?;
-        let mut frame = encode_put(key, value, Vec::new(), self.frame_prefix_len())?;
+        let mut frame = encode_put(key, value, Vec::new(), crate::journal::FRAME_HEADER_LEN)?;
+        crate::journal::seal_frame(&mut frame);
         #[cfg(not(feature = "search"))]
         let subexpiry = native && crate::native::has_subexpiry(value);
         #[cfg(target_os = "linux")]
-        if SYNC
-            && !self.put_lanes.is_empty()
-            && let Committer::Original(original) = &self.journal
-            && !original.capturing()
-        {
+        if SYNC && !self.put_lanes.is_empty() && !self.journal.capturing() {
             return self.original_put(
-                original,
                 key,
                 value,
                 frame,
@@ -272,8 +262,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             if subexpiry {
                 self.native_expiry_note(key);
             }
-            set_put_frame_metadata(&mut frame, entry.is_some_and(|row| row.no_evict));
-            match self.journal.append(frame) {
+            if entry.is_some_and(|row| row.no_evict) {
+                set_put_frame_metadata(&mut frame, true);
+                crate::journal::seal_frame(&mut frame);
+            }
+            match self.journal.append_framed(frame) {
                 Ok(()) => (Change::set(value), Ok(true)),
                 Err(error) => (Change::Keep, Err(error)),
             }
@@ -383,16 +376,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 expires_at: at,
             };
             let shorten = can_shorten_deadline(e.expires_at, at, self.fixed_deadline_mapping());
-            if shorten || self.ordinary_wal() {
-                let op = operation(key, &change, || self.times())
-                    .map_err(Some)?
-                    .expect("an expiration changes a live key")
-                    .with_no_evict(e.no_evict);
-                self.append(&[op.deadline_only(!shorten)]).map_err(Some)?;
-            } else {
-                self.append_change_with_metadata(key, &change, e.no_evict)
-                    .map_err(Some)?;
-            }
+            let op = operation(key, &change, || self.times())
+                .map_err(Some)?
+                .expect("an expiration changes a live key")
+                .with_no_evict(e.no_evict);
+            self.append(&[op.deadline_only(!shorten)]).map_err(Some)?;
             Ok((at, ()))
         });
         self.healthy()?;

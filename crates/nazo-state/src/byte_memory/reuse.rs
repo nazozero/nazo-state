@@ -24,24 +24,33 @@ impl Buffers {
     }
 }
 thread_local! {static BUFFERS:RefCell<Option<Buffers>>=const{RefCell::new(None)};}
-pub(super) fn retire(mut v: Vec<u8>) {
+pub(super) fn retire(v: Vec<u8>) {
     let n = v.capacity();
-    if !(128 * 1024..=2 << 20).contains(&n) {
+    if n < 128 * 1024 {
         return;
     }
-    let _ = BUFFERS.try_with(|s| {
-        let mut state = s.borrow_mut();
-        let Some(b) = state.as_mut() else { return };
-        if b.bytes + n <= LOCAL
-            && HELD
-                .try_update(Relaxed, Relaxed, |x| (x + n <= LIMIT).then_some(x + n))
-                .is_ok()
-        {
-            b.bytes += n;
-            v.clear();
-            b.slots.push(v)
-        }
-    });
+    let mut v = Some(v);
+    if n <= 2 << 20 {
+        let _ = BUFFERS.try_with(|s| {
+            let mut state = s.borrow_mut();
+            let Some(b) = state.as_mut() else { return };
+            if b.bytes + n <= LOCAL
+                && HELD
+                    .try_update(Relaxed, Relaxed, |x| (x + n <= LIMIT).then_some(x + n))
+                    .is_ok()
+            {
+                let mut buf = v.take().unwrap();
+                b.bytes += n;
+                buf.clear();
+                b.slots.push(buf);
+            }
+        });
+    }
+    #[cfg(target_os = "linux")]
+    if let Some(mut discarded) = v {
+        discarded.clear();
+        nazo_linux_io::discard_anon(discarded.spare_capacity_mut());
+    }
 }
 pub(super) fn take(n: usize) -> Option<Vec<u8>> {
     BUFFERS
@@ -63,7 +72,10 @@ impl super::ByteStore {
             let mut state = s.borrow_mut();
             let b = state.get_or_insert_with(Buffers::default);
             while !b.slots.is_empty() {
-                drop(b.release(b.slots.len() - 1));
+                let mut v = b.release(b.slots.len() - 1);
+                #[cfg(target_os = "linux")]
+                nazo_linux_io::discard_anon(v.spare_capacity_mut());
+                drop(v);
                 if !sleep {
                     break;
                 }

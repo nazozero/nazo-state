@@ -326,7 +326,7 @@ impl Table {
     }
     pub(super) fn set_deadline_at(&self, b: Bucket) -> Option<Instant> {
         match b {
-            Bucket::Heap(i) => self.heap.rows.get_bucket(i)?.expires_at,
+            Bucket::Heap(i) => self.heap_bucket_expiry(i),
             Bucket::Long(i) => self.long.rows.get_bucket(i)?.expires_at,
             Bucket::Short(i) => self.short.physical_entry(i).expires_at,
         }
@@ -354,7 +354,8 @@ impl Table {
         match b {
             Bucket::Heap(i) => {
                 if let Some(a) = &self.heap.access {
-                    a.observe(i)
+                    a.inline(&self.heap.rows.get_bucket(i).unwrap().body.stamp)
+                        .read_touch();
                 }
             }
             Bucket::Long(i) => {
@@ -529,7 +530,7 @@ impl ByteStore {
         if let (true, [member], None, false, None, Bucket::Heap(i)) =
             (add, xs, submit.as_ref(), replay, pop.as_ref(), b)
             && let Some(row) = guard.heap.rows.get_bucket(i)
-            && row.expires_at.is_none()
+            && row.body.is_permanent()
             && let Payload::Raw(raw) = &row.body.data
             && let Some(plan) = crate::native::Insertion::plan(raw, member)
         {
@@ -537,7 +538,7 @@ impl ByteStore {
                 Err(e) => return Some(Err(e)),
                 Ok(None) => {
                     if let Some(access) = guard.heap.access.as_ref() {
-                        access.reference(i).observe();
+                        access.inline(&row.body.stamp).observe();
                     }
                     return Some(Ok(0));
                 }

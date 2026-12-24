@@ -73,7 +73,10 @@ fn compact_and_full_images_agree_at_every_command_and_expiry_boundary() -> io::R
             db.put(keys[1], b"replacement", Some(late))?;
         }
         drop(db);
-        fs::read(dir.join("state.wal"))
+        let mut history = fs::read(crate::journal::fixed::snapshot(&dir, 2))?;
+        let suffix = fs::read(crate::journal::fixed::wal(&dir, 2))?;
+        history.extend_from_slice(&suffix[8..]);
+        Ok(history)
     };
     let full = write("full", false)?;
     let compact = write("compact", true)?;
@@ -97,7 +100,7 @@ fn compact_and_full_images_agree_at_every_command_and_expiry_boundary() -> io::R
             let wall = clock.to_wall(at).unwrap();
             let snapshot = |bytes: &[u8]| -> io::Result<_> {
                 fs::write(dir.join("state.wal"), bytes)?;
-                let db = WriteStore::open_at::<false>(&dir, 2, wall, mono, false, None)?;
+                let db = WriteStore::open_at(&dir, 2, wall, mono, false, None)?;
                 Ok(keys.map(|key| {
                     db.inner
                         .update(key, |row| {

@@ -64,8 +64,7 @@ enum Fault {
 type Outcome = Result<io::Result<()>, Box<dyn Any + Send>>;
 
 fn store(path: &Path) -> io::Result<PersistentStore<true>> {
-    let mut store = PersistentStore::<true>::open_default::<false>(path, 1, false)?;
-    assert!(matches!(store.journal, Committer::Original(_)));
+    let mut store = PersistentStore::<true>::open_default(path, 1, false)?;
     // Production avoids Sync overlap on memory filesystems. This correctness
     // fixture explicitly selects the existing coordinator regardless of where
     // the test directory lives; it does not replace the WAL or the byte table.
@@ -80,9 +79,7 @@ fn group(
     activate: bool,
     fault: Fault,
 ) -> Vec<Outcome> {
-    let Committer::Original(original) = &store.journal else {
-        unreachable!()
-    };
+    let original = &store.journal;
     let (results, syncs) = thread::scope(|scope| {
         let (ready_tx, ready_rx) = mpsc::channel();
         let (queued_tx, queued_rx) = mpsc::channel();
@@ -280,7 +277,7 @@ fn opaque_admission_sync_queue_uses_each_accepted_predecessor_and_preserves_raw_
         );
     }
     {
-        let reopened = PersistentStore::<true>::open_default::<false>(&directory.0, 1, false)?;
+        let reopened = PersistentStore::<true>::open_default(&directory.0, 1, false)?;
         assert_eq!(
             reopened.read(b"doc", |raw| raw.map(<[u8]>::to_vec))?,
             Some(document())
@@ -295,7 +292,7 @@ fn opaque_admission_sync_queue_uses_each_accepted_predecessor_and_preserves_raw_
         assert!(reopened.opaque_search_catalog());
         reopened.checkpoint()?;
     }
-    let reopened = PersistentStore::<true>::open_default::<false>(&directory.0, 1, false)?;
+    let reopened = PersistentStore::<true>::open_default(&directory.0, 1, false)?;
     assert_eq!(
         reopened.read(b"doc", |raw| raw.map(<[u8]>::to_vec))?,
         Some(document())
@@ -380,7 +377,7 @@ fn opaque_admission_mixed_sync_group_still_fences_io_failure_and_unwind() -> io:
             );
             assert!(store.read(b"ordinary", |_| ()).is_err());
         }
-        let reopened = PersistentStore::<true>::open_default::<false>(&directory.0, 1, false)?;
+        let reopened = PersistentStore::<true>::open_default(&directory.0, 1, false)?;
         assert_eq!(
             reopened.read(b"doc", |raw| raw.map(<[u8]>::to_vec))?,
             Some(document())
@@ -426,7 +423,7 @@ fn opaque_admission_sync_queue_keeps_active_subexpiry_for_admitted_encoded_value
             Some(b"same shared flush".as_slice())
         );
     }
-    let reopened = PersistentStore::<true>::open_default::<false>(&directory.0, 1, false)?;
+    let reopened = PersistentStore::<true>::open_default(&directory.0, 1, false)?;
     assert!(reopened.read(b"ordinary", |raw| raw.is_none())?);
     assert_eq!(
         reopened.read(b"doc", |raw| raw.map(<[u8]>::to_vec))?,

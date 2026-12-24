@@ -77,21 +77,18 @@ impl CheckpointWorker {
                     let result = if retry_at.is_some_and(|t| std::time::Instant::now() < t) {
                         Err(io::ErrorKind::WouldBlock.into())
                     } else {
-                        let result = store.online_checkpoint();
+                        let result = store.online_checkpoint(false);
                         retry_at = result
                             .as_ref()
                             .err()
-                            .filter(|e| {
-                                e.kind() == io::ErrorKind::WouldBlock
-                                    && std::env::var_os("NAZO_FIXED_SEAL").is_some_and(|v| v == "1")
-                            })
+                            .filter(|e| e.kind() == io::ErrorKind::WouldBlock)
                             .map(|_| std::time::Instant::now() + std::time::Duration::from_secs(1));
                         result
                     };
                     if let Err(e) = &result
                         && e.kind() != io::ErrorKind::WouldBlock
                     {
-                        store.ordinary().fence();
+                        store.journal.fence();
                     }
                     for mut request in requests {
                         if let Some(notify) = request.notify.take() {
@@ -151,16 +148,7 @@ impl CommitPort {
         everysec: bool,
         ack_after_write: bool,
     ) -> io::Result<Option<Self>> {
-        if !store.ordinary_wal() {
-            if everysec || !ack_after_write {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "asynchronous policies require an ordinary WAL",
-                ));
-            }
-            return Ok(None);
-        }
-        let id = store.ordinary().identity();
+        let id = store.journal.identity();
         let (tx, rx) = mpsc::channel::<Request>();
         let queued = (!ack_after_write).then(|| Arc::new(AtomicU8::new(IDLE)));
         let wake = queued.clone();
@@ -171,7 +159,7 @@ impl CommitPort {
             let handle = thread::Builder::new()
                 .name("nazo-sync".into())
                 .spawn(move || {
-                    let journal = persistent.ordinary();
+                    let journal = &persistent.journal;
                     let period = Duration::from_secs(1);
                     let mut next = Instant::now() + period;
                     while let Err(mpsc::RecvTimeoutError::Timeout) =
@@ -191,7 +179,7 @@ impl CommitPort {
         let worker = thread::Builder::new()
             .name("nazo-wal".into())
             .spawn(move || {
-                let journal = store.ordinary();
+                let journal = &store.journal;
                 let mut batch = Vec::new();
                 // A newly concurrent burst gets one bounded chance to join.
                 // Unrelated single-connection work cannot disable its first window.
@@ -292,35 +280,33 @@ impl CommitPort {
         &self,
         store: &PersistentStore<SYNC>,
     ) -> io::Result<()> {
-        if self.id == store.ordinary().identity() && store.ordinary_wal() {
-            store.ordinary().complete_captured_write()?;
+        if self.id == store.journal.identity() {
+            store.journal.complete_captured_write()?;
         }
         Ok(())
     }
 
     pub fn finish_local<const SYNC: bool>(&self, store: &PersistentStore<SYNC>) -> io::Result<()> {
-        if store.ordinary_wal() {
-            if let Some(flag) = &self.queued {
-                if let Some(cut) = commit::take_queued() {
-                    if flag.swap(NOTIFIED, Ordering::AcqRel) == IDLE
-                        && self
-                            .sender
-                            .as_ref()
-                            .unwrap()
-                            .send(Request {
-                                cut,
-                                notify: None,
-                                peers: 0,
-                            })
-                            .is_err()
-                    {
-                        store.ordinary().fence();
-                    }
-                    store.healthy()?;
+        if let Some(flag) = &self.queued {
+            if let Some(cut) = commit::take_queued() {
+                if flag.swap(NOTIFIED, Ordering::AcqRel) == IDLE
+                    && self
+                        .sender
+                        .as_ref()
+                        .unwrap()
+                        .send(Request {
+                            cut,
+                            notify: None,
+                            peers: 0,
+                        })
+                        .is_err()
+                {
+                    store.journal.fence();
                 }
-            } else {
-                store.ordinary().finish_local()?;
+                store.healthy()?;
             }
+        } else {
+            store.journal.finish_local()?;
         }
         Ok(())
     }
@@ -336,7 +322,7 @@ impl CommitPort {
         if !SYNC && self.queued.is_some() && commit::can_reply_early() {
             let alone = send_reply();
             if matches!(alone, Ok(true)) {
-                store.ordinary().finish_local()?;
+                store.journal.finish_local()?;
             }
             self.finish_local(store)?;
             return alone.map(|_| true);
