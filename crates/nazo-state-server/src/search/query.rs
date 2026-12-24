@@ -1524,6 +1524,8 @@ fn execute_mode(
             prefix_limited: prefix_expansions_limited,
             timed_out,
         };
+        page.wire_bound(v, limits)
+            .ok_or_else(|| invalid("ERR search reply exceeds budget"))?;
         let read = crate::engine::ReadReply::SearchFields(page);
         if let Some(trace) = profile.as_deref_mut() {
             trace.mark("Project", count);

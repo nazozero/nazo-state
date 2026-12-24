@@ -9,8 +9,6 @@ pub fn clock() -> FixedClock {
     FixedClock::shared()
 }
 
-pub type GetExReply<'a> = dyn FnMut(&mut Vec<u8>, Option<&[u8]>) -> bool + 'a;
-
 pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
 
 pub trait Engine {
@@ -661,7 +659,7 @@ pub trait Engine {
         key: &[u8],
         at: Option<Instant>,
         out: &mut Vec<u8>,
-        reply: &mut GetExReply<'_>,
+        reply: impl FnOnce(&mut Vec<u8>, Option<&[u8]>) -> bool,
     ) -> io::Result<()> {
         self.update(key, |entry| {
             if !reply(out, entry.map(|entry| entry.value)) {
@@ -679,16 +677,15 @@ pub trait Engine {
             (change, ())
         })
     }
-    fn getdel(
+    fn getdel<const TYPED: bool>(
         &self,
         key: &[u8],
         out: &mut Vec<u8>,
-        typed: bool,
         emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
     ) -> io::Result<()> {
         self.update(key, |old| {
             let raw = old.map(|entry| entry.value);
-            let emitted = if typed {
+            let emitted = if TYPED {
                 super::strings::project_string(out, raw, |out, bytes| {
                     if bytes.is_some_and(|value| value.len() > crate::resp::MAX_BULK) {
                         crate::resp::error(out, "-ERR value exceeds service limit");

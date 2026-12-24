@@ -18,25 +18,23 @@ fn unique<'a>(keys: impl Iterator<Item = &'a [u8]>) -> DistinctKeys<'a> {
     (names, index)
 }
 
-pub(super) fn read<E: Engine>(
+pub(super) fn read<const TYPED: bool, E: Engine>(
     db: &E,
     a: Args<'_>,
     out: &mut Vec<u8>,
     mget: bool,
-    typed: bool,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     if !mget && db.is_staged() && db.set_backend().is_some() {
         let count = super::exists(db, a)?;
         #[cfg(feature = "lua")]
-        if typed {
+        if TYPED {
             emit(out, ReadReply::Integer(count));
             return Ok(());
         }
         int(out, count);
         return Ok(());
     }
-    let _ = typed;
     let (names, index) = unique(a.tail(1));
     if mget {
         Native::new(crate::commands::Adapter(db)).mread(&names, |rows| {
@@ -47,7 +45,7 @@ pub(super) fn read<E: Engine>(
         db.read_many_dyn(&names, |rows| {
             let count = a.tail(1).filter(|k| rows[index[k]].is_some()).count();
             #[cfg(feature = "lua")]
-            if typed {
+            if TYPED {
                 emit(out, ReadReply::Integer(count as i64));
                 return;
             }
@@ -55,11 +53,10 @@ pub(super) fn read<E: Engine>(
         })
     }
 }
-pub(super) fn remove(
+pub(super) fn remove<const TYPED: bool>(
     db: &impl Engine,
     a: Args<'_>,
     out: &mut Vec<u8>,
-    typed: bool,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     let (names, _) = unique(a.tail(1));
@@ -79,19 +76,18 @@ pub(super) fn remove(
         Ok((changes, count))
     })?;
     #[cfg(feature = "lua")]
-    if typed {
+    if TYPED {
         emit(out, ReadReply::Integer(count as i64));
         return Ok(());
     }
-    let _ = (typed, emit);
+    let _ = emit;
     int(out, count as i64);
     Ok(())
 }
-pub(super) fn set(
+pub(super) fn set<const TYPED: bool>(
     db: &impl Engine,
     a: Args<'_>,
     out: &mut Vec<u8>,
-    typed: bool,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     let (names, index) = unique(a.tail(1).step_by(2));
@@ -101,11 +97,11 @@ pub(super) fn set(
     }
     Native::new(crate::commands::Adapter(db)).mset(&pairs)?;
     #[cfg(feature = "lua")]
-    if typed {
+    if TYPED {
         emit(out, ReadReply::Status(b"OK"));
         return Ok(());
     }
-    let _ = (typed, emit);
+    let _ = emit;
     out.extend_from_slice(OK);
     Ok(())
 }

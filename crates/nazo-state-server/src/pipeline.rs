@@ -1761,7 +1761,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         key: &[u8],
         at: Option<Instant>,
         out: &mut Vec<u8>,
-        reply: &mut crate::engine::GetExReply<'_>,
+        reply: impl FnOnce(&mut Vec<u8>, Option<&[u8]>) -> bool,
     ) -> io::Result<()> {
         let index = self.public_access_index(key)?;
         let mut batch = self.batch.borrow_mut();

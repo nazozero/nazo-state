@@ -26,7 +26,7 @@ pub use contract::IntegerDouble;
 pub(crate) use contract::{
     DynEngineRef, EngineSource, ScopeEdits, arm_watches, observed_edits, scoped_edits,
 };
-pub use contract::{Engine, GetExReply, LiveRowVisitor, ReadReply, clock};
+pub use contract::{Engine, LiveRowVisitor, ReadReply, clock};
 #[cfg(feature = "json")]
 pub use contract::{JsonAtom, JsonScalar};
 #[cfg(all(feature = "lua", feature = "json"))]

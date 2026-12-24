@@ -388,7 +388,7 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         key: &[u8],
         at: Option<Instant>,
         out: &mut Vec<u8>,
-        reply: &mut crate::engine::GetExReply<'_>,
+        reply: impl FnOnce(&mut Vec<u8>, Option<&[u8]>) -> bool,
     ) -> io::Result<()> {
         self.store.native_expire_if(key, at, |entry| {
             Ok(reply(out, entry.map(|row| row.value))

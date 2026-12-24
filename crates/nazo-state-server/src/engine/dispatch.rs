@@ -334,7 +334,7 @@ fn execute_extended<const TYPED: bool, E: Engine>(
             }
             if n >= 2 {
                 if n - 1 > nazo_state::MAX_READ_KEYS {
-                    wide::read(db, args, out, false, TYPED, emit)?;
+                    wide::read::<TYPED, _>(db, args, out, false, emit)?;
                 } else {
                     let count = exists(db, args)?;
                     #[cfg(feature = "lua")]
@@ -736,14 +736,14 @@ fn execute_core_extended_inner<const TYPED: bool, E: Engine>(
         }
         FastCmd::Mget => {
             if n >= 2 {
-                wide::read(db, args, out, true, TYPED, emit)?;
+                wide::read::<TYPED, _>(db, args, out, true, emit)?;
                 return Ok(());
             }
         }
         FastCmd::Exists => {
             if n >= 2 {
                 let _peek = nazo_state::AccessNoTouch::enter();
-                wide::read(db, args, out, false, TYPED, emit)?;
+                wide::read::<TYPED, _>(db, args, out, false, emit)?;
                 return Ok(());
             }
         }
@@ -762,7 +762,7 @@ fn execute_core_extended_inner<const TYPED: bool, E: Engine>(
                 if n - 1 > nazo_state::MAX_WRITE_KEYS
                     && !(db.is_staged() && db.set_backend().is_some())
                 {
-                    wide::remove(db, args, out, TYPED, emit)?;
+                    wide::remove::<TYPED>(db, args, out, emit)?;
                     return Ok(());
                 }
                 let count = db.remove_many(args.tail(1))? as i64;
@@ -777,7 +777,7 @@ fn execute_core_extended_inner<const TYPED: bool, E: Engine>(
         }
         FastCmd::Getdel => {
             if n == 2 {
-                db.getdel(args.at(1), out, TYPED, |out, value| {
+                db.getdel::<TYPED>(args.at(1), out, |out, value| {
                     emit(
                         out,
                         ReadReply::Value {
@@ -883,7 +883,7 @@ fn execute_core_extended_inner<const TYPED: bool, E: Engine>(
         FastCmd::Mset => {
             if n >= 3 && !n.is_multiple_of(2) {
                 if n / 2 > nazo_state::MAX_WRITE_KEYS / 2 {
-                    wide::set(db, args, out, TYPED, emit)?;
+                    wide::set::<TYPED>(db, args, out, emit)?;
                     return Ok(());
                 }
                 let native = nazo_state::native::Native::new(crate::commands::Adapter(db));

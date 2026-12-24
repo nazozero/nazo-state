@@ -788,20 +788,19 @@ impl<E: Engine> Engine for Database<'_, E> {
         key: &[u8],
         at: Option<Instant>,
         out: &mut Vec<u8>,
-        reply: &mut crate::engine::GetExReply<'_>,
+        reply: impl FnOnce(&mut Vec<u8>, Option<&[u8]>) -> bool,
     ) -> io::Result<()> {
         self.id
             .with_key(key, |k| self.engine.getex(k, at, out, reply))
     }
-    fn getdel(
+    fn getdel<const TYPED: bool>(
         &self,
         key: &[u8],
         out: &mut Vec<u8>,
-        typed: bool,
         emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
     ) -> io::Result<()> {
         self.id
-            .with_key(key, |k| self.engine.getdel(k, out, typed, emit))
+            .with_key(key, |k| self.engine.getdel::<TYPED>(k, out, emit))
     }
     fn read_many_dyn<R>(
         &self,

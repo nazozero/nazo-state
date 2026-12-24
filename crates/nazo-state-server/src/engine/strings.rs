@@ -420,10 +420,9 @@ pub(super) fn getex<const TYPED: bool>(
     out: &mut Vec<u8>,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
-    let mut emit = Some(emit);
-    let mut reply = |out: &mut Vec<u8>, value: Option<&[u8]>| {
+    let reply = |out: &mut Vec<u8>, value: Option<&[u8]>| {
         if TYPED {
-            script_string(out, value, emit.take().unwrap())
+            script_string(out, value, emit)
         } else {
             string_bulk(out, value)
         }
@@ -454,7 +453,7 @@ pub(super) fn getex<const TYPED: bool>(
             return Ok(());
         }
     };
-    db.getex(args.at(1), at, out, &mut reply)
+    db.getex(args.at(1), at, out, reply)
 }
 
 pub(super) fn counter<const TYPED: bool>(
