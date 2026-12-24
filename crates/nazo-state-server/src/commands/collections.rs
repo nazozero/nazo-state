@@ -234,7 +234,6 @@ pub(super) fn run(
                     return Err(invalid("ERR syntax error"));
                 }
             }
-            let script = budget.script();
             let found = db.lpositions(
                 key,
                 a.at(2),
@@ -242,16 +241,8 @@ pub(super) fn run(
                     rank,
                     count: limit,
                     maxlen,
-                    work_limit: if script {
-                        crate::script_budget::SCRIPT_COLLECTION_WORK
-                    } else {
-                        usize::MAX
-                    },
-                    reply_limit: if script {
-                        crate::script_budget::SCRIPT_ITEMS - 1
-                    } else {
-                        usize::MAX
-                    },
+                    work_limit: budget.collection_work().unwrap_or(usize::MAX),
+                    reply_limit: budget.reply_items().unwrap_or(usize::MAX),
                 },
             )?;
             if limit.is_some() {

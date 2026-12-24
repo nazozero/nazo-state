@@ -28,8 +28,6 @@ pub(crate) struct ScopeRows<'a> {
     read: &'a dyn TransactionRead,
     indexes: BTreeMap<Vec<u8>, usize>,
     expired: BTreeSet<usize>,
-    #[cfg(all(feature = "lua", feature = "replication"))]
-    script_transfers: BTreeSet<Vec<u8>>,
     rows: AtomicRows<'a>,
 }
 
@@ -171,8 +169,6 @@ impl<'a> ScopeRows<'a> {
 
             indexes: BTreeMap::new(),
             expired: BTreeSet::new(),
-            #[cfg(all(feature = "lua", feature = "replication"))]
-            script_transfers: BTreeSet::new(),
             rows: AtomicRows {
                 members: None,
                 original: Cow::Owned(Vec::new()),
@@ -285,18 +281,18 @@ pub(super) fn run_scoped_script(
         }
         #[cfg(feature = "replication")]
         if let Some(images) = images {
-            rows.rows
-                .capture_script_images(images, physical, |_, key| rows.indexes.get(key).copied())?;
-            for key in rows
-                .script_transfers
-                .iter()
-                .filter(|key| !physical.contains(&key.as_slice()))
-            {
-                rows.rows
-                    .capture_script_images(images, &[key.as_slice()], |_, key| {
-                        rows.indexes.get(key).copied()
-                    })?;
-            }
+            // The dynamic row map already owns every resolved physical key,
+            // including cross-database operations. Keep only logical keys in
+            // the admitted domain; internal index/catalog effects have their
+            // own semantic replication frame. Capture actual edits once.
+            rows.rows.capture_script_images(
+                images,
+                rows.indexes.iter().filter_map(|(key, &index)| {
+                    let (_, name) = crate::database::unpack(key).ok()?;
+                    logical.binary_search(&name).ok()?;
+                    Some((key.as_slice(), index))
+                }),
+            )?;
         }
         #[cfg(not(feature = "replication"))]
         let _ = logical;
@@ -327,11 +323,6 @@ impl Rows for ScopeRows<'_> {
     }
     fn dynamic_keys(&self) -> bool {
         true
-    }
-    #[cfg(all(feature = "lua", feature = "replication"))]
-    fn record_script_transfer(&mut self, keys: &[&[u8]]) {
-        self.script_transfers
-            .extend(keys.iter().map(|key| key.to_vec()));
     }
     fn visit_stored_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
         let mut retained = vec![false; self.rows.original.len()];

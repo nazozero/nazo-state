@@ -100,6 +100,19 @@ impl<B: NativeBackend> Native<B> {
         target: &[u8],
         options: ListPosition,
     ) -> io::Result<Vec<i64>> {
+        if options.work_limit == usize::MAX && options.reply_limit == usize::MAX {
+            self.lpositions_impl::<false>(key, target, options)
+        } else {
+            self.lpositions_impl::<true>(key, target, options)
+        }
+    }
+
+    fn lpositions_impl<const BOUNDED: bool>(
+        &self,
+        key: &[u8],
+        target: &[u8],
+        options: ListPosition,
+    ) -> io::Result<Vec<i64>> {
         if options.rank == 0 {
             return Err(invalid(
                 "ERR RANK can't be zero: use 1 to start from the first match, 2 from the second ...",
@@ -111,10 +124,12 @@ impl<B: NativeBackend> Native<B> {
             let mut skip = options.rank.unsigned_abs() - 1;
             let mut work = 0usize;
             let mut visit = |index: usize, value: &[u8]| {
-                if work == options.work_limit {
-                    return Err(invalid("ERR script list search exceeds work budget"));
+                if BOUNDED {
+                    if work == options.work_limit {
+                        return Err(invalid("ERR script list search exceeds work budget"));
+                    }
+                    work += 1;
                 }
-                work += 1;
                 if value != target {
                     return Ok(true);
                 }
@@ -122,7 +137,7 @@ impl<B: NativeBackend> Native<B> {
                     skip -= 1;
                     return Ok(true);
                 }
-                if found.len() == options.reply_limit {
+                if BOUNDED && found.len() == options.reply_limit {
                     return Err(invalid("ERR script command reply exceeds budget"));
                 }
                 found.push(index as i64);

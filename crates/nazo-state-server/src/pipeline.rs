@@ -61,8 +61,6 @@ pub(super) trait Rows {
     fn command_time(&self) -> Instant {
         Instant::now()
     }
-    #[cfg(all(feature = "lua", feature = "replication"))]
-    fn record_script_transfer(&mut self, _keys: &[&[u8]]) {}
     fn list_pushed(&mut self, _index: usize) {}
     fn reclaim(&mut self, _index: usize) -> io::Result<bool> {
         Ok(false)
@@ -1029,8 +1027,6 @@ impl<B: Rows> Engine for Staged<'_, B> {
                 let result = self.indexed_transfer(op.kind, keys, |entries| {
                     op.stage(entries, self.command_time())
                 })?;
-                #[cfg(feature = "replication")]
-                self.batch.borrow_mut().record_script_transfer(keys);
                 if result.1 {
                     let index = self.index(keys[keys.len() - 1])?;
                     self.batch.borrow_mut().list_pushed(index);

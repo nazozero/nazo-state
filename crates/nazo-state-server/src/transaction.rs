@@ -2224,16 +2224,12 @@ impl<'a> AtomicRows<'a> {
         }
     }
     #[cfg(all(feature = "lua", feature = "replication"))]
-    fn capture_script_images(
+    fn capture_script_images<'k>(
         &self,
         images: &mut crate::replication::effects::ScriptImages,
-        physical: &[&[u8]],
-        row_index: impl Fn(usize, &[u8]) -> Option<usize>,
+        rows: impl IntoIterator<Item = (&'k [u8], usize)>,
     ) -> io::Result<()> {
-        for (position, scope_key) in physical.iter().enumerate() {
-            let Some(index) = row_index(position, scope_key) else {
-                continue;
-            };
+        for (scope_key, index) in rows {
             if !matches!(
                 self.changes[index],
                 TransactionEdit::Value(Change::Keep)
@@ -2746,7 +2742,14 @@ pub(super) fn script_rows(
                 }
                 #[cfg(feature = "replication")]
                 if let Some(images) = &mut images {
-                    rows.capture_script_images(images, physical, |index, _| Some(index))?;
+                    rows.capture_script_images(
+                        images,
+                        physical
+                            .iter()
+                            .copied()
+                            .enumerate()
+                            .map(|(index, key)| (key, index)),
+                    )?;
                 }
                 let wakes = rows
                     .list_pushes

@@ -256,3 +256,70 @@ fn scripting_catalog_only_effects_preserve_live_replication_history() {
     assert_eq!(dst(&[b"EXISTS", b"doc:1"]), b":0\r\n");
     assert_eq!(dst(&[b"FT._LIST"]), b"*0\r\n");
 }
+
+#[test]
+fn scripting_transfers_wake_destination_database_after_commit() {
+    for mode in [None, Some("sync")] {
+        let directory = super::Directory::new();
+        let server = Server::start_mode(mode.map(|_| directory.0.as_path()), mode);
+        let mut source = server.connect();
+        let mut req = |args: &[&[u8]]| request(&mut source, args);
+        assert_eq!(req(&[b"SELECT", b"2"]), b"+OK\r\n");
+        for (kind, key) in [
+            (0, b"wire".as_slice()),
+            (1, b"script"),
+            (2, b"exec-script"),
+            (3, b"exec-native"),
+        ] {
+            assert_eq!(req(&[b"RPUSH", key, b"item"]), b":1\r\n");
+            let mut blocked = server.connect();
+            assert_eq!(request(&mut blocked, &[b"SELECT", b"3"]), b"+OK\r\n");
+            blocked.write_all(&frame(&[b"BLPOP", key, b"3"])).unwrap();
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+            loop {
+                if req(&[b"CLIENT", b"LIST"])
+                    .windows(b"flags=b".len())
+                    .any(|w| w == b"flags=b")
+                {
+                    break;
+                }
+                assert!(
+                    std::time::Instant::now() < until,
+                    "destination waiter not registered"
+                );
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            match kind {
+                0 => assert_eq!(req(&[b"COPY", key, key, b"DB", b"3"]), b":1\r\n"),
+                1 => assert_eq!(
+                    req(&[b"EVAL", b"return redis.call('MOVE',KEYS[1],3)", b"1", key]),
+                    b":1\r\n"
+                ),
+                2 | 3 => {
+                    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+                    let reply = if kind == 2 {
+                        req(&[
+                            b"EVAL",
+                            b"return redis.call('COPY',KEYS[1],KEYS[1],'DB',3)",
+                            b"1",
+                            key,
+                        ])
+                    } else {
+                        req(&[b"COPY", key, key, b"DB", b"3"])
+                    };
+                    assert_eq!(reply, b"+QUEUED\r\n");
+                    assert_eq!(req(&[b"EXEC"]), b"*1\r\n:1\r\n");
+                }
+                _ => unreachable!(),
+            }
+            let mut expected = format!("*2\r\n${}\r\n", key.len()).into_bytes();
+            expected.extend_from_slice(key);
+            expected.extend_from_slice(b"\r\n$4\r\nitem\r\n");
+            assert_eq!(message(&mut blocked, RespVersion::Resp2), expected);
+            assert_eq!(
+                req(&[b"LLEN", key]),
+                if kind == 1 { b":0\r\n" } else { b":1\r\n" }
+            );
+        }
+    }
+}

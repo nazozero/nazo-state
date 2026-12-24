@@ -419,3 +419,43 @@ fn bulk_creation_and_direct_push_share_list_order_and_raw_access() -> io::Result
     }
     Ok(())
 }
+
+#[test]
+fn list_position_limits_do_not_change_unbounded_native_selection() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(4));
+    db.rpush(b"list", &[b"a", b"b", b"a", b"c", b"a"])?;
+    for rank in [-2, -1, 1, 2] {
+        for count in [None, Some(0), Some(2)] {
+            let options = |work_limit, reply_limit| ListPosition {
+                rank,
+                count,
+                maxlen: 0,
+                work_limit,
+                reply_limit,
+            };
+            let unbounded = db.lpositions(b"list", b"a", options(usize::MAX, usize::MAX))?;
+            assert_eq!(db.lpositions(b"list", b"a", options(5, 5))?, unbounded);
+        }
+    }
+    let options = |work_limit, reply_limit| ListPosition {
+        rank: 1,
+        count: Some(0),
+        maxlen: 0,
+        work_limit,
+        reply_limit,
+    };
+    assert!(
+        db.lpositions(b"list", b"a", options(2, 5))
+            .unwrap_err()
+            .to_string()
+            .contains("work budget")
+    );
+    assert!(
+        db.lpositions(b"list", b"a", options(5, 2))
+            .unwrap_err()
+            .to_string()
+            .contains("reply exceeds budget")
+    );
+    assert_eq!(db.lpositions(b"list", b"a", options(5, 3))?, [0, 2, 4]);
+    Ok(())
+}
