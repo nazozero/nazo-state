@@ -67,6 +67,21 @@ pub(crate) fn execute_version_with<const CAPTURE: bool, const TYPED: bool>(
     result
 }
 
+fn count_rows<const BOUNDED: bool>(db: &impl Engine, max_work: usize) -> io::Result<i64> {
+    let mut n = 0_i64;
+    db.visit_live_rows(&mut |_, _| {
+        n += 1;
+        if BOUNDED && n as usize > max_work {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "ERR script keyspace scan exceeds work budget",
+            ));
+        }
+        Ok(())
+    })?;
+    Ok(n)
+}
+
 /// Borrow canonical command words. Only mixed/lowercase verbs need scratch space.
 /// Keep the input untouched for diagnostics, transaction replay and errors.
 #[inline]
@@ -215,17 +230,10 @@ fn execute_extended<const TYPED: bool, E: Engine>(
                 crate::resp::wrong_arity(out, verb);
                 return Ok(false);
             }
-            let mut n = 0_i64;
-            db.visit_live_rows(&mut |_, _| {
-                n += 1;
-                if budget.script() && n > crate::script_budget::SCRIPT_COLLECTION_WORK as i64 {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        "ERR script keyspace scan exceeds work budget",
-                    ));
-                }
-                Ok(())
-            })?;
+            let n = match budget.collection_work() {
+                Some(max_work) => count_rows::<true>(db, max_work)?,
+                None => count_rows::<false>(db, usize::MAX)?,
+            };
             #[cfg(feature = "lua")]
             if TYPED {
                 emit(out, ReadReply::Integer(n));

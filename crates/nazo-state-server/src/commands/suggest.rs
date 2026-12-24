@@ -135,19 +135,14 @@ fn execute(
                 }
             }
             let width = 1 + usize::from(scores) + usize::from(payloads);
-            let (work_limit, result_limit) = if exec.budget.script() {
-                (
-                    crate::script_budget::SCRIPT_COLLECTION_WORK,
-                    (crate::script_budget::SCRIPT_ITEMS - 1) / width,
-                )
-            } else {
-                (usize::MAX, usize::MAX)
-            };
+            let work_limit = exec.budget.collection_work().unwrap_or(usize::MAX);
+            let result_limit = exec
+                .budget
+                .reply_items()
+                .map_or(usize::MAX, |items| items / width);
             db.suggestion_query_bounded(key, prefix, options, work_limit, result_limit, |hits| {
-                #[cfg(feature = "lua")]
-                if let Some(emit) = exec.sink.as_deref_mut() {
-                    let bound = hits
-                        .iter()
+                let measure = |limits: super::ReplyLimits| {
+                    hits.iter()
                         .try_fold(8usize, |n, hit| {
                             let bytes = hit.text.len();
                             let payload = if payloads {
@@ -155,15 +150,26 @@ fn execute(
                             } else {
                                 0
                             };
-                            if bytes > crate::script_budget::SCRIPT_VALUE_BYTES
-                                || payload > crate::script_budget::SCRIPT_VALUE_BYTES
-                            {
+                            if bytes > limits.value_bytes || payload > limits.value_bytes {
                                 return None;
                             }
                             n.checked_add(bytes + payload + 64)
                         })
-                        .filter(|&n| n <= crate::script_budget::SCRIPT_FRAME_BYTES)
-                        .ok_or_else(|| invalid("ERR script command reply exceeds budget"))?;
+                        .filter(|&n| n <= limits.frame_bytes)
+                        .ok_or_else(|| invalid("ERR script command reply exceeds budget"))
+                };
+                // Resource admission is independent of the reply consumer.
+                let bound = exec.budget.reply_limits().map(measure).transpose()?;
+                #[cfg(feature = "lua")]
+                if let Some(emit) = exec.sink.as_deref_mut() {
+                    let bound = match bound {
+                        Some(bound) => bound,
+                        None => measure(super::ReplyLimits {
+                            nodes: usize::MAX,
+                            value_bytes: resp::MAX_BULK,
+                            frame_bytes: resp::MAX_FRAME,
+                        })?,
+                    };
                     emit(
                         out,
                         crate::engine::ReadReply::Suggestion(&SuggestionPage {
@@ -175,6 +181,7 @@ fn execute(
                     );
                     return Ok(());
                 }
+                let _ = bound;
                 wire_suggestions(out, hits, scores, payloads, ver)
             })?;
         }

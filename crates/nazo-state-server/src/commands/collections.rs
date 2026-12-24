@@ -3,7 +3,7 @@ use super::{
     Aggregate, Args, Engine, Native, NativeBackend, NativeExecution, ReadReply, RespVersion, bulk,
     count, integer, invalid, io, item, resp,
 };
-pub(super) fn list_pop<const LUA: bool>(
+fn list_pop(
     db: &Native<impl NativeBackend>,
     engine: &impl Engine,
     name: &[u8],
@@ -14,23 +14,13 @@ pub(super) fn list_pop<const LUA: bool>(
 ) -> io::Result<()> {
     let key = a.at(1);
     let left = name == b"LPOP";
-    let (max_bulk, max_frame) = if LUA {
-        (
-            crate::script_budget::SCRIPT_VALUE_BYTES,
-            crate::script_budget::SCRIPT_FRAME_BYTES,
-        )
-    } else {
-        (resp::MAX_BULK, resp::MAX_FRAME)
-    };
-    if a.len() == 2 {
-        let value = if left {
-            db.lpop_bounded(key, max_bulk)?
-        } else {
-            db.rpop_bounded(key, max_bulk)?
-        };
-        super::scalar_item(&mut exec.sink, out, value.as_deref(), ver);
-        return Ok(());
-    }
+    let limits = exec.budget.reply_limits();
+    let max_bulk = limits.map_or(resp::MAX_BULK, |limits| {
+        resp::MAX_BULK.min(limits.value_bytes)
+    });
+    let max_frame = limits.map_or(resp::MAX_FRAME, |limits| {
+        resp::MAX_FRAME.min(limits.frame_bytes)
+    });
     let limit = integer::<usize>(a.at(2))
         .map_err(|_| invalid("ERR value is out of range, must be positive"))?;
     if !engine.contains_key(key)? {
@@ -46,11 +36,11 @@ pub(super) fn list_pop<const LUA: bool>(
         });
         return Ok(());
     }
-    // The Lua bridge passes a staged engine: the length and bounded
-    // mutation see the same list. One decoder item is the array header.
-    if LUA
-        && limit >= crate::script_budget::SCRIPT_ITEMS
-        && db.llen(key)? >= crate::script_budget::SCRIPT_ITEMS
+    // The staged transaction checks the count before materializing results.
+    // One reply node is reserved for the array header.
+    if let Some(limits) = limits
+        && limit >= limits.nodes
+        && db.llen(key)? >= limits.nodes
     {
         return Err(invalid("ERR script command reply exceeds budget"));
     }
@@ -80,10 +70,12 @@ pub(super) fn run(
     let budget = exec.budget;
     let n = a.len();
     let key = a.get(1).unwrap_or(b"");
-    if budget.script() && matches!(name, b"LSET" | b"LTRIM" | b"LREM" | b"LINSERT") {
+    if let Some(max_work) = budget.collection_work()
+        && matches!(name, b"LSET" | b"LTRIM" | b"LREM" | b"LINSERT")
+    {
         // The staged view keeps this check and its edit on the same list.
         match db.llen(key) {
-            Ok(len) if len > crate::script_budget::SCRIPT_COLLECTION_WORK => {
+            Ok(len) if len > max_work => {
                 return Err(invalid("ERR script list edit exceeds work budget"));
             }
             Ok(_) => {}
@@ -174,11 +166,7 @@ pub(super) fn run(
             super::scalar_integer(&mut exec.sink, out, length as i64);
         }
         b"LPOP" | b"RPOP" if n == 3 => {
-            if budget.script() {
-                list_pop::<true>(db, engine, name, a, out, ver, exec)?;
-            } else {
-                list_pop::<false>(db, engine, name, a, out, ver, exec)?;
-            }
+            list_pop(db, engine, name, a, out, ver, exec)?;
         }
         b"LSET" if n == 4 => {
             db.lset(key, integer(a.at(2))?, a.at(3))?;

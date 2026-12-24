@@ -189,8 +189,7 @@ fn compute<'a>(
     output: Output,
     budget: super::ExecutionBudget,
 ) -> io::Result<(BTreeMap<&'a [u8], f64>, Options)> {
-    if budget.script() {
-        let mut remaining = crate::script_budget::SCRIPT_COLLECTION_WORK;
+    if let Some(mut remaining) = budget.collection_work() {
         let sources = values
             .iter()
             .map(|value| sorted_set_members_bounded(*value, true, &mut remaining))
@@ -294,7 +293,7 @@ pub(super) fn run<E: Engine>(
                 let mut rows: Vec<_> = result.into_iter().collect();
                 rows.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(b.0)));
                 #[cfg(feature = "lua")]
-                if budget.script() {
+                if budget.reply_limits().is_some() || exec.sink.is_some() {
                     return super::sorted::project_rows(&mut exec, out, &rows, options.scores, ver);
                 }
                 super::sorted::emit_borrowed(out, &rows, options.scores, ver);

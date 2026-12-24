@@ -576,6 +576,41 @@ pub(crate) fn wire_optional_integers(
     }
 }
 
+fn random_key<const BOUNDED: bool>(
+    db: &impl Engine,
+    max_work: usize,
+    max_bytes: usize,
+) -> io::Result<Option<(u64, Vec<u8>)>> {
+    use std::hash::BuildHasher;
+    let random = std::hash::RandomState::new();
+    let mut chosen = None::<(u64, Vec<u8>)>;
+    let mut visited = 0usize;
+    let mut oversized = false;
+    db.visit_live_rows(&mut |key, _| {
+        if BOUNDED {
+            visited += 1;
+            if visited > max_work {
+                return Err(invalid("ERR script keyspace scan exceeds work budget"));
+            }
+        }
+        let rank = random.hash_one(key);
+        if chosen.as_ref().is_none_or(|(best, _)| rank < *best) {
+            if BOUNDED && key.len() > max_bytes {
+                oversized = true;
+                chosen = Some((rank, Vec::new()));
+            } else {
+                oversized = false;
+                chosen = Some((rank, key.to_vec()));
+            }
+        }
+        Ok(())
+    })?;
+    if oversized {
+        return Err(invalid("ERR script command reply exceeds budget"));
+    }
+    Ok(chosen)
+}
+
 fn scored_selection(
     exec: &mut NativeExecution<'_>,
     out: &mut Vec<u8>,
@@ -1248,23 +1283,14 @@ fn dispatch<E: Engine>(
         b"JSON.MSET" => return json::mset(adapter.0, a, out, v, &mut exec),
         b"KEYS" if n == 2 => scan::all_keys(adapter.0, key(), out, &mut exec, v)?,
         b"RANDOMKEY" if n == 1 => {
-            use std::hash::BuildHasher;
-            let random = std::hash::RandomState::new();
-            let mut chosen = None::<(u64, Vec<u8>)>;
-            let mut visited = 0usize;
-            adapter.0.visit_live_rows(&mut |key, _| {
-                if exec.budget.script() {
-                    visited += 1;
-                    if visited > crate::script_budget::SCRIPT_COLLECTION_WORK {
-                        return Err(invalid("ERR script keyspace scan exceeds work budget"));
-                    }
-                }
-                let rank = random.hash_one(key);
-                if chosen.as_ref().is_none_or(|(best, _)| rank < *best) {
-                    chosen = Some((rank, key.to_vec()));
-                }
-                Ok(())
-            })?;
+            let chosen = match exec.budget.collection_work() {
+                Some(max_work) => random_key::<true>(
+                    adapter.0,
+                    max_work,
+                    exec.budget.max_value_bytes().unwrap_or(usize::MAX),
+                )?,
+                None => random_key::<false>(adapter.0, usize::MAX, usize::MAX)?,
+            };
             scalar_item(
                 &mut exec.sink,
                 out,
@@ -1301,7 +1327,9 @@ fn dispatch<E: Engine>(
             scalar_integer(&mut exec.sink, out, i64::from(db.set_nx(key(), a.at(2))?))
         }
         b"XDEL" if n >= 3 => {
-            if budget.script() && db.xlen(key())? > crate::script_budget::SCRIPT_COLLECTION_WORK {
+            if let Some(max_work) = budget.collection_work()
+                && db.xlen(key())? > max_work
+            {
                 return Err(invalid("ERR script stream delete exceeds work budget"));
             }
             let removed = if n == 3 {
@@ -1501,7 +1529,9 @@ fn dispatch<E: Engine>(
                     .collect();
                 // A script cannot preselect the stream's paged view before
                 // it runs. Bound work in the same staged view that appends.
-                if budget.script() && db.xlen(key())? > 16_384 {
+                if let Some(max_work) = budget.collection_work()
+                    && db.xlen(key())? > max_work
+                {
                     return Err(invalid("ERR script stream append exceeds work budget"));
                 }
                 let result = db.xadd_options(
