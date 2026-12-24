@@ -237,6 +237,19 @@ impl Decoder {
     }
 
     #[inline]
+    pub(crate) fn spans_bytes(&self) -> usize {
+        self.spans.capacity() * size_of::<(usize, usize)>()
+    }
+
+    #[cold]
+    pub(crate) fn reclaim_idle(&mut self, retain: usize) {
+        if self.spans_bytes() > retain {
+            crate::discard_pages(std::mem::take(&mut self.spans));
+        }
+        self.inline = None;
+    }
+
+    #[inline]
     pub fn consumed(&mut self, end: usize) {
         self.start = end;
         self.cursor = end;

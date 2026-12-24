@@ -340,8 +340,11 @@ impl<'a> Prepared<'a> {
         at: Option<std::time::Instant>,
     ) {
         self.guard.touch(key);
-        let before =
-            matches!(bucket, super::table::Bucket::Short(_)).then(|| self.guard.deadline_bytes());
+        let before = matches!(
+            bucket,
+            super::table::Bucket::Short(_) | super::table::Bucket::Heap(_)
+        )
+        .then(|| self.guard.deadline_bytes());
         self.guard.set_deadline(bucket, at);
         if let Some(before) = before {
             self.settle_deadline(before);
@@ -644,6 +647,11 @@ impl super::ByteStore {
         self.note_search_catalog(key, Some(val));
         self.note(s, key, at);
         drop(t);
+        #[cfg(target_os = "linux")]
+        if let Some(super::table::resident::Payload::Raw(v)) = retired {
+            super::reuse::retire(v);
+        }
+        #[cfg(not(target_os = "linux"))]
         drop(retired);
     }
 }

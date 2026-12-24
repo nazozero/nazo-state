@@ -478,6 +478,12 @@ impl Registry {
             record.seen.store(tick, Ordering::Relaxed);
         }
     }
+    #[inline]
+    pub(crate) fn idle_millis(&self, record: &Record) -> u64 {
+        self.tick
+            .load(Ordering::Relaxed)
+            .saturating_sub(record.seen.load(Ordering::Relaxed))
+    }
     pub(crate) fn idle_expired(&self, record: &Record, seconds: u64) -> bool {
         if seconds == 0
             || record.waiting.load(Ordering::Acquire)

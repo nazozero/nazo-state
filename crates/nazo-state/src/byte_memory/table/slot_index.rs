@@ -28,15 +28,6 @@ impl Storage for SharedSlot {
 
 // The scan positions have no deadlines. This zero-sized field removes an
 // otherwise unused Option<Instant> from every snapshot index bucket.
-impl super::StoredDeadline for () {
-    fn store(deadline: Option<std::time::Instant>) -> Self {
-        assert!(deadline.is_none());
-    }
-    fn get(self) -> Option<std::time::Instant> {
-        None
-    }
-}
-
 impl LongStorage for SharedSlot {
     type Deadline = ();
     fn retire(self) -> Option<super::RetiredPayload> {

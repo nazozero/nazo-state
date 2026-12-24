@@ -78,21 +78,80 @@ pub fn prefault_cold(bytes: &mut [std::mem::MaybeUninit<u8>]) {
     }
 }
 
-fn prefault_interior(bytes: &mut [std::mem::MaybeUninit<u8>]) {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    static UNSUPPORTED: AtomicBool = AtomicBool::new(false);
+fn page_size() -> usize {
     static PAGE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    if UNSUPPORTED.load(Ordering::Relaxed) {
-        return;
-    }
-    let page = *PAGE.get_or_init(|| {
+    *PAGE.get_or_init(|| {
         // SAFETY: sysconf reads a process configuration value and takes no pointer.
         let n = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
         usize::try_from(n)
             .ok()
             .filter(|p| p.is_power_of_two())
             .unwrap_or(0)
-    });
+    })
+}
+
+/// Release physical pages backing an exclusively-owned, cleared `Vec<T>` before
+/// dropping it. Covers only complete pages wholly inside the allocation; the
+/// allocator still owns the virtual extent and handles normal deallocation.
+#[cold]
+pub fn discard_vec_pages<T: Copy>(mut buffer: Vec<T>) {
+    buffer.clear();
+    let cap_bytes = buffer.capacity().saturating_mul(std::mem::size_of::<T>());
+    // SAFETY: `buffer` is cleared and exclusively owned by value, so
+    // `0..cap_bytes` is uninitialized spare capacity with no live elements.
+    unsafe {
+        discard_anon_range(buffer.as_mut_ptr().cast::<u8>(), cap_bytes);
+    }
+}
+
+/// Release physical pages backing an exclusively-owned, uninitialized byte range.
+/// Covers only complete pages wholly inside `[ptr, ptr + cap_bytes)`; the
+/// allocator still owns the virtual extent and handles normal deallocation.
+///
+/// # Safety
+/// `ptr` must be valid for exclusive writes across `cap_bytes` uninitialized
+/// bytes (for example, the spare capacity of a cleared `Vec<T>`).
+#[cold]
+pub unsafe fn discard_anon_range(ptr: *mut u8, cap_bytes: usize) {
+    let page = page_size();
+    if page == 0 || cap_bytes < page {
+        return;
+    }
+    let skip = ptr.align_offset(page);
+    if skip >= cap_bytes {
+        return;
+    }
+    let len = (cap_bytes - skip) / page * page;
+    if len != 0 {
+        // SAFETY: `ptr.add(skip)..ptr.add(skip + len)` is page-aligned and lies
+        // wholly inside the caller-guaranteed exclusively-owned uninitialized range.
+        unsafe {
+            libc::madvise(ptr.add(skip).cast(), len, libc::MADV_DONTNEED);
+        }
+    }
+}
+
+/// Release physical pages backing an exclusively-owned, discarded large buffer.
+/// Covers only complete pages wholly inside the slice; the allocator still owns
+/// the virtual extent and handles normal deallocation.
+#[cold]
+pub fn discard_anon(bytes: &mut [std::mem::MaybeUninit<u8>]) {
+    if bytes.len() < PREFAULT_MIN_BYTES {
+        return;
+    }
+    // SAFETY: `bytes` is an exclusively borrowed uninitialized slice.
+    unsafe {
+        discard_anon_range(bytes.as_mut_ptr().cast(), bytes.len());
+    }
+}
+
+fn prefault_interior(bytes: &mut [std::mem::MaybeUninit<u8>]) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static UNSUPPORTED: AtomicBool = AtomicBool::new(false);
+    if UNSUPPORTED.load(Ordering::Relaxed) {
+        return;
+    }
+    let page = page_size();
     if page == 0 {
         return;
     }

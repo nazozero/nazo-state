@@ -215,6 +215,16 @@ impl ByteStore {
     pub fn memory_usage(&self) -> MemoryUsage {
         self.totals.read(&self.shards)
     }
+    /// Release complete anonymous pages wholly inside an exclusively-owned
+    /// `Vec<T>` before dropping it. No-op on non-Linux platforms.
+    #[cold]
+    #[doc(hidden)]
+    pub fn discard_vec_pages<T: Copy>(buffer: Vec<T>) {
+        #[cfg(target_os = "linux")]
+        nazo_linux_io::discard_vec_pages(buffer);
+        #[cfg(not(target_os = "linux"))]
+        drop(buffer);
+    }
     pub fn access_config(&self) -> AccessConfig {
         self.access.config()
     }

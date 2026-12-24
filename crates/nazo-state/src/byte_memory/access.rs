@@ -493,10 +493,6 @@ impl Access {
         self.words[index].store(value, Ordering::Relaxed);
     }
     #[inline]
-    pub(super) fn reset(&self, index: usize) {
-        self.set(index, self.settings.initial());
-    }
-    #[inline]
     pub(super) fn is_lfu(&self) -> bool {
         self.settings.mode.load(Ordering::Relaxed) == 2
     }

@@ -11,31 +11,14 @@ pub(super) mod turn_admission_tests;
 
 pub(super) const RECEIVE: usize = 16 * 1024;
 pub(super) const RETAIN_BUFFER: usize = 2 * 1024 * 1024;
+pub(super) const IDLE_RETAIN_BUFFER: usize = 64 * 1024;
+pub(super) const IDLE_RECLAIM_MS: u64 = 200;
 // Large transient frames can outlive a request in a worker's malloc
 // arena. Discard only whole pages owned by the drained buffer. The
 // allocator still owns the allocation and handles its normal release.
 #[cold]
-pub(super) fn discard_pages<T: Copy>(mut buffer: Vec<T>) {
-    buffer.clear();
-    #[cfg(target_os = "linux")]
-    {
-        // SAFETY: sysconf reads a constant process property.
-        let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
-        if page <= 0 {
-            return;
-        }
-        let page = page as usize;
-        let ptr = buffer.as_mut_ptr().cast::<u8>();
-        let skip = ptr.addr().next_multiple_of(page) - ptr.addr();
-        let bytes = (buffer.capacity() * size_of::<T>()).saturating_sub(skip) / page * page;
-        if bytes != 0 {
-            // SAFETY: this page-aligned range lies entirely in exclusive
-            // spare capacity. No elements or allocator headers overlap it.
-            unsafe {
-                libc::madvise(ptr.add(skip).cast(), bytes, libc::MADV_DONTNEED);
-            }
-        }
-    }
+pub(super) fn discard_pages<T: Copy>(buffer: Vec<T>) {
+    nazo_state::ByteStore::discard_vec_pages(buffer);
 }
 
 pub(super) const REPLY_BATCH: usize = 64 * 1024;
@@ -234,6 +217,41 @@ impl<S: Channel> Connection<S> {
             .into_iter()
             .chain(self.partial)
             .any(|start| now.duration_since(start) >= WAIT_LIMIT)
+    }
+
+    // Reclaim oversized buffers only after genuine inactivity (from client
+    // `seen` timestamp) with empty buffers and no partial frame or in-flight I/O.
+    pub(super) fn reclaim_idle_buffers(&mut self, idle_ms: u64) {
+        if idle_ms < IDLE_RECLAIM_MS {
+            return;
+        }
+        if self.rx.is_empty()
+            && self.tx.is_empty()
+            && self.decoder.start == 0
+            && !self.buffered
+            && !self.coalescing
+            && !self.wal_wait
+            && self.partial.is_none()
+            && self.blocked.is_none()
+            && (self.rx.capacity() > IDLE_RETAIN_BUFFER
+                || self.tx.capacity() > IDLE_RETAIN_BUFFER
+                || self.decoder.spans_bytes() > IDLE_RETAIN_BUFFER
+                || self.extended.is_some())
+        {
+            self.discard_oversized_buffers();
+        }
+    }
+
+    #[cold]
+    pub(super) fn discard_oversized_buffers(&mut self) {
+        if self.rx.capacity() > IDLE_RETAIN_BUFFER {
+            discard_pages(std::mem::take(&mut self.rx));
+        }
+        if self.tx.capacity() > IDLE_RETAIN_BUFFER {
+            discard_pages(std::mem::take(&mut self.tx));
+        }
+        self.decoder.reclaim_idle(IDLE_RETAIN_BUFFER);
+        self.extended = None;
     }
 
     #[cfg(all(target_os = "linux", feature = "io-uring"))]
