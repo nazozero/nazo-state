@@ -343,3 +343,37 @@ fn projected_public_edits_share_scope_authority_before_publication() -> io::Resu
     );
     Ok(())
 }
+
+#[test]
+fn ordinary_exec_does_not_initialize_lua_cache() -> io::Result<()> {
+    use super::test_support::{command, session};
+    use std::sync::LazyLock;
+    let db = ByteStore::new(4);
+    let waiters = Waiters::default();
+    let mut session = session(&waiters);
+    let mut out = Vec::new();
+    for args in [
+        &[b"MULTI".as_slice()][..],
+        &[b"SET".as_slice(), b"a", b"7"][..],
+        &[b"GET".as_slice(), b"a"][..],
+        &[b"EXEC".as_slice()][..],
+    ] {
+        command(&db, &mut session, &waiters, args, &mut out)?;
+    }
+    assert_eq!(
+        out,
+        b"+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n+OK\r\n$1\r\n7\r\n"
+    );
+    assert!(LazyLock::get(&waiters.scripts).is_none());
+    out.clear();
+    for args in [
+        &[b"MULTI".as_slice()][..],
+        &[b"EVAL".as_slice(), b"return 7", b"0"][..],
+        &[b"EXEC".as_slice()][..],
+    ] {
+        command(&db, &mut session, &waiters, args, &mut out)?;
+    }
+    assert_eq!(out, b"+OK\r\n+QUEUED\r\n*1\r\n:7\r\n");
+    assert!(LazyLock::get(&waiters.scripts).is_some());
+    Ok(())
+}

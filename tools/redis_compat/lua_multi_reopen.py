@@ -64,8 +64,18 @@ def boundaries(binary):
             assert client.request("SET", "large", b"x" * (1024 * 1024 + 1)) == ["+", "QUEUED"]
             assert client.request("EVAL_RO", "return redis.call('STRLEN',KEYS[1])",
                                   1, "large") == ["+", "QUEUED"]
-            assert client.request("EXEC") == ["*", [
-                ["+", "OK"], ["-", "ERR script key exceeds the configured value limit"]]]
+            assert client.request("EVAL_RO", "return redis.call('GET',KEYS[1])",
+                                  1, "large") == ["+", "QUEUED"]
+            assert client.request("GET", "absent") == ["+", "QUEUED"]
+            reply = client.request("EXEC")
+            # STRLEN reads only a fixed-size projection; GET would transfer
+            # the oversized value to Lua. The actual data materialization,
+            # not the underlying row size alone, controls admission.
+            assert reply[0] == "*" and len(reply[1]) == 4, reply
+            assert reply[1][:2] == [["+", "OK"], [":", "1048577"]], reply
+            assert reply[1][2][0] == "-" and reply[1][2][1].startswith(
+                "ERR script key exceeds the configured value limit"), reply
+            assert reply[1][3] == ["$", None], reply
 
 
 if __name__ == "__main__":

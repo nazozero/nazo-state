@@ -47,7 +47,7 @@ pub(super) struct Waiters {
     pub(super) config: crate::config::Config,
     pub(super) memory: crate::memory_controls::Manager,
     #[cfg(feature = "lua")]
-    pub(super) scripts: crate::scripting::Cache,
+    pub(super) scripts: std::sync::LazyLock<Box<crate::scripting::Cache>>,
     #[cfg(feature = "lua")]
     pub(super) functions: crate::scripting::Functions,
     pub(super) migrations: crate::commands::migrate::Cache,
@@ -115,7 +115,7 @@ impl Waiters {
             memory,
             migrations: Default::default(),
             #[cfg(feature = "lua")]
-            scripts: Default::default(),
+            scripts: std::sync::LazyLock::new(Box::default),
             #[cfg(feature = "lua")]
             functions: Default::default(),
             shutdown: Default::default(),

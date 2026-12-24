@@ -23,6 +23,12 @@ pub(crate) mod test_support;
 pub(super) use scope::ScopeRows;
 
 const QUEUE_BYTES: usize = crate::limits::MAX_FRAME;
+#[cfg(feature = "lua")]
+const LUA_QUEUED: u8 = 1;
+#[cfg(feature = "lua")]
+const LUA_APPLY: u8 = 2;
+#[cfg(feature = "lua")]
+const LUA_SCOPE: u8 = 4;
 
 #[derive(Default)]
 pub(super) struct Transaction {
@@ -31,6 +37,8 @@ pub(super) struct Transaction {
     poisoned: bool,
     #[cfg(feature = "lua")]
     lua_cluster_admitted: bool,
+    #[cfg(feature = "lua")]
+    lua_queue: u8,
     client: Option<std::sync::Arc<crate::client::Record>>,
     tracking: Option<crate::client::tracking::Registration>,
     #[cfg(feature = "replication")]
@@ -232,47 +240,6 @@ impl<'a> LockedAttempt<'a> {
                     &mut self.reply,
                     transaction.lua_cluster_admitted && current == 0,
                 )?;
-                if reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
-                    return Err(io::Error::other("transaction result exceeds service limit"));
-                }
-                continue;
-            }
-            #[cfg(feature = "lua")]
-            if matches!(command.keys, Keys::Eval | Keys::Fcall) {
-                let scope_policy = crate::script_budget::queued_scope(args, None, current);
-                let staged = Staged::new(keys, &mut rows)
-                    .with_transaction_config(db, waiters)
-                    .with_scope_policy(&scope_policy);
-                let indexed = |key: &[u8]| {
-                    DatabaseId(current).with_key(key, |physical| db.search_matches(physical))
-                };
-                if matches!(command.keys, Keys::Fcall) {
-                    crate::scripting::queued_fcall(
-                        &staged,
-                        waiters,
-                        ver,
-                        args,
-                        &mut self.reply,
-                        indexed,
-                        invocation,
-                        transaction.lua_cluster_admitted && current == 0,
-                        None,
-                    )?;
-                } else {
-                    crate::scripting::queued_eval(
-                        &staged,
-                        waiters,
-                        crate::scripting::QueuedEval {
-                            cache: scripts.expect("planned script cache").view(),
-                            version: ver,
-                            cluster_routed: transaction.lua_cluster_admitted && current == 0,
-                        },
-                        args,
-                        &mut self.reply,
-                        indexed,
-                        None,
-                    )?;
-                }
                 if reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
                     return Err(io::Error::other("transaction result exceeds service limit"));
                 }
@@ -559,24 +526,29 @@ fn plan_word(a: Args<'_>, name: &[u8], bounded_handler: &mut bool) -> Result<Key
             .ok_or("wrong number of arguments");
     }
     #[cfg(feature = "lua")]
-    if let Some(control) = crate::scripting::Control::parse(a) {
-        return if control.arity_error(n).is_none() {
-            Ok(Keys::Script(control))
-        } else {
-            Err("wrong number of arguments")
-        };
-    }
-    #[cfg(feature = "lua")]
-    if let Some(read) = crate::scripting::FunctionRead::parse(a) {
-        return if read.arity_error(n).is_none() {
-            Ok(Keys::FunctionRead(read))
-        } else {
-            Err("wrong number of arguments")
-        };
-    }
-    #[cfg(feature = "lua")]
-    if let Some(write) = crate::scripting::FunctionWrite::parse(a) {
-        return Ok(Keys::FunctionWrite(write));
+    if name == b"SCRIPT" {
+        if let Some(control) = crate::scripting::Control::parse(a) {
+            return control
+                .arity_error(n)
+                .is_none()
+                .then_some(Keys::Script(control))
+                .ok_or("wrong number of arguments");
+        }
+    } else if name == b"FUNCTION" {
+        if let Some(read) = crate::scripting::FunctionRead::parse(a) {
+            return read
+                .arity_error(n)
+                .is_none()
+                .then_some(Keys::FunctionRead(read))
+                .ok_or("wrong number of arguments");
+        }
+        if let Some(write) = crate::scripting::FunctionWrite::parse(a) {
+            return write
+                .arity_error(n)
+                .is_none()
+                .then_some(Keys::FunctionWrite(write))
+                .ok_or("wrong number of arguments");
+        }
     }
     let one = Keys::One(1);
     // Although these share the declared-row transaction, not every handler
@@ -1455,19 +1427,22 @@ impl Transaction {
             self.poisoned = true;
             return;
         }
-        #[cfg(feature = "lua")]
-        if let Some(name) = crate::scripting::Control::parse(args)
-            .and_then(|control| control.arity_error(args.len()))
-            .or_else(|| crate::scripting::FunctionRead::parse(args)?.arity_error(args.len()))
-            .or_else(|| crate::scripting::FunctionWrite::parse(args)?.arity_error(args.len()))
-        {
-            self.poisoned = true;
-            resp::wrong_arity(out, name);
-            return;
-        }
         let Ok(keys) = plan(args).inspect_err(|reason| {
             self.poisoned = true;
             if *reason == "wrong number of arguments" {
+                #[cfg(feature = "lua")]
+                if let Some(name) = crate::scripting::Control::parse(args)
+                    .and_then(|control| control.arity_error(args.len()))
+                    .or_else(|| {
+                        crate::scripting::FunctionRead::parse(args)?.arity_error(args.len())
+                    })
+                    .or_else(|| {
+                        crate::scripting::FunctionWrite::parse(args)?.arity_error(args.len())
+                    })
+                {
+                    resp::wrong_arity(out, name);
+                    return;
+                }
                 if crate::search::is_command(args.at(0)) {
                     crate::search::wrong_arity(args, out);
                 } else {
@@ -1501,6 +1476,15 @@ impl Transaction {
             command.spans.push((from, command.data.len()));
         }
         self.bytes += footprint;
+        #[cfg(feature = "lua")]
+        match command.keys {
+            Keys::Eval | Keys::Fcall | Keys::FunctionWrite(_) => {
+                self.lua_queue |= LUA_QUEUED | LUA_APPLY | LUA_SCOPE
+            }
+            Keys::FunctionRead(_) => self.lua_queue |= LUA_QUEUED | LUA_APPLY,
+            Keys::Script(_) => self.lua_queue |= LUA_QUEUED,
+            _ => {}
+        }
         self.commands.push(command);
         out.extend_from_slice(b"+QUEUED\r\n");
     }
@@ -1564,28 +1548,15 @@ impl Transaction {
         let replication_scope = crate::replay::replaying() || waiters.primary.active();
         #[cfg(not(feature = "replication"))]
         let replication_scope = crate::replay::replaying();
-        #[cfg(all(feature = "lua", feature = "search"))]
-        let mut has_script = false;
+        // Dynamic commands must enter the existing native scope before
+        // execution; never replay a script after observing or changing data.
+        #[cfg(feature = "lua")]
+        let dynamic_scope = self.lua_queue & LUA_SCOPE != 0;
+        #[cfg(not(feature = "lua"))]
+        let dynamic_scope = false;
         let whole_scope = replication_scope
+            || dynamic_scope
             || self.commands.iter().any(|command| {
-                #[cfg(all(feature = "lua", feature = "search"))]
-                if matches!(command.keys, Keys::Eval | Keys::Fcall) {
-                    has_script = true;
-                    if crate::search::script_catalog_present(db) {
-                        return true;
-                    }
-                }
-                // A dynamic script command can be a database-wide time-series
-                // projection. Enter the existing scope before running the VM;
-                // never replay a script after it has observed or changed data.
-                #[cfg(feature = "lua")]
-                if matches!(command.keys, Keys::Eval | Keys::Fcall) {
-                    return true;
-                }
-                #[cfg(feature = "lua")]
-                if matches!(command.keys, Keys::FunctionWrite(_)) {
-                    return true;
-                }
                 matches!(command.keys, Keys::HashImport | Keys::Scope)
                     || crate::persistence::deferred(command.args())
             });
@@ -1594,16 +1565,12 @@ impl Transaction {
         // storage locks, as for standalone FCALL. Surface a failed admission
         // only if an actual FCALL child runs after WATCH and ACL checks.
         #[cfg(all(feature = "lua", feature = "replication"))]
-        let _apply = (!crate::replay::replaying()
-            && self.commands.iter().any(|command| {
-                matches!(
-                    command.keys,
-                    Keys::Eval | Keys::Fcall | Keys::FunctionRead(_) | Keys::FunctionWrite(_)
-                )
-            }))
-        .then(|| waiters.follower.lua_apply());
+        let _apply = (!crate::replay::replaying() && self.lua_queue & LUA_APPLY != 0)
+            .then(|| waiters.follower.lua_apply());
         #[cfg(feature = "lua")]
-        let (scripts, worker) = {
+        let (scripts, worker) = if self.lua_queue & LUA_QUEUED == 0 {
+            (None, Ok(None))
+        } else {
             let mut cache_use = None;
             let mut calls_function = false;
             for command in &self.commands {
@@ -1686,16 +1653,6 @@ impl Transaction {
                 out,
             );
         }
-        let script_needs_search = || {
-            #[cfg(all(feature = "lua", feature = "search"))]
-            {
-                has_script && crate::search::script_catalog_present(db)
-            }
-            #[cfg(not(all(feature = "lua", feature = "search")))]
-            {
-                false
-            }
-        };
         #[cfg(feature = "timeseries")]
         let mut discovered = Vec::<(u64, Vec<u8>)>::new();
         #[cfg(feature = "timeseries")]
@@ -1755,10 +1712,7 @@ impl Transaction {
                 } else {
                     physical
                 };
-                if query_scope
-                    || script_needs_search()
-                    || physical.iter().any(|key| db.search_matches(key))
-                {
+                if query_scope || physical.iter().any(|key| db.search_matches(key)) {
                     needs_scope = true;
                     return Ok((false, Vec::new()));
                 }
@@ -1767,7 +1721,7 @@ impl Transaction {
                                expired: u64,
                                set: Option<&dyn nazo_state::native::SetBackend>|
                  -> io::Result<_> {
-                    if script_needs_search() || physical.iter().any(|key| db.search_matches(key)) {
+                    if physical.iter().any(|key| db.search_matches(key)) {
                         needs_scope = true;
                         return Ok((
                             (0..original.len()).map(|_| Change::Keep.into()).collect(),
@@ -1874,9 +1828,7 @@ impl Transaction {
             if needs_scope {
                 let mut candidates = Vec::new();
                 let mut limit = 0;
-                if !script_needs_search()
-                    && let Some((roles, bound)) = member_plan(&declarations, &qualified, true)
-                {
+                if let Some((roles, bound)) = member_plan(&declarations, &qualified, true) {
                     limit = bound;
                     for (&(id, k), role) in qualified.iter().zip(roles) {
                         if role != RowUse::Bytes {
