@@ -622,8 +622,8 @@
       "sha256": "049165b7435077bc88075cd9e4e7f83f70cfe884a7bc28156183decc9ba84831"
     },
     "crates/nazo-state-server/src/pipeline.rs": {
-      "bytes": 60644,
-      "sha256": "1555eb9dda40b1b20d45896348e00859616ae8fdaba530bf02a0aa72407d2413"
+      "bytes": 61297,
+      "sha256": "c580f8078d8b3dd5b93119904e5f9c4cb31d902b18aa6305b1f0cc7a7231cf73"
     },
     "crates/nazo-state-server/src/pubsub.rs": {
       "bytes": 9125,
@@ -750,8 +750,8 @@
       "sha256": "c089d733fd646f25f3089713dfcc1a82dbb87de0cc9a6e74537144eb0092005e"
     },
     "crates/nazo-state-server/src/script_budget.rs": {
-      "bytes": 289,
-      "sha256": "8a015f70680c4acf4136155dfc753b8d092bf62ce1d3833e11220deed763e04c"
+      "bytes": 1096,
+      "sha256": "e2b05971046f29639c9876a7edcc2fceb00baaf47b56af16ec08432e1f47677e"
     },
     "crates/nazo-state-server/src/scripting.rs": {
       "bytes": 51688,
@@ -1034,12 +1034,12 @@
       "sha256": "f18cd7c2524d286562199d8aba0ad05edf747d7256358165537a29ca22010853"
     },
     "crates/nazo-state-server/src/transaction.rs": {
-      "bytes": 111589,
-      "sha256": "dc41c2c404ce3fd7950e39ab135b1cb85640c1407e29b87244e207b02b1a9f0c"
+      "bytes": 111585,
+      "sha256": "4b4f8419d9ac48c04135b90ced4779a21e971cfa904d473010d37db008e5cb73"
     },
     "crates/nazo-state-server/src/transaction/scope.rs": {
-      "bytes": 40969,
-      "sha256": "58b52eb021e79be7b6935182484098de8e0199beab3c85a9a3323d6a72071cb9"
+      "bytes": 41038,
+      "sha256": "9f6507cef44679563505de3b3325b5ae1fd1166454c9ceee18aabfa4320eb82a"
     },
     "crates/nazo-state-server/src/transfer.rs": {
       "bytes": 8596,
@@ -1566,8 +1566,8 @@
       "sha256": "e64dd87dbf8936afb87d88d4ccae86b80a957fcb823a294256076c8b488a1604"
     },
     "crates/nazo-state-server/tests/unit/transaction/script_admission.rs": {
-      "bytes": 7263,
-      "sha256": "cf67cc5c184b5f3ce655b68791e89d249679be7e2259087729e633e8b14e96b3"
+      "bytes": 9840,
+      "sha256": "c239a170c731e6959eab06d37802dc1ea35b402d58814ad92bec7ab0b978b6cf"
     },
     "crates/nazo-state-server/tests/unit/turn.rs": {
       "bytes": 266,

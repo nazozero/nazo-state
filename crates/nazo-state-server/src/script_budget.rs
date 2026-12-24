@@ -4,3 +4,28 @@ pub(crate) const SCRIPT_FRAME_BYTES: usize = SCRIPT_VALUE_BYTES + 64;
 pub(crate) const SCRIPT_ITEMS: usize = 128;
 
 pub(crate) const SCRIPT_COLLECTION_WORK: usize = 16_384;
+
+/// Only the Lua binding chooses these policy values. Staged storage consumes
+/// actual key admission and numeric bounds, not the origin of the request.
+#[cfg(feature = "lua")]
+pub(super) fn transaction_scope<'a>(
+    declared: Option<crate::pipeline::DeclaredKeys<'a>>,
+) -> crate::pipeline::ScopePolicy<'a> {
+    crate::pipeline::ScopePolicy {
+        declared,
+        value_bytes: SCRIPT_VALUE_BYTES,
+        scan_work: SCRIPT_COLLECTION_WORK,
+    }
+}
+
+#[cfg(feature = "lua")]
+pub(super) fn queued_scope(
+    args: crate::resp::Args<'_>,
+    database: Option<nazo_state::DatabaseId>,
+) -> crate::pipeline::ScopePolicy<'_> {
+    transaction_scope(Some(crate::pipeline::DeclaredKeys::Queued {
+        args,
+        count: crate::scripting::eval_key_count(args).unwrap_or(0),
+        database,
+    }))
+}

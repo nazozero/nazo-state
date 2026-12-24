@@ -217,3 +217,76 @@ fn script_admission_search_language_commands_use_shared_catalog_scope() {
         assert!(super::script_requires_scope(args));
     }
 }
+
+#[test]
+fn fixed_row_admission_and_concrete_limits_have_independent_authorities() -> io::Result<()> {
+    use super::AtomicRows;
+    use crate::{
+        engine::Engine,
+        pipeline::{DeclaredKeys, ScopePolicy, Staged},
+        resp::Args,
+    };
+    let keys = [b"a".as_slice(), b"b"];
+    let mut rows = AtomicRows::new(&[None, None], std::time::Instant::now());
+    // Ordinary native transaction: both locked rows are available and there
+    // is no scoped value limit.
+    {
+        let staged = Staged::new(&keys, &mut rows);
+        staged.put(b"b", b"0123456789", None)?;
+    }
+    // Fixed, caller-neutral scope gets admission from the existing row map.
+    // A small numeric limit, independent of Lua constants, rejects reads
+    // and edits before publication without adding another declared key list.
+    {
+        let policy = ScopePolicy {
+            declared: None,
+            value_bytes: 4,
+            scan_work: 2,
+        };
+        let staged = Staged::new(&keys, &mut rows).with_scope_policy(&policy);
+        assert!(staged.get(b"a", |value| value.is_none())?);
+        assert!(
+            staged
+                .get(b"b", |_| ())
+                .unwrap_err()
+                .to_string()
+                .contains("value limit")
+        );
+        assert!(staged.put(b"a", b"12345", None).is_err());
+        assert!(staged.get_projected(b"outside", |_| ()).is_err());
+        staged.put(b"a", b"1234", None)?;
+    }
+    // A queued command must further restrict the larger native lock set;
+    // its resource cap does not by itself authorize all locked keys.
+    {
+        let args = Args::Borrowed(&[b"EVAL", b"ignored", b"1", b"a"]);
+        let policy = ScopePolicy {
+            declared: Some(DeclaredKeys::Queued {
+                args,
+                count: 1,
+                database: None,
+            }),
+            value_bytes: 32,
+            scan_work: 8,
+        };
+        let staged = Staged::new(&keys, &mut rows).with_scope_policy(&policy);
+        assert_eq!(
+            staged.get(b"a", |value| value.map(<[u8]>::to_vec))?,
+            Some(b"1234".to_vec())
+        );
+        assert!(
+            staged
+                .get_projected(b"b", |_| ())
+                .unwrap_err()
+                .to_string()
+                .contains("undeclared")
+        );
+        assert!(staged.put(b"b", b"forbidden", None).is_err());
+    }
+    let staged = Staged::new(&keys, &mut rows);
+    assert_eq!(
+        staged.get(b"b", |value| value.map(<[u8]>::to_vec))?,
+        Some(b"0123456789".to_vec())
+    );
+    Ok(())
+}

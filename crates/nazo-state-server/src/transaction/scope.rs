@@ -268,11 +268,15 @@ pub(super) fn run_scoped_script(
     let search = waiters.search.scope(waiters.search_distributed());
     db.command_scope(|read| {
         let mut rows = ScopeRows::new(read);
-        let script_keys = crate::pipeline::ScriptKeys::Scoped { physical, logical };
+        let scope_policy =
+            crate::script_budget::transaction_scope(Some(crate::pipeline::DeclaredKeys::Scoped {
+                physical,
+                logical,
+            }));
         let engine = Staged::new(&[], &mut rows)
             .with_transaction_config(db, waiters)
             .with_publications(publications)
-            .with_script_keys(Some(&script_keys));
+            .with_scope_policy(&scope_policy);
         let scoped = Database::new(&engine, database).with_waiters(waiters);
         #[cfg(feature = "search")]
         let query = |args: resp::Args<'_>,
@@ -822,9 +826,8 @@ impl Transaction {
                             "-ERR scripting is not supported with projected rows in whole-store transactions",
                         );
                     } else {
-                        let script_keys =
-                            crate::pipeline::ScriptKeys::queued(args, Some(DatabaseId(selected)));
-                        let staged = staged.with_script_keys(script_keys.as_ref());
+                        let scope_policy = crate::script_budget::queued_scope(args, Some(DatabaseId(selected)));
+                        let staged = staged.with_scope_policy(&scope_policy);
                         let database = Database::new(&staged, selected).with_waiters(waiters);
                         let indexed = |key: &[u8]| {
                             !cfg!(feature = "search")

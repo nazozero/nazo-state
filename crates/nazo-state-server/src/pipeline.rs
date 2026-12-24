@@ -157,8 +157,7 @@ impl std::fmt::Display for UndeclaredKey {
 impl std::error::Error for UndeclaredKey {}
 
 #[cfg(feature = "lua")]
-pub(super) enum ScriptKeys<'a> {
-    Exact(&'a [&'a [u8]]),
+pub(super) enum DeclaredKeys<'a> {
     Scoped {
         physical: &'a [&'a [u8]],
         logical: &'a [&'a [u8]],
@@ -171,23 +170,10 @@ pub(super) enum ScriptKeys<'a> {
 }
 
 #[cfg(feature = "lua")]
-impl<'a> ScriptKeys<'a> {
-    pub(super) fn queued(
-        args: crate::resp::Args<'a>,
-        database: Option<nazo_state::DatabaseId>,
-    ) -> Option<Self> {
-        crate::scripting::eval_key_count(args)
-            .ok()
-            .map(|count| Self::Queued {
-                args,
-                count,
-                database,
-            })
-    }
-
+impl DeclaredKeys<'_> {
     fn contains(&self, key: &[u8]) -> bool {
         match *self {
-            Self::Exact(keys) | Self::Scoped { physical: keys, .. } => keys.contains(&key),
+            Self::Scoped { physical: keys, .. } => keys.contains(&key),
             Self::Queued {
                 args,
                 count,
@@ -216,6 +202,26 @@ impl<'a> ScriptKeys<'a> {
     }
 }
 
+/// A transaction may narrow its locked key domain and cap resource use.
+/// The fixed-row case needs no second key list: the native row map already
+/// owns admission. Only a broader queued/dynamic transaction needs a subset.
+#[cfg(feature = "lua")]
+pub(super) struct ScopePolicy<'a> {
+    pub(super) declared: Option<DeclaredKeys<'a>>,
+    pub(super) value_bytes: usize,
+    pub(super) scan_work: usize,
+}
+
+#[cfg(feature = "lua")]
+impl ScopePolicy<'_> {
+    fn contains(&self, fixed: &[&[u8]], key: &[u8]) -> bool {
+        self.declared.as_ref().map_or_else(
+            || fixed.binary_search(&key).is_ok(),
+            |keys| keys.contains(key),
+        )
+    }
+}
+
 pub(super) struct Staged<'a, B> {
     set: Option<&'a dyn nazo_state::native::SetBackend>,
     memory: Option<&'a dyn nazo_state::MemoryIntrospection>,
@@ -228,7 +234,7 @@ pub(super) struct Staged<'a, B> {
     publications: Option<&'a dyn crate::pubsub::Source>,
     keys: &'a [&'a [u8]],
     #[cfg(feature = "lua")]
-    script_keys: Option<&'a ScriptKeys<'a>>,
+    scope_policy: Option<&'a ScopePolicy<'a>>,
     #[cfg(feature = "lua")]
     script_database: u64,
     batch: RefCell<&'a mut B>,
@@ -257,7 +263,7 @@ impl<'a, B: Rows> Staged<'a, B> {
             publications: None,
             keys,
             #[cfg(feature = "lua")]
-            script_keys: None,
+            scope_policy: None,
             #[cfg(feature = "lua")]
             script_database: 0,
             at: batch.command_time(),
@@ -278,8 +284,8 @@ impl<'a, B: Rows> Staged<'a, B> {
     }
 
     #[cfg(feature = "lua")]
-    pub(super) fn with_script_keys(mut self, keys: Option<&'a ScriptKeys<'a>>) -> Self {
-        self.script_keys = keys;
+    pub(super) fn with_scope_policy(mut self, policy: &'a ScopePolicy<'a>) -> Self {
+        self.scope_policy = Some(policy);
         self
     }
 
@@ -333,7 +339,11 @@ impl<'a, B: Rows> Staged<'a, B> {
     #[inline]
     fn declared_key(&self, key: &[u8]) -> io::Result<()> {
         #[cfg(feature = "lua")]
-        if self.script_keys.is_some_and(|scope| !scope.contains(key)) {
+        if self
+            .scope_policy
+            .and_then(|scope| scope.declared.as_ref())
+            .is_some_and(|keys| !keys.contains(key))
+        {
             return Err(io::Error::other(UndeclaredKey::new(key)));
         }
         let _ = key;
@@ -353,18 +363,18 @@ impl<'a, B: Rows> Staged<'a, B> {
         #[cfg(not(feature = "lua"))]
         let _ = key;
         #[cfg(feature = "lua")]
-        if self.script_keys.is_some() {
+        if let Some(scope) = self.scope_policy {
             let rows = self.batch.borrow();
             let row = if rows.dynamic_keys() {
                 rows.lookup(key)
             } else {
-                self.keys
+                let index = self
+                    .keys
                     .binary_search(&key)
-                    .ok()
-                    .and_then(|index| rows.entry(index))
+                    .map_err(|_| io::Error::other(UndeclaredKey::new(key)))?;
+                rows.entry(index)
             };
-            if row.is_some_and(|entry| entry.value.len() > crate::script_budget::SCRIPT_VALUE_BYTES)
-            {
+            if row.is_some_and(|entry| entry.value.len() > scope.value_bytes) {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
                     "ERR script key exceeds the configured value limit",
@@ -377,7 +387,7 @@ impl<'a, B: Rows> Staged<'a, B> {
     #[inline]
     fn public_keys(&self, keys: &[&[u8]]) -> io::Result<()> {
         #[cfg(feature = "lua")]
-        if self.script_keys.is_some() {
+        if self.scope_policy.is_some() {
             for &key in keys {
                 self.public_key(key)?;
             }
@@ -389,7 +399,10 @@ impl<'a, B: Rows> Staged<'a, B> {
     #[cfg(feature = "lua")]
     #[inline]
     fn public_value_len(&self, bytes: usize) -> io::Result<()> {
-        if self.script_keys.is_some() && bytes > crate::script_budget::SCRIPT_VALUE_BYTES {
+        if self
+            .scope_policy
+            .is_some_and(|scope| bytes > scope.value_bytes)
+        {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "ERR script value exceeds budget",
@@ -411,7 +424,7 @@ impl<'a, B: Rows> Staged<'a, B> {
     #[inline]
     fn public_edits(&self, edits: &[nazo_state::TransactionEdit]) -> io::Result<()> {
         #[cfg(feature = "lua")]
-        if self.script_keys.is_some() {
+        if self.scope_policy.is_some() {
             for edit in edits {
                 self.public_edit(edit)?;
             }
@@ -424,7 +437,7 @@ impl<'a, B: Rows> Staged<'a, B> {
     #[inline]
     fn public_edit(&self, edit: &nazo_state::TransactionEdit) -> io::Result<()> {
         #[cfg(feature = "lua")]
-        if self.script_keys.is_some() {
+        if self.scope_policy.is_some() {
             use nazo_state::TransactionEdit;
             let bytes = match edit {
                 TransactionEdit::Value(Change::Put { value, .. })
@@ -834,20 +847,21 @@ impl<B: Rows> nazo_state::TransactionRead for StagedRead<'_, B> {
 #[cfg(feature = "lua")]
 struct DeclaredRead<'a> {
     inner: &'a dyn nazo_state::TransactionRead,
-    keys: &'a ScriptKeys<'a>,
+    policy: &'a ScopePolicy<'a>,
+    fixed: &'a [&'a [u8]],
     violation: std::cell::Cell<Option<io::Error>>,
 }
 
 #[cfg(feature = "lua")]
 impl nazo_state::TransactionRead for DeclaredRead<'_> {
     fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
-        if !self.keys.contains(key) {
+        if !self.policy.contains(self.fixed, key) {
             self.violation
                 .set(Some(io::Error::other(UndeclaredKey::new(key))));
             return None;
         }
         let row = self.inner.entry(key);
-        if row.is_some_and(|entry| entry.value.len() > crate::script_budget::SCRIPT_VALUE_BYTES) {
+        if row.is_some_and(|entry| entry.value.len() > self.policy.value_bytes) {
             self.violation.set(Some(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "ERR script value exceeds budget",
@@ -995,9 +1009,12 @@ impl<B: Rows> Engine for Staged<'_, B> {
         &self,
         op: &crate::transfer::Transfer<'_>,
     ) -> io::Result<crate::transfer::Outcome> {
-        let declared = self.script_keys.is_some_and(|keys| {
-            keys.contains_transfer(op.source.1) && keys.contains_transfer(op.destination.1)
-        });
+        let declared = self
+            .scope_policy
+            .and_then(|policy| policy.declared.as_ref())
+            .is_some_and(|keys| {
+                keys.contains_transfer(op.source.1) && keys.contains_transfer(op.destination.1)
+            });
         if !declared || !self.batch.borrow().dynamic_keys() {
             return Err(io::Error::other(UndeclaredKey::new(op.destination.1)));
         }
@@ -1055,7 +1072,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
     ) -> io::Result<R> {
         #[cfg(feature = "lua")]
-        if self.script_keys.is_some() {
+        if self.scope_policy.is_some() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "ERR script command requires declared-row transaction",
@@ -1080,10 +1097,11 @@ impl<B: Rows> Engine for Staged<'_, B> {
     ) -> io::Result<R> {
         self.public_keys(written_keys)?;
         self.command_scope_raw(|read| {
-            let (changes, result) = if let Some(keys) = self.script_keys {
+            let (changes, result) = if let Some(policy) = self.scope_policy {
                 let scoped = DeclaredRead {
                     inner: read,
-                    keys,
+                    policy,
+                    fixed: self.keys,
                     violation: std::cell::Cell::new(None),
                 };
                 let evaluated = run(&scoped);
@@ -1092,7 +1110,9 @@ impl<B: Rows> Engine for Staged<'_, B> {
                 }
                 let (changes, result) = evaluated?;
                 for (key, edit) in &changes {
-                    self.declared_key(key)?;
+                    if !policy.contains(self.keys, key) {
+                        return Err(io::Error::other(UndeclaredKey::new(key)));
+                    }
                     self.public_edit(edit)?;
                 }
                 (changes, result)
@@ -1234,10 +1254,9 @@ impl<B: Rows> Engine for Staged<'_, B> {
         let now = crate::commands::Adapter(self).native_time_millis();
         let rows = self.batch.borrow();
         #[cfg(feature = "lua")]
-        let mut remaining = self.script_keys.is_some().then_some((
-            crate::script_budget::SCRIPT_COLLECTION_WORK,
-            crate::script_budget::SCRIPT_VALUE_BYTES,
-        ));
+        let mut remaining = self
+            .scope_policy
+            .map(|scope| (scope.scan_work, scope.value_bytes));
         rows.visit(&mut |key, value| {
             #[cfg(feature = "lua")]
             if let Some((work, bytes)) = &mut remaining {
@@ -1311,8 +1330,9 @@ impl<B: Rows> Engine for Staged<'_, B> {
                 return Err(io::Error::other(ScanDone));
             }
             #[cfg(feature = "lua")]
-            if self.script_keys.is_some()
-                && position >= crate::script_budget::SCRIPT_COLLECTION_WORK as u64
+            if self
+                .scope_policy
+                .is_some_and(|scope| position >= scope.scan_work as u64)
             {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
@@ -1555,7 +1575,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         let row = self.observe(rows.entry(index));
         let (edit, result) = prepare(row)?;
         #[cfg(feature = "lua")]
-        if self.script_keys.is_some() {
+        if self.scope_policy.is_some() {
             match &edit {
                 nazo_state::ByteEdit::Value(change) => self.public_change(change)?,
                 nazo_state::ByteEdit::Patch(patch) => {
@@ -1637,7 +1657,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
 
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
         #[cfg(feature = "lua")]
-        if self.script_keys.is_some() {
+        if self.scope_policy.is_some() {
             for (key, value) in entries {
                 self.public_key(key)?;
                 self.public_value_len(value.len())?;
@@ -1672,7 +1692,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
 
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
         #[cfg(feature = "lua")]
-        if self.script_keys.is_some() {
+        if self.scope_policy.is_some() {
             let keys: smallvec::SmallVec<[_; 8]> = keys.collect();
             self.public_keys(&keys)?;
             return self.remove_many_raw(keys.into_iter());
