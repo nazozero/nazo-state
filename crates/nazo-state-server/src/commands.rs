@@ -1681,16 +1681,25 @@ fn dispatch<E: Engine>(
                 limit = Some(usize::try_from(count).unwrap_or(usize::MAX));
             }
             #[cfg(feature = "lua")]
-            if let Some(emit) = exec.sink.as_deref_mut() {
+            if let Some(limits) = budget
+                .reply_limits()
+                .or_else(|| exec.sink.is_some().then_some(ReplyLimits::SERVICE))
+            {
                 return db.with_stream_range(key(), range, limit, descending, |view| {
-                    let page = stream_range::StreamPage::read(view)?;
+                    let page = stream_range::StreamPage::read(view, limits)?;
                     let projection = page.as_ref().map(stream_range::StreamPage::view);
-                    emit(
-                        out,
-                        projection
-                            .as_ref()
-                            .map_or(ReadReply::Null, ReadReply::StreamRange),
-                    );
+                    if let Some(emit) = exec.sink.as_deref_mut() {
+                        emit(
+                            out,
+                            projection
+                                .as_ref()
+                                .map_or(ReadReply::Null, ReadReply::StreamRange),
+                        );
+                    } else if let Some(page) = projection {
+                        page.append(out);
+                    } else {
+                        out.extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
+                    }
                     Ok(true)
                 });
             }
@@ -1710,16 +1719,25 @@ fn dispatch<E: Engine>(
         b"XREAD" => {
             let request = PlainRead::parse(a)?;
             #[cfg(feature = "lua")]
-            if let Some(emit) = exec.sink.as_deref_mut() {
+            if let Some(limits) = budget
+                .reply_limits()
+                .or_else(|| exec.sink.is_some().then_some(ReplyLimits::SERVICE))
+            {
                 return db.with_xread(&request.keys, &request.ids, request.count, |view| {
-                    let page = stream_range::StreamBatch::read(view, request.limits, v)?;
+                    let page = stream_range::StreamBatch::read(view, request.limits, v, limits)?;
                     let projection = page.as_ref().map(stream_range::StreamBatch::view);
-                    emit(
-                        out,
-                        projection
-                            .as_ref()
-                            .map_or(ReadReply::Null, ReadReply::StreamBatch),
-                    );
+                    if let Some(emit) = exec.sink.as_deref_mut() {
+                        emit(
+                            out,
+                            projection
+                                .as_ref()
+                                .map_or(ReadReply::Null, ReadReply::StreamBatch),
+                        );
+                    } else if let Some(page) = projection {
+                        page.append(out, v);
+                    } else {
+                        out.extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
+                    }
                     Ok(true)
                 });
             }
@@ -1746,9 +1764,9 @@ fn dispatch<E: Engine>(
                 &mut exec.sink,
             )?;
         }
-        b"XREADGROUP" => groups::read(adapter.0, a, out, v, &mut exec.sink)?,
+        b"XREADGROUP" => groups::read(adapter.0, a, out, v, &mut exec)?,
         b"XGROUP" | b"XACK" | b"XNACK" | b"XACKDEL" | b"XDELEX" | b"XPENDING" | b"XCLAIM"
-        | b"XAUTOCLAIM" | b"XINFO" => groups::execute(adapter.0, name, a, out, v, &mut exec.sink)?,
+        | b"XAUTOCLAIM" | b"XINFO" => groups::execute(adapter.0, name, a, out, v, &mut exec)?,
         #[cfg(feature = "vector")]
         b"VADD" | b"VREM" | b"VCARD" | b"VDIM" | b"VSIM" | b"VISMEMBER" | b"VGETATTR"
         | b"VSETATTR" | b"VINFO" | b"VEMB" | b"VRANGE" | b"VRANDMEMBER" | b"VLINKS" => {

@@ -106,7 +106,27 @@ fn decode_optional(data: &mut &[u8]) -> io::Result<Option<u64>> {
     Ok((n != u64::MAX).then_some(n))
 }
 
-pub(super) fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
+pub(super) fn open_directory(data: &[u8]) -> io::Result<Groups> {
+    open_directory_impl::<false>(data, 0)
+}
+pub(super) fn open_directory_with_work(data: &[u8], work: Option<usize>) -> io::Result<Groups> {
+    match work {
+        Some(work) => open_directory_impl::<true>(data, work),
+        None => open_directory(data),
+    }
+}
+fn open_directory_impl<const BOUNDED: bool>(
+    mut data: &[u8],
+    mut remaining: usize,
+) -> io::Result<Groups> {
+    let mut charge = |n: usize| -> io::Result<()> {
+        if BOUNDED {
+            remaining = remaining
+                .checked_sub(n)
+                .ok_or_else(|| invalid("ERR script stream group work exceeds budget"))?;
+        }
+        Ok(())
+    };
     let mut groups = Groups::new();
     if data.is_empty() {
         return Ok(groups);
@@ -115,12 +135,15 @@ pub(super) fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
     if n == 0 {
         return Err(corrupt());
     }
+    charge(n)?;
     for _ in 0..n {
         let group = name(&mut data)?;
         let last = read_id(&mut data)?;
         let entries_read = decode_optional(&mut data)?;
         let mut consumers = std::collections::BTreeMap::new();
-        for _ in 0..decode_count(&mut data)? {
+        let count = decode_count(&mut data)?;
+        charge(count)?;
+        for _ in 0..count {
             let name = name(&mut data)?;
             let seen = u64::from_le_bytes(take_array(&mut data)?);
             let active = decode_optional(&mut data)?;
@@ -130,7 +153,9 @@ pub(super) fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
         }
         let mut pending = Queue::new();
         let mut next_order = 0;
-        for _ in 0..decode_count(&mut data)? {
+        let count = decode_count(&mut data)?;
+        charge(count)?;
+        for _ in 0..count {
             let id = read_id(&mut data)?;
             let consumer = if data.starts_with(&u32::MAX.to_le_bytes()) {
                 data = &data[4..];
@@ -430,6 +455,7 @@ impl<B: NativeBackend> Native<B> {
     fn read_groups<R>(
         &self,
         key: &[u8],
+        work: Option<usize>,
         mut read: impl FnMut(Groups) -> io::Result<R>,
     ) -> io::Result<R> {
         self.0.native_set_read(key, |row| {
@@ -441,7 +467,7 @@ impl<B: NativeBackend> Native<B> {
                 super::super::SetView::Stream(s) => s.groups(),
                 _ => return Err(super::super::wrong_type()),
             };
-            read(open_directory(dir)?)
+            read(open_directory_with_work(dir, work)?)
         })
     }
     // The same consumer state machine handles retained pages and compact
@@ -453,7 +479,6 @@ impl<B: NativeBackend> Native<B> {
         work: Option<usize>,
         run: impl FnOnce(StreamMeta, Records<'_>, &mut Groups) -> io::Result<(bool, R)>,
     ) -> io::Result<R> {
-        let check = |all: &Groups| check_work(all, work, 0);
         let mut run = Some(run);
         let mut result = None;
         if let Some(store) = self.0.native_set_store()
@@ -462,8 +487,7 @@ impl<B: NativeBackend> Native<B> {
                 &mut pages::StreamEdit {
                     trim: None,
                     action: pages::Action::Resolve(&mut |view| {
-                        let mut all = open_directory(view.groups())?;
-                        check(&all)?;
+                        let mut all = open_directory_with_work(view.groups(), work)?;
                         let (changed, r) = run.take().ok_or_else(corrupt)?(
                             view.meta(),
                             Records::Pages(view),
@@ -491,8 +515,7 @@ impl<B: NativeBackend> Native<B> {
                 .then(|| empty_stream(self.0.native_stream_config()))
                 .transpose()?;
             let (meta, records) = open(v.or(initial.as_deref()))?;
-            let mut all = open_directory(split(v)?.1)?;
-            check(&all)?;
+            let mut all = open_directory_with_work(split(v)?.1, work)?;
             let (changed, r) = run.ok_or_else(corrupt)?(meta, Records::Compact(records), &mut all)?;
             Ok((
                 if changed {
@@ -804,7 +827,7 @@ impl<B: NativeBackend> Native<B> {
         }
         self.edit(key, |v| {
             let (meta, records) = open(v)?;
-            let mut groups = open_directory(split(v)?.1)?;
+            let mut groups = open_directory_with_work(split(v)?.1, work)?;
             let mut result = vec![-1; ids.len()];
             if v.is_none() || group.is_some_and(|g| !groups.contains_key(g)) {
                 return Ok((Change::Keep, result));
@@ -897,8 +920,7 @@ impl<B: NativeBackend> Native<B> {
         group: &[u8],
         work: Option<usize>,
     ) -> io::Result<()> {
-        self.read_groups(key, |groups| {
-            check_work(&groups, work, 0)?;
+        self.read_groups(key, work, |groups| {
             groups
                 .get(group)
                 .ok_or_else(|| missing(key, group, ""))
@@ -907,7 +929,7 @@ impl<B: NativeBackend> Native<B> {
     }
 
     pub fn xpending(&self, key: &[u8], group: &[u8]) -> io::Result<PendingSummary> {
-        self.xpending_with_budget(key, group, None)
+        self.xpending_with_budget(key, group, None, None)
     }
 
     pub fn xpending_with_budget(
@@ -915,21 +937,38 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         group: &[u8],
         work: Option<usize>,
+        reply: Option<(usize, usize, usize)>,
     ) -> io::Result<PendingSummary> {
-        self.read_groups(key, |groups| {
-            check_work(&groups, work, 0)?;
+        self.read_groups(key, work, |groups| {
             let g = groups.get(group).ok_or_else(|| missing(key, group, ""))?;
             let mut counts = std::collections::BTreeMap::new();
+            let mut bytes = 160usize;
             for p in g.pending.values() {
-                if let Some(owner) = &p.consumer {
-                    *counts.entry(owner.clone()).or_insert(0) += 1;
+                if let Some(owner) = p.consumer.as_deref() {
+                    let size = counts.len();
+                    use std::collections::btree_map::Entry;
+                    match counts.entry(owner) {
+                        Entry::Occupied(mut entry) => *entry.get_mut() += 1,
+                        Entry::Vacant(entry) => {
+                            if let Some((rows, frame, value)) = reply {
+                                bytes = bytes.saturating_add(owner.len()).saturating_add(48);
+                                if size >= rows || bytes > frame || owner.len() > value {
+                                    return Err(invalid("ERR script command reply exceeds budget"));
+                                }
+                            }
+                            entry.insert(1);
+                        }
+                    }
                 }
             }
             Ok(PendingSummary {
                 count: g.pending.len(),
                 first: g.pending.first_key_value().map(|(&id, _)| display(id)),
                 last: g.pending.last_key_value().map(|(&id, _)| display(id)),
-                consumers: counts.into_iter().collect(),
+                consumers: counts
+                    .into_iter()
+                    .map(|(name, count)| (name.to_vec(), count))
+                    .collect(),
             })
         })
     }
@@ -949,44 +988,55 @@ impl<B: NativeBackend> Native<B> {
         group: &[u8],
         range: PendingRange<'_>,
         work: Option<usize>,
-        reply_rows: Option<usize>,
+        reply: Option<(usize, usize, usize)>,
     ) -> io::Result<Vec<PendingEntry>> {
         let (lo, exclude_lo) = bound(range.start, 0)?;
         let (hi, exclude_hi) = bound(range.end, u64::MAX)?;
-        self.read_groups(key, |groups| {
-            check_work(&groups, work, 0)?;
+        self.read_groups(key, work, |groups| {
             let g = groups.get(group).ok_or_else(|| missing(key, group, ""))?;
             let now = self.0.native_time_millis();
-            let rows: Vec<_> = g
-                .pending
-                .range(lo..)
-                .take_while(|(id, _)| **id <= hi)
-                .filter_map(|(&id, p)| {
-                    let idle_ms = now.saturating_sub(p.at_ms);
-                    (!(exclude_lo && id == lo || exclude_hi && id == hi)
-                        && (p.consumer.is_none() || idle_ms >= range.min_idle_ms)
-                        && range
-                            .consumer
-                            .is_none_or(|c| Some(c) == p.consumer.as_deref()))
-                    .then(|| PendingEntry {
-                        id: display(id),
-                        consumer: p.consumer.clone().unwrap_or_default(),
-                        idle_ms: if p.consumer.is_none() {
-                            -1
-                        } else {
-                            idle_ms.min(i64::MAX as u64) as i64
-                        },
-                        deliveries: p.deliveries,
-                    })
-                })
-                .take(
-                    range
-                        .count
-                        .min(reply_rows.map_or(usize::MAX, |n| n.saturating_add(1))),
-                )
-                .collect();
-            if reply_rows.is_some_and(|n| rows.len() > n) {
-                return Err(invalid("ERR script command reply exceeds budget"));
+            let mut rows = Vec::new();
+            let mut bytes = 8usize;
+            for (&id, p) in g.pending.range(lo..) {
+                if id > hi || rows.len() == range.count {
+                    break;
+                }
+                let idle_ms = now.saturating_sub(p.at_ms);
+                if exclude_lo && id == lo
+                    || exclude_hi && id == hi
+                    || p.consumer.is_some() && idle_ms < range.min_idle_ms
+                    || range
+                        .consumer
+                        .is_some_and(|c| Some(c) != p.consumer.as_deref())
+                {
+                    continue;
+                }
+                let mut buffer = [0; 41];
+                let id = id_bytes(id, &mut buffer);
+                let consumer = p.consumer.as_deref().unwrap_or_default();
+                if let Some((max_rows, frame, value)) = reply {
+                    bytes = bytes
+                        .saturating_add(id.len())
+                        .saturating_add(consumer.len())
+                        .saturating_add(80);
+                    if rows.len() >= max_rows
+                        || bytes > frame
+                        || id.len() > value
+                        || consumer.len() > value
+                    {
+                        return Err(invalid("ERR script command reply exceeds budget"));
+                    }
+                }
+                rows.push(PendingEntry {
+                    id: id.to_vec(),
+                    consumer: consumer.to_vec(),
+                    idle_ms: if p.consumer.is_none() {
+                        -1
+                    } else {
+                        idle_ms.min(i64::MAX as u64) as i64
+                    },
+                    deliveries: p.deliveries,
+                });
             }
             Ok(rows)
         })

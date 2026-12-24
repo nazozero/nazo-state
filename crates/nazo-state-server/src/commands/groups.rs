@@ -1,5 +1,8 @@
 //! Translate stream group requests and encode replies before mutating group state.
-use super::{Adapter, Aggregate, Args, RespVersion, bulk, int, integer, invalid};
+use super::{
+    Adapter, Aggregate, Args, NativeExecution, ReplyLimits, RespVersion, bulk, int, integer,
+    invalid,
+};
 use crate::{engine::Engine, pipeline::Staged, resp, transaction::AtomicRows};
 use nazo_state::native::{
     Native, NativeBackend, PendingEntry, PendingRange, PendingSummary, StreamAutoClaim,
@@ -14,11 +17,11 @@ pub(super) fn execute(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    exec: &mut NativeExecution<'_>,
 ) -> io::Result<()> {
-    let work = sink
-        .is_some()
-        .then_some(crate::script_budget::SCRIPT_COLLECTION_WORK);
+    let execution = exec.budget;
+    let work = execution.collection_work();
+    let sink = &mut exec.sink;
     let db = Native::new(Adapter(engine));
     let n = a.len();
     let option = |at, name: &[u8]| a.get(at).is_some_and(|arg| arg.eq_ignore_ascii_case(name));
@@ -76,10 +79,10 @@ pub(super) fn execute(
             );
         }
         b"XINFO" if option(1, b"GROUPS") && n == 3 => {
-            render_info(&db, a.at(2), InfoQuery::Groups, out, v, sink)?
+            render_info(&db, a.at(2), InfoQuery::Groups, out, v, exec)?
         }
         b"XINFO" if option(1, b"CONSUMERS") && n == 4 => {
-            render_info(&db, a.at(2), InfoQuery::Consumers(a.at(3)), out, v, sink)?
+            render_info(&db, a.at(2), InfoQuery::Consumers(a.at(3)), out, v, exec)?
         }
         b"XINFO" if option(1, b"STREAM") && option(3, b"FULL") => {
             let count = if n == 4 {
@@ -95,7 +98,7 @@ pub(super) fn execute(
             } else {
                 return Err(syntax());
             };
-            render_info(&db, a.at(2), InfoQuery::Full(count), out, v, sink)?;
+            render_info(&db, a.at(2), InfoQuery::Full(count), out, v, exec)?;
         }
         b"XINFO" if n == 2 && option(1, b"HELP") => {
             info_help(
@@ -138,7 +141,7 @@ pub(super) fn execute(
             )?;
         }
         b"XINFO" if option(1, b"STREAM") && n == 3 => {
-            render_info(&db, a.at(2), InfoQuery::Stream, out, v, sink)?
+            render_info(&db, a.at(2), InfoQuery::Stream, out, v, exec)?
         }
         b"XACK" if n >= 4 => {
             let ids: Vec<_> = a.tail(3).collect();
@@ -240,7 +243,10 @@ pub(super) fn execute(
             }
             let ids = ids.ok_or_else(syntax)?;
             let policy = policy.unwrap_or(StreamDeletePolicy::KeepReferences);
-            if sink.is_some() && ids.len() >= crate::script_budget::SCRIPT_ITEMS {
+            if execution.reply_limits().is_some_and(|limits| {
+                ids.len() >= limits.nodes
+                    || 16usize.saturating_add(5usize.saturating_mul(ids.len())) > limits.frame_bytes
+            }) {
                 return Err(invalid("ERR script command reply exceeds budget"));
             }
             // Reserve the ordinary wire capacity before committing; scripts
@@ -272,10 +278,28 @@ pub(super) fn execute(
             }
         }
         b"XPENDING" if n == 3 => {
-            let pending = db.xpending_with_budget(a.at(1), a.at(2), work)?;
+            let pending = db.xpending_with_budget(
+                a.at(1),
+                a.at(2),
+                work,
+                execution.reply_limits().map(|limits| {
+                    (
+                        limits.nodes.saturating_sub(5) / 3,
+                        limits.frame_bytes,
+                        limits.value_bytes,
+                    )
+                }),
+            )?;
+            let _bound = execution
+                .reply_limits()
+                .map(|limits| pending_summary_bound(&pending, limits))
+                .transpose()?;
             #[cfg(feature = "lua")]
             if let Some(emit) = sink.as_deref_mut() {
-                let bound = pending_summary_bound(&pending)?;
+                let bound = match _bound {
+                    Some(bound) => bound,
+                    None => pending_summary_bound(&pending, ReplyLimits::SERVICE)?,
+                };
                 let mut page = Some(pending);
                 emit(
                     out,
@@ -308,11 +332,24 @@ pub(super) fn execute(
                     min_idle_ms: idle,
                 },
                 work,
-                work.map(|_| (crate::script_budget::SCRIPT_ITEMS - 1) / 5),
+                execution.reply_limits().map(|limits| {
+                    (
+                        limits.nodes.saturating_sub(1) / 5,
+                        limits.frame_bytes,
+                        limits.value_bytes,
+                    )
+                }),
             )?;
+            let _bound = execution
+                .reply_limits()
+                .map(|limits| pending_range_bound(&rows, limits))
+                .transpose()?;
             #[cfg(feature = "lua")]
             if let Some(emit) = sink.as_deref_mut() {
-                let bound = pending_range_bound(&rows)?;
+                let bound = match _bound {
+                    Some(bound) => bound,
+                    None => pending_range_bound(&rows, ReplyLimits::SERVICE)?,
+                };
                 let mut rows = rows;
                 emit(out, crate::engine::ReadReply::PendingRows(&mut rows, bound));
                 return Ok(());
@@ -371,12 +408,20 @@ pub(super) fn execute(
                 options,
             };
             #[cfg(feature = "lua")]
-            if let Some(emit) = sink.as_deref_mut() {
-                let mut page = Some(projected::ClaimPage::new(v, just_id));
+            if let Some(limits) = execution
+                .reply_limits()
+                .or_else(|| sink.is_some().then_some(ReplyLimits::SERVICE))
+            {
+                let mut page = projected::ClaimPage::new(v, just_id, limits, work);
                 db.visit_xclaim_with_budget(a.at(1), request, work, |id, fields| {
-                    page.as_mut().expect("reply present").entry(id, fields)
+                    page.entry(id, fields)
                 })?;
-                emit(out, crate::engine::ReadReply::ClaimRead(&mut page));
+                if let Some(emit) = sink.as_deref_mut() {
+                    let mut page = Some(page);
+                    emit(out, crate::engine::ReadReply::ClaimRead(&mut page));
+                } else {
+                    page.append(out, v);
+                }
                 return Ok(());
             }
             let mut reply = Aggregate::new(out, b'*');
@@ -415,10 +460,12 @@ pub(super) fn execute(
                 just_id,
             };
             #[cfg(feature = "lua")]
-            if let Some(emit) = sink.as_deref_mut() {
-                let mut page = Some(projected::ClaimPage::new(v, just_id));
+            if let Some(limits) = execution
+                .reply_limits()
+                .or_else(|| sink.is_some().then_some(ReplyLimits::SERVICE))
+            {
+                let mut page = projected::ClaimPage::new(v, just_id, limits, work);
                 db.visit_xautoclaim_with_budget(a.at(1), request, work, |native| {
-                    let page = page.as_mut().expect("reply present");
                     page.begin_auto(&native.next)?;
                     for (id, fields) in native.entries {
                         page.entry(&id, fields)?;
@@ -428,7 +475,12 @@ pub(super) fn execute(
                     }
                     Ok(())
                 })?;
-                emit(out, crate::engine::ReadReply::ClaimRead(&mut page));
+                if let Some(emit) = sink.as_deref_mut() {
+                    let mut page = Some(page);
+                    emit(out, crate::engine::ReadReply::ClaimRead(&mut page));
+                } else {
+                    page.append(out, v);
+                }
                 return Ok(());
             }
             db.visit_xautoclaim(a.at(1), request, |page| {
@@ -539,28 +591,28 @@ fn render_info<B: NativeBackend>(
     query: InfoQuery<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    exec: &mut NativeExecution<'_>,
 ) -> io::Result<()> {
     let map = matches!(query, InfoQuery::Stream | InfoQuery::Full(_)) && v == RespVersion::Resp3;
     #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        let mut page = info_projected::InfoPage::new(map);
-        let count = render_info_into(
-            db,
-            key,
-            query,
-            &mut page,
-            v,
-            Some(crate::script_budget::SCRIPT_COLLECTION_WORK),
-        )?;
+    if let Some(limits) = exec
+        .budget
+        .reply_limits()
+        .or_else(|| exec.sink.is_some().then_some(ReplyLimits::SERVICE))
+    {
+        let mut page = info_projected::InfoPage::new(map, limits);
+        let count = render_info_into(db, key, query, &mut page, v, exec.budget.collection_work())?;
         page.finish(count)?;
-        let mut page = Some(page);
-        emit(out, crate::engine::ReadReply::StreamInfo(&mut page));
+        if let Some(emit) = exec.sink.as_deref_mut() {
+            let mut page = Some(page);
+            emit(out, crate::engine::ReadReply::StreamInfo(&mut page));
+        } else {
+            page.append(out, v);
+        }
         return Ok(());
     }
-    let _ = sink;
     let mut reply = Aggregate::new(out, if map { b'%' } else { b'*' });
-    let count = render_info_into(db, key, query, &mut reply, v, None)?;
+    let count = render_info_into(db, key, query, &mut reply, v, exec.budget.collection_work())?;
     reply.finish(count)
 }
 fn render_info_into<B: NativeBackend>(
@@ -876,8 +928,14 @@ impl<'a> Read<'a> {
     }
 
     #[cfg(feature = "lua")]
-    fn project(self, db: &impl Engine, v: RespVersion) -> io::Result<Option<projected::GroupPage>> {
-        let mut page = projected::GroupPage::new(v);
+    fn project(
+        self,
+        db: &impl Engine,
+        v: RespVersion,
+        limits: ReplyLimits,
+        work: Option<usize>,
+    ) -> io::Result<Option<projected::GroupPage>> {
+        let mut page = projected::GroupPage::new(v, limits, work);
         let streams = self.keys().zip(self.ids()).map(|(k, id)| (k, id, true));
         // Use atomic staging even for a single script stream so budget errors
         // cannot leave partial consumer state in the surrounding transaction.
@@ -1140,24 +1198,39 @@ pub(super) fn read<E: Engine>(
     args: Args<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    exec: &mut NativeExecution<'_>,
 ) -> io::Result<()> {
     let request = Read::parse(args)?;
-    #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        let mut page = request.project(db, version)?;
-        let reply = if page.is_some() {
-            crate::engine::ReadReply::GroupRead(&mut page)
-        } else {
-            crate::engine::ReadReply::Null
-        };
-        emit(out, reply);
-        return Ok(());
-    }
-    let _ = sink;
     if !db.is_staged() && request.block.is_some() && !request.has_history() {
         return Err(invalid("ERR blocking stream read requires a connection"));
     }
+
+    #[cfg(feature = "lua")]
+    if let Some(limits) = exec
+        .budget
+        .reply_limits()
+        .or_else(|| exec.sink.is_some().then_some(ReplyLimits::SERVICE))
+    {
+        let mut page = request.project(db, version, limits, exec.budget.collection_work())?;
+        if let Some(emit) = exec.sink.as_deref_mut() {
+            let reply = if page.is_some() {
+                crate::engine::ReadReply::GroupRead(&mut page)
+            } else {
+                crate::engine::ReadReply::Null
+            };
+            emit(out, reply);
+        } else if let Some(page) = page {
+            page.append(out, version);
+        } else {
+            out.extend_from_slice(if version == RespVersion::Resp3 {
+                b"_\r\n"
+            } else {
+                b"*-1\r\n"
+            });
+        }
+        return Ok(());
+    }
+    let _ = exec;
     request.run(db, out, version)
 }
 
@@ -1205,33 +1278,32 @@ pub(crate) fn wire_pending_rows(out: &mut Vec<u8>, rows: &[PendingEntry]) -> io:
     reply.finish(rows.len())
 }
 
-#[cfg(feature = "lua")]
-fn pending_summary_bound(page: &PendingSummary) -> io::Result<usize> {
+fn pending_summary_bound(page: &PendingSummary, limits: ReplyLimits) -> io::Result<usize> {
     let bytes = page
         .consumers
         .iter()
         .fold(160usize, |n, (name, _)| n.saturating_add(name.len() + 48));
-    if page.consumers.len() * 3 + 5 > crate::script_budget::SCRIPT_ITEMS
-        || bytes > crate::script_budget::SCRIPT_FRAME_BYTES
+    if page.consumers.len() * 3 + 5 > limits.nodes
+        || bytes > limits.frame_bytes
         || page
             .consumers
             .iter()
-            .any(|(name, _)| name.len() > crate::script_budget::SCRIPT_VALUE_BYTES)
+            .any(|(name, _)| name.len() > limits.value_bytes)
     {
         return Err(invalid("ERR script command reply exceeds budget"));
     }
     Ok(bytes)
 }
 
-#[cfg(feature = "lua")]
-fn pending_range_bound(rows: &[PendingEntry]) -> io::Result<usize> {
+fn pending_range_bound(rows: &[PendingEntry], limits: ReplyLimits) -> io::Result<usize> {
     let bytes = rows.iter().fold(8usize, |n, row| {
         n.saturating_add(row.id.len() + row.consumer.len() + 80)
     });
-    if bytes > crate::script_budget::SCRIPT_FRAME_BYTES
+    if rows.len().saturating_mul(5).saturating_add(1) > limits.nodes
+        || bytes > limits.frame_bytes
         || rows
             .iter()
-            .any(|row| row.consumer.len() > crate::script_budget::SCRIPT_VALUE_BYTES)
+            .any(|row| row.consumer.len() > limits.value_bytes || row.id.len() > limits.value_bytes)
     {
         return Err(invalid("ERR script command reply exceeds budget"));
     }

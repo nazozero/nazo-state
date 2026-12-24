@@ -474,7 +474,7 @@ fn trim(
     let mut state = if matches!(policy, StreamDeletePolicy::KeepReferences) {
         None
     } else {
-        Some(groups::open_directory(dir)?)
+        Some(groups::open_directory_with_work(dir, work)?)
     };
     if let Some(limit) = work {
         let groups = state.as_ref().map_or(0, |g| g.len());
@@ -1065,7 +1065,7 @@ impl<B: NativeBackend> Native<B> {
                 ));
             }
 
-            let mut directory = groups::open_directory(groups::split(v)?.1)?;
+            let mut directory = groups::open_directory_with_work(groups::split(v)?.1, work)?;
             if work.is_some() {
                 groups::check_work(&directory, work, records.count)?;
             }

@@ -1,7 +1,7 @@
 //! Bounded XINFO projection. The shared native visitor supplies typed fields,
 //! and a compact arena keeps them valid across the script/Function boundary.
 use super::InfoOutput;
-use crate::{resp, resp_codec::RespVersion, script_budget};
+use crate::{commands::ReplyLimits, resp, resp_codec::RespVersion};
 use std::{io, ops::Range};
 pub(crate) enum InfoAtom {
     Array(usize),
@@ -14,9 +14,10 @@ pub(crate) struct InfoPage {
     pub(crate) atoms: Vec<InfoAtom>,
     pub(crate) bytes: Vec<u8>,
     wire: usize,
+    limits: ReplyLimits,
 }
 impl InfoPage {
-    pub(super) fn new(map: bool) -> Self {
+    pub(super) fn new(map: bool, limits: ReplyLimits) -> Self {
         Self {
             atoms: vec![if map {
                 InfoAtom::Map(0)
@@ -25,12 +26,11 @@ impl InfoPage {
             }],
             bytes: Vec::new(),
             wire: 8,
+            limits,
         }
     }
     fn room(&self) -> io::Result<()> {
-        if self.atoms.len() > script_budget::SCRIPT_ITEMS
-            || self.wire > script_budget::SCRIPT_FRAME_BYTES
-        {
+        if self.atoms.len() > self.limits.nodes || self.wire > self.limits.frame_bytes {
             Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "ERR script command reply exceeds budget",
@@ -40,9 +40,16 @@ impl InfoPage {
         }
     }
     fn push(&mut self, atom: InfoAtom, wire: usize) -> io::Result<()> {
-        self.atoms.push(atom);
         self.wire = self.wire.saturating_add(wire);
-        self.room()
+        self.room()?;
+        if self.atoms.len() >= self.limits.nodes {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "ERR script command reply exceeds budget",
+            ));
+        }
+        self.atoms.push(atom);
+        Ok(())
     }
     pub(super) fn finish(&mut self, n: usize) -> io::Result<()> {
         self.atoms[0] = match self.atoms[0] {
@@ -80,7 +87,7 @@ impl InfoOutput for InfoPage {
         }
     }
     fn bytes(&mut self, value: &[u8]) -> io::Result<()> {
-        if value.len() > script_budget::SCRIPT_VALUE_BYTES {
+        if value.len() > self.limits.value_bytes || self.atoms.len() >= self.limits.nodes {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "ERR script command reply exceeds budget",

@@ -2,7 +2,11 @@
 //! into a mutable staging image, so retain them in one arena until the
 //! enclosing transaction commits. Ordinary wire delivery does not use this.
 use super::GroupOutput;
-use crate::{commands::StreamLimits, resp, resp_codec::RespVersion, script_budget};
+use crate::{
+    commands::{ReplyLimits, StreamLimits},
+    resp,
+    resp_codec::RespVersion,
+};
 use nazo_state::native::StreamFieldsRef;
 use std::{io, ops::Range};
 
@@ -23,6 +27,8 @@ pub(crate) struct GroupPage {
     version: RespVersion,
     wire: usize,
     items: usize,
+    limits: ReplyLimits,
+    work: Option<usize>,
     start: Option<(Range<usize>, usize, usize, usize)>,
 }
 pub(crate) struct GroupRowView<'a> {
@@ -31,7 +37,7 @@ pub(crate) struct GroupRowView<'a> {
     pub claim: Option<(u64, u64)>,
 }
 impl GroupPage {
-    pub(super) fn new(version: RespVersion) -> Self {
+    pub(super) fn new(version: RespVersion, limits: ReplyLimits, work: Option<usize>) -> Self {
         Self {
             bytes: Vec::new(),
             fields: Vec::new(),
@@ -40,12 +46,13 @@ impl GroupPage {
             version,
             wire: 0,
             items: 1,
+            limits,
+            work,
             start: None,
         }
     }
     fn room(&self) -> io::Result<()> {
-        if self.items > script_budget::SCRIPT_ITEMS
-            || self.wire.saturating_add(24) > script_budget::SCRIPT_FRAME_BYTES
+        if self.items > self.limits.nodes || self.wire.saturating_add(24) > self.limits.frame_bytes
         {
             Err(budget())
         } else {
@@ -53,7 +60,7 @@ impl GroupPage {
         }
     }
     fn store(&mut self, value: &[u8]) -> io::Result<Range<usize>> {
-        if value.len() > script_budget::SCRIPT_VALUE_BYTES {
+        if value.len() > self.limits.value_bytes {
             return Err(budget());
         }
         self.wire = self
@@ -143,7 +150,7 @@ fn budget() -> io::Error {
 }
 impl GroupOutput for GroupPage {
     fn work(&self) -> Option<usize> {
-        Some(script_budget::SCRIPT_COLLECTION_WORK)
+        self.work
     }
     fn exhausted(&self, limits: StreamLimits, emitted: usize, _in_stream: bool) -> bool {
         limits.exhausted_bytes(emitted, self.wire)
@@ -235,9 +242,14 @@ pub(crate) struct ClaimPage {
 }
 
 impl ClaimPage {
-    pub(super) fn new(version: RespVersion, just_id: bool) -> Self {
+    pub(super) fn new(
+        version: RespVersion,
+        just_id: bool,
+        limits: ReplyLimits,
+        work: Option<usize>,
+    ) -> Self {
         Self {
-            arena: GroupPage::new(version),
+            arena: GroupPage::new(version, limits, work),
             cursor: None,
             deleted: Vec::new(),
             just_id,

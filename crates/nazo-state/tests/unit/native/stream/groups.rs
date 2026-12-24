@@ -313,3 +313,38 @@ fn bounded_claim_keeps_unowned_priority_fifo_and_next_deadline() {
     assert_eq!(seen, [b"9-0", b"8-0"]);
     assert_eq!(result, (2, Some(100)));
 }
+
+#[test]
+fn directory_work_is_checked_before_building_consumer_records() {
+    let store = crate::ByteStore::new(1);
+    let db = Native::new(&store);
+    db.xgroup_create(b"s", b"g", b"0", true).unwrap();
+    db.xadd(b"s", b"1-0", &[(b"f", b"v")]).unwrap();
+    db.visit_xreadgroup(
+        b"s",
+        StreamDelivery {
+            group: b"g",
+            consumer: b"c",
+            after: b">",
+            count: 1,
+            no_ack: false,
+        },
+        |_, _| Ok(()),
+    )
+    .unwrap();
+    db.0.native_read(b"s", |row| {
+        let dir = split(row).unwrap().1;
+        assert!(open_directory_with_work(dir, Some(2)).is_err());
+        let actual = open_directory_with_work(dir, Some(3)).unwrap();
+        assert_eq!(actual.len(), 1);
+        assert_eq!(actual[b"g".as_slice()].consumers.len(), 1);
+        assert_eq!(actual[b"g".as_slice()].pending.len(), 1);
+        assert_eq!(encode_directory(&actual).unwrap(), dir);
+    })
+    .unwrap();
+    assert!(
+        db.xpending_with_budget(b"s", b"g", Some(3), Some((0, 512, 128)))
+            .is_err()
+    );
+    assert_eq!(db.xpending(b"s", b"g").unwrap().count, 1);
+}

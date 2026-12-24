@@ -1,9 +1,9 @@
 use super::{
-    Id, Native, NativeBackend, Pack, StreamFieldsRef, StreamMeta, StreamProducerInfo,
-    StreamRecords, display, first_id,
+    Id, Native, NativeBackend, StreamFieldsRef, StreamMeta, StreamProducerInfo, StreamRecords,
+    display, first_id,
     groups::{
-        Group, Pending, check_work, decode_count, estimate_entries_with_first, missing,
-        open_directory, split,
+        Group, Pending, decode_count, estimate_entries_with_first, missing,
+        open_directory_with_work, split,
     },
     idempotency, invalid, io, nodes, open,
 };
@@ -107,10 +107,11 @@ impl<B: NativeBackend> Native<B> {
             if work.is_some_and(|limit| records.count > limit) {
                 return Err(invalid("ERR script stream info work exceeds budget"));
             }
-            let groups = open_directory(split(v)?.1)?;
-            check_work(&groups, work, 0)?;
+            let groups = open_directory_with_work(split(v)?.1, work)?;
+            let first = first_id(records)?;
             for (name, state) in &groups {
-                let lag = lag(meta, records, state.last, state.entries_read)?;
+                let lag =
+                    lag_with_first(meta, records.count, first, state.last, state.entries_read);
                 render(StreamGroupInfo {
                     name,
                     last_delivered: display(state.last),
@@ -142,8 +143,7 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<usize> {
         self.0.native_read(key, |v| {
             open(Some(v.ok_or_else(no_key)?))?;
-            let groups = open_directory(split(v)?.1)?;
-            check_work(&groups, work, 0)?;
+            let groups = open_directory_with_work(split(v)?.1, work)?;
             let state = groups
                 .get(group)
                 .ok_or_else(|| missing(key, group, "XGROUP"))?;
@@ -210,22 +210,6 @@ pub struct StreamFullConsumer<'a> {
     pub seen_ms: u64,
     pub active_ms: Option<u64>,
     state: &'a Group,
-}
-
-fn lag(
-    meta: StreamMeta,
-    records: Pack<'_>,
-    last: Id,
-    entries_read: Option<u64>,
-) -> io::Result<Option<i128>> {
-    let first = first_id(records)?;
-    Ok(lag_with_first(
-        meta,
-        records.count,
-        first,
-        last,
-        entries_read,
-    ))
 }
 
 fn lag_with_first(
@@ -344,8 +328,7 @@ impl<B: NativeBackend> Native<B> {
                 return Err(invalid("ERR script stream info work exceeds budget"));
             }
             let first = first_id(records)?;
-            let directory = open_directory(split(v)?.1)?;
-            check_work(&directory, work, 0)?;
+            let directory = open_directory_with_work(split(v)?.1, work)?;
             let view = StreamRecords::seek(
                 records,
                 ((0, 0), false),

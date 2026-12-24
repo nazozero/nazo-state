@@ -694,3 +694,107 @@ fn constrained_series_wire_dispatch_bounds_metadata_and_reply_without_sink() {
     );
     assert!(run(&range, service).starts_with(b"*1\r\n*2\r\n"));
 }
+
+#[cfg(feature = "lua")]
+#[test]
+fn constrained_stream_wire_dispatch_checks_native_reply_before_mutating_pending() {
+    use super::{
+        Args, ExecutionBudget, ExecutionLimits, NativeExecution, ReplyLimits, RespVersion, execute,
+    };
+    const LIMIT: ExecutionLimits = ExecutionLimits {
+        collection_work: 128,
+        reply: ReplyLimits {
+            nodes: 2,
+            value_bytes: 256,
+            frame_bytes: 512,
+        },
+        canonical_set_order: false,
+        pattern_bytes: 16,
+        #[cfg(feature = "vector")]
+        vector_work: 1024,
+        #[cfg(feature = "vector")]
+        vector_filter_bytes: 1024,
+        #[cfg(feature = "search")]
+        search_timeout: std::time::Duration::from_millis(10),
+        #[cfg(feature = "search")]
+        aggregation_bytes: 4096,
+        #[cfg(feature = "search")]
+        spelling_work: 32,
+    };
+    const WORK_LIMIT: ExecutionLimits = ExecutionLimits {
+        collection_work: 1,
+        ..LIMIT
+    };
+    let db = ByteStore::new(4);
+    let run = |args: &[&[u8]], budget| {
+        let mut out = Vec::new();
+        assert!(
+            execute(
+                &db,
+                args[0],
+                Args::Borrowed(args),
+                &mut out,
+                RespVersion::Resp2,
+                NativeExecution { budget, sink: None }
+            )
+            .unwrap()
+        );
+        out
+    };
+    let service = ExecutionBudget::Service;
+    assert_eq!(
+        run(&[b"XADD", b"s", b"1-0", b"f", b"v"], service),
+        b"$3\r\n1-0\r\n"
+    );
+    assert_eq!(
+        run(&[b"XGROUP", b"CREATE", b"s", b"g", b"0"], service),
+        b"+OK\r\n"
+    );
+    let range = [b"XRANGE".as_slice(), b"s", b"-", b"+"];
+    assert!(
+        run(&range, ExecutionBudget::Limited(&LIMIT))
+            .starts_with(b"-ERR script command reply exceeds budget")
+    );
+    assert!(run(&range, service).starts_with(b"*1\r\n"));
+    let delivery = [
+        b"XREADGROUP".as_slice(),
+        b"GROUP",
+        b"g",
+        b"c",
+        b"COUNT",
+        b"1",
+        b"STREAMS",
+        b"s",
+        b">",
+    ];
+    assert!(run(&delivery, service).starts_with(b"*1\r\n"));
+    let pending = [b"XPENDING".as_slice(), b"s", b"g", b"-", b"+", b"10"];
+    let before = run(&pending, service);
+    assert!(before.windows(7).any(|s| s == b"$1\r\nc\r\n"));
+    let claim = [b"XCLAIM".as_slice(), b"s", b"g", b"z", b"0", b"1-0"];
+    assert!(
+        run(&claim, ExecutionBudget::Limited(&LIMIT))
+            .starts_with(b"-ERR script command reply exceeds budget")
+    );
+    let after = run(&pending, service);
+    assert!(after.windows(7).any(|s| s == b"$1\r\nc\r\n"));
+    assert!(
+        run(
+            &[b"XPENDING", b"s", b"g"],
+            ExecutionBudget::Limited(&WORK_LIMIT)
+        )
+        .starts_with(b"-ERR script stream group work exceeds budget")
+    );
+    assert!(
+        run(
+            &[b"XCLAIM", b"s", b"g", b"z", b"0", b"1-0", b"JUSTID"],
+            service
+        )
+        .starts_with(b"*1\r\n")
+    );
+    assert!(
+        run(&pending, service)
+            .windows(7)
+            .any(|s| s == b"$1\r\nz\r\n")
+    );
+}

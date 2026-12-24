@@ -1,7 +1,7 @@
 //! Bounded borrowed stream results for direct script projection.
-use super::StreamLimits;
+use super::{ReplyLimits, StreamLimits};
+use crate::resp;
 use crate::resp_codec::RespVersion;
-use crate::{resp, script_budget};
 use nazo_state::native::{StreamFieldsRef, StreamRangeView, StreamReadView};
 use smallvec::SmallVec;
 use std::{io, ops::Range};
@@ -15,39 +15,41 @@ pub(crate) struct StreamPage<'a> {
     fields: SmallVec<[&'a [u8]; 32]>,
     wire: usize,
     items: usize,
+    limits: ReplyLimits,
 }
 impl<'a> StreamPage<'a> {
-    fn empty() -> Self {
+    fn empty(limits: ReplyLimits) -> Self {
         Self {
             rows: SmallVec::new(),
             fields: SmallVec::new(),
             wire: 0,
             items: 1,
+            limits,
         }
     }
-    pub(super) fn read(view: StreamRangeView<'a>) -> io::Result<Option<Self>> {
-        let mut page = Self::empty();
+    pub(super) fn read(view: StreamRangeView<'a>, limits: ReplyLimits) -> io::Result<Option<Self>> {
+        let mut page = Self::empty(limits);
         let result = view.visit(|id, fields| page.push(id, fields))?;
         Ok(result.map(|_| page))
     }
     fn push(&mut self, id: &[u8], fields: StreamFieldsRef<'a>) -> io::Result<()> {
         let count = fields.len().saturating_mul(2);
         self.items = self.items.saturating_add(3).saturating_add(count);
-        if self.items > script_budget::SCRIPT_ITEMS {
+        if self.items > self.limits.nodes {
             return Err(budget());
         }
         // Exact RESP bytes without the enclosing result's array header.
         self.wire = self
             .wire
-            .saturating_add(4 + bytes_size(id)? + header_size(count));
+            .saturating_add(4 + bytes_size(id, self.limits)? + header_size(count));
         let start = self.fields.len();
         for field in fields {
             let (name, value) = field?;
             self.wire = self
                 .wire
-                .saturating_add(bytes_size(name)?)
-                .saturating_add(bytes_size(value)?);
-            if self.wire_bound() > script_budget::SCRIPT_FRAME_BYTES {
+                .saturating_add(bytes_size(name, self.limits)?)
+                .saturating_add(bytes_size(value, self.limits)?);
+            if self.wire_bound() > self.limits.frame_bytes {
                 return Err(budget());
             }
             self.fields.push(name);
@@ -57,7 +59,7 @@ impl<'a> StreamPage<'a> {
             id: SmallVec::from_slice(id),
             fields: start..self.fields.len(),
         });
-        if self.wire_bound() > script_budget::SCRIPT_FRAME_BYTES {
+        if self.wire_bound() > self.limits.frame_bytes {
             return Err(budget());
         }
         Ok(())
@@ -146,8 +148,8 @@ fn budget() -> io::Error {
         "ERR script command reply exceeds budget",
     )
 }
-fn bytes_size(value: &[u8]) -> io::Result<usize> {
-    if value.len() > script_budget::SCRIPT_VALUE_BYTES {
+fn bytes_size(value: &[u8], limits: ReplyLimits) -> io::Result<usize> {
+    if value.len() > limits.value_bytes {
         return Err(budget());
     }
     Ok(value.len() + resp::decimal_digits(value.len()) + 5)
@@ -162,6 +164,7 @@ impl<'a> StreamBatch<'a> {
         view: StreamReadView<'a>,
         limits: StreamLimits,
         version: RespVersion,
+        reply_limits: ReplyLimits,
     ) -> io::Result<Option<Self>> {
         let mut batch = Self {
             streams: Vec::new(),
@@ -174,16 +177,15 @@ impl<'a> StreamBatch<'a> {
                 return Ok(());
             }
             let tuple = usize::from(version == RespVersion::Resp2);
-            let prefix = bytes_size(key)? + 4 * tuple;
-            let mut page = StreamPage::empty();
+            let prefix = bytes_size(key, reply_limits)? + 4 * tuple;
+            let mut page = StreamPage::empty(reply_limits);
             records.visit(|id, fields| {
                 if limits.exhausted_bytes(emitted, batch.wire + prefix + page.wire) {
                     return Ok(false);
                 }
                 page.push(id, fields)?;
-                if items + tuple + 1 + page.items > script_budget::SCRIPT_ITEMS
-                    || batch.wire + prefix + page.wire_bound() + 8
-                        > script_budget::SCRIPT_FRAME_BYTES
+                if items + tuple + 1 + page.items > reply_limits.nodes
+                    || batch.wire + prefix + page.wire_bound() + 8 > reply_limits.frame_bytes
                 {
                     return Err(budget());
                 }
@@ -193,9 +195,7 @@ impl<'a> StreamBatch<'a> {
             items += tuple + 1 + page.items;
             batch.wire += prefix + page.wire_bound();
             batch.streams.push((key, page));
-            if items > script_budget::SCRIPT_ITEMS
-                || batch.wire_bound() > script_budget::SCRIPT_FRAME_BYTES
-            {
+            if items > reply_limits.nodes || batch.wire_bound() > reply_limits.frame_bytes {
                 return Err(budget());
             }
             Ok(())
