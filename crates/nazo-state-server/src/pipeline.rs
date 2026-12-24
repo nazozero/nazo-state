@@ -210,6 +210,7 @@ pub(super) struct ScopePolicy<'a> {
     pub(super) declared: Option<DeclaredKeys<'a>>,
     pub(super) value_bytes: usize,
     pub(super) scan_work: usize,
+    pub(super) database: u64,
 }
 
 #[cfg(feature = "lua")]
@@ -235,8 +236,6 @@ pub(super) struct Staged<'a, B> {
     keys: &'a [&'a [u8]],
     #[cfg(feature = "lua")]
     scope_policy: Option<&'a ScopePolicy<'a>>,
-    #[cfg(feature = "lua")]
-    script_database: u64,
     batch: RefCell<&'a mut B>,
     at: Instant,
     lazy_expiry: bool,
@@ -264,8 +263,6 @@ impl<'a, B: Rows> Staged<'a, B> {
             keys,
             #[cfg(feature = "lua")]
             scope_policy: None,
-            #[cfg(feature = "lua")]
-            script_database: 0,
             at: batch.command_time(),
             batch: RefCell::new(batch),
             lazy_expiry: true,
@@ -275,12 +272,6 @@ impl<'a, B: Rows> Staged<'a, B> {
             bitmap_roaring: false,
             bitmap_max_bytes: 512 * 1024 * 1024,
         }
-    }
-
-    #[cfg(feature = "lua")]
-    pub(super) fn with_script_database(mut self, database: u64) -> Self {
-        self.script_database = database;
-        self
     }
 
     #[cfg(feature = "lua")]
@@ -986,7 +977,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
 
     #[cfg(feature = "lua")]
     fn replication_database(&self) -> u64 {
-        self.script_database
+        self.scope_policy.map_or(0, |policy| policy.database)
     }
 
     fn cluster_mode(&self) -> bool {
@@ -1004,36 +995,53 @@ impl<B: Rows> Engine for Staged<'_, B> {
     fn stream_config(&self) -> nazo_state::native::StreamConfig {
         self.stream_config
     }
-    #[cfg(feature = "lua")]
-    fn script_cross_transfer(
+    fn transfer(
         &self,
         op: &crate::transfer::Transfer<'_>,
-    ) -> io::Result<crate::transfer::Outcome> {
-        let declared = self
-            .scope_policy
-            .and_then(|policy| policy.declared.as_ref())
-            .is_some_and(|keys| {
-                keys.contains_transfer(op.source.1) && keys.contains_transfer(op.destination.1)
+    ) -> io::Result<(crate::transfer::Outcome, bool)> {
+        let cross = op.source.0 != op.destination.0;
+        if !self.batch.borrow().dynamic_keys() {
+            if cross {
+                return Err(io::Error::other(UndeclaredKey::new(op.destination.1)));
+            }
+            return op.logical_keys(|keys| {
+                let result = op.commit(self, keys)?;
+                if result.1 {
+                    self.list_pushed(op.destination.1);
+                }
+                Ok(result)
             });
-        if !declared || !self.batch.borrow().dynamic_keys() {
-            return Err(io::Error::other(UndeclaredKey::new(op.destination.1)));
         }
-        nazo_state::DatabaseId(op.source.0).with_key(op.source.1, |src| {
-            nazo_state::DatabaseId(op.destination.0).with_key(op.destination.1, |dst| {
-                let keys = [src, dst];
-                self.bounded_key(src)?;
-                self.bounded_key(dst)?;
-                let (reply, pushed) = self.indexed_transfer(op.kind, &keys, |entries| {
+        op.physical_keys(|keys| {
+            #[cfg(feature = "lua")]
+            if cross && let Some(policy) = self.scope_policy {
+                // A scoped transaction can qualify a declared logical key
+                // in another database; only the dynamic row map can own it.
+                if !policy.declared.as_ref().is_some_and(|declared| {
+                    declared.contains_transfer(op.source.1)
+                        && declared.contains_transfer(op.destination.1)
+                }) {
+                    return Err(io::Error::other(UndeclaredKey::new(op.destination.1)));
+                }
+                for key in keys {
+                    self.bounded_key(key)?;
+                }
+                let result = self.indexed_transfer(op.kind, keys, |entries| {
                     op.stage(entries, self.command_time())
                 })?;
                 #[cfg(feature = "replication")]
-                self.batch.borrow_mut().record_script_transfer(&keys);
-                if pushed {
-                    let index = self.index(dst)?;
+                self.batch.borrow_mut().record_script_transfer(keys);
+                if result.1 {
+                    let index = self.index(keys[keys.len() - 1])?;
                     self.batch.borrow_mut().list_pushed(index);
                 }
-                Ok(reply)
-            })
+                return Ok(result);
+            }
+            let result = op.commit(self, keys)?;
+            if result.1 {
+                self.list_pushed(keys[keys.len() - 1]);
+            }
+            Ok(result)
         })
     }
 

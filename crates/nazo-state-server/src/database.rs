@@ -448,12 +448,20 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn set_stream_config(&self, config: nazo_state::native::StreamConfig) -> io::Result<()> {
         self.engine.set_stream_config(config)
     }
-    #[cfg(feature = "lua")]
-    fn script_cross_transfer(
+    fn transfer(
         &self,
         op: &crate::transfer::Transfer<'_>,
-    ) -> io::Result<crate::transfer::Outcome> {
-        self.engine.script_cross_transfer(op)
+    ) -> io::Result<(crate::transfer::Outcome, bool)> {
+        let result = self.engine.transfer(op)?;
+        if result.1
+            && !self.engine.is_staged()
+            && let Some(waiters) = self.waiters
+        {
+            waiters
+                .lists
+                .pushed(DatabaseId(op.destination.0), op.destination.1);
+        }
+        Ok(result)
     }
 
     fn indexed_move<R>(

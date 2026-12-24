@@ -239,11 +239,10 @@ impl<'a> LockedAttempt<'a> {
             }
             #[cfg(feature = "lua")]
             if matches!(command.keys, Keys::Eval | Keys::Fcall) {
-                let scope_policy = crate::script_budget::queued_scope(args, None);
+                let scope_policy = crate::script_budget::queued_scope(args, None, current);
                 let staged = Staged::new(keys, &mut rows)
                     .with_transaction_config(db, waiters)
-                    .with_scope_policy(&scope_policy)
-                    .with_script_database(current);
+                    .with_scope_policy(&scope_policy);
                 let indexed = |key: &[u8]| {
                     DatabaseId(current).with_key(key, |physical| db.search_matches(physical))
                 };
@@ -2726,12 +2725,11 @@ pub(super) fn script_rows(
                 let mut rows = AtomicRows::new(original, at)
                     .with_observed_expiry(expired)
                     .with_tracking(keys);
-                let scope_policy = crate::script_budget::transaction_scope(None);
+                let scope_policy = crate::script_budget::transaction_scope(None, database);
                 let staged = Staged::new(keys, &mut rows)
                     .with_transaction_config(db, waiters)
                     .with_publications(&publications)
-                    .with_scope_policy(&scope_policy)
-                    .with_script_database(database);
+                    .with_scope_policy(&scope_policy);
                 let reply = run.take().expect("script runs once")(
                     crate::engine::DynEngineRef(&staged),
                     None,

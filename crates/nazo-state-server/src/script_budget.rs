@@ -10,11 +10,13 @@ pub(crate) const SCRIPT_COLLECTION_WORK: usize = 16_384;
 #[cfg(feature = "lua")]
 pub(super) fn transaction_scope<'a>(
     declared: Option<crate::pipeline::DeclaredKeys<'a>>,
+    database: u64,
 ) -> crate::pipeline::ScopePolicy<'a> {
     crate::pipeline::ScopePolicy {
         declared,
         value_bytes: SCRIPT_VALUE_BYTES,
         scan_work: SCRIPT_COLLECTION_WORK,
+        database,
     }
 }
 
@@ -22,10 +24,14 @@ pub(super) fn transaction_scope<'a>(
 pub(super) fn queued_scope(
     args: crate::resp::Args<'_>,
     database: Option<nazo_state::DatabaseId>,
+    selected: u64,
 ) -> crate::pipeline::ScopePolicy<'_> {
-    transaction_scope(Some(crate::pipeline::DeclaredKeys::Queued {
-        args,
-        count: crate::scripting::eval_key_count(args).unwrap_or(0),
-        database,
-    }))
+    transaction_scope(
+        Some(crate::pipeline::DeclaredKeys::Queued {
+            args,
+            count: crate::scripting::eval_key_count(args).unwrap_or(0),
+            database,
+        }),
+        selected,
+    )
 }

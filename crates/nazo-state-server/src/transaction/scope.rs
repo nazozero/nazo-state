@@ -142,42 +142,23 @@ impl<'a> ScopeRows<'a> {
             waiters.cluster_mode(),
         ) {
             Ok(operation) => {
-                DatabaseId(operation.source.0).with_key(operation.source.1, |source| {
-                    DatabaseId(operation.destination.0).with_key(
-                        operation.destination.1,
-                        |destination| {
-                            let pair = [source, destination];
-                            let keys = if source == destination {
-                                &pair[..1]
-                            } else {
-                                &pair[..]
-                            };
-                            let staged = Staged::new(&[], self)
-                                .with_publications(publications)
-                                .with_transaction_config(db, waiters);
-                            #[cfg(feature = "replication")]
-                            let mut effects = crate::replication::effects::Command::begin(
-                                &staged, selected, args,
-                            );
-                            #[cfg(feature = "replication")]
-                            effects.observe(&staged, destination);
-                            let pushed =
-                                operation.commit(&staged, keys).map(|(outcome, pushed)| {
-                                    outcome.append(reply);
-                                    pushed
-                                });
-                            #[cfg(not(feature = "search"))]
-                            let pushed = crate::indexing::reply(pushed, reply, reply_start, false);
-                            let pushed = pushed?;
-                            if pushed {
-                                staged.list_pushed(destination);
-                            }
-                            #[cfg(feature = "replication")]
-                            effects.finish(&staged, selected, args, &reply[reply_start..]);
-                            Ok::<_, io::Error>(())
-                        },
-                    )
-                })?;
+                let staged = Staged::new(&[], self)
+                    .with_publications(publications)
+                    .with_transaction_config(db, waiters);
+                #[cfg(feature = "replication")]
+                let mut effects =
+                    crate::replication::effects::Command::begin(&staged, selected, args);
+                #[cfg(feature = "replication")]
+                DatabaseId(operation.destination.0)
+                    .with_key(operation.destination.1, |key| effects.observe(&staged, key));
+                let result = staged
+                    .transfer(&operation)
+                    .map(|(outcome, _)| outcome.append(reply));
+                #[cfg(not(feature = "search"))]
+                let result = crate::indexing::reply(result, reply, reply_start, ());
+                result?;
+                #[cfg(feature = "replication")]
+                effects.finish(&staged, selected, args, &reply[reply_start..]);
             }
             Err(error) => resp::error(reply, error),
         }
@@ -268,11 +249,10 @@ pub(super) fn run_scoped_script(
     let search = waiters.search.scope(waiters.search_distributed());
     db.command_scope(|read| {
         let mut rows = ScopeRows::new(read);
-        let scope_policy =
-            crate::script_budget::transaction_scope(Some(crate::pipeline::DeclaredKeys::Scoped {
-                physical,
-                logical,
-            }));
+        let scope_policy = crate::script_budget::transaction_scope(
+            Some(crate::pipeline::DeclaredKeys::Scoped { physical, logical }),
+            database,
+        );
         let engine = Staged::new(&[], &mut rows)
             .with_transaction_config(db, waiters)
             .with_publications(publications)
@@ -826,7 +806,7 @@ impl Transaction {
                             "-ERR scripting is not supported with projected rows in whole-store transactions",
                         );
                     } else {
-                        let scope_policy = crate::script_budget::queued_scope(args, Some(DatabaseId(selected)));
+                        let scope_policy = crate::script_budget::queued_scope(args, Some(DatabaseId(selected)), selected);
                         let staged = staged.with_scope_policy(&scope_policy);
                         let database = Database::new(&staged, selected).with_waiters(waiters);
                         let indexed = |key: &[u8]| {

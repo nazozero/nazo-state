@@ -159,15 +159,13 @@ pub trait Engine {
         ))
     }
 
-    #[cfg(feature = "lua")]
-    fn script_cross_transfer(
+    /// Transfer one native object between database-qualified keys. A private
+    /// transaction may resolve the same operation against its staged rows.
+    fn transfer(
         &self,
-        _op: &crate::transfer::Transfer<'_>,
-    ) -> io::Result<crate::transfer::Outcome> {
-        Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "ERR script cross-database transfer requires scope",
-        ))
+        op: &crate::transfer::Transfer<'_>,
+    ) -> io::Result<(crate::transfer::Outcome, bool)> {
+        op.physical_keys(|keys| op.commit(self, keys))
     }
 
     fn indexed_move<R>(

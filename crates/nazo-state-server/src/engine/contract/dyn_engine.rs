@@ -326,8 +326,7 @@ define_dyn_engine! {
         fn observe_keys(&self, observer: &std::sync::Arc<nazo_state::KeyObserver>) -> io::Result<()>;
         fn set_expiry_pause(&self, until: u64);
         fn lazy_expiry_enabled(&self) -> bool;
-        #[cfg(feature = "lua")]
-        fn script_cross_transfer(&self, op: &crate::transfer::Transfer<'_>) -> io::Result<crate::transfer::Outcome>;
+        fn transfer(&self, op: &crate::transfer::Transfer<'_>) -> io::Result<(crate::transfer::Outcome, bool)>;
         fn list_pushed(&self, key: &[u8]);
         fn barrier(&self) -> io::Result<bool>;
         #[cfg(feature = "lua")]

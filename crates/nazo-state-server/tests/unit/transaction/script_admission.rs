@@ -242,6 +242,7 @@ fn fixed_row_admission_and_concrete_limits_have_independent_authorities() -> io:
             declared: None,
             value_bytes: 4,
             scan_work: 2,
+            database: 0,
         };
         let staged = Staged::new(&keys, &mut rows).with_scope_policy(&policy);
         assert!(staged.get(b"a", |value| value.is_none())?);
@@ -268,6 +269,7 @@ fn fixed_row_admission_and_concrete_limits_have_independent_authorities() -> io:
             }),
             value_bytes: 32,
             scan_work: 8,
+            database: 0,
         };
         let staged = Staged::new(&keys, &mut rows).with_scope_policy(&policy);
         assert_eq!(

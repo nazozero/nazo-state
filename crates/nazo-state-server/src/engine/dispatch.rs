@@ -245,9 +245,42 @@ fn execute_extended<const TYPED: bool, E: Engine>(
             })?;
             return Ok(false);
         }
-        #[cfg(feature = "lua")]
-        b"RENAME" | b"RENAMENX" | b"COPY" | b"MOVE" if budget.script() => {
-            crate::transfer::script_run(db, args, out, emit)?;
+        b"RENAME" | b"RENAMENX" | b"COPY" | b"MOVE" => {
+            if !crate::transfer::valid_arity(args) {
+                crate::resp::wrong_arity(out, verb);
+                return Ok(false);
+            }
+            if !db.atomic_commands() {
+                error(
+                    out,
+                    "-ERR atomic commands unavailable in this persistence mode",
+                );
+                return Ok(false);
+            }
+            let op = match crate::transfer::Transfer::parse(
+                args,
+                db.replication_database(),
+                crate::database::DatabaseLimit::current(),
+                db.cluster_mode(),
+            ) {
+                Ok(op) => op,
+                Err(e) => {
+                    error(out, e);
+                    return Ok(false);
+                }
+            };
+            let (outcome, _) = db.transfer(&op)?;
+            #[cfg(feature = "lua")]
+            if TYPED {
+                use crate::transfer::Outcome;
+                match outcome {
+                    Outcome::Status => emit(out, ReadReply::Status(b"OK")),
+                    Outcome::Integer(n) => emit(out, ReadReply::Integer(n)),
+                    Outcome::Error(e) => error(out, e),
+                }
+                return Ok(false);
+            }
+            outcome.append(out);
             return Ok(false);
         }
         b"DIGEST" => {

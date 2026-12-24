@@ -24,6 +24,19 @@ pub(super) fn handles(raw: &[u8]) -> bool {
         .any(|name| raw.eq_ignore_ascii_case(name))
 }
 
+pub(super) fn valid_arity(a: Args<'_>) -> bool {
+    a.len() >= 3 && (a.len() == 3 || a.at(0).eq_ignore_ascii_case(b"COPY"))
+}
+
+fn with_pair<R>(source: &[u8], destination: &[u8], run: impl FnOnce(&[&[u8]]) -> R) -> R {
+    let pair = [source, destination];
+    run(if source == destination {
+        &pair[..1]
+    } else {
+        &pair[..]
+    })
+}
+
 pub(super) struct Transfer<'a> {
     pub(super) source: (u64, &'a [u8]),
     pub(super) destination: (u64, &'a [u8]),
@@ -44,7 +57,11 @@ impl<'a> Transfer<'a> {
         Ok((rows.changes, (outcome, !rows.list_pushes.is_empty())))
     }
 
-    pub(super) fn commit(&self, db: &impl Engine, keys: &[&[u8]]) -> io::Result<(Outcome, bool)> {
+    pub(super) fn commit(
+        &self,
+        db: &(impl Engine + ?Sized),
+        keys: &[&[u8]],
+    ) -> io::Result<(Outcome, bool)> {
         let run = |entries: &[Option<nazo_state::EntryRef<'_, [u8]>>]| {
             self.stage(entries, db.command_time())
         };
@@ -55,6 +72,18 @@ impl<'a> Transfer<'a> {
         } else {
             db.indexed_copy(keys, run)
         }
+    }
+
+    pub(super) fn physical_keys<R>(&self, run: impl FnOnce(&[&[u8]]) -> R) -> R {
+        DatabaseId(self.source.0).with_key(self.source.1, |source| {
+            DatabaseId(self.destination.0).with_key(self.destination.1, |destination| {
+                with_pair(source, destination, run)
+            })
+        })
+    }
+
+    pub(super) fn logical_keys<R>(&self, run: impl FnOnce(&[&[u8]]) -> R) -> R {
+        with_pair(self.source.1, self.destination.1, run)
     }
 
     pub(super) fn parse(
@@ -172,48 +201,6 @@ impl Outcome {
     }
 }
 
-#[cfg(feature = "lua")]
-pub(crate) fn script_run(
-    db: &impl Engine,
-    a: Args<'_>,
-    out: &mut Vec<u8>,
-    emit: impl FnOnce(&mut Vec<u8>, crate::engine::ReadReply<'_>),
-) -> io::Result<()> {
-    let current = db.replication_database();
-    if a.len() < 3 || (a.len() != 3 && !a.at(0).eq_ignore_ascii_case(b"COPY")) {
-        resp::wrong_arity(out, a.at(0));
-        return Ok(());
-    }
-    let op = match Transfer::parse(a, current, DatabaseLimit::current(), db.cluster_mode()) {
-        Ok(op) => op,
-        Err(error) => {
-            resp::error(out, error);
-            return Ok(());
-        }
-    };
-    let outcome = if op.destination.0 != current {
-        db.script_cross_transfer(&op)?
-    } else {
-        let pair = [op.source.1, op.destination.1];
-        let keys = if pair[0] == pair[1] {
-            &pair[..1]
-        } else {
-            &pair[..]
-        };
-        let (outcome, pushed) = op.commit(db, keys)?;
-        if pushed {
-            db.list_pushed(op.destination.1);
-        }
-        outcome
-    };
-    match outcome {
-        Outcome::Status => emit(out, crate::engine::ReadReply::Status(b"OK")),
-        Outcome::Integer(n) => emit(out, crate::engine::ReadReply::Integer(n)),
-        Outcome::Error(error) => resp::error(out, error),
-    }
-    Ok(())
-}
-
 pub(super) fn run<E: Engine>(
     db: &E,
     current: u64,
@@ -224,7 +211,7 @@ pub(super) fn run<E: Engine>(
     if !handles(a.at(0)) {
         return Ok(false);
     }
-    if a.len() < 3 || (a.len() != 3 && !a.at(0).eq_ignore_ascii_case(b"COPY")) {
+    if !valid_arity(a) {
         resp::wrong_arity(out, a.at(0));
         return Ok(true);
     }
@@ -252,13 +239,7 @@ pub(super) fn run<E: Engine>(
         .with_key(op.destination.1, |key| effects.observe(&effects_db, key));
     #[cfg(feature = "replication")]
     let reply_start = out.len();
-    let (outcome, pushed) = DatabaseId(current).with_key(op.source.1, |s| {
-        dest.with_key(op.destination.1, |d| {
-            let pair = [s, d];
-            let keys = if s == d { &pair[..1] } else { &pair[..] };
-            op.commit(db, keys)
-        })
-    })?;
+    let (outcome, pushed) = db.transfer(&op)?;
     outcome.append(out);
     if pushed {
         waiters.lists.pushed(dest, op.destination.1)
