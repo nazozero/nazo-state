@@ -116,7 +116,7 @@ struct Mutation<'a> {
     canonical: &'a [u8],
     fields: &'a [(&'a [u8], &'a [u8])],
     catalog_written: Cell<bool>,
-    script: bool,
+    scan_limits: Option<(usize, usize)>,
 }
 struct Decision {
     exists: bool,
@@ -211,7 +211,7 @@ impl Mutation<'_> {
                 &aliases,
                 catalog::SaveOptions {
                     scan: catalog::Scan::Skip,
-                    script: self.script,
+                    scan_limits: self.scan_limits,
                     ..Default::default()
                 },
             )?;
@@ -236,9 +236,10 @@ pub(super) fn execute<E: Engine>(
     out: &mut Vec<u8>,
     execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
-    let script = execution.budget.script();
-    if script {
-        state.script_mutation_bound(a)?;
+    let max_value_bytes = execution.budget.max_value_bytes();
+    let scan_limits = execution.budget.collection_work().zip(max_value_bytes);
+    if let Some(max_bytes) = max_value_bytes {
+        state.check_mutation_size(a, max_bytes)?;
         id.with_key(a.at(2), |physical| {
             db.routing_entry(physical, db.command_time(), |_| ())
         })?;
@@ -276,10 +277,10 @@ pub(super) fn execute<E: Engine>(
         canonical,
         fields: &fields,
         catalog_written: Cell::new(false),
-        script,
+        scan_limits,
     };
     let result = id.with_key(a.at(2), |physical| {
-        if db.is_staged() && !script {
+        if db.is_staged() && max_value_bytes.is_none() {
             mutation.apply(db, state, physical)
         } else {
             db.index_projection_scope(|read| {
@@ -291,10 +292,10 @@ pub(super) fn execute<E: Engine>(
                         .with_lazy_expiry(db.lazy_expiry_enabled());
                     mutation.apply(&stage, state, physical)?
                 };
-                if script
-                    && rows.lookup(physical).is_some_and(|entry| {
-                        entry.value.len() > crate::script_budget::SCRIPT_VALUE_BYTES
-                    })
+                if let Some(max_bytes) = max_value_bytes
+                    && rows
+                        .lookup(physical)
+                        .is_some_and(|entry| entry.value.len() > max_bytes)
                 {
                     return Err(invalid("ERR script value exceeds budget"));
                 }

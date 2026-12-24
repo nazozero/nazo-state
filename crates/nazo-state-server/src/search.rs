@@ -492,22 +492,18 @@ fn execute<E: Engine>(
     if verb.eq_ignore_ascii_case(b"FT.CURSOR") {
         return cursor::command(db, id, state, cursors, a, v, out, execution);
     }
-    if execution.budget.script()
+    let scan_limits = execution
+        .budget
+        .collection_work()
+        .zip(execution.budget.max_value_bytes());
+    if let Some((_, bytes)) = scan_limits
         && [
             b"FT.CREATE".as_slice(),
             b"FT.ALTER",
             b"FT.DROP",
             b"FT.DROPINDEX",
             b"FT.SYNUPDATE",
-        ]
-        .iter()
-        .any(|name| verb.eq_ignore_ascii_case(name))
-    {
-        state.script_mutation_bound(a)?;
-    }
-    if execution.budget.script()
-        && [
-            b"FT.DICTADD".as_slice(),
+            b"FT.DICTADD",
             b"FT.DICTDEL",
             b"FT.ALIASADD",
             b"FT.ALIASDEL",
@@ -516,7 +512,7 @@ fn execute<E: Engine>(
         .iter()
         .any(|name| verb.eq_ignore_ascii_case(name))
     {
-        state.script_mutation_bound(a)?;
+        state.check_mutation_size(a, bytes)?;
     }
     if language::dictionary(db, a, v, state, out, execution)? {
         return Ok(());
@@ -569,7 +565,7 @@ fn execute<E: Engine>(
                 None,
                 &aliases,
                 catalog::SaveOptions {
-                    script: execution.budget.script(),
+                    scan_limits,
                     scan: if index.schema().options.skip_initial_scan {
                         catalog::Scan::Skip
                     } else {
@@ -578,7 +574,7 @@ fn execute<E: Engine>(
                     ..Default::default()
                 },
             )?;
-            if !execution.budget.script() {
+            if scan_limits.is_none() {
                 index.refresh(|s, visit| db.index_snapshot(s, visit))?;
             }
             state.indices.insert(name.to_vec(), index);
@@ -617,7 +613,7 @@ fn execute<E: Engine>(
                 Some(&canonical),
                 &aliases,
                 catalog::SaveOptions {
-                    script: execution.budget.script(),
+                    scan_limits,
                     delete_documents: delete_documents.then_some(id),
                     ..Default::default()
                 },
@@ -686,7 +682,17 @@ fn execute<E: Engine>(
                 }
                 aliases.insert(name.to_vec(), target.to_vec());
             }
-            state.save(db, None, None, &aliases, Default::default())?;
+            state.save(
+                db,
+                None,
+                None,
+                &aliases,
+                catalog::SaveOptions {
+                    scan_limits,
+                    scan: catalog::Scan::Skip,
+                    ..Default::default()
+                },
+            )?;
             state.aliases = aliases;
             catalog_status(out, execution);
         } else {
@@ -714,8 +720,10 @@ fn execute<E: Engine>(
                 if !state.indices.contains_key(name) {
                     return Err(missing(name));
                 }
-                if execution.budget.script()
-                    && state.aliases.len() > crate::script_budget::SCRIPT_COLLECTION_WORK
+                if execution
+                    .budget
+                    .collection_work()
+                    .is_some_and(|work| state.aliases.len() > work)
                 {
                     return Err(invalid("ERR script alias enumeration exceeds work budget"));
                 }
@@ -783,7 +791,7 @@ fn execute<E: Engine>(
                     Some(&canonical),
                     &aliases,
                     catalog::SaveOptions {
-                        script: execution.budget.script(),
+                        scan_limits,
                         scan: if skip_scan {
                             catalog::Scan::Skip
                         } else {
@@ -843,7 +851,7 @@ fn execute<E: Engine>(
                     Some(&canonical),
                     &aliases,
                     catalog::SaveOptions {
-                        script: execution.budget.script(),
+                        scan_limits,
                         scan: if skip_scan {
                             catalog::Scan::Skip
                         } else {
@@ -875,7 +883,16 @@ fn execute<E: Engine>(
             }
             if index.calibration_dirty() {
                 let aliases = state.aliases.clone();
-                if let Err(e) = state.save(db, None, None, &aliases, Default::default()) {
+                if let Err(e) = state.save(
+                    db,
+                    None,
+                    None,
+                    &aliases,
+                    catalog::SaveOptions {
+                        scan_limits,
+                        ..Default::default()
+                    },
+                ) {
                     *state = Default::default();
                     return Err(e);
                 }
@@ -926,11 +943,7 @@ fn execute<E: Engine>(
                 }
                 let tags = index.tags_bounded(
                     a.at(2),
-                    if execution.budget.script() {
-                        crate::script_budget::SCRIPT_ITEMS - 1
-                    } else {
-                        usize::MAX
-                    },
+                    execution.budget.reply_items().unwrap_or(usize::MAX),
                 )?;
                 #[cfg(feature = "lua")]
                 if let Some(emit) = execution.sink.as_deref_mut() {

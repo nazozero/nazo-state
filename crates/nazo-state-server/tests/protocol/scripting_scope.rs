@@ -323,3 +323,35 @@ fn scripting_transfers_wake_destination_database_after_commit() {
         }
     }
 }
+
+#[cfg(feature = "search")]
+#[test]
+fn scripting_catalog_image_budget_precedes_publication() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, args);
+    let mut words = Vec::new();
+    for i in 0..90 {
+        let mut word = format!("{i:03}").into_bytes();
+        word.resize(4096, b'x');
+        words.push(word);
+    }
+    // Raw input is <1 MiB, but the catalog uses an array of byte values
+    // and its actual serialized length would exceed 1 MiB.
+    let mut args = vec![
+        b"EVAL".as_slice(),
+        b"return redis.pcall('FT.DICTADD','large',unpack(ARGV)).err",
+        b"0",
+    ];
+    args.extend(words.iter().map(Vec::as_slice));
+    let reply = req(&args);
+    assert!(
+        reply
+            .windows(b"search catalog exceeds work budget".len())
+            .any(|x| x == b"search catalog exceeds work budget"),
+        "{:?}",
+        String::from_utf8_lossy(&reply)
+    );
+    assert_eq!(req(&[b"FT.DICTDUMP", b"large"]), b"*0\r\n");
+    assert_eq!(req(&[b"FT.DICTADD", b"large", b"valid"]), b":1\r\n");
+}

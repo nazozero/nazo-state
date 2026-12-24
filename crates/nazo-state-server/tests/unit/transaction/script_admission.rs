@@ -292,3 +292,54 @@ fn fixed_row_admission_and_concrete_limits_have_independent_authorities() -> io:
     );
     Ok(())
 }
+
+#[cfg(feature = "search")]
+#[test]
+fn projected_public_edits_share_scope_authority_before_publication() -> io::Result<()> {
+    use super::AtomicRows;
+    use crate::{
+        engine::Engine,
+        pipeline::{DeclaredKeys, ScopePolicy, Staged},
+        resp::Args,
+    };
+    use nazo_state::Change;
+    let keys = [b"a".as_slice(), b"b"];
+    let mut rows = AtomicRows::new(&[None, None], std::time::Instant::now());
+    let args = Args::Borrowed(&[b"EVAL", b"ignored", b"1", b"a"]);
+    let policy = ScopePolicy {
+        declared: Some(DeclaredKeys::Queued {
+            args,
+            count: 1,
+            database: None,
+        }),
+        value_bytes: 4,
+        scan_work: 2,
+        database: 0,
+    };
+    {
+        let staged = Staged::new(&keys, &mut rows).with_scope_policy(&policy);
+        let edit = |key: &[u8], value: &[u8]| (key.to_vec(), Change::set(value.to_vec()).into());
+        assert!(
+            staged
+                .index_projection_scope(|_| {
+                    Ok((vec![edit(b"a", b"good"), edit(b"b", b"bad")], ()))
+                })
+                .is_err()
+        );
+        assert!(staged.get(b"a", |value| value.is_none())?);
+        assert!(
+            staged
+                .index_projection_scope(|_| { Ok((vec![edit(b"a", b"12345")], ())) })
+                .is_err()
+        );
+        assert!(staged.get(b"a", |value| value.is_none())?);
+        staged.index_projection_scope(|_| Ok((vec![edit(b"a", b"1234")], ())))?;
+    }
+    let staged = Staged::new(&keys, &mut rows);
+    assert!(staged.get(b"b", |value| value.is_none())?);
+    assert_eq!(
+        staged.get(b"a", |value| value.map(<[u8]>::to_vec))?,
+        Some(b"1234".to_vec())
+    );
+    Ok(())
+}

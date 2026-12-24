@@ -1089,7 +1089,21 @@ impl<B: Rows> Engine for Staged<'_, B> {
         &self,
         run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
     ) -> io::Result<R> {
-        self.command_scope_raw(run)
+        self.command_scope_raw(|read| {
+            let (edits, result) = run(read)?;
+            #[cfg(feature = "lua")]
+            if self.scope_policy.is_some() {
+                // Projection metadata is internal, but a derived business-row
+                // edit is subject to the same authority as any other edit.
+                for (key, edit) in &edits {
+                    if !nazo_state::native::catalog::search_metadata(key) {
+                        self.public_key(key)?;
+                        self.public_edit(edit)?;
+                    }
+                }
+            }
+            Ok((edits, result))
+        })
     }
 
     #[cfg(feature = "lua")]

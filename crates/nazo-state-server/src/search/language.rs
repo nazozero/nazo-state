@@ -61,7 +61,7 @@ pub(super) fn dictionary(
             }
         }
     } else {
-        if execution.budget.script() {
+        if let Some(max_bytes) = execution.budget.max_value_bytes() {
             let bytes = state
                 .dictionaries
                 .iter()
@@ -75,7 +75,7 @@ pub(super) fn dictionary(
             let bytes = a
                 .tail(1)
                 .fold(bytes, |sum, term| sum.saturating_add(term.len() + 32));
-            if bytes > crate::script_budget::SCRIPT_VALUE_BYTES {
+            if bytes > max_bytes {
                 return Err(invalid("ERR script dictionary exceeds work budget"));
             }
         }
@@ -103,6 +103,11 @@ pub(super) fn dictionary(
             &aliases,
             super::catalog::SaveOptions {
                 dictionaries: Some(&dictionaries),
+                scan: super::catalog::Scan::Skip,
+                scan_limits: execution
+                    .budget
+                    .collection_work()
+                    .zip(execution.budget.max_value_bytes()),
                 ..Default::default()
             },
         )?;
