@@ -52,6 +52,10 @@ pub(crate) const EXECUTION: crate::commands::ExecutionBudget =
         reply: reply_limits(),
         canonical_set_order: true,
         pattern_bytes: 1024,
+        #[cfg(feature = "vector")]
+        vector_work: 16 * 1024 * 1024,
+        #[cfg(feature = "vector")]
+        vector_filter_bytes: 16 * 1024 * 1024,
         #[cfg(feature = "search")]
         search_timeout: std::time::Duration::from_millis(50),
         #[cfg(feature = "search")]

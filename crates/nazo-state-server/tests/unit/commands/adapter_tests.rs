@@ -449,6 +449,10 @@ fn constrained_native_wire_reply_uses_actual_limits_without_a_sink() {
         },
         canonical_set_order: false,
         pattern_bytes: 3,
+        #[cfg(feature = "vector")]
+        vector_work: 1024,
+        #[cfg(feature = "vector")]
+        vector_filter_bytes: 1024,
         #[cfg(feature = "search")]
         search_timeout: std::time::Duration::from_millis(11),
         #[cfg(feature = "search")]
@@ -513,6 +517,10 @@ fn constrained_sketch_wire_dispatch_enforces_concrete_work_and_storage_limits() 
         },
         canonical_set_order: false,
         pattern_bytes: 16,
+        #[cfg(feature = "vector")]
+        vector_work: 1024,
+        #[cfg(feature = "vector")]
+        vector_filter_bytes: 1024,
         #[cfg(feature = "search")]
         search_timeout: std::time::Duration::from_millis(10),
         #[cfg(feature = "search")]
@@ -544,4 +552,65 @@ fn constrained_sketch_wire_dispatch_enforces_concrete_work_and_storage_limits() 
     assert_eq!(run(&reserve, ExecutionBudget::Service), b"+OK\r\n");
     assert!(run(&query, limited).starts_with(b"-ERR script sketch query exceeds work budget"));
     assert_eq!(run(&query, ExecutionBudget::Service), b":0\r\n");
+}
+
+#[cfg(all(feature = "lua", feature = "vector"))]
+#[test]
+fn constrained_vector_wire_dispatch_enforces_limits_without_a_sink() {
+    use super::{
+        Args, ExecutionBudget, ExecutionLimits, NativeExecution, ReplyLimits, RespVersion, execute,
+    };
+    const LIMIT: ExecutionLimits = ExecutionLimits {
+        collection_work: 1,
+        reply: ReplyLimits {
+            nodes: 2,
+            value_bytes: 32,
+            frame_bytes: 512,
+        },
+        canonical_set_order: false,
+        pattern_bytes: 16,
+        vector_work: 2,
+        vector_filter_bytes: 16,
+        #[cfg(feature = "search")]
+        search_timeout: std::time::Duration::from_millis(10),
+        #[cfg(feature = "search")]
+        aggregation_bytes: 4096,
+        #[cfg(feature = "search")]
+        spelling_work: 32,
+    };
+    let db = ByteStore::new(4);
+    let add = [
+        b"VADD".as_slice(),
+        b"vec",
+        b"VALUES",
+        b"3",
+        b"1",
+        b"2",
+        b"3",
+        b"member",
+    ];
+    let card = [b"VCARD".as_slice(), b"vec"];
+    let emb = [b"VEMB".as_slice(), b"vec", b"member"];
+    let run = |words: &[&[u8]], budget| {
+        let mut out = Vec::new();
+        assert!(
+            execute(
+                &db,
+                words[0],
+                Args::Borrowed(words),
+                &mut out,
+                RespVersion::Resp2,
+                NativeExecution { budget, sink: None }
+            )
+            .unwrap()
+        );
+        out
+    };
+    let limited = ExecutionBudget::Limited(&LIMIT);
+    assert!(run(&add, limited).starts_with(b"-ERR script vector update exceeds work budget"));
+    assert_eq!(run(&card, ExecutionBudget::Service), b":0\r\n");
+    assert_eq!(run(&add, ExecutionBudget::Service), b":1\r\n");
+    assert_eq!(run(&card, limited), b":1\r\n");
+    assert!(run(&emb, limited).starts_with(b"-ERR script command reply exceeds budget"));
+    assert!(run(&emb, ExecutionBudget::Service).starts_with(b"*3\r\n"));
 }

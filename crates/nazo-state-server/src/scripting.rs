@@ -1129,13 +1129,15 @@ fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion)
         #[cfg(feature = "vector")]
         ReadReply::VectorInfo(_) => Some(512),
         #[cfg(feature = "vector")]
-        ReadReply::VectorHits(page) => page.wire_bound(inner),
+        ReadReply::VectorHits(page) => page.wire_bound(inner, crate::script_budget::reply_limits()),
         #[cfg(feature = "vector")]
         ReadReply::VectorEmbedding(values) => Some(8 + values.len() * 40),
         #[cfg(feature = "vector")]
         ReadReply::VectorRaw(raw) => Some(128 + raw.data.len()),
         #[cfg(feature = "vector")]
-        ReadReply::VectorLinks(page) => page.wire_bound(inner),
+        ReadReply::VectorLinks(page) => {
+            page.wire_bound(inner, crate::script_budget::reply_limits())
+        }
         // Fixed-size response: at most two numbers, regardless of series size.
         #[cfg(feature = "timeseries")]
         ReadReply::IntegerDouble(_) => Some(64),

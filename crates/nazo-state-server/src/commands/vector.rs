@@ -1,4 +1,7 @@
-use super::{bulk, count, float, int, integer, invalid, item, score};
+use super::{
+    ExecutionBudget, NativeExecution, ReplyLimits, bulk, count, float, int, integer, invalid, item,
+    score,
+};
 use crate::{
     resp::{self, Args},
     resp_codec::RespVersion,
@@ -8,6 +11,27 @@ use nazo_state::native::{
     VectorHitRef, VectorQuery, VectorRawRef, VectorSearch,
 };
 use std::io;
+
+fn check_reply(
+    budget: ExecutionBudget,
+    bound: impl FnOnce(ReplyLimits) -> Option<usize>,
+) -> io::Result<()> {
+    if budget
+        .reply_limits()
+        .is_some_and(|limits| bound(limits).is_none())
+    {
+        return Err(invalid("ERR script command reply exceeds budget"));
+    }
+    Ok(())
+}
+
+fn check_names(budget: ExecutionBudget, rows: &[&[u8]]) -> io::Result<()> {
+    check_reply(budget, |limits| {
+        rows.iter()
+            .all(|name| name.len() <= limits.value_bytes)
+            .then_some(0)
+    })
+}
 
 fn spec_error() -> io::Error {
     invalid("ERR invalid vector specification")
@@ -60,7 +84,7 @@ fn add(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    exec: &mut NativeExecution<'_>,
 ) -> io::Result<()> {
     let mut opts = VectorAdd::default();
     let pos = if a.at(2).eq_ignore_ascii_case(b"REDUCE") {
@@ -108,19 +132,19 @@ fn add(
             return Err(invalid("ERR invalid option after element"));
         }
     }
-    let added = if sink.is_some() {
+    let added = if let Some(limits) = exec.budget.limits() {
         db.vadd_with_bounded(
             a.at(1),
             member,
             &values,
             opts,
-            crate::script_budget::SCRIPT_VALUE_BYTES,
-            16 * 1024 * 1024,
+            limits.reply.value_bytes,
+            limits.vector_work,
         )?
     } else {
         db.vadd_with(a.at(1), member, &values, opts)?
     };
-    super::scalar_boolean(sink, out, added, v);
+    super::scalar_boolean(&mut exec.sink, out, added, v);
     Ok(())
 }
 
@@ -129,10 +153,12 @@ fn search(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    exec: &mut NativeExecution<'_>,
 ) -> io::Result<()> {
+    #[cfg(feature = "lua")]
+    let sink = &mut exec.sink;
     // Redis checks the key type before parsing the query and its options.
-    if db.vcard_mode(a.at(1), sink.is_some())? == 0 {
+    if db.vcard_mode(a.at(1), exec.budget.collection_work().is_some())? == 0 {
         #[cfg(feature = "lua")]
         if let Some(emit) = sink.as_deref_mut() {
             emit(out, crate::engine::ReadReply::Array(&[]));
@@ -196,13 +222,14 @@ fn search(
         }
     }
     opt.filter = filter.as_ref();
-    let bounded = sink.is_some();
-    let budget = bounded.then_some((
-        crate::script_budget::SCRIPT_COLLECTION_WORK,
-        16 * 1024 * 1024,
-        16 * 1024 * 1024,
-        crate::script_budget::SCRIPT_FRAME_BYTES,
-    ));
+    let budget = exec.budget.limits().map(|limits| {
+        (
+            limits.collection_work,
+            limits.vector_work,
+            limits.vector_filter_bytes,
+            limits.reply.frame_bytes,
+        )
+    });
     db.with_vector_search(a.at(1), query, &opt, budget, |hits| {
         let Some(hits) = hits else {
             #[cfg(feature = "lua")]
@@ -218,11 +245,9 @@ fn search(
             scores,
             attributes: opt.attributes,
         };
+        check_reply(exec.budget, |limits| page.wire_bound(v, limits))?;
         #[cfg(feature = "lua")]
         if let Some(emit) = sink.as_deref_mut() {
-            if page.wire_bound(v).is_none() {
-                return Err(invalid("ERR script command reply exceeds budget"));
-            }
             emit(out, crate::engine::ReadReply::VectorHits(&page));
             return Ok(());
         }
@@ -235,9 +260,8 @@ pub struct VectorHits<'a> {
     pub(crate) scores: bool,
     pub(crate) attributes: bool,
 }
-#[cfg(feature = "lua")]
 impl VectorHits<'_> {
-    pub(crate) fn wire_bound(&self, version: RespVersion) -> Option<usize> {
+    pub(crate) fn wire_bound(&self, version: RespVersion, limits: ReplyLimits) -> Option<usize> {
         let nodes_per_row = 1
             + usize::from(self.scores)
             + usize::from(self.attributes)
@@ -247,16 +271,21 @@ impl VectorHits<'_> {
             .len()
             .saturating_mul(nodes_per_row)
             .saturating_add(1)
-            > crate::script_budget::SCRIPT_ITEMS
+            > limits.nodes
         {
             return None;
         }
         let size = self.rows.iter().try_fold(8usize, |size, row| {
+            if row.member.len() > limits.value_bytes
+                || row.attr.is_some_and(|attr| attr.len() > limits.value_bytes)
+            {
+                return None;
+            }
             size.checked_add(row.member.len())?
                 .checked_add(row.attr.map_or(0, <[u8]>::len))?
                 .checked_add(80)
         })?;
-        (size <= crate::script_budget::SCRIPT_FRAME_BYTES).then_some(size)
+        (size <= limits.frame_bytes).then_some(size)
     }
 }
 pub(crate) fn wire_vector_hits(out: &mut Vec<u8>, page: &VectorHits<'_>, v: RespVersion) {
@@ -288,14 +317,13 @@ pub struct VectorLinks<'a> {
     pub(crate) layers: &'a [Vec<VectorHitRef<'a>>],
     pub(crate) scores: bool,
 }
-#[cfg(feature = "lua")]
 impl VectorLinks<'_> {
-    pub(crate) fn wire_bound(&self, version: RespVersion) -> Option<usize> {
+    pub(crate) fn wire_bound(&self, version: RespVersion, limits: ReplyLimits) -> Option<usize> {
         let mut items = self.layers.len() + 1;
         let mut bytes = 8usize;
         for layer in self.layers {
             items = items.checked_add(layer.len().checked_mul(1 + usize::from(self.scores))?)?;
-            if items > crate::script_budget::SCRIPT_ITEMS {
+            if items > limits.nodes {
                 return None;
             }
             bytes = bytes.checked_add(
@@ -304,10 +332,10 @@ impl VectorLinks<'_> {
                     scores: self.scores,
                     attributes: false,
                 }
-                .wire_bound(version)?,
+                .wire_bound(version, limits)?,
             )?;
         }
-        (bytes <= crate::script_budget::SCRIPT_FRAME_BYTES).then_some(bytes)
+        (bytes <= limits.frame_bytes).then_some(bytes)
     }
 }
 pub(crate) fn wire_vector_links(out: &mut Vec<u8>, page: &VectorLinks<'_>, v: RespVersion) {
@@ -376,26 +404,30 @@ pub(super) fn execute(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    exec: &mut NativeExecution<'_>,
 ) -> io::Result<()> {
     let n = a.len();
+    let budget = exec.budget;
+    let sink = &mut exec.sink;
     match verb {
-        b"VADD" if n >= 5 => add(db, a, out, v, sink)?,
-        b"VSIM" if n >= 4 => search(db, a, out, v, sink)?,
-        b"VCARD" if n == 2 => {
-            super::scalar_integer(sink, out, db.vcard_mode(a.at(1), sink.is_some())? as i64)
-        }
-        b"VDIM" if n == 2 => match db.vdim_mode(a.at(1), sink.is_some())? {
+        b"VADD" if n >= 5 => add(db, a, out, v, exec)?,
+        b"VSIM" if n >= 4 => search(db, a, out, v, exec)?,
+        b"VCARD" if n == 2 => super::scalar_integer(
+            sink,
+            out,
+            db.vcard_mode(a.at(1), budget.collection_work().is_some())? as i64,
+        ),
+        b"VDIM" if n == 2 => match db.vdim_mode(a.at(1), budget.collection_work().is_some())? {
             0 => return Err(invalid("ERR key does not exist")),
             dim => super::scalar_integer(sink, out, dim as i64),
         },
         b"VREM" if n == 3 => {
-            let changed = if sink.is_some() {
+            let changed = if let Some(limits) = budget.limits() {
                 db.vrem_bounded(
                     a.at(1),
                     a.at(2),
-                    crate::script_budget::SCRIPT_VALUE_BYTES,
-                    16 * 1024 * 1024,
+                    limits.reply.value_bytes,
+                    limits.vector_work,
                 )?
             } else {
                 db.vrem(a.at(1), a.at(2))?
@@ -405,21 +437,26 @@ pub(super) fn execute(
         b"VISMEMBER" if n == 3 => super::scalar_boolean(
             sink,
             out,
-            db.vismember_mode(a.at(1), a.at(2), sink.is_some())?,
+            db.vismember_mode(a.at(1), a.at(2), budget.collection_work().is_some())?,
             v,
         ),
-        b"VGETATTR" if n == 3 => db.with_vector_attr(a.at(1), a.at(2), sink.is_some(), |attr| {
-            super::scalar_item(sink, out, attr, v);
-            Ok(())
-        })?,
+        b"VGETATTR" if n == 3 => db.with_vector_attr(
+            a.at(1),
+            a.at(2),
+            budget.collection_work().is_some(),
+            |attr| {
+                check_reply(budget, |limits| {
+                    let size = attr.map_or(0, <[u8]>::len);
+                    (size <= limits.value_bytes && size.saturating_add(16) <= limits.frame_bytes)
+                        .then_some(size)
+                })?;
+                super::scalar_item(sink, out, attr, v);
+                Ok(())
+            },
+        )?,
         b"VSETATTR" if n == 4 => {
-            let changed = if sink.is_some() {
-                db.vsetattr_bounded(
-                    a.at(1),
-                    a.at(2),
-                    a.at(3),
-                    crate::script_budget::SCRIPT_VALUE_BYTES,
-                )?
+            let changed = if let Some(bytes) = budget.max_value_bytes() {
+                db.vsetattr_bounded(a.at(1), a.at(2), a.at(3), bytes)?
             } else {
                 db.vsetattr(a.at(1), a.at(2), a.at(3))?
             };
@@ -430,9 +467,12 @@ pub(super) fn execute(
                 return Err(invalid("ERR invalid option"));
             }
             if n == 3 {
-                let bound = sink
-                    .is_some()
-                    .then_some(crate::script_budget::SCRIPT_ITEMS - 1);
+                let bound = budget.reply_limits().map(|limits| {
+                    limits
+                        .nodes
+                        .saturating_sub(1)
+                        .min(limits.frame_bytes.saturating_sub(8) / 40)
+                });
                 db.with_vector_embedding(a.at(1), a.at(2), bound, |values| {
                     let Some(values) = values else {
                         super::scalar_item(sink, out, None, v);
@@ -448,14 +488,21 @@ pub(super) fn execute(
                     Ok(())
                 })?;
             } else {
-                let bound = sink
-                    .is_some()
-                    .then_some(crate::script_budget::SCRIPT_FRAME_BYTES - 128);
+                let bound = budget.reply_limits().map(|limits| {
+                    limits
+                        .value_bytes
+                        .min(limits.frame_bytes.saturating_sub(128))
+                });
                 db.with_vector_raw(a.at(1), a.at(2), bound, |raw| {
                     let Some(raw) = raw else {
                         super::scalar_item(sink, out, None, v);
                         return Ok(());
                     };
+                    check_reply(budget, |limits| {
+                        let nodes = 4 + usize::from(raw.encoding == Quantization::Q8);
+                        let size = raw.data.len().saturating_add(128);
+                        (nodes <= limits.nodes && size <= limits.frame_bytes).then_some(size)
+                    })?;
                     #[cfg(feature = "lua")]
                     if let Some(emit) = sink.as_deref_mut() {
                         emit(out, crate::engine::ReadReply::VectorRaw(&raw));
@@ -467,12 +514,14 @@ pub(super) fn execute(
             }
         }
         b"VLINKS" if n == 3 || n == 4 && a.at(3).eq_ignore_ascii_case(b"WITHSCORES") => {
-            let budget = sink.is_some().then_some((
-                crate::script_budget::SCRIPT_ITEMS,
-                crate::script_budget::SCRIPT_FRAME_BYTES,
-                16 * 1024 * 1024,
-            ));
-            db.with_vector_links(a.at(1), a.at(2), n == 4, budget, |layers| {
+            let link_limits = budget.limits().map(|limits| {
+                (
+                    limits.reply.nodes,
+                    limits.reply.frame_bytes,
+                    limits.vector_work,
+                )
+            });
+            db.with_vector_links(a.at(1), a.at(2), n == 4, link_limits, |layers| {
                 let Some(layers) = layers else {
                     super::scalar_item(sink, out, None, v);
                     return Ok(());
@@ -481,11 +530,9 @@ pub(super) fn execute(
                     layers,
                     scores: n == 4,
                 };
+                check_reply(budget, |limits| page.wire_bound(v, limits))?;
                 #[cfg(feature = "lua")]
                 if let Some(emit) = sink.as_deref_mut() {
-                    if page.wire_bound(v).is_none() {
-                        return Err(invalid("ERR script command reply exceeds budget"));
-                    }
                     emit(out, crate::engine::ReadReply::VectorLinks(&page));
                     return Ok(());
                 }
@@ -494,7 +541,10 @@ pub(super) fn execute(
             })?;
         }
         b"VINFO" if n == 2 => {
-            if let Some(info) = db.vinfo_mode(a.at(1), sink.is_some())? {
+            if let Some(info) = db.vinfo_mode(a.at(1), budget.collection_work().is_some())? {
+                check_reply(budget, |limits| {
+                    (19 <= limits.nodes && 512 <= limits.frame_bytes).then_some(512)
+                })?;
                 #[cfg(feature = "lua")]
                 if let Some(emit) = sink.as_deref_mut() {
                     emit(out, crate::engine::ReadReply::VectorInfo(&info));
@@ -520,11 +570,11 @@ pub(super) fn execute(
             } else {
                 -1
             };
-            let budget = sink.is_some().then_some((
-                crate::script_budget::SCRIPT_ITEMS - 1,
-                crate::script_budget::SCRIPT_FRAME_BYTES,
-            ));
-            db.with_vector_range(a.at(1), a.at(2), a.at(3), limit, budget, |rows| {
+            let names_limits = budget
+                .reply_limits()
+                .map(|limits| (limits.nodes.saturating_sub(1), limits.frame_bytes));
+            db.with_vector_range(a.at(1), a.at(2), a.at(3), limit, names_limits, |rows| {
+                check_names(budget, rows)?;
                 #[cfg(feature = "lua")]
                 if let Some(emit) = sink.as_deref_mut() {
                     let values: smallvec::SmallVec<[Option<&[u8]>; 8]> =
@@ -557,11 +607,11 @@ pub(super) fn execute(
                 count(out, b'*', 0);
                 return Ok(());
             }
-            let budget = sink.is_some().then_some((
-                crate::script_budget::SCRIPT_ITEMS - 1,
-                crate::script_budget::SCRIPT_FRAME_BYTES,
-            ));
-            db.with_vector_random(a.at(1), limit, budget, |rows| {
+            let names_limits = budget
+                .reply_limits()
+                .map(|limits| (limits.nodes.saturating_sub(1), limits.frame_bytes));
+            db.with_vector_random(a.at(1), limit, names_limits, |rows| {
+                check_names(budget, rows)?;
                 if n == 2 {
                     super::scalar_item(sink, out, rows.first().copied(), v);
                 } else {

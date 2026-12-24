@@ -68,6 +68,10 @@ pub(crate) struct ExecutionLimits {
     pub(crate) reply: ReplyLimits,
     pub(crate) canonical_set_order: bool,
     pub(crate) pattern_bytes: usize,
+    #[cfg(feature = "vector")]
+    pub(crate) vector_work: usize,
+    #[cfg(feature = "vector")]
+    pub(crate) vector_filter_bytes: usize,
     #[cfg(feature = "search")]
     pub(crate) search_timeout: std::time::Duration,
     #[cfg(feature = "search")]
@@ -1748,7 +1752,7 @@ fn dispatch<E: Engine>(
         #[cfg(feature = "vector")]
         b"VADD" | b"VREM" | b"VCARD" | b"VDIM" | b"VSIM" | b"VISMEMBER" | b"VGETATTR"
         | b"VSETATTR" | b"VINFO" | b"VEMB" | b"VRANGE" | b"VRANDMEMBER" | b"VLINKS" => {
-            vector::execute(&db, name, a, out, v, &mut exec.sink)?
+            vector::execute(&db, name, a, out, v, &mut exec)?
         }
         b"APPEND" | b"SETRANGE" | b"GETRANGE" | b"SETNX" | b"XDEL" | b"TYPE" | b"HSET"
         | b"HMSET" | b"HGET" | b"HEXISTS" | b"HDEL" | b"HLEN" | b"HGETALL" | b"LPUSH"
