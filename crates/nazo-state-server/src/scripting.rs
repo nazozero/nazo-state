@@ -1089,7 +1089,7 @@ fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion)
             30
         }),
         ReadReply::BorrowedScores(page) => page.wire_bound(inner),
-        ReadReply::IndexedValues(page) => page.wire_bound(),
+        ReadReply::IndexedValues(page) => page.wire_bound(crate::script_budget::reply_limits()),
         ReadReply::Coordinates(points)
             if 1 + points.len() + 2 * points.iter().flatten().count() <= MAX_ARGUMENTS =>
         {

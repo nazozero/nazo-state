@@ -215,25 +215,25 @@ pub struct IndexedValues<'a> {
 }
 #[cfg(feature = "lua")]
 impl IndexedValues<'_> {
-    pub(crate) fn wire_bound(&self) -> Option<usize> {
+    pub(crate) fn wire_bound(&self, limits: crate::commands::ReplyLimits) -> Option<usize> {
         let nodes = 1 + self
             .rows
             .len()
             .checked_mul(if self.with_values { 3 } else { 1 })?;
-        if nodes > crate::script_budget::SCRIPT_ITEMS {
+        if nodes > limits.nodes {
             return None;
         }
         let mut size = resp::decimal_digits(self.rows.len()) + 3;
         for (_, value) in self.rows {
             size = size.checked_add(30)?;
             if self.with_values {
-                if value.len() > crate::script_budget::SCRIPT_VALUE_BYTES {
+                if value.len() > limits.value_bytes {
                     return None;
                 }
                 size = size.checked_add(value.len() + resp::decimal_digits(value.len()) + 9)?;
             }
         }
-        (size <= crate::script_budget::SCRIPT_FRAME_BYTES).then_some(size)
+        (size <= limits.frame_bytes).then_some(size)
     }
 }
 pub(crate) fn write_indexed(

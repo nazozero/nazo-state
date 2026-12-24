@@ -45,6 +45,15 @@ fn setbit(
     Ok(())
 }
 
+/// Limits for a reply tree, including its root node.
+#[cfg(feature = "lua")]
+#[derive(Clone, Copy)]
+pub(crate) struct ReplyLimits {
+    pub(crate) nodes: usize,
+    pub(crate) value_bytes: usize,
+    pub(crate) frame_bytes: usize,
+}
+
 /// Reply/work bounds belong to the execution scope, not to a second command router.
 #[derive(Clone, Copy)]
 pub(crate) enum ExecutionBudget {
@@ -82,13 +91,37 @@ impl ExecutionBudget {
         }
     }
 
+    #[cfg(feature = "lua")]
+    #[inline]
+    pub(crate) fn reply_limits(self) -> Option<ReplyLimits> {
+        match self {
+            Self::Service => None,
+            Self::Script => Some(crate::script_budget::reply_limits()),
+        }
+    }
+
+    #[inline]
+    pub(crate) fn max_value_bytes(self) -> Option<usize> {
+        match self {
+            Self::Service => None,
+            #[cfg(feature = "lua")]
+            Self::Script => Some(crate::script_budget::SCRIPT_VALUE_BYTES),
+        }
+    }
+
+    #[inline]
+    pub(crate) fn reply_frame(self) -> Option<usize> {
+        match self {
+            Self::Service => None,
+            #[cfg(feature = "lua")]
+            Self::Script => Some(crate::script_budget::SCRIPT_FRAME_BYTES),
+        }
+    }
+
     #[inline]
     fn value_bytes(self, service_limit: usize) -> usize {
-        if self.script() {
-            service_limit.min(crate::script_budget::SCRIPT_VALUE_BYTES)
-        } else {
-            service_limit
-        }
+        self.max_value_bytes()
+            .map_or(service_limit, |limit| service_limit.min(limit))
     }
 }
 
@@ -747,14 +780,17 @@ fn projected_items(
     version: RespVersion,
     set: bool,
 ) -> io::Result<()> {
-    if exec.budget.script()
-        && (values.len() >= crate::script_budget::SCRIPT_ITEMS
-            || values
-                .iter()
-                .flatten()
-                .any(|value| value.len() > crate::script_budget::SCRIPT_VALUE_BYTES)
-            || resp::array_size_version(values, version)
-                .map_or(true, |size| size > crate::script_budget::SCRIPT_FRAME_BYTES))
+    if exec
+        .budget
+        .reply_items()
+        .is_some_and(|max| values.len() > max)
+        || exec
+            .budget
+            .max_value_bytes()
+            .is_some_and(|max| values.iter().flatten().any(|value| value.len() > max))
+        || exec.budget.reply_frame().is_some_and(|max| {
+            resp::array_size_version(values, version).map_or(true, |size| size > max)
+        })
     {
         return Err(invalid("ERR script command reply exceeds budget"));
     }
@@ -1499,14 +1535,7 @@ fn dispatch<E: Engine>(
                 scalar_integer(
                     &mut exec.sink,
                     out,
-                    db.xtrim_with_budget(
-                        key(),
-                        target,
-                        policy,
-                        budget
-                            .script()
-                            .then_some(crate::script_budget::SCRIPT_COLLECTION_WORK),
-                    )? as i64,
+                    db.xtrim_with_budget(key(), target, policy, budget.collection_work())? as i64,
                 );
             }
         }
@@ -1535,15 +1564,7 @@ fn dispatch<E: Engine>(
             scalar_ok(&mut exec.sink, out);
         }
         b"XIDMPRECORD" if n == 5 => {
-            db.xidmprecord_with_budget(
-                key(),
-                a.at(2),
-                a.at(3),
-                a.at(4),
-                budget
-                    .script()
-                    .then_some(crate::script_budget::SCRIPT_COLLECTION_WORK),
-            )?;
+            db.xidmprecord_with_budget(key(), a.at(2), a.at(3), a.at(4), budget.collection_work())?;
             scalar_ok(&mut exec.sink, out);
         }
         b"XSETID" if n >= 3 => {
@@ -1570,9 +1591,7 @@ fn dispatch<E: Engine>(
                 a.at(2),
                 added,
                 deleted,
-                exec.sink
-                    .is_some()
-                    .then_some(crate::script_budget::SCRIPT_COLLECTION_WORK),
+                exec.budget.collection_work(),
             )?;
             scalar_ok(&mut exec.sink, out);
         }

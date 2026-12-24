@@ -162,14 +162,14 @@ pub(super) fn run(
                 ver,
             );
         }
-        b"ARGET" | b"ARMGET" => read_projected(db, key, budget, |array| {
+        b"ARGET" | b"ARMGET" => db.read_array_projected(key, |array| {
             let indices = a
                 .tail(2)
                 .map(|arg| index(arg, false))
                 .collect::<io::Result<Vec<_>>>()?;
             if name == b"ARGET" {
                 super::scalar_item(&mut exec.sink, out, array.get(indices[0])?, ver);
-            } else if budget.script() {
+            } else if exec.sink.is_some() {
                 let values = indices
                     .iter()
                     .map(|&i| array.get(i))
@@ -183,7 +183,7 @@ pub(super) fn run(
             }
             Ok(())
         })?,
-        b"ARLEN" | b"ARCOUNT" | b"ARNEXT" => read_projected(db, key, budget, |array| {
+        b"ARLEN" | b"ARCOUNT" | b"ARNEXT" => db.read_array_projected(key, |array| {
             let value = match name {
                 b"ARLEN" => Some(array.len),
                 b"ARCOUNT" => Some(array.count() as u64),
@@ -198,7 +198,7 @@ pub(super) fn run(
         })?,
         b"ARGETRANGE" => {
             let (start, end) = range(a)?;
-            read_projected(db, key, budget, |array| {
+            db.read_array_projected(key, |array| {
                 let length = start.abs_diff(end) + 1;
                 if length > 1_000_000 {
                     return Err(invalid("ERR range exceeds maximum of 1000000 items"));
@@ -210,10 +210,10 @@ pub(super) fn run(
                         start + offset
                     }
                 };
-                if budget.script() {
-                    if length >= crate::script_budget::SCRIPT_ITEMS as u64 {
-                        return Err(invalid("ERR script command reply exceeds budget"));
-                    }
+                if budget.reply_items().is_some_and(|max| length > max as u64) {
+                    return Err(invalid("ERR script command reply exceeds budget"));
+                }
+                if exec.sink.is_some() {
                     let values = (0..length)
                         .map(|offset| array.get(index(offset)))
                         .collect::<io::Result<smallvec::SmallVec<[Option<&[u8]>; 8]>>>()?;
@@ -244,9 +244,9 @@ pub(super) fn run(
                 resp::wrong_arity(out, name);
                 return Ok(true);
             };
-            read_projected(db, key, budget, |array| {
+            db.read_array_projected(key, |array| {
                 let entries = array.range(start, end)?;
-                if budget.script() && entries.len().min(limit) > indexed_limit(true) {
+                if entries.len().min(limit) > indexed_limit(budget, true) {
                     return Err(invalid("ERR script command reply exceeds budget"));
                 }
                 let rows = entries.take(limit).collect::<io::Result<Vec<_>>>()?;
@@ -268,12 +268,12 @@ pub(super) fn run(
                 resp::wrong_arity(out, name);
                 return Ok(true);
             }
-            read_projected(db, key, budget, |array| {
+            db.read_array_projected(key, |array| {
                 let amount = (amount as u64).min(array.len);
                 if amount > array.count() as u64 && amount > 1_000_000 {
                     return Err(invalid("ERR count exceeds maximum of 1000000 items"));
                 }
-                if budget.script() && amount >= crate::script_budget::SCRIPT_ITEMS as u64 {
+                if budget.reply_items().is_some_and(|max| amount > max as u64) {
                     return Err(invalid("ERR script command reply exceeds budget"));
                 }
                 let anchor = array
@@ -288,7 +288,7 @@ pub(super) fn run(
                         array.len - (offset - anchor)
                     }
                 };
-                if budget.script() {
+                if exec.sink.is_some() {
                     let values = (0..amount)
                         .map(|i| array.get(at(i)))
                         .collect::<io::Result<smallvec::SmallVec<[Option<&[u8]>; 8]>>>()?;
@@ -306,9 +306,7 @@ pub(super) fn run(
             if a.len() > 3 || a.len() == 3 && !a.at(2).eq_ignore_ascii_case(b"FULL") {
                 return Err(invalid("ERR syntax error"));
             }
-            read_projected(db, key, budget, |array| {
-                info(array, a.len() == 3, out, ver, &mut exec)
-            })?;
+            db.read_array_projected(key, |array| info(array, a.len() == 3, out, ver, &mut exec))?;
         }
         b"ARGREP" => grep::run(db, a, out, ver, &mut exec)?,
         b"AROP" => aggregate(db, a, out, ver, &mut exec)?,
@@ -322,11 +320,11 @@ fn check_edit(
     key: &[u8],
     budget: super::ExecutionBudget,
 ) -> io::Result<()> {
-    if budget.script() {
+    if let Some(max_work) = budget.collection_work() {
         // Existing staged transaction owns the row; this header read neither
         // materializes it nor acquires a second storage lock.
         db.read_array_projected(key, |view| {
-            if view.materialization_work() > crate::script_budget::SCRIPT_COLLECTION_WORK {
+            if view.materialization_work() > max_work {
                 return Err(invalid("ERR script array edit exceeds work budget"));
             }
             Ok(())
@@ -335,21 +333,10 @@ fn check_edit(
     Ok(())
 }
 
-fn read_projected<R>(
-    db: &Native<impl NativeBackend>,
-    key: &[u8],
-    budget: super::ExecutionBudget,
-    read: impl FnOnce(ArrayView<'_>) -> io::Result<R>,
-) -> io::Result<R> {
-    if budget.script() {
-        db.read_array_projected(key, read)
-    } else {
-        db.read_array(key, read)
-    }
-}
-
-fn indexed_limit(with_values: bool) -> usize {
-    (crate::script_budget::SCRIPT_ITEMS - 1) / if with_values { 3 } else { 1 }
+fn indexed_limit(budget: super::ExecutionBudget, with_values: bool) -> usize {
+    budget
+        .reply_items()
+        .map_or(usize::MAX, |items| items / if with_values { 3 } else { 1 })
 }
 
 fn project_indexed(
@@ -360,9 +347,13 @@ fn project_indexed(
     ver: RespVersion,
 ) -> io::Result<()> {
     #[cfg(feature = "lua")]
-    if exec.budget.script() {
+    if exec.sink.is_some() || exec.budget.reply_limits().is_some() {
         let page = crate::engine::IndexedValues { rows, with_values };
-        if page.wire_bound().is_none() {
+        if exec
+            .budget
+            .reply_limits()
+            .is_some_and(|limits| page.wire_bound(limits).is_none())
+        {
             return Err(invalid("ERR script command reply exceeds budget"));
         }
         if let Some(emit) = exec.sink.as_deref_mut() {
@@ -386,7 +377,11 @@ fn info(
     if !array.present {
         return Err(invalid("ERR no such key"));
     }
-    if exec.budget.script() && array.slice_count() > crate::script_budget::SCRIPT_COLLECTION_WORK {
+    if exec
+        .budget
+        .collection_work()
+        .is_some_and(|max| array.slice_count() > max)
+    {
         return Err(invalid("ERR script array info exceeds work budget"));
     }
     let stats = array.slice_statistics()?;
@@ -468,6 +463,21 @@ fn aggregate(
     ver: RespVersion,
     exec: &mut NativeExecution<'_>,
 ) -> io::Result<()> {
+    if let Some(work) = exec.budget.collection_work() {
+        aggregate_impl::<true>(db, a, out, ver, exec, work)
+    } else {
+        aggregate_impl::<false>(db, a, out, ver, exec, 0)
+    }
+}
+
+fn aggregate_impl<const BOUNDED: bool>(
+    db: &Native<impl NativeBackend>,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    ver: RespVersion,
+    exec: &mut NativeExecution<'_>,
+    max_work: usize,
+) -> io::Result<()> {
     let (start, end) = range(a)?;
     let operation = a.at(4).to_ascii_uppercase();
     if !matches!(
@@ -483,21 +493,21 @@ fn aggregate(
         resp::wrong_arity(out, a.at(0));
         return Ok(());
     }
-    let budget = exec.budget;
-    read_projected(db, a.at(1), budget, |array| {
+    let max_bytes = exec.budget.max_value_bytes().unwrap_or(usize::MAX);
+    db.read_array_projected(a.at(1), |array| {
         let mut matches = 0i64;
         let mut number: Option<LongDouble> = None;
         let mut bits: Option<i64> = None;
         let entries = array.range(start, end)?;
-        if budget.script() && entries.len() > crate::script_budget::SCRIPT_COLLECTION_WORK {
+        if BOUNDED && entries.len() > max_work {
             return Err(invalid("ERR script array aggregate exceeds work budget"));
         }
         let mut bytes = 0usize;
         for item in entries {
             let (_, value) = item?;
-            if budget.script() {
+            if BOUNDED {
                 bytes = bytes.saturating_add(value.len());
-                if bytes > crate::script_budget::SCRIPT_VALUE_BYTES {
+                if bytes > max_bytes {
                     return Err(invalid("ERR script array aggregate exceeds work budget"));
                 }
             }

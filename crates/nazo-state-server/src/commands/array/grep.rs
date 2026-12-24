@@ -17,10 +17,10 @@ pub(super) fn run(
     ver: RespVersion,
     exec: &mut NativeExecution<'_>,
 ) -> io::Result<()> {
-    if exec.budget.script() {
-        run_with_limit::<true>(db, a, out, ver, exec)
+    if let Some(work) = exec.budget.collection_work() {
+        run_with_limit::<true>(db, a, out, ver, exec, work)
     } else {
-        run_with_limit::<false>(db, a, out, ver, exec)
+        run_with_limit::<false>(db, a, out, ver, exec, 0)
     }
 }
 
@@ -30,6 +30,7 @@ fn run_with_limit<const BOUNDED: bool>(
     out: &mut Vec<u8>,
     ver: RespVersion,
     exec: &mut NativeExecution<'_>,
+    max_work: usize,
 ) -> io::Result<()> {
     let bound = |raw: &[u8]| match raw {
         b"-" => Ok((0, false)),
@@ -87,12 +88,13 @@ fn run_with_limit<const BOUNDED: bool>(
         return Err(invalid("ERR syntax error"));
     }
     let budget = exec.budget;
-    let mut memory_left = 1 << 20;
+    let max_bytes = budget.max_value_bytes().unwrap_or(usize::MAX);
+    let mut memory_left = max_bytes;
     for predicate in &mut predicates {
         if let Predicate::Regular(raw, compiled) = predicate {
             let expression = if BOUNDED {
                 let expression =
-                    Expression::compile_bounded(raw, nocase, memory_left.min(256 << 10))?;
+                    Expression::compile_bounded(raw, nocase, memory_left.min(max_bytes / 4))?;
                 memory_left = memory_left
                     .checked_sub(expression.memory_usage())
                     .ok_or_else(|| invalid("ERR script regex exceeds memory budget"))?;
@@ -103,7 +105,7 @@ fn run_with_limit<const BOUNDED: bool>(
             *compiled = Some(expression);
         }
     }
-    super::read_projected(db, a.at(1), budget, |array| {
+    db.read_array_projected(a.at(1), |array| {
         let start = if start.1 {
             array.len.saturating_sub(1)
         } else {
@@ -140,8 +142,8 @@ fn run_with_limit<const BOUNDED: bool>(
             Predicate::Regular(_, compiled) => compiled.as_ref().unwrap().is_match(value),
         };
         let mut selected = Vec::new();
-        let mut work = crate::script_budget::SCRIPT_COLLECTION_WORK;
-        let mut byte_work = 16 * crate::script_budget::SCRIPT_VALUE_BYTES;
+        let mut work = max_work;
+        let mut byte_work = max_bytes.saturating_mul(16);
         for item in array.range(start, end)? {
             let item = item?;
             if BOUNDED {
@@ -173,7 +175,7 @@ fn run_with_limit<const BOUNDED: bool>(
                 }
             }
             if accepted {
-                if BOUNDED && selected.len() >= super::indexed_limit(withvalues) {
+                if BOUNDED && selected.len() >= super::indexed_limit(budget, withvalues) {
                     return Err(invalid("ERR script command reply exceeds budget"));
                 }
                 selected.push(item);

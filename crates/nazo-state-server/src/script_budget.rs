@@ -35,3 +35,12 @@ pub(super) fn queued_scope(
         selected,
     )
 }
+
+#[cfg(feature = "lua")]
+pub(crate) fn reply_limits() -> crate::commands::ReplyLimits {
+    crate::commands::ReplyLimits {
+        nodes: SCRIPT_ITEMS,
+        value_bytes: SCRIPT_VALUE_BYTES,
+        frame_bytes: SCRIPT_FRAME_BYTES,
+    }
+}
