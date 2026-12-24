@@ -266,12 +266,18 @@ pub(crate) fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.into())
 }
 
-pub(crate) fn error_reply(out: &mut Vec<u8>, error: &io::Error) {
-    out.push(b'-');
-    if !matches!(
+fn application_error(error: &io::Error) -> bool {
+    matches!(
         error.kind(),
         io::ErrorKind::InvalidInput | io::ErrorKind::InvalidData
-    ) {
+    ) || error
+        .get_ref()
+        .is_some_and(|cause| cause.is::<nazo_state::native::search::QueryTimeout>())
+}
+
+pub(crate) fn error_reply(out: &mut Vec<u8>, error: &io::Error) {
+    out.push(b'-');
+    if !application_error(error) {
         out.extend_from_slice(b"ERR ");
     }
     out.extend(
@@ -1292,7 +1298,7 @@ fn run_in(
                 retries += 1;
                 continue;
             }
-            if e.kind() != io::ErrorKind::InvalidInput && e.kind() != io::ErrorKind::InvalidData {
+            if !application_error(&e) {
                 return Err(e);
             }
             error_reply(out, &e);

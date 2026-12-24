@@ -309,3 +309,21 @@ fn search_policy_limits_actual_replies_without_requiring_a_typed_sink() {
         }
     }
 }
+
+#[test]
+fn native_query_deadline_is_an_application_reply_not_a_transport_failure() {
+    use nazo_state::native::search::{QueryOptions, QueryTimeout};
+    let options = QueryOptions {
+        deadline: Some(std::time::Instant::now()),
+        ..Default::default()
+    };
+    let error = options.check_deadline().unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
+    assert!(error.get_ref().unwrap().is::<QueryTimeout>());
+    assert!(crate::search::application_error(&error));
+    let mut out = Vec::new();
+    crate::search::error_reply(&mut out, &error);
+    assert_eq!(out, b"-SEARCH_TIMEOUT Timeout limit was reached\r\n");
+    let unrelated = std::io::Error::new(std::io::ErrorKind::TimedOut, "storage wait");
+    assert!(!crate::search::application_error(&unrelated));
+}

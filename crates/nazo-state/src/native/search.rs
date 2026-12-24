@@ -140,12 +140,21 @@ impl QueryOptions {
     }
 }
 
+/// A query deadline is an application outcome, distinct from transport or
+/// storage I/O timeouts. Preserve the I/O kind for native partial-result logic.
+#[derive(Debug)]
+pub struct QueryTimeout;
+
+impl std::fmt::Display for QueryTimeout {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("SEARCH_TIMEOUT Timeout limit was reached")
+    }
+}
+impl std::error::Error for QueryTimeout {}
+
 fn check_deadline(deadline: Option<Instant>) -> io::Result<()> {
     if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
-        return Err(io::Error::new(
-            io::ErrorKind::TimedOut,
-            "SEARCH_TIMEOUT Timeout limit was reached",
-        ));
+        return Err(io::Error::new(io::ErrorKind::TimedOut, QueryTimeout));
     }
     Ok(())
 }
