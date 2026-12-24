@@ -136,11 +136,9 @@ pub(super) fn run(
                     selections,
                     crate::engine::JsonDocumentLayout::Expand,
                     shallow,
-                    exec.budget.reply_limits().unwrap_or(super::ReplyLimits {
-                        nodes: usize::MAX,
-                        value_bytes: resp::MAX_BULK,
-                        frame_bytes: resp::MAX_FRAME,
-                    }),
+                    exec.budget
+                        .reply_limits()
+                        .unwrap_or(super::ReplyLimits::SERVICE),
                 )?;
                 emit(out, crate::engine::ReadReply::JsonDocument(Box::new(page)));
                 return Ok(());

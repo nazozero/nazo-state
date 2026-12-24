@@ -378,33 +378,6 @@ fn similarity(metric: Metric, distance: f64) -> f64 {
     }
 }
 #[allow(clippy::too_many_arguments)]
-pub(super) fn execute_profile(
-    db: &impl crate::engine::Engine,
-    id: nazo_state::DatabaseId,
-    index: &SearchIndex,
-    c: Cursor<'_>,
-    version: RespVersion,
-    out: &mut Vec<u8>,
-    settings: &super::config::Settings,
-    profile: Option<&mut super::profile::Trace>,
-) -> io::Result<()> {
-    execute_with_budget(
-        db,
-        id,
-        index,
-        c,
-        version,
-        out,
-        settings,
-        profile,
-        &mut crate::commands::NativeExecution {
-            budget: crate::commands::ExecutionBudget::Service,
-            sink: None,
-        },
-    )
-}
-
-#[allow(clippy::too_many_arguments)]
 pub(super) fn execute_with_budget(
     db: &impl crate::engine::Engine,
     id: nazo_state::DatabaseId,
@@ -549,14 +522,14 @@ pub(super) fn execute_with_budget(
         ));
     }
     let mut query_options = settings.query(Some(settings.dialect.max(2)));
-    let script = execution.budget.script();
-    if script {
+    let work_limit = execution.budget.collection_work();
+    if let Some(maximum) = execution.budget.search_timeout() {
         let timeout = opt
             .timeout
             .filter(|&timeout| timeout > 0)
-            .unwrap_or(50)
-            .min(50);
-        query_options.deadline = Some(started + std::time::Duration::from_millis(timeout as u64));
+            .map(|timeout| std::time::Duration::from_millis(timeout as u64))
+            .map_or(maximum, |timeout| timeout.min(maximum));
+        query_options.deadline = Some(started + timeout);
     }
     // Hybrid reports text query errors before an unknown scorer.
     let scorer = opt
@@ -577,7 +550,7 @@ pub(super) fn execute_with_budget(
         );
     }
     let mut text = text_report.matches;
-    if script && text.len() > crate::script_budget::SCRIPT_COLLECTION_WORK {
+    if work_limit.is_some_and(|limit| text.len() > limit) {
         return Err(invalid("ERR script hybrid query exceeds work budget"));
     }
     query::apply_scorer(&mut text, scorer?, settings);
@@ -613,9 +586,7 @@ pub(super) fn execute_with_budget(
         trace.mark("Vector query", vector_report.matches.len());
     }
     let vectors = vector_report.matches;
-    if script
-        && text.len().saturating_add(vectors.len()) > crate::script_budget::SCRIPT_COLLECTION_WORK
-    {
+    if work_limit.is_some_and(|limit| text.len().saturating_add(vectors.len()) > limit) {
         return Err(invalid("ERR script hybrid query exceeds work budget"));
     }
     let mut fused = BTreeMap::<&[u8], Ranked<'_>>::new();
@@ -646,10 +617,7 @@ pub(super) fn execute_with_budget(
         }
     }
     let mut fused: Vec<_> = fused.into_values().collect();
-    if script
-        && fused.len().saturating_mul(steps.len().max(1))
-            > crate::script_budget::SCRIPT_COLLECTION_WORK
-    {
+    if work_limit.is_some_and(|limit| fused.len().saturating_mul(steps.len().max(1)) > limit) {
         return Err(invalid("ERR script hybrid query exceeds work budget"));
     }
     for row in &mut fused {
@@ -739,8 +707,11 @@ pub(super) fn execute_with_budget(
             dialect: settings.dialect,
             prefix_expansions_limited: text_report.prefix_expansions_limited
                 || vector_report.prefix_expansions_limited,
-            settings,
-            script,
+            memory_bytes: execution.budget.aggregation_bytes(),
+            group_limit: execution
+                .budget
+                .collection_work()
+                .map_or(settings.max_groups, |limit| settings.max_groups.min(limit)),
         },
     )?;
     let count = result.rows.len();
@@ -755,7 +726,15 @@ pub(super) fn execute_with_budget(
     }
     #[cfg(feature = "lua")]
     if let Some(project) = execution.sink.as_deref_mut() {
-        let bound = aggregate::reply_bound(&result.rows, version, false)?;
+        let bound = aggregate::reply_bound(
+            &result.rows,
+            version,
+            false,
+            execution
+                .budget
+                .reply_limits()
+                .unwrap_or(crate::commands::ReplyLimits::SERVICE),
+        )?;
         let mut page = Some(HybridPage {
             rows: result.rows,
             total: result.total,

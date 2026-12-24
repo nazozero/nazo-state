@@ -164,11 +164,7 @@ fn execute(
                 if let Some(emit) = exec.sink.as_deref_mut() {
                     let bound = match bound {
                         Some(bound) => bound,
-                        None => measure(super::ReplyLimits {
-                            nodes: usize::MAX,
-                            value_bytes: resp::MAX_BULK,
-                            frame_bytes: resp::MAX_FRAME,
-                        })?,
+                        None => measure(super::ReplyLimits::SERVICE)?,
                     };
                     emit(
                         out,

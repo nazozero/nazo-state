@@ -199,16 +199,7 @@ pub(super) fn edit(
     if let Some(emit) = exec.sink.as_deref_mut() {
         let wire_bound = match prepared_bound {
             Some(bound) => bound,
-            None => reply_bound(
-                &results,
-                many,
-                false,
-                super::ReplyLimits {
-                    nodes: usize::MAX,
-                    value_bytes: resp::MAX_BULK,
-                    frame_bytes: resp::MAX_FRAME,
-                },
-            )?,
+            None => reply_bound(&results, many, false, super::ReplyLimits::SERVICE)?,
         };
         let mut page = crate::engine::JsonValues {
             values: results,

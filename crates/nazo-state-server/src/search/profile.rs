@@ -278,7 +278,7 @@ pub(super) fn execute(
     let mut trace = Trace::new(limited);
 
     #[cfg(feature = "lua")]
-    if execution.budget.script() {
+    if execution.sink.is_some() {
         if kind.eq_ignore_ascii_case(b"SEARCH") {
             return query::execute_profile_with_budget(
                 db,
@@ -293,14 +293,29 @@ pub(super) fn execute(
             );
         }
         if kind.eq_ignore_ascii_case(b"AGGREGATE") {
-            let values =
-                aggregate::execute_with_budget(db, id, index, c, settings, Some(&mut trace), true)?;
+            let values = aggregate::execute_with_budget(
+                db,
+                id,
+                index,
+                c,
+                settings,
+                Some(&mut trace),
+                execution.budget,
+            )?;
             if values.page.is_some() {
                 return Err(invalid("FT.PROFILE does not support cursor"));
             }
             let count = values.rows.len();
             trace.mark("Project", count);
-            let bound = aggregate::reply_bound(&values.rows, version, false)?;
+            let bound = aggregate::reply_bound(
+                &values.rows,
+                version,
+                false,
+                execution
+                    .budget
+                    .reply_limits()
+                    .unwrap_or(crate::commands::ReplyLimits::SERVICE),
+            )?;
             let mut page = Some(aggregate::AggregatePage {
                 rows: values.rows,
                 total: values.total,
@@ -336,7 +351,7 @@ pub(super) fn execute(
     let _ = execution;
     let mut result = Vec::new();
     if kind.eq_ignore_ascii_case(b"SEARCH") {
-        query::execute_profile(
+        query::execute_profile_with_budget(
             db,
             id,
             index,
@@ -345,9 +360,18 @@ pub(super) fn execute(
             &mut result,
             settings,
             Some(&mut trace),
+            execution,
         )?;
     } else if kind.eq_ignore_ascii_case(b"AGGREGATE") {
-        let values = aggregate::execute_profile(db, id, index, c, settings, Some(&mut trace))?;
+        let values = aggregate::execute_with_budget(
+            db,
+            id,
+            index,
+            c,
+            settings,
+            Some(&mut trace),
+            execution.budget,
+        )?;
         if values.page.is_some() {
             return Err(invalid("FT.PROFILE does not support cursor"));
         }
@@ -361,7 +385,7 @@ pub(super) fn execute(
         )?;
         trace.mark("Serialize", count);
     } else {
-        hybrid::execute_profile(
+        hybrid::execute_with_budget(
             db,
             id,
             index,
@@ -370,6 +394,7 @@ pub(super) fn execute(
             &mut result,
             settings,
             Some(&mut trace),
+            execution,
         )?;
     }
     let modern = version == RespVersion::Resp3;

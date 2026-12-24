@@ -1023,7 +1023,7 @@ fn execute_nested_with(
             }
         };
         let mut execution = crate::commands::NativeExecution {
-            budget: crate::commands::ExecutionBudget::Script,
+            budget: crate::script_budget::EXECUTION,
             sink: Some(&mut sink),
         };
         if let Err(error) = query(args, inner, &mut reply, &mut execution) {
@@ -1051,7 +1051,7 @@ fn execute_nested_with(
         Some(name),
         &mut reply,
         inner,
-        crate::commands::ExecutionBudget::Script,
+        crate::script_budget::EXECUTION,
         emit_read,
     );
     if let Err(error) = result {

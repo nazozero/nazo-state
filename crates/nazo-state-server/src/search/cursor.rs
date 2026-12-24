@@ -125,7 +125,7 @@ impl Cursors {
             context.id,
             context.index,
             count,
-            execution.budget.script(),
+            execution.budget,
         );
         let emitted = before - p.continuation.size();
         p.bytes -= emitted;

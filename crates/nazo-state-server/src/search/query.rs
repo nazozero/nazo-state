@@ -629,7 +629,11 @@ pub(super) fn explain(
 ) -> io::Result<()> {
     use std::fmt::Write;
     let expression = c.get()?;
-    if execution.budget.script() {
+    if let Some((work, frame)) = execution
+        .budget
+        .collection_work()
+        .zip(execution.budget.reply_frame())
+    {
         let input =
             c.a.tail(2)
                 .fold(0usize, |sum, item| sum.saturating_add(item.len() + 1));
@@ -644,9 +648,7 @@ pub(super) fn explain(
         // input token into every synonym group. Bound the possible work
         // from the source bytes before parsing or allocating the plan.
         let upper = input.saturating_mul(fields.saturating_add(groups).saturating_add(128));
-        if input > crate::script_budget::SCRIPT_COLLECTION_WORK
-            || upper > crate::script_budget::SCRIPT_FRAME_BYTES
-        {
+        if input > work || upper > frame {
             return Err(invalid("ERR script search plan exceeds work budget"));
         }
     }
@@ -698,9 +700,9 @@ pub(super) fn explain(
     };
     #[cfg(feature = "lua")]
     if let Some(emit) = execution.sink.as_deref_mut() {
-        if text.len() > crate::script_budget::SCRIPT_VALUE_BYTES
-            || (lines && text.split('\n').count() >= crate::script_budget::SCRIPT_ITEMS)
-        {
+        if execution.budget.reply_limits().is_some_and(|limits| {
+            text.len() > limits.value_bytes || (lines && text.split('\n').count() >= limits.nodes)
+        }) {
             return Err(invalid("ERR script command reply exceeds budget"));
         }
         let mut text = text;
@@ -1257,34 +1259,6 @@ pub(super) fn cluster_plan(
     })
 }
 #[allow(clippy::too_many_arguments)]
-pub(super) fn execute_profile(
-    db: &impl Engine,
-    id: nazo_state::DatabaseId,
-    index: &mut SearchIndex,
-    c: Cursor<'_>,
-    v: RespVersion,
-    out: &mut Vec<u8>,
-    settings: &super::config::Settings,
-    profile: Option<&mut super::profile::Trace>,
-) -> io::Result<()> {
-    execute_mode(
-        db,
-        id,
-        index,
-        c,
-        v,
-        out,
-        settings,
-        profile,
-        None,
-        &mut crate::commands::NativeExecution {
-            budget: crate::commands::ExecutionBudget::Service,
-            sink: None,
-        },
-    )
-}
-#[cfg(feature = "lua")]
-#[allow(clippy::too_many_arguments)]
 pub(super) fn execute_profile_with_budget(
     db: &impl Engine,
     id: nazo_state::DatabaseId,
@@ -1340,12 +1314,15 @@ fn execute_mode(
 ) -> io::Result<()> {
     let schema = index.schema();
     let (mut opt, filter, knn, label) = prepare(c, v, settings, schema)?;
-    if execution.budget.script() {
-        // Limit the result and the deadline independently of user TIMEOUT 0.
-        if opt.limit.unwrap_or(10) >= crate::script_budget::SCRIPT_ITEMS {
-            return Err(invalid("ERR script command reply exceeds budget"));
-        }
-        let limit = std::time::Instant::now() + std::time::Duration::from_millis(50);
+    if execution
+        .budget
+        .reply_items()
+        .is_some_and(|items| opt.limit.unwrap_or(10) > items)
+    {
+        return Err(invalid("ERR script command reply exceeds budget"));
+    }
+    if let Some(timeout) = execution.budget.search_timeout() {
+        let limit = std::time::Instant::now() + timeout;
         opt.deadline = Some(opt.deadline.map_or(limit, |d| d.min(limit)));
     }
     let clustered = shard.is_some();

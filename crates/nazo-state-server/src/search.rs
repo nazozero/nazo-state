@@ -1014,7 +1014,7 @@ fn execute<E: Engine>(
                     Cursor { a, i: 2 },
                     &settings,
                     None,
-                    execution.budget.script(),
+                    execution.budget,
                 )?;
                 cursor::start(
                     cursor::Context { db, id, index },

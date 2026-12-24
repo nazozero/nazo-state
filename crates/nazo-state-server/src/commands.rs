@@ -52,47 +52,84 @@ pub(crate) struct ReplyLimits {
     pub(crate) value_bytes: usize,
     pub(crate) frame_bytes: usize,
 }
+#[cfg(feature = "lua")]
+impl ReplyLimits {
+    pub(crate) const SERVICE: Self = Self {
+        nodes: usize::MAX,
+        value_bytes: resp::MAX_BULK,
+        frame_bytes: resp::MAX_FRAME,
+    };
+}
 
-/// Reply/work bounds belong to the execution scope, not to a second command router.
+/// Concrete operation policy; no command needs to know which entrypoint supplied it.
+#[derive(Clone, Copy)]
+pub(crate) struct ExecutionLimits {
+    pub(crate) collection_work: usize,
+    pub(crate) reply: ReplyLimits,
+    pub(crate) canonical_set_order: bool,
+    pub(crate) pattern_bytes: usize,
+    #[cfg(feature = "search")]
+    pub(crate) search_timeout: std::time::Duration,
+    #[cfg(feature = "search")]
+    pub(crate) aggregation_bytes: usize,
+    #[cfg(feature = "search")]
+    pub(crate) spelling_work: usize,
+}
+
 #[derive(Clone, Copy)]
 pub(crate) enum ExecutionBudget {
     Service,
     #[cfg(feature = "lua")]
-    Script,
+    Limited(&'static ExecutionLimits),
 }
 
 impl ExecutionBudget {
     #[inline]
-    pub(crate) fn script(self) -> bool {
+    fn limits(self) -> Option<&'static ExecutionLimits> {
         match self {
-            Self::Service => false,
+            Self::Service => None,
             #[cfg(feature = "lua")]
-            Self::Script => true,
+            Self::Limited(limits) => Some(limits),
         }
     }
-
-    /// Maximum work for collection algorithms, independent of reply transport.
     #[inline]
     pub(crate) fn collection_work(self) -> Option<usize> {
-        match self {
-            Self::Service => None,
-            #[cfg(feature = "lua")]
-            Self::Script => Some(crate::script_budget::SCRIPT_COLLECTION_WORK),
-        }
+        self.limits().map(|limits| limits.collection_work)
     }
-
+    #[inline]
+    pub(crate) fn canonical_set_order(self) -> bool {
+        self.limits()
+            .is_some_and(|limits| limits.canonical_set_order)
+    }
+    #[inline]
+    pub(crate) fn pattern_bytes(self) -> Option<usize> {
+        self.limits().map(|limits| limits.pattern_bytes)
+    }
+    #[cfg(feature = "search")]
+    #[inline]
+    pub(crate) fn search_timeout(self) -> Option<std::time::Duration> {
+        self.limits().map(|limits| limits.search_timeout)
+    }
+    #[cfg(feature = "search")]
+    #[inline]
+    pub(crate) fn aggregation_bytes(self) -> usize {
+        self.limits()
+            .map_or(256 * 1024 * 1024, |limits| limits.aggregation_bytes)
+    }
+    #[cfg(feature = "search")]
+    #[inline]
+    pub(crate) fn spelling_work(self) -> usize {
+        self.limits()
+            .map_or(16 * 1024 * 1024, |limits| limits.spelling_work)
+    }
     #[inline]
     pub(crate) fn reply_items(self) -> Option<usize> {
-        self.reply_limits().map(|limits| limits.nodes - 1)
+        self.reply_limits()
+            .map(|limits| limits.nodes.saturating_sub(1))
     }
-
     #[inline]
     pub(crate) fn reply_limits(self) -> Option<ReplyLimits> {
-        match self {
-            Self::Service => None,
-            #[cfg(feature = "lua")]
-            Self::Script => Some(crate::script_budget::reply_limits()),
-        }
+        self.limits().map(|limits| limits.reply)
     }
 
     #[inline]

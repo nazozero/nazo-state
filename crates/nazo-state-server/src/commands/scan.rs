@@ -244,7 +244,11 @@ pub(super) fn all_keys(
     execution: &mut super::NativeExecution<'_>,
     version: crate::resp_codec::RespVersion,
 ) -> io::Result<()> {
-    if execution.budget.script() && glob.len() > 1024 {
+    if execution
+        .budget
+        .pattern_bytes()
+        .is_some_and(|limit| glob.len() > limit)
+    {
         return Err(super::invalid("ERR script key pattern exceeds work budget"));
     }
     let tokens = pattern(glob);

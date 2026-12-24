@@ -37,10 +37,25 @@ pub(super) fn queued_scope(
 }
 
 #[cfg(feature = "lua")]
-pub(crate) fn reply_limits() -> crate::commands::ReplyLimits {
+pub(crate) const fn reply_limits() -> crate::commands::ReplyLimits {
     crate::commands::ReplyLimits {
         nodes: SCRIPT_ITEMS,
         value_bytes: SCRIPT_VALUE_BYTES,
         frame_bytes: SCRIPT_FRAME_BYTES,
     }
 }
+
+#[cfg(feature = "lua")]
+pub(crate) const EXECUTION: crate::commands::ExecutionBudget =
+    crate::commands::ExecutionBudget::Limited(&crate::commands::ExecutionLimits {
+        collection_work: SCRIPT_COLLECTION_WORK,
+        reply: reply_limits(),
+        canonical_set_order: true,
+        pattern_bytes: 1024,
+        #[cfg(feature = "search")]
+        search_timeout: std::time::Duration::from_millis(50),
+        #[cfg(feature = "search")]
+        aggregation_bytes: 4 * 1024 * 1024,
+        #[cfg(feature = "search")]
+        spelling_work: 1024 * 1024,
+    });

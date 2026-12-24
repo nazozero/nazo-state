@@ -134,12 +134,10 @@ pub(super) fn syndump(
     let mut bytes = 0usize;
     for (group, members) in &index.schema().synonyms {
         for word in members {
-            if execution.budget.script() {
+            if let Some(limits) = execution.budget.reply_limits() {
                 work = work.saturating_add(1);
                 bytes = bytes.saturating_add(group.len() + word.len() + 32);
-                if work >= crate::script_budget::SCRIPT_ITEMS
-                    || bytes > crate::script_budget::SCRIPT_FRAME_BYTES
-                {
+                if work >= limits.nodes || bytes > limits.frame_bytes {
                     return Err(invalid("ERR script command reply exceeds budget"));
                 }
             }
@@ -201,12 +199,8 @@ pub(super) fn spell(
     execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
     let input = c.get()?;
-    let script = execution.budget.script();
-    let work_limit = if script {
-        1024 * 1024
-    } else {
-        16 * 1024 * 1024
-    };
+    let collection_limit = execution.budget.collection_work();
+    let work_limit = execution.budget.spelling_work();
     let (mut limit, mut full) = (1, false);
     let mut include = Vec::new();
     let mut exclude = BTreeSet::new();
@@ -235,13 +229,12 @@ pub(super) fn spell(
                     String::from_utf8_lossy(name)
                 ))
             })?;
-            if script
-                && dict
-                    .len()
+            if collection_limit.is_some_and(|limit| {
+                dict.len()
                     .saturating_add(include.len())
                     .saturating_add(exclude.len())
-                    > crate::script_budget::SCRIPT_COLLECTION_WORK
-            {
+                    > limit
+            }) {
                 return Err(invalid(
                     "ERR script spelling dictionary exceeds work budget",
                 ));
@@ -259,8 +252,8 @@ pub(super) fn spell(
             return Err(invalid("ERR unsupported SPELLCHECK option"));
         }
     }
-    let vocabulary = if script {
-        index.words_bounded(crate::script_budget::SCRIPT_COLLECTION_WORK)?
+    let vocabulary = if let Some(limit) = collection_limit {
+        index.words_bounded(limit)?
     } else {
         index.words()
     };
@@ -271,7 +264,11 @@ pub(super) fn spell(
         .filter(|w| !w.is_empty())
     {
         let word = word.to_ascii_lowercase();
-        if script && output.len() >= crate::script_budget::SCRIPT_ITEMS {
+        if execution
+            .budget
+            .reply_limits()
+            .is_some_and(|limits| output.len() >= limits.nodes)
+        {
             return Err(invalid("ERR script command reply exceeds budget"));
         }
         if word.len() > 512 {
@@ -328,8 +325,10 @@ pub(super) fn spell(
                 bound = bound.saturating_add(term.len() + 64);
             }
         }
-        if nodes > crate::script_budget::SCRIPT_ITEMS
-            || bound > crate::script_budget::SCRIPT_FRAME_BYTES
+        if execution
+            .budget
+            .reply_limits()
+            .is_some_and(|limits| nodes > limits.nodes || bound > limits.frame_bytes)
         {
             return Err(invalid("ERR script command reply exceeds budget"));
         }

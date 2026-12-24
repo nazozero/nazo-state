@@ -65,11 +65,7 @@ fn sort_key_bytes_match_expression_output_without_expanding_dual_values() {
 #[cfg(feature = "lua")]
 #[test]
 fn script_nocontent_emits_borrowed_native_ids_without_wire() {
-    use crate::{
-        commands::{ExecutionBudget, NativeExecution},
-        engine::ReadReply,
-        resp_codec::RespVersion,
-    };
+    use crate::{commands::NativeExecution, engine::ReadReply, resp_codec::RespVersion};
     use nazo_state::{ByteStore, DatabaseId};
     let db = ByteStore::new(4);
     let catalog = crate::search::Catalog::default();
@@ -118,7 +114,7 @@ fn script_nocontent_emits_borrowed_native_ids_without_wire() {
         emitted += 1;
     };
     let mut execution = NativeExecution {
-        budget: ExecutionBudget::Script,
+        budget: crate::script_budget::EXECUTION,
         sink: Some(&mut sink),
     };
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
@@ -153,7 +149,7 @@ fn script_nocontent_emits_borrowed_native_ids_without_wire() {
         emitted += 1;
     };
     let mut execution = NativeExecution {
-        budget: ExecutionBudget::Script,
+        budget: crate::script_budget::EXECUTION,
         sink: Some(&mut sink),
     };
     for version in [RespVersion::Resp2, RespVersion::Resp3] {

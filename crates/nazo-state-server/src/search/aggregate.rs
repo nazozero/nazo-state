@@ -318,15 +318,8 @@ pub(super) struct Budget {
     limit: usize,
 }
 impl Budget {
-    pub(super) fn new(script: bool) -> Self {
-        Self {
-            used: 0,
-            limit: if script {
-                4 * 1024 * 1024
-            } else {
-                256 * 1024 * 1024
-            },
-        }
+    pub(super) fn new(limit: usize) -> Self {
+        Self { used: 0, limit }
     }
     fn release(&mut self, bytes: usize) {
         self.used = self.used.saturating_sub(bytes);
@@ -435,19 +428,9 @@ pub(super) struct Evaluation<'a> {
     pub expose_implicit: bool,
     pub input: Input,
     pub prefix_expansions_limited: bool,
-    pub settings: &'a super::config::Settings,
     pub dialect: u8,
-    pub script: bool,
-}
-pub(super) fn execute_profile(
-    db: &impl crate::engine::Engine,
-    id: nazo_state::DatabaseId,
-    index: &mut SearchIndex,
-    c: Cursor<'_>,
-    settings: &super::config::Settings,
-    profile: Option<&mut super::profile::Trace>,
-) -> io::Result<Results> {
-    execute_with_budget(db, id, index, c, settings, profile, false)
+    pub memory_bytes: usize,
+    pub group_limit: usize,
 }
 pub(super) fn execute_with_budget(
     db: &impl crate::engine::Engine,
@@ -456,12 +439,12 @@ pub(super) fn execute_with_budget(
     mut c: Cursor<'_>,
     settings: &super::config::Settings,
     mut profile: Option<&mut super::profile::Trace>,
-    script: bool,
+    budget: crate::commands::ExecutionBudget,
 ) -> io::Result<Results> {
     let expression = c.get()?;
     let ((steps, params, page, dialect), mut options) = parse(&mut c, settings)?;
-    if script {
-        options.deadline = Some(std::time::Instant::now() + std::time::Duration::from_millis(50));
+    if let Some(timeout) = budget.search_timeout() {
+        options.deadline = Some(std::time::Instant::now() + timeout);
     }
     if profile.is_some() && page.is_some() {
         return Err(invalid("FT.PROFILE does not support cursor"));
@@ -479,9 +462,9 @@ pub(super) fn execute_with_budget(
         trace.mark("Filter and score", report.matches.len());
     }
     let hits = report.matches;
-    if script
-        && hits.len().saturating_mul(steps.len().max(1))
-            > crate::script_budget::SCRIPT_COLLECTION_WORK
+    if budget
+        .collection_work()
+        .is_some_and(|limit| hits.len().saturating_mul(steps.len().max(1)) > limit)
     {
         return Err(invalid("ERR script aggregation exceeds work budget"));
     }
@@ -512,9 +495,11 @@ pub(super) fn execute_with_budget(
             expose_implicit: true,
             input: Input::Documents,
             prefix_expansions_limited: report.prefix_expansions_limited,
-            settings,
             dialect,
-            script,
+            memory_bytes: budget.aggregation_bytes(),
+            group_limit: budget
+                .collection_work()
+                .map_or(settings.max_groups, |limit| settings.max_groups.min(limit)),
         },
     )?;
     if let Some(trace) = profile {
@@ -534,7 +519,7 @@ pub(super) fn evaluate(
 ) -> io::Result<Results> {
     let schema = index.schema();
     let dialect = options.dialect;
-    let mut charged = Budget::new(options.script);
+    let mut charged = Budget::new(options.memory_bytes);
     let rows = seeds
         .into_iter()
         .map(|seed| {
@@ -851,9 +836,9 @@ fn pipeline(
         expose_implicit,
         input,
         prefix_expansions_limited,
-        settings,
         dialect,
-        script,
+        memory_bytes: _,
+        group_limit,
     } = options;
     #[cfg(feature = "cluster")]
     let distributed = matches!(input, Input::Distributed { .. });
@@ -944,18 +929,7 @@ fn pipeline(
                 }
             }
             Step::Group(keys, reducers) => {
-                rows = stages.group(
-                    rows,
-                    &keys,
-                    &reducers,
-                    if script {
-                        settings
-                            .max_groups
-                            .min(crate::script_budget::SCRIPT_COLLECTION_WORK)
-                    } else {
-                        settings.max_groups
-                    },
-                )?;
+                rows = stages.group(rows, &keys, &reducers, group_limit)?;
                 total = rows.len();
                 materialized = true;
             }
@@ -1119,8 +1093,15 @@ pub(super) fn reply_bound(
     rows: &[Values],
     version: RespVersion,
     cursor: bool,
+    limits: crate::commands::ReplyLimits,
 ) -> io::Result<usize> {
-    fn value(v: &Value<'_>, depth: usize, nodes: &mut usize, bytes: &mut usize) -> Option<()> {
+    fn value(
+        v: &Value<'_>,
+        depth: usize,
+        nodes: &mut usize,
+        bytes: &mut usize,
+        limits: crate::commands::ReplyLimits,
+    ) -> Option<()> {
         if depth > 16 {
             return None;
         }
@@ -1128,38 +1109,36 @@ pub(super) fn reply_bound(
         *bytes = bytes.checked_add(48)?;
         match v {
             Value::Bytes(s) => {
-                if s.len() > crate::script_budget::SCRIPT_VALUE_BYTES {
+                if s.len() > limits.value_bytes {
                     return None;
                 }
                 *bytes = bytes.checked_add(s.len())?;
             }
-            Value::Dual(v) if v.render_first => value(&v.value, depth + 1, nodes, bytes)?,
+            Value::Dual(v) if v.render_first => value(&v.value, depth + 1, nodes, bytes, limits)?,
             Value::Dual(v) => {
-                if v.rendered.len() > crate::script_budget::SCRIPT_VALUE_BYTES {
+                if v.rendered.len() > limits.value_bytes {
                     return None;
                 }
                 *bytes = bytes.checked_add(v.rendered.len())?;
             }
             Value::Array(values) => {
                 for v in values {
-                    value(v, depth + 1, nodes, bytes)?;
+                    value(v, depth + 1, nodes, bytes, limits)?;
                 }
             }
             Value::Map(values) => {
                 for (key, v) in values {
-                    if key.len() > crate::script_budget::SCRIPT_VALUE_BYTES {
+                    if key.len() > limits.value_bytes {
                         return None;
                     }
                     *nodes = nodes.checked_add(1)?;
                     *bytes = bytes.checked_add(key.len() + 32)?;
-                    value(v, depth + 1, nodes, bytes)?;
+                    value(v, depth + 1, nodes, bytes, limits)?;
                 }
             }
             _ => {}
         }
-        if *nodes > crate::script_budget::SCRIPT_ITEMS
-            || *bytes > crate::script_budget::SCRIPT_FRAME_BYTES
-        {
+        if *nodes > limits.nodes || *bytes > limits.frame_bytes {
             return None;
         }
         Some(())
@@ -1176,14 +1155,12 @@ pub(super) fn reply_bound(
         for (key, v) in row {
             nodes += 1;
             bytes = bytes.saturating_add(key.len() + 32);
-            if value(v, 0, &mut nodes, &mut bytes).is_none() {
+            if value(v, 0, &mut nodes, &mut bytes, limits).is_none() {
                 return Err(invalid("ERR script command reply exceeds budget"));
             }
         }
     }
-    if nodes > crate::script_budget::SCRIPT_ITEMS
-        || bytes > crate::script_budget::SCRIPT_FRAME_BYTES
-    {
+    if nodes > limits.nodes || bytes > limits.frame_bytes {
         return Err(invalid("ERR script command reply exceeds budget"));
     }
     Ok(bytes)
@@ -1200,7 +1177,15 @@ pub(super) fn emit_page(
 ) -> io::Result<()> {
     #[cfg(feature = "lua")]
     if let Some(project) = execution.sink.as_deref_mut() {
-        let bound = reply_bound(&rows, v, cursor.is_some())?;
+        let bound = reply_bound(
+            &rows,
+            v,
+            cursor.is_some(),
+            execution
+                .budget
+                .reply_limits()
+                .unwrap_or(crate::commands::ReplyLimits::SERVICE),
+        )?;
         let mut page = Some(AggregatePage {
             rows,
             total,

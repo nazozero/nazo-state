@@ -22,19 +22,21 @@ pub(super) fn run(
     let (mut options, get) = parse_options(args, name, |pattern, by| {
         validate_pattern(engine, args, pattern, by)
     })?;
-    options.canonical_set_order = exec.budget.script();
+    options.canonical_set_order = exec.budget.canonical_set_order();
     options.get = &get;
-    if exec.budget.script() {
-        options.max_work = crate::script_budget::SCRIPT_COLLECTION_WORK;
+    if let Some(work) = exec.budget.collection_work() {
+        options.max_work = work;
+    }
+    if let Some(limits) = exec.budget.reply_limits() {
         options.max_results = if options.destination.is_some() {
             options.max_work
         } else {
-            crate::script_budget::SCRIPT_ITEMS - 1
+            limits.nodes.saturating_sub(1)
         };
         options.max_bytes = if options.destination.is_some() {
-            crate::script_budget::SCRIPT_VALUE_BYTES
+            limits.value_bytes
         } else {
-            crate::script_budget::SCRIPT_FRAME_BYTES - 32
+            limits.frame_bytes.saturating_sub(32)
         };
     }
     let now = Adapter(engine).native_time_millis();

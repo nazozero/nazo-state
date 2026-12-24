@@ -92,7 +92,7 @@ fn transactions_and_noncopy_outputs_survive() {
 #[cfg(feature = "lua")]
 #[test]
 fn lua_sorted_range_counts_wire_bytes_before_copying_members() {
-    use super::{Args, ExecutionBudget, NativeExecution, ReadReply, RespVersion, execute};
+    use super::{Args, NativeExecution, ReadReply, RespVersion, execute};
 
     let db = ByteStore::new(4);
     let native = Native::new(Adapter(&db));
@@ -125,7 +125,7 @@ fn lua_sorted_range_counts_wire_bytes_before_copying_members() {
             &mut out,
             RespVersion::Resp2,
             NativeExecution {
-                budget: ExecutionBudget::Script,
+                budget: crate::script_budget::EXECUTION,
                 sink: Some(&mut emit)
             }
         )
@@ -142,7 +142,7 @@ fn lua_sorted_range_counts_wire_bytes_before_copying_members() {
             &mut out,
             RespVersion::Resp2,
             NativeExecution {
-                budget: ExecutionBudget::Script,
+                budget: crate::script_budget::EXECUTION,
                 sink: Some(&mut reject)
             }
         )
@@ -155,7 +155,7 @@ fn lua_sorted_range_counts_wire_bytes_before_copying_members() {
 #[cfg(feature = "lua")]
 #[test]
 fn native_reply_sink_preserves_stream_reply_with_no_wire_frame() {
-    use super::{Args, ExecutionBudget, NativeExecution, ReadReply, RespVersion, execute};
+    use super::{Args, NativeExecution, ReadReply, RespVersion, execute};
     let db = ByteStore::new(4);
     let args: &[&[u8]] = &[b"XADD", b"stream", b"1-0", b"field", b"value"];
     let mut out = Vec::new();
@@ -179,7 +179,7 @@ fn native_reply_sink_preserves_stream_reply_with_no_wire_frame() {
             &mut out,
             RespVersion::Resp2,
             NativeExecution {
-                budget: ExecutionBudget::Script,
+                budget: crate::script_budget::EXECUTION,
                 sink: Some(&mut emit)
             },
         )
@@ -219,7 +219,7 @@ fn native_reply_sink_borrows_hash_members_in_key_order() {
             &mut out,
             RespVersion::Resp3,
             NativeExecution {
-                budget: ExecutionBudget::Script,
+                budget: crate::script_budget::EXECUTION,
                 sink: Some(&mut emit)
             },
         )
@@ -287,7 +287,7 @@ fn native_json_edit_reply_projects_without_wire() {
             &mut out,
             RespVersion::Resp3,
             NativeExecution {
-                budget: ExecutionBudget::Script,
+                budget: crate::script_budget::EXECUTION,
                 sink: Some(&mut emit)
             }
         )
@@ -369,7 +369,7 @@ fn native_json_read_reply_borrows_object_keys_without_wire() {
             &mut out,
             RespVersion::Resp3,
             NativeExecution {
-                budget: ExecutionBudget::Script,
+                budget: crate::script_budget::EXECUTION,
                 sink: Some(&mut emit)
             }
         )
@@ -424,7 +424,7 @@ fn native_json_document_reply_borrows_projection_without_wire() {
             &mut out,
             RespVersion::Resp3,
             NativeExecution {
-                budget: ExecutionBudget::Script,
+                budget: crate::script_budget::EXECUTION,
                 sink: Some(&mut emit)
             }
         )
@@ -432,4 +432,68 @@ fn native_json_document_reply_borrows_projection_without_wire() {
     );
     assert!(seen && out.is_empty());
     assert_eq!(std::mem::size_of::<ReadReply<'_>>(), 24);
+}
+
+#[cfg(feature = "lua")]
+#[test]
+fn constrained_native_wire_reply_uses_actual_limits_without_a_sink() {
+    use super::{
+        Args, ExecutionBudget, ExecutionLimits, NativeExecution, ReplyLimits, RespVersion, execute,
+    };
+    const LIMIT: ExecutionLimits = ExecutionLimits {
+        collection_work: 8,
+        reply: ReplyLimits {
+            nodes: 2,
+            value_bytes: 8,
+            frame_bytes: 128,
+        },
+        canonical_set_order: false,
+        pattern_bytes: 3,
+        #[cfg(feature = "search")]
+        search_timeout: std::time::Duration::from_millis(11),
+        #[cfg(feature = "search")]
+        aggregation_bytes: 4096,
+        #[cfg(feature = "search")]
+        spelling_work: 32,
+    };
+    let constrained = ExecutionBudget::Limited(&LIMIT);
+    assert!(!constrained.canonical_set_order());
+    assert_eq!(constrained.pattern_bytes(), Some(3));
+    let db = ByteStore::new(4);
+    let native = Native::new(Adapter(&db));
+    native.zadd(b"z", b"a", 1.).unwrap();
+    native.zadd(b"z", b"b", 2.).unwrap();
+    let words = [b"ZRANGE".as_slice(), b"z", b"0", b"-1"];
+    let mut out = Vec::new();
+    assert!(
+        execute(
+            &db,
+            words[0],
+            Args::Borrowed(&words),
+            &mut out,
+            RespVersion::Resp2,
+            NativeExecution {
+                budget: constrained,
+                sink: None
+            }
+        )
+        .unwrap()
+    );
+    assert_eq!(out, b"-ERR script sorted-set read exceeds budget\r\n");
+    out.clear();
+    assert!(
+        execute(
+            &db,
+            words[0],
+            Args::Borrowed(&words),
+            &mut out,
+            RespVersion::Resp2,
+            NativeExecution {
+                budget: ExecutionBudget::Service,
+                sink: None
+            }
+        )
+        .unwrap()
+    );
+    assert_eq!(out, b"*2\r\n$1\r\na\r\n$1\r\nb\r\n");
 }
