@@ -31,11 +31,11 @@
     },
     "Cargo.lock": {
       "bytes": 42503,
-      "sha256": "be2645b45223ee8971dad089bef2c71eeb9b6915ce03400177637b693cc427da"
+      "sha256": "fbc6d4efb73bb5582bed90094fdb65f95b392af25fffa2f374edd18b5480106b"
     },
     "Cargo.toml": {
       "bytes": 1080,
-      "sha256": "352ce2e5d4a7e15520a07bdc1276189003bb32dbb47e611daba92124185fa33a"
+      "sha256": "e38567e4855115617562586e176deb338c55961acf79402ae97d956ddf4e3782"
     },
     "LICENSE": {
       "bytes": 11358,
@@ -2151,7 +2151,7 @@
     },
     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.lock": {
       "bytes": 16622,
-      "sha256": "d3f7642a8e4d83c14edcb5f4559ee0aefcd70b5057c7c1d23277f6ac84c590d8"
+      "sha256": "5b2b9c18f9cf55d9d71fd2af8e2ff4948e4188192e161b069a56259ae0bd42ff"
     },
     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml": {
       "bytes": 560,
@@ -2848,6 +2848,10 @@
     "docs/releases/v0.1.1.md": {
       "bytes": 2569,
       "sha256": "8f74d6f3be7189dd2011c2c6a1f68a30d68cea63559a3a2d821029ed914f6497"
+    },
+    "docs/releases/v0.1.2.md": {
+      "bytes": 2310,
+      "sha256": "9be2ec9fb760788bce76b4c927e930d70555d419753a52ab319d4b3ed286f37b"
     },
     "rust-toolchain.toml": {
       "bytes": 87,
@@ -3672,5 +3676,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "c0698bb12f61c380415388f066b6903f3d367937"
+  "upstream_main": "97f88db8a3fb4ed5e3b239037946866ac64d61a7"
 }

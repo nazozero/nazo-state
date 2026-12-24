@@ -678,14 +678,14 @@ checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 
 [[package]]
 name = "nazo-linux-io"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "libc",
 ]
 
 [[package]]
 name = "nazo-regex"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "regex-automata",
  "regex-syntax",
@@ -693,7 +693,7 @@ dependencies = [
 
 [[package]]
 name = "nazo-shard-journal"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "crc32fast",
  "libc",
@@ -703,14 +703,14 @@ dependencies = [
 
 [[package]]
 name = "nazo-shard-persistence"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "nazo-state",
 ]
 
 [[package]]
 name = "nazo-state"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ahash",
  "arc-swap",
@@ -742,7 +742,7 @@ dependencies = [
 
 [[package]]
 name = "nazo-state-server"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "getrandom 0.3.4",
  "indexmap",
