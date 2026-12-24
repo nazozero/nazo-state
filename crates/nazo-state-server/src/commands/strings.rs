@@ -12,8 +12,9 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    exec: &mut super::NativeExecution<'_>,
 ) -> io::Result<bool> {
+    let sink = &mut exec.sink;
     let valid = match name {
         b"INCRBYFLOAT" => a.len() == 3,
         b"INCREX" => a.len() >= 2,
@@ -57,7 +58,7 @@ pub(super) fn run(
                 super::scalar_item(sink, out, Some(bytes), ver)
             })?;
         }
-        b"LCS" => lcs(engine, a, out, ver, sink)?,
+        b"LCS" => lcs(engine, a, out, ver, exec)?,
         b"SWAPDB" => {
             if engine.cluster_mode() {
                 return Err(invalid("ERR SWAPDB is not allowed in cluster mode"));
@@ -199,8 +200,9 @@ fn lcs(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    sink: &mut super::ReplySink<'_>,
+    exec: &mut super::NativeExecution<'_>,
 ) -> io::Result<()> {
+    let sink = &mut exec.sink;
     engine.read_many_dyn(&[a.at(1), a.at(2)], |entries| -> io::Result<()> {
         let strings = nazo_state::native::lcs_strings(entries)?;
         let mut options = LcsOptions::default();
@@ -221,39 +223,45 @@ fn lcs(
                 return Err(invalid("ERR syntax error"));
             }
         }
-        if sink.is_some() {
+        if let Some(work) = exec.budget.collection_work() {
             options.max_temporary_bytes = options
                 .max_temporary_bytes
-                .min(crate::script_budget::SCRIPT_COLLECTION_WORK * std::mem::size_of::<u32>());
+                .min(work.saturating_mul(std::mem::size_of::<u32>()));
         }
         let result =
             nazo_state::native::longest_common_subsequence(strings[0], strings[1], options)?;
-        #[cfg(feature = "lua")]
-        if sink.is_some() {
-            if options.indexes {
-                if result.matches.len() * (8 + usize::from(with_length)) + 5
-                    > crate::script_budget::SCRIPT_ITEMS
-                {
-                    return Err(invalid("ERR script command reply exceeds budget"));
-                }
-                let mut page = Some(result);
-                sink.as_deref_mut().expect("script sink")(
-                    out,
-                    crate::engine::ReadReply::Lcs(&mut page, with_length),
-                );
+        if let Some(limits) = exec.budget.reply_limits() {
+            let exceeded = if options.indexes {
+                result
+                    .matches
+                    .len()
+                    .saturating_mul(8 + usize::from(with_length))
+                    .saturating_add(5)
+                    > limits.nodes
+                    || result.matches.len().saturating_mul(128).saturating_add(64)
+                        > limits.frame_bytes
             } else if options.length_only {
-                super::scalar_integer(sink, out, result.length as i64);
+                limits.nodes == 0
             } else {
-                super::scalar_item(sink, out, Some(&result.sequence), ver);
+                result.sequence.len() > limits.value_bytes
+                    || result.sequence.len().saturating_add(16) > limits.frame_bytes
+            };
+            if exceeded {
+                return Err(invalid("ERR script command reply exceeds budget"));
             }
-            return Ok(());
         }
         if options.indexes {
+            #[cfg(feature = "lua")]
+            if let Some(emit) = sink.as_deref_mut() {
+                let mut page = Some(result);
+                emit(out, crate::engine::ReadReply::Lcs(&mut page, with_length));
+                return Ok(());
+            }
             wire_lcs(out, &result, with_length, ver);
         } else if options.length_only {
-            int(out, result.length as i64);
+            super::scalar_integer(sink, out, result.length as i64);
         } else {
-            bulk(out, Some(&result.sequence));
+            super::scalar_item(sink, out, Some(&result.sequence), ver);
         }
         Ok(())
     })?

@@ -258,24 +258,26 @@ pub struct CollectionPage {
     bytes: Vec<u8>,
     spans: Vec<std::ops::Range<usize>>,
     bound: usize,
+    limits: super::ReplyLimits,
 }
 #[cfg(feature = "lua")]
 impl CollectionPage {
-    fn new(marker: u8) -> Self {
+    fn new(marker: u8, limits: super::ReplyLimits) -> Self {
         Self {
             marker,
             bytes: Vec::new(),
             spans: Vec::new(),
             bound: 16,
+            limits,
         }
     }
     fn push(&mut self, bytes: &[u8]) -> io::Result<()> {
         let cost = bytes
             .len()
             .saturating_add(resp::decimal_digits(bytes.len()) + 5);
-        if self.spans.len() + 1 >= crate::script_budget::SCRIPT_ITEMS
-            || bytes.len() > crate::script_budget::SCRIPT_VALUE_BYTES
-            || cost > crate::script_budget::SCRIPT_FRAME_BYTES.saturating_sub(self.bound)
+        if self.spans.len() + 1 >= self.limits.nodes
+            || bytes.len() > self.limits.value_bytes
+            || cost > self.limits.frame_bytes.saturating_sub(self.bound)
         {
             return Err(invalid("ERR script command reply exceeds budget"));
         }
@@ -321,14 +323,22 @@ pub(super) fn read_scoped(
         _ => b'*',
     };
     #[cfg(feature = "lua")]
-    if let Some(emit) = exec.sink.as_deref_mut() {
-        let mut page = CollectionPage::new(marker);
+    if let Some(limits) = exec
+        .budget
+        .reply_limits()
+        .or_else(|| exec.sink.is_some().then_some(super::ReplyLimits::SERVICE))
+    {
+        let mut page = CollectionPage::new(marker, limits);
         read_items(db, name, args, marker, |bytes| page.push(bytes))?;
-        emit(out, ReadReply::Collection(&mut Some(page)));
+        if let Some(emit) = exec.sink.as_deref_mut() {
+            emit(out, ReadReply::Collection(&mut Some(page)));
+        } else {
+            page.append(out);
+        }
         return Ok(());
     }
     let _ = exec;
-    let mut reply = Aggregate::<false>::start(out, marker);
+    let mut reply = Aggregate::new(out, marker);
     let len = read_items(db, name, args, marker, |bytes| reply.bytes(bytes))?;
     reply.finish(len)
 }

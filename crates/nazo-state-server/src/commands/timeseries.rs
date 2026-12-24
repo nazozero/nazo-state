@@ -229,7 +229,21 @@ impl SeriesInfo<&[u8]> {
                     .as_ref()
                     .map_or(0, |(_, c)| 4 + c.len().saturating_mul(11)),
             );
-        if items > limits.nodes {
+        if items > limits.nodes
+            || self.labels.iter().any(|(key, value)| {
+                key.len() > limits.value_bytes || value.len() > limits.value_bytes
+            })
+            || self
+                .source
+                .is_some_and(|source| source.len() > limits.value_bytes)
+            || self.rules.iter().any(|rule| {
+                rule.dest.len() > limits.value_bytes || rule.aggregation.len() > limits.value_bytes
+            })
+            || self
+                .debug
+                .as_ref()
+                .is_some_and(|(key, _)| key.len() > limits.value_bytes)
+        {
             return None;
         }
         let bytes = self
@@ -967,8 +981,17 @@ pub(super) fn execute<E: Engine>(
     let key = || a.at(1);
     match verb {
         b"TS.READ" => {
-            let request = Read::parse(engine, a)?;
-            if !request.render_with(engine, key(), request.block.is_none(), out, v, exec)? {
+            let budget = work.map(RangeBudget::new);
+            let request = Read::parse_with_work(engine, a, budget.as_ref())?;
+            if !request.render_with(
+                engine,
+                key(),
+                request.block.is_none(),
+                out,
+                v,
+                exec,
+                budget.as_ref(),
+            )? {
                 return Err(invalid(
                     "TSDB: blocking TS.READ (with BLOCK) is not allowed inside MULTI, EVAL, or a deny-blocking context",
                 ));

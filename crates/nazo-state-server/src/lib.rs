@@ -40,6 +40,7 @@ mod replication;
 mod resp;
 pub mod resp_codec;
 mod runtime;
+#[cfg(feature = "lua")]
 mod script_budget;
 #[cfg(feature = "lua")]
 mod scripting;

@@ -13,6 +13,13 @@ pub(crate) struct Read {
 }
 impl Read {
     pub(crate) fn parse(engine: &impl Engine, a: Args<'_>) -> io::Result<Self> {
+        Self::parse_with_work(engine, a, None)
+    }
+    pub(super) fn parse_with_work(
+        engine: &impl Engine,
+        a: Args<'_>,
+        budget: Option<&RangeBudget>,
+    ) -> io::Result<Self> {
         let wrong = || {
             io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -57,15 +64,33 @@ impl Read {
         }
         read.cursor = match a.at(2) {
             b"-" => 0,
-            b"+" | b"$" => engine.get(a.at(1), |value| -> io::Result<u64> {
-                let Some(value) = value else { return Ok(0) };
-                let view = TimeSeries::open(value).map_err(|_| {
-                    invalid("WRONGTYPE Operation against a key holding the wrong kind of value")
-                })?;
-                Ok(view
-                    .last
-                    .map_or(0, |s| s.0.saturating_add(u64::from(a.at(2) == b"$"))))
-            })??,
+            b"+" | b"$" => {
+                let project = |value: Option<&[u8]>| -> io::Result<u64> {
+                    let Some(value) = value else { return Ok(0) };
+                    let view = if let Some(work) = budget {
+                        if !value.starts_with(&[0xff, nazo_state::native::timeseries::TAG]) {
+                            return Err(invalid(
+                                "WRONGTYPE Operation against a key holding the wrong kind of value",
+                            ));
+                        }
+                        RangeBudget::open(Some(work), value)?
+                    } else {
+                        TimeSeries::open(value).map_err(|_| {
+                            invalid(
+                                "WRONGTYPE Operation against a key holding the wrong kind of value",
+                            )
+                        })?
+                    };
+                    Ok(view
+                        .last
+                        .map_or(0, |s| s.0.saturating_add(u64::from(a.at(2) == b"$"))))
+                };
+                if budget.is_some() {
+                    engine.get_projected(a.at(1), project)??
+                } else {
+                    engine.get(a.at(1), project)??
+                }
+            }
             raw => super::super::integer(raw).map_err(|_| invalid("TSDB: invalid timestamp"))?,
         };
         Ok(read)
@@ -88,8 +113,10 @@ impl Read {
                 budget: super::ExecutionBudget::Service,
                 sink: None,
             },
+            None,
         )
     }
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn render_with(
         self,
         engine: &impl Engine,
@@ -98,20 +125,20 @@ impl Read {
         out: &mut Vec<u8>,
         v: RespVersion,
         exec: &mut super::NativeExecution<'_>,
+        budget: Option<&RangeBudget>,
     ) -> io::Result<bool> {
         let policy = exec.budget;
-        let budget = exec.budget.collection_work().map(RangeBudget::new);
         let mut read = |value: Option<&[u8]>| -> io::Result<bool> {
             let mut rows = Vec::new();
             if let Some(value) = value {
-                let view = RangeBudget::open(budget.as_ref(), value)?;
+                let view = RangeBudget::open(budget, value)?;
                 let floor = self.cursor.max(view.cutoff());
                 let chunks = view
                     .chunks
                     .iter()
                     .filter(|chunk| chunk.last().is_some_and(|row| row.0 >= floor));
                 for row in chunks.flat_map(|chunk| chunk.samples()) {
-                    if let Some(work) = &budget {
+                    if let Some(work) = budget {
                         work.charge(1)?;
                     }
                     let row = row?;

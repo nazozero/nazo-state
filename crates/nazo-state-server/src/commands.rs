@@ -456,62 +456,29 @@ fn item(out: &mut Vec<u8>, value: Option<&[u8]>, ver: RespVersion) {
 }
 
 // The count is known after visiting the native range inside one read guard.
-struct Aggregate<'a, const LUA: bool = false> {
+struct Aggregate<'a> {
     out: &'a mut Vec<u8>,
     start: usize,
-    items: usize,
 }
 impl<'a> Aggregate<'a> {
     fn new(out: &'a mut Vec<u8>, marker: u8) -> Self {
-        Self::start(out, marker)
-    }
-}
-
-impl<'a, const LUA: bool> Aggregate<'a, LUA> {
-    fn start(out: &'a mut Vec<u8>, marker: u8) -> Self {
         let start = out.len();
         count(out, marker, 0);
-        Self {
-            out,
-            start,
-            items: 1,
-        }
+        Self { out, start }
     }
     fn room(&self, n: usize) -> io::Result<()> {
-        let max = if LUA {
-            crate::script_budget::SCRIPT_FRAME_BYTES
-        } else {
-            resp::MAX_FRAME
-        };
-        if n > max.saturating_sub(self.out.len() - self.start) {
-            Err(invalid(if LUA {
-                "ERR script command reply exceeds budget"
-            } else {
-                "ERR array reply exceeds service limit"
-            }))
+        if n > resp::MAX_FRAME.saturating_sub(self.out.len() - self.start) {
+            Err(invalid("ERR array reply exceeds service limit"))
         } else {
             Ok(())
         }
     }
     fn bytes(&mut self, bytes: &[u8]) -> io::Result<()> {
-        if LUA && bytes.len() > crate::script_budget::SCRIPT_VALUE_BYTES {
-            return Err(invalid("ERR script command reply exceeds budget"));
-        }
         if bytes.len() > resp::MAX_BULK {
             return Err(invalid("ERR value exceeds service limit"));
         }
-        self.item_room()?;
         self.room(bytes.len() + resp::decimal_digits(bytes.len()) + 5)?;
         resp::bulk(self.out, Some(bytes));
-        Ok(())
-    }
-    fn item_room(&mut self) -> io::Result<()> {
-        if LUA {
-            if self.items >= crate::script_budget::SCRIPT_ITEMS {
-                return Err(invalid("ERR script command reply exceeds budget"));
-            }
-            self.items += 1;
-        }
         Ok(())
     }
     fn header(&mut self, n: usize) -> io::Result<()> {
@@ -1245,7 +1212,7 @@ fn dispatch<E: Engine>(
         b"SRANDMEMBER" | b"SPOP" | b"HRANDFIELD" | b"ZRANDMEMBER" | b"HSCAN" | b"SSCAN"
         | b"ZSCAN" => return iterate::run(&db, name, a, out, v, exec),
         b"INCRBYFLOAT" | b"INCREX" | b"SUBSTR" | b"LCS" | b"FLUSHALL" | b"FLUSHDB" | b"SWAPDB" => {
-            return strings::run(adapter.0, name, a, out, v, &mut exec.sink);
+            return strings::run(adapter.0, name, a, out, v, &mut exec);
         }
         b"SORT" | b"SORT_RO" => return sort::run(adapter.0, name, a, out, v, exec),
         b"ARGET" | b"ARSEEK" | b"ARLEN" | b"ARCOUNT" | b"ARNEXT" | b"ARGETRANGE" | b"ARMGET"

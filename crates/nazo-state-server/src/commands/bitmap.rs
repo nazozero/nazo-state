@@ -99,10 +99,21 @@ pub(super) fn run<E: Engine>(
             at += 1;
         }
         #[cfg(feature = "lua")]
-        if exec.sink.is_some() {
+        if let Some(limits) = exec
+            .budget
+            .reply_limits()
+            .or_else(|| exec.sink.is_some().then_some(super::ReplyLimits::SERVICE))
+        {
             let mut offsets = Vec::new();
             db.visit_bitrangeintarray_bounded(a.at(1), options, work_bytes, |offset| {
-                if offsets.len() >= crate::script_budget::SCRIPT_ITEMS - 1 {
+                if offsets.len() >= limits.nodes.saturating_sub(1)
+                    || offsets
+                        .len()
+                        .saturating_add(1)
+                        .saturating_mul(24)
+                        .saturating_add(8)
+                        > limits.frame_bytes
+                {
                     return Err(invalid("ERR script command reply exceeds budget"));
                 }
                 offsets.push(offset as i64);

@@ -131,12 +131,15 @@ pub(super) fn run(
         }
         b"ZMSCORE" if n >= 3 => {
             // A single native read returns one consistent source snapshot without cloning members.
+            if exec.budget.reply_limits().is_some_and(|limits| {
+                n - 2 >= limits.nodes
+                    || (n - 2).saturating_mul(48).saturating_add(8) > limits.frame_bytes
+            }) {
+                return Err(invalid("ERR script command reply exceeds budget"));
+            }
             db.with_sorted_set(key, |iter| {
                 #[cfg(feature = "lua")]
                 if let Some(emit) = exec.sink.as_deref_mut() {
-                    if n - 2 >= crate::script_budget::SCRIPT_ITEMS {
-                        return Err(invalid("ERR script command reply exceeds budget"));
-                    }
                     let values = a
                         .tail(2)
                         .map(|target| iter.score(target))
