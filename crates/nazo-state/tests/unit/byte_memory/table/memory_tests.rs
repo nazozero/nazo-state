@@ -1090,3 +1090,21 @@ fn heap_sparse_ttl_directory_compacts_after_mass_delete_of_long_deadlines() {
         assert_eq!(db.key_memory(k.as_bytes()).unwrap().expires_at, Some(far));
     }
 }
+
+#[test]
+fn dense_tier_boundaries_and_compact_to_heap_spill_keep_exact_accounting() {
+    for len in [20, 36, 52, 60, 61, 76, 77, 108, 109, 140, 141, 204, 205] {
+        let db = ByteStore::new(1);
+        let key = b"k00000000001";
+        let val = vec![0x5a; len];
+        db.set(key, &val);
+        check(&db);
+        let km = db.key_memory(key).unwrap();
+        if len <= compact::MAX_VALUE {
+            assert_eq!(km.encoding, "compact", "len={len} should stay in compact");
+        } else {
+            assert_eq!(km.encoding, "heap", "len={len} should spill to heap");
+        }
+        assert_eq!(db.get_owned(key).unwrap(), val);
+    }
+}

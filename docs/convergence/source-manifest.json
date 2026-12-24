@@ -1482,8 +1482,8 @@
       "sha256": "adcdafadaafa0b8943c6fd904782470eebec50fc435f20a014c0363a9db9c882"
     },
     "crates/nazo-state/src/byte_memory/table/compact.rs": {
-      "bytes": 65035,
-      "sha256": "4239c8b16a06f9ee21d12d4323e1b56ea58154fdbb3373f9c9b4439b0c01c030"
+      "bytes": 65108,
+      "sha256": "dfcdf5cad09af4f7749390a46347a78f1df76e255c0a0939ad3db5eb2b190700"
     },
     "crates/nazo-state/src/byte_memory/table/resident/directory.rs": {
       "bytes": 21568,
@@ -2290,8 +2290,8 @@
       "sha256": "320e86a32c7075cd723bd36f95470ece72b50761410026075347f81c30dc1a3d"
     },
     "crates/nazo-state/tests/unit/byte_memory/table/memory_tests.rs": {
-      "bytes": 38747,
-      "sha256": "1b91818b55b4bddcd95918704a2934ffdf1eeb91639716fc7abeda48053dce41"
+      "bytes": 39398,
+      "sha256": "ee0095ddf87e818de462a2859a1aab2c6db50780ed0676ac6d32fa17cbe8b0e0"
     },
     "crates/nazo-state/tests/unit/byte_memory/table/resident.rs": {
       "bytes": 23981,

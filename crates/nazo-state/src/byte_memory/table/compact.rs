@@ -481,11 +481,11 @@ struct Wide<P> {
     stamp: AtomicU32,
     header: u32,
 }
-const WIDE_SHIFT: u32 = 12;
+const WIDE_SHIFT: u32 = 13;
 const WIDE_ESCAPE: u32 = (u32::MAX >> 1) >> WIDE_SHIFT;
 impl<P> Wide<P> {
     fn len(&self) -> usize {
-        ((self.header >> 5) & 127) as usize
+        ((self.header >> 5) & 255) as usize
     }
     fn key_len(&self) -> usize {
         (self.header & 31) as usize
@@ -571,7 +571,7 @@ impl<P: Backing> Body for Wide<P> {
         } else {
             self.data = P::pack(self.key(), v);
         }
-        self.header = (self.header & !(127 << 5)) | ((v.len() as u32) << 5);
+        self.header = (self.header & !(255 << 5)) | ((v.len() as u32) << 5);
     }
     fn into_value(self) -> Vec<u8> {
         let len = self.len();
@@ -607,7 +607,7 @@ impl<const N: usize> Dense<N> {
         self.0[N - 4..].copy_from_slice(&h.to_ne_bytes());
     }
     fn len(&self) -> usize {
-        ((self.header() >> 5) & 127) as usize
+        ((self.header() >> 5) & 255) as usize
     }
 }
 impl<const N: usize> Storage for Dense<N> {
@@ -665,7 +665,7 @@ impl<const N: usize> Body for Dense<N> {
     }
     fn overwrite(&mut self, v: &[u8]) {
         self.0[..N - 4 - super::SHORT_KEY][..v.len()].copy_from_slice(v);
-        self.set_header((self.header() & !(127 << 5)) | ((v.len() as u32) << 5));
+        self.set_header((self.header() & !(255 << 5)) | ((v.len() as u32) << 5));
     }
     fn into_value(self) -> Vec<u8> {
         let len = self.len();
@@ -695,10 +695,11 @@ impl<const N: usize> Body for Dense<N> {
 // A shard has exactly one inline table. Small tables can widen before a new key
 // is inserted. Once populated, a wider value spills without moving its neighbours.
 const REPACK_LIMIT: usize = 16;
-pub(super) const MAX_VALUE: usize = 106;
+pub(super) const MAX_VALUE: usize = 204;
 pub(super) const INLINE_CAPACITY: usize = 52;
-// The first three shapes budget key and value together. Wide shapes budget
-// payload independently, reserving a short key at the end of the allocation.
+// The first three shapes budget key and value together. Wide shapes align to
+// jemalloc size classes (80..=224 B) and budget payload independently,
+// reserving a short key and 4-byte descriptor at the end of the allocation.
 macro_rules! banks{
     ($($name:ident:$body:ty:$room:expr),+) => {
         enum Width{$($name(Bank<$body>)),+}
@@ -713,7 +714,8 @@ macro_rules! banks{
     }
 }
 banks!(B24:Short<20>:|k:usize|20-k,B40:Short<36>:|k:usize|36-k,B56:Short<INLINE_CAPACITY>:|k:usize|INLINE_CAPACITY-k,
-    W50:Dense<70>:|_|50,W66:Dense<86>:|_|66,W82:Dense<102>:|_|82,W98:Dense<118>:|_|98,W106:Wide<Box<[u8;122]>>:|_|MAX_VALUE,
+    W60:Dense<80>:|_|60,W76:Dense<96>:|_|76,W108:Dense<128>:|_|108,
+    W140:Dense<160>:|_|140,W204:Dense<224>:|_|MAX_VALUE,
     Mixed:Wide<Mixed>:|_|MAX_VALUE);
 impl Width {
     // Share destination dispatch across source widths. Insertion already
