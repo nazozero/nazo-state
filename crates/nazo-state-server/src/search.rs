@@ -391,6 +391,41 @@ pub(crate) fn wire_status_names<'a>(
     }
 }
 
+// The bounded projection admits actual borrowed names before any reply allocation.
+// Ordinary service calls have no extra traversal.
+fn check_name_reply<'a>(
+    names: impl IntoIterator<Item = &'a [u8]>,
+    count: usize,
+    budget: crate::commands::ExecutionBudget,
+    status: bool,
+) -> io::Result<()> {
+    let Some(limits) = budget.reply_limits() else {
+        return Ok(());
+    };
+    let error = || invalid("ERR search reply exceeds budget");
+    if count.saturating_add(1) > limits.nodes {
+        return Err(error());
+    }
+    let mut remaining = limits
+        .frame_bytes
+        .checked_sub(3 + count.checked_ilog10().map_or(1, |n| n as usize + 1))
+        .ok_or_else(error)?;
+    for name in names {
+        if name.len() > limits.value_bytes {
+            return Err(error());
+        }
+        let overhead = if status {
+            3
+        } else {
+            5 + name.len().checked_ilog10().map_or(1, |n| n as usize + 1)
+        };
+        remaining = remaining
+            .checked_sub(name.len().saturating_add(overhead))
+            .ok_or_else(error)?;
+    }
+    Ok(())
+}
+
 fn missing(name: &[u8]) -> io::Error {
     invalid(format!(
         "SEARCH_INDEX_NOT_FOUND Index not found: {}",
@@ -523,18 +558,14 @@ fn execute<E: Engine>(
                 "ERR wrong number of arguments for 'ft._list' command",
             ));
         }
+        check_name_reply(
+            state.indices.keys().map(Vec::as_slice),
+            state.indices.len(),
+            execution.budget,
+            true,
+        )?;
         #[cfg(feature = "lua")]
         if let Some(emit) = execution.sink.as_deref_mut() {
-            if state.indices.len() >= crate::script_budget::SCRIPT_ITEMS
-                || state
-                    .indices
-                    .keys()
-                    .map(|name| name.len() + 8)
-                    .sum::<usize>()
-                    > crate::script_budget::SCRIPT_FRAME_BYTES
-            {
-                return Err(invalid("ERR script command reply exceeds budget"));
-            }
             let names: Vec<_> = state.indices.keys().map(Vec::as_slice).collect();
             emit(out, crate::engine::ReadReply::SearchStatusNames(&names));
             return Ok(());
@@ -733,14 +764,14 @@ fn execute<E: Engine>(
                     .filter(|(_, target)| target.as_slice() == name)
                     .map(|(alias, _)| alias)
                     .collect();
+                check_name_reply(
+                    aliases.iter().map(|alias| alias.as_slice()),
+                    aliases.len(),
+                    execution.budget,
+                    false,
+                )?;
                 #[cfg(feature = "lua")]
                 if let Some(emit) = execution.sink.as_deref_mut() {
-                    if aliases.len() >= crate::script_budget::SCRIPT_ITEMS
-                        || aliases.iter().map(|alias| alias.len() + 16).sum::<usize>()
-                            > crate::script_budget::SCRIPT_FRAME_BYTES
-                    {
-                        return Err(invalid("ERR script command reply exceeds budget"));
-                    }
                     let aliases: Vec<_> = aliases
                         .into_iter()
                         .map(|alias| Some(alias.as_slice()))
@@ -928,9 +959,20 @@ fn execute<E: Engine>(
                     cursor_limit: settings.cursor_limit,
                 };
                 #[cfg(feature = "lua")]
-                if let Some(emit) = execution.sink.as_deref_mut() {
-                    let mut page = Some(info::bounded_page(index, &canonical, context, v)?);
-                    emit(out, crate::engine::ReadReply::SearchProjection(&mut page));
+                if execution.sink.is_some() || execution.budget.reply_limits().is_some() {
+                    let mut page = Some(info::bounded_page(
+                        index,
+                        &canonical,
+                        context,
+                        v,
+                        execution.budget,
+                    )?);
+                    let read = crate::engine::ReadReply::SearchProjection(&mut page);
+                    if let Some(emit) = execution.sink.as_deref_mut() {
+                        emit(out, read);
+                    } else {
+                        read.append(out, v);
+                    }
                     return Ok(());
                 }
                 info::write(index, &canonical, context, v, out);
@@ -945,6 +987,7 @@ fn execute<E: Engine>(
                     a.at(2),
                     execution.budget.reply_items().unwrap_or(usize::MAX),
                 )?;
+                check_name_reply(tags.iter().copied(), tags.len(), execution.budget, false)?;
                 #[cfg(feature = "lua")]
                 if let Some(emit) = execution.sink.as_deref_mut() {
                     let tags: Vec<_> = tags.into_iter().map(Some).collect();

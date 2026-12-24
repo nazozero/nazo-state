@@ -417,9 +417,10 @@ pub(super) fn bounded_page(
     name: &[u8],
     context: Context,
     version: RespVersion,
+    budget: crate::commands::ExecutionBudget,
 ) -> std::io::Result<ProjectionPage> {
-    let stats = index.statistics_bounded(crate::script_budget::SCRIPT_COLLECTION_WORK)?;
-    let mut page = ProjectionPage::default();
+    let stats = index.statistics_bounded(budget.collection_work().unwrap_or(usize::MAX))?;
+    let mut page = ProjectionPage::diagnostic(budget);
     project(index, name, context, version, &stats, &mut page);
     page.finish()
 }

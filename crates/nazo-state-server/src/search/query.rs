@@ -698,13 +698,19 @@ pub(super) fn explain(
     } else {
         text
     };
+    if execution.budget.reply_limits().is_some_and(|limits| {
+        text.len() > limits.value_bytes
+            || (lines && text.split('\n').count() >= limits.nodes)
+            || text.len().saturating_mul(2).saturating_add(if lines {
+                text.split('\n').count().saturating_mul(3) + 8
+            } else {
+                16
+            }) > limits.frame_bytes
+    }) {
+        return Err(invalid("ERR search reply exceeds budget"));
+    }
     #[cfg(feature = "lua")]
     if let Some(emit) = execution.sink.as_deref_mut() {
-        if execution.budget.reply_limits().is_some_and(|limits| {
-            text.len() > limits.value_bytes || (lines && text.split('\n').count() >= limits.nodes)
-        }) {
-            return Err(invalid("ERR script command reply exceeds budget"));
-        }
         let mut text = text;
         emit(out, crate::engine::ReadReply::SearchPlan(&mut text, lines));
         return Ok(());
@@ -1398,8 +1404,12 @@ fn execute_mode(
     }
     #[cfg(feature = "lua")]
     if (opt.expand || opt.with_scores || opt.with_payloads || opt.with_sortkeys)
-        && let Some(emit) = execution.sink.as_deref_mut()
+        && (execution.sink.is_some() || execution.budget.reply_limits().is_some())
     {
+        let limits = execution
+            .budget
+            .reply_limits()
+            .unwrap_or(crate::commands::ReplyLimits::SERVICE);
         use super::projection::ProjectionPage;
         let LoadedPage {
             hits,
@@ -1417,6 +1427,7 @@ fn execute_mode(
             text_matches.as_ref(),
             timed_out,
             None,
+            || ProjectionPage::data(limits),
         )?;
         let count = hits.len();
         if let Some(trace) = profile.as_deref_mut() {
@@ -1425,7 +1436,7 @@ fn execute_mode(
         if opt.count == Some(false) || opt.count.is_none() && opt.dialect == 4 {
             total = count;
         }
-        let mut page = ProjectionPage::default();
+        let mut page = ProjectionPage::data(limits);
         reply_shape(&opt).header(&mut page, v, count, total);
         for (hit, fields) in hits {
             let sort_value = if current_sort_values.is_empty() {
@@ -1451,18 +1462,28 @@ fn execute_mode(
             prefix_expansions_limited,
             timed_out,
         );
-        let mut page = Some(page.finish_data()?);
+        let mut page = Some(page.finish()?);
         let read = crate::engine::ReadReply::SearchProjection(&mut page);
         if let Some(trace) = profile.as_deref_mut() {
             trace.mark("Project", count);
-            return super::profile::emit_projected(trace, false, v, out, read, emit);
+            return super::profile::emit_projected(trace, false, v, out, read, execution);
         }
-        emit(out, read);
+        if let Some(emit) = execution.sink.as_deref_mut() {
+            emit(out, read);
+        } else {
+            read.append(out, v);
+        }
         return Ok(());
     }
     #[cfg(feature = "lua")]
-    let mut direct_fields =
-        (!opt.no_content && execution.sink.is_some()).then(crate::engine::SearchFields::default);
+    let mut direct_fields = (!opt.no_content
+        && (execution.sink.is_some() || execution.budget.reply_limits().is_some()))
+    .then(crate::engine::SearchFields::default);
+    #[cfg(feature = "lua")]
+    let limits = execution
+        .budget
+        .reply_limits()
+        .unwrap_or(crate::commands::ReplyLimits::SERVICE);
     let LoadedPage {
         hits,
         mut total,
@@ -1479,7 +1500,8 @@ fn execute_mode(
         text_matches.as_ref(),
         timed_out,
         #[cfg(feature = "lua")]
-        direct_fields.as_mut(),
+        direct_fields.as_mut().map(|page| (page, limits)),
+        Vec::new,
     )?;
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Load", total);
@@ -1495,9 +1517,7 @@ fn execute_mode(
         batch.timed_out = timed_out;
     }
     #[cfg(feature = "lua")]
-    if let Some(page) = direct_fields.as_mut()
-        && let Some(emit) = execution.sink.as_deref_mut()
-    {
+    if let Some(page) = direct_fields.as_mut() {
         page.meta = crate::engine::SearchPageMeta {
             total: total as i64,
             expand: false,
@@ -1507,31 +1527,45 @@ fn execute_mode(
         let read = crate::engine::ReadReply::SearchFields(page);
         if let Some(trace) = profile.as_deref_mut() {
             trace.mark("Project", count);
-            return super::profile::emit_projected(trace, false, v, out, read, emit);
+            return super::profile::emit_projected(trace, false, v, out, read, execution);
         }
-        emit(out, read);
+        if let Some(emit) = execution.sink.as_deref_mut() {
+            emit(out, read);
+        } else {
+            read.append(out, v);
+        }
         return Ok(());
     }
     #[cfg(feature = "lua")]
-    if opt.no_content
-        && let Some(emit) = execution.sink.as_deref_mut()
-    {
+    if opt.no_content && (execution.sink.is_some() || execution.budget.reply_limits().is_some()) {
+        let meta = crate::engine::SearchPageMeta {
+            total: total as i64,
+            expand: opt.expand,
+            prefix_limited: prefix_expansions_limited,
+            timed_out,
+        };
+        crate::engine::SearchIds::bound_names(
+            meta,
+            hits.iter().map(|(hit, _)| hit.name),
+            v,
+            limits,
+        )
+        .ok_or_else(|| invalid("ERR search reply exceeds budget"))?;
         let names: smallvec::SmallVec<[&[u8]; 16]> = hits.iter().map(|(hit, _)| hit.name).collect();
         let page = crate::engine::SearchIds {
-            meta: crate::engine::SearchPageMeta {
-                total: total as i64,
-                expand: opt.expand,
-                prefix_limited: prefix_expansions_limited,
-                timed_out,
-            },
+            meta,
             names: &names,
         };
         let read = crate::engine::ReadReply::SearchIds(&page);
         if let Some(trace) = profile.as_deref_mut() {
             trace.mark("Project", count);
-            return super::profile::emit_projected(trace, false, v, out, read, emit);
+            return super::profile::emit_projected(trace, false, v, out, read, execution);
         }
-        emit(out, read);
+        if let Some(emit) = execution.sink.as_deref_mut() {
+            emit(out, read);
+        } else {
+            read.append(out, v);
+        }
         return Ok(());
     }
     reply_shape(&opt).header(out, v, count, total);
@@ -1826,7 +1860,7 @@ struct LoadedPage<'a, P> {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn load_page<'a, P: Sink + Default>(
+fn load_page<'a, P: Sink>(
     db: &impl Engine,
     id: nazo_state::DatabaseId,
     index: &SearchIndex,
@@ -1837,7 +1871,11 @@ fn load_page<'a, P: Sink + Default>(
     settings: &super::config::Settings,
     text_matches: Option<&nazo_state::native::search::TextMatches>,
     mut timed_out: bool,
-    #[cfg(feature = "lua")] mut direct_fields: Option<&mut crate::engine::SearchFields>,
+    #[cfg(feature = "lua")] mut direct_fields: Option<(
+        &mut crate::engine::SearchFields,
+        crate::commands::ReplyLimits,
+    )>,
+    make_page: impl Fn() -> P,
 ) -> io::Result<LoadedPage<'a, P>> {
     let schema = index.schema();
     let limit = opt.limit.unwrap_or(10);
@@ -1873,7 +1911,7 @@ fn load_page<'a, P: Sink + Default>(
                 continue;
             };
             #[cfg(feature = "lua")]
-            if let Some(page) = direct_fields.as_deref_mut() {
+            if let Some((page, limits)) = direct_fields.as_mut() {
                 let loaded = hit.with_fields(&fields);
                 let result = project_fields(
                     &loaded,
@@ -1883,13 +1921,14 @@ fn load_page<'a, P: Sink + Default>(
                     opt,
                     index,
                     text_matches,
-                    crate::script_budget::SCRIPT_FRAME_BYTES,
+                    limits.frame_bytes,
                 )
                 .and_then(|values| {
                     page.push(
                         hit.name,
                         values.iter().map(|(key, value)| (*key, value.as_bytes())),
                         v,
+                        *limits,
                     )
                 });
                 match result {
@@ -1908,7 +1947,7 @@ fn load_page<'a, P: Sink + Default>(
                     Err(error) => return Err(error),
                 }
             }
-            let mut rendered = P::default();
+            let mut rendered = make_page();
             let result = emit_fields(
                 &mut rendered,
                 v,

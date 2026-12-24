@@ -64,16 +64,41 @@ pub(crate) enum ProjectionToken {
 /// Bounded native search response events; one byte arena, no RESP framing or
 /// per-node allocations. The function worker can take ownership directly.
 #[cfg(feature = "lua")]
-#[derive(Default)]
 pub(crate) struct ProjectionPage {
     pub(crate) tokens: Vec<ProjectionToken>,
     pub(crate) bytes: Vec<u8>,
     bound: usize,
     exceeded: bool,
+    limits: crate::commands::ReplyLimits,
+    token_limit: usize,
 }
 
 #[cfg(feature = "lua")]
 impl ProjectionPage {
+    pub(super) fn new(limits: crate::commands::ReplyLimits, token_limit: usize) -> Self {
+        Self {
+            tokens: Vec::new(),
+            bytes: Vec::new(),
+            bound: 0,
+            exceeded: false,
+            limits,
+            token_limit,
+        }
+    }
+
+    pub(super) fn data(limits: crate::commands::ReplyLimits) -> Self {
+        Self::new(limits, limits.nodes)
+    }
+
+    pub(super) fn diagnostic(budget: crate::commands::ExecutionBudget) -> Self {
+        Self::new(
+            budget
+                .reply_limits()
+                .unwrap_or(crate::commands::ReplyLimits::SERVICE),
+            budget.collection_work().unwrap_or(usize::MAX),
+        )
+    }
+
     fn reserve(&mut self, bytes: usize) -> bool {
         let Some(bound) = self
             .bound
@@ -84,8 +109,9 @@ impl ProjectionPage {
             return false;
         };
         if self.exceeded
-            || bound > crate::script_budget::SCRIPT_FRAME_BYTES
-            || self.tokens.len() >= crate::script_budget::SCRIPT_COLLECTION_WORK
+            || bound > self.limits.frame_bytes
+            || bytes > self.limits.value_bytes
+            || self.tokens.len() >= self.token_limit
         {
             self.exceeded = true;
             return false;
@@ -98,12 +124,6 @@ impl ProjectionPage {
             return Err(super::invalid("ERR script search reply exceeds budget"));
         }
         Ok(self)
-    }
-    pub(super) fn finish_data(self) -> std::io::Result<Self> {
-        if self.tokens.len() > crate::script_budget::SCRIPT_ITEMS {
-            return Err(super::invalid("ERR script search reply exceeds budget"));
-        }
-        self.finish()
     }
     pub(crate) fn bound(&self) -> usize {
         self.bound
@@ -123,7 +143,7 @@ impl ProjectionPage {
 #[cfg(feature = "lua")]
 impl Sink for ProjectionPage {
     fn aggregate(&mut self, kind: u8, count: usize) {
-        if count > crate::script_budget::SCRIPT_ITEMS {
+        if count > self.limits.nodes {
             self.exceeded = true;
         }
         if self.reserve(0) {
@@ -157,20 +177,19 @@ impl Sink for ProjectionPage {
     }
     fn size(&self) -> usize {
         if self.exceeded {
-            self.limit() + 1
+            self.limit().saturating_add(1)
         } else {
             self.bound
         }
     }
     fn limit(&self) -> usize {
-        crate::script_budget::SCRIPT_FRAME_BYTES
+        self.limits.frame_bytes
     }
     fn combine(&mut self, mut other: Self) {
         if self.exceeded
             || other.exceeded
             || self.bound.saturating_add(other.bound) > self.limit()
-            || self.tokens.len().saturating_add(other.tokens.len())
-                > crate::script_budget::SCRIPT_COLLECTION_WORK
+            || self.tokens.len().saturating_add(other.tokens.len()) > self.token_limit
         {
             self.exceeded = true;
             return;

@@ -725,7 +725,7 @@ pub(super) fn execute_with_budget(
         return Err(invalid("SEARCH_TIMEDOUT Timeout limit was reached"));
     }
     #[cfg(feature = "lua")]
-    if let Some(project) = execution.sink.as_deref_mut() {
+    if execution.sink.is_some() || execution.budget.reply_limits().is_some() {
         let bound = aggregate::reply_bound(
             &result.rows,
             version,
@@ -746,9 +746,13 @@ pub(super) fn execute_with_budget(
         let read = crate::engine::ReadReply::Hybrid(&mut page);
         if let Some(trace) = profile.as_deref_mut() {
             trace.mark("Project", count);
-            return super::profile::emit_projected(trace, true, version, out, read, project);
+            return super::profile::emit_projected(trace, true, version, out, read, execution);
         }
-        project(out, read);
+        if let Some(project) = execution.sink.as_deref_mut() {
+            project(out, read);
+        } else {
+            read.append(out, version);
+        }
         return Ok(());
     }
     emit(result, opt.expand, version, started, out)?;

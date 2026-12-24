@@ -198,6 +198,7 @@ pub(crate) struct ProfileView<'a> {
     pub(crate) result: crate::engine::ReadReply<'a>,
     pub(crate) trace: super::projection::ProjectionPage,
     pub(crate) hybrid: bool,
+    pub(crate) bound: usize,
 }
 
 #[cfg(feature = "lua")]
@@ -231,9 +232,33 @@ pub(super) fn emit_projected<'a>(
     version: RespVersion,
     out: &mut Vec<u8>,
     read: crate::engine::ReadReply<'a>,
-    emit: &mut dyn FnMut(&mut Vec<u8>, crate::engine::ReadReply<'_>),
+    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
-    let mut diagnostic = super::projection::ProjectionPage::default();
+    use crate::engine::ReadReply;
+    let limits = execution
+        .budget
+        .reply_limits()
+        .unwrap_or(crate::commands::ReplyLimits::SERVICE);
+    let bound = match &read {
+        ReadReply::SearchProjection(page) => page.as_ref().map(|p| p.bound()),
+        ReadReply::SearchFields(page) => page.wire_bound(version, limits),
+        ReadReply::SearchIds(page) => page.wire_bound(version, limits),
+        ReadReply::SearchAggregate(page) => page.as_ref().map(|p| p.bound),
+        ReadReply::Hybrid(page) => page.as_ref().map(|p| p.bound),
+        _ => None,
+    }
+    .ok_or_else(|| invalid("ERR search profile result exceeds budget"))?;
+    let remaining = limits
+        .frame_bytes
+        .checked_sub(bound.saturating_add(64))
+        .ok_or_else(|| invalid("ERR search profile result exceeds budget"))?;
+    let mut diagnostic = super::projection::ProjectionPage::new(
+        crate::commands::ReplyLimits {
+            frame_bytes: remaining,
+            ..limits
+        },
+        execution.budget.collection_work().unwrap_or(usize::MAX),
+    );
     trace.emit(
         ReportOptions {
             version,
@@ -242,14 +267,19 @@ pub(super) fn emit_projected<'a>(
         },
         &mut diagnostic,
     );
-    emit(
-        out,
-        crate::engine::ReadReply::SearchProfile(Box::new(ProfileView {
-            result: read,
-            trace: diagnostic.finish()?,
-            hybrid,
-        })),
-    );
+    let trace = diagnostic.finish()?;
+    let bound = bound.saturating_add(trace.bound()).saturating_add(64);
+    let result = ReadReply::SearchProfile(Box::new(ProfileView {
+        result: read,
+        trace,
+        hybrid,
+        bound,
+    }));
+    if let Some(emit) = execution.sink.as_deref_mut() {
+        emit(out, result);
+    } else {
+        result.append(out, version);
+    }
     Ok(())
 }
 
@@ -278,7 +308,7 @@ pub(super) fn execute(
     let mut trace = Trace::new(limited);
 
     #[cfg(feature = "lua")]
-    if execution.sink.is_some() {
+    if execution.sink.is_some() || execution.budget.reply_limits().is_some() {
         if kind.eq_ignore_ascii_case(b"SEARCH") {
             return query::execute_profile_with_budget(
                 db,
@@ -323,17 +353,13 @@ pub(super) fn execute(
                 cursor: None,
                 bound,
             });
-            let emit = execution
-                .sink
-                .as_deref_mut()
-                .ok_or_else(|| invalid("missing script profile projection"))?;
             return emit_projected(
                 &mut trace,
                 false,
                 version,
                 out,
                 crate::engine::ReadReply::SearchAggregate(&mut page),
-                emit,
+                execution,
             );
         }
         return hybrid::execute_with_budget(

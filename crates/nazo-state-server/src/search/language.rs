@@ -37,11 +37,14 @@ pub(super) fn dictionary(
     let name = a.at(1);
     if dump {
         let words = state.dictionaries.get(name);
+        super::check_name_reply(
+            words.into_iter().flatten().map(Vec::as_slice),
+            words.map_or(0, BTreeSet::len),
+            execution.budget,
+            false,
+        )?;
         #[cfg(feature = "lua")]
         if let Some(emit) = execution.sink.as_deref_mut() {
-            if words.is_some_and(|words| words.len() >= crate::script_budget::SCRIPT_ITEMS) {
-                return Err(invalid("ERR script command reply exceeds budget"));
-            }
             let words: Vec<_> = words
                 .into_iter()
                 .flatten()

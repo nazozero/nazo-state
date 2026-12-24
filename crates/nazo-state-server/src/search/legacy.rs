@@ -142,9 +142,17 @@ pub(super) fn execute(
         let multi = verb.eq_ignore_ascii_case(b"FT.MGET");
         let n = if multi { a.len() - 2 } else { 1 };
         #[cfg(feature = "lua")]
-        if let Some(emit) = execution.sink.as_deref_mut() {
+        if execution.sink.is_some() || execution.budget.reply_limits().is_some() {
+            let limits = execution
+                .budget
+                .reply_limits()
+                .unwrap_or(crate::commands::ReplyLimits::SERVICE);
             let mut nodes = 1usize;
             let mut bound = 16usize;
+            let invalid = || super::invalid("ERR search reply exceeds budget");
+            if n.saturating_add(1) > limits.nodes {
+                return Err(invalid());
+            }
             let mut documents = Vec::new();
             for name in a.tail(2).take(n) {
                 let doc = read_document(
@@ -152,19 +160,22 @@ pub(super) fn execute(
                     id,
                     index,
                     name,
-                    crate::script_budget::SCRIPT_VALUE_BYTES,
+                    limits
+                        .value_bytes
+                        .min(limits.frame_bytes.saturating_sub(bound)),
                 )?;
                 nodes += 1;
                 if let Some(fields) = &doc {
                     nodes = nodes.saturating_add(fields.len().saturating_mul(2));
                     for (key, value) in fields.iter()? {
+                        if key.len() > limits.value_bytes || value.len() > limits.value_bytes {
+                            return Err(invalid());
+                        }
                         bound = bound.saturating_add(key.len() + value.len() + 32);
                     }
                 }
-                if nodes > crate::script_budget::SCRIPT_ITEMS
-                    || bound > crate::script_budget::SCRIPT_FRAME_BYTES
-                {
-                    return Err(super::invalid("ERR script command reply exceeds budget"));
+                if nodes > limits.nodes || bound > limits.frame_bytes {
+                    return Err(invalid());
                 }
                 documents.push(doc);
             }
@@ -173,7 +184,12 @@ pub(super) fn execute(
                 multi,
                 bound,
             });
-            emit(out, crate::engine::ReadReply::LegacyDocuments(&mut page));
+            let read = crate::engine::ReadReply::LegacyDocuments(&mut page);
+            if let Some(emit) = execution.sink.as_deref_mut() {
+                emit(out, read);
+            } else {
+                read.append(out, version);
+            }
             return Ok(true);
         }
         if multi {

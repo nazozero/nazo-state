@@ -1176,7 +1176,7 @@ pub(super) fn emit_page(
     execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
     #[cfg(feature = "lua")]
-    if let Some(project) = execution.sink.as_deref_mut() {
+    if execution.sink.is_some() || execution.budget.reply_limits().is_some() {
         let bound = reply_bound(
             &rows,
             v,
@@ -1193,7 +1193,12 @@ pub(super) fn emit_page(
             cursor,
             bound,
         });
-        project(out, crate::engine::ReadReply::SearchAggregate(&mut page));
+        let read = crate::engine::ReadReply::SearchAggregate(&mut page);
+        if let Some(project) = execution.sink.as_deref_mut() {
+            project(out, read);
+        } else {
+            read.append(out, v);
+        }
         return Ok(());
     }
     let _ = execution;

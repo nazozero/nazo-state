@@ -1256,16 +1256,7 @@ fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion)
         #[cfg(feature = "search")]
         ReadReply::SearchProjection(page) => Some(page.as_ref().expect("reply present").bound()),
         #[cfg(feature = "search")]
-        ReadReply::SearchProfile(page) => {
-            let result = nested_read_size(out, &page.result, inner)?;
-            let bound = result.saturating_add(page.trace.bound()).saturating_add(64);
-            if bound <= MAX_REPLY_FRAME {
-                Some(bound)
-            } else {
-                resp::error(out, "-ERR script command reply exceeds budget");
-                None
-            }
-        }
+        ReadReply::SearchProfile(page) => Some(page.bound),
         #[cfg(feature = "search")]
         ReadReply::SearchStatusNames(names) => Some(
             names
@@ -1291,41 +1282,23 @@ fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion)
             }))
         }
         #[cfg(feature = "search")]
-        ReadReply::SearchFields(page) => match page.wire_bound(inner) {
-            Some(size) => Some(size),
-            None => {
-                resp::error(out, "-ERR script command reply exceeds budget");
-                None
+        ReadReply::SearchFields(page) => {
+            match page.wire_bound(inner, crate::script_budget::reply_limits()) {
+                Some(size) => Some(size),
+                None => {
+                    resp::error(out, "-ERR script command reply exceeds budget");
+                    None
+                }
             }
-        },
+        }
         #[cfg(feature = "search")]
         ReadReply::SearchIds(page) => {
-            // The decoder limits aggregate nodes including parent containers.
-            let nodes = if inner == RespVersion::Resp2 {
-                page.names.len() + 2
-            } else {
-                11 + 5 * page.names.len()
-                    + usize::from(page.meta.timed_out)
-                    + usize::from(page.meta.prefix_limited)
-            };
-            let size = page.names.iter().try_fold(
-                if inner == RespVersion::Resp2 {
-                    3 + resp::decimal_digits(page.names.len() + 1)
-                        + integer_reply_size(page.meta.total)
-                } else {
-                    192 + 32 * page.names.len()
-                },
-                |size, name| {
-                    (name.len() <= MAX_BYTES).then(|| {
-                        size.saturating_add(name.len() + resp::decimal_digits(name.len()) + 5)
-                    })
-                },
-            );
-            if nodes <= MAX_ARGUMENTS && size.is_some_and(|size| size <= MAX_REPLY_FRAME) {
-                size
-            } else {
-                resp::error(out, "-ERR script command reply exceeds budget");
-                None
+            match page.wire_bound(inner, crate::script_budget::reply_limits()) {
+                Some(size) => Some(size),
+                None => {
+                    resp::error(out, "-ERR script command reply exceeds budget");
+                    None
+                }
             }
         }
         ReadReply::Array(values) | ReadReply::Set(values)

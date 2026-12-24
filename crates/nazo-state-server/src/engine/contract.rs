@@ -1209,6 +1209,52 @@ pub struct SearchPageMeta {
 
 #[cfg(all(feature = "lua", feature = "search"))]
 impl SearchIds<'_> {
+    pub(crate) fn bound_names<'a>(
+        meta: SearchPageMeta,
+        names: impl ExactSizeIterator<Item = &'a [u8]>,
+        version: RespVersion,
+        limits: crate::commands::ReplyLimits,
+    ) -> Option<usize> {
+        let count = names.len();
+        let nodes = if version == RespVersion::Resp2 {
+            count.saturating_add(2)
+        } else {
+            11usize
+                .saturating_add(5usize.saturating_mul(count))
+                .saturating_add(usize::from(meta.timed_out))
+                .saturating_add(usize::from(meta.prefix_limited))
+        };
+        if nodes > limits.nodes {
+            return None;
+        }
+        let mut size = if version == RespVersion::Resp2 {
+            3 + crate::resp::decimal_digits(count + 1)
+                + meta.total.unsigned_abs().checked_ilog10().unwrap_or(0) as usize
+                + usize::from(meta.total < 0)
+                + 4
+        } else {
+            192usize.saturating_add(32usize.saturating_mul(count))
+        };
+        for name in names {
+            if name.len() > limits.value_bytes {
+                return None;
+            }
+            size = size.checked_add(name.len() + crate::resp::decimal_digits(name.len()) + 5)?;
+            if size > limits.frame_bytes {
+                return None;
+            }
+        }
+        (size <= limits.frame_bytes).then_some(size)
+    }
+
+    pub(crate) fn wire_bound(
+        &self,
+        version: RespVersion,
+        limits: crate::commands::ReplyLimits,
+    ) -> Option<usize> {
+        Self::bound_names(self.meta, self.names.iter().copied(), version, limits)
+    }
+
     fn append(&self, out: &mut Vec<u8>, v: RespVersion) {
         use crate::search_cluster::query::Shape;
         let shape = Shape {
@@ -1281,9 +1327,28 @@ impl SearchFields {
         })
     }
 
-    pub(crate) fn wire_bound(&self, version: RespVersion) -> Option<usize> {
-        let rows = self.rows.len();
-        let fields = self.fields.len();
+    pub(crate) fn wire_bound(
+        &self,
+        version: RespVersion,
+        limits: crate::commands::ReplyLimits,
+    ) -> Option<usize> {
+        self.projected_bound(
+            version,
+            limits,
+            self.rows.len(),
+            self.fields.len(),
+            self.bytes.len(),
+        )
+    }
+
+    fn projected_bound(
+        &self,
+        version: RespVersion,
+        limits: crate::commands::ReplyLimits,
+        rows: usize,
+        fields: usize,
+        bytes: usize,
+    ) -> Option<usize> {
         let nodes = if version == RespVersion::Resp2 {
             2 + 2 * rows + 2 * fields
         } else {
@@ -1295,17 +1360,16 @@ impl SearchFields {
         let bound = 192usize
             .saturating_add(48 * rows)
             .saturating_add(32 * fields)
-            .saturating_add(self.bytes.len());
-        (nodes <= crate::script_budget::SCRIPT_ITEMS
-            && bound <= crate::script_budget::SCRIPT_FRAME_BYTES)
-            .then_some(bound)
+            .saturating_add(bytes);
+        (nodes <= limits.nodes && bound <= limits.frame_bytes).then_some(bound)
     }
 
     pub(crate) fn push<'a>(
         &mut self,
         name: &[u8],
-        fields: impl ExactSizeIterator<Item = (&'a [u8], Option<&'a [u8]>)>,
+        fields: impl ExactSizeIterator<Item = (&'a [u8], Option<&'a [u8]>)> + Clone,
         version: RespVersion,
+        limits: crate::commands::ReplyLimits,
     ) -> io::Result<()> {
         let invalid = || {
             io::Error::new(
@@ -1313,35 +1377,47 @@ impl SearchFields {
                 "ERR script command reply exceeds budget",
             )
         };
-        // Bound metadata before storing it, and copy each byte at most once.
-        if self.fields.len().saturating_add(fields.len()) > crate::script_budget::SCRIPT_ITEMS {
+        // Project the actual row shape and byte lengths before growing any arena.
+        let mut bytes = self.bytes.len();
+        for value in std::iter::once(name).chain(
+            fields
+                .clone()
+                .flat_map(|(key, value)| std::iter::once(key).chain(value)),
+        ) {
+            if value.len() > limits.value_bytes {
+                return Err(invalid());
+            }
+            bytes = bytes.checked_add(value.len()).ok_or_else(invalid)?;
+        }
+        if bytes > limits.value_bytes
+            || self
+                .projected_bound(
+                    version,
+                    limits,
+                    self.rows.len().saturating_add(1),
+                    self.fields.len().saturating_add(fields.len()),
+                    bytes,
+                )
+                .is_none()
+        {
             return Err(invalid());
         }
-        fn append(bytes: &mut Vec<u8>, value: &[u8]) -> io::Result<std::ops::Range<usize>> {
+        fn append(bytes: &mut Vec<u8>, value: &[u8]) -> std::ops::Range<usize> {
             let start = bytes.len();
-            if start.saturating_add(value.len()) > crate::script_budget::SCRIPT_VALUE_BYTES {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "ERR script command reply exceeds budget",
-                ));
-            }
             bytes.extend_from_slice(value);
-            Ok(start..bytes.len())
+            start..bytes.len()
         }
-        let name = append(&mut self.bytes, name)?;
+        let name = append(&mut self.bytes, name);
         let start = self.fields.len();
         for (key, value) in fields {
-            let key = append(&mut self.bytes, key)?;
-            let value = value
-                .map(|value| append(&mut self.bytes, value))
-                .transpose()?;
+            let key = append(&mut self.bytes, key);
+            let value = value.map(|value| append(&mut self.bytes, value));
             self.fields.push((key, value));
         }
         self.rows.push(SearchFieldRow {
             name,
             fields: start..self.fields.len(),
         });
-        self.wire_bound(version).ok_or_else(invalid)?;
         Ok(())
     }
 

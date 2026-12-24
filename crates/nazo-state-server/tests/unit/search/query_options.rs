@@ -176,3 +176,136 @@ fn script_nocontent_emits_borrowed_native_ids_without_wire() {
     #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
     assert_eq!(std::mem::size_of::<ReadReply<'_>>(), 24);
 }
+
+#[cfg(feature = "lua")]
+#[test]
+fn search_policy_limits_actual_replies_without_requiring_a_typed_sink() {
+    use crate::{
+        commands::{ExecutionBudget, ExecutionLimits, NativeExecution, ReplyLimits},
+        resp_codec::RespVersion,
+    };
+    use nazo_state::{ByteStore, DatabaseId};
+    const FULL: ExecutionLimits = match crate::script_budget::EXECUTION {
+        ExecutionBudget::Limited(limits) => *limits,
+        ExecutionBudget::Service => panic!("expected numeric policy"),
+    };
+    const SMALL: ExecutionLimits = ExecutionLimits {
+        reply: ReplyLimits {
+            nodes: 2,
+            value_bytes: 8,
+            frame_bytes: 32,
+        },
+        ..FULL
+    };
+    const FRAME: ExecutionLimits = ExecutionLimits {
+        reply: ReplyLimits {
+            nodes: 128,
+            value_bytes: 4096,
+            frame_bytes: 256,
+        },
+        ..FULL
+    };
+
+    let db = ByteStore::new(4);
+    let catalog = crate::search::Catalog::default();
+    let scope = catalog.scope(false);
+    let mut wire = Vec::new();
+    scope
+        .run(
+            &db,
+            DatabaseId(0),
+            Args::Borrowed(&[
+                b"FT.CREATE",
+                b"idx",
+                b"ON",
+                b"HASH",
+                b"PREFIX",
+                b"1",
+                b"doc:",
+                b"SCHEMA",
+                b"tag",
+                b"TAG",
+            ]),
+            RespVersion::Resp2,
+            &mut wire,
+        )
+        .unwrap();
+    assert_eq!(wire, b"+OK\r\n");
+    for (key, value) in [
+        (b"doc:1".as_slice(), b"live".as_slice()),
+        (b"doc:2", b"other"),
+    ] {
+        wire.clear();
+        crate::engine::execute_version(
+            &db,
+            Args::Borrowed(&[b"HSET", key, b"tag", value]),
+            &mut wire,
+            RespVersion::Resp2,
+        )
+        .unwrap();
+        assert_eq!(wire, b":1\r\n");
+    }
+    scope.finish(&db).unwrap();
+    let run = |args: &[&[u8]], version, budget| {
+        let mut wire = Vec::new();
+        let mut execution = NativeExecution { budget, sink: None };
+        scope.run_with_budget(
+            &db,
+            DatabaseId(0),
+            Args::Borrowed(args),
+            version,
+            &mut wire,
+            &mut execution,
+        )?;
+        Ok::<_, std::io::Error>(wire)
+    };
+    let cases: &[&[&[u8]]] = &[
+        &[b"FT.SEARCH", b"idx", b"*", b"NOCONTENT"],
+        &[b"FT.SEARCH", b"idx", b"*", b"RETURN", b"1", b"tag"],
+        &[b"FT.SEARCH", b"idx", b"*", b"WITHSCORES"],
+        &[b"FT.MGET", b"idx", b"doc:1", b"doc:2"],
+        &[b"FT.TAGVALS", b"idx", b"tag"],
+    ];
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        for args in cases {
+            let ordinary = run(args, version, ExecutionBudget::Service).unwrap();
+            let limited = run(args, version, ExecutionBudget::Limited(&FULL)).unwrap();
+            assert_eq!(limited, ordinary, "{args:?} {version:?}");
+            assert!(
+                run(args, version, ExecutionBudget::Limited(&SMALL))
+                    .is_ok_and(|wire| wire.starts_with(b"-ERR")
+                        && wire.windows(6).any(|part| part == b"budget")),
+                "{args:?}"
+            );
+        }
+        for args in [
+            [b"FT.INFO".as_slice(), b"idx"].as_slice(),
+            [
+                b"FT.PROFILE".as_slice(),
+                b"idx",
+                b"SEARCH",
+                b"QUERY",
+                b"*",
+                b"NOCONTENT",
+            ]
+            .as_slice(),
+            [
+                b"FT.PROFILE".as_slice(),
+                b"idx",
+                b"AGGREGATE",
+                b"QUERY",
+                b"*",
+            ]
+            .as_slice(),
+        ] {
+            let response = run(args, version, ExecutionBudget::Limited(&FULL)).unwrap();
+            assert!(matches!(response.first(), Some(b'*' | b'%')), "{args:?}");
+            assert!(
+                run(args, version, ExecutionBudget::Limited(&FRAME))
+                    .is_ok_and(|wire| wire.starts_with(b"-ERR")
+                        && wire.windows(6).any(|part| part == b"budget")),
+                "{args:?}"
+            );
+        }
+    }
+}

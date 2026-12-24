@@ -576,6 +576,7 @@ impl FunctionReply {
                     result,
                     trace,
                     hybrid,
+                    ..
                 } = *page;
                 Self::SearchProfile {
                     result: Box::new(Self::from_read(result, capacity)),
@@ -1179,6 +1180,7 @@ pub(super) fn read_to_lua(
                 result,
                 trace,
                 hybrid,
+                ..
             } = *page;
             let result = read_to_lua(lua, result, inner)?;
             read_search_profile(lua, result, &trace, hybrid, inner)
