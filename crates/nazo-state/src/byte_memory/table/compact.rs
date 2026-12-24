@@ -55,25 +55,25 @@ impl<const N: usize> Storage for Short<N> {
 }
 use super::{EntryRef, HashTable, Instant, RandomState, Storage};
 
-const PERMANENT: u32 = u32::MAX;
-const BY_KEY: u32 = u32::MAX - 1;
-enum DeadlineSlot {
+pub(super) const PERMANENT: u32 = u32::MAX;
+pub(super) const BY_KEY: u32 = u32::MAX - 1;
+pub(super) enum DeadlineSlot {
     Live(Instant),
     Free(u32),
 }
 // A shard owns this typed slot arena. Handles can move during sweep because
 // compact rows are their only owners, under the same exclusive guard.
-const WARM_DEADLINES: usize = 128;
+pub(super) const WARM_DEADLINES: usize = 128;
 // Only overflow owners need to count separately allocated keys.
 #[derive(Default)]
 struct OverflowDeadlines {
     rows: hashbrown::HashMap<Box<[u8]>, Instant, RandomState>,
     key_bytes: usize,
 }
-struct Deadlines {
-    slots: Vec<DeadlineSlot>,
-    free: u32,
-    live: u32,
+pub(super) struct Deadlines {
+    pub(super) slots: Vec<DeadlineSlot>,
+    pub(super) free: u32,
+    pub(super) live: u32,
     // Keep the overflow map header outside every ordinary shard.
     excess: Option<Box<OverflowDeadlines>>,
 }
@@ -88,7 +88,47 @@ impl Default for Deadlines {
     }
 }
 impl Deadlines {
-    fn sparse(&self) -> bool {
+    pub(super) fn is_empty(&self) -> bool {
+        self.live == 0 && !self.has_excess()
+    }
+    pub(super) fn bytes(&self) -> usize {
+        let deadlines = self.slots.capacity() * std::mem::size_of::<DeadlineSlot>();
+        let excess = self.excess.as_ref().map_or(0, |x| {
+            x.rows.allocation_size() + std::mem::size_of::<OverflowDeadlines>() + x.key_bytes
+        });
+        deadlines + excess
+    }
+    pub(super) fn slot_bytes(id: u32, key_len: usize) -> usize {
+        match id {
+            PERMANENT => 0,
+            BY_KEY => std::mem::size_of::<(Box<[u8]>, Instant)>() + key_len + 1,
+            _ => std::mem::size_of::<DeadlineSlot>(),
+        }
+    }
+    pub(super) fn reclaim_idle(&mut self) -> bool {
+        if self.slots.is_empty() && self.slots.capacity() > WARM_DEADLINES {
+            self.slots = Vec::new();
+        }
+        if self
+            .excess
+            .as_ref()
+            .is_some_and(|x| x.rows.is_empty() && x.rows.capacity() > WARM_DEADLINES)
+        {
+            self.excess = None;
+        }
+        self.sparse() || self.sparse_excess()
+    }
+    pub(super) fn shrink_excess_if_sparse(&mut self) {
+        if self.sparse_excess() {
+            let mut replacement = hashbrown::HashMap::with_hasher(RandomState::new());
+            let rows = &mut self.excess.as_deref_mut().unwrap().rows;
+            if replacement.try_reserve(rows.len()).is_ok() {
+                replacement.extend(rows.drain());
+                *rows = replacement;
+            }
+        }
+    }
+    pub(super) fn sparse(&self) -> bool {
         self.live != 0
             && self.slots.capacity() > WARM_DEADLINES
             && self.live as usize <= self.slots.capacity() / 8
@@ -96,7 +136,7 @@ impl Deadlines {
     fn has_excess(&self) -> bool {
         self.excess.as_ref().is_some_and(|x| !x.rows.is_empty())
     }
-    fn sparse_excess(&self) -> bool {
+    pub(super) fn sparse_excess(&self) -> bool {
         self.excess.as_ref().is_some_and(|x| {
             let rows = &x.rows;
             !rows.is_empty()
@@ -125,7 +165,8 @@ impl Deadlines {
         }
         Some((due, next))
     }
-    fn get(&self, id: u32, key: &[u8]) -> Option<Instant> {
+    #[inline]
+    pub(super) fn get(&self, id: u32, key: &[u8]) -> Option<Instant> {
         match id {
             PERMANENT => None,
             BY_KEY => Some(self.excess.as_ref().unwrap().rows[key]),
@@ -161,7 +202,7 @@ impl Deadlines {
         }
         BY_KEY
     }
-    fn assign(&mut self, id: &mut u32, key: &[u8], at: Option<Instant>, limit: u32) {
+    pub(super) fn assign(&mut self, id: &mut u32, key: &[u8], at: Option<Instant>, limit: u32) {
         if *id == PERMANENT && at.is_none() {
             return;
         }
@@ -178,7 +219,7 @@ impl Deadlines {
     // Exchange and removal need both liveness and retirement. Take the
     // deadline once, including when it is owned by the keyed overflow map.
     #[inline(never)]
-    fn release(&mut self, id: u32, key: &[u8]) -> Instant {
+    pub(super) fn release(&mut self, id: u32, key: &[u8]) -> Instant {
         if id == BY_KEY {
             let excess = self.excess.as_mut().unwrap();
             let at = excess.rows.remove(key).expect("occupied keyed deadline");

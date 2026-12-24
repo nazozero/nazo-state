@@ -22,8 +22,11 @@ impl RetiredPayload {
         bytes
     }
 }
-const _: () = assert!(size_of::<Heap>() == 48 && size_of::<Packed>() == 24);
+const _: () = assert!(
+    size_of::<Heap>() == 48 && size_of::<Row<Heap, ()>>() == 48 && size_of::<Packed>() == 24
+);
 use compact::Compact;
+use std::sync::atomic::AtomicU32;
 
 #[inline]
 fn key_eq(a: &[u8], b: &[u8]) -> bool {
@@ -76,6 +79,7 @@ impl std::ops::SubAssign for Footprint {
 }
 
 pub(crate) trait Storage {
+    const INLINE_STAMP: bool = false;
     fn new(key: &[u8], value: &[u8]) -> Self;
     fn key(&self) -> &[u8];
     fn matches_key(&self, key: &[u8]) -> bool {
@@ -83,6 +87,9 @@ pub(crate) trait Storage {
     }
     fn value(&self) -> &[u8];
     fn value_mut(&mut self) -> &mut [u8];
+    fn stamp(&self) -> Option<&AtomicU32> {
+        None
+    }
     fn raw_storage(&self) -> bool {
         true
     }
@@ -200,12 +207,22 @@ impl Storage for Packed {
         &mut self.bytes[..self.value_len & !PACKED_NO_EVICT]
     }
 }
+const HEAP_DEADLINE_SHIFT: u32 = 5;
+const HEAP_NO_EVICT: u32 = 1 << 31;
+const HEAP_DEADLINE_ESCAPE: u32 = (u32::MAX >> 1) >> HEAP_DEADLINE_SHIFT;
+const HEAP_DEADLINE_LIMIT: u32 = HEAP_DEADLINE_ESCAPE - 1;
+
 pub(super) struct Heap {
-    key_len: u8,
-    key: [u8; SHORT_KEY],
     data: Payload<Vec<u8>>,
+    key: [u8; SHORT_KEY],
+    header: u32,
+    pub(super) stamp: AtomicU32,
 }
 impl Storage for Heap {
+    const INLINE_STAMP: bool = true;
+    fn stamp(&self) -> Option<&AtomicU32> {
+        Some(&self.stamp)
+    }
     fn raw_storage(&self) -> bool {
         matches!(self.data, Payload::Raw(_))
     }
@@ -219,19 +236,19 @@ impl Storage for Heap {
         self.data.capacity()
     }
     fn no_evict(&self) -> bool {
-        self.key_len & 128 != 0
+        self.header & HEAP_NO_EVICT != 0
     }
     fn set_no_evict(&mut self, enabled: bool) {
-        self.key_len = (self.key_len & 127) | if enabled { 128 } else { 0 };
+        self.header = (self.header & !HEAP_NO_EVICT) | if enabled { HEAP_NO_EVICT } else { 0 };
     }
     fn new(key: &[u8], value: &[u8]) -> Self {
         Self::owned(key, copy_payload(value))
     }
     fn key(&self) -> &[u8] {
-        &self.key[..(self.key_len & 31) as usize]
+        &self.key[..(self.header & 31) as usize]
     }
     fn matches_key(&self, key: &[u8]) -> bool {
-        if usize::from(self.key_len & 31) != key.len() {
+        if (self.header & 31) as usize != key.len() {
             return false;
         }
         if let Ok(full) = <&[u8; SHORT_KEY]>::try_from(key) {
@@ -247,13 +264,41 @@ impl Storage for Heap {
     }
 }
 impl Heap {
+    #[inline]
+    pub(super) fn is_permanent(&self) -> bool {
+        (self.header & !HEAP_NO_EVICT) >> HEAP_DEADLINE_SHIFT == 0
+    }
+    #[inline]
+    fn stored_deadline(&self) -> u32 {
+        match (self.header & !HEAP_NO_EVICT) >> HEAP_DEADLINE_SHIFT {
+            0 => compact::PERMANENT,
+            HEAP_DEADLINE_ESCAPE => compact::BY_KEY,
+            slot => slot - 1,
+        }
+    }
+    #[inline]
+    fn set_stored_deadline(&mut self, id: u32) {
+        let code = match id {
+            compact::PERMANENT => 0,
+            compact::BY_KEY => HEAP_DEADLINE_ESCAPE,
+            slot => slot + 1,
+        };
+        debug_assert!(code <= HEAP_DEADLINE_ESCAPE);
+        self.header = (self.header & (((1 << HEAP_DEADLINE_SHIFT) - 1) | HEAP_NO_EVICT))
+            | (code << HEAP_DEADLINE_SHIFT);
+    }
+    #[inline]
+    fn deadline_bytes(&self) -> usize {
+        compact::Deadlines::slot_bytes(self.stored_deadline(), self.key().len())
+    }
     fn owned(key: &[u8], data: Vec<u8>) -> Self {
         let mut stored = [0; SHORT_KEY];
         stored[..key.len()].copy_from_slice(key);
         Self {
-            key_len: key.len() as u8,
-            key: stored,
             data: Payload::Raw(data),
+            key: stored,
+            header: key.len() as u32,
+            stamp: AtomicU32::new(0),
         }
     }
     pub(super) fn replace_owned(&mut self, value: Vec<u8>) -> Option<RetiredPayload> {
@@ -302,39 +347,22 @@ impl Heap {
         v
     }
 }
-impl Rows<Heap> {
-    fn set_heap(
-        &mut self,
-        hasher: &RandomState,
-        h: u64,
-        i: Option<usize>,
-        k: &[u8],
-        v: &[u8],
-        at: Option<Instant>,
-    ) -> Option<RetiredPayload> {
-        if let Some(i) = i {
-            let row = self.rows.get_bucket_mut(i).unwrap();
-            if row.body.no_evict() && row.expires_at.is_some_and(|at| at <= Instant::now()) {
-                row.body.set_no_evict(false);
-            }
-            row.expires_at = at;
-            let before = row.body.footprint();
-            let retired = row.body.replace_value(v);
-            self.allocated = self.allocated - before + row.body.footprint();
-            retired
-        } else {
-            let row: Row<Heap> = Row::new(k, v, at);
-            self.allocated += row.body.footprint();
-            access::insert(&mut self.rows, &mut self.access, h, row, |r| {
-                hasher.hash_bytes(r.body.key())
-            });
-            None
-        }
-    }
+#[derive(Default)]
+struct HeapDeadlines {
+    earliest: Option<Instant>,
+    time: compact::Deadlines,
 }
 pub(crate) trait StoredDeadline: Copy {
     fn store(deadline: Option<Instant>) -> Self;
     fn get(self) -> Option<Instant>;
+}
+impl StoredDeadline for () {
+    fn store(deadline: Option<Instant>) -> Self {
+        assert!(deadline.is_none());
+    }
+    fn get(self) -> Option<Instant> {
+        None
+    }
 }
 impl StoredDeadline for Option<Instant> {
     fn store(deadline: Option<Instant>) -> Self {
@@ -477,9 +505,17 @@ impl<B: Storage, D: StoredDeadline> Rows<B, D> {
             expires_at: D::store(at),
         };
         self.allocated += row.body.footprint();
-        access::insert(&mut self.rows, &mut self.access, hash, row, |r| {
-            hasher.hash_bytes(r.body.key())
-        });
+        if B::INLINE_STAMP {
+            if let Some(access) = &self.access {
+                access.inline(row.body.stamp().unwrap()).reset();
+            }
+            self.rows
+                .insert_unique(hash, row, |r| hasher.hash_bytes(r.body.key()));
+        } else {
+            access::insert(&mut self.rows, &mut self.access, hash, row, |r| {
+                hasher.hash_bytes(r.body.key())
+            });
+        }
     }
 
     fn remove(&mut self, bucket: usize) -> Row<B, D> {
@@ -512,11 +548,10 @@ pub(crate) enum Bucket {
 #[repr(C)]
 pub(crate) struct Table<L: LongStorage = Packed> {
     pub(super) signals: super::signals::Signals,
-    heap: Rows<Heap>,
+    heap: Rows<Heap, ()>,
     short: Compact,
-    // Earliest possible heap expiry under the shard guard. Compact deadlines
-    // can wake the same shard without touching unrelated heap rows.
-    heap_deadline: Option<Instant>,
+    // On-demand deadline directory for heap rows. Permanent shards pay zero bytes.
+    heap_deadlines: Option<Box<HeapDeadlines>>,
     long: Rows<L, L::Deadline>,
     #[cfg(feature = "key-watch")]
     pub(super) watches: super::watch::Watches,
@@ -526,7 +561,7 @@ impl<L: LongStorage> Default for Table<L> {
         Self {
             short: Compact::default(),
             heap: Rows::default(),
-            heap_deadline: None,
+            heap_deadlines: None,
             long: Rows::default(),
             signals: Default::default(),
             #[cfg(feature = "key-watch")]
@@ -560,10 +595,159 @@ fn note_earlier(bound: &mut Option<Instant>, deadline: Option<Instant>) {
 }
 
 impl<L: LongStorage> Table<L> {
+    #[inline]
+    fn heap_expiry(&self, row: &Row<Heap, ()>) -> Option<Instant> {
+        let id = row.body.stored_deadline();
+        if id == compact::PERMANENT {
+            None
+        } else {
+            self.heap_deadlines
+                .as_ref()
+                .unwrap()
+                .time
+                .get(id, row.body.key())
+        }
+    }
+    #[inline]
+    pub(super) fn heap_bucket_expiry(&self, i: usize) -> Option<Instant> {
+        self.heap_expiry(self.heap.rows.get_bucket(i)?)
+    }
+    #[inline]
+    fn assign_heap_deadline(&mut self, i: usize, at: Option<Instant>) {
+        let row = self.heap.rows.get_bucket_mut(i).unwrap();
+        let mut id = row.body.stored_deadline();
+        if id == compact::PERMANENT && at.is_none() {
+            return;
+        }
+        let hd = self.heap_deadlines.get_or_insert_default();
+        hd.time
+            .assign(&mut id, row.body.key(), at, HEAP_DEADLINE_LIMIT);
+        row.body.set_stored_deadline(id);
+        note_earlier(&mut hd.earliest, at);
+    }
+    fn release_heap_deadline(&mut self, body: &mut Heap) -> (Option<Instant>, usize) {
+        let id = body.stored_deadline();
+        if id == compact::PERMANENT {
+            return (None, 0);
+        }
+        let released = if id == compact::BY_KEY {
+            body.key().len()
+        } else {
+            0
+        };
+        let hd = self.heap_deadlines.as_mut().unwrap();
+        let at = hd.time.release(id, body.key());
+        body.set_stored_deadline(compact::PERMANENT);
+        (Some(at), released)
+    }
+    fn heap_deadline_bytes(&self) -> usize {
+        self.heap_deadlines.as_ref().map_or(0, |hd| {
+            std::mem::size_of::<HeapDeadlines>() + hd.time.bytes()
+        })
+    }
+    #[inline]
+    fn heap_entry(&self, i: usize, now: impl FnOnce() -> Instant) -> Option<EntryRef<'_, [u8]>> {
+        let row = self.heap.rows.get_bucket(i).unwrap();
+        let (expires_at, deadline_bytes) = if row.body.is_permanent() {
+            (None, 0)
+        } else {
+            let at = self.heap_expiry(row);
+            if at.is_some_and(|d| now() >= d) {
+                return None;
+            }
+            (at, row.body.deadline_bytes())
+        };
+        let mut entry = EntryRef {
+            allocated_bytes: std::mem::size_of_val(row)
+                + row.body.allocated_bytes()
+                + 1
+                + deadline_bytes,
+            access: None,
+            access_word: 0,
+            no_evict: row.body.no_evict(),
+            value: row.body.value(),
+            expires_at,
+        };
+        if let Some(access) = &self.heap.access {
+            let cell = access.inline(&row.body.stamp);
+            cell.read_touch();
+            entry.access_word = cell.word();
+            entry.access = Some(cell);
+        }
+        Some(entry)
+    }
+    #[inline]
+    fn heap_lookup(&self, h: u64, k: &[u8], now: impl FnOnce() -> Instant) -> Option<&[u8]> {
+        let row = self.heap.rows.find(h, |r| r.body.matches_key(k))?;
+        if !row.body.is_permanent() && self.heap_expiry(row).is_some_and(|at| now() >= at) {
+            return None;
+        }
+        if let Some(access) = &self.heap.access {
+            access.inline(&row.body.stamp).read_touch();
+        }
+        Some(row.body.value())
+    }
+    fn set_heap_row(
+        &mut self,
+        hasher: &RandomState,
+        h: u64,
+        i: Option<usize>,
+        k: &[u8],
+        v: &[u8],
+        at: Option<Instant>,
+    ) -> Option<RetiredPayload> {
+        if let Some(i) = i {
+            let expired = {
+                let row = self.heap.rows.get_bucket(i).unwrap();
+                row.body.no_evict()
+                    && !row.body.is_permanent()
+                    && self.heap_expiry(row).is_some_and(|t| t <= Instant::now())
+            };
+            if expired {
+                self.heap
+                    .rows
+                    .get_bucket_mut(i)
+                    .unwrap()
+                    .body
+                    .set_no_evict(false);
+            }
+            self.assign_heap_deadline(i, at);
+            let row = self.heap.rows.get_bucket_mut(i).unwrap();
+            let before = row.body.footprint();
+            let retired = row.body.replace_value(v);
+            self.heap.allocated = self.heap.allocated - before + row.body.footprint();
+            retired
+        } else {
+            let body = Heap::new(k, v);
+            if let Some(access) = &self.heap.access {
+                access.inline(&body.stamp).reset();
+            }
+            self.heap.allocated += body.footprint();
+            let idx = self
+                .heap
+                .rows
+                .insert_unique(
+                    h,
+                    Row {
+                        body,
+                        expires_at: (),
+                    },
+                    |r| hasher.hash_bytes(r.body.key()),
+                )
+                .bucket_index();
+            if at.is_some() {
+                self.assign_heap_deadline(idx, at);
+            }
+            None
+        }
+    }
     fn access_word(&self, bucket: Bucket) -> u32 {
         match bucket {
             Bucket::Short(i) => self.short.access_word(i),
-            Bucket::Heap(i) => self.heap.access.as_ref().map_or(0, |a| a.word(i)),
+            Bucket::Heap(i) => self.heap.access.as_ref().map_or(0, |a| {
+                a.inline(&self.heap.rows.get_bucket(i).unwrap().body.stamp)
+                    .word()
+            }),
             Bucket::Long(i) => self.long.access.as_ref().map_or(0, |a| a.word(i)),
         }
     }
@@ -572,7 +756,8 @@ impl<L: LongStorage> Table<L> {
             Bucket::Short(i) => self.short.set_access_word(i, word),
             Bucket::Heap(i) => {
                 if let Some(a) = &self.heap.access {
-                    a.set(i, word)
+                    a.inline(&self.heap.rows.get_bucket(i).unwrap().body.stamp)
+                        .set(word);
                 }
             }
             Bucket::Long(i) => {
@@ -587,7 +772,8 @@ impl<L: LongStorage> Table<L> {
             Bucket::Short(i) => self.short.modified(i),
             Bucket::Heap(i) => {
                 if let Some(a) = &self.heap.access {
-                    a.modified(i)
+                    a.inline(&self.heap.rows.get_bucket(i).unwrap().body.stamp)
+                        .modified();
                 }
             }
             Bucket::Long(i) => {
@@ -612,12 +798,8 @@ impl<L: LongStorage> Table<L> {
                     .expires_at
                     .is_none_or(|at| at > Instant::now()),
                 Bucket::Heap(i) => self
-                    .heap
-                    .rows
-                    .get_bucket(i)
-                    .unwrap()
-                    .entry(Instant::now)
-                    .is_some(),
+                    .heap_expiry(self.heap.rows.get_bucket(i).unwrap())
+                    .is_none_or(|at| at > Instant::now()),
                 Bucket::Long(i) => self
                     .long
                     .rows
@@ -671,17 +853,26 @@ impl<L: LongStorage> Table<L> {
 impl Table {
     pub(super) fn configure_access(&mut self, settings: Option<std::sync::Arc<access::Settings>>) {
         self.short.configure_access(settings.clone());
-        for (slot, buckets) in [
-            (&mut self.heap.access, self.heap.rows.num_buckets()),
-            (&mut self.long.access, self.long.rows.num_buckets()),
-        ] {
-            match &settings {
-                None => *slot = None,
-                Some(settings) if slot.is_none() => {
-                    *slot = Some(Box::new(Access::new(settings.clone(), buckets)))
+        match &settings {
+            None => self.heap.access = None,
+            Some(settings) if self.heap.access.is_none() => {
+                let a = Box::new(Access::new(settings.clone(), 0));
+                for row in &self.heap.rows {
+                    a.inline(&row.body.stamp).reset();
                 }
-                _ => {}
+                self.heap.access = Some(a);
             }
+            _ => {}
+        }
+        match &settings {
+            None => self.long.access = None,
+            Some(settings) if self.long.access.is_none() => {
+                self.long.access = Some(Box::new(Access::new(
+                    settings.clone(),
+                    self.long.rows.num_buckets(),
+                )));
+            }
+            _ => {}
         }
     }
     pub(super) fn key_memory(&self, bucket: Bucket) -> super::KeyMemory {
@@ -693,14 +884,18 @@ impl Table {
                     .map(|s| (s.allocated(), "hash", "native-hash"))
             })
         {
-            let (stamp, expires_at, no_evict, size) = match bucket {
+            let (stamp, expires_at, no_evict, size, extra) = match bucket {
                 Bucket::Heap(i) => {
                     let row = self.heap.rows.get_bucket(i).unwrap();
                     (
-                        self.heap.access.as_ref().map(|a| a.summary(i)),
-                        row.expires_at,
+                        self.heap
+                            .access
+                            .as_ref()
+                            .map(|a| a.inline(&row.body.stamp).summary()),
+                        self.heap_expiry(row),
                         row.body.no_evict(),
                         size_of_val(row),
+                        row.body.deadline_bytes(),
                     )
                 }
                 Bucket::Long(i) => {
@@ -710,13 +905,14 @@ impl Table {
                         row.expires_at,
                         row.body.no_evict(),
                         size_of_val(row),
+                        usize::from(self.long.access.is_some()) * 4,
                     )
                 }
                 Bucket::Short(_) => unreachable!(),
             };
             let (idle_seconds, frequency) = stamp.unwrap_or_default();
             return super::KeyMemory {
-                allocated_bytes: size + 1 + allocated + usize::from(stamp.is_some()) * 4,
+                allocated_bytes: size + 1 + allocated + extra,
                 idle_seconds,
                 frequency,
                 no_evict,
@@ -731,7 +927,13 @@ impl Table {
                 let (_, stamp, encoding) = self.short.key_memory(i);
                 (stamp, encoding)
             }
-            Bucket::Heap(i) => (self.heap.access.as_ref().map(|a| a.summary(i)), "heap"),
+            Bucket::Heap(i) => (
+                self.heap.access.as_ref().map(|a| {
+                    a.inline(&self.heap.rows.get_bucket(i).unwrap().body.stamp)
+                        .summary()
+                }),
+                "heap",
+            ),
             Bucket::Long(i) => (self.long.access.as_ref().map(|a| a.summary(i)), "packed"),
         };
         let allocated_bytes = row.allocated_bytes;
@@ -756,6 +958,7 @@ impl Table {
                 + self.long.allocated.allocated
                 + self.heap.rows.allocation_size()
                 + self.long.rows.allocation_size()
+                + self.heap_deadline_bytes()
                 + self
                     .heap
                     .access
@@ -800,7 +1003,7 @@ impl Table {
             hash,
             home,
             mask,
-            |row| (row.body.key(), row.body.value(), row.expires_at),
+            |row| (row.body.key(), row.body.value(), self.heap_expiry(row)),
             &mut visit,
         )?;
         visit_home(
@@ -837,7 +1040,7 @@ impl Table {
             }
             Bucket::Heap(i) => {
                 let row = self.heap.rows.get_bucket(i).unwrap();
-                row.body.no_evict() && row.expires_at.is_none_or(|at| at > now)
+                row.body.no_evict() && self.heap_expiry(row).is_none_or(|at| at > now)
             }
             Bucket::Long(i) => {
                 let row = self.long.rows.get_bucket(i).unwrap();
@@ -876,7 +1079,12 @@ impl Table {
                 Payload::Raw(v) => SnapshotValue::Bytes(v),
                 Payload::Native(s) => s.snapshot(),
             };
-            visit(row.body.key(), value, row.expires_at, row.body.no_evict())?;
+            visit(
+                row.body.key(),
+                value,
+                self.heap_expiry(row),
+                row.body.no_evict(),
+            )?;
         }
         for row in &self.long.rows {
             let value = match &row.body.bytes {
@@ -890,9 +1098,14 @@ impl Table {
 
     pub(super) fn shrink_to_fit(&mut self, hash: &RandomState) {
         self.short.shrink_to_fit(hash);
-        access::shrink(&mut self.heap.rows, &mut self.heap.access, |row| {
-            hash.hash_bytes(row.body.key())
-        });
+        self.heap
+            .rows
+            .shrink_to_fit(|row| hash.hash_bytes(row.body.key()));
+        if let Some(hd) = &mut self.heap_deadlines
+            && hd.time.is_empty()
+        {
+            self.heap_deadlines = None;
+        }
         access::shrink(&mut self.long.rows, &mut self.long.access, |row| {
             hash.hash_bytes(row.body.key())
         });
@@ -905,7 +1118,15 @@ impl Table {
     }
 
     pub(super) fn reclaim_idle_deadlines(&mut self) -> bool {
-        self.short.reclaim_idle()
+        let mut sparse = self.short.reclaim_idle();
+        if let Some(hd) = &mut self.heap_deadlines {
+            if hd.time.is_empty() {
+                self.heap_deadlines = None;
+            } else if hd.time.reclaim_idle() {
+                sparse = true;
+            }
+        }
+        sparse
     }
 
     #[inline]
@@ -933,19 +1154,7 @@ impl Table {
         v: &[u8],
         at: Option<Instant>,
     ) -> Option<usize> {
-        if k.len() > SHORT_KEY {
-            return None;
-        }
-        if direct_expiry(k, v, true, at) {
-            if self.heap.rows.len() == self.heap.rows.capacity() {
-                return None;
-            }
-            let before = self.heap.allocated.allocated;
-            note_earlier(&mut self.heap_deadline, at);
-            self.heap.put(hash, h, None, k, v, at);
-            return Some(self.heap.allocated.allocated - before);
-        }
-        if at.is_some() {
+        if k.len() > SHORT_KEY || at.is_some() {
             return None;
         }
         self.short.insert_resident(hash, h, k, v)
@@ -972,26 +1181,35 @@ impl Table {
             };
             let bucket = e.bucket_index();
             let row = e.get_mut();
-            if !row.body.reusable(v.len()) {
+            let deadline = row.body.stored_deadline();
+            if !row.body.reusable(v.len())
+                || (deadline == compact::PERMANENT && at.is_some())
+                || (deadline == compact::BY_KEY && at.is_none())
+                || (deadline != compact::PERMANENT
+                    && at.is_none()
+                    && self
+                        .heap_deadlines
+                        .as_ref()
+                        .is_some_and(|hd| hd.time.live == 1))
+            {
                 return Err(Some(Bucket::Heap(bucket)));
             }
             let len = row.body.data.len();
-            let expired = row.expires_at.is_some_and(|t| {
-                (row.body.no_evict()
+            let expired = deadline != compact::PERMANENT
+                && (row.body.no_evict()
                     || check_expiry
-                    || self
-                        .heap
-                        .access
-                        .as_ref()
-                        .is_some_and(|a| a.is_lfu() || (a.word(bucket) & 0xff) != 5))
-                    && t <= Instant::now()
-            });
+                    || self.heap.access.as_ref().is_some_and(|a| {
+                        a.is_lfu() || (a.inline(&row.body.stamp).word() & 0xff) != 5
+                    }))
+                && self
+                    .heap_deadlines
+                    .as_ref()
+                    .unwrap()
+                    .time
+                    .get(deadline, row.body.key())
+                    .is_some_and(|t| t <= Instant::now());
             if expired {
                 row.body.set_no_evict(false);
-            }
-            if at.is_some() || row.expires_at.is_some() {
-                row.expires_at = at;
-                note_earlier(&mut self.heap_deadline, at);
             }
             if len == v.len() {
                 row.body.data.copy_from_slice(v);
@@ -1001,10 +1219,23 @@ impl Table {
                 self.heap.allocated.payload = self.heap.allocated.payload - len + v.len();
             }
             if let Some(access) = &self.heap.access {
+                let cell = access.inline(&row.body.stamp);
                 if expired {
-                    access.reset(bucket);
+                    cell.reset();
                 } else {
-                    access.on_overwrite(bucket);
+                    cell.on_overwrite();
+                }
+            }
+            if deadline != compact::PERMANENT || at.is_some() {
+                if deadline != compact::PERMANENT
+                    && deadline != compact::BY_KEY
+                    && let Some(at) = at
+                {
+                    let hd = self.heap_deadlines.as_deref_mut().unwrap();
+                    hd.time.slots[deadline as usize] = compact::DeadlineSlot::Live(at);
+                    note_earlier(&mut hd.earliest, Some(at));
+                } else {
+                    self.assign_heap_deadline(bucket, at);
                 }
             }
             Ok((len, expired))
@@ -1040,21 +1271,13 @@ impl Table {
             return self.locate(h, key, Instant::now);
         }
         let i = self.heap.find(h, key)?;
-        let mut prev = self.heap.rows.get_bucket(i).unwrap().entry(Instant::now);
-        if let Some(prev) = &mut prev
-            && let Some(access) = &self.heap.access
-        {
-            access.observe(i);
-            prev.access_word = access.word(i);
-            prev.access = Some(access.reference(i));
-        }
-        Some((Bucket::Heap(i), prev))
+        Some((Bucket::Heap(i), self.heap_entry(i, Instant::now)))
     }
 
     // No row, bucket or access directory can move during update_heap.
     pub(super) fn heap_values(&self) -> super::MemoryUsage {
         super::MemoryUsage {
-            allocated_bytes: self.heap.allocated.allocated,
+            allocated_bytes: self.heap.allocated.allocated + self.heap_deadline_bytes(),
             payload_bytes: self.heap.allocated.payload,
             ..Default::default()
         }
@@ -1069,14 +1292,21 @@ impl Table {
     ) -> (Option<Instant>, Option<RetiredPayload>) {
         self.touch(key);
         if let Some(access) = &self.heap.access {
-            access.modified(i);
+            access
+                .inline(&self.heap.rows.get_bucket(i).unwrap().body.stamp)
+                .modified();
         }
-        let row = self.heap.rows.get_bucket_mut(i).unwrap();
-        row.body.set_no_evict(protected);
-        let old = std::mem::replace(&mut row.expires_at, expires_at);
+        let old = self.heap_expiry(self.heap.rows.get_bucket(i).unwrap());
+        self.heap
+            .rows
+            .get_bucket_mut(i)
+            .unwrap()
+            .body
+            .set_no_evict(protected);
+        self.assign_heap_deadline(i, expires_at);
         // A later deadline is already covered by the shard's lower bound.
         let earlier = expires_at.filter(|next| old.is_none_or(|old| *next < old));
-        note_earlier(&mut self.heap_deadline, earlier);
+        let row = self.heap.rows.get_bucket_mut(i).unwrap();
         let before = row.body.footprint();
         let retired = replace(&mut row.body);
         self.heap.allocated = self.heap.allocated - before + row.body.footprint();
@@ -1086,6 +1316,7 @@ impl Table {
     pub(super) fn heap_only(&self) -> bool {
         self.short.is_empty()
     }
+    #[inline]
     pub(super) fn deadline(&self, h: u64, key: &[u8]) -> Option<Option<Instant>> {
         if key.len() > SHORT_KEY {
             return self
@@ -1102,7 +1333,7 @@ impl Table {
         self.heap
             .rows
             .find(h, |row| row.body.matches_key(key))
-            .map(|row| row.expires_at)
+            .map(|row| self.heap_expiry(row))
     }
 
     pub(super) fn entry(
@@ -1112,7 +1343,7 @@ impl Table {
     ) -> Option<EntryRef<'_, [u8]>> {
         match b {
             Bucket::Short(i) => self.short.entry(i, now),
-            Bucket::Heap(i) => self.heap.entry(i, now),
+            Bucket::Heap(i) => self.heap_entry(i, now),
             Bucket::Long(i) => self.long.entry(i, now),
         }
     }
@@ -1123,16 +1354,17 @@ impl Table {
             Bucket::Short(i) => self.short.physical_entry(i),
             Bucket::Heap(i) => {
                 let row = self.heap.rows.get_bucket(i).unwrap();
+                let access = self.heap.access.as_ref().map(|a| a.inline(&row.body.stamp));
                 EntryRef {
                     allocated_bytes: std::mem::size_of_val(row)
                         + row.body.allocated_bytes()
                         + 1
-                        + usize::from(self.heap.access.is_some()) * std::mem::size_of::<u32>(),
-                    access: self.heap.access.as_ref().map(|a| a.reference(i)),
-                    access_word: self.heap.access.as_ref().map_or(0, |a| a.word(i)),
+                        + row.body.deadline_bytes(),
+                    access,
+                    access_word: access.map_or(0, access::AccessRef::word),
                     no_evict: row.body.no_evict(),
                     value: row.body.value(),
-                    expires_at: row.expires_at,
+                    expires_at: self.heap_expiry(row),
                 }
             }
             Bucket::Long(i) => {
@@ -1199,10 +1431,7 @@ impl Table {
         self.modified(b);
         match b {
             Bucket::Short(i) => self.short.set_deadline(i, at),
-            Bucket::Heap(i) => {
-                note_earlier(&mut self.heap_deadline, at);
-                self.heap.rows.get_bucket_mut(i).unwrap().expires_at = at;
-            }
+            Bucket::Heap(i) => self.assign_heap_deadline(i, at),
             Bucket::Long(i) => self.long.rows.get_bucket_mut(i).unwrap().expires_at = at,
         }
     }
@@ -1215,7 +1444,7 @@ impl Table {
             return self.short.contains(h, k, permanent);
         }
         (!self.short.is_empty() && self.short.contains(h, k, permanent))
-            || self.heap.lookup(h, k, Instant::now).is_some()
+            || self.heap_lookup(h, k, Instant::now).is_some()
     }
     pub(super) fn replace_if_present(
         &mut self,
@@ -1269,29 +1498,52 @@ impl Table {
         v: Vec<u8>,
         at: Option<Instant>,
     ) {
-        note_earlier(&mut self.heap_deadline, at);
         self.heap.allocated += Footprint {
             allocated: v.capacity(),
             payload: k.len() + v.len(),
         };
-        access::insert(
-            &mut self.heap.rows,
-            &mut self.heap.access,
-            h,
-            Row {
-                body: Heap::owned(k, v),
-                expires_at: at,
-            },
-            |row| hash.hash_bytes(row.body.key()),
-        );
+        let body = Heap::owned(k, v);
+        if let Some(access) = &self.heap.access {
+            access.inline(&body.stamp).reset();
+        }
+        let idx = self
+            .heap
+            .rows
+            .insert_unique(
+                h,
+                Row {
+                    body,
+                    expires_at: (),
+                },
+                |row| hash.hash_bytes(row.body.key()),
+            )
+            .bucket_index();
+        if at.is_some() {
+            self.assign_heap_deadline(idx, at);
+        }
     }
-    fn swap_heap(
-        usage: &mut Footprint,
-        row: &mut Row<Heap>,
+    fn swap_heap_at(
+        &mut self,
+        i: usize,
         value: Vec<u8>,
         changed: impl FnOnce(Footprint, Footprint),
     ) -> Exchange {
-        let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
+        let before_deadlines = self.heap_deadline_bytes();
+        let (at, _) = {
+            let row = self.heap.rows.get_bucket_mut(i).unwrap();
+            let id = row.body.stored_deadline();
+            if id == compact::PERMANENT {
+                (None, 0)
+            } else {
+                let hd = self.heap_deadlines.as_mut().unwrap();
+                let at = hd.time.release(id, row.body.key());
+                row.body.set_stored_deadline(compact::PERMANENT);
+                (Some(at), 0)
+            }
+        };
+        let after_deadlines = self.heap_deadline_bytes();
+        let live = at.is_none_or(|at| Instant::now() < at);
+        let row = self.heap.rows.get_bucket_mut(i).unwrap();
         if !live {
             row.body.set_no_evict(false);
         }
@@ -1306,8 +1558,18 @@ impl Table {
             payload: new.len(),
         };
         if before != after {
-            *usage = *usage - before + after;
-            changed(before, after);
+            self.heap.allocated = self.heap.allocated - before + after;
+        }
+        let before_total = Footprint {
+            allocated: before.allocated + before_deadlines,
+            payload: before.payload,
+        };
+        let after_total = Footprint {
+            allocated: after.allocated + after_deadlines,
+            payload: after.payload,
+        };
+        if before_total != after_total {
+            changed(before_total, after_total);
         }
         (Some(old), live)
     }
@@ -1319,21 +1581,16 @@ impl Table {
         value: std::borrow::Cow<'a, [u8]>,
         changed: impl FnOnce(Footprint, Footprint),
     ) -> Result<Exchange, std::borrow::Cow<'a, [u8]>> {
-        let Ok(mut entry) = self.heap.rows.find_entry(h, |r| r.body.matches_key(key)) else {
+        let Some(bucket) = self.heap.find(h, key) else {
             return Err(value);
         };
-        let bucket = entry.bucket_index();
-        let res = Self::swap_heap(
-            &mut self.heap.allocated,
-            entry.get_mut(),
-            Heap::bounded(value.into_owned()),
-            changed,
-        );
+        let res = self.swap_heap_at(bucket, Heap::bounded(value.into_owned()), changed);
         if let Some(access) = &self.heap.access {
+            let cell = access.inline(&self.heap.rows.get_bucket(bucket).unwrap().body.stamp);
             if res.1 {
-                access.on_overwrite(bucket);
+                cell.on_overwrite();
             } else {
-                access.reset(bucket);
+                cell.reset();
             }
         }
         Ok(res)
@@ -1360,8 +1617,8 @@ impl Table {
     ) -> Exchange {
         self.touch(k);
         let v = Heap::bounded(v);
-        if let Some(row) = self.heap.rows.find_mut(h, |r| r.body.matches_key(k)) {
-            return Self::swap_heap(&mut self.heap.allocated, row, v, |_, _| {});
+        if let Some(i) = self.heap.find(h, k) {
+            return self.swap_heap_at(i, v, |_, _| {});
         }
         let old = self.short.find(h, k);
         let protected = old
@@ -1497,12 +1754,22 @@ impl Table {
             if NOTIFY {
                 self.touch(k);
             }
-            note_earlier(&mut self.heap_deadline, at);
-            let row = self.heap.rows.get_bucket_mut(i).unwrap();
-            if row.body.no_evict() && row.expires_at.is_some_and(|at| at <= Instant::now()) {
-                row.body.set_no_evict(false);
+            let expired = {
+                let row = self.heap.rows.get_bucket(i).unwrap();
+                row.body.no_evict()
+                    && !row.body.is_permanent()
+                    && self.heap_expiry(row).is_some_and(|t| t <= Instant::now())
+            };
+            if expired {
+                self.heap
+                    .rows
+                    .get_bucket_mut(i)
+                    .unwrap()
+                    .body
+                    .set_no_evict(false);
             }
-            row.expires_at = at;
+            self.assign_heap_deadline(i, at);
+            let row = self.heap.rows.get_bucket_mut(i).unwrap();
             let before = row.body.footprint();
             let old = std::mem::replace(&mut row.body.data, Payload::Raw(Heap::bounded(v)));
             self.heap.allocated = self.heap.allocated - before + row.body.footprint();
@@ -1595,10 +1862,7 @@ impl Table {
             self.find(h, k)
         };
         match pos {
-            Some(Bucket::Heap(i)) => {
-                let row = self.heap.rows.get_bucket_mut(i).unwrap();
-                Self::swap_heap(&mut self.heap.allocated, row, v.into(), |_, _| {})
-            }
+            Some(Bucket::Heap(i)) => self.swap_heap_at(i, v.into(), |_, _| {}),
             Some(Bucket::Long(i)) => {
                 let row = self.long.rows.get_bucket_mut(i).unwrap();
                 let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
@@ -1613,7 +1877,7 @@ impl Table {
                     .short
                     .entry(i, Instant::now)
                     .is_some_and(|e| e.no_evict);
-                self.heap.put(hash, h, None, k, v, None);
+                self.set_heap_row(hash, h, None, k, v, None);
                 if protected {
                     self.heap
                         .rows
@@ -1656,12 +1920,15 @@ impl Table {
                 }
                 return (old.map(Payload::Raw), None);
             }
-            let Some((row, charge)) = self.heap.remove_key(h, key) else {
+            let Some((mut row, mut charge)) = self.heap.remove_key(h, key) else {
                 return (None, None);
             };
+            let before_deadlines = self.heap_deadline_bytes();
+            let (at, _) = self.release_heap_deadline(&mut row.body);
+            charge.allocated += before_deadlines - self.heap_deadline_bytes();
             removed(charge);
             let len = row.body.data.len();
-            (row.body.data, len, row.expires_at)
+            (row.body.data, len, at)
         } else {
             let Some((row, charge)) = self.long.remove_key(h, key) else {
                 return (None, None);
@@ -1687,7 +1954,7 @@ impl Table {
         (Some(Payload::Raw(Vec::new())), Some(bytes))
     }
     pub(super) fn deadline_bytes(&self) -> usize {
-        self.short.deadline_bytes()
+        self.short.deadline_bytes() + self.heap_deadline_bytes()
     }
     pub(super) fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
         &mut self,
@@ -1707,11 +1974,27 @@ impl Table {
         } else {
             accept
         };
-        let changed = self.heap.expire_if(h, key, at, accept);
-        if changed {
-            note_earlier(&mut self.heap_deadline, at);
+        let Some(bucket) = self.heap.find(h, key) else {
+            return false;
+        };
+        let row = self.heap.rows.get_bucket(bucket).unwrap();
+        let old = self.heap_expiry(row);
+        if old.is_some_and(|d| Instant::now() >= d) {
+            return false;
         }
-        changed
+        if let Some(access) = &self.heap.access {
+            access.inline(&row.body.stamp).read_touch();
+        }
+        if !accept(old) {
+            return false;
+        }
+        self.assign_heap_deadline(bucket, at);
+        if let Some(access) = &self.heap.access {
+            access
+                .inline(&self.heap.rows.get_bucket(bucket).unwrap().body.stamp)
+                .modified();
+        }
+        true
     }
 }
 
@@ -1758,20 +2041,69 @@ impl Table {
             examined
         } else {
             let mut examined = self.short.sweep_notifying(now, &mut note, &mut notify);
-            if self.heap_deadline.is_some_and(|at| at <= now) {
-                examined += self.heap.rows.len();
-                self.heap_deadline = None;
-                self.heap.sweep(
-                    now,
-                    &mut |at| note_earlier(&mut self.heap_deadline, Some(at)),
-                    |row| {
-                        notify(row.body.key());
-                        expired.push(row.body.data);
-                    },
-                );
-            }
-            if let Some(at) = self.heap_deadline {
-                note(at);
+            if let Some(hd) = self.heap_deadlines.as_mut() {
+                if hd.earliest.is_some_and(|at| at <= now)
+                    || hd.time.sparse()
+                    || hd.time.sparse_excess()
+                {
+                    examined += self.heap.rows.len();
+                    hd.earliest = None;
+                    let compact = hd.time.sparse();
+                    let mut packed = if compact {
+                        let mut slots = Vec::new();
+                        slots
+                            .try_reserve_exact(hd.time.live as usize)
+                            .ok()
+                            .map(|_| slots)
+                    } else {
+                        None
+                    };
+                    let mut earliest = None;
+                    let time = &mut hd.time;
+                    let allocated = &mut self.heap.allocated;
+                    self.heap
+                        .rows
+                        .extract_if(|row| {
+                            let id = row.body.stored_deadline();
+                            if id == compact::PERMANENT {
+                                return false;
+                            }
+                            let at = time.get(id, row.body.key()).unwrap();
+                            if at <= now {
+                                time.release(id, row.body.key());
+                                row.body.set_stored_deadline(compact::PERMANENT);
+                                *allocated -= row.body.footprint();
+                                return true;
+                            }
+                            note_earlier(&mut earliest, Some(at));
+                            if let Some(slots) = &mut packed
+                                && id != compact::BY_KEY
+                            {
+                                row.body.set_stored_deadline(slots.len() as u32);
+                                slots.push(compact::DeadlineSlot::Live(at));
+                            }
+                            false
+                        })
+                        .for_each(|row| {
+                            notify(row.body.key());
+                            expired.push(row.body.data);
+                        });
+                    if let Some(slots) = packed {
+                        debug_assert_eq!(slots.len(), hd.time.live as usize);
+                        hd.time.slots = slots;
+                        hd.time.free = compact::PERMANENT;
+                    } else if !compact && hd.time.sparse() {
+                        note_earlier(&mut earliest, Some(now));
+                    }
+                    hd.time.shrink_excess_if_sparse();
+                    hd.time.reclaim_idle();
+                    hd.earliest = earliest;
+                }
+                if hd.time.is_empty() {
+                    self.heap_deadlines = None;
+                } else if let Some(at) = hd.earliest {
+                    note(at);
+                }
             }
             examined
         }
@@ -1815,7 +2147,7 @@ impl<L: LongStorage> Table<L> {
         }
         self.heap
             .find(h, k)
-            .map(|i| (Bucket::Heap(i), self.heap.entry(i, now)))
+            .map(|i| (Bucket::Heap(i), self.heap_entry(i, now)))
     }
     pub(super) fn read(&self, h: u64, k: &[u8]) -> Option<&[u8]> {
         self.read_at(h, k, Instant::now)
@@ -1838,7 +2170,7 @@ impl<L: LongStorage> Table<L> {
         if self.heap.rows.is_empty() {
             return None;
         }
-        self.heap.lookup(h, k, now)
+        self.heap_lookup(h, k, now)
     }
     pub(super) fn upsert(
         &mut self,
@@ -1862,15 +2194,8 @@ impl<L: LongStorage> Table<L> {
         at: Option<Instant>,
     ) -> Option<RetiredPayload> {
         if k.len() <= SHORT_KEY && !self.heap.rows.is_empty() && self.short.is_empty() {
-            if let Some(row) = self.heap.rows.find_mut(h, |r| r.body.matches_key(k)) {
-                note_earlier(&mut self.heap_deadline, at);
-                if row.body.no_evict() && row.expires_at.is_some_and(|at| at <= Instant::now()) {
-                    row.body.set_no_evict(false);
-                }
-                row.expires_at = at;
-                let before = row.body.footprint();
-                let old = row.body.replace_value(v);
-                self.heap.allocated = self.heap.allocated - before + row.body.footprint();
+            if let Some(i) = self.heap.find(h, k) {
+                let old = self.set_heap_row(hasher, h, Some(i), k, v, at);
                 self.touch(k);
                 return old;
             }
@@ -1948,15 +2273,12 @@ impl<L: LongStorage> Table<L> {
                 self.short.put(hash, h, Some(i), k, v, at);
                 None
             }
-            (false, Some(Bucket::Heap(i))) => {
-                note_earlier(&mut self.heap_deadline, at);
-                self.heap.set_heap(hash, h, Some(i), k, v, at)
-            }
+            (false, Some(Bucket::Heap(i))) => self.set_heap_row(hash, h, Some(i), k, v, at),
             (true, old) => {
                 let protected = old
                     .and_then(|b| match b {
                         Bucket::Short(i) => self.short.entry(i, Instant::now),
-                        Bucket::Heap(i) => self.heap.entry(i, Instant::now),
+                        Bucket::Heap(i) => self.heap_entry(i, Instant::now),
                         Bucket::Long(_) => unreachable!(),
                     })
                     .is_some_and(|e| e.no_evict);
@@ -1971,12 +2293,11 @@ impl<L: LongStorage> Table<L> {
                 let protected = old
                     .and_then(|b| match b {
                         Bucket::Short(i) => self.short.entry(i, Instant::now),
-                        Bucket::Heap(i) => self.heap.entry(i, Instant::now),
+                        Bucket::Heap(i) => self.heap_entry(i, Instant::now),
                         Bucket::Long(_) => unreachable!(),
                     })
                     .is_some_and(|e| e.no_evict);
-                note_earlier(&mut self.heap_deadline, at);
-                self.heap.put(hash, h, None, k, v, at);
+                self.set_heap_row(hash, h, None, k, v, at);
                 if protected {
                     self.heap
                         .rows
@@ -1991,7 +2312,7 @@ impl<L: LongStorage> Table<L> {
     }
     // No deadline metadata can change during removal.
     pub(super) fn plain_short(&self, key: &[u8]) -> bool {
-        key.len() <= SHORT_KEY && self.heap_deadline.is_none() && self.short.permanent()
+        key.len() <= SHORT_KEY && self.heap_deadlines.is_none() && self.short.permanent()
     }
 
     pub(super) fn take_checked<E>(
@@ -2003,10 +2324,10 @@ impl<L: LongStorage> Table<L> {
         if !self.heap.rows.is_empty()
             && let Ok(entry) = self.heap.rows.find_entry(h, |r| r.body.matches_key(key))
         {
-            debug_assert!(entry.get().expires_at.is_none());
+            debug_assert!(entry.get().body.is_permanent());
             if let Err(err) = validate(&entry.get().body.data) {
                 if let Some(access) = &self.heap.access {
-                    access.observe(entry.bucket_index());
+                    access.inline(&entry.get().body.stamp).read_touch();
                 }
                 return Err(err);
             }
@@ -2028,7 +2349,11 @@ impl<L: LongStorage> Table<L> {
                 self.short.remove(i);
                 None
             }
-            Bucket::Heap(i) => Some(self.heap.remove(i).body.data),
+            Bucket::Heap(i) => {
+                let mut body = self.heap.remove(i).body;
+                self.release_heap_deadline(&mut body);
+                Some(body.data)
+            }
             Bucket::Long(i) => self.long.remove(i).body.retire(),
         }
     }

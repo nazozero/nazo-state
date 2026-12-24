@@ -32,7 +32,7 @@ fn check(store: &ByteStore) {
                 .fold(Footprint::default(), |sum, row| sum + row.body.footprint())
         );
         if let Some(access) = &table.heap.access {
-            assert_eq!(access.buckets(), table.heap.rows.num_buckets());
+            assert_eq!(access.buckets(), 0);
         }
         if let Some(access) = &table.long.access {
             assert_eq!(access.buckets(), table.long.rows.num_buckets());
@@ -987,4 +987,106 @@ fn exchanging_boxed_bytes_clears_the_recycled_deadline() -> std::io::Result<()> 
         check(&store);
     }
     Ok(())
+}
+
+#[test]
+fn heap_slot_layout_inline_access_and_no_evict_across_ttl_and_growth() {
+    assert_eq!(size_of::<Heap>(), 48);
+    assert_eq!(size_of::<Row<Heap, ()>>(), 48);
+    let db = ByteStore::new(1);
+    db.configure_access(AccessConfig {
+        mode: AccessMode::Lfu,
+        ..Default::default()
+    })
+    .unwrap();
+    let future = Instant::now() + Duration::from_secs(3600);
+    db.put(b"h0", &[1; 300], Some(future)).unwrap();
+    let h0 = db.hash.hash_bytes(b"h0");
+    {
+        let mut t = db.shards[0].table.write();
+        let b = t.find(h0, b"h0").unwrap();
+        assert!(matches!(b, Bucket::Heap(_)));
+        t.set_no_evict(b, true);
+        t.set_access_word(b, 0x0012_3419);
+    }
+    // Grow Heap table across rehashes, then shrink back.
+    for i in 1..256u32 {
+        let k = format!("h{i}");
+        db.put(k.as_bytes(), &[2; 300], None).unwrap();
+    }
+    check(&db);
+    {
+        let t = db.shards[0].table.read();
+        let b = t.find(h0, b"h0").unwrap();
+        assert_eq!(t.access_word(b), 0x0012_3419);
+        assert!(t.physical_entry(b).no_evict);
+        assert_eq!(t.physical_entry(b).expires_at, Some(future));
+    }
+    // Live overwrite preserves no_evict; expired overwrite clears no_evict.
+    db.put(b"h0", &[3; 320], Some(future)).unwrap();
+    assert!(db.key_memory(b"h0").unwrap().no_evict);
+    db.expire(b"h0", Some(Instant::now())).unwrap();
+    db.put(b"h0", &[4; 320], None).unwrap();
+    assert!(!db.key_memory(b"h0").unwrap().no_evict);
+    assert_eq!(db.key_memory(b"h0").unwrap().expires_at, None);
+    for i in 1..256u32 {
+        let k = format!("h{i}");
+        db.delete(k.as_bytes()).unwrap();
+    }
+    db.shrink_to_fit();
+    check(&db);
+}
+
+#[test]
+fn heap_sparse_ttl_directory_compacts_after_mass_delete_of_long_deadlines() {
+    let db = ByteStore::new(1);
+    let far = Instant::now() + Duration::from_secs(3600);
+    for i in 0..1024u32 {
+        let k = format!("ttl{i:04}");
+        db.put(k.as_bytes(), &[7; 300], Some(far)).unwrap();
+    }
+    check(&db);
+    let peak_deadlines = db.shards[0].table.read().deadline_bytes();
+    assert!(peak_deadlines >= 1024 * size_of::<compact::DeadlineSlot>());
+    for i in 64..1024u32 {
+        let k = format!("ttl{i:04}");
+        db.delete(k.as_bytes()).unwrap();
+    }
+    check(&db);
+    assert!(
+        db.shards[0]
+            .table
+            .read()
+            .heap_deadlines
+            .as_ref()
+            .unwrap()
+            .time
+            .sparse()
+    );
+    // First sweep detects the sparse arena and schedules reclamation; second
+    // sweep compacts it without waiting 1 hour; third sweep does no extra work.
+    db.sweep().unwrap();
+    db.sweep().unwrap();
+    check(&db);
+    let after_deadlines = db.shards[0].table.read().deadline_bytes();
+    assert!(
+        after_deadlines < peak_deadlines / 4,
+        "expected sparse Heap TTL directory compaction: {peak_deadlines} -> {after_deadlines}"
+    );
+    assert!(
+        !db.shards[0]
+            .table
+            .read()
+            .heap_deadlines
+            .as_ref()
+            .unwrap()
+            .time
+            .sparse()
+    );
+    assert!(!db.shards[0].table.write().reclaim_idle_deadlines());
+    assert_eq!(db.sweep_budget(1).examined, 0);
+    for i in 0..64u32 {
+        let k = format!("ttl{i:04}");
+        assert_eq!(db.key_memory(k.as_bytes()).unwrap().expires_at, Some(far));
+    }
 }
