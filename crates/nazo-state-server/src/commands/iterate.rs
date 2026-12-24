@@ -372,7 +372,11 @@ pub(super) fn run(
                         rows: &rows,
                         flat: ver == RespVersion::Resp2,
                     };
-                    if scores.wire_bound(ver).is_none() {
+                    if exec
+                        .budget
+                        .reply_limits()
+                        .is_some_and(|limits| scores.wire_bound(ver, limits).is_none())
+                    {
                         return Err(invalid("ERR script command reply exceeds budget"));
                     }
                     exec.sink.as_deref_mut().expect("native reply sink")(

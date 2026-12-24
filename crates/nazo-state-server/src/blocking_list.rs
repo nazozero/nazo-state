@@ -1,7 +1,7 @@
 //! Readiness handoff for blocked list consumers. No worker is parked on a
 //! database key: registrations live independently of the socket event loop.
 use crate::{
-    commands::{Adapter, ExecutionBudget, NativeExecution},
+    commands::{Adapter, ExecutionBudget, NativeExecution, ReplyLimits},
     engine::Engine,
     pipeline::{Rows, Staged},
     resp::{self, Args},
@@ -624,10 +624,10 @@ impl Operation {
                     (db.memory_view(), db.lazy_expiry_enabled()),
                 )
                 .and_then(|hit| {
-                    if budget.script()
+                    if let Some(limits) = budget.reply_limits()
                         && let Some((key, values)) = &hit
                     {
-                        self.action.check_reply(key, values, version)?;
+                        self.action.check_reply(key, values, version, limits)?;
                     }
                     Ok(hit)
                 });
@@ -872,17 +872,13 @@ impl Action {
         (parked, budget): (bool, ExecutionBudget),
         (memory, lazy_expiry): (Option<&dyn nazo_state::MemoryIntrospection>, bool),
     ) -> io::Result<Option<(&'a [u8], Values)>> {
-        let script = budget.script();
-        let max_bulk = if script {
-            crate::script_budget::SCRIPT_VALUE_BYTES
-        } else {
-            resp::MAX_BULK
-        };
-        let max_frame = if script {
-            crate::script_budget::SCRIPT_FRAME_BYTES
-        } else {
-            resp::MAX_FRAME
-        };
+        let limits = budget.reply_limits();
+        let max_bulk = limits.map_or(resp::MAX_BULK, |limits| {
+            resp::MAX_BULK.min(limits.value_bytes)
+        });
+        let max_frame = limits.map_or(resp::MAX_FRAME, |limits| {
+            resp::MAX_FRAME.min(limits.frame_bytes)
+        });
         let checked_count = |length: usize, wanted: usize, scores: bool| {
             let (overhead, stride) = match self {
                 Self::Move { .. } => (1, 1),
@@ -892,9 +888,9 @@ impl Action {
                 _ => (3, 1),
             };
             debug_assert_eq!(scores, stride > 1);
-            if script
-                && length.min(wanted) > (crate::script_budget::SCRIPT_ITEMS - overhead) / stride
-            {
+            if limits.is_some_and(|limits| {
+                length.min(wanted) > limits.nodes.saturating_sub(overhead) / stride
+            }) {
                 Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
                     "ERR script command reply exceeds budget",
@@ -932,10 +928,13 @@ impl Action {
                 }
             }
             if let Self::SortedPop { max, count, .. } = self {
-                if script {
-                    checked_count(api.zcard(key)?, *count, true)?;
-                }
-                if let Some((_, values)) = api.zmpop(&[key], *count, *max)? {
+                let (overhead, stride) = if self.flat_scores() { (2, 2) } else { (3, 3) };
+                let max_results = limits.map_or(usize::MAX, |limits| {
+                    limits.nodes.saturating_sub(overhead) / stride
+                });
+                if let Some((_, values)) =
+                    api.zmpop_projected(&[key], *count, *max, max_results, Ok)?
+                {
                     return Ok(Some((key, Values::Scored(values))));
                 }
                 continue;
@@ -946,7 +945,7 @@ impl Action {
                     continue;
                 }
                 checked_count(length, *count, true)?;
-                let values = api.zmove(
+                let values = api.zmove_projected(
                     key,
                     dst,
                     ZMoveSelection::Rank {
@@ -954,6 +953,11 @@ impl Action {
                         count: *count,
                     },
                     ZMoveCondition::Always,
+                    (
+                        limits.map_or(usize::MAX, |limits| limits.nodes.saturating_sub(1) / 3),
+                        budget.collection_work().unwrap_or(usize::MAX),
+                    ),
+                    Ok,
                 )?;
                 if !values.is_empty() {
                     return Ok(Some((key, Values::Scored(values))));
@@ -1038,7 +1042,7 @@ impl Action {
             }
             let max = max_bulk.min(max_frame.saturating_sub(key.len().saturating_add(64)));
             if let Action::MultiPop { count, left } = *self {
-                if script {
+                if limits.is_some() {
                     checked_count(api.llen(key)?, count, false)?;
                 }
                 let budget = max_frame.saturating_sub(key.len().saturating_add(64));
@@ -1080,7 +1084,13 @@ impl Action {
         matches!(self, Self::SortedPop { flat: true, .. })
     }
 
-    fn check_reply(&self, key: &[u8], values: &Values, version: RespVersion) -> io::Result<()> {
+    fn check_reply(
+        &self,
+        key: &[u8],
+        values: &Values,
+        version: RespVersion,
+        limits: ReplyLimits,
+    ) -> io::Result<()> {
         use crate::engine::selection::{SelectionRows, selection_bound};
         let bound = match values {
             Values::Scored(values) => selection_bound(
@@ -1090,23 +1100,26 @@ impl Action {
                     flat: self.flat_scores(),
                 },
                 version,
+                limits,
             ),
-            Values::Many(values) => {
-                selection_bound(self.list_key(key), SelectionRows::Items(values), version)
+            Values::Many(values) => selection_bound(
+                self.list_key(key),
+                SelectionRows::Items(values),
+                version,
+                limits,
+            ),
+            Values::One(value) if matches!(self, Action::Move { .. }) => {
+                (value.len() <= limits.value_bytes).then_some(value.len() + 24)
             }
-            Values::One(value) if matches!(self, Action::Move { .. }) => (value.len()
-                <= crate::script_budget::SCRIPT_VALUE_BYTES)
-                .then_some(value.len() + 24),
             Values::One(value) => {
                 resp::array_size_version(&[Some(key), Some(value.as_slice())], version)
                     .ok()
                     .filter(|_| {
-                        key.len() <= crate::script_budget::SCRIPT_VALUE_BYTES
-                            && value.len() <= crate::script_budget::SCRIPT_VALUE_BYTES
+                        key.len() <= limits.value_bytes && value.len() <= limits.value_bytes
                     })
             }
         };
-        if bound.is_none_or(|size| size > crate::script_budget::SCRIPT_FRAME_BYTES) {
+        if bound.is_none_or(|size| size > limits.frame_bytes) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "ERR script command reply exceeds budget",

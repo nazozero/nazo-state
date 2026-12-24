@@ -724,14 +724,20 @@ impl<B: NativeBackend> Native<B> {
                 let Some(source_entry) = lookup(src) else {
                     return project(Vec::new());
                 };
-                let mut from = sorted_set_members(Some(source_entry.value), false)?;
-                let mut to = sorted_set_members(lookup(dst).map(|entry| entry.value), false)?;
+                let mut remaining = limits.1;
+                let mut members = |value| {
+                    if limits.1 == usize::MAX {
+                        sorted_set_members(value, false)
+                    } else {
+                        sorted_set_members_bounded(value, false, &mut remaining)
+                    }
+                };
+                let mut from = members(Some(source_entry.value))?;
+                let target = lookup(dst).map(|entry| entry.value);
                 if src == dst {
                     return project(Vec::new());
                 }
-                if from.len().saturating_add(to.len()) > limits.1 {
-                    return Err(invalid("ERR script sorted-set move exceeds work budget"));
-                }
+                let mut to = members(target)?;
                 let candidates = selection.choose(&from);
                 let mut moved = Vec::new();
                 let mut target_changed = false;

@@ -46,10 +46,11 @@ pub(crate) fn selection_bound(
     key: Option<&[u8]>,
     rows: SelectionRows<'_>,
     version: RespVersion,
+    limits: crate::commands::ReplyLimits,
 ) -> Option<usize> {
     let array = |n: usize| resp::decimal_digits(n) + 3;
     let bulk = |value: &[u8]| {
-        (value.len() <= crate::script_budget::SCRIPT_VALUE_BYTES)
+        (value.len() <= limits.value_bytes)
             .then(|| value.len() + resp::decimal_digits(value.len()) + 5)
     };
     let mut size = 0usize;
@@ -74,12 +75,11 @@ pub(crate) fn selection_bound(
                     .map(|(member, score)| (member.as_slice(), *score)),
                 flat,
                 version,
+                limits,
             );
         }
     }
-    (nodes <= crate::script_budget::SCRIPT_ITEMS
-        && size <= crate::script_budget::SCRIPT_FRAME_BYTES)
-        .then_some(size)
+    (nodes <= limits.nodes && size <= limits.frame_bytes).then_some(size)
 }
 
 #[cfg(feature = "lua")]
@@ -126,8 +126,12 @@ pub struct BorrowedScores<'a> {
 }
 #[cfg(feature = "lua")]
 impl BorrowedScores<'_> {
-    pub(crate) fn wire_bound(&self, version: RespVersion) -> Option<usize> {
-        score_bound(None, self.rows.iter().copied(), self.flat, version)
+    pub(crate) fn wire_bound(
+        &self,
+        version: RespVersion,
+        limits: crate::commands::ReplyLimits,
+    ) -> Option<usize> {
+        score_bound(None, self.rows.iter().copied(), self.flat, version, limits)
     }
 
     pub(crate) fn append(&self, out: &mut Vec<u8>, version: RespVersion) {
@@ -175,10 +179,11 @@ fn score_bound<'a>(
     values: impl ExactSizeIterator<Item = (&'a [u8], f64)>,
     flat: bool,
     version: RespVersion,
+    limits: crate::commands::ReplyLimits,
 ) -> Option<usize> {
     let array = |n: usize| resp::decimal_digits(n) + 3;
     let bulk = |value: &[u8]| {
-        (value.len() <= crate::script_budget::SCRIPT_VALUE_BYTES)
+        (value.len() <= limits.value_bytes)
             .then(|| value.len() + resp::decimal_digits(value.len()) + 5)
     };
     let mut nodes = 1 + values.len().checked_mul(if flat { 2 } else { 3 })?;
@@ -191,7 +196,7 @@ fn score_bound<'a>(
         nodes += if flat { 1 } else { 2 };
         size += bulk(key)? + if flat { 0 } else { array(2) };
     }
-    if nodes > crate::script_budget::SCRIPT_ITEMS {
+    if nodes > limits.nodes {
         return None;
     }
     for (member, score) in values {
@@ -203,7 +208,7 @@ fn score_bound<'a>(
             bulk(text.as_bytes())?
         })?;
     }
-    (size <= crate::script_budget::SCRIPT_FRAME_BYTES).then_some(size)
+    (size <= limits.frame_bytes).then_some(size)
 }
 
 /// Sparse indexed results shared by range scans and predicates. Values stay

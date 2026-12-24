@@ -46,7 +46,6 @@ fn setbit(
 }
 
 /// Limits for a reply tree, including its root node.
-#[cfg(feature = "lua")]
 #[derive(Clone, Copy)]
 pub(crate) struct ReplyLimits {
     pub(crate) nodes: usize,
@@ -84,38 +83,26 @@ impl ExecutionBudget {
 
     #[inline]
     pub(crate) fn reply_items(self) -> Option<usize> {
-        match self {
-            Self::Service => None,
-            #[cfg(feature = "lua")]
-            Self::Script => Some(crate::script_budget::SCRIPT_ITEMS - 1),
-        }
+        self.reply_limits().map(|limits| limits.nodes - 1)
     }
 
-    #[cfg(feature = "lua")]
     #[inline]
     pub(crate) fn reply_limits(self) -> Option<ReplyLimits> {
         match self {
             Self::Service => None,
+            #[cfg(feature = "lua")]
             Self::Script => Some(crate::script_budget::reply_limits()),
         }
     }
 
     #[inline]
     pub(crate) fn max_value_bytes(self) -> Option<usize> {
-        match self {
-            Self::Service => None,
-            #[cfg(feature = "lua")]
-            Self::Script => Some(crate::script_budget::SCRIPT_VALUE_BYTES),
-        }
+        self.reply_limits().map(|limits| limits.value_bytes)
     }
 
     #[inline]
     pub(crate) fn reply_frame(self) -> Option<usize> {
-        match self {
-            Self::Service => None,
-            #[cfg(feature = "lua")]
-            Self::Script => Some(crate::script_budget::SCRIPT_FRAME_BYTES),
-        }
+        self.reply_limits().map(|limits| limits.frame_bytes)
     }
 
     #[inline]
@@ -598,7 +585,7 @@ fn scored_selection(
     version: RespVersion,
 ) -> io::Result<()> {
     use crate::engine::selection::{SelectionRows, selection_bound, write_selection};
-    if exec.budget.script()
+    if let Some(limits) = exec.budget.reply_limits()
         && selection_bound(
             key,
             SelectionRows::Scores {
@@ -606,6 +593,7 @@ fn scored_selection(
                 flat,
             },
             version,
+            limits,
         )
         .is_none()
     {

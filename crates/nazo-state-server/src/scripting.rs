@@ -1088,7 +1088,9 @@ fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion)
         } else {
             30
         }),
-        ReadReply::BorrowedScores(page) => page.wire_bound(inner),
+        ReadReply::BorrowedScores(page) => {
+            page.wire_bound(inner, crate::script_budget::reply_limits())
+        }
         ReadReply::IndexedValues(page) => page.wire_bound(crate::script_budget::reply_limits()),
         ReadReply::Coordinates(points)
             if 1 + points.len() + 2 * points.iter().flatten().count() <= MAX_ARGUMENTS =>
@@ -1102,9 +1104,12 @@ fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion)
                 .map(|(name, _)| name.len() + 48)
                 .sum::<usize>(),
         ),
-        ReadReply::Selection(page) => {
-            crate::engine::selection::selection_bound(page.key, page.rows.view(), inner)
-        }
+        ReadReply::Selection(page) => crate::engine::selection::selection_bound(
+            page.key,
+            page.rows.view(),
+            inner,
+            crate::script_budget::reply_limits(),
+        ),
 
         ReadReply::OptionalIntegers(values) if values.len() < MAX_ARGUMENTS => Some(
             3 + resp::decimal_digits(values.len())

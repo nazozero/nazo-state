@@ -328,7 +328,11 @@ pub(super) fn project_rows(
         rows,
         flat: version == RespVersion::Resp2,
     };
-    if page.wire_bound(version).is_none() {
+    if exec
+        .budget
+        .reply_limits()
+        .is_some_and(|limits| page.wire_bound(version, limits).is_none())
+    {
         return Err(invalid(LUA_RANGE_LIMIT));
     }
     if let Some(emit) = exec.sink.as_deref_mut() {
