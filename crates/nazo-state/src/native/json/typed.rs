@@ -739,7 +739,12 @@ impl Document {
         }
         Ok(())
     }
-    pub(super) fn edit(&mut self, path: &str, edit: &super::JsonEdit) -> io::Result<Option<Value>> {
+    pub(super) fn edit(
+        &mut self,
+        path: &str,
+        edit: &super::JsonEdit,
+        remaining_output: Option<&mut usize>,
+    ) -> io::Result<Option<Value>> {
         use super::JsonEdit;
         let Some(node) = self.value.pointer(path) else {
             return Ok(None);
@@ -843,29 +848,37 @@ impl Document {
                 let index =
                     super::relative(*index, items.len()).clamp(0, items.len() as i64 - 1) as usize;
                 let value = &items[index];
-                let output = if matches!(edit, JsonEdit::PopExpanded(_))
+                let expanded = matches!(edit, JsonEdit::PopExpanded(_))
                     || matches!(edit, JsonEdit::PopShallow(_))
-                        && matches!(value, Value::Null | Value::Bool(_) | Value::Number(_))
-                {
-                    value.clone()
+                        && matches!(value, Value::Null | Value::Bool(_) | Value::Number(_));
+                let output = if expanded {
+                    // The removed value already belongs to this document;
+                    // transfer it, rather than allocate a duplicate subtree.
+                    None
                 } else {
                     let types = self.types();
-                    Value::String(
-                        String::from_utf8(super::to_bytes(&Rendered {
-                            value,
-                            types: &types,
-                        })?)
-                        .map_err(json_error)?,
-                    )
+                    let rendered = Rendered {
+                        value,
+                        types: &types,
+                    };
+                    let bytes = if let Some(remaining) = remaining_output {
+                        let bytes = super::json_write_bounded(&rendered, *remaining)?;
+                        *remaining -= bytes.len();
+                        bytes
+                    } else {
+                        super::to_bytes(&rendered)?
+                    };
+                    Some(Value::String(String::from_utf8(bytes).map_err(json_error)?))
                 };
                 self.shift(path, index, index + 1, 0);
-                self.value
+                let removed = self
+                    .value
                     .pointer_mut(path)
                     .unwrap()
                     .as_array_mut()
                     .unwrap()
                     .remove(index);
-                Ok(Some(output))
+                Ok(Some(output.unwrap_or(removed)))
             }
             JsonEdit::Trim(first, last) => {
                 let Some(items) = node.as_array() else {

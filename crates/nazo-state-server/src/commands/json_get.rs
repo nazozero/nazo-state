@@ -113,10 +113,10 @@ pub(super) fn run(
     let formatted = !formatting.indent.is_empty()
         || !formatting.newline.is_empty()
         || !formatting.space.is_empty();
-    let limits = exec.budget.script().then_some((
-        crate::script_budget::SCRIPT_VALUE_BYTES,
-        crate::script_budget::SCRIPT_COLLECTION_WORK,
-    ));
+    let limits = exec
+        .budget
+        .max_value_bytes()
+        .zip(exec.budget.collection_work());
     if ver == RespVersion::Resp3
         && matches!(reply_format, ReplyFormat::Expand | ReplyFormat::ExpandOne)
     {
@@ -136,6 +136,11 @@ pub(super) fn run(
                     selections,
                     crate::engine::JsonDocumentLayout::Expand,
                     shallow,
+                    exec.budget.reply_limits().unwrap_or(super::ReplyLimits {
+                        nodes: usize::MAX,
+                        value_bytes: resp::MAX_BULK,
+                        frame_bytes: resp::MAX_FRAME,
+                    }),
                 )?;
                 emit(out, crate::engine::ReadReply::JsonDocument(Box::new(page)));
                 return Ok(());

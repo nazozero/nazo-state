@@ -1319,10 +1319,10 @@ impl io::Write for BoundedDocument {
     }
 }
 fn to_bytes<T: serde::Serialize>(value: &T) -> io::Result<Vec<u8>> {
-    to_bytes_with_limit(value, MAX_JSON_BYTES)
+    json_write_bounded(value, MAX_JSON_BYTES)
 }
 
-fn to_bytes_with_limit<T: serde::Serialize>(value: &T, limit: usize) -> io::Result<Vec<u8>> {
+pub fn json_write_bounded<T: serde::Serialize>(value: &T, limit: usize) -> io::Result<Vec<u8>> {
     render_with_limit(value, limit, [b""; 3])
 }
 
@@ -1491,7 +1491,22 @@ impl JsonEdit {
         match self {
             Self::AppendString(text) => Ok(text.len()),
             Self::Append(values) | Self::Insert(_, values) => {
-                Ok(serde_json::to_vec(values).map_err(json_error)?.len())
+                struct Count(usize);
+                impl io::Write for Count {
+                    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+                        self.0 = self
+                            .0
+                            .checked_add(bytes.len())
+                            .ok_or_else(|| invalid("ERR JSON document exceeds limit"))?;
+                        Ok(bytes.len())
+                    }
+                    fn flush(&mut self) -> io::Result<()> {
+                        Ok(())
+                    }
+                }
+                let mut count = Count(0);
+                serde_json::to_writer(&mut count, values).map_err(json_error)?;
+                Ok(count.0)
             }
             _ => Ok(0),
         }
@@ -1521,7 +1536,23 @@ impl<B: NativeBackend> Native<B> {
         accepts: impl Fn(&Value) -> bool,
         make: impl FnOnce() -> io::Result<E>,
     ) -> io::Result<Vec<Option<Value>>> {
-        self.modify_json(key, |raw| edit_document(raw, path, accepts, make))
+        self.json_edit_deferred_projected(key, path, accepts, make, Ok)
+    }
+
+    /// Project and validate an actual result in the write transaction before
+    /// publishing the document. Ordinary callers use the same native edit.
+    pub fn json_edit_deferred_projected<E: Borrow<JsonEdit>, R>(
+        &self,
+        key: &[u8],
+        path: &DocumentPath,
+        accepts: impl Fn(&Value) -> bool,
+        make: impl FnOnce() -> io::Result<E>,
+        project: impl FnOnce(Vec<Option<Value>>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.modify_json(key, |raw| {
+            let (change, results) = edit_document(raw, path, accepts, make)?;
+            Ok((change, project(results)?))
+        })
     }
 
     /// Resolve command options after opening the key for writing, before
@@ -1568,8 +1599,45 @@ fn edit_document<E: Borrow<JsonEdit>>(
     }
     let edit = make()?;
     let edit = edit.borrow();
-    if edit.inserted_bytes()?.saturating_mul(targets.len()) > MAX_JSON_BYTES {
+    let inserted = edit.inserted_bytes()?.saturating_mul(targets.len());
+    if inserted > MAX_JSON_BYTES {
         return Err(invalid("ERR JSON document exceeds limit"));
+    }
+    let limits = path.mutation_limits();
+    if let Some(limits) = limits {
+        // Dynamic edits may apply the same operand to many locations. Charge
+        // actual fanout before the edit clones that operand.
+        if inserted > limits.bytes {
+            return Err(invalid("ERR script value exceeds budget"));
+        }
+        let structural = matches!(
+            edit,
+            JsonEdit::Append(_)
+                | JsonEdit::Insert(..)
+                | JsonEdit::Pop(_)
+                | JsonEdit::PopExpanded(_)
+                | JsonEdit::PopShallow(_)
+                | JsonEdit::Trim(..)
+                | JsonEdit::Clear
+        );
+        let mut work = 0usize;
+        for (_, value) in &targets {
+            let members = if structural {
+                match value {
+                    Value::Array(items) => items.len(),
+                    Value::Object(fields) => fields.len(),
+                    _ => 0,
+                }
+            } else {
+                0
+            };
+            work = work
+                .saturating_add(1 + members)
+                .saturating_add(if structural { doc.arrays.len() } else { 0 });
+            if work > limits.work {
+                return Err(invalid("ERR script JSON mutation exceeds work budget"));
+            }
+        }
     }
     let mut targets: Vec<_> = targets
         .into_iter()
@@ -1579,13 +1647,14 @@ fn edit_document<E: Borrow<JsonEdit>>(
     let mut output = vec![None; targets.len()];
     targets.sort_by_key(|(_, p)| std::cmp::Reverse(p.len()));
     let mut changed = false;
+    let mut remaining_output = limits.map(|limit| limit.bytes);
     for (i, p) in targets {
-        output[i] = doc.edit(&p, edit)?;
+        output[i] = doc.edit(&p, edit, remaining_output.as_mut())?;
         changed |= output[i].is_some();
     }
     Ok((
         if changed {
-            Change::set(doc.encode()?)
+            Change::set(doc.encode_scoped(limits.map(|limit| limit.bytes))?)
         } else {
             Change::Keep
         },

@@ -5107,3 +5107,66 @@ fn scripting_sorted_rank_direct_and_typed_paths_match() {
         );
     }
 }
+
+#[cfg(feature = "json")]
+#[test]
+fn scripting_dynamic_json_edits_share_native_projection_and_budget() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let doc = br#"{"rows":[{"n":1,"a":[1,2]},{"n":2,"a":[3,4]},{"n":3,"a":[6]}]}"#;
+    assert_eq!(req(&[b"JSON.SET", b"doc", b"$", doc]), b"+OK\r\n");
+    let incr = b"return redis.call('JSON.NUMINCRBY',KEYS[1],'$.rows[*].n','1')";
+    assert_eq!(req(&[b"EVAL", incr, b"1", b"doc"]), b"$7\r\n[2,3,4]\r\n");
+    let append = b"return redis.call('JSON.ARRAPPEND',KEYS[1],'$.rows[*].a','5')";
+    assert_eq!(
+        req(&[b"EVAL", append, b"1", b"doc"]),
+        b"*3\r\n:3\r\n:3\r\n:2\r\n"
+    );
+    let pop = b"return redis.call('JSON.ARRPOP',KEYS[1],'$.rows[*].a')";
+    assert_eq!(
+        req(&[b"EVAL", pop, b"1", b"doc"]),
+        b"*3\r\n$1\r\n5\r\n$1\r\n5\r\n$1\r\n5\r\n"
+    );
+    let before = req(&[b"JSON.GET", b"doc"]);
+    let huge = format!("\"{}\"", "x".repeat(400_000));
+    let deny = b"return redis.pcall('JSON.ARRAPPEND',KEYS[1],'$.rows[*].a',ARGV[1]).err";
+    let reply = req(&[b"EVAL", deny, b"1", b"doc", huge.as_bytes()]);
+    assert!(
+        reply
+            .windows(b"script value exceeds budget".len())
+            .any(|w| w == b"script value exceeds budget"),
+        "{reply:?}"
+    );
+    assert_eq!(req(&[b"JSON.GET", b"doc"]), before);
+    let many = serde_json::json!({"rows":vec![vec![0]; 160]}).to_string();
+    assert_eq!(
+        req(&[b"JSON.SET", b"doc", b"$", many.as_bytes()]),
+        b"+OK\r\n"
+    );
+    let before = req(&[b"JSON.GET", b"doc"]);
+    let reject = b"return redis.pcall('JSON.ARRAPPEND',KEYS[1],'$.rows[*]','1').err";
+    let reply = req(&[b"EVAL", reject, b"1", b"doc"]);
+    assert!(
+        reply
+            .windows(b"mutation exceeds work budget".len())
+            .any(|w| w == b"mutation exceeds work budget"),
+        "{reply:?}"
+    );
+    assert_eq!(req(&[b"JSON.GET", b"doc"]), before);
+    let many = serde_json::json!({"rows":vec![true; 160]}).to_string();
+    assert_eq!(
+        req(&[b"JSON.SET", b"doc", b"$", many.as_bytes()]),
+        b"+OK\r\n"
+    );
+    let before = req(&[b"JSON.GET", b"doc"]);
+    let reject = b"return redis.pcall('JSON.TOGGLE',KEYS[1],'$.rows[*]').err";
+    let reply = req(&[b"EVAL", reject, b"1", b"doc"]);
+    assert!(
+        reply
+            .windows(b"reply exceeds budget".len())
+            .any(|w| w == b"reply exceeds budget"),
+        "{reply:?}"
+    );
+    assert_eq!(req(&[b"JSON.GET", b"doc"]), before);
+}

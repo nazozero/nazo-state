@@ -75,9 +75,7 @@ pub(super) fn mset<E: crate::engine::Engine>(
 }
 
 pub(super) fn edit_path(raw: &[u8], budget: super::ExecutionBudget) -> io::Result<DocumentPath> {
-    let path = DocumentPath::parse(raw)?;
-    check_path(&path, budget)?;
-    Ok(path)
+    mutation_path(raw, budget)
 }
 
 fn constrain_mutation(
@@ -85,11 +83,10 @@ fn constrain_mutation(
     budget: super::ExecutionBudget,
     operations: usize,
 ) -> io::Result<()> {
-    if budget.script() && !path.has_defined_order() {
-        path.limit_selection(
-            crate::script_budget::SCRIPT_COLLECTION_WORK / operations.max(1),
-            crate::script_budget::SCRIPT_VALUE_BYTES,
-        )?;
+    if let Some((work, bytes)) = budget.collection_work().zip(budget.max_value_bytes())
+        && !path.has_defined_order()
+    {
+        path.limit_selection(work / operations.max(1), bytes)?;
     }
     Ok(())
 }
@@ -98,14 +95,6 @@ fn mutation_path(raw: &[u8], budget: super::ExecutionBudget) -> io::Result<Docum
     let mut path = DocumentPath::parse(raw)?;
     constrain_mutation(&mut path, budget, 1)?;
     Ok(path)
-}
-
-fn check_path(path: &DocumentPath, budget: super::ExecutionBudget) -> io::Result<()> {
-    if budget.script() && !path.has_defined_order() {
-        Err(super::invalid("ERR script JSON path exceeds work budget"))
-    } else {
-        Ok(())
-    }
 }
 
 fn write_status(
@@ -201,10 +190,10 @@ pub(super) fn execute(
             };
             let path = a.get(3).unwrap_or(b".");
             let modern = !DocumentPath::is_legacy_syntax(path)?;
-            let limits = exec.budget.script().then_some((
-                crate::script_budget::SCRIPT_VALUE_BYTES,
-                crate::script_budget::SCRIPT_COLLECTION_WORK,
-            ));
+            let limits = exec
+                .budget
+                .max_value_bytes()
+                .zip(exec.budget.collection_work());
             return db.json_selections_with_limits(key, &[path], limits, |selected| {
                 let Some((_, selected)) = selected else {
                     if modern {
@@ -341,12 +330,13 @@ pub(super) fn execute(
             if keys.len() > nazo_state::MAX_READ_KEYS {
                 return Err(super::invalid("ERR too many keys"));
             }
-            let values = if exec.budget.script() {
-                path.limit_selection(
-                    crate::script_budget::SCRIPT_COLLECTION_WORK / keys.len().max(1),
-                    crate::script_budget::SCRIPT_VALUE_BYTES,
-                )?;
-                db.json_mget_with_limit(&keys, &path, crate::script_budget::SCRIPT_VALUE_BYTES)?
+            let values = if let Some((work, bytes)) = exec
+                .budget
+                .collection_work()
+                .zip(exec.budget.max_value_bytes())
+            {
+                path.limit_selection(work / keys.len().max(1), bytes)?;
+                db.json_mget_with_limit(&keys, &path, bytes)?
             } else {
                 db.json_mget(&keys, &path)?
             };
@@ -364,10 +354,10 @@ pub(super) fn execute(
         } else if name == b"JSON.GET" {
             super::json_get::run(db, a, out, ver, exec)?;
         } else if name == b"JSON.RESP" {
-            let limits = exec.budget.script().then_some((
-                crate::script_budget::SCRIPT_VALUE_BYTES,
-                crate::script_budget::SCRIPT_COLLECTION_WORK,
-            ));
+            let limits = exec
+                .budget
+                .max_value_bytes()
+                .zip(exec.budget.collection_work());
             db.json_selections_with_limits(key, &[a.get(2).unwrap_or(b".")], limits, |selected| {
                 let Some((paths, values)) = selected else {
                     super::scalar_item(&mut exec.sink, out, None, ver);
@@ -378,7 +368,16 @@ pub(super) fn execute(
                     let layout = crate::engine::JsonDocumentLayout::Resp {
                         array: paths[0].modern() || paths[0].computed(),
                     };
-                    let page = super::json_reply::project(values, layout, None)?;
+                    let page = super::json_reply::project(
+                        values,
+                        layout,
+                        None,
+                        exec.budget.reply_limits().unwrap_or(super::ReplyLimits {
+                            nodes: usize::MAX,
+                            value_bytes: resp::MAX_BULK,
+                            frame_bytes: resp::MAX_FRAME,
+                        }),
+                    )?;
                     emit(out, crate::engine::ReadReply::JsonDocument(Box::new(page)));
                     return Ok(());
                 }
@@ -531,8 +530,8 @@ fn project_node<'v>(
                 let start = offset(start) as usize;
                 let end = if stop == 0 { len } else { offset(stop) } as usize;
                 let range = array.get(start..end);
-                if budget.script()
-                    && range.is_some_and(|r| r.len() > crate::script_budget::SCRIPT_COLLECTION_WORK)
+                if let Some(work) = budget.collection_work()
+                    && range.is_some_and(|r| r.len() > work)
                 {
                     return Err(super::invalid("ERR script JSON array work exceeds budget"));
                 }

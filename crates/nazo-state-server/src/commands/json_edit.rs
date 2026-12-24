@@ -34,11 +34,59 @@ pub(super) fn edit(
         name,
         b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY"
     );
+    let many = path.modern() || numeric && v == RespVersion::Resp3;
+    let missing = || {
+        super::invalid(match name {
+            b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" => {
+                "ERR Path does not exist or does not contains a number"
+            }
+            b"JSON.TOGGLE" => "ERR Path does not exist or not a bool",
+            b"JSON.STRAPPEND" => "ERR Path does not exist or not a string",
+            _ => "ERR Path does not exist or not an array",
+        })
+    };
+    enum Prepared {
+        Values(Vec<Option<Value>>, Option<usize>),
+        #[cfg(feature = "lua")]
+        Numeric(Vec<u8>),
+    }
+    let budget = exec.budget;
+    let project = |results: Vec<Option<Value>>| -> io::Result<Prepared> {
+        #[cfg(feature = "lua")]
+        if let Some(limits) = budget.reply_limits() {
+            if numeric && v == RespVersion::Resp2 {
+                let limit = limits
+                    .value_bytes
+                    .min(limits.frame_bytes.saturating_sub(32));
+                let raw = if many {
+                    nazo_state::native::json_write_bounded(&results, limit)?
+                } else {
+                    nazo_state::native::json_write_bounded(
+                        results.iter().rev().flatten().next().ok_or_else(missing)?,
+                        limit,
+                    )?
+                };
+                return Ok(Prepared::Numeric(raw));
+            }
+            if name != b"JSON.CLEAR" {
+                let bound = if many {
+                    reply_bound(&results, true, false, limits)?
+                } else if let Some(last) = results.iter().rev().find(|v| v.is_some()) {
+                    reply_bound(std::slice::from_ref(last), false, false, limits)?
+                } else {
+                    0
+                };
+                return Ok(Prepared::Values(results, Some(bound)));
+            }
+        }
+        let _ = budget;
+        Ok(Prepared::Values(results, None))
+    };
     let results = if numeric || name == b"JSON.STRAPPEND" {
         let argument = a.at(first);
         std::str::from_utf8(argument)
             .map_err(|_| super::invalid("Couldn't parse as UTF-8 string"))?;
-        db.json_edit_deferred(
+        db.json_edit_deferred_projected(
             a.at(1),
             &path,
             |value| {
@@ -70,6 +118,7 @@ pub(super) fn edit(
                     Ok(AppendString(value))
                 }
             },
+            project,
         )?
     } else {
         let op = match name {
@@ -84,23 +133,30 @@ pub(super) fn edit(
             ),
             _ => unreachable!(),
         };
-        db.json_edit(a.at(1), &path, &op)?
+        db.json_edit_deferred_projected(a.at(1), &path, |_| true, || Ok(&op), project)?
+    };
+    let (results, prepared_bound) = match results {
+        Prepared::Values(values, bound) => (values, bound),
+        #[cfg(feature = "lua")]
+        Prepared::Numeric(raw) => {
+            if let Some(emit) = exec.sink.as_deref_mut() {
+                emit(
+                    out,
+                    crate::engine::ReadReply::Value {
+                        bytes: Some(&raw),
+                        detached: true,
+                    },
+                );
+            } else {
+                item(out, Some(&raw), v);
+            }
+            return Ok(());
+        }
     };
     if name == b"JSON.CLEAR" {
         super::scalar_integer(&mut exec.sink, out, results.iter().flatten().count() as i64);
         return Ok(());
     }
-    let many = path.modern() || numeric && v == RespVersion::Resp3;
-    let missing = || {
-        super::invalid(match name {
-            b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" => {
-                "ERR Path does not exist or does not contains a number"
-            }
-            b"JSON.TOGGLE" => "ERR Path does not exist or not a bool",
-            b"JSON.STRAPPEND" => "ERR Path does not exist or not a string",
-            _ => "ERR Path does not exist or not an array",
-        })
-    };
     if numeric && v == RespVersion::Resp2 {
         let mut raw = Vec::new();
         if many {
@@ -141,7 +197,19 @@ pub(super) fn edit(
     }
     #[cfg(feature = "lua")]
     if let Some(emit) = exec.sink.as_deref_mut() {
-        let wire_bound = reply_bound(&results, many, false)?;
+        let wire_bound = match prepared_bound {
+            Some(bound) => bound,
+            None => reply_bound(
+                &results,
+                many,
+                false,
+                super::ReplyLimits {
+                    nodes: usize::MAX,
+                    value_bytes: resp::MAX_BULK,
+                    frame_bytes: resp::MAX_FRAME,
+                },
+            )?,
+        };
         let mut page = crate::engine::JsonValues {
             values: results,
             array: many,
@@ -151,6 +219,7 @@ pub(super) fn edit(
         emit(out, crate::engine::ReadReply::JsonValues(&mut page));
         return Ok(());
     }
+    let _ = prepared_bound;
     append_values(out, &results, many, false, v)
 }
 
@@ -202,8 +271,13 @@ pub(crate) fn append_values(
 }
 
 #[cfg(feature = "lua")]
-fn reply_bound(values: &[Option<Value>], array: bool, expanded: bool) -> io::Result<usize> {
-    let mut budget = super::json_reply::Budget::default();
+fn reply_bound(
+    values: &[Option<Value>],
+    array: bool,
+    expanded: bool,
+    limits: super::ReplyLimits,
+) -> io::Result<usize> {
+    let mut budget = super::json_reply::Budget::new(limits);
     if array {
         budget.container(0)?;
     }
@@ -275,11 +349,11 @@ fn pop(
         |path, results| {
             let array = path.modern();
             #[cfg(feature = "lua")]
-            if exec.budget.script() {
+            if let Some(limits) = exec.budget.reply_limits() {
                 let results = select_results(results, array, || {
                     super::invalid("ERR Path does not exist or not an array")
                 })?;
-                let bound = reply_bound(&results, array, expanded)?;
+                let bound = reply_bound(&results, array, expanded, limits)?;
                 return Ok((array, results, bound));
             }
             Ok((array, results, 0usize))

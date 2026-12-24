@@ -1,8 +1,8 @@
 //! Bounded native document projections for script replies. Ordinary JSON
 //! commands retain their streaming renderers; the Lua sink borrows the same
 //! selected native values and takes ownership only across the Function VM.
+use super::ReplyLimits;
 use crate::engine::{JsonDocumentItem, JsonDocumentLayout, JsonDocumentPage};
-use crate::script_budget::{SCRIPT_FRAME_BYTES, SCRIPT_ITEMS, SCRIPT_VALUE_BYTES};
 use nazo_state::native::JsonSelection;
 use serde_json::Value;
 use std::io;
@@ -10,19 +10,26 @@ use std::io;
 fn error() -> io::Error {
     super::invalid("ERR script command reply exceeds budget")
 }
-#[derive(Default)]
 pub(super) struct Budget {
+    limits: ReplyLimits,
     items: usize,
     bytes: usize,
 }
 impl Budget {
+    pub(super) fn new(limits: ReplyLimits) -> Self {
+        Self {
+            limits,
+            items: 0,
+            bytes: 0,
+        }
+    }
     fn charge(&mut self, bytes: usize, level: usize) -> io::Result<()> {
-        if level > 16 || self.items >= SCRIPT_ITEMS {
+        if level > 16 || self.items >= self.limits.nodes {
             return Err(error());
         }
         self.items += 1;
         self.bytes = self.bytes.saturating_add(bytes);
-        if self.bytes > SCRIPT_FRAME_BYTES {
+        if self.bytes > self.limits.frame_bytes {
             Err(error())
         } else {
             Ok(())
@@ -33,15 +40,16 @@ impl Budget {
         self.bytes
     }
     fn remaining(&self) -> usize {
-        SCRIPT_FRAME_BYTES
+        self.limits
+            .frame_bytes
             .saturating_sub(self.bytes + 32)
-            .min(SCRIPT_VALUE_BYTES)
+            .min(self.limits.value_bytes)
     }
     pub(super) fn container(&mut self, level: usize) -> io::Result<()> {
         self.charge(32, level)
     }
     fn text(&mut self, bytes: &[u8], level: usize) -> io::Result<()> {
-        if bytes.len() > SCRIPT_VALUE_BYTES {
+        if bytes.len() > self.limits.value_bytes {
             return Err(error());
         }
         self.charge(bytes.len() + 32, level)
@@ -87,8 +95,9 @@ pub(super) fn project<'a>(
     selections: &[Vec<JsonSelection<'a>>],
     layout: JsonDocumentLayout,
     shallow: Option<[&[u8]; 3]>,
+    limits: ReplyLimits,
 ) -> io::Result<JsonDocumentPage<'a>> {
-    let mut budget = Budget::default();
+    let mut budget = Budget::new(limits);
     let outer = usize::from(matches!(layout, JsonDocumentLayout::Expand));
     let array = !matches!(layout, JsonDocumentLayout::Resp { array: false });
     let markers = matches!(layout, JsonDocumentLayout::Resp { .. });

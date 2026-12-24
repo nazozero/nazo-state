@@ -84,6 +84,8 @@ struct SampleLimits {
     items: usize,
 }
 
+type Sample<T> = (Vec<T>, Vec<usize>);
+
 // All random reads sample the same way. A reservoir needs only the requested
 // rows, even when the population is much larger. Bounds apply to real visits
 // and copied bytes, while the ordinary visitor is monomorphized without them.
@@ -156,7 +158,7 @@ impl<T> Reservoir<T> {
         }
         Ok(())
     }
-    fn finish(self, rng: &mut Random) -> io::Result<(Vec<T>, Vec<usize>)> {
+    fn finish(self, rng: &mut Random) -> io::Result<Sample<T>> {
         let mut selection = indices(
             if self.requested < 0 {
                 self.seen
@@ -187,7 +189,7 @@ fn sample_set<const BOUNDED: bool>(
     requested: i64,
     limits: Option<SampleLimits>,
     rng: &mut Random,
-) -> io::Result<(Vec<Vec<u8>>, Vec<usize>)> {
+) -> io::Result<Sample<Vec<u8>>> {
     let mut sample = Reservoir::new(requested, 1, limits);
     db.visit_smembers(key, |member| {
         sample.visit::<BOUNDED>(rng, member.len(), || member.to_vec())
@@ -203,7 +205,7 @@ fn sample_hash<const BOUNDED: bool>(
     extra: bool,
     limits: Option<SampleLimits>,
     rng: &mut Random,
-) -> io::Result<(Vec<(Vec<u8>, Vec<u8>)>, Vec<usize>)> {
+) -> io::Result<Sample<(Vec<u8>, Vec<u8>)>> {
     let mut sample = Reservoir::new(requested, width, limits);
     db.visit_hgetall(key, |field, value| {
         sample.visit::<BOUNDED>(
@@ -229,7 +231,7 @@ fn sample_scores<const BOUNDED: bool>(
     width: usize,
     limits: Option<SampleLimits>,
     rng: &mut Random,
-) -> io::Result<(Vec<(Vec<u8>, f64)>, Vec<usize>)> {
+) -> io::Result<Sample<(Vec<u8>, f64)>> {
     let mut sample = Reservoir::new(requested, width, limits);
     db.visit_zrange(key, 0, -1, |member, score| {
         sample.visit::<BOUNDED>(rng, member.len(), || (member.to_vec(), score))
