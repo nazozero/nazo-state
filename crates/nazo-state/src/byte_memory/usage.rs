@@ -647,6 +647,11 @@ impl super::ByteStore {
         self.note_search_catalog(key, Some(val));
         self.note(s, key, at);
         drop(t);
+        #[cfg(target_os = "linux")]
+        if let Some(super::table::resident::Payload::Raw(v)) = retired {
+            super::reuse::retire(v);
+        }
+        #[cfg(not(target_os = "linux"))]
         drop(retired);
     }
 }

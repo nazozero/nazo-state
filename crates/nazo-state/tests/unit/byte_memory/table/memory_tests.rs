@@ -1108,3 +1108,124 @@ fn dense_tier_boundaries_and_compact_to_heap_spill_keep_exact_accounting() {
         assert_eq!(db.get_owned(key).unwrap(), val);
     }
 }
+
+#[test]
+fn heap_hysteretic_demotion_across_put_upsert_put_owned_and_empty_short() {
+    // 1. Populated short bank: single small write stays in Heap (no oscillation),
+    //    second consecutive small write demotes back to Compact.
+    let db = ByteStore::new(1);
+    db.configure_access(AccessConfig {
+        mode: AccessMode::Lru,
+        ..Default::default()
+    })
+    .unwrap();
+    db.set(b"anchor", &[1; 64]);
+    db.set(b"big", &[2; 512]);
+    assert_eq!(db.key_memory(b"big").unwrap().encoding, "heap");
+    let h_big = db.hash.hash_bytes(b"big");
+    let ttl = Instant::now() + Duration::from_secs(600);
+    db.expire(b"big", Some(ttl)).unwrap();
+    {
+        let mut t = db.shards[0].table.write();
+        let b = t.find(h_big, b"big").unwrap();
+        t.set_no_evict(b, true);
+    }
+    // 1st small write stays in Heap; rebounding to large resets hysteresis.
+    db.put(b"big", &[3; 64], None).unwrap();
+    assert_eq!(db.key_memory(b"big").unwrap().encoding, "heap");
+    db.put(b"big", &[4; 512], None).unwrap();
+    assert_eq!(db.key_memory(b"big").unwrap().encoding, "heap");
+    // Two consecutive permanent small writes demote cleanly while preserving no_evict.
+    db.put(b"big", &[5; 64], None).unwrap();
+    assert_eq!(db.key_memory(b"big").unwrap().encoding, "heap");
+    db.put(b"big", &[6; 64], None).unwrap();
+    let km = db.key_memory(b"big").unwrap();
+    assert_eq!(km.encoding, "compact");
+    assert!(km.no_evict);
+    assert_eq!(km.expires_at, None);
+    assert_eq!(db.get_owned(b"big").unwrap(), vec![6; 64]);
+    let _ = ttl;
+    check(&db);
+
+    // 2. Empty short bank: upsert & put_owned must also respect hysteretic demotion.
+    let db2 = ByteStore::new(1);
+    db2.set(b"only", &[9; 512]);
+    assert_eq!(db2.key_memory(b"only").unwrap().encoding, "heap");
+    {
+        let mut t = db2.shards[0].table.write();
+        let h = db2.hash.hash_bytes(b"only");
+        t.upsert(&db2.hash, h, b"only", &[1; 64], None);
+        assert!(matches!(t.find(h, b"only"), Some(Bucket::Heap(_))));
+        t.upsert(&db2.hash, h, b"only", &[2; 64], None);
+        assert!(matches!(t.find(h, b"only"), Some(Bucket::Short(_))));
+    }
+    check(&db2);
+
+    // 3. put_owned path also respects hysteretic demotion.
+    let db3 = ByteStore::new(1);
+    db3.set(b"owned_k", &[9; 512]);
+    {
+        let mut t = db3.shards[0].table.write();
+        let h = db3.hash.hash_bytes(b"owned_k");
+        let b = t.find(h, b"owned_k");
+        t.put_owned(&db3.hash, h, b, b"owned_k", vec![1; 64], None);
+        assert!(matches!(t.find(h, b"owned_k"), Some(Bucket::Heap(_))));
+        let b = t.find(h, b"owned_k");
+        t.put_owned(&db3.hash, h, b, b"owned_k", vec![2; 64], None);
+        assert!(matches!(t.find(h, b"owned_k"), Some(Bucket::Short(_))));
+        t.reclaim_sparse_short(&db3.hash);
+        assert_eq!(t.heap.rows.allocation_size(), 0);
+    }
+    check(&db3);
+}
+
+#[test]
+fn heap_small_seen_resets_across_ttl_and_upsert_interleaving() {
+    let ttl = Instant::now() + Duration::from_secs(600);
+
+    // 1. put: small (permanent) -> small (with TTL) -> small (permanent) must NOT demote on 1st post-TTL small write.
+    let db = ByteStore::new(1);
+    db.set(b"anchor", &[1; 64]);
+    db.set(b"k", &[9; 512]);
+    assert_eq!(db.key_memory(b"k").unwrap().encoding, "heap");
+    db.put(b"k", &[1; 64], None).unwrap();
+    assert_eq!(db.key_memory(b"k").unwrap().encoding, "heap");
+    db.put(b"k", &[2; 64], Some(ttl)).unwrap();
+    assert_eq!(db.key_memory(b"k").unwrap().encoding, "heap");
+    // 1st permanent small write after TTL write: must stay in Heap (hysteresis reset!).
+    db.put(b"k", &[3; 64], None).unwrap();
+    assert_eq!(db.key_memory(b"k").unwrap().encoding, "heap");
+    // 2nd consecutive permanent small write: now demotes to Compact.
+    db.put(b"k", &[4; 64], None).unwrap();
+    assert_eq!(db.key_memory(b"k").unwrap().encoding, "compact");
+    check(&db);
+
+    // 2. upsert on empty short bank: small -> small-with-TTL -> small must reset small_seen.
+    let db2 = ByteStore::new(1);
+    db2.set(b"k", &[9; 512]);
+    {
+        let mut t = db2.shards[0].table.write();
+        let h = db2.hash.hash_bytes(b"k");
+        t.upsert(&db2.hash, h, b"k", &[1; 64], None);
+        assert!(matches!(t.find(h, b"k"), Some(Bucket::Heap(_))));
+        t.upsert(&db2.hash, h, b"k", &[2; 64], Some(ttl));
+        assert!(matches!(t.find(h, b"k"), Some(Bucket::Heap(_))));
+        t.upsert(&db2.hash, h, b"k", &[3; 64], None);
+        assert!(matches!(t.find(h, b"k"), Some(Bucket::Heap(_))));
+        t.upsert(&db2.hash, h, b"k", &[4; 64], None);
+        assert!(matches!(t.find(h, b"k"), Some(Bucket::Short(_))));
+    }
+    check(&db2);
+
+    // 3. expire() between two permanent small writes must also reset small_seen.
+    let db3 = ByteStore::new(1);
+    db3.set(b"anchor", &[1; 64]);
+    db3.set(b"k", &[9; 512]);
+    db3.put(b"k", &[1; 64], None).unwrap();
+    db3.expire(b"k", Some(ttl)).unwrap();
+    db3.put(b"k", &[2; 64], None).unwrap();
+    assert_eq!(db3.key_memory(b"k").unwrap().encoding, "heap");
+    db3.put(b"k", &[3; 64], None).unwrap();
+    assert_eq!(db3.key_memory(b"k").unwrap().encoding, "compact");
+    check(&db3);
+}
