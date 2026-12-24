@@ -478,7 +478,7 @@ pub(crate) fn object_at(
         #[cfg(feature = "timeseries")]
         "TSDB-TYPE" => timeseries::save(value, _logical_key, _full_snapshot, &mut out)?,
         #[cfg(feature = "json")]
-        "ReJSON-RL" => json::save(value, &mut out)?,
+        "ReJSON-RL" => json::save(value, &mut out, max_output)?,
         #[cfg(feature = "search")]
         "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
         #[cfg(feature = "vector")]

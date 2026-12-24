@@ -174,7 +174,12 @@ pub fn json_from_document(raw: &[u8]) -> io::Result<Vec<u8>> {
 
 /// Export the logical document and typed arrays in RedisJSON's CBOR format.
 pub fn json_to_cbor(raw: &[u8]) -> io::Result<Vec<u8>> {
-    typed::Document::stored(contents(raw)?)?.cbor()
+    json_to_cbor_bounded(raw, None)
+}
+
+/// Export with a concrete output budget; the native serializer stops before copying an oversized typed payload.
+pub fn json_to_cbor_bounded(raw: &[u8], limit: Option<usize>) -> io::Result<Vec<u8>> {
+    typed::Document::stored(contents(raw)?)?.cbor(limit)
 }
 
 #[cfg(feature = "search")]

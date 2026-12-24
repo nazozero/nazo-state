@@ -493,3 +493,22 @@ fn typed_json_keeps_precision_after_durable_reopen() -> io::Result<()> {
     }
     std::fs::remove_dir_all(directory)
 }
+
+#[test]
+fn cbor_export_preserves_exact_wire_and_applies_output_limit() -> io::Result<()> {
+    let raw = json_from_document(b"[-1,1]")?;
+    assert_eq!(json_to_cbor(&raw)?, [0xd8, 72, 0x42, 0xff, 1]);
+    for raw in [
+        json_from_document(b"null")?,
+        json_from_document(b"-9223372036854775808")?,
+        json_from_document(b"18446744073709551615")?,
+        json_from_document(br#"{"a/b":[-1,2],"~":[1.5,0.3],"mixed":[true,null,{},"hello",[]]}"#)?,
+        json_from_document(format!("[\"{}\",[-1,1,2,3]]", "x".repeat(1024)).as_bytes())?,
+    ] {
+        let expected = json_to_cbor(&raw)?;
+        assert_eq!(json_to_cbor_bounded(&raw, Some(expected.len()))?, expected);
+        assert!(json_to_cbor_bounded(&raw, Some(expected.len() - 1)).is_err());
+        assert_eq!(json_to_cbor(&json_from_cbor(&expected)?)?, expected);
+    }
+    Ok(())
+}

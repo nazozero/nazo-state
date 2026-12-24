@@ -50,8 +50,8 @@ mod json;
 pub use json::{
     DocumentPath, JsonEdit, JsonFloatHint, JsonFormat, JsonSelection, JsonSetMode, json_from_cbor,
     json_from_document, json_mset_changes, json_mset_observed_changes,
-    json_mset_observed_with_policy, json_read_serialized, json_to_cbor, json_write,
-    json_write_bounded,
+    json_mset_observed_with_policy, json_read_serialized, json_to_cbor, json_to_cbor_bounded,
+    json_write, json_write_bounded,
 };
 mod list;
 pub(crate) mod sequence;
