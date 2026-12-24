@@ -42,8 +42,8 @@ fn function_payload_rejects_truncation_opcode_and_version_without_publishing() {
     bad_version[footer..footer + 2].copy_from_slice(&18u16.to_le_bytes());
     bad_version[footer + 2..].fill(0);
     assert!(decode(&bad_version, 1, SOURCE.len()).is_err());
-    assert!(decode(&dump(&[244, 0]), 1, SOURCE.len()).is_err());
-    assert!(decode(&dump(&[245, 8, b'a']), 1, SOURCE.len()).is_err());
+    assert!(decode(&dump(vec![244, 0]), 1, SOURCE.len()).is_err());
+    assert!(decode(&dump(vec![245, 8, b'a']), 1, SOURCE.len()).is_err());
     let mut unchecked = good;
     let checksum = unchecked.len() - 8;
     unchecked[checksum..].fill(0);
@@ -53,7 +53,7 @@ fn function_payload_rejects_truncation_opcode_and_version_without_publishing() {
 #[test]
 fn function_payload_accumulates_decompressed_bytes_across_records() {
     // RDB string 0xc3: 2 compressed bytes, 1 output byte, 1-byte literal.
-    let encoded = dump(&[245, 0xc3, 2, 1, 0, b'a', 245, 0xc3, 2, 1, 0, b'b']);
+    let encoded = dump(vec![245, 0xc3, 2, 1, 0, b'a', 245, 0xc3, 2, 1, 0, b'b']);
     assert_eq!(
         decode(&encoded, 2, 2).unwrap(),
         [b"a".to_vec(), b"b".to_vec()]

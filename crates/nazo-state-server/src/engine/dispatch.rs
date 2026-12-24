@@ -468,7 +468,7 @@ fn execute_extended<const TYPED: bool, E: Engine>(
             }
         }
         b"DUMP" | b"RESTORE" | b"RESTORE-ASKING" => {
-            if !crate::rdb::command(db, args, out, budget, emit)? {
+            if !crate::rdb::command::<TYPED>(db, args, out, budget, emit)? {
                 crate::resp::unknown_command(out, args);
             }
             return Ok(false);

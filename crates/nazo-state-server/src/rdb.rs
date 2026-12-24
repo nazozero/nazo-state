@@ -395,8 +395,7 @@ pub(crate) fn string_out(out: &mut Vec<u8>, s: &[u8]) {
     len(out, s.len() as u64);
     out.extend_from_slice(s);
 }
-pub(crate) fn dump(object: &[u8]) -> Vec<u8> {
-    let mut v = object.to_vec();
+pub(crate) fn dump(mut v: Vec<u8>) -> Vec<u8> {
     v.extend_from_slice(&17_u16.to_le_bytes());
     v.extend_from_slice(&crc64(&v).to_le_bytes());
     v
@@ -404,12 +403,13 @@ pub(crate) fn dump(object: &[u8]) -> Vec<u8> {
 
 #[cfg(test)]
 pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
-    object_at(value, b"", false)
+    object_at(value, b"", false, usize::MAX)
 }
 pub(crate) fn object_at(
     value: &[u8],
     _logical_key: &[u8],
     _full_snapshot: bool,
+    max_output: usize,
 ) -> io::Result<Vec<u8>> {
     use nazo_state::EntryRef;
     use nazo_state::native::{Native, NativeBackend};
@@ -482,7 +482,7 @@ pub(crate) fn object_at(
         #[cfg(feature = "search")]
         "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
         #[cfg(feature = "vector")]
-        "vectorset" => vector::save(value, &mut out)?,
+        "vectorset" => vector::save(value, &mut out, max_output)?,
         "set" => subkeys::set(value, native.scard(b"")?, &mut out)?,
         "hash" => subkeys::hash(value, native.hlen(b"")?, &mut out)?,
         "zset" => {
@@ -499,6 +499,9 @@ pub(crate) fn object_at(
                 "RDB encoding of {kind} is unavailable"
             )));
         }
+    }
+    if out.len() > max_output {
+        return Err(io::Error::other("script dump exceeds reply budget"));
     }
     Ok(out)
 }
@@ -846,7 +849,7 @@ fn restored_object_bounded(
     Ok(result)
 }
 
-pub(crate) fn command(
+pub(crate) fn command<const TYPED: bool>(
     db: &impl crate::engine::Engine,
     a: crate::resp::Args<'_>,
     out: &mut Vec<u8>,
@@ -858,23 +861,26 @@ pub(crate) fn command(
             resp::wrong_arity(out, b"dump");
             return Ok(true);
         }
+        let limit = budget
+            .max_value_bytes()
+            .map_or(usize::MAX, |limit| limit.saturating_sub(10));
         nazo_state::native::Native::new(crate::commands::Adapter(db)).snapshot_read(
             a.at(1),
             |v| {
                 match v {
                     None => {
                         #[cfg(feature = "lua")]
-                        if budget.script() {
+                        if TYPED {
                             emit(out, crate::engine::ReadReply::Null);
                             return Ok(());
                         }
                         resp::bulk(out, None);
                     }
-                    Some(v) => match object_at(v, a.at(1), false) {
+                    Some(v) => match object_at(v, a.at(1), false, limit) {
                         Ok(raw) => {
-                            let dump = dump(&raw);
+                            let dump = dump(raw);
                             #[cfg(feature = "lua")]
-                            if budget.script() {
+                            if TYPED {
                                 emit(
                                     out,
                                     crate::engine::ReadReply::Value {
@@ -947,11 +953,7 @@ pub(crate) fn command(
     }
     #[cfg(not(feature = "lua"))]
     let _ = emit;
-    let work_bytes = if budget.script() {
-        crate::script_budget::SCRIPT_VALUE_BYTES
-    } else {
-        usize::MAX
-    };
+    let work_bytes = budget.max_value_bytes().unwrap_or(usize::MAX);
     let mut failure = None;
     let mut success = false;
     let now = db.command_time();
@@ -1055,7 +1057,7 @@ pub(crate) fn command(
     }
     if success {
         #[cfg(feature = "lua")]
-        if budget.script() {
+        if TYPED {
             emit(out, crate::engine::ReadReply::Status(b"OK"));
             return Ok(true);
         }
@@ -1198,7 +1200,7 @@ fn encode_snapshot(
                 string_out(&mut out, key);
                 string_out(&mut out, nazo_state::native::decode_string(row.value)?);
             } else {
-                let data = object_at(row.value, key, true)?;
+                let data = object_at(row.value, key, true, usize::MAX)?;
                 out.push(data[0]);
                 string_out(&mut out, key);
                 out.extend_from_slice(&data[1..]);
