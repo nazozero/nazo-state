@@ -119,7 +119,7 @@ fn scripting_legacy_document_budget_rejects_before_publishing_native_edits() {
         b"2", b"doc:1", b"prior", &addition,
     ]);
     assert!(
-        denied.starts_with(b"-ERR script value exceeds budget"),
+        denied.starts_with(b"-ERR value exceeds budget"),
         "{denied:?}"
     );
     assert_eq!(req(&[b"HSTRLEN", b"doc:1", b"t"]), b":700000\r\n");
@@ -340,7 +340,7 @@ fn scripting_catalog_image_budget_precedes_publication() {
     // and its actual serialized length would exceed 1 MiB.
     let mut args = vec![
         b"EVAL".as_slice(),
-        b"return redis.pcall('FT.DICTADD','large',unpack(ARGV)).err",
+        b"return redis.pcall('FT.DICTADD','large',table.unpack(ARGV)).err",
         b"0",
     ];
     args.extend(words.iter().map(Vec::as_slice));

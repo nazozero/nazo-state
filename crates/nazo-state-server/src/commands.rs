@@ -87,62 +87,62 @@ pub(crate) enum ExecutionBudget {
     Limited(&'static ExecutionLimits),
 }
 
-impl ExecutionBudget {
+/// Ordinary service operations carry no caller-specific budget.
+#[derive(Clone, Copy)]
+pub(crate) struct ServiceBudget;
+
+/// Shared bounded/unbounded command policy. A service command instantiates the
+/// same handler with the zero-sized policy, so resource checks are removable
+/// at compile time instead of inspecting a script mode on every operation.
+pub(crate) trait CommandBudget: Copy {
+    fn limits(self) -> Option<&'static ExecutionLimits>;
     #[inline]
-    fn limits(self) -> Option<&'static ExecutionLimits> {
-        match self {
-            Self::Service => None,
-            #[cfg(feature = "lua")]
-            Self::Limited(limits) => Some(limits),
-        }
-    }
-    #[inline]
-    pub(crate) fn collection_work(self) -> Option<usize> {
+    fn collection_work(self) -> Option<usize> {
         self.limits().map(|limits| limits.collection_work)
     }
     #[inline]
-    pub(crate) fn canonical_set_order(self) -> bool {
+    fn canonical_set_order(self) -> bool {
         self.limits()
             .is_some_and(|limits| limits.canonical_set_order)
     }
     #[inline]
-    pub(crate) fn pattern_bytes(self) -> Option<usize> {
+    fn pattern_bytes(self) -> Option<usize> {
         self.limits().map(|limits| limits.pattern_bytes)
     }
     #[cfg(feature = "search")]
     #[inline]
-    pub(crate) fn search_timeout(self) -> Option<std::time::Duration> {
+    fn search_timeout(self) -> Option<std::time::Duration> {
         self.limits().map(|limits| limits.search_timeout)
     }
     #[cfg(feature = "search")]
     #[inline]
-    pub(crate) fn aggregation_bytes(self) -> usize {
+    fn aggregation_bytes(self) -> usize {
         self.limits()
             .map_or(256 * 1024 * 1024, |limits| limits.aggregation_bytes)
     }
     #[cfg(feature = "search")]
     #[inline]
-    pub(crate) fn spelling_work(self) -> usize {
+    fn spelling_work(self) -> usize {
         self.limits()
             .map_or(16 * 1024 * 1024, |limits| limits.spelling_work)
     }
     #[inline]
-    pub(crate) fn reply_items(self) -> Option<usize> {
+    fn reply_items(self) -> Option<usize> {
         self.reply_limits()
             .map(|limits| limits.nodes.saturating_sub(1))
     }
     #[inline]
-    pub(crate) fn reply_limits(self) -> Option<ReplyLimits> {
+    fn reply_limits(self) -> Option<ReplyLimits> {
         self.limits().map(|limits| limits.reply)
     }
 
     #[inline]
-    pub(crate) fn max_value_bytes(self) -> Option<usize> {
+    fn max_value_bytes(self) -> Option<usize> {
         self.reply_limits().map(|limits| limits.value_bytes)
     }
 
     #[inline]
-    pub(crate) fn reply_frame(self) -> Option<usize> {
+    fn reply_frame(self) -> Option<usize> {
         self.reply_limits().map(|limits| limits.frame_bytes)
     }
 
@@ -150,6 +150,24 @@ impl ExecutionBudget {
     fn value_bytes(self, service_limit: usize) -> usize {
         self.max_value_bytes()
             .map_or(service_limit, |limit| service_limit.min(limit))
+    }
+}
+
+impl CommandBudget for ServiceBudget {
+    #[inline(always)]
+    fn limits(self) -> Option<&'static ExecutionLimits> {
+        None
+    }
+}
+
+impl CommandBudget for ExecutionBudget {
+    #[inline(always)]
+    fn limits(self) -> Option<&'static ExecutionLimits> {
+        match self {
+            Self::Service => None,
+            #[cfg(feature = "lua")]
+            Self::Limited(limits) => Some(limits),
+        }
     }
 }
 
@@ -550,8 +568,8 @@ impl<'a> Aggregate<'a> {
 /// that consumes it now. Wire callers keep their existing output path.
 type ReplySink<'a> = Option<&'a mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>)>;
 
-pub(crate) struct NativeExecution<'a> {
-    pub(crate) budget: ExecutionBudget,
+pub(crate) struct NativeExecution<'a, B: CommandBudget = ExecutionBudget> {
+    pub(crate) budget: B,
     pub(crate) sink: ReplySink<'a>,
 }
 
@@ -614,13 +632,13 @@ fn random_key<const BOUNDED: bool>(
         Ok(())
     })?;
     if oversized {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(invalid("ERR command reply exceeds budget"));
     }
     Ok(chosen)
 }
 
 fn scored_selection(
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
     out: &mut Vec<u8>,
     key: Option<&[u8]>,
     rows: Vec<(Vec<u8>, f64)>,
@@ -640,7 +658,7 @@ fn scored_selection(
         )
         .is_none()
     {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(invalid("ERR command reply exceeds budget"));
     }
     #[cfg(feature = "lua")]
     if let Some(emit) = exec.sink.as_deref_mut() {
@@ -663,7 +681,11 @@ fn scored_selection(
     Ok(())
 }
 
-fn selection_empty(exec: &mut NativeExecution<'_>, out: &mut Vec<u8>, version: RespVersion) {
+fn selection_empty(
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+) {
     #[cfg(feature = "lua")]
     if let Some(emit) = exec.sink.as_deref_mut() {
         emit(out, ReadReply::Null);
@@ -796,7 +818,7 @@ pub(crate) fn wire_numbers(
 }
 
 fn projected_array(
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
     out: &mut Vec<u8>,
     values: &[Option<&[u8]>],
     version: RespVersion,
@@ -805,7 +827,7 @@ fn projected_array(
 }
 
 fn projected_items(
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
     out: &mut Vec<u8>,
     values: &[Option<&[u8]>],
     version: RespVersion,
@@ -823,7 +845,7 @@ fn projected_items(
             resp::array_size_version(values, version).map_or(true, |size| size > max)
         })
     {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(invalid("ERR command reply exceeds budget"));
     }
     #[cfg(feature = "lua")]
     if let Some(emit) = exec.sink.as_deref_mut() {
@@ -900,7 +922,7 @@ pub(crate) fn execute(
     args: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: NativeExecution<'_>,
+    exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     execute_dyn(&crate::engine::DynEngineRef(db), name, args, out, ver, exec)
 }
@@ -913,7 +935,7 @@ fn execute_dyn(
     args: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: NativeExecution<'_>,
+    exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     if builtin_help(args, out) {
         return Ok(true);
@@ -1192,7 +1214,7 @@ fn dispatch<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    mut exec: NativeExecution<'_>,
+    mut exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let budget = exec.budget;
     if name.starts_with(b"X") {

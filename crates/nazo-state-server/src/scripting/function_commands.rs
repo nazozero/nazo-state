@@ -17,6 +17,22 @@ use super::{
 #[derive(Default)]
 pub(crate) struct Functions(Mutex<Option<Arc<Worker>>>);
 
+/// A persisted Lua source may no longer be executable under this VM version.
+/// It is a binding error, not a failed native storage operation.
+#[derive(Debug)]
+struct CatalogLoadError(String);
+
+impl std::fmt::Display for CatalogLoadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "stored Lua function catalog cannot be loaded: {}",
+            self.0
+        )
+    }
+}
+impl std::error::Error for CatalogLoadError {}
+
 fn catalog(db: &impl Engine) -> io::Result<Option<Vec<u8>>> {
     db.commit_lookup(&[codec::KEY], |rows, _| {
         let raw = if let Some(row) = rows[0] {
@@ -82,11 +98,47 @@ impl Functions {
         if let Some(raw) = catalog(db)? {
             let sources = codec::decode(&raw, codec::MAX_LIBRARIES, codec::MAX_BYTES)?;
             for src in sources {
-                worker.load(src, false).map_err(io::Error::other)?;
+                worker
+                    .load(src, false)
+                    .map_err(|error| io::Error::other(CatalogLoadError(error)))?;
             }
         }
         *slot = Some(worker.clone());
         Ok(worker)
+    }
+
+    fn mutate(&self, db: &impl Engine, mutation: Mutation) -> io::Result<Result<Vec<u8>, String>> {
+        // An explicit whole-catalog replacement has no dependency on the old
+        // VM state. It must be able to recover a valid stored source bundle
+        // that a different language version cannot compile.
+        let worker = if matches!(
+            &mutation,
+            Mutation::Flush { .. }
+                | Mutation::Restore {
+                    policy: RestorePolicy::Flush,
+                    ..
+                }
+        ) {
+            let mut slot = self
+                .0
+                .lock()
+                .map_err(|_| io::Error::other("Lua functions unavailable"))?;
+            if let Some(worker) = slot.as_ref() {
+                worker.clone()
+            } else {
+                let worker = Arc::new(Worker::start()?);
+                let result = worker.mutate(mutation, |raw| publish(db, raw));
+                // A bad replacement or failed durable write leaves the
+                // original catalog intact and the cold owner unpublished.
+                if result.is_ok() {
+                    *slot = Some(worker);
+                }
+                return Ok(result);
+            }
+        } else {
+            self.worker(db)?
+        };
+        Ok(worker.mutate(mutation, |raw| publish(db, raw)))
     }
 }
 
@@ -502,6 +554,27 @@ pub(super) fn dispatch(
     a: Args<'_>,
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
+    match dispatch_catalog(db, database, waiters, version, a, out) {
+        Err(error)
+            if error
+                .get_ref()
+                .is_some_and(|cause| cause.is::<CatalogLoadError>()) =>
+        {
+            replies::line(out, b"-ERR ", error.to_string().as_bytes());
+            Ok(())
+        }
+        result => result,
+    }
+}
+
+fn dispatch_catalog(
+    db: &impl Engine,
+    database: u64,
+    waiters: &Waiters,
+    version: RespVersion,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+) -> io::Result<()> {
     // The catalog and script data share the same atomic commit boundary.
     if !db.atomic_commands() {
         resp::error(out, "-ERR Lua functions require standalone atomic commands");
@@ -534,10 +607,7 @@ pub(super) fn dispatch(
         }
         if let Some(write) = WriteControl::parse(a) {
             if let Some(mutation) = write.prepare(a, out) {
-                let result = waiters
-                    .functions
-                    .worker(db)?
-                    .mutate(mutation, |raw| publish(db, raw));
+                let result = waiters.functions.mutate(db, mutation)?;
                 write.reply(result, out);
             }
         } else {

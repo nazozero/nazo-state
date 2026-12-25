@@ -279,12 +279,9 @@ impl Overlay<'_> {
     ) -> io::Result<&'a [u8]> {
         let mut charge = || {
             if BOUNDED {
-                remaining = remaining.checked_sub(1).ok_or_else(|| {
-                    io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        "ERR script set scan exceeds work budget",
-                    )
-                })?;
+                remaining = remaining
+                    .checked_sub(1)
+                    .ok_or_else(|| crate::resource_limit("set scan exceeds work budget"))?;
             }
             Ok::<_, io::Error>(())
         };

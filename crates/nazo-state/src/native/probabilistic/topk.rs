@@ -58,7 +58,7 @@ impl<'a> TopK<'a> {
                 .saturating_add(34)
                 > byte_limit
         {
-            return Err(invalid("ERR script sketch exceeds value budget"));
+            return Err(crate::resource_limit("sketch exceeds value budget"));
         }
         let mut heap = Vec::new();
         heap.try_reserve_exact(k as usize)
@@ -189,7 +189,7 @@ impl<'a> TopK<'a> {
         let charge = |left: &mut usize, n| -> io::Result<()> {
             *left = left
                 .checked_sub(n)
-                .ok_or_else(|| invalid("ERR script sketch update exceeds work budget"))?;
+                .ok_or_else(|| crate::resource_limit("sketch update exceeds work budget"))?;
             Ok(())
         };
         let depth = self.depth as usize;
@@ -241,12 +241,12 @@ impl<'a> TopK<'a> {
             item.len().saturating_add(4).saturating_sub(root_bytes)
         }) > byte_limit
         {
-            return Err(invalid("ERR script sketch exceeds value budget"));
+            return Err(crate::resource_limit("sketch exceeds value budget"));
         }
         // The root is the only possible evicted item. Bound retained replies
         // before allocating/copying one across multiple updates.
         if !existing && reply_bytes.saturating_add(root_bytes).saturating_add(16) > byte_limit {
-            return Err(invalid("ERR script command reply exceeds budget"));
+            return Err(crate::resource_limit("command reply exceeds budget"));
         }
         let value = self.add(item, amount);
         *reply_bytes = reply_bytes

@@ -48,7 +48,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let _budget = exec.budget;
     let n = a.len();
@@ -135,7 +135,7 @@ pub(super) fn run(
                 n - 2 >= limits.nodes
                     || (n - 2).saturating_mul(48).saturating_add(8) > limits.frame_bytes
             }) {
-                return Err(invalid("ERR script command reply exceeds budget"));
+                return Err(invalid("ERR command reply exceeds budget"));
             }
             db.with_sorted_set(key, |iter| {
                 #[cfg(feature = "lua")]
@@ -316,7 +316,7 @@ fn count_matching<const BOUNDED: bool>(
 
 #[cfg(feature = "lua")]
 pub(super) fn project_rows(
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
     out: &mut Vec<u8>,
     rows: &[(&[u8], f64)],
     scores: bool,

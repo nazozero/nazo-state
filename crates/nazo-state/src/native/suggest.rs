@@ -598,7 +598,9 @@ fn query(
             return Err(corrupt());
         }
         if visited > work_limit {
-            return Err(invalid("ERR script suggestion query exceeds work budget"));
+            return Err(crate::resource_limit(
+                "suggestion query exceeds work budget",
+            ));
         }
         let node = trie.node(path.node)?;
         if path.node != 0 {
@@ -671,7 +673,9 @@ fn query(
             .saturating_add(visited)
             > work_limit
         {
-            return Err(invalid("ERR script suggestion query exceeds work budget"));
+            return Err(crate::resource_limit(
+                "suggestion query exceeds work budget",
+            ));
         }
         for child in node.children.rev() {
             stack.push(Walk {
@@ -704,7 +708,7 @@ fn query(
         results.truncate(keep);
     }
     if results.len() > result_limit {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(crate::resource_limit("command reply exceeds budget"));
     }
     Ok(results)
 }
@@ -804,7 +808,7 @@ impl<B: NativeBackend> Native<B> {
                 .saturating_add(payload.map_or(0, <[u8]>::len))
                 > work_bytes
             {
-                return Err(invalid("ERR script suggestion edit exceeds work budget"));
+                return Err(crate::resource_limit("suggestion edit exceeds work budget"));
             }
             let mut edit = trie.owned()?;
             if text.len() <= 512 {
@@ -852,7 +856,7 @@ impl<B: NativeBackend> Native<B> {
         self.edit(key, |raw| {
             let trie = Trie::open(raw)?;
             if raw.map_or(0, <[u8]>::len).saturating_add(text.len()) > work_bytes {
-                return Err(invalid("ERR script suggestion edit exceeds work budget"));
+                return Err(crate::resource_limit("suggestion edit exceeds work budget"));
             }
             let mut edit = trie.owned()?;
             let characters = runes(text, false)?;

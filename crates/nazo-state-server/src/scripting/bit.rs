@@ -1,10 +1,10 @@
-//! Redis Lua 5.1's signed 32-bit bit operations.
+//! Redis-compatible signed 32-bit bit operations for scripts that use the optional host library.
 use super::vm::{MAX_ARGUMENTS, invalid};
 use omnilua::{Lua, Value, Variadic};
 
 fn word(value: Value) -> omnilua::Result<u32> {
     let number = match value {
-        Value::Integer(n) => n as f64,
+        Value::Integer(n) => return Ok(n as u32),
         Value::Number(n) => n,
         _ => return Err(invalid("bit argument must be a number")),
     };
@@ -85,7 +85,7 @@ pub(super) fn install(lua: &Lua) -> omnilua::Result<()> {
     // Lua closures own the converters and native functions. Do not capture
     // rooted Lua handles in long-lived Rust callbacks: that would retain the VM.
     static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(br#"
-        local tonumber, type, error, select, unpack = tonumber, type, error, select, unpack
+        local tonumber, type, error, select = tonumber, type, error, select
         local function number(value)
             if type(value) == 'string' then
                 if #value > 128 then error('bit numeric string exceeds budget') end
@@ -93,7 +93,7 @@ pub(super) fn install(lua: &Lua) -> omnilua::Result<()> {
             end
             return value
         end
-        return function(native)
+        return function(native, unpack)
             local bit = {}
             local function unary(f)
                 return function(a) return f(number(a)) end
@@ -122,6 +122,6 @@ pub(super) fn install(lua: &Lua) -> omnilua::Result<()> {
         end
     "#);
     let wrap = FACTORY.factory(lua)?;
-    let bit: omnilua::Table = wrap.call(bit)?;
+    let bit: omnilua::Table = wrap.call((bit, super::tables::host_unpack(lua)?))?;
     lua.globals().raw_set("bit", bit)
 }

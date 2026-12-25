@@ -13,7 +13,7 @@ target/release/nazo-state-server 127.0.0.1:6380 128 ./state
 
 For encrypted RESP and node connections, build with the optional [TLS feature](../protocol/tls.md). Binding outside loopback requires mutual TLS.
 
-Enable the optional Lua 5.1 command service only when required:
+Enable the optional Lua 5.5 command service only when required:
 
 ```sh
 cargo +1.100.0 build -p nazo-state-server --release --locked --features lua

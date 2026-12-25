@@ -639,8 +639,8 @@ fn lua_mget_accounts_for_duplicate_payloads_and_framing_before_serialization() {
     let error = client.command(&[b"EVAL_RO", script, b"1", b"big"]).unwrap();
     assert!(
         error
-            .windows(b"script command reply exceeds budget".len())
-            .any(|w| w == b"script command reply exceeds budget")
+            .windows(b"command reply exceeds budget".len())
+            .any(|w| w == b"command reply exceeds budget")
     );
     let error = client
         .command(&[
@@ -781,7 +781,7 @@ redis.register_function('f',function(keys,args)
     local n=tonumber(args[1])
     local t={}
     for i=1,n do t[i]=keys[1] end
-    local answer=call('EXISTS',unpack(t))
+    local answer=call('EXISTS',table.unpack(t))
     local e=protected('GET',keys[1])
     if not e.err then error('expected host error') end
     return answer
@@ -845,4 +845,76 @@ end)",
         lib.invoke(b"f", &[], &[]).unwrap(),
         Value::Boolean(true)
     ));
+}
+
+#[test]
+fn cold_catalog_replacement_does_not_compile_incompatible_previous_source() {
+    use crate::{
+        EmbeddedCommands, engine::Engine, rdb::function_payload as codec, resp_codec::RespVersion,
+    };
+    use nazo_state::{ByteStore, TransactionEdit};
+
+    let portable =
+        b"#!lua name=portable\nredis.register_function('portable_f',function() return 17 end)";
+    let legacy = b"#!lua name=legacy\nredis.register_function('legacy_f',function() local goto=41; return goto end)";
+    let encode =
+        |sources: &[&[u8]]| codec::encode(sources, codec::MAX_LIBRARIES, codec::MAX_BYTES).unwrap();
+    let invalid = encode(&[portable, legacy]);
+    let good = encode(&[portable]);
+    for flush in [false, true] {
+        let store = ByteStore::new(4);
+        store.insert(b"ordinary", b"safe");
+        Engine::commit_lookup(&store, &[codec::KEY], |_, _| {
+            Ok((
+                vec![TransactionEdit::Put {
+                    value: invalid.clone(),
+                    no_evict: true,
+                    expires_at: None,
+                    access: Default::default(),
+                }],
+                (),
+            ))
+        })
+        .unwrap();
+        let service = EmbeddedCommands::memory(&store);
+        let mut conn = service.connect(RespVersion::Resp2);
+        assert_eq!(
+            conn.command(&[b"GET", b"ordinary"]).unwrap(),
+            b"$4\r\nsafe\r\n"
+        );
+        assert!(
+            conn.command(&[b"FCALL", b"portable_f", b"0"])
+                .unwrap()
+                .starts_with(b"-ERR stored Lua function catalog")
+        );
+        assert_eq!(store.get_owned(codec::KEY).unwrap(), invalid);
+        assert!(
+            conn.command(&[b"FUNCTION", b"RESTORE", &invalid, b"FLUSH"])
+                .unwrap()
+                .starts_with(b"-ERR")
+        );
+        assert_eq!(store.get_owned(codec::KEY).unwrap(), invalid);
+        if flush {
+            assert_eq!(
+                conn.command(&[b"FUNCTION", b"FLUSH", b"SYNC"]).unwrap(),
+                b"+OK\r\n"
+            );
+            assert_eq!(store.get_owned(codec::KEY).unwrap(), encode(&[]));
+        } else {
+            assert_eq!(
+                conn.command(&[b"FUNCTION", b"RESTORE", &good, b"FLUSH"])
+                    .unwrap(),
+                b"+OK\r\n"
+            );
+            assert_eq!(
+                conn.command(&[b"FCALL", b"portable_f", b"0"]).unwrap(),
+                b":17\r\n"
+            );
+            assert_eq!(store.get_owned(codec::KEY).unwrap(), good);
+        }
+        assert_eq!(
+            conn.command(&[b"GET", b"ordinary"]).unwrap(),
+            b"$4\r\nsafe\r\n"
+        );
+    }
 }

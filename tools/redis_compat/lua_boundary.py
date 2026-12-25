@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Compare the standalone Lua 5.1 and RESP conversion boundary with Redis 8.12.0.
+"""Compare Redis host/RESP behavior and explicit Lua 5.1 versus 5.5 language semantics.
 
 This is a targeted differential, not a statement of complete scripting parity.
 """
 from pathlib import Path
 
-from compat_support import compare_modes
+from compat_support import compare_modes, wire_array, wire_integer, wire_text
 from matrix import reference, running
 from wire import Connection
 
@@ -22,7 +22,7 @@ def server(binary, directory, mode):
 def exercise(port, version):
     cases = (
         ("version", b"return _VERSION", ()),
-        ("unpack", b"return unpack({17})", ()),
+        ("unpack", b"return (table.unpack or unpack)({17})", ()),
         ("numbers", b"return {2.9,-2.9,9007199254740992==9007199254740993 and 1 or 0}", ()),
         ("binary", b"return {ARGV[1],string.len(ARGV[1])}", (b"a\x00\xff",)),
         ("default resp", b"return {true,false,'tail'}", ()),
@@ -125,7 +125,7 @@ def exercise(port, version):
         rows.append(("mget at argument budget", client.request("EVAL_RO", """
             local ks={}
             for i=1,127 do ks[i]=KEYS[1] end
-            local a=redis.call('MGET',unpack(ks))
+            local a=redis.call('MGET',(table.unpack or unpack)(ks))
             return {#a,a[1],a[127]}
         """, 1, "lua:present")))
         rows.append(("mget sees staged edits", client.request("EVAL", """
@@ -168,4 +168,10 @@ def exercise(port, version):
 
 
 if __name__ == "__main__":
-    compare_modes(__doc__, reference, server, exercise)
+    compare_modes(__doc__, reference, server, exercise, language_differences={
+        "version": (wire_text("Lua 5.1"), wire_text("Lua 5.5")),
+        "numbers": (
+            wire_array(wire_integer(2), wire_integer(-2), wire_integer(1)),
+            wire_array(wire_integer(2), wire_integer(-2), wire_integer(0)),
+        ),
+    })

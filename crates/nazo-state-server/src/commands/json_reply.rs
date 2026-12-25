@@ -8,7 +8,7 @@ use serde_json::Value;
 use std::io;
 
 fn error() -> io::Error {
-    super::invalid("ERR script command reply exceeds budget")
+    super::invalid("ERR command reply exceeds budget")
 }
 pub(super) struct Budget {
     limits: ReplyLimits,

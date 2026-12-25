@@ -311,7 +311,7 @@ fn info_page<'a>(
                 0
             });
         if nodes > limits.nodes {
-            return Err(invalid("ERR script command reply exceeds budget"));
+            return Err(invalid("ERR command reply exceeds budget"));
         }
     }
     Ok(SeriesInfo {
@@ -737,7 +737,7 @@ impl RangeBudget {
             .0
             .get()
             .checked_sub(n)
-            .ok_or_else(|| invalid("ERR script time-series work exceeds budget"))?;
+            .ok_or_else(|| invalid("ERR time-series work exceeds budget"))?;
         self.0.set(remaining);
         Ok(())
     }
@@ -769,7 +769,7 @@ impl AlignedPage {
     }
 }
 pub(crate) fn emit_sample_rows(
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
     out: &mut Vec<u8>,
     rows: Vec<Sample>,
     v: RespVersion,
@@ -778,7 +778,7 @@ pub(crate) fn emit_sample_rows(
         && (1 + rows.len().saturating_mul(3) > limits.nodes
             || 8usize.saturating_add(rows.len().saturating_mul(64)) > limits.frame_bytes)
     {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(invalid("ERR command reply exceeds budget"));
     }
     #[cfg(feature = "lua")]
     if let Some(emit) = exec.sink.as_deref_mut() {
@@ -789,7 +789,7 @@ pub(crate) fn emit_sample_rows(
     emit_rows(out, &rows, v)
 }
 pub(crate) fn emit_sample_aligned(
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
     out: &mut Vec<u8>,
     page: AlignedPage,
     v: RespVersion,
@@ -799,7 +799,7 @@ pub(crate) fn emit_sample_aligned(
         .reply_limits()
         .is_some_and(|limits| page.wire_bound(limits).is_none())
     {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(invalid("ERR command reply exceeds budget"));
     }
     #[cfg(feature = "lua")]
     if let Some(emit) = exec.sink.as_deref_mut() {
@@ -832,7 +832,7 @@ fn madd<B: NativeBackend>(
     db: &Native<B>,
     a: Args<'_>,
     out: &mut Vec<u8>,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     #[cfg(feature = "lua")]
     let sink = &mut exec.sink;
@@ -846,7 +846,7 @@ fn madd<B: NativeBackend>(
         .reply_items()
         .is_some_and(|limit| amount > limit)
     {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(invalid("ERR command reply exceeds budget"));
     }
     let results = (1..a.len()).step_by(3).map(|i| {
         db.ts_add_with_budget(
@@ -911,7 +911,7 @@ fn multi_query_with<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let mut name = [0; 16];
     let Some(verb) = name.get_mut(..a.at(0).len()) else {
@@ -956,7 +956,7 @@ pub(super) fn execute<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let policy = exec.budget;
     let work = policy.collection_work();
@@ -1160,7 +1160,7 @@ pub(super) fn execute<E: Engine>(
                     .reply_limits()
                     .is_some_and(|limits| page.wire_bound(limits).is_none())
                 {
-                    return Err(invalid("ERR script command reply exceeds budget"));
+                    return Err(invalid("ERR command reply exceeds budget"));
                 }
                 #[cfg(feature = "lua")]
                 if let Some(emit) = sink.as_deref_mut() {

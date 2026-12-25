@@ -553,7 +553,7 @@ impl<B: NativeBackend> Native<B> {
                     let append = matches!(edit, SampleEdit::Add(t) if prev.is_none_or(|s| t > s.0));
                     let mut charged = if append { 1 } else { source.len };
                     if work.is_some_and(|limit| charged > limit) {
-                        return Err(invalid("ERR script time-series work exceeds budget"));
+                        return Err(crate::resource_limit("time-series work exceeds budget"));
                     }
                     let samples = if append {
                         source.last.into_iter().collect::<Vec<_>>()
@@ -584,7 +584,9 @@ impl<B: NativeBackend> Native<B> {
                                 .saturating_add(scan_rows)
                                 .saturating_add(dst.len.saturating_mul(edits));
                             if charged > limit {
-                                return Err(invalid("ERR script time-series work exceeds budget"));
+                                return Err(crate::resource_limit(
+                                    "time-series work exceeds budget",
+                                ));
                             }
                         }
                         let updated =

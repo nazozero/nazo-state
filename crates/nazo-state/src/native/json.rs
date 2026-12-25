@@ -86,7 +86,7 @@ impl<'a> JsonSelection<'a> {
                     .bytes
                     .checked_add(bytes)
                     .filter(|n| *n <= self.limit)
-                    .ok_or_else(|| invalid("ERR script JSON path exceeds work budget"))?;
+                    .ok_or_else(|| crate::resource_limit("JSON path exceeds work budget"))?;
                 Ok(())
             }
         }
@@ -366,7 +366,7 @@ impl SelectCost {
                 .saturating_mul(depth + 1);
             *work = work.saturating_add(charge);
             if *work > limit {
-                return Err(invalid("ERR script JSON path exceeds work budget"));
+                return Err(crate::resource_limit("JSON path exceeds work budget"));
             }
             if cost.recursive {
                 match node {
@@ -671,14 +671,14 @@ impl DocumentPath {
                 PathStep::Select { cost, .. } => cost.predicate,
             })
         {
-            return Err(invalid("ERR script JSON expression exceeds work budget"));
+            return Err(crate::resource_limit("JSON expression exceeds work budget"));
         }
         self.limits = Some(SelectionLimits { work, bytes });
         Ok(())
     }
 
     fn mutation_limits(&self) -> Option<SelectionLimits> {
-        // Static commands retain their established script commit boundary.
+        // Static commands retain their established transaction commit boundary.
         // Additional limits apply to fanout mutations.
         self.limits.filter(|_| !self.has_defined_order())
     }
@@ -757,7 +757,7 @@ impl DocumentPath {
                         for item in matches.iter() {
                             let location = prefix.step(item.location(), &mut path_bytes)?;
                             if self.limits.is_some_and(|limits| path_bytes > limits.bytes) {
-                                return Err(invalid("ERR script JSON path exceeds work budget"));
+                                return Err(crate::resource_limit("JSON path exceeds work budget"));
                             }
                             next.push((location, item.node()));
                         }
@@ -1019,7 +1019,7 @@ impl<B: NativeBackend> Native<B> {
                         .saturating_add(1 + parent_members)
                         .saturating_add(doc.arrays.len());
                     if work > limits.work {
-                        return Err(invalid("ERR script JSON mutation exceeds work budget"));
+                        return Err(crate::resource_limit("JSON mutation exceeds work budget"));
                     }
                 }
             }
@@ -1137,7 +1137,7 @@ impl<B: NativeBackend> Native<B> {
                 .collect::<io::Result<Vec<_>>>()?;
             if let Some(limits) = limits {
                 if raw.len() > limits.bytes {
-                    return Err(invalid("ERR script JSON path exceeds work budget"));
+                    return Err(crate::resource_limit("JSON path exceeds work budget"));
                 }
                 let n = paths.len().max(1);
                 for path in &mut paths {
@@ -1184,7 +1184,7 @@ impl<B: NativeBackend> Native<B> {
                 .collect::<io::Result<Vec<_>>>()?;
             if let Some((bytes, work)) = limits {
                 if raw.len() > bytes {
-                    return Err(invalid("ERR script JSON path exceeds work budget"));
+                    return Err(crate::resource_limit("JSON path exceeds work budget"));
                 }
                 let n = paths.len().max(1);
                 for path in &mut paths {
@@ -1256,7 +1256,7 @@ impl<B: NativeBackend> Native<B> {
                     .fold(0usize, |sum, raw| sum.saturating_add(raw.len()))
                     > limit
             {
-                return Err(invalid("ERR script JSON path exceeds work budget"));
+                return Err(crate::resource_limit("JSON path exceeds work budget"));
             }
             let mut size = 0usize;
             rows.iter()
@@ -1655,7 +1655,7 @@ fn edit_document<E: Borrow<JsonEdit>>(
         // Dynamic edits may apply the same operand to many locations. Charge
         // actual fanout before the edit clones that operand.
         if inserted > limits.bytes {
-            return Err(invalid("ERR script value exceeds budget"));
+            return Err(crate::resource_limit("value exceeds budget"));
         }
         let structural = matches!(
             edit,
@@ -1682,7 +1682,7 @@ fn edit_document<E: Borrow<JsonEdit>>(
                 .saturating_add(1 + members)
                 .saturating_add(if structural { doc.arrays.len() } else { 0 });
             if work > limits.work {
-                return Err(invalid("ERR script JSON mutation exceeds work budget"));
+                return Err(crate::resource_limit("JSON mutation exceeds work budget"));
             }
         }
     }
@@ -1813,7 +1813,7 @@ impl SetPlan {
                 let Some(doc) = doc else { return Ok(false) };
                 if let Some(limits) = limits {
                     if paths.len().saturating_mul(input_bytes) > limits.bytes {
-                        return Err(invalid("ERR script value exceeds budget"));
+                        return Err(crate::resource_limit("value exceeds budget"));
                     }
                     // Merge and replacement both touch array type metadata.
                     // Charge potential repeated scans before cloning values.
@@ -1821,7 +1821,7 @@ impl SetPlan {
                     fn count_nodes(value: &Value, count: &mut usize, max: usize) -> io::Result<()> {
                         *count = count.saturating_add(1);
                         if *count > max {
-                            return Err(invalid("ERR script JSON mutation exceeds work budget"));
+                            return Err(crate::resource_limit("JSON mutation exceeds work budget"));
                         }
                         match value {
                             Value::Array(items) => {
@@ -1852,7 +1852,7 @@ impl SetPlan {
                         per_target
                     };
                     if paths.len().saturating_mul(work) > limits.work {
-                        return Err(invalid("ERR script JSON mutation exceeds work budget"));
+                        return Err(crate::resource_limit("JSON mutation exceeds work budget"));
                     }
                 }
                 for ptr in paths {

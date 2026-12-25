@@ -314,7 +314,7 @@ impl<B: NativeBackend> Native<B> {
                     .saturating_mul(levels)
                     .saturating_add(degree.saturating_mul(degree).saturating_mul(levels));
                 if visits.saturating_mul(c.dim).saturating_add(projection) > work {
-                    return Err(invalid("ERR script vector update exceeds work budget"));
+                    return Err(crate::resource_limit("vector update exceeds work budget"));
                 }
                 let added = member
                     .len()
@@ -328,7 +328,7 @@ impl<B: NativeBackend> Native<B> {
                     added
                 };
                 if previous.map_or(0, <[u8]>::len).saturating_add(added) > byte_limit {
-                    return Err(invalid("ERR script vector set exceeds value budget"));
+                    return Err(crate::resource_limit("vector set exceeds value budget"));
                 }
             }
             let projected;
@@ -422,7 +422,7 @@ impl<B: NativeBackend> Native<B> {
             }
             if BOUNDED {
                 if bytes.len() > byte_limit {
-                    return Err(invalid("ERR script vector set exceeds value budget"));
+                    return Err(crate::resource_limit("vector set exceeds value budget"));
                 }
                 let c = v.config;
                 if bytes
@@ -431,7 +431,7 @@ impl<B: NativeBackend> Native<B> {
                     .saturating_add(c.dim.saturating_mul(c.m.min(v.count)).saturating_mul(6))
                     > work
                 {
-                    return Err(invalid("ERR script vector update exceeds work budget"));
+                    return Err(crate::resource_limit("vector update exceeds work budget"));
                 }
             }
             let mut nodes = v.nodes()?;
@@ -545,7 +545,7 @@ impl<B: NativeBackend> Native<B> {
                     .saturating_add(attr.len())
                     > byte_limit
             {
-                return Err(invalid("ERR script vector set exceeds value budget"));
+                return Err(crate::resource_limit("vector set exceeds value budget"));
             }
             let image = Update::new(v).set_attr(id, (!attr.is_empty()).then_some(attr))?;
             Ok((Change::set(image), true))
@@ -586,7 +586,7 @@ impl<B: NativeBackend> Native<B> {
                 return read(None);
             };
             if max_items.is_some_and(|limit| v.config.dim > limit) {
-                return Err(invalid("ERR script command reply exceeds budget"));
+                return Err(crate::resource_limit("command reply exceeds budget"));
             }
             read(Some(
                 v.config.enc.decode(v.config.dim, &v.row(id)?.embedding),
@@ -619,7 +619,7 @@ impl<B: NativeBackend> Native<B> {
             };
             let e = v.row(id)?.embedding;
             if max_bytes.is_some_and(|limit| e.data.len() > limit) {
-                return Err(invalid("ERR script command reply exceeds budget"));
+                return Err(crate::resource_limit("command reply exceeds budget"));
             }
             read(Some(VectorRawRef {
                 encoding: v.config.enc,
@@ -680,7 +680,7 @@ impl<B: NativeBackend> Native<B> {
             let mut bytes = items.saturating_mul(8);
             let mut units = 0usize;
             if BOUNDED && items > max_items {
-                return Err(invalid("ERR script command reply exceeds budget"));
+                return Err(crate::resource_limit("command reply exceeds budget"));
             }
             let mut layers = Vec::new();
             for layer in (0..=row.level).rev() {
@@ -694,7 +694,7 @@ impl<B: NativeBackend> Native<B> {
                         1
                     }));
                     if items > max_items || units > max_units {
-                        return Err(invalid("ERR script command reply exceeds budget"));
+                        return Err(crate::resource_limit("command reply exceeds budget"));
                     }
                 }
                 let mut links = Vec::with_capacity(neighbors.len());
@@ -703,7 +703,7 @@ impl<B: NativeBackend> Native<B> {
                     if BOUNDED {
                         bytes = bytes.saturating_add(other.member.len()).saturating_add(80);
                         if bytes > max_bytes {
-                            return Err(invalid("ERR script command reply exceeds budget"));
+                            return Err(crate::resource_limit("command reply exceeds budget"));
                         }
                     }
                     let score = if scores {
@@ -801,7 +801,7 @@ impl<B: NativeBackend> Native<B> {
                 if BOUNDED {
                     size = size.saturating_add(name.len()).saturating_add(16);
                     if rows.len() >= max_rows || size > max_bytes {
-                        return Err(invalid("ERR script command reply exceeds budget"));
+                        return Err(crate::resource_limit("command reply exceeds budget"));
                     }
                 }
                 rows.push(name);
@@ -851,7 +851,7 @@ impl<B: NativeBackend> Native<B> {
                 (count as usize).min(v.count)
             };
             if BOUNDED && amount > max_rows {
-                return Err(invalid("ERR script command reply exceeds budget"));
+                return Err(crate::resource_limit("command reply exceeds budget"));
             }
             let mut charged = 0usize;
             let mut state = RandomState::new().hash_one(0usize);
@@ -869,7 +869,7 @@ impl<B: NativeBackend> Native<B> {
                     return Err(invalid("ERR reply exceeds service limit"));
                 }
                 if BOUNDED && charged > max_bytes {
-                    return Err(invalid("ERR script command reply exceeds budget"));
+                    return Err(crate::resource_limit("command reply exceeds budget"));
                 }
                 rows.push(member);
             }
@@ -1090,7 +1090,7 @@ impl<B: NativeBackend> Native<B> {
                             .saturating_add(attr.map_or(0, <[u8]>::len))
                             .saturating_add(80);
                         if size > reply_limit {
-                            return Err(invalid("ERR script command reply exceeds budget"));
+                            return Err(crate::resource_limit("command reply exceeds budget"));
                         }
                     }
                     Ok(VectorHitRef {

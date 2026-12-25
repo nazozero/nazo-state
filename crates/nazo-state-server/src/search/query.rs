@@ -1,4 +1,5 @@
 use super::{Cursor, header, invalid, parse_usize, projection::Sink};
+use crate::commands::CommandBudget as _;
 use crate::{engine::Engine, resp::bulk, resp_codec::RespVersion};
 use nazo_state::native::search::{
     DocumentKind, FieldKind, Knn, QueryFilter, Schema, SearchIndex, SearchMatch, SearchValue,
@@ -1325,7 +1326,7 @@ fn execute_mode(
         .reply_items()
         .is_some_and(|items| opt.limit.unwrap_or(10) > items)
     {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(invalid("ERR command reply exceeds budget"));
     }
     if let Some(timeout) = execution.budget.search_timeout() {
         let limit = std::time::Instant::now() + timeout;

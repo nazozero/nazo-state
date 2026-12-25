@@ -145,7 +145,7 @@ fn append_rows<'a>(
 fn budget() -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidInput,
-        "ERR script command reply exceeds budget",
+        "ERR command reply exceeds budget",
     )
 }
 impl GroupOutput for GroupPage {

@@ -54,7 +54,7 @@ impl<B: NativeBackend> Native<B> {
         self.0.native_read(key, |v| {
             let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
             if work.is_some_and(|limit| records.count > limit) {
-                return Err(invalid("ERR script stream info work exceeds budget"));
+                return Err(crate::resource_limit("stream info work exceeds budget"));
             }
             let first = StreamRecords::seek(
                 records,
@@ -105,7 +105,7 @@ impl<B: NativeBackend> Native<B> {
         self.0.native_read(key, |v| {
             let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
             if work.is_some_and(|limit| records.count > limit) {
-                return Err(invalid("ERR script stream info work exceeds budget"));
+                return Err(crate::resource_limit("stream info work exceeds budget"));
             }
             let groups = open_directory_with_work(split(v)?.1, work)?;
             let first = first_id(records)?;
@@ -325,7 +325,7 @@ impl<B: NativeBackend> Native<B> {
         self.0.native_read(key, |v| {
             let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
             if work.is_some_and(|limit| records.count > limit) {
-                return Err(invalid("ERR script stream info work exceeds budget"));
+                return Err(crate::resource_limit("stream info work exceeds budget"));
             }
             let first = first_id(records)?;
             let directory = open_directory_with_work(split(v)?.1, work)?;

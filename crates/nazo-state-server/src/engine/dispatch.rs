@@ -7,7 +7,7 @@ use super::{
     with_read_keys,
 };
 
-use crate::commands::ExecutionBudget;
+use crate::commands::ServiceBudget;
 
 mod wide;
 
@@ -31,7 +31,7 @@ pub fn execute_version(
         word,
         out,
         version,
-        ExecutionBudget::Service,
+        ServiceBudget,
         |out, reply| {
             reply.append(out, version);
             0
@@ -45,7 +45,7 @@ pub(crate) fn execute_version_with<const CAPTURE: bool, const TYPED: bool>(
     word: Option<&[u8]>,
     out: &mut Vec<u8>,
     version: RespVersion,
-    budget: ExecutionBudget,
+    budget: impl crate::commands::CommandBudget,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>) -> usize,
 ) -> io::Result<bool> {
     let _command_clock = crate::command_clock::ensure();
@@ -105,15 +105,7 @@ pub(crate) fn execute_observed<const CAPTURE: bool, E: Engine>(
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
-    execute_with_budget::<CAPTURE, false, _>(
-        db,
-        args,
-        word,
-        out,
-        version,
-        ExecutionBudget::Service,
-        emit,
-    )
+    execute_with_budget::<CAPTURE, false, _>(db, args, word, out, version, ServiceBudget, emit)
 }
 
 fn execute_with_budget<const CAPTURE: bool, const TYPED: bool, E: Engine>(
@@ -122,7 +114,7 @@ fn execute_with_budget<const CAPTURE: bool, const TYPED: bool, E: Engine>(
     word: Option<&[u8]>,
     out: &mut Vec<u8>,
     version: RespVersion,
-    budget: ExecutionBudget,
+    budget: impl crate::commands::CommandBudget,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
     crate::diagnostics::Probe::set_location(db.replication_database());
@@ -179,15 +171,10 @@ pub(crate) fn execute_native_unified<E: Engine>(
     emit: &mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     let start = out.len();
-    let result = execute_extended::<false, _>(
-        db,
-        args,
-        name,
-        out,
-        version,
-        ExecutionBudget::Service,
-        |out, reply| emit(out, reply),
-    );
+    let result =
+        execute_extended::<false, _>(db, args, name, out, version, ServiceBudget, |out, reply| {
+            emit(out, reply)
+        });
     #[cfg(not(feature = "search"))]
     let result = crate::indexing::reply(result, out, start, false);
     if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
@@ -205,7 +192,7 @@ fn execute_extended<const TYPED: bool, E: Engine>(
     name: &[u8],
     out: &mut Vec<u8>,
     version: RespVersion,
-    budget: ExecutionBudget,
+    budget: impl crate::commands::CommandBudget,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
     let verb = args.at(0);

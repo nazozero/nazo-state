@@ -13,6 +13,8 @@ mod config;
 mod connection;
 mod database;
 mod debug;
+#[cfg(feature = "lua")]
+mod deferred;
 mod diagnostics;
 mod embedded;
 mod engine;
@@ -30,7 +32,11 @@ mod native_io;
 mod persistence;
 mod pipeline;
 mod pubsub;
-#[cfg(any(feature = "timeseries", all(feature = "search", feature = "cluster")))]
+#[cfg(any(
+    feature = "lua",
+    feature = "timeseries",
+    all(feature = "search", feature = "cluster")
+))]
 mod query_queue;
 mod rdb;
 mod reactor;

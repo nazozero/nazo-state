@@ -216,7 +216,7 @@ impl QueryPage {
     }
 }
 fn check_names<'a>(
-    policy: super::ExecutionBudget,
+    policy: impl crate::commands::CommandBudget,
     names: impl Iterator<Item = &'a [u8]>,
 ) -> io::Result<()> {
     if let Some(limits) = policy.reply_limits() {
@@ -227,7 +227,7 @@ fn check_names<'a>(
             bytes = bytes.saturating_add(name.len()).saturating_add(16);
             if items > limits.nodes || bytes > limits.frame_bytes || name.len() > limits.value_bytes
             {
-                return Err(invalid("ERR script command reply exceeds budget"));
+                return Err(invalid("ERR command reply exceeds budget"));
             }
         }
     }
@@ -324,7 +324,7 @@ pub(super) fn execute<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let start = out.len();
     let result = execute_inner(engine, verb, a, out, v, exec);
@@ -336,7 +336,7 @@ fn execute_inner<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let policy = exec.budget;
     let sink = &mut exec.sink;
@@ -484,7 +484,7 @@ fn execute_inner<E: Engine>(
                     .reply_items()
                     .is_some_and(|limit| hits.len() >= limit)
                 {
-                    return Err(invalid("ERR script command reply exceeds budget"));
+                    return Err(invalid("ERR command reply exceeds budget"));
                 }
                 if !only && !crate::acl::current_key_allowed(a, key, 1) {
                     return Err(crate::timeseries_cluster::permission(remote.is_some()));
@@ -694,7 +694,7 @@ fn execute_inner<E: Engine>(
                     .wire_bound(policy.reply_limits().unwrap_or(super::ReplyLimits::SERVICE))
                     .is_none()
                 {
-                    return Err(invalid("ERR script command reply exceeds budget"));
+                    return Err(invalid("ERR command reply exceeds budget"));
                 }
                 continue;
             }
@@ -772,7 +772,7 @@ fn execute_inner<E: Engine>(
                     .wire_bound(policy.reply_limits().unwrap_or(super::ReplyLimits::SERVICE))
                     .is_none()
                 {
-                    return Err(invalid("ERR script command reply exceeds budget"));
+                    return Err(invalid("ERR command reply exceeds budget"));
                 }
                 continue;
             }
@@ -832,7 +832,7 @@ pub(super) fn label_values<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let start = out.len();
     let result = label_values_inner(engine, a, out, v, exec);
@@ -843,7 +843,7 @@ fn label_values_inner<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let policy = exec.budget;
     #[cfg(feature = "lua")]
@@ -911,7 +911,7 @@ fn label_values_inner<E: Engine>(
                             .reply_items()
                             .is_some_and(|limit| words.len() >= limit)
                         {
-                            return Err(invalid("ERR script command reply exceeds budget"));
+                            return Err(invalid("ERR command reply exceeds budget"));
                         }
                         budget.charge(word.len().saturating_add(64))?;
                         words.insert(word.to_vec());

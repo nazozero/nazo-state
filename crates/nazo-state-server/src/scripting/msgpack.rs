@@ -133,7 +133,8 @@ impl Encoder<'_> {
     }
 
     fn number(&mut self, n: f64) -> Result<()> {
-        // In Lua 5.1, values that fit an integer use the shortest integer type.
+        // Integral floats retain the compact wire encoding; native integers
+        // do not pass through a floating-point representation.
         if (-9_223_372_036_854_775_808.0..9_223_372_036_854_775_808.0).contains(&n)
             && n == n.trunc()
         {
@@ -152,7 +153,7 @@ impl Encoder<'_> {
         }
         match value {
             Value::Boolean(b) => self.append(&[if *b { 0xc3 } else { 0xc2 }]),
-            Value::Integer(n) => self.number(*n as f64),
+            Value::Integer(n) => self.integer(*n),
             Value::Number(n) => self.number(*n),
             Value::String(s) => {
                 let s = s.as_bytes()?;
@@ -305,20 +306,23 @@ impl<'a> Decoder<'a> {
         self.limits.node()?;
         let [tag] = self.fixed()?;
         Ok(match tag {
-            0x00..=0x7f => Value::Number(f64::from(tag)),
-            0xe0..=0xff => Value::Number(f64::from(tag as i8)),
+            0x00..=0x7f => Value::Integer(i64::from(tag)),
+            0xe0..=0xff => Value::Integer(i64::from(tag as i8)),
             0xc0 => Value::Nil,
             0xc2 | 0xc3 => Value::Boolean(tag == 0xc3),
             0xca => Value::Number(f64::from(f32::from_be_bytes(self.fixed()?))),
             0xcb => Value::Number(f64::from_be_bytes(self.fixed()?)),
-            0xcc => Value::Number(f64::from(u8::from_be_bytes(self.fixed()?))),
-            0xcd => Value::Number(f64::from(u16::from_be_bytes(self.fixed()?))),
-            0xce => Value::Number(f64::from(u32::from_be_bytes(self.fixed()?))),
-            0xcf => Value::Number(u64::from_be_bytes(self.fixed()?) as f64),
-            0xd0 => Value::Number(f64::from(i8::from_be_bytes(self.fixed()?))),
-            0xd1 => Value::Number(f64::from(i16::from_be_bytes(self.fixed()?))),
-            0xd2 => Value::Number(f64::from(i32::from_be_bytes(self.fixed()?))),
-            0xd3 => Value::Number(i64::from_be_bytes(self.fixed()?) as f64),
+            0xcc => Value::Integer(i64::from(u8::from_be_bytes(self.fixed()?))),
+            0xcd => Value::Integer(i64::from(u16::from_be_bytes(self.fixed()?))),
+            0xce => Value::Integer(i64::from(u32::from_be_bytes(self.fixed()?))),
+            0xcf => Value::Integer(
+                i64::try_from(u64::from_be_bytes(self.fixed()?))
+                    .map_err(|_| invalid("cmsgpack unsigned integer exceeds Lua integer range"))?,
+            ),
+            0xd0 => Value::Integer(i64::from(i8::from_be_bytes(self.fixed()?))),
+            0xd1 => Value::Integer(i64::from(i16::from_be_bytes(self.fixed()?))),
+            0xd2 => Value::Integer(i64::from(i32::from_be_bytes(self.fixed()?))),
+            0xd3 => Value::Integer(i64::from_be_bytes(self.fixed()?)),
             0xa0..=0xbf | 0xd9..=0xdb => {
                 let size = match tag {
                     0xd9 => u8::from_be_bytes(self.fixed()?) as usize,

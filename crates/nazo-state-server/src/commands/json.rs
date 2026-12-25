@@ -28,7 +28,7 @@ pub(super) fn mset<E: crate::engine::Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     if a.len() < 4 || !(a.len() - 1).is_multiple_of(3) {
         wrong_arity(b"json.mset", out);
@@ -74,13 +74,16 @@ pub(super) fn mset<E: crate::engine::Engine>(
     Ok(true)
 }
 
-pub(super) fn edit_path(raw: &[u8], budget: super::ExecutionBudget) -> io::Result<DocumentPath> {
+pub(super) fn edit_path(
+    raw: &[u8],
+    budget: impl crate::commands::CommandBudget,
+) -> io::Result<DocumentPath> {
     mutation_path(raw, budget)
 }
 
 fn constrain_mutation(
     path: &mut DocumentPath,
-    budget: super::ExecutionBudget,
+    budget: impl crate::commands::CommandBudget,
     operations: usize,
 ) -> io::Result<()> {
     if let Some((work, bytes)) = budget.collection_work().zip(budget.max_value_bytes())
@@ -91,7 +94,10 @@ fn constrain_mutation(
     Ok(())
 }
 
-fn mutation_path(raw: &[u8], budget: super::ExecutionBudget) -> io::Result<DocumentPath> {
+fn mutation_path(
+    raw: &[u8],
+    budget: impl crate::commands::CommandBudget,
+) -> io::Result<DocumentPath> {
     let mut path = DocumentPath::parse(raw)?;
     constrain_mutation(&mut path, budget, 1)?;
     Ok(path)
@@ -101,7 +107,7 @@ fn write_status(
     out: &mut Vec<u8>,
     v: RespVersion,
     changed: bool,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) {
     #[cfg(feature = "lua")]
     if let Some(emit) = exec.sink.as_deref_mut() {
@@ -137,7 +143,7 @@ pub(super) fn execute(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let n = a.len();
     let arity = match name {
@@ -209,7 +215,7 @@ pub(super) fn execute(
                             || selected[0].len().saturating_mul(24).saturating_add(8)
                                 > limits.frame_bytes
                     }) {
-                        return Err(super::invalid("ERR script command reply exceeds budget"));
+                        return Err(super::invalid("ERR command reply exceeds budget"));
                     }
                     let mut remaining = exec.budget.max_value_bytes();
                     let sizes = selected[0].iter().map(|value| {
@@ -217,7 +223,7 @@ pub(super) fn execute(
                             value.storage_size_with_limit(remaining.unwrap_or(usize::MAX))?;
                         if let Some(remaining) = &mut remaining {
                             *remaining = remaining.checked_sub(size).ok_or_else(|| {
-                                super::invalid("ERR script JSON path exceeds work budget")
+                                super::invalid("ERR JSON path exceeds work budget")
                             })?;
                         }
                         Ok::<_, io::Error>(size as i64)
@@ -438,7 +444,7 @@ fn read_projection(
     values: Option<&[&Value]>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let extra = name == b"JSON.TYPE" && ver == RespVersion::Resp3;
     let modern = path.modern();
@@ -467,15 +473,15 @@ fn read_projection(
             if let JsonAtom::Keys(map) = &atom {
                 nodes = nodes.saturating_add(map.len());
                 if nodes > limits.nodes {
-                    return Err(super::invalid("ERR script command reply exceeds budget"));
+                    return Err(super::invalid("ERR command reply exceeds budget"));
                 }
                 for key in map.keys() {
                     if key.len() > limits.value_bytes {
-                        return Err(super::invalid("ERR script command reply exceeds budget"));
+                        return Err(super::invalid("ERR command reply exceeds budget"));
                     }
                     size = size.saturating_add(key.len()).saturating_add(32);
                     if size > limits.frame_bytes {
-                        return Err(super::invalid("ERR script command reply exceeds budget"));
+                        return Err(super::invalid("ERR command reply exceeds budget"));
                     }
                 }
             }
@@ -483,7 +489,7 @@ fn read_projection(
                 || nodes > limits.nodes
                 || size > limits.frame_bytes
             {
-                return Err(super::invalid("ERR script command reply exceeds budget"));
+                return Err(super::invalid("ERR command reply exceeds budget"));
             }
             atoms.push(atom);
             Ok(())
@@ -499,7 +505,7 @@ fn read_projection(
             }
         }
         if nodes > limits.nodes || size > limits.frame_bytes {
-            return Err(super::invalid("ERR script command reply exceeds budget"));
+            return Err(super::invalid("ERR command reply exceeds budget"));
         }
         let page = crate::engine::JsonReadPage {
             atoms: &atoms,

@@ -164,7 +164,7 @@ fn script_public_rows_are_checked_before_index_expansion_and_commit() {
                 .update(b"doc:declared", |_| (Change::set(huge), ()))
                 .unwrap_err();
             assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
-            assert!(error.to_string().contains("script value exceeds budget"));
+            assert!(error.to_string().contains("value exceeds budget"));
             let error = staged
                 .commit_commands(&[b"doc:declared"], |_| {
                     Ok((
@@ -177,7 +177,7 @@ fn script_public_rows_are_checked_before_index_expansion_and_commit() {
                     ))
                 })
                 .unwrap_err();
-            assert!(error.to_string().contains("script value exceeds budget"));
+            assert!(error.to_string().contains("value exceeds budget"));
             assert_eq!(
                 staged.get(b"doc:declared", |row| row.map(<[u8]>::to_vec))?,
                 Some(b"old".to_vec())

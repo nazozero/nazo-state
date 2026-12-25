@@ -540,7 +540,7 @@ impl Document {
         }
         fn reserve(out: &[u8], additional: usize, limit: Option<usize>) -> io::Result<()> {
             if limit.is_some_and(|limit| out.len().saturating_add(additional) > limit) {
-                Err(invalid("ERR script value exceeds budget"))
+                Err(crate::resource_limit("value exceeds budget"))
             } else {
                 Ok(())
             }

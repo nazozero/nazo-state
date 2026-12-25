@@ -155,7 +155,7 @@ fn combine<'a, const BOUNDED: bool>(
             };
             *remaining = remaining
                 .checked_sub(visits)
-                .ok_or_else(|| invalid("ERR script sorted-set operation exceeds work budget"))?;
+                .ok_or_else(|| invalid("ERR sorted-set operation exceeds work budget"))?;
         }
         if operation == Operation::Union {
             for (&member, &score) in &sources[i] {
@@ -187,7 +187,7 @@ fn compute<'a>(
     start: usize,
     operation: Operation,
     output: Output,
-    budget: super::ExecutionBudget,
+    budget: impl crate::commands::CommandBudget,
 ) -> io::Result<(BTreeMap<&'a [u8], f64>, Options)> {
     if let Some(mut remaining) = budget.collection_work() {
         let sources = values
@@ -218,7 +218,7 @@ pub(super) fn run<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    mut exec: NativeExecution<'_>,
+    mut exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let (operation, output) = match name {
         b"ZUNION" => (Operation::Union, Output::Members),

@@ -157,7 +157,7 @@ pub fn sort_changes<'a>(
     let max_members = options.max_work / (1 + usize::from(options.by.is_some()));
     let check_len = |len| {
         if len > max_members {
-            Err(invalid("ERR script sort exceeds work budget"))
+            Err(crate::resource_limit("sort exceeds work budget"))
         } else {
             Ok(())
         }
@@ -276,7 +276,7 @@ pub fn sort_changes<'a>(
                     .saturating_mul(1 + usize::from(options.by.is_some())),
             ) > options.max_work)
     {
-        return Err(invalid("ERR script sort exceeds work or reply budget"));
+        return Err(crate::resource_limit("sort exceeds work or reply budget"));
     }
     let mut values = Vec::new();
     let mut bytes = 0usize;
@@ -285,7 +285,7 @@ pub fn sort_changes<'a>(
             bytes =
                 bytes.saturating_add(value.as_deref().map_or(0, <[u8]>::len).saturating_add(32));
             if bytes > options.max_bytes {
-                return Err(invalid("ERR script sort exceeds reply budget"));
+                return Err(crate::resource_limit("sort exceeds reply budget"));
             }
         }
         values.push(value);

@@ -208,6 +208,8 @@ impl LibraryVm {
         let msgpack_budget = super::msgpack::install(&lua)?;
         super::strings::install_existing(&lua, &string_budget)?;
         super::tables::install(&lua, &string_budget)?;
+        super::utf8::install(&lua, &string_budget)?;
+        super::packing::install(&lua, &string_budget)?;
         super::patterns::install(&lua, &string_budget)?;
         // Preserve the non-dumpable host-function contract of Redis callbacks.
         let private = lua.create_table()?;
@@ -215,7 +217,6 @@ impl LibraryVm {
         super::coroutines::install(&lua)?;
         super::os_clock::install(&lua)?;
         super::lua_struct::install(&lua, &string_budget)?;
-        super::random::install(&lua, interrupt.clone())?;
         let redis = lua.create_table()?;
         super::vm::version_fields(&redis)?;
         super::logging::expose(&lua, &redis)?;

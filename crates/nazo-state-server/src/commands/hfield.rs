@@ -356,7 +356,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
-    mut exec: NativeExecution<'_>,
+    mut exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let minimum = match name {
         b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" => 6,

@@ -72,7 +72,7 @@ impl<'a> CountMin<'a> {
             .and_then(|n| n.checked_mul(cell_size as usize))
             .ok_or_else(|| invalid("CMS: allocation failed"))?;
         if BOUNDED && n.saturating_add(26) > byte_limit {
-            return Err(invalid("ERR script sketch exceeds value budget"));
+            return Err(crate::resource_limit("sketch exceeds value budget"));
         }
         Ok(Self {
             width,

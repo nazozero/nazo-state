@@ -56,7 +56,7 @@ pub(super) fn run<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    mut exec: NativeExecution<'_>,
+    mut exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let work_bytes = exec.budget.value_bytes(usize::MAX);
     let n = a.len();
@@ -114,7 +114,7 @@ pub(super) fn run<E: Engine>(
                         .saturating_add(8)
                         > limits.frame_bytes
                 {
-                    return Err(invalid("ERR script command reply exceeds budget"));
+                    return Err(invalid("ERR command reply exceeds budget"));
                 }
                 offsets.push(offset as i64);
                 Ok(())

@@ -1,4 +1,5 @@
 //! Aggregation pipelines over the same indexed document snapshot as SEARCH.
+use crate::commands::CommandBudget as _;
 #[path = "aggregate/continuation.rs"]
 mod continuation;
 #[path = "aggregate/distributed.rs"]
@@ -1156,12 +1157,12 @@ pub(super) fn reply_bound(
             nodes += 1;
             bytes = bytes.saturating_add(key.len() + 32);
             if value(v, 0, &mut nodes, &mut bytes, limits).is_none() {
-                return Err(invalid("ERR script command reply exceeds budget"));
+                return Err(invalid("ERR command reply exceeds budget"));
             }
         }
     }
     if nodes > limits.nodes || bytes > limits.frame_bytes {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(invalid("ERR command reply exceeds budget"));
     }
     Ok(bytes)
 }

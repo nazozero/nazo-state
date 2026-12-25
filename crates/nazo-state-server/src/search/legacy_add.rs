@@ -5,6 +5,7 @@ use super::{
     expression::{Expr, Value},
     invalid,
 };
+use crate::commands::CommandBudget as _;
 use crate::{
     commands::Adapter,
     engine::Engine,
@@ -297,7 +298,7 @@ pub(super) fn execute<E: Engine>(
                         .lookup(physical)
                         .is_some_and(|entry| entry.value.len() > max_bytes)
                 {
-                    return Err(invalid("ERR script value exceeds budget"));
+                    return Err(invalid("ERR value exceeds budget"));
                 }
                 let (edits, _) = rows.finish();
                 Ok((edits, result))

@@ -28,7 +28,7 @@ def writes(client):
                     prior,redis.call('PTTL',b),bad.err and 1 or 0,redis.call('GET',b)}
         """, 2, *keys[:2], b"v\x00\xff")),
         ("multi-key write visibility and MSETNX all or none", client.request("EVAL", """
-            local a,b,c=unpack(KEYS)
+            local a,b,c=(table.unpack or unpack)(KEYS)
             local nx=redis.call('MSETNX',a,'overwrite',c,'partial')
             local own=redis.call('GET',a)
             local missing=redis.call('EXISTS',c)

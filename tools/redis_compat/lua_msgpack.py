@@ -50,8 +50,12 @@ def exercise(port, version):
                 "return {cmsgpack._NAME,cmsgpack._VERSION,cmsgpack._COPYRIGHT,cmsgpack._DESCRIPTION}", 0)),
             ("external data and invalid input", client.request(
                 "EVAL_RO", DECODE, 0, b'\x93\x01\xc0\xa1z',
-                b'\x82\xa1x\x00\xa1y\x09', b'\xcf\x00\x20\x00\x00\x00\x00\x00\x01',
+                b'\x82\xa1x\x00\xa1y\x09', b'\xcf\x00\x20\x00\x00\x00\x00\x00\x00',
                 b'\xd9\x02x', b'\xc1'
+            )),
+            ("exact 64-bit MessagePack integer", client.request(
+                "EVAL_RO", "return cmsgpack.pack(cmsgpack.unpack(ARGV[1]))", 0,
+                b'\xcf\x00\x20\x00\x00\x00\x00\x00\x01'
             )),
             ("binary string header widths", client.request(
                 "EVAL_RO",
@@ -72,4 +76,8 @@ def exercise(port, version):
 
 
 if __name__ == "__main__":
-    compare_modes(__doc__, reference, server, exercise)
+    compare_modes(__doc__, reference, server, exercise, language_differences={
+        "exact 64-bit MessagePack integer": (
+            ["$", "cf0020000000000000"], ["$", "cf0020000000000001"],
+        ),
+    })

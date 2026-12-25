@@ -145,7 +145,7 @@ fn header_size(count: usize) -> usize {
 fn budget() -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidInput,
-        "ERR script command reply exceeds budget",
+        "ERR command reply exceeds budget",
     )
 }
 fn bytes_size(value: &[u8], limits: ReplyLimits) -> io::Result<usize> {

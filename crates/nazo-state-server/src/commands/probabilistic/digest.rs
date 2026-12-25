@@ -23,7 +23,7 @@ pub(super) fn execute<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    execution: &mut crate::commands::NativeExecution<'_>,
+    execution: &mut crate::commands::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     match verb {
         b"TDIGEST.CREATE" | b"TDIGEST.ADD" | b"TDIGEST.RESET" => {
@@ -38,7 +38,7 @@ fn mutate<E: Engine>(
     verb: &[u8],
     a: Args<'_>,
     out: &mut Vec<u8>,
-    execution: &mut crate::commands::NativeExecution<'_>,
+    execution: &mut crate::commands::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let budget = execution.budget;
     let sink = &mut execution.sink;
@@ -172,7 +172,7 @@ fn query<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    execution: &mut crate::commands::NativeExecution<'_>,
+    execution: &mut crate::commands::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let budget = execution.budget;
     let sink = &mut execution.sink;
@@ -184,7 +184,7 @@ fn query<E: Engine>(
         .reply_items()
         .is_some_and(|limit| n.saturating_sub(2) > limit)
     {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(invalid("ERR command reply exceeds budget"));
     }
     match verb {
         b"TDIGEST.MIN" | b"TDIGEST.MAX" if n == 2 => {
@@ -359,7 +359,7 @@ fn merge<E: Engine>(
     engine: &E,
     a: Args<'_>,
     out: &mut Vec<u8>,
-    execution: &mut crate::commands::NativeExecution<'_>,
+    execution: &mut crate::commands::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let budget = execution.budget;
     let sink = &mut execution.sink;

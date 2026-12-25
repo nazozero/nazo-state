@@ -150,12 +150,10 @@ pub(super) struct StatisticsWork<const BOUNDED: bool>(usize);
 impl<const BOUNDED: bool> StatisticsWork<BOUNDED> {
     pub(super) fn charge(&mut self, amount: usize) -> io::Result<()> {
         if BOUNDED {
-            self.0 = self.0.checked_sub(amount).ok_or_else(|| {
-                io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "ERR script search statistics exceed work budget",
-                )
-            })?;
+            self.0 = self
+                .0
+                .checked_sub(amount)
+                .ok_or_else(|| crate::resource_limit("search statistics exceed work budget"))?;
         }
         Ok(())
     }

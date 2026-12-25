@@ -15,7 +15,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     if let Some(work) = exec.budget.collection_work() {
         run_with_limit::<true>(db, a, out, ver, exec, work)
@@ -29,7 +29,7 @@ fn run_with_limit<const BOUNDED: bool>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
     max_work: usize,
 ) -> io::Result<()> {
     let bound = |raw: &[u8]| match raw {
@@ -176,7 +176,7 @@ fn run_with_limit<const BOUNDED: bool>(
             }
             if accepted {
                 if BOUNDED && selected.len() >= super::indexed_limit(budget, withvalues) {
-                    return Err(invalid("ERR script command reply exceeds budget"));
+                    return Err(invalid("ERR command reply exceeds budget"));
                 }
                 selected.push(item);
             }

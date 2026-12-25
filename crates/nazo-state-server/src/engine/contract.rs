@@ -811,7 +811,7 @@ impl ReadReply<'_> {
                 let start = out.len();
                 if page.append(out, version).is_err() {
                     out.truncate(start);
-                    crate::resp::error(out, "-ERR script command reply exceeds budget");
+                    crate::resp::error(out, "-ERR command reply exceeds budget");
                 }
             }
             #[cfg(all(feature = "lua", feature = "json"))]
@@ -827,7 +827,7 @@ impl ReadReply<'_> {
                 .is_err()
                 {
                     out.truncate(start);
-                    crate::resp::error(out, "-ERR script command reply exceeds budget");
+                    crate::resp::error(out, "-ERR command reply exceeds budget");
                 }
             }
             #[cfg(all(feature = "lua", feature = "timeseries"))]
@@ -841,7 +841,7 @@ impl ReadReply<'_> {
                 let start = out.len();
                 if crate::commands::timeseries::emit_rows(out, rows, version).is_err() {
                     out.truncate(start);
-                    crate::resp::error(out, "-ERR script command reply exceeds budget");
+                    crate::resp::error(out, "-ERR command reply exceeds budget");
                 }
             }
             #[cfg(all(feature = "lua", feature = "timeseries"))]
@@ -849,7 +849,7 @@ impl ReadReply<'_> {
                 let start = out.len();
                 if page.wire(out, version).is_err() {
                     out.truncate(start);
-                    crate::resp::error(out, "-ERR script command reply exceeds budget");
+                    crate::resp::error(out, "-ERR command reply exceeds budget");
                 }
             }
             #[cfg(all(feature = "lua", feature = "timeseries"))]
@@ -863,7 +863,7 @@ impl ReadReply<'_> {
                 let start = out.len();
                 if page.wire(out, version).is_err() {
                     out.truncate(start);
-                    crate::resp::error(out, "-ERR script command reply exceeds budget");
+                    crate::resp::error(out, "-ERR command reply exceeds budget");
                 }
             }
             #[cfg(feature = "lua")]
@@ -1371,7 +1371,7 @@ impl SearchFields {
         let invalid = || {
             io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ERR script command reply exceeds budget",
+                "ERR command reply exceeds budget",
             )
         };
         // Project the actual row shape and byte lengths before growing any arena.

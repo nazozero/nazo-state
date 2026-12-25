@@ -38,7 +38,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let minimum = match name {
         b"GEOSEARCH" => 7,
@@ -109,7 +109,7 @@ pub(super) fn run(
                     options: result.options,
                 };
                 if reply_limits.is_some_and(|limits| reply.wire_bound(limits).is_none()) {
-                    return Err(invalid("ERR script command reply exceeds budget"));
+                    return Err(invalid("ERR command reply exceeds budget"));
                 }
                 emit(out, crate::engine::ReadReply::GeoHits(&reply));
                 return Ok(());
@@ -293,7 +293,7 @@ fn select<'a, const BOUNDED: bool>(
             if BOUNDED {
                 work = work
                     .checked_sub(1)
-                    .ok_or_else(|| invalid("ERR script collection work exceeds budget"))?;
+                    .ok_or_else(|| invalid("ERR collection work exceeds budget"))?;
             }
             let point = GeoPoint::decode(score);
             let distance = center.distance(point);

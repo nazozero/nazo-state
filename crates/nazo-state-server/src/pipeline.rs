@@ -221,7 +221,30 @@ impl ScopePolicy<'_> {
     }
 }
 
-pub(super) struct Staged<'a, B> {
+/// An unrestricted transaction has no policy storage or runtime limit branch.
+/// A bounded caller supplies a concrete policy to the same native implementation.
+pub(super) trait ScopeAccess {
+    #[cfg(feature = "lua")]
+    fn limits(&self) -> Option<&ScopePolicy<'_>>;
+}
+
+impl ScopeAccess for () {
+    #[cfg(feature = "lua")]
+    #[inline(always)]
+    fn limits(&self) -> Option<&ScopePolicy<'_>> {
+        None
+    }
+}
+
+#[cfg(feature = "lua")]
+impl ScopeAccess for &ScopePolicy<'_> {
+    #[inline(always)]
+    fn limits(&self) -> Option<&ScopePolicy<'_>> {
+        Some(self)
+    }
+}
+
+pub(super) struct Staged<'a, B, P = ()> {
     set: Option<&'a dyn nazo_state::native::SetBackend>,
     memory: Option<&'a dyn nazo_state::MemoryIntrospection>,
     #[cfg(feature = "search")]
@@ -232,8 +255,8 @@ pub(super) struct Staged<'a, B> {
     opaque_catalog: Option<bool>,
     publications: Option<&'a dyn crate::pubsub::Source>,
     keys: &'a [&'a [u8]],
-    #[cfg(feature = "lua")]
-    scope_policy: Option<&'a ScopePolicy<'a>>,
+    #[cfg_attr(not(feature = "lua"), allow(dead_code))]
+    scope_policy: P,
     batch: RefCell<&'a mut B>,
     at: Instant,
     lazy_expiry: bool,
@@ -245,10 +268,6 @@ pub(super) struct Staged<'a, B> {
 }
 
 impl<'a, B: Rows> Staged<'a, B> {
-    pub(super) fn with_set(mut self, set: Option<&'a dyn nazo_state::native::SetBackend>) -> Self {
-        self.set = set;
-        self
-    }
     pub(super) fn new(keys: &'a [&'a [u8]], batch: &'a mut B) -> Self {
         Self {
             set: None,
@@ -259,8 +278,7 @@ impl<'a, B: Rows> Staged<'a, B> {
             opaque_catalog: (!batch.dynamic_keys()).then_some(false),
             publications: None,
             keys,
-            #[cfg(feature = "lua")]
-            scope_policy: None,
+            scope_policy: (),
             at: batch.command_time(),
             batch: RefCell::new(batch),
             lazy_expiry: true,
@@ -273,9 +291,41 @@ impl<'a, B: Rows> Staged<'a, B> {
     }
 
     #[cfg(feature = "lua")]
-    pub(super) fn with_scope_policy(mut self, policy: &'a ScopePolicy<'a>) -> Self {
-        self.scope_policy = Some(policy);
+    pub(super) fn with_scope_policy(
+        self,
+        policy: &'a ScopePolicy<'a>,
+    ) -> Staged<'a, B, &'a ScopePolicy<'a>> {
+        Staged {
+            set: self.set,
+            memory: self.memory,
+            #[cfg(feature = "search")]
+            search_cache: self.search_cache,
+            #[cfg(not(feature = "search"))]
+            opaque_catalog: self.opaque_catalog,
+            publications: self.publications,
+            keys: self.keys,
+            scope_policy: policy,
+            batch: self.batch,
+            at: self.at,
+            lazy_expiry: self.lazy_expiry,
+            cluster_mode: self.cluster_mode,
+            array_config: self.array_config,
+            stream_config: self.stream_config,
+            bitmap_roaring: self.bitmap_roaring,
+            bitmap_max_bytes: self.bitmap_max_bytes,
+        }
+    }
+}
+
+impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
+    pub(super) fn with_set(mut self, set: Option<&'a dyn nazo_state::native::SetBackend>) -> Self {
+        self.set = set;
         self
+    }
+    #[cfg(feature = "lua")]
+    #[inline(always)]
+    fn limits(&self) -> Option<&ScopePolicy<'_>> {
+        self.scope_policy.limits()
     }
 
     pub(super) fn with_cluster_mode(mut self, enabled: bool) -> Self {
@@ -329,7 +379,7 @@ impl<'a, B: Rows> Staged<'a, B> {
     fn declared_key(&self, key: &[u8]) -> io::Result<()> {
         #[cfg(feature = "lua")]
         if self
-            .scope_policy
+            .limits()
             .and_then(|scope| scope.declared.as_ref())
             .is_some_and(|keys| !keys.contains(key))
         {
@@ -352,7 +402,7 @@ impl<'a, B: Rows> Staged<'a, B> {
         #[cfg(not(feature = "lua"))]
         let _ = key;
         #[cfg(feature = "lua")]
-        if let Some(scope) = self.scope_policy {
+        if let Some(scope) = self.limits() {
             let rows = self.batch.borrow();
             let row = if rows.dynamic_keys() {
                 rows.lookup(key)
@@ -376,7 +426,7 @@ impl<'a, B: Rows> Staged<'a, B> {
     #[inline]
     fn public_keys(&self, keys: &[&[u8]]) -> io::Result<()> {
         #[cfg(feature = "lua")]
-        if self.scope_policy.is_some() {
+        if self.limits().is_some() {
             for &key in keys {
                 self.public_key(key)?;
             }
@@ -388,13 +438,10 @@ impl<'a, B: Rows> Staged<'a, B> {
     #[cfg(feature = "lua")]
     #[inline]
     fn public_value_len(&self, bytes: usize) -> io::Result<()> {
-        if self
-            .scope_policy
-            .is_some_and(|scope| bytes > scope.value_bytes)
-        {
+        if self.limits().is_some_and(|scope| bytes > scope.value_bytes) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ERR script value exceeds budget",
+                "ERR value exceeds budget",
             ));
         }
         Ok(())
@@ -413,7 +460,7 @@ impl<'a, B: Rows> Staged<'a, B> {
     #[inline]
     fn public_edits(&self, edits: &[nazo_state::TransactionEdit]) -> io::Result<()> {
         #[cfg(feature = "lua")]
-        if self.scope_policy.is_some() {
+        if self.limits().is_some() {
             for edit in edits {
                 self.public_edit(edit)?;
             }
@@ -426,7 +473,7 @@ impl<'a, B: Rows> Staged<'a, B> {
     #[inline]
     fn public_edit(&self, edit: &nazo_state::TransactionEdit) -> io::Result<()> {
         #[cfg(feature = "lua")]
-        if self.scope_policy.is_some() {
+        if self.limits().is_some() {
             use nazo_state::TransactionEdit;
             let bytes = match edit {
                 TransactionEdit::Value(Change::Put { value, .. })
@@ -853,7 +900,7 @@ impl nazo_state::TransactionRead for DeclaredRead<'_> {
         if row.is_some_and(|entry| entry.value.len() > self.policy.value_bytes) {
             self.violation.set(Some(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ERR script value exceeds budget",
+                "ERR value exceeds budget",
             )));
             return None;
         }
@@ -879,7 +926,7 @@ impl nazo_state::TransactionRead for DeclaredRead<'_> {
     }
 }
 
-impl<B: Rows> Engine for Staged<'_, B> {
+impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
     fn set_backend(&self) -> Option<&dyn nazo_state::native::SetBackend> {
         self.set
     }
@@ -975,7 +1022,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
 
     #[cfg(feature = "lua")]
     fn replication_database(&self) -> u64 {
-        self.scope_policy.map_or(0, |policy| policy.database)
+        self.limits().map_or(0, |policy| policy.database)
     }
 
     fn cluster_mode(&self) -> bool {
@@ -1012,7 +1059,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         }
         op.physical_keys(|keys| {
             #[cfg(feature = "lua")]
-            if cross && let Some(policy) = self.scope_policy {
+            if cross && let Some(policy) = self.limits() {
                 // A scoped transaction can qualify a declared logical key
                 // in another database; only the dynamic row map can own it.
                 if !policy.declared.as_ref().is_some_and(|declared| {
@@ -1076,7 +1123,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
     ) -> io::Result<R> {
         #[cfg(feature = "lua")]
-        if self.scope_policy.is_some() {
+        if self.limits().is_some() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "ERR script command requires declared-row transaction",
@@ -1092,7 +1139,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         self.command_scope_raw(|read| {
             let (edits, result) = run(read)?;
             #[cfg(feature = "lua")]
-            if self.scope_policy.is_some() {
+            if self.limits().is_some() {
                 // Projection metadata is internal, but a derived business-row
                 // edit is subject to the same authority as any other edit.
                 for (key, edit) in &edits {
@@ -1115,7 +1162,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
     ) -> io::Result<R> {
         self.public_keys(written_keys)?;
         self.command_scope_raw(|read| {
-            let (changes, result) = if let Some(policy) = self.scope_policy {
+            let (changes, result) = if let Some(policy) = self.limits() {
                 let scoped = DeclaredRead {
                     inner: read,
                     policy,
@@ -1273,7 +1320,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         let rows = self.batch.borrow();
         #[cfg(feature = "lua")]
         let mut remaining = self
-            .scope_policy
+            .limits()
             .map(|scope| (scope.scan_work, scope.value_bytes));
         rows.visit(&mut |key, value| {
             #[cfg(feature = "lua")]
@@ -1349,7 +1396,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
             }
             #[cfg(feature = "lua")]
             if self
-                .scope_policy
+                .limits()
                 .is_some_and(|scope| position >= scope.scan_work as u64)
             {
                 return Err(io::Error::new(
@@ -1593,7 +1640,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         let row = self.observe(rows.entry(index));
         let (edit, result) = prepare(row)?;
         #[cfg(feature = "lua")]
-        if self.scope_policy.is_some() {
+        if self.limits().is_some() {
             match &edit {
                 nazo_state::ByteEdit::Value(change) => self.public_change(change)?,
                 nazo_state::ByteEdit::Patch(patch) => {
@@ -1675,7 +1722,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
 
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
         #[cfg(feature = "lua")]
-        if self.scope_policy.is_some() {
+        if self.limits().is_some() {
             for (key, value) in entries {
                 self.public_key(key)?;
                 self.public_value_len(value.len())?;
@@ -1710,7 +1757,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
 
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
         #[cfg(feature = "lua")]
-        if self.scope_policy.is_some() {
+        if self.limits().is_some() {
             let keys: smallvec::SmallVec<[_; 8]> = keys.collect();
             self.public_keys(&keys)?;
             return self.remove_many_raw(keys.into_iter());
@@ -1781,3 +1828,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         Err(io::Error::other("maintenance in ordered batch"))
     }
 }
+
+#[cfg(all(test, feature = "lua"))]
+#[path = "../tests/unit/pipeline_scope.rs"]
+mod tests;

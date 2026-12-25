@@ -10,7 +10,7 @@ pub(super) fn run(
     args: Args<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
-    mut exec: NativeExecution<'_>,
+    mut exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     if !matches!(name, b"SORT" | b"SORT_RO") {
         return Ok(false);

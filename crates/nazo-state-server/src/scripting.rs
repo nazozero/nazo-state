@@ -12,10 +12,12 @@ mod lua_format;
 mod lua_struct;
 mod msgpack;
 mod os_clock;
+mod packing;
 mod patterns;
 mod strings;
 mod tables;
 mod transaction_cache;
+mod utf8;
 pub(super) use function_commands::{
     Functions, ReadControl as FunctionRead, WriteControl as FunctionWrite, queued as queued_fcall,
 };
@@ -52,6 +54,7 @@ type ScriptId = [u8; 40];
 #[derive(Clone)]
 struct CachedScript {
     source: Arc<[u8]>,
+    bounded_read: Option<scope_proof::ReadProof>,
     // No recency for explicitly loaded scripts.
     rank: Option<u128>,
 }
@@ -175,6 +178,7 @@ impl Cache {
             id,
             CachedScript {
                 source: source.into(),
+                bounded_read: scope_proof::ReadProof::parse(source),
                 rank,
             },
         );
@@ -354,6 +358,39 @@ pub(crate) fn is_eval(verb: &[u8]) -> bool {
     [b"EVAL".as_slice(), b"EVAL_RO", b"EVALSHA", b"EVALSHA_RO"]
         .into_iter()
         .any(|name| verb.eq_ignore_ascii_case(name))
+}
+
+/// The worker still executes the same script and the same native transaction.
+/// Only a provably bounded, fixed native read can avoid activating the slow
+/// command epoch. A cache miss or contended cache is conservatively deferred
+/// as a long operation. A digest identifies immutable source while cached.
+pub(super) fn bounded_memory_eval(cache: &Cache, args: Args<'_>) -> bool {
+    if !is_eval(args.at(0)) || !(3..=11).contains(&args.len()) {
+        return false;
+    }
+    let Ok(count) = eval_key_count(args) else {
+        return false;
+    };
+    if args.tail(3).map(<[u8]>::len).sum::<usize>() > 4096 {
+        return false;
+    }
+    let argv = args.len() - 3 - count;
+    let verb = args.at(0);
+    if verb.eq_ignore_ascii_case(b"EVALSHA") || verb.eq_ignore_ascii_case(b"EVALSHA_RO") {
+        let Some(id) = Cache::id(args.at(1)) else {
+            return false;
+        };
+        let Ok(scripts) = cache.state.try_lock() else {
+            return false;
+        };
+        scripts
+            .entries
+            .get(&id)
+            .and_then(|entry| entry.bounded_read)
+            .is_some_and(|proof| proof.permits(count, argv))
+    } else {
+        scope_proof::ReadProof::parse(args.at(1)).is_some_and(|proof| proof.permits(count, argv))
+    }
 }
 
 /// Dynamic policy is inspected only when a service constraint requires it.
@@ -1041,7 +1078,7 @@ fn execute_nested_with(
             }
         }
         if reply.len() > MAX_REPLY_FRAME {
-            return Ok(Err("script command reply exceeds budget"));
+            return Ok(Err("command reply exceeds budget"));
         }
         return Ok(Ok(reply));
     }
@@ -1286,7 +1323,7 @@ fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion)
             match page.wire_bound(inner, crate::script_budget::reply_limits()) {
                 Some(size) => Some(size),
                 None => {
-                    resp::error(out, "-ERR script command reply exceeds budget");
+                    resp::error(out, "-ERR command reply exceeds budget");
                     None
                 }
             }
@@ -1296,7 +1333,7 @@ fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion)
             match page.wire_bound(inner, crate::script_budget::reply_limits()) {
                 Some(size) => Some(size),
                 None => {
-                    resp::error(out, "-ERR script command reply exceeds budget");
+                    resp::error(out, "-ERR command reply exceeds budget");
                     None
                 }
             }
@@ -1311,13 +1348,13 @@ fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion)
             match resp::array_size_version(values, inner) {
                 Ok(size) if size <= MAX_REPLY_FRAME => Some(size),
                 _ => {
-                    resp::error(out, "-ERR script command reply exceeds budget");
+                    resp::error(out, "-ERR command reply exceeds budget");
                     None
                 }
             }
         }
         _ => {
-            resp::error(out, "-ERR script command reply exceeds budget");
+            resp::error(out, "-ERR command reply exceeds budget");
             None
         }
     }

@@ -91,19 +91,46 @@ where
                 }
             }
             self.unregister_wait_deadline(delivery, slot);
+            #[cfg(feature = "lua")]
+            let mut completed_deferred = false;
+            #[cfg(not(feature = "lua"))]
+            let completed_deferred = false;
+            #[cfg(feature = "lua")]
+            if let Some(session::Blocked::Deferred(pending)) = self.session.wait.as_deref() {
+                let Some(completion) = pending.take() else {
+                    return Ok(true);
+                };
+                self.session = completion.session;
+                self.session
+                    .record
+                    .waiting
+                    .store(false, std::sync::atomic::Ordering::Release);
+                self.session
+                    .record
+                    .postponed
+                    .store(false, std::sync::atomic::Ordering::Release);
+                self.session
+                    .record
+                    .bind_notification(&delivery.notifier()?, slot);
+                let (reply, quit) = completion.reply?;
+                self.tx.extend_from_slice(&reply);
+                self.closing |= quit;
+                self.buffered = self.decoder.start < self.rx.len();
+                completed_deferred = true;
+            }
             let reply_start = self.tx.len();
             let paused = self
                 .session
                 .wait
                 .as_deref()
                 .is_some_and(session::Blocked::postponed);
-            if !self.session.poll_wait(db, delivery.waiters, &mut self.tx)? {
+            if !completed_deferred && !self.session.poll_wait(db, delivery.waiters, &mut self.tx)? {
                 if let Some(at) = self.session.wait_deadline() {
                     delivery.deadlines.insert((at, slot));
                 }
                 return Ok(true);
             }
-            if !paused {
+            if !paused && !completed_deferred {
                 self.session.finish_command(&mut self.tx, reply_start);
             }
             self.session.wait = None;
@@ -279,25 +306,84 @@ where
                 };
                 if !executed {
                     self.last_cmd_id = u16::MAX;
-                    match step_slow_command(
-                        &self.socket,
-                        &mut self.release_tx,
-                        &mut self.tx,
-                        &mut self.session,
-                        &mut self.buffered,
-                        db,
-                        args,
-                        trailing,
-                        response_start,
-                        delivery,
-                        slot,
-                        #[cfg(all(
-                            target_os = "linux",
-                            feature = "io-uring",
-                            feature = "replication"
-                        ))]
-                        poller,
-                    )? {
+                    #[cfg(feature = "lua")]
+                    let script_requested = self.session.deferrable(args);
+                    #[cfg(feature = "lua")]
+                    let long_running = script_requested
+                        && (E::MAY_BLOCK
+                            || delivery.waiters.modes.raw() != 0
+                            || !crate::scripting::bounded_memory_eval(
+                                &delivery.waiters.scripts,
+                                args,
+                            ));
+                    #[cfg(feature = "lua")]
+                    let deferred = if delivery.waiters.modes.raw() & crate::modes::DEFERRED_COMMAND
+                        != 0
+                        && self.session.postpone_during_active(args)
+                    {
+                        self.session.wait = Some(Box::new(session::Blocked::DeferredBarrier(
+                            crate::deferred::Barrier::new(&delivery.waiters.modes),
+                        )));
+                        self.session.register_wait(args, delivery, slot)?;
+                        self.buffered = false;
+                        Some(SlowOutcome::Break)
+                    } else if script_requested
+                        || delivery.waiters.modes.raw() & crate::modes::DEFERRED_COMMAND != 0
+                            && self.session.defer_during_active(args)
+                    {
+                        match delivery.waiters.deferred.submit(
+                            &mut self.session,
+                            args,
+                            delivery,
+                            slot,
+                            self.socket.tcp(),
+                            long_running,
+                        ) {
+                            Ok(Some(pending)) => {
+                                self.session.wait =
+                                    Some(Box::new(session::Blocked::Deferred(pending)));
+                                Some(SlowOutcome::Executed {
+                                    direct: None,
+                                    borrowed_reply: false,
+                                    control: false,
+                                    quit: false,
+                                })
+                            }
+                            Ok(None) => None,
+                            Err(error) => {
+                                resp::error(&mut self.tx, &format!("-BUSY {error}"));
+                                self.session.finish_command(&mut self.tx, response_start);
+                                Some(SlowOutcome::Continue)
+                            }
+                        }
+                    } else {
+                        None
+                    };
+                    #[cfg(not(feature = "lua"))]
+                    let deferred = None;
+                    let outcome = match deferred {
+                        Some(outcome) => outcome,
+                        None => step_slow_command(
+                            &self.socket,
+                            &mut self.release_tx,
+                            &mut self.tx,
+                            &mut self.session,
+                            &mut self.buffered,
+                            db,
+                            args,
+                            trailing,
+                            response_start,
+                            delivery,
+                            slot,
+                            #[cfg(all(
+                                target_os = "linux",
+                                feature = "io-uring",
+                                feature = "replication"
+                            ))]
+                            poller,
+                        )?,
+                    };
+                    match outcome {
                         SlowOutcome::Continue => {
                             self.decoder.consumed(end);
                             self.buffered = end < self.rx.len();
@@ -676,7 +762,27 @@ where
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);
     }
-    let Some(_pressure) = session.memory_permits(db, waiters, args, tx)? else {
+    #[cfg(feature = "lua")]
+    let pure_control = waiters.modes.raw() & crate::modes::DEFERRED_COMMAND != 0
+        && session.pure_connection_control(args);
+    #[cfg(not(feature = "lua"))]
+    let pure_control = false;
+    #[cfg(feature = "lua")]
+    if waiters.modes.raw() & crate::modes::DEFERRED_COMMAND != 0 && session.interrupt_status(args) {
+        // No active status was available above. Avoid consulting the catalog
+        // through a native/history lock while a deferred turn is preparing.
+        session.wait = Some(Box::new(session::Blocked::DeferredBarrier(
+            crate::deferred::Barrier::new(&waiters.modes),
+        )));
+        session.register_wait(args, delivery, slot)?;
+        *buffered = false;
+        return Ok(SlowOutcome::Break);
+    }
+    let Some(_pressure) = (if pure_control {
+        Some(crate::memory_controls::Pressure::default())
+    } else {
+        session.memory_permits(db, waiters, args, tx)?
+    }) else {
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);
     };
@@ -684,7 +790,11 @@ where
         record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
     );
     #[cfg(feature = "replication")]
-    let history = waiters.history(db, args);
+    let history = if pure_control {
+        None
+    } else {
+        waiters.history(db, args)
+    };
     #[cfg(feature = "cluster")]
     if let Some(cluster) = delivery.waiters.cluster.as_ref()
         && cluster.paused()
@@ -746,6 +856,75 @@ where
         control,
         quit,
     })
+}
+
+/// A delayed memory command uses the very same admitted session dispatcher.
+/// No transport write is allowed to escape this execution thread.
+#[cfg(feature = "lua")]
+pub(crate) fn execute_deferred(
+    socket: &TcpStream,
+    session: &mut session::Session,
+    db: &impl Engine,
+    waiters: &session::Waiters,
+    args: resp::Args<'_>,
+    notify: std::sync::Arc<session::Wake>,
+    slot: usize,
+) -> io::Result<(Vec<u8>, bool)> {
+    let mut delivery =
+        session::Delivery::new(&waiters.channels, waiters).with_subscription_target(notify, slot);
+    let mut out = Vec::new();
+    let mut release_tx = false;
+    let mut buffered = false;
+    loop {
+        let outcome = step_slow_command(
+            socket,
+            &mut release_tx,
+            &mut out,
+            session,
+            &mut buffered,
+            db,
+            args,
+            false,
+            0,
+            &mut delivery,
+            0,
+            #[cfg(all(target_os = "linux", feature = "io-uring", feature = "replication"))]
+            None,
+        )?;
+        match outcome {
+            SlowOutcome::Continue => return Ok((out, false)),
+            SlowOutcome::Break => {
+                if session.wait.is_none() {
+                    return Err(io::Error::other("deferred command cannot resume"));
+                }
+                while !session.poll_wait(db, waiters, &mut out)? {
+                    delivery.wait_in_process(session.wait_deadline())?;
+                }
+                session.wait = None;
+            }
+            SlowOutcome::Executed { direct, quit, .. } => {
+                if direct.is_some() {
+                    return Err(io::Error::other(
+                        "deferred command emitted a transport reply",
+                    ));
+                }
+                if session.wait.is_some() {
+                    while !session.poll_wait(db, waiters, &mut out)? {
+                        delivery.wait_in_process(session.wait_deadline())?;
+                    }
+                    session.wait = None;
+                    session.finish_command(&mut out, 0);
+                }
+                return Ok((out, quit));
+            }
+            #[cfg(feature = "replication")]
+            SlowOutcome::Close => {
+                return Err(io::Error::other(
+                    "deferred command cannot hand off transport",
+                ));
+            }
+        }
+    }
 }
 
 #[cfg(test)]

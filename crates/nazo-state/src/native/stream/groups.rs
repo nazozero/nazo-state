@@ -129,7 +129,7 @@ fn open_directory_impl<const BOUNDED: bool>(
         if BOUNDED {
             *remaining = remaining
                 .checked_sub(n)
-                .ok_or_else(|| invalid("ERR script stream group work exceeds budget"))?;
+                .ok_or_else(|| crate::resource_limit("stream group work exceeds budget"))?;
         }
         Ok(())
     };
@@ -451,7 +451,7 @@ pub(super) fn check_work(all: &Groups, work: Option<usize>, additional: usize) -
                     .saturating_add(g.consumers.len())
             });
         if entries > limit {
-            return Err(invalid("ERR script stream group work exceeds budget"));
+            return Err(crate::resource_limit("stream group work exceeds budget"));
         }
     }
     Ok(())
@@ -737,8 +737,8 @@ impl<B: NativeBackend> Native<B> {
                     .filter(|id| !g.pending.contains_key(id))
                     .collect();
                 if work.is_some_and(|limit| wanted.len().saturating_mul(records.count()) > limit) {
-                    return Err(invalid(
-                        "ERR script stream group lookup exceeds work budget",
+                    return Err(crate::resource_limit(
+                        "stream group lookup exceeds work budget",
                     ));
                 }
                 let mut raw = records;
@@ -959,7 +959,9 @@ impl<B: NativeBackend> Native<B> {
                             if let Some((rows, frame, value)) = reply {
                                 bytes = bytes.saturating_add(owner.len()).saturating_add(48);
                                 if size >= rows || bytes > frame || owner.len() > value {
-                                    return Err(invalid("ERR script command reply exceeds budget"));
+                                    return Err(crate::resource_limit(
+                                        "command reply exceeds budget",
+                                    ));
                                 }
                             }
                             entry.insert(1);
@@ -1030,7 +1032,7 @@ impl<B: NativeBackend> Native<B> {
                         || id.len() > value
                         || consumer.len() > value
                     {
-                        return Err(invalid("ERR script command reply exceeds budget"));
+                        return Err(crate::resource_limit("command reply exceeds budget"));
                     }
                 }
                 rows.push(PendingEntry {
@@ -1077,7 +1079,7 @@ impl<B: NativeBackend> Native<B> {
         ids.sort_unstable();
         self.change_groups_with_budget(key, None, work, |_, records, all| {
             if work.is_some_and(|limit| records.count().saturating_add(ids.len()) > limit) {
-                return Err(invalid("ERR script stream claim work exceeds budget"));
+                return Err(crate::resource_limit("stream claim work exceeds budget"));
             }
             let g = all
                 .get_mut(request.group)
@@ -1183,7 +1185,7 @@ impl<B: NativeBackend> Native<B> {
         };
         self.change_groups_with_budget(key, None, work, |_, records, all| {
             if work.is_some_and(|limit| records.count() > limit) {
-                return Err(invalid("ERR script stream claim work exceeds budget"));
+                return Err(crate::resource_limit("stream claim work exceeds budget"));
             }
             let g = all
                 .get_mut(request.group)
@@ -1310,7 +1312,7 @@ impl<B: NativeBackend> Native<B> {
             // Compact cursors advance monotonically across the records; a
             // native paged cursor may seek, but group work is still bounded.
             if work.is_some_and(|limit| records.count() > limit) {
-                return Err(invalid("ERR script stream delivery work exceeds budget"));
+                return Err(crate::resource_limit("stream delivery work exceeds budget"));
             }
             let group = groups
                 .get_mut(request.group)

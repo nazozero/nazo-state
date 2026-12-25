@@ -509,14 +509,14 @@ pub struct SetPopBudget {
 impl SetPopBudget {
     pub(crate) fn check_input(&self, bytes: usize) -> io::Result<()> {
         if bytes > self.max_input_bytes {
-            return Err(invalid("ERR script set scan exceeds work budget"));
+            return Err(crate::resource_limit("set scan exceeds work budget"));
         }
         Ok(())
     }
 
     pub(crate) fn check_take(&self, count: usize, work: usize) -> io::Result<()> {
         if count > self.max_items {
-            return Err(invalid("ERR script command reply exceeds budget"));
+            return Err(crate::resource_limit("command reply exceeds budget"));
         }
         if count != 0 {
             self.check_work(work)?;
@@ -526,7 +526,7 @@ impl SetPopBudget {
 
     pub(crate) fn check_work(&self, work: usize) -> io::Result<()> {
         if work > self.max_work {
-            return Err(invalid("ERR script set scan exceeds work budget"));
+            return Err(crate::resource_limit("set scan exceeds work budget"));
         }
         Ok(())
     }
@@ -535,7 +535,7 @@ impl SetPopBudget {
         self.remaining_bytes = self
             .remaining_bytes
             .checked_sub(member.len())
-            .ok_or_else(|| invalid("ERR script command reply exceeds budget"))?;
+            .ok_or_else(|| crate::resource_limit("command reply exceeds budget"))?;
         Ok(())
     }
 }

@@ -273,7 +273,7 @@ impl<B: NativeBackend> Native<B> {
                     .saturating_mul(sources.len())
                     > work
                 {
-                    return Err(invalid("ERR script sketch merge exceeds work budget"));
+                    return Err(crate::resource_limit("sketch merge exceeds work budget"));
                 }
                 CountMin::new_bounded(current.width, current.depth, current.cell_size, byte_limit)?
             } else {
@@ -337,13 +337,13 @@ impl<B: NativeBackend> Native<B> {
         use std::ops::ControlFlow::{Break, Continue};
         let check = |digest: &Digest<'_>| -> io::Result<()> {
             if BOUNDED && digest.query_work(queries) > work {
-                return Err(invalid("ERR script digest exceeds work budget"));
+                return Err(crate::resource_limit("digest exceeds work budget"));
             }
             if BOUNDED
                 && digest.unmerged_weight != 0
                 && digest.centroids().len().saturating_add(62) > byte_limit
             {
-                return Err(invalid("ERR script sketch exceeds value budget"));
+                return Err(crate::resource_limit("sketch exceeds value budget"));
             }
             Ok(())
         };

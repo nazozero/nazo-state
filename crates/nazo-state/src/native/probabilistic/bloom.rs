@@ -102,7 +102,7 @@ impl<'a> BloomFilter<'a> {
             .and_then(|bits| (bits / 64).checked_mul(8))
             .ok_or_else(|| invalid("ERR allocation failed"))?;
         if BOUNDED && bytes > byte_limit {
-            return Err(invalid("ERR script sketch exceeds value budget"));
+            return Err(crate::resource_limit("sketch exceeds value budget"));
         }
         Ok(Self {
             capacity,
@@ -280,7 +280,7 @@ impl<'a> Bloom<'a> {
             let remaining = if BOUNDED {
                 byte_limit
                     .checked_sub(self.info().bytes.saturating_add(64))
-                    .ok_or_else(|| invalid("ERR script sketch exceeds value budget"))?
+                    .ok_or_else(|| crate::resource_limit("sketch exceeds value budget"))?
             } else {
                 0
             };
@@ -462,7 +462,7 @@ impl Bloom<'_> {
             if BOUNDED {
                 allocated = allocated.saturating_add(bytes).saturating_add(64);
                 if allocated > byte_limit {
-                    return Err(invalid("ERR script sketch exceeds value budget"));
+                    return Err(crate::resource_limit("sketch exceeds value budget"));
                 }
             }
             filter.data = Cow::Owned(zeros(bytes)?);

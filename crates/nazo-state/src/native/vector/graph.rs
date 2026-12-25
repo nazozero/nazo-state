@@ -116,7 +116,7 @@ pub(super) struct SearchWork {
 }
 impl SearchWork {
     pub fn charge(&mut self, visits: usize, units: usize, bytes: usize) -> io::Result<()> {
-        let error = || invalid("ERR script vector search exceeds work budget");
+        let error = || crate::resource_limit("vector search exceeds work budget");
         self.visits = self.visits.checked_sub(visits).ok_or_else(error)?;
         self.units = self.units.checked_sub(units).ok_or_else(error)?;
         self.bytes = self.bytes.checked_sub(bytes).ok_or_else(error)?;

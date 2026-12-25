@@ -28,8 +28,8 @@ pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
     })?;
     let template_budget = budget.clone();
     let template = lua.create_function(
-        move |lua, (value, source, count): (LuaString, usize, usize)| {
-            prepare_template(lua, &template_budget, value, source, count)
+        move |_, (value, source, count): (LuaString, usize, usize)| {
+            prepare_template(&template_budget, value, source, count)
         },
     )?;
     static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(WRAPPERS);
@@ -43,18 +43,17 @@ pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
 }
 
 fn prepare_template(
-    lua: &Lua,
     budget: &Budget,
     value: LuaString,
     source: usize,
     count: usize,
-) -> omnilua::Result<LuaString> {
+) -> omnilua::Result<(LuaString, bool)> {
     // The private wrapper checks and charges input bytes before this copy.
     let bytes = value.as_bytes()?;
     debug_assert!(bytes.len() <= MAX_TEMPLATE_BYTES);
     let mut units = bytes.iter().copied();
     let (mut literal, mut whole, mut captures) = (0, 0, 0);
-    let mut normalize = false;
+    let mut trailing_percent = false;
     while let Some(byte) = units.next() {
         if byte != b'%' {
             literal += 1;
@@ -64,10 +63,8 @@ fn prepare_template(
             Some(b'0') => whole += 1,
             Some(b'1'..=b'9') => captures += 1,
             Some(b'%') => literal += 1,
-            _ => {
-                normalize = true;
-                literal += 1;
-            }
+            None => trailing_percent = true,
+            _ => literal += 1,
         }
     }
     // Native substitutions advance past matches. For any one capture token,
@@ -81,28 +78,8 @@ fn prepare_template(
         return Err(substitution_limit());
     }
     budget.charge(2 * output).ok_or_else(substitution_limit)?;
-    if !normalize {
-        return Ok(value);
-    }
-    // Lua 5.1 copies an unknown escape's operand, or a NUL after a
-    // final percent. The pinned matcher implements a stricter grammar.
-    budget
-        .charge(2 * bytes.len())
-        .ok_or_else(substitution_limit)?;
-    let mut result = Vec::with_capacity(bytes.len());
-    let mut units = bytes.iter().copied();
-    while let Some(byte) = units.next() {
-        if byte == b'%' {
-            let next = units.next().unwrap_or(0);
-            if next == b'%' || next.is_ascii_digit() {
-                result.push(b'%');
-            }
-            result.push(next);
-        } else {
-            result.push(byte);
-        }
-    }
-    lua.create_string(result)
+    // The Lua 5.5 matcher owns replacement syntax and error behavior.
+    Ok((value, trailing_percent))
 }
 
 fn substitution_limit() -> omnilua::Error {
@@ -111,8 +88,8 @@ fn substitution_limit() -> omnilua::Error {
 
 const WRAPPERS: &[u8] = br#"
 local kind, tostring, tonumber, error = type, tostring, tonumber, error
-local byte, sub, floor, ceil = string.byte, string.sub, math.floor, math.ceil
-local min, huge = math.min, math.huge
+local byte, integer = string.byte, math.tointeger
+local min, max = math.min, math.max
 local specials = {}
 for i = 1, 10 do specials[byte('^$*+?.([%-', i)] = true end
 
@@ -122,20 +99,14 @@ local function as_string(value)
     error('string pattern argument must be a string', 3)
 end
 
-local function start(value, len)
-    if value == nil then return 1 end
+local function index(value, default)
+    if value == nil then return default end
     if kind(value) == 'string' then
         if #value > 128 then error('string pattern index exceeds byte limit', 3) end
         value = tonumber(value)
     end
-    if kind(value) ~= 'number' or value ~= value then
-        error('string pattern start must be an integer', 3)
-    end
-    value = value < 0 and ceil(value) or floor(value)
-    if value < 0 then value = len + value + 1 end
-    if value < 1 then return 1 end
-    -- Redis's Lua 5.1 clamps the start instead of returning nil early.
-    if value > len + 1 then return len + 1 end
+    value = integer(value)
+    if value == nil then error('string pattern index must be an integer', 3) end
     return value
 end
 
@@ -146,31 +117,24 @@ return function(native, charge, template)
         subject, pattern = as_string(subject), as_string(pattern)
         local n, m = #subject, #pattern
         if m > 128 then error('string pattern exceeds byte limit', 3) end
-        local offset = start(init, n)
-        local magic, pattern_end = false, m
+        local offset = index(init, 1)
+        local position = offset < 0 and n + offset + 1 or offset
+        position = max(1, min(position, n + 1))
+        local magic = false
         if not (finding and plain) then
             for i = 1, m do
-                local c = byte(pattern, i)
-                if c == 0 then
-                    pattern_end = i - 1
-                    break
-                end
-                if specials[c] then magic = true end
+                if specials[byte(pattern, i)] then magic = true; break end
             end
         end
         local literal = finding and (plain or not magic)
         if literal then
             if n > 16384 then error('string search subject exceeds literal byte limit', 3) end
-            -- Plain search does not charge native backtracking steps.
-            charge((n - offset + 2) * (m + 1))
+            charge((n - position + 2) * (m + 1))
         else
-            -- Bound each native scan and recursion depth in addition to the
-            -- matcher's sandbox step counter and the shared work allowance.
+            -- Native matching has its own sandbox step limit. Bound input and
+            -- each scan before entering it, including binary patterns.
             if n > 512 then error('string search subject exceeds pattern byte limit', 3) end
             charge((n + 1) * (m + 1))
-            -- Lua 5.1 treats a NUL as the end of a pattern, but not a
-            -- literal needle. Byte-oriented subjects remain untouched.
-            if pattern_end < m then pattern = sub(pattern, 1, pattern_end) end
         end
         return subject, pattern, offset, literal
     end
@@ -182,11 +146,9 @@ return function(native, charge, template)
         local s, p, offset = prepare(subject, pattern, init, false, false)
         return native_match(s, p, offset)
     end
-    local function iterate(subject, pattern)
-        local s, p = prepare(subject, pattern, nil, false, false)
-        -- The older API ignores a third argument. Keep the native 5.1
-        -- iterator's capture positions and advance rule for empty matches.
-        local iterator = native_gmatch(s, p)
+    local function iterate(subject, pattern, init)
+        local s, p, offset = prepare(subject, pattern, init, false, false)
+        local iterator = native_gmatch(s, p, offset)
         local step = #p + 1
         local function finish(...)
             if ... == nil then iterator = nil end
@@ -202,21 +164,24 @@ return function(native, charge, template)
         local s, p = prepare(subject, pattern, nil, false, false)
         local count = byte(p, 1) == 94 and 1 or #s + 1
         if limit ~= nil then
-            if kind(limit) == 'string' then
-                if #limit > 128 then error('string.gsub count exceeds byte limit', 2) end
-                limit = tonumber(limit)
-            end
-            if kind(limit) ~= 'number' or limit ~= limit or limit == huge or limit == -huge then
-                error('string.gsub count must be a number', 2)
-            end
-            count = limit <= 0 and 0 or min(count, floor(limit))
+            limit = index(limit, count)
+            count = limit <= 0 and 0 or min(count, limit)
         end
         local form = kind(replacement)
         if form == 'string' or form == 'number' then
             local value = form == 'string' and replacement or tostring(replacement)
             if #value > template_max then error('string.gsub replacement template exceeds byte limit', 2) end
             charge(#value)
-            return native_gsub(s, p, template(value, #s, count), count)
+            local prepared, trailing_percent = template(value, #s, count)
+            if trailing_percent then
+                if count == 0 then return s, 0 end
+                charge((#s + 1) * (#p + 1))
+                if native_find(s, p, 1, false) ~= nil then
+                    error("invalid use of '%' in replacement string", 2)
+                end
+                return s, 0
+            end
+            return native_gsub(s, p, prepared, count)
         end
         if form ~= 'function' and form ~= 'table' then
             error('string.gsub replacement must be a string, function or table', 2)

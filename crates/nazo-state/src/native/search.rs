@@ -2079,7 +2079,7 @@ impl SearchIndex {
         let mut words = BTreeMap::new();
         for (seen, ((i, term), rows)) in self.data.terms.iter().enumerate() {
             if seen >= work_limit {
-                return Err(invalid("ERR script spelling query exceeds work budget"));
+                return Err(crate::resource_limit("spelling query exceeds work budget"));
             }
             if matches!(self.schema.fields[*i].kind, FieldKind::Text)
                 && !term.starts_with(b"+")
@@ -2103,7 +2103,7 @@ impl SearchIndex {
         let mut tags = Vec::new();
         for ((_, term), _) in self.data.terms.range((i, Vec::new())..(i + 1, Vec::new())) {
             if tags.len() >= max_results {
-                return Err(invalid("ERR script command reply exceeds budget"));
+                return Err(crate::resource_limit("command reply exceeds budget"));
             }
             tags.push(term.as_slice());
         }

@@ -37,7 +37,7 @@ impl ScanPage {
                 || bytes.len() > limits.value_bytes
                 || self.bound.saturating_add(wire) > limits.frame_bytes.saturating_sub(64)
         }) {
-            return Err(invalid("ERR script command reply exceeds budget"));
+            return Err(invalid("ERR command reply exceeds budget"));
         }
         self.bound += wire;
         let start = self.bytes.len();
@@ -139,7 +139,7 @@ impl<T> Reservoir<T> {
                 (self.requested as u64).min(self.seen as u64)
             };
             if count.saturating_mul(self.width as u64) > limits.items as u64 {
-                return Err(invalid("ERR script command reply exceeds budget"));
+                return Err(invalid("ERR command reply exceeds budget"));
             }
             if self.seen > limits.work {
                 return Err(invalid("ERR script random selection exceeds work budget"));
@@ -253,7 +253,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    mut exec: NativeExecution<'_>,
+    mut exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let n = a.len();
     if matches!(
@@ -417,7 +417,7 @@ pub(super) fn run(
                             n.checked_add(field.len() + value.len() + 64)
                         })
                         .filter(|&n| n <= max_frame)
-                        .ok_or_else(|| invalid("ERR script command reply exceeds budget"))?;
+                        .ok_or_else(|| invalid("ERR command reply exceeds budget"))?;
                     if let Some(emit) = exec.sink.as_deref_mut() {
                         emit(
                             out,
@@ -490,7 +490,7 @@ pub(super) fn run(
                         .reply_limits()
                         .is_some_and(|limits| scores.wire_bound(ver, limits).is_none())
                     {
-                        return Err(invalid("ERR script command reply exceeds budget"));
+                        return Err(invalid("ERR command reply exceeds budget"));
                     }
                     if let Some(emit) = exec.sink.as_deref_mut() {
                         emit(out, crate::engine::ReadReply::BorrowedScores(&scores));

@@ -4,6 +4,7 @@ use super::{
     catalog::{Dictionaries, State},
     header, invalid, query,
 };
+use crate::commands::CommandBudget as _;
 use crate::{
     engine::Engine,
     resp::{self, Args, bulk, int},
@@ -141,7 +142,7 @@ pub(super) fn syndump(
                 work = work.saturating_add(1);
                 bytes = bytes.saturating_add(group.len() + word.len() + 32);
                 if work >= limits.nodes || bytes > limits.frame_bytes {
-                    return Err(invalid("ERR script command reply exceeds budget"));
+                    return Err(invalid("ERR command reply exceeds budget"));
                 }
             }
             terms.entry(word).or_default().push(group);
@@ -272,7 +273,7 @@ pub(super) fn spell(
             .reply_limits()
             .is_some_and(|limits| output.len() >= limits.nodes)
         {
-            return Err(invalid("ERR script command reply exceeds budget"));
+            return Err(invalid("ERR command reply exceeds budget"));
         }
         if word.len() > 512 {
             return Err(invalid("ERR spelling term exceeds limit"));
@@ -333,7 +334,7 @@ pub(super) fn spell(
             .reply_limits()
             .is_some_and(|limits| nodes > limits.nodes || bound > limits.frame_bytes)
         {
-            return Err(invalid("ERR script command reply exceeds budget"));
+            return Err(invalid("ERR command reply exceeds budget"));
         }
         emit(
             out,

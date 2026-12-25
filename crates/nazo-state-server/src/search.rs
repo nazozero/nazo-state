@@ -1,5 +1,6 @@
 //! Query Engine index catalog and RESP command admission. Only FT commands take
 //! the catalog lock. Schemas live in the same WAL as their source documents.
+use crate::commands::CommandBudget as _;
 pub(crate) mod aggregate;
 pub(crate) use aggregate::distributed;
 mod catalog;

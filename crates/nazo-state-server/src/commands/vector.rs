@@ -1,7 +1,4 @@
-use super::{
-    ExecutionBudget, NativeExecution, ReplyLimits, bulk, count, float, int, integer, invalid, item,
-    score,
-};
+use super::{NativeExecution, ReplyLimits, bulk, count, float, int, integer, invalid, item, score};
 use crate::{
     resp::{self, Args},
     resp_codec::RespVersion,
@@ -13,19 +10,19 @@ use nazo_state::native::{
 use std::io;
 
 fn check_reply(
-    budget: ExecutionBudget,
+    budget: impl crate::commands::CommandBudget,
     bound: impl FnOnce(ReplyLimits) -> Option<usize>,
 ) -> io::Result<()> {
     if budget
         .reply_limits()
         .is_some_and(|limits| bound(limits).is_none())
     {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(invalid("ERR command reply exceeds budget"));
     }
     Ok(())
 }
 
-fn check_names(budget: ExecutionBudget, rows: &[&[u8]]) -> io::Result<()> {
+fn check_names(budget: impl crate::commands::CommandBudget, rows: &[&[u8]]) -> io::Result<()> {
     check_reply(budget, |limits| {
         rows.iter()
             .all(|name| name.len() <= limits.value_bytes)
@@ -84,7 +81,7 @@ fn add(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let mut opts = VectorAdd::default();
     let pos = if a.at(2).eq_ignore_ascii_case(b"REDUCE") {
@@ -153,7 +150,7 @@ fn search(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     #[cfg(feature = "lua")]
     let sink = &mut exec.sink;
@@ -404,7 +401,7 @@ pub(super) fn execute(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let n = a.len();
     let budget = exec.budget;

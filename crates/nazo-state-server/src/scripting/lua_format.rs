@@ -1,239 +1,86 @@
-//! Keep the versioned format primitive private behind a host-work budget.
+//! Lua 5.5 formatting uses the VM's standard primitive. Bound guest-controlled
+//! output before it enters the native formatter; do not rewrite its values as
+//! Lua 5.1 did. The pointer conversion is deliberately unavailable in sandbox.
 use super::{strings::Budget, vm::invalid};
-use omnilua::{Function, Lua, LuaString, Table, Value, Variadic};
+use omnilua::{Function, Lua, Table, Variadic};
 
 const NATIVE: &str = "nazo:strings:format";
 
 pub(super) fn retain(lua: &Lua, strings: &Table) -> omnilua::Result<()> {
-    let original: Function = strings.raw_get("format")?;
-    lua.set_named_registry_value(NATIVE, original)
-}
-
-struct Field {
-    start: usize,
-    end: usize,
-    op: u8,
-    width: usize,
-    left: bool,
-    zero: bool,
-    alternate: bool,
-    precision: Option<usize>,
-}
-
-fn validate(bytes: &[u8], sizes: &[usize], budget: &Budget) -> omnilua::Result<Vec<Field>> {
-    let limit = || invalid("string.format byte budget exceeded");
-    let mut fmt = bytes;
-    let mut values = sizes.iter();
-    let mut cost = bytes.len();
-    let mut fields = Vec::new();
-    while let Some(i) = fmt.iter().position(|&b| b == b'%') {
-        let start = bytes.len() - fmt.len() + i;
-        fmt = &fmt[i + 1..];
-        if let Some(tail) = fmt.strip_prefix(b"%") {
-            fmt = tail;
-            continue;
-        }
-        let flags = fmt.iter().take_while(|b| b"-+ #0".contains(b)).count();
-        if flags > 5 {
-            return Err(invalid("invalid format (repeated flags)"));
-        }
-        let left = fmt[..flags].contains(&b'-');
-        let zero = fmt[..flags].contains(&b'0');
-        let alternate = fmt[..flags].contains(&b'#');
-        fmt = &fmt[flags..];
-        let width = fmt.iter().take_while(|b| b.is_ascii_digit()).count();
-        if width > 2 {
-            return Err(invalid("invalid format (width or precision too long)"));
-        }
-        let width_value = decimal(&fmt[..width]);
-        fmt = &fmt[width..];
-        let precision = if let Some(tail) = fmt.strip_prefix(b".") {
-            let precision = tail.iter().take_while(|b| b.is_ascii_digit()).count();
-            if precision > 2 {
-                return Err(invalid("invalid format (width or precision too long)"));
-            }
-            fmt = &tail[precision..];
-            Some(decimal(&tail[..precision]))
-        } else {
-            None
-        };
-        let Some((&op, tail)) = fmt.split_first() else {
-            return Err(invalid("unfinished format"));
-        };
-        fmt = tail;
-        let size = *values
-            .next()
-            .ok_or_else(|| invalid("no value for format"))?;
-        let output = match op {
-            b's' => size.saturating_add(99),
-            b'q' => size.saturating_mul(4).saturating_add(2),
-            b'c' | b'd' | b'i' | b'o' | b'u' | b'x' | b'X' => 102,
-            b'e' | b'E' | b'f' | b'g' | b'G' => 420,
-            _ => return Err(invalid("invalid Lua 5.1 format option")),
-        };
-        cost = cost
-            .checked_add(size)
-            .and_then(|n| n.checked_add(output))
-            .ok_or_else(limit)?;
-        fields.push(Field {
-            start,
-            end: bytes.len() - fmt.len(),
-            op,
-            width: width_value,
-            left,
-            zero,
-            alternate,
-            precision,
-        });
-    }
-    budget.charge(cost).ok_or_else(limit)?;
-    Ok(fields)
-}
-
-fn decimal(bytes: &[u8]) -> usize {
-    bytes.iter().fold(0, |n, b| n * 10 + usize::from(b - b'0'))
-}
-
-fn numeric_integer(lua: &Lua, value: &Value) -> omnilua::Result<Option<i64>> {
-    let parsed;
-    let value = if let Value::String(_) = value {
-        let tonumber: Function = lua.globals().raw_get("tonumber")?;
-        parsed = tonumber.call::<_, Value>(value.clone())?;
-        &parsed
-    } else {
-        value
-    };
-    Ok(match value {
-        Value::Integer(v) => Some(*v),
-        Value::Number(v) => Some(*v as i64),
-        _ => None,
-    })
-}
-
-fn unsigned(field: &Field, word: u64) -> String {
-    let digits = match field.op {
-        b'o' => format!("{word:o}"),
-        b'x' => format!("{word:x}"),
-        b'X' => format!("{word:X}"),
-        _ => word.to_string(),
-    };
-    let zeros = field
-        .precision
-        .unwrap_or_default()
-        .saturating_sub(digits.len());
-    let prefix = match (field.op, field.alternate) {
-        (b'o', true) if zeros == 0 => "0",
-        (b'x', true) => "0x",
-        (b'X', true) => "0X",
-        _ => "",
-    };
-    let pad = field
-        .width
-        .saturating_sub(prefix.len() + digits.len() + zeros);
-    if field.left {
-        format!("{prefix}{}{digits}{}", "0".repeat(zeros), " ".repeat(pad))
-    } else if field.zero && field.precision.is_none() {
-        format!("{prefix}{}{digits}", "0".repeat(pad + zeros))
-    } else {
-        format!("{}{prefix}{}{digits}", " ".repeat(pad), "0".repeat(zeros))
-    }
-}
-
-fn normalize(
-    lua: &Lua,
-    fmt: LuaString,
-    fields: &[Field],
-    bytes: &[u8],
-    lengths: &[usize],
-    mut args: Vec<Value>,
-) -> omnilua::Result<(LuaString, Variadic<Value>)> {
-    let mut substitutions = Vec::new();
-    for (i, field) in fields.iter().enumerate() {
-        match field.op {
-            b's' if (field.precision.is_some() || lengths[i] < 100) => {
-                if let Value::String(value) = &args[i] {
-                    let value = value.as_bytes()?;
-                    if let Some(end) = value.iter().position(|&b| b == 0) {
-                        args[i] = Value::String(lua.create_string(&value[..end])?);
-                    }
-                }
-            }
-            b'c' => {
-                let numeric = numeric_integer(lua, &args[i])?;
-                if numeric.is_some_and(|v| v as u8 == 0) {
-                    args[i] = Value::String(lua.create_string(b"")?);
-                    let padding = if field.left {
-                        0
-                    } else {
-                        field.width.saturating_sub(1)
-                    };
-                    let code = if padding == 0 {
-                        "%s".into()
-                    } else {
-                        format!("%{padding}s")
-                    };
-                    substitutions.push((field.start, field.end, code));
-                }
-            }
-            b'o' | b'u' | b'x' | b'X' => {
-                if let Some(value) = numeric_integer(lua, &args[i])?.filter(|n| *n < 0) {
-                    args[i] = Value::String(lua.create_string(unsigned(field, value as u64))?);
-                    substitutions.push((field.start, field.end, "%s".into()));
-                }
-            }
-            _ => {}
-        }
-    }
-    if substitutions.is_empty() {
-        return Ok((fmt, Variadic::from(args)));
-    }
-    let mut adjusted = Vec::with_capacity(bytes.len());
-    let mut prev = 0;
-    for (start, end, code) in substitutions {
-        adjusted.extend_from_slice(&bytes[prev..start]);
-        adjusted.extend_from_slice(code.as_bytes());
-        prev = end;
-    }
-    adjusted.extend_from_slice(&bytes[prev..]);
-    Ok((lua.create_string(adjusted)?, Variadic::from(args)))
+    lua.set_named_registry_value(NATIVE, strings.raw_get::<_, Function>("format")?)
 }
 
 pub(super) fn install(lua: &Lua, strings: &Table, budget: &Budget) -> omnilua::Result<()> {
     let original: Function = lua.named_registry_value(NATIVE)?;
     lua.unset_named_registry_value(NATIVE)?;
     let remaining = budget.clone();
-    let guard = lua.create_function(
-        move |lua, (fmt, lengths, args): (LuaString, Table, Variadic<Value>)| {
-            let bytes: usize = lengths.raw_get(0)?;
-            remaining
-                .charge(bytes)
-                .ok_or_else(|| invalid("string.format byte budget exceeded"))?;
-            let sizes: Vec<usize> = (1..=args.len())
-                .map(|i| lengths.raw_get(i))
-                .collect::<omnilua::Result<_>>()?;
-            let data = fmt.as_bytes()?;
-            let fields = validate(&data, &sizes, &remaining)?;
-            normalize(lua, fmt, &fields, &data, &sizes, args.into_vec())
-        },
-    )?;
-    static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(
-        br#"
-        local type, tostring, select, error = type, tostring, select, error
-        return function(guard, format)
+    let charge = lua.create_function(move |_, bytes: usize| {
+        remaining
+            .charge(bytes)
+            .ok_or_else(|| invalid("string.format byte budget exceeded"))
+    })?;
+    static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(br#"
+        local kind, tostring, select, error = type, tostring, select, error
+        local byte = string.byte
+        local function digit(c) return c and c >= 48 and c <= 57 end
+        local function flag(c) return c == 45 or c == 43 or c == 32 or c == 35 or c == 48 end
+        return function(charge, format, unpack)
             return function(fmt, ...)
-                if type(fmt) == 'number' then fmt = tostring(fmt) end
-                if type(fmt) ~= 'string' then error('string.format expects a string') end
-                local n, sizes = select('#', ...), {[0]=#fmt}
-                if n > 127 then error('too many format arguments') end
-                for i=1,n do
-                    local value = select(i, ...)
-                    sizes[i] = type(value) == 'string' and #value or 32
+                if kind(fmt) == 'number' then fmt = tostring(fmt) end
+                if kind(fmt) ~= 'string' then error('string.format expects a string', 2) end
+                local n, args = select('#', ...), {...}
+                if n > 127 then error('too many format arguments', 2) end
+                charge(#fmt)
+                local pos, arg = 1, 0
+                while pos <= #fmt do
+                    local c = byte(fmt, pos)
+                    pos = pos + 1
+                    if c == 37 then
+                        if byte(fmt, pos) == 37 then pos = pos + 1
+                        else
+                            arg = arg + 1
+                            if arg > n then error('no value for format', 2) end
+                            local flags, width, precision = 0, 0, 0
+                            while flag(byte(fmt, pos)) do flags=flags+1; pos=pos+1 end
+                            while digit(byte(fmt, pos)) do width=width+1; pos=pos+1 end
+                            if byte(fmt, pos) == 46 then
+                                pos=pos+1
+                                while digit(byte(fmt, pos)) do precision=precision+1; pos=pos+1 end
+                            end
+                            if flags > 5 or width > 2 or precision > 2 then error('invalid format (too long)', 2) end
+                            local op = byte(fmt, pos)
+                            if op == nil then error('unfinished format', 2) end
+                            if op == 112 then error('pointer formatting is unavailable in sandbox', 2) end
+                            local value = args[arg]
+                            if op == 115 then
+                                -- Native %s uses tostring. Evaluate the guest
+                                -- conversion once, then charge its actual bytes.
+                                if kind(value) ~= 'string' then value=tostring(value); args[arg]=value end
+                                charge(2 * #value + 99)
+                            elseif op == 113 then
+                                charge(kind(value) == 'string' and (5 * #value + 2) or 128)
+                            elseif op == 97 or op == 65 or op == 101 or op == 69 or op == 102 or op == 103 or op == 71 then
+                                charge(420)
+                            elseif op == 99 or op == 100 or op == 105 or op == 111 or op == 117 or op == 120 or op == 88 then
+                                charge(102)
+                            else
+                                error('invalid format conversion', 2)
+                            end
+                            pos = pos + 1
+                        end
+                    end
                 end
-                return format(guard(fmt, sizes, ...))
+                return format(fmt, unpack(args, 1, n))
             end
         end
-    "#,
-    );
+    "#);
     let wrap = FACTORY.factory(lua)?;
-    strings.raw_set("format", wrap.call::<_, Function>((guard, original))?)
+    strings.raw_set(
+        "format",
+        wrap.call::<_, Function>(Variadic::from(vec![
+            charge,
+            original,
+            super::tables::host_unpack(lua)?,
+        ]))?,
+    )
 }

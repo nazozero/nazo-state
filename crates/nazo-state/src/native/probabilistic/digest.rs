@@ -133,9 +133,9 @@ impl<'a> Digest<'a> {
     pub fn compress_bounded(&mut self, work: &mut usize, byte_limit: usize) -> io::Result<()> {
         *work = work
             .checked_sub(self.compression_work())
-            .ok_or_else(|| invalid("ERR script digest exceeds work budget"))?;
+            .ok_or_else(|| crate::resource_limit("digest exceeds work budget"))?;
         if self.data.len().saturating_add(62) > byte_limit {
-            return Err(invalid("ERR script sketch exceeds value budget"));
+            return Err(crate::resource_limit("sketch exceeds value budget"));
         }
         self.compress();
         Ok(())
@@ -149,12 +149,12 @@ impl<'a> Digest<'a> {
     ) -> io::Result<()> {
         *work = work
             .checked_sub(1)
-            .ok_or_else(|| invalid("ERR script digest exceeds work budget"))?;
+            .ok_or_else(|| crate::resource_limit("digest exceeds work budget"))?;
         if self.nodes() as u64 >= self.capacity() - 1 {
             self.compress_bounded(work, byte_limit)?;
         }
         if self.data.len().saturating_add(78) > byte_limit {
-            return Err(invalid("ERR script sketch exceeds value budget"));
+            return Err(crate::resource_limit("sketch exceeds value budget"));
         }
         self.add(mean, weight)
     }

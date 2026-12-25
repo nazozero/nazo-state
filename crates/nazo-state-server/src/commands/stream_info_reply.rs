@@ -33,7 +33,7 @@ impl InfoPage {
         if self.atoms.len() > self.limits.nodes || self.wire > self.limits.frame_bytes {
             Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ERR script command reply exceeds budget",
+                "ERR command reply exceeds budget",
             ))
         } else {
             Ok(())
@@ -45,7 +45,7 @@ impl InfoPage {
         if self.atoms.len() >= self.limits.nodes {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ERR script command reply exceeds budget",
+                "ERR command reply exceeds budget",
             ));
         }
         self.atoms.push(atom);
@@ -90,7 +90,7 @@ impl InfoOutput for InfoPage {
         if value.len() > self.limits.value_bytes || self.atoms.len() >= self.limits.nodes {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ERR script command reply exceeds budget",
+                "ERR command reply exceeds budget",
             ));
         }
         let start = self.bytes.len();

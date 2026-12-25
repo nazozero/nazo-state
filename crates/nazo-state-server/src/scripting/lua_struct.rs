@@ -1,4 +1,4 @@
-//! Redis Lua 5.1 binary packing interface, backed by the shared host-work budget.
+//! Redis-compatible binary packing extension, backed by the shared host-work budget.
 use super::{strings::Budget, vm::invalid};
 use omnilua::{Function, Lua, LuaString, Value, Variadic};
 
@@ -187,11 +187,12 @@ fn pack(lua: &Lua, budget: &Budget, fmt: &[u8], argv: Vec<Value>) -> Result<omni
                 if length >= 0 {
                     spend(budget, length as usize)?;
                 }
-                let number = arg_number(&argument(lua, &next)?)?;
-                let word = if number < 0.0 {
-                    (number as i64) as u64
-                } else {
-                    number as u64
+                let number = argument(lua, &next)?;
+                let word = match number {
+                    Value::Integer(value) => value as u64,
+                    Value::Number(value) if value < 0.0 => (value as i64) as u64,
+                    Value::Number(value) => value as u64,
+                    _ => return Err(invalid("struct expects a number")),
                 };
                 spend(budget, field.width)?;
                 write_word(&mut out, word, field.width, little);
@@ -291,11 +292,11 @@ fn unpack(
                 let bits = word_bytes(value, little);
                 let n = if signed {
                     let shift = 64 - 8 * width.min(8);
-                    (((bits << shift) as i64) >> shift) as f64
+                    ((bits << shift) as i64) >> shift
                 } else {
-                    bits as f64
+                    bits as i64
                 };
-                Value::Number(n)
+                Value::Integer(n)
             }
             Kind::Float { little } => {
                 let bits = word_bytes(value, little);
@@ -366,13 +367,13 @@ pub(super) fn install(lua: &Lua, budget: &Budget) -> Result<()> {
             })
     })?;
     static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(br#"
-        local tonumber, tostring, type, select, unpack, error, floor = tonumber, tostring, type, select, unpack, error, math.floor
+        local tonumber, tostring, type, select, error, floor = tonumber, tostring, type, select, error, math.floor
         local function bytes(value)
             if type(value) == 'number' then return tostring(value) end
             if type(value) ~= 'string' then error('struct expects a string') end
             return value
         end
-        return function(pack, unpackbytes, size)
+        return function(pack, unpackbytes, size, unpack)
             return function(fmt, ...)
                 fmt = bytes(fmt)
                 local n, args = select('#', ...), {}
@@ -399,7 +400,12 @@ pub(super) fn install(lua: &Lua, budget: &Budget) -> Result<()> {
         end
     "#);
     let wrap = FACTORY.factory(lua)?;
-    let (p, u, s): (Function, Function, Function) = wrap.call((raw_pack, raw_unpack, raw_size))?;
+    let (p, u, s): (Function, Function, Function) = wrap.call(Variadic::from(vec![
+        raw_pack,
+        raw_unpack,
+        raw_size,
+        super::tables::host_unpack(lua)?,
+    ]))?;
     lib.raw_set("pack", p)?;
     lib.raw_set("unpack", u)?;
     lib.raw_set("size", s)?;

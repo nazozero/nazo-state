@@ -137,7 +137,7 @@ pub(crate) fn run<const TYPED: bool>(
     db: &impl Engine,
     a: Args<'_>,
     out: &mut Vec<u8>,
-    budget: super::ExecutionBudget,
+    budget: impl crate::commands::CommandBudget,
     emit: impl FnOnce(&mut Vec<u8>, crate::engine::ReadReply<'_>),
 ) -> io::Result<()> {
     if a.len() < 2 {
@@ -241,7 +241,7 @@ pub(super) fn all_keys(
     db: &impl Engine,
     glob: &[u8],
     out: &mut Vec<u8>,
-    execution: &mut super::NativeExecution<'_>,
+    execution: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
     version: crate::resp_codec::RespVersion,
 ) -> io::Result<()> {
     if execution

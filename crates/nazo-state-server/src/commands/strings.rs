@@ -12,7 +12,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let sink = &mut exec.sink;
     let valid = match name {
@@ -200,7 +200,7 @@ fn lcs(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let sink = &mut exec.sink;
     engine.read_many_dyn(&[a.at(1), a.at(2)], |entries| -> io::Result<()> {
@@ -247,7 +247,7 @@ fn lcs(
                     || result.sequence.len().saturating_add(16) > limits.frame_bytes
             };
             if exceeded {
-                return Err(invalid("ERR script command reply exceeds budget"));
+                return Err(invalid("ERR command reply exceeds budget"));
             }
         }
         if options.indexes {

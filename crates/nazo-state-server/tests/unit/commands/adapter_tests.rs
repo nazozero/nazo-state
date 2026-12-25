@@ -1,4 +1,5 @@
 use super::{Adapter, Change, Native, NativeBackend, io};
+use crate::commands::CommandBudget as _;
 use nazo_state::{ByteStore, native::WriteIntent};
 #[test]
 fn indexed_and_unindexed_replies() {
@@ -148,7 +149,7 @@ fn lua_sorted_range_counts_wire_bytes_before_copying_members() {
         )
         .unwrap()
     );
-    assert_eq!(out, b"-ERR script command reply exceeds budget\r\n");
+    assert_eq!(out, b"-ERR command reply exceeds budget\r\n");
     assert_eq!(native.zcard(b"z").unwrap(), 3);
 }
 
@@ -607,11 +608,11 @@ fn constrained_vector_wire_dispatch_enforces_limits_without_a_sink() {
         out
     };
     let limited = ExecutionBudget::Limited(&LIMIT);
-    assert!(run(&add, limited).starts_with(b"-ERR script vector update exceeds work budget"));
+    assert!(run(&add, limited).starts_with(b"-ERR vector update exceeds work budget"));
     assert_eq!(run(&card, ExecutionBudget::Service), b":0\r\n");
     assert_eq!(run(&add, ExecutionBudget::Service), b":1\r\n");
     assert_eq!(run(&card, limited), b":1\r\n");
-    assert!(run(&emb, limited).starts_with(b"-ERR script command reply exceeds budget"));
+    assert!(run(&emb, limited).starts_with(b"-ERR command reply exceeds budget"));
     assert!(run(&emb, ExecutionBudget::Service).starts_with(b"*3\r\n"));
 }
 
@@ -683,19 +684,19 @@ fn constrained_series_wire_dispatch_bounds_metadata_and_reply_without_sink() {
     let read = [b"TS.READ".as_slice(), b"series", b"+"];
     assert!(
         run(&read, ExecutionBudget::Limited(&LIMIT))
-            .starts_with(b"-ERR script time-series work exceeds budget")
+            .starts_with(b"-ERR time-series work exceeds budget")
     );
     assert!(
         run(&get, ExecutionBudget::Limited(&LIMIT))
-            .starts_with(b"-ERR script time-series work exceeds budget")
+            .starts_with(b"-ERR time-series work exceeds budget")
     );
     assert!(
         run(&range, ExecutionBudget::Limited(&LIMIT))
-            .starts_with(b"-ERR script time-series work exceeds budget")
+            .starts_with(b"-ERR time-series work exceeds budget")
     );
     assert!(
         run(&range, ExecutionBudget::Limited(&REPLY_LIMIT))
-            .starts_with(b"-ERR script command reply exceeds budget")
+            .starts_with(b"-ERR command reply exceeds budget")
     );
     assert!(run(&range, service).starts_with(b"*1\r\n*2\r\n"));
 }
@@ -758,7 +759,7 @@ fn constrained_stream_wire_dispatch_checks_native_reply_before_mutating_pending(
     let range = [b"XRANGE".as_slice(), b"s", b"-", b"+"];
     assert!(
         run(&range, ExecutionBudget::Limited(&LIMIT))
-            .starts_with(b"-ERR script command reply exceeds budget")
+            .starts_with(b"-ERR command reply exceeds budget")
     );
     assert!(run(&range, service).starts_with(b"*1\r\n"));
     let delivery = [
@@ -779,7 +780,7 @@ fn constrained_stream_wire_dispatch_checks_native_reply_before_mutating_pending(
     let claim = [b"XCLAIM".as_slice(), b"s", b"g", b"z", b"0", b"1-0"];
     assert!(
         run(&claim, ExecutionBudget::Limited(&LIMIT))
-            .starts_with(b"-ERR script command reply exceeds budget")
+            .starts_with(b"-ERR command reply exceeds budget")
     );
     let after = run(&pending, service);
     assert!(after.windows(7).any(|s| s == b"$1\r\nc\r\n"));
@@ -788,7 +789,7 @@ fn constrained_stream_wire_dispatch_checks_native_reply_before_mutating_pending(
             &[b"XPENDING", b"s", b"g"],
             ExecutionBudget::Limited(&WORK_LIMIT)
         )
-        .starts_with(b"-ERR script stream group work exceeds budget")
+        .starts_with(b"-ERR stream group work exceeds budget")
     );
     assert!(
         run(
@@ -863,7 +864,7 @@ fn native_wire_collection_and_lcs_admit_concrete_limits_without_sink() {
         [b"BITRANGEINTARRAY".as_slice(), b"bits", b"0", b"0"].as_slice(),
     ] {
         let cmd = if cmd[0] == b"HGETALL" { &cmd[..2] } else { cmd };
-        assert!(run(cmd, limited).starts_with(b"-ERR script command reply exceeds budget"));
+        assert!(run(cmd, limited).starts_with(b"-ERR command reply exceeds budget"));
         assert!(run(cmd, service).starts_with(b"*"));
     }
     assert!(run(&[b"LCS", b"a", b"b"], limited).starts_with(b"-ERR Insufficient memory"));
@@ -968,7 +969,7 @@ fn json_multi_selection_uses_one_borrowed_projection_and_actual_reply_limits() {
         )
         .unwrap()
     );
-    assert!(out.starts_with(b"-ERR script command reply exceeds budget"));
+    assert!(out.starts_with(b"-ERR command reply exceeds budget"));
     out.clear();
     assert!(
         execute(

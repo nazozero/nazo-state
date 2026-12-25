@@ -59,7 +59,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    mut exec: NativeExecution<'_>,
+    mut exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let arity: i32 = match name {
         b"ARGET" | b"ARSEEK" => 3,
@@ -211,7 +211,7 @@ pub(super) fn run(
                     }
                 };
                 if budget.reply_items().is_some_and(|max| length > max as u64) {
-                    return Err(invalid("ERR script command reply exceeds budget"));
+                    return Err(invalid("ERR command reply exceeds budget"));
                 }
                 if exec.sink.is_some() {
                     let values = (0..length)
@@ -247,7 +247,7 @@ pub(super) fn run(
             db.read_array_projected(key, |array| {
                 let entries = array.range(start, end)?;
                 if entries.len().min(limit) > indexed_limit(budget, true) {
-                    return Err(invalid("ERR script command reply exceeds budget"));
+                    return Err(invalid("ERR command reply exceeds budget"));
                 }
                 let rows = entries.take(limit).collect::<io::Result<Vec<_>>>()?;
                 project_indexed(&mut exec, out, &rows, true, ver)?;
@@ -274,7 +274,7 @@ pub(super) fn run(
                     return Err(invalid("ERR count exceeds maximum of 1000000 items"));
                 }
                 if budget.reply_items().is_some_and(|max| amount > max as u64) {
-                    return Err(invalid("ERR script command reply exceeds budget"));
+                    return Err(invalid("ERR command reply exceeds budget"));
                 }
                 let anchor = array
                     .cursor
@@ -318,7 +318,7 @@ pub(super) fn run(
 fn check_edit(
     db: &Native<impl NativeBackend>,
     key: &[u8],
-    budget: super::ExecutionBudget,
+    budget: impl crate::commands::CommandBudget,
 ) -> io::Result<()> {
     if let Some(max_work) = budget.collection_work() {
         // Existing staged transaction owns the row; this header read neither
@@ -333,14 +333,14 @@ fn check_edit(
     Ok(())
 }
 
-fn indexed_limit(budget: super::ExecutionBudget, with_values: bool) -> usize {
+fn indexed_limit(budget: impl crate::commands::CommandBudget, with_values: bool) -> usize {
     budget
         .reply_items()
         .map_or(usize::MAX, |items| items / if with_values { 3 } else { 1 })
 }
 
 fn project_indexed(
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
     out: &mut Vec<u8>,
     rows: &[(u64, &[u8])],
     with_values: bool,
@@ -354,7 +354,7 @@ fn project_indexed(
             .reply_limits()
             .is_some_and(|limits| page.wire_bound(limits).is_none())
         {
-            return Err(invalid("ERR script command reply exceeds budget"));
+            return Err(invalid("ERR command reply exceeds budget"));
         }
         if let Some(emit) = exec.sink.as_deref_mut() {
             emit(out, crate::engine::ReadReply::IndexedValues(&page));
@@ -371,7 +371,7 @@ fn info(
     full: bool,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     use crate::engine::NumberValue::{Double, Unsigned};
     if !array.present {
@@ -461,7 +461,7 @@ fn aggregate(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     if let Some(work) = exec.budget.collection_work() {
         aggregate_impl::<true>(db, a, out, ver, exec, work)
@@ -475,7 +475,7 @@ fn aggregate_impl<const BOUNDED: bool>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
     max_work: usize,
 ) -> io::Result<()> {
     let (start, end) = range(a)?;

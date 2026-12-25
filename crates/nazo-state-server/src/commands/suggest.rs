@@ -33,7 +33,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    mut exec: NativeExecution<'_>,
+    mut exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let valid = match name {
         b"FT.SUGADD" => (4..=7).contains(&a.len()),
@@ -64,7 +64,7 @@ fn execute(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let key = a.at(1);
     let work_bytes = exec.budget.value_bytes(usize::MAX);
@@ -156,7 +156,7 @@ fn execute(
                             n.checked_add(bytes + payload + 64)
                         })
                         .filter(|&n| n <= limits.frame_bytes)
-                        .ok_or_else(|| invalid("ERR script command reply exceeds budget"))
+                        .ok_or_else(|| invalid("ERR command reply exceeds budget"))
                 };
                 // Resource admission is independent of the reply consumer.
                 let bound = exec.budget.reply_limits().map(measure).transpose()?;

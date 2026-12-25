@@ -5,6 +5,7 @@ use super::{
     expression::{Emit, Value},
     header, invalid, query,
 };
+use crate::commands::CommandBudget as _;
 use crate::{resp, resp_codec::RespVersion};
 use nazo_state::native::search::{Algorithm, FieldKind, Knn, Metric, SearchIndex, SearchMatch};
 use std::{

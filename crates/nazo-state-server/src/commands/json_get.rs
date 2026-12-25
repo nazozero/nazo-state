@@ -64,7 +64,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     if a.len() == 2 || a.len() == 3 && a.at(2) == b"." {
         db.json_read(a.at(1), |value| {

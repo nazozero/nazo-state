@@ -81,7 +81,7 @@ pub(super) fn bootstrap_interrupt() -> omnilua::Result<(Lua, omnilua::Sandbox, H
     let slot = interrupt.clone();
     let debugger = super::ldb::current();
     let mut runtime =
-        omnilua::LuaRuntime::with_hooks_versioned(Default::default(), LuaVersion::V51)?;
+        omnilua::LuaRuntime::with_hooks_versioned(Default::default(), LuaVersion::V55)?;
     super::coroutines::prepare(runtime.state_mut(), &interrupt)?;
     install_hook(runtime.state_mut(), slot, debugger);
     let (lua, sandbox) = configure(runtime.into_lua())?;
@@ -115,10 +115,12 @@ pub(super) fn install_hook(
 
 #[cfg(test)]
 pub(super) fn bootstrap() -> omnilua::Result<(Lua, omnilua::Sandbox)> {
-    configure(Lua::try_new_versioned(LuaVersion::V51)?)
+    configure(Lua::try_new_versioned(LuaVersion::V55)?)
 }
 
 fn configure(lua: Lua) -> omnilua::Result<(Lua, omnilua::Sandbox)> {
+    super::tables::retain(&lua)?;
+    super::utf8::retain(&lua)?;
     let mut limits = SandboxConfig::strict();
     limits.instruction_limit = Some(100_000);
     limits.memory_limit_bytes = Some(4 * MAX_BYTES);
@@ -142,6 +144,8 @@ fn configure(lua: Lua) -> omnilua::Result<(Lua, omnilua::Sandbox)> {
     super::coroutines::retain(&lua)?;
     let strings: omnilua::Table = lua.globals().raw_get("string")?;
     super::loaders::retain(&lua, &strings)?;
+    super::strings::retain(&lua, &strings)?;
+    super::packing::retain(&lua, &strings)?;
     super::patterns::retain(&lua, &strings)?;
     super::lua_format::retain(&lua, &strings)?;
     for name in [
@@ -150,6 +154,7 @@ fn configure(lua: Lua) -> omnilua::Result<(Lua, omnilua::Sandbox)> {
         strings.raw_set(name, Value::Nil)?;
     }
     let sandbox = lua.install_sandbox(limits)?;
+    super::random::install(&lua)?;
     static FACTORY: StaticChunk = StaticChunk::new(
         br#"
         local tonumber, type, select, error = tonumber, type, select, error
@@ -324,10 +329,11 @@ impl Script {
         super::logging::prepare(&lua, &string_budget)?;
         if !direct_call {
             super::tables::install(&lua, &string_budget)?;
+            super::utf8::install(&lua, &string_budget)?;
+            super::packing::install(&lua, &string_budget)?;
             super::patterns::install(&lua, &string_budget)?;
         }
         super::lua_struct::install(&lua, &string_budget)?;
-        super::random::install(&lua, interrupt.clone())?;
         if !direct_call {
             super::bit::install(&lua)?;
             super::loaders::install(&lua, &string_budget, None)?;

@@ -1,4 +1,6 @@
 //! Shared statically dispatched search reply projection.
+#[cfg(feature = "lua")]
+use crate::commands::CommandBudget as _;
 use crate::{resp, resp_codec::RespVersion};
 
 // The wire encoder remains a direct Vec

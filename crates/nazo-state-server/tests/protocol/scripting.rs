@@ -240,7 +240,7 @@ fn scripting_bounded_dynamic_loaders_share_database_and_sandbox() {
         assert_eq!(
             req(&[
                 b"EVAL",
-                b"local f=assert(loadstring('return 7'));return f()",
+                b"local f=assert(load('return 7'));return f()",
                 b"0"
             ]),
             b":7\r\n"
@@ -249,14 +249,38 @@ fn scripting_bounded_dynamic_loaders_share_database_and_sandbox() {
         assert_eq!(
             req(&[
                 b"EVAL",
-                b"local f,e=loadstring('return +'); return {f==nil and 1 or 0,type(e)}",
+                b"local f,e=load('return +'); return {f==nil and 1 or 0,type(e)}",
                 b"0"
             ]),
             b"*2\r\n:1\r\n$6\r\nstring\r\n"
         );
-        assert_eq!(req(&[b"EVAL", b"local f=assert(loadstring([[return redis.call('SET',KEYS[1],'ok').ok]]));return f()", b"1", b"load:key"]), b"$2\r\nOK\r\n");
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"local f=assert(load([[return redis.call('SET',KEYS[1],'ok').ok]]));return f()",
+                b"1",
+                b"load:key"
+            ]),
+            b"$2\r\nOK\r\n"
+        );
         assert_eq!(req(&[b"GET", b"load:key"]), b"$2\r\nok\r\n");
-        let dump = b"local d=string.dump(function() return 33 end);local f,e=loadstring(d);return {type(d),type(f),type(e)}";
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"return assert(load('return x','guest','t',{x=42}))()",
+                b"0"
+            ]),
+            b":42\r\n"
+        );
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"local f,e=load('return 1','guest','b');return {type(f),type(e)}",
+                b"0"
+            ]),
+            b"*2\r\n$3\r\nnil\r\n$6\r\nstring\r\n"
+        );
+        let dump = b"local d=string.dump(function() return 33 end);local f,e=load(d);return {type(d),type(f),type(e)}";
         assert_eq!(
             req(&[b"EVAL", dump, b"0"]),
             b"*3\r\n$6\r\nstring\r\n$3\r\nnil\r\n$6\r\nstring\r\n"
@@ -271,7 +295,7 @@ fn scripting_bounded_dynamic_loaders_share_database_and_sandbox() {
         assert_eq!(
             req(&[
                 b"EVAL",
-                b"local f,e=loadstring(string.char(27)..'bad');return {f==nil and 1 or 0,type(e)}",
+                b"local f,e=load(string.char(27)..'bad');return {f==nil and 1 or 0,type(e)}",
                 b"0"
             ]),
             b"*2\r\n:1\r\n$6\r\nstring\r\n"
@@ -279,14 +303,14 @@ fn scripting_bounded_dynamic_loaders_share_database_and_sandbox() {
         assert_eq!(
             req(&[
                 b"EVAL",
-                b"local f,e=loadstring(string.rep(' ',32769));return f==nil and 1 or 0",
+                b"local f,e=load(string.rep(' ',32769));return f==nil and 1 or 0",
                 b"0"
             ]),
             b":1\r\n"
         );
         let bad = req(&[
             b"EVAL_RO",
-            b"local f=assert(loadstring([[return redis.call('SET',KEYS[1],'bad')]]));return f()",
+            b"local f=assert(load([[return redis.call('SET',KEYS[1],'bad')]]));return f()",
             b"1",
             b"load:key",
         ]);
@@ -591,7 +615,7 @@ fn scripting_sketch_work_budget_does_not_limit_tcp() {
     let script = br"
         local a={}
         for i=1,40 do a[i]='example' end
-        local blocked=redis.pcall('CMS.QUERY',KEYS[1],unpack(a))
+        local blocked=redis.pcall('CMS.QUERY',KEYS[1],table.unpack(a))
         local ok=redis.call('CMS.QUERY',KEYS[1],'example')
         return {type(blocked.err),ok[1]}
     ";
@@ -1008,8 +1032,8 @@ fn scripting_json_writes_use_the_native_staged_value_budget() {
     let response = req(&[b"EVAL", prefix, b"1", b"doc:one", new.as_bytes()]);
     assert!(
         response
-            .windows(b"script value exceeds budget".len())
-            .any(|w| w == b"script value exceeds budget"),
+            .windows(b"value exceeds budget".len())
+            .any(|w| w == b"value exceeds budget"),
         "{response:?}"
     );
     assert_eq!(
@@ -1050,8 +1074,8 @@ fn scripting_json_batch_rejects_oversize_without_partial_writes() {
     let error = req(&[b"EVAL", command, b"2", b"doc:a", b"doc:b", new.as_bytes()]);
     assert!(
         error
-            .windows(b"script value exceeds budget".len())
-            .any(|w| w == b"script value exceeds budget"),
+            .windows(b"value exceeds budget".len())
+            .any(|w| w == b"value exceeds budget"),
         "{error:?}"
     );
     assert_eq!(req(&[b"JSON.GET", b"doc:a", b"$.n"]), b"$3\r\n[1]\r\n");
@@ -1184,24 +1208,38 @@ fn scripting_embedded_sync_reopen_preserves_the_successful_prefix() {
 }
 
 #[test]
-fn scripting_lua_51_version_and_numbers() {
+fn scripting_lua_55_version_and_numbers() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
     assert_eq!(
         req(&[b"EVAL", b"return _VERSION", b"0"]),
-        b"$7\r\nLua 5.1\r\n"
+        b"$7\r\nLua 5.5\r\n"
     );
-    assert_eq!(req(&[b"EVAL", b"return unpack({17})", b"0"]), b":17\r\n");
+    assert_eq!(
+        req(&[b"EVAL", b"return table.unpack({17})", b"0"]),
+        b":17\r\n"
+    );
     assert_eq!(
         req(&[
             b"EVAL",
             b"return {2.9,-2.9,9007199254740992==9007199254740993 and 1 or 0}",
             b"0"
         ]),
-        b"*3\r\n:2\r\n:-2\r\n:1\r\n"
+        b"*3\r\n:2\r\n:-2\r\n:0\r\n"
     );
-    assert!(req(&[b"SCRIPT", b"LOAD", b"return 5 // 2"]).starts_with(b"-ERR "));
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"return {5 // 2, 5 & 3, 1 << 4, type(loadstring), type(unpack)}",
+            b"0"
+        ]),
+        b"*5\r\n:2\r\n:1\r\n:16\r\n$3\r\nnil\r\n$3\r\nnil\r\n"
+    );
+    assert_eq!(
+        req(&[b"EVAL", b"return math.type(9007199254740993)", b"0"]),
+        b"$7\r\ninteger\r\n"
+    );
     assert_eq!(
         req(&[
             b"EVAL",
@@ -1211,6 +1249,84 @@ fn scripting_lua_51_version_and_numbers() {
         ]),
         b"*2\r\n$3\r\na\0\xff\r\n:3\r\n"
     );
+}
+
+#[test]
+fn scripting_lua_55_utf8_standard_library_is_bounded() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut peer = server.connect();
+        hello(&mut peer, version);
+        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"return {utf8.offset(utf8.char(97,20320,98),2)}",
+                b"0"
+            ]),
+            b"*2\r\n:2\r\n:4\r\n"
+        );
+        assert_eq!(req(&[b"EVAL", b"local t={} for p,c in utf8.codes(utf8.char(97,20320,98)) do t[#t+1]=p;t[#t+1]=c end return t", b"0"]), b"*6\r\n:1\r\n:97\r\n:2\r\n:20320\r\n:5\r\n:98\r\n");
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"local ok=pcall(utf8.codepoint,string.rep('a',4097),1,4097);return ok and 1 or 0",
+                b"0"
+            ]),
+            b":0\r\n"
+        );
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"return {utf8.len(utf8.char(97,20320,98)),type(utf8.charpattern)}",
+                b"0"
+            ]),
+            b"*2\r\n:3\r\n$6\r\nstring\r\n"
+        );
+    }
+}
+
+#[test]
+fn scripting_lua_55_binary_string_primitives_are_bounded() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let roundtrip = b"local data=string.pack('>I2s1',258,'a'..string.char(0)..'b');return {string.unpack('>I2s1',data)}";
+    assert_eq!(
+        req(&[b"EVAL", roundtrip, b"0"]),
+        b"*3\r\n:258\r\n$3\r\na\0b\r\n:7\r\n"
+    );
+    assert_eq!(
+        req(&[b"EVAL", b"return string.packsize('c1000000')", b"0"]),
+        b":1000000\r\n"
+    );
+    assert_eq!(req(&[b"EVAL", b"local a=pcall(string.pack,'c1000000','x');local b=pcall(string.unpack,'c1000000','x');return {a and 1 or 0,b and 1 or 0}", b"0"]), b"*2\r\n:0\r\n:0\r\n");
+}
+
+#[test]
+fn scripting_lua_55_random_has_native_integer_range_and_isolated_seed() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let seeded = b"local a,b=math.randomseed(1,2);return {a,b,math.random(0),math.random(1,10),math.random(-10,10),math.random()==0.23904414453772493 and 1 or 0}";
+    let expected = b"*6\r\n:1\r\n:2\r\n:8291693048688576641\r\n:9\r\n:5\r\n:1\r\n";
+    assert_eq!(req(&[b"EVAL", seeded, b"0"]), expected);
+    assert_eq!(
+        req(&[b"EVAL", b"return {math.randomseed(77,88)}", b"0"]),
+        b"*2\r\n:77\r\n:88\r\n"
+    );
+    assert_eq!(req(&[b"EVAL", seeded, b"0"]), expected);
+    assert_eq!(req(&[b"EVAL", b"return {math.type(math.random(math.mininteger,math.maxinteger)),pcall(math.random,1.5) and 1 or 0,select('#',math.randomseed())}", b"0"]), b"*3\r\n$7\r\ninteger\r\n:0\r\n:2\r\n");
+}
+
+#[test]
+fn scripting_lua_55_host_extensions_preserve_exact_integer_values() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let body=b"local n=9223372036854775807;return {cjson.encode(n),cjson.decode('9223372036854775807'),cmsgpack.unpack(cmsgpack.pack(n)),struct.unpack('>i8',struct.pack('>i8',n)),bit.tobit(n)}";
+    assert_eq!(req(&[b"EVAL", body, b"0"]), b"*5\r\n$19\r\n9223372036854775807\r\n:9223372036854775807\r\n:9223372036854775807\r\n:9223372036854775807\r\n:-1\r\n");
+    assert_eq!(req(&[b"EVAL", b"local ok=pcall(cmsgpack.unpack,string.char(207)..string.rep(string.char(255),8));return ok and 1 or 0", b"0"]), b":0\r\n");
 }
 
 #[test]
@@ -1564,7 +1680,7 @@ fn scripting_large_raw_values_support_bounded_projections_without_full_value_cop
             ),
             (
                 b"return redis.pcall('GETRANGE',KEYS[1],'0','-1').err",
-                b"script command reply exceeds budget",
+                b"command reply exceeds budget",
             ),
             (
                 b"return redis.pcall('BITCOUNT',KEYS[1]).err",
@@ -1628,7 +1744,7 @@ fn scripting_collection_reads_respect_inner_resp_and_byte_budget() {
             b":1\r\n"
         );
         let one = b"return #redis.call('HMGET',KEYS[1],'wide')[1]";
-        let two=b"local r=redis.pcall('HMGET',KEYS[1],'wide','wide'); return (r.err=='ERR script command reply exceeds budget' and redis.call('HLEN',KEYS[1])) or 0";
+        let two=b"local r=redis.pcall('HMGET',KEYS[1],'wide','wide'); return (r.err=='ERR command reply exceeds budget' and redis.call('HLEN',KEYS[1])) or 0";
         assert_eq!(req(&[b"EVAL_RO", one, b"1", b"lua:h"]), b":540000\r\n");
         assert_eq!(req(&[b"EVAL_RO", two, b"1", b"lua:h"]), b":3\r\n");
         assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
@@ -1647,7 +1763,7 @@ fn scripting_collections_share_function_and_exec_reply_boundaries() {
         write.extend([field.as_bytes(), b"x"]);
     }
     assert_eq!(req(&write), b":64\r\n");
-    let library = b"#!lua name=aggregates\nredis.register_function{function_name='size_report',flags={'no-writes'},callback=function(keys) redis.setresp(3); local r=redis.pcall('HGETALL',keys[1]); if r.err then return r.err=='ERR script command reply exceeds budget' and -1 or -2 end; return r.map['field:0'] end}";
+    let library = b"#!lua name=aggregates\nredis.register_function{function_name='size_report',flags={'no-writes'},callback=function(keys) redis.setresp(3); local r=redis.pcall('HGETALL',keys[1]); if r.err then return r.err=='ERR command reply exceeds budget' and -1 or -2 end; return r.map['field:0'] end}";
     assert_eq!(
         req(&[b"FUNCTION", b"LOAD", library]),
         b"$10\r\naggregates\r\n"
@@ -1663,24 +1779,31 @@ fn scripting_collections_share_function_and_exec_reply_boundaries() {
 }
 
 #[test]
-fn scripting_legacy_table_functions_match_lua_51() {
+fn scripting_table_functions_match_lua_55() {
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let mut peer = server.connect();
         hello(&mut peer, version);
         let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
         for (script, expected) in [
-            (b"local t={1,2}; table.insert(t,5,9); return {t[1],t[2],t[5],table.maxn(t)}".as_slice(), b"*4\r\n:1\r\n:2\r\n:9\r\n:5\r\n".as_slice()),
-            (b"local t={1,2}; table.insert(t,0,9); return {t[0],type(t[1]),t[2],t[3]}", b"*4\r\n:9\r\n$3\r\nnil\r\n:1\r\n:2\r\n"),
-            (b"local t={1,2}; table.insert(t,1.9,9); return t", b"*3\r\n:9\r\n:1\r\n:2\r\n"),
-            (b"local t={1,2}; table.insert(t,'3',9); return {table.getn(t),table.remove(t),select('#',table.remove(t,17))}", b"*3\r\n:3\r\n:9\r\n:0\r\n"),
+            (b"local t={1,2}; return {pcall(table.insert,t,5,9) and 1 or 0,t[1],t[2]}".as_slice(), b"*3\r\n:0\r\n:1\r\n:2\r\n".as_slice()),
+            (b"local t={1,2}; return {pcall(table.insert,t,0,9) and 1 or 0,t[1],t[2]}", b"*3\r\n:0\r\n:1\r\n:2\r\n"),
+            (b"local t={1,2}; return {pcall(table.insert,t,1.9,9) and 1 or 0,t[1],t[2]}", b"*3\r\n:0\r\n:1\r\n:2\r\n"),
+            (b"local t={1,2}; table.insert(t,'3',9); return {#t,table.remove(t),pcall(table.remove,t,17) and 1 or 0}", b"*3\r\n:3\r\n:9\r\n:0\r\n"),
+            (b"local t=table.pack(1,nil,3,nil); return {t.n,select('#',table.unpack(t,1,t.n)),type(t[2]),t[3]}", b"*4\r\n:4\r\n:4\r\n$3\r\nnil\r\n:3\r\n"),
+            (b"local t=table.create(8,2); table.move({4,5,6},1,3,1,t); table.move(t,1,2,2); return t", b"*3\r\n:4\r\n:4\r\n:5\r\n"),
             (b"local s=table.concat({'a'..string.char(0),12},'|'); return {#s,s}", b"*2\r\n:5\r\n$5\r\na\0|12\r\n"),
             (b"return table.concat({'a','b'},',',3,2)", b"$0\r\n\r\n"),
             (b"return table.concat({[0]='a',[1]='b',[2]='c'},'-',0,2)", b"$5\r\na-b-c\r\n"),
-            (b"local t={1,2}; local ok=pcall(table.setn,t,7); return {ok and 1 or 0,table.getn(t),table.maxn({[-1]='x',[3.5]='y'})*2}", b"*3\r\n:0\r\n:2\r\n:7\r\n"),
+            (b"return {type(table.setn),type(table.getn),type(table.maxn),type(table.foreach),type(table.foreachi)}", b"*5\r\n$3\r\nnil\r\n$3\r\nnil\r\n$3\r\nnil\r\n$3\r\nnil\r\n$3\r\nnil\r\n"),
         ] {
             assert_eq!(req(&[b"EVAL_RO",script,b"0"]),expected,"{script:?}");
         }
+        let bounded = b"local a=pcall(table.create,1000000000); local b=pcall(table.move,{},math.mininteger,math.maxinteger,1); local c=pcall(table.unpack,{},math.mininteger,math.maxinteger); return {a and 1 or 0,b and 1 or 0,c and 1 or 0}";
+        assert_eq!(
+            req(&[b"EVAL_RO", bounded, b"0"]),
+            b"*3\r\n:0\r\n:0\r\n:0\r\n"
+        );
         let body = b"local t={1,2}; local ok=pcall(table.insert,t,-100000,7); return {ok and 1 or 0,t[1],t[2]}";
         assert_eq!(req(&[b"EVAL_RO", body, b"0"]), b"*3\r\n:0\r\n:1\r\n:2\r\n");
         let body=b"local ok=pcall(table.concat,{ARGV[1],ARGV[1]}); return {ok and 1 or 0,table.concat({'a','b'},'-')}";
@@ -1710,7 +1833,7 @@ fn scripting_legacy_table_functions_match_lua_51() {
 }
 
 #[test]
-fn scripting_table_sort_and_traversal_match_lua_51() {
+fn scripting_table_sort_and_traversal_match_lua_55() {
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let mut peer = server.connect();
@@ -1720,11 +1843,11 @@ fn scripting_table_sort_and_traversal_match_lua_51() {
             (b"local t={6,3,3,1,8,-1,2,9,7}; table.sort(t); return t".as_slice(), b"*9\r\n:-1\r\n:1\r\n:2\r\n:3\r\n:3\r\n:6\r\n:7\r\n:8\r\n:9\r\n".as_slice()),
             (b"local t={'bb','a','cc','aa','b'}; table.sort(t,function(a,b) return a>b end); return t", b"*5\r\n$2\r\ncc\r\n$2\r\nbb\r\n$1\r\nb\r\n$2\r\naa\r\n$1\r\na\r\n"),
             (b"local t={string.char(65,0,66),string.char(65,0,65),'A'}; table.sort(t); return t", b"*3\r\n$1\r\nA\r\n$3\r\nA\0A\r\n$3\r\nA\0B\r\n"),
-            (b"return {select('#',table.sort({})),select('#',table.sort({7})),pcall(table.sort,{},'bad') and 1 or 0}", b"*3\r\n:0\r\n:0\r\n:0\r\n"),
+            (b"return {select('#',table.sort({})),select('#',table.sort({7})),pcall(table.sort,{},'bad') and 1 or 0}", b"*3\r\n:0\r\n:0\r\n:1\r\n"),
             (b"local ok=pcall(table.sort,{1,2,3,4,5,6,7},function()return true end); return ok and 1 or 0", b":0\r\n"),
-            (b"local hits=0; local r=table.foreachi({4,5,6},function(i,v) hits=hits+v; if i==2 then return false end end); return {hits,r==false and 1 or 0}", b"*2\r\n:9\r\n:1\r\n"),
-            (b"local r=table.foreach({chosen=7},function(k,v) return k..v end); return {r,select('#',table.foreach({},function()return 1 end))}", b"*2\r\n$7\r\nchosen7\r\n:0\r\n"),
-            (b"local t={30,20,10}; local r=table.foreachi(t,function(i,v) if i==1 then t[2]=90 elseif i==2 then return v end end); return r", b":90\r\n"),
+            (b"local hits,r=0,nil; for i,v in ipairs({4,5,6}) do hits=hits+v; if i==2 then r=false;break end end; return {hits,r==false and 1 or 0}", b"*2\r\n:9\r\n:1\r\n"),
+            (b"local r; for k,v in pairs({chosen=7}) do r=k..v;break end; local n=0; for k,v in pairs({}) do n=n+1 end; return {r,n}", b"*2\r\n$7\r\nchosen7\r\n:0\r\n"),
+            (b"local t={30,20,10}; for i,v in ipairs(t) do if i==1 then t[2]=90 elseif i==2 then return v end end", b":90\r\n"),
         ] {
             assert_eq!(req(&[b"EVAL_RO",script,b"0"]),expected,"{script:?}");
         }
@@ -1747,7 +1870,7 @@ fn scripting_table_sort_and_traversal_match_lua_51() {
             req(&[b"EVAL_RO", script, b"0", &left, &right]),
             b"*2\r\n:0\r\n$2\r\nxy\r\n"
         );
-        let library=b"#!lua name=sorting\nredis.register_function{function_name='sorting',flags={'no-writes'},callback=function(keys,args) table.sort(args); local r={}; table.foreachi(args,function(i,v) r[i]=v end); return r end}";
+        let library=b"#!lua name=sorting\nredis.register_function{function_name='sorting',flags={'no-writes'},callback=function(keys,args) table.sort(args); local r={}; for i,v in ipairs(args) do r[i]=v end; return r end}";
         assert_eq!(
             req(&[b"FUNCTION", b"LOAD", b"REPLACE", library]),
             b"$7\r\nsorting\r\n"
@@ -1760,7 +1883,7 @@ fn scripting_table_sort_and_traversal_match_lua_51() {
 }
 
 #[test]
-fn scripting_string_patterns_match_lua_51() {
+fn scripting_string_patterns_match_lua_55() {
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let mut peer = server.connect();
@@ -1769,13 +1892,13 @@ fn scripting_string_patterns_match_lua_51() {
         for (script, expected) in [
             (b"return {string.find('a12z','(%d+)')}".as_slice(), b"*3\r\n:2\r\n:3\r\n$2\r\n12\r\n".as_slice()),
             (b"return {('a.b.c'):find('.',1,true)}", b"*2\r\n:2\r\n:2\r\n"),
-            (b"return {string.find('abc','',99)}", b"*2\r\n:4\r\n:3\r\n"),
+            (b"return {string.find('abc','',99)}", b"*0\r\n"),
             (b"return {string.find('abc','^b',2)}", b"*2\r\n:2\r\n:2\r\n"),
             (b"return {('x(a(b)c)y'):match('%b()')}", b"*1\r\n$7\r\n(a(b)c)\r\n"),
             (b"return {string.find('xx abc','%f[%a]()(abc)')}", b"*4\r\n:4\r\n:6\r\n:4\r\n$3\r\nabc\r\n"),
             (b"return {string.find('a2a3','%d',-2)}", b"*2\r\n:4\r\n:4\r\n"),
             (b"local z=string.char(0); return {('a'..z..'.'):find(z..'.')}", b"*2\r\n:2\r\n:3\r\n"),
-            (b"local z=string.char(0); return ('9'..z..'x'):match('%d'..z..'x')", b"$1\r\n9\r\n"),
+            (b"local z=string.char(0); return ('9'..z..'x'):match('%d'..z..'x')", b"$3\r\n9\0x\r\n"),
             (b"local z=string.char(0); return {('a'..z..'b'):find('%z')}", b"*2\r\n:2\r\n:2\r\n"),
             (b"return {select('#',string.find('abc','q')),pcall(string.match,'x','[') and 1 or 0}", b"*2\r\n:1\r\n:0\r\n"),
         ] {
@@ -1915,17 +2038,17 @@ fn scripting_collection_writes_share_function_and_exec_staging() {
 }
 
 #[test]
-fn scripting_string_gmatch_preserves_lua_51_iteration() {
+fn scripting_string_gmatch_preserves_lua_55_iteration() {
     let server = Server::start(None);
     let cases: &[(&[u8], &[u8])] = &[
         (b"local r={} for a,b in string.gmatch('a12b3','()(%d+)') do r[#r+1]=a; r[#r+1]=b end return r", b"*4\r\n:2\r\n$2\r\n12\r\n:5\r\n$1\r\n3\r\n"),
         (b"local r={} for p in string.gmatch('ab','()') do r[#r+1]=p end return r", b"*3\r\n:1\r\n:2\r\n:3\r\n"),
-        (b"local r={} for v in string.gmatch('ab','a*') do r[#r+1]=v end return r", b"*3\r\n$1\r\na\r\n$0\r\n\r\n$0\r\n\r\n"),
+        (b"local r={} for v in string.gmatch('ab','a*') do r[#r+1]=v end return r", b"*2\r\n$1\r\na\r\n$0\r\n\r\n"),
         (b"local it=string.gmatch('a^b','^.'); return it()", b"$2\r\n^b\r\n"),
         (b"local r={} for v in string.gmatch('a\\000b','.') do r[#r+1]=v end return r", b"*3\r\n$1\r\na\r\n$1\r\n\x00\r\n$1\r\nb\r\n"),
-        (b"local it=string.gmatch('abac','a\\000b'); return {it(),it()}", b"*2\r\n$1\r\na\r\n$1\r\na\r\n"),
-        (b"local it=string.gmatch('12','%d',2); return it()", b"$1\r\n1\r\n"),
-        (b"local it=string.gmatch('12','%d',false); return it()", b"$1\r\n1\r\n"),
+        (b"local it=string.gmatch('abac','a\\000b'); return {it(),it()}", b"*0\r\n"),
+        (b"local it=string.gmatch('12','%d',2); return it()", b"$1\r\n2\r\n"),
+        (b"return pcall(function() local it=string.gmatch('12','%d',false); return it() end) and 1 or 0", b":0\r\n"),
         (b"return ('x12'):gmatch('%d+')()", b"$2\r\n12\r\n"),
         (b"local it=string.gmatch('abc','z'); return {select('#',it()),select('#',it())}", b"*2\r\n:0\r\n:0\r\n"),
         (b"local a=string.gmatch('12','%d'); local b=string.gmatch('34','%d'); return {a(),b(),a(),b()}", b"*4\r\n$1\r\n1\r\n$1\r\n3\r\n$1\r\n2\r\n$1\r\n4\r\n"),
@@ -1972,11 +2095,11 @@ fn scripting_string_gmatch_preserves_lua_51_iteration() {
 }
 
 #[test]
-fn scripting_string_gsub_preserves_lua_51_replacements() {
+fn scripting_string_gsub_preserves_lua_55_replacements() {
     let server = Server::start(None);
     let cases: &[(&[u8], &[u8])] = &[
-        (b"return {string.gsub('ab','.', '%q')}", b"*2\r\n$2\r\nqq\r\n:2\r\n"),
-        (b"return {string.gsub('ab','.', '%')}", b"*2\r\n$2\r\n\x00\x00\r\n:2\r\n"),
+        (b"return pcall(function() return {string.gsub('ab','.', '%q')} end) and 1 or 0", b":0\r\n"),
+        (b"return pcall(function() return {string.gsub('ab','.', '%')} end) and 1 or 0", b":0\r\n"),
         (b"return {string.gsub('ab','(.)', '%%<%0:%1>')}", b"*2\r\n$12\r\n%<a:a>%<b:b>\r\n:2\r\n"),
         (b"return {string.gsub('x12z','(%a)(%d+)', '%2-%1')}", b"*2\r\n$5\r\n12-xz\r\n:1\r\n"),
         (b"local ok=pcall(string.gsub,'ab','(.)','%2'); return ok and 1 or 0", b":0\r\n"),
@@ -1988,16 +2111,17 @@ fn scripting_string_gsub_preserves_lua_51_replacements() {
         (b"local ok=pcall(string.gsub,'a','.',function() return true end); return ok and 1 or 0", b":0\r\n"),
         (b"return {string.gsub('ab','(.)',setmetatable({a='x'},{__index=function() return 'y' end}))}", b"*2\r\n$2\r\nxy\r\n:2\r\n"),
         (b"return {string.gsub('ab','()',{[1]='x',[3]='y'})}", b"*2\r\n$4\r\nxaby\r\n:3\r\n"),
-        (b"return {string.gsub('ab','.', '?',1.8)}", b"*2\r\n$2\r\n?b\r\n:1\r\n"),
+        (b"return pcall(function() return {string.gsub('ab','.', '?',1.8)} end) and 1 or 0", b":0\r\n"),
         (b"return {string.gsub('ab','.', '?','1')}", b"*2\r\n$2\r\n?b\r\n:1\r\n"),
         (b"return {string.gsub('ab','.', '?',-1)}", b"*2\r\n$2\r\nab\r\n:0\r\n"),
         (b"return {string.gsub('ab','^', '?')}", b"*2\r\n$3\r\n?ab\r\n:1\r\n"),
-        (b"return {string.gsub('ab','a*', '?')}", b"*2\r\n$4\r\n??b?\r\n:3\r\n"),
+        (b"return {string.gsub('ab','a*', '?')}", b"*2\r\n$3\r\n?b?\r\n:2\r\n"),
         (b"return {string.gsub('a\\000b','.', '[%0]\\000')}", b"*2\r\n$12\r\n[a]\x00[\x00]\x00[b]\x00\r\n:3\r\n"),
-        (b"return {string.gsub('aabc','a\\000b','?')}", b"*2\r\n$4\r\n??bc\r\n:2\r\n"),
+        (b"return {string.gsub('aabc','a\\000b','?')}", b"*2\r\n$4\r\naabc\r\n:0\r\n"),
         (b"return {string.gsub(123,2,45)}", b"*2\r\n$4\r\n1453\r\n:1\r\n"),
         (b"return {('fish 42'):gsub('%d+', '[%0]')}", b"*2\r\n$9\r\nfish [42]\r\n:1\r\n"),
         (b"return {string.gsub('abc','z','?')}", b"*2\r\n$3\r\nabc\r\n:0\r\n"),
+        (b"return {string.gsub('abc','z','%')}", b"*2\r\n$3\r\nabc\r\n:0\r\n"),
     ];
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let mut peer = server.connect();
@@ -2103,7 +2227,7 @@ fn scripting_list_pop_rejects_count_before_consumption_and_keeps_sync_recovery()
         let denied = b"redis.call('SET',KEYS[2],'attempted'); local r=redis.pcall('LPOP',KEYS[1],128); return {r.err or 'consumed',redis.call('LLEN',KEYS[1]),redis.call('LINDEX',KEYS[1],0)}";
         assert_eq!(
             req(&[b"EVAL", denied, b"2", key, b"lua:prefix"]),
-            b"*3\r\n$39\r\nERR script command reply exceeds budget\r\n:130\r\n$4\r\nleft\r\n"
+            b"*3\r\n$32\r\nERR command reply exceeds budget\r\n:130\r\n$4\r\nleft\r\n"
         );
         assert_eq!(
             req(&[
@@ -2265,7 +2389,7 @@ fn scripting_numeric_edits_preserve_ttl_replies_and_failed_prefixes() {
         let types = b"redis.setresp(3);local a=redis.call('ZINCRBY',KEYS[1],'0.25','m');local b=redis.call('INCRBYFLOAT',KEYS[2],'0.25');local c=redis.call('HINCRBYFLOAT',KEYS[3],'f','0.25');return {type(a),type(b),type(c),tostring(a.double),b,c}";
         assert_eq!(
             req(&[b"EVAL", types, b"3", scores, text, hash]),
-            b"*6\r\n$5\r\ntable\r\n$6\r\nstring\r\n$6\r\nstring\r\n$1\r\n2\r\n$1\r\n2\r\n$1\r\n2\r\n"
+            b"*6\r\n$5\r\ntable\r\n$6\r\nstring\r\n$6\r\nstring\r\n$3\r\n2.0\r\n$1\r\n2\r\n$1\r\n2\r\n"
         );
         let overflow = b"redis.call('SET',KEYS[2],'kept'); local r=redis.pcall('HINCRBY',KEYS[1],'big',1); return {r.err and 1 or 0,redis.call('HGET',KEYS[1],'big'),redis.call('GET',KEYS[2])}";
         assert_eq!(
@@ -2586,8 +2710,8 @@ fn scripting_json_pop_rejects_oversize_projection_before_commit() {
     let error = req(&[b"EVAL", script, b"1", b"doc"]);
     assert!(
         error
-            .windows(b"script command reply exceeds budget".len())
-            .any(|w| w == b"script command reply exceeds budget"),
+            .windows(b"command reply exceeds budget".len())
+            .any(|w| w == b"command reply exceeds budget"),
         "{error:?}"
     );
     assert_eq!(req(&[b"JSON.GET", b"doc"]), before);
@@ -2613,8 +2737,8 @@ fn scripting_json_read_bounds_keys_and_array_work_without_affecting_service() {
     let error = req(&[b"EVAL", keys, b"1", b"doc"]);
     assert!(
         error
-            .windows(b"script command reply exceeds budget".len())
-            .any(|w| w == b"script command reply exceeds budget"),
+            .windows(b"command reply exceeds budget".len())
+            .any(|w| w == b"command reply exceeds budget"),
         "{error:?}"
     );
     let index = b"return redis.pcall('JSON.ARRINDEX',KEYS[1],'$.a','2').err";
@@ -2694,7 +2818,7 @@ fn scripting_json_document_projection_keeps_native_reply_budget() {
         req(&[b"JSON.SET", b"doc", b"$", doc.as_bytes()]),
         b"+OK\r\n"
     );
-    let body = b"redis.setresp(3); return redis.pcall(ARGV[1],KEYS[1],unpack(ARGV,2)).err";
+    let body = b"redis.setresp(3); return redis.pcall(ARGV[1],KEYS[1],table.unpack(ARGV,2)).err";
     for args in [
         &[b"JSON.RESP".as_slice(), b"$.a"][..],
         &[b"JSON.GET".as_slice(), b"FORMAT", b"EXPAND", b"$.a"][..],
@@ -2704,8 +2828,8 @@ fn scripting_json_document_projection_keeps_native_reply_budget() {
         let error = req(&cmd);
         assert!(
             error
-                .windows(b"script command reply exceeds budget".len())
-                .any(|w| w == b"script command reply exceeds budget"),
+                .windows(b"command reply exceeds budget".len())
+                .any(|w| w == b"command reply exceeds budget"),
             "{error:?}"
         );
     }
@@ -2733,8 +2857,8 @@ fn scripting_json_dynamic_mutations_bound_work_and_clone_amplification() {
     let error = req(&[b"EVAL", set, b"1", b"a", huge.as_bytes()]);
     assert!(
         error
-            .windows(b"script value exceeds budget".len())
-            .any(|w| w == b"script value exceeds budget"),
+            .windows(b"value exceeds budget".len())
+            .any(|w| w == b"value exceeds budget"),
         "{error:?}"
     );
     assert_eq!(req(&[b"JSON.GET", b"a"]), before);
@@ -2742,8 +2866,8 @@ fn scripting_json_dynamic_mutations_bound_work_and_clone_amplification() {
     let error = req(&[b"EVAL", batch, b"2", b"a", b"b", huge.as_bytes()]);
     assert!(
         error
-            .windows(b"script value exceeds budget".len())
-            .any(|w| w == b"script value exceeds budget"),
+            .windows(b"value exceeds budget".len())
+            .any(|w| w == b"value exceeds budget"),
         "{error:?}"
     );
     assert_eq!(req(&[b"JSON.GET", b"a"]), before);
@@ -2757,8 +2881,8 @@ fn scripting_json_dynamic_mutations_bound_work_and_clone_amplification() {
     let error = req(&[b"EVAL", del, b"1", b"a"]);
     assert!(
         error
-            .windows(b"script JSON mutation exceeds work budget".len())
-            .any(|w| w == b"script JSON mutation exceeds work budget"),
+            .windows(b"JSON mutation exceeds work budget".len())
+            .any(|w| w == b"JSON mutation exceeds work budget"),
         "{error:?}"
     );
     assert_eq!(req(&[b"JSON.ARRLEN", b"a", b".a"]), b":1000\r\n");
@@ -2786,7 +2910,7 @@ fn scripting_hyperloglog_uses_shared_operations_and_bounds_merge_work() {
         "{error:?}"
     );
     let keys: Vec<_> = (0..64).map(|i| format!("hll:{i}").into_bytes()).collect();
-    let body = b"redis.call('PFMERGE',unpack(KEYS)); return redis.call('PFCOUNT',KEYS[1])";
+    let body = b"redis.call('PFMERGE',table.unpack(KEYS)); return redis.call('PFCOUNT',KEYS[1])";
     let mut args = vec![b"EVAL".as_slice(), body, b"64"];
     args.extend(keys.iter().map(Vec::as_slice));
     assert_eq!(req(&args), b":0\r\n");
@@ -2864,8 +2988,8 @@ fn scripting_hash_and_set_expiry_share_native_projections_before_publication() {
     let error = req(&[b"EVAL", body, b"1", b"h"]);
     assert!(
         error
-            .windows(b"script command reply exceeds budget".len())
-            .any(|w| w == b"script command reply exceeds budget"),
+            .windows(b"command reply exceeds budget".len())
+            .any(|w| w == b"command reply exceeds budget"),
         "{error:?}"
     );
     assert_eq!(
@@ -2923,8 +3047,8 @@ fn scripting_list_positions_and_immediate_selections_use_shared_bounded_paths() 
     let error = req(&[b"EVAL", too_many, b"1", b"many"]);
     assert!(
         error
-            .windows(b"script command reply exceeds budget".len())
-            .any(|w| w == b"script command reply exceeds budget"),
+            .windows(b"command reply exceeds budget".len())
+            .any(|w| w == b"command reply exceeds budget"),
         "{error:?}"
     );
     assert_eq!(req(&[b"LLEN", b"many"]), b":132\r\n");
@@ -2932,8 +3056,8 @@ fn scripting_list_positions_and_immediate_selections_use_shared_bounded_paths() 
     let error = req(&[b"EVAL_RO", positions, b"1", b"many"]);
     assert!(
         error
-            .windows(b"script command reply exceeds budget".len())
-            .any(|w| w == b"script command reply exceeds budget"),
+            .windows(b"command reply exceeds budget".len())
+            .any(|w| w == b"command reply exceeds budget"),
         "{error:?}"
     );
     let selected = b"return redis.call('LPOS',KEYS[1],'x','COUNT','0','MAXLEN','3')";
@@ -2979,8 +3103,8 @@ fn scripting_sorted_pop_move_and_remove_use_native_projected_replies() {
     let error = req(&[b"EVAL", too_many, b"1", b"many"]);
     assert!(
         error
-            .windows(b"script command reply exceeds budget".len())
-            .any(|w| w == b"script command reply exceeds budget"),
+            .windows(b"command reply exceeds budget".len())
+            .any(|w| w == b"command reply exceeds budget"),
         "{error:?}"
     );
     assert_eq!(req(&[b"ZCARD", b"many"]), b":100\r\n");
@@ -2988,8 +3112,8 @@ fn scripting_sorted_pop_move_and_remove_use_native_projected_replies() {
     let error = req(&[b"EVAL", too_many, b"2", b"many", b"dst"]);
     assert!(
         error
-            .windows(b"script command reply exceeds budget".len())
-            .any(|w| w == b"script command reply exceeds budget"),
+            .windows(b"command reply exceeds budget".len())
+            .any(|w| w == b"command reply exceeds budget"),
         "{error:?}"
     );
     assert_eq!(req(&[b"ZCARD", b"many"]), b":100\r\n");
@@ -3315,10 +3439,7 @@ fn scripting_bloom_shares_native_update_and_bounds_creation() {
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
     let huge = b"return redis.pcall('BF.RESERVE',KEYS[1],0.001,10000000)";
-    assert!(
-        req(&[b"EVAL", huge, b"1", b"large"])
-            .starts_with(b"-ERR script sketch exceeds value budget")
-    );
+    assert!(req(&[b"EVAL", huge, b"1", b"large"]).starts_with(b"-ERR sketch exceeds value budget"));
     assert_eq!(req(&[b"EXISTS", b"large"]), b":0\r\n");
     let add = b"redis.call('BF.RESERVE',KEYS[1],0.001,100); return redis.call('BF.MADD',KEYS[1],'a','b','a')";
     assert_eq!(
@@ -3345,7 +3466,7 @@ fn scripting_cuckoo_shares_native_updates_and_typed_insert_replies() {
     let huge = b"return redis.pcall('CF.RESERVE',KEYS[1],10000000)";
     assert_eq!(
         req(&[b"EVAL", huge, b"1", b"large"]),
-        b"-ERR script sketch exceeds value budget\r\n"
+        b"-ERR sketch exceeds value budget\r\n"
     );
     assert_eq!(req(&[b"EXISTS", b"large"]), b":0\r\n");
     let insert = b"redis.setresp(3); redis.call('CF.RESERVE',KEYS[1],100); local r=redis.call('CF.INSERTNX',KEYS[1],'ITEMS','a','b','a'); return {type(r[1])=='number' and r[1] or -1,r[2],r[3]}";
@@ -3400,7 +3521,7 @@ fn scripting_cms_borrows_large_reads_and_bounds_atomic_merge() {
     let huge = b"return redis.pcall('CMS.INITBYDIM',KEYS[1],200000,2)";
     assert_eq!(
         req(&[b"EVAL", huge, b"1", b"large"]),
-        b"-ERR script sketch exceeds value budget\r\n"
+        b"-ERR sketch exceeds value budget\r\n"
     );
     assert_eq!(req(&[b"EXISTS", b"large"]), b":0\r\n");
     assert_eq!(
@@ -3443,7 +3564,7 @@ fn scripting_topk_uses_seeded_native_updates_and_direct_list_replies() {
             b"1",
             b"large"
         ]),
-        b"-ERR script sketch exceeds value budget\r\n"
+        b"-ERR sketch exceeds value budget\r\n"
     );
     assert_eq!(req(&[b"EXISTS", b"large"]), b":0\r\n");
     let seed = b"redis.call('TOPK.RESERVE',KEYS[1],3,100,3,0.9); redis.call('TOPK.INCRBY',KEYS[1],'alpha',5,'beta',2); return redis.call('TOPK.LIST',KEYS[1],'WITHCOUNT')";
@@ -3518,7 +3639,7 @@ fn scripting_sketch_dump_and_load_borrow_chunks_and_share_native_state() {
     let bounded = b"local d=redis.call('BF.SCANDUMP',KEYS[1],0); return redis.pcall('BF.LOADCHUNK',KEYS[2],d[1],d[2])";
     assert_eq!(
         req(&[b"EVAL", bounded, b"2", b"wide", b"blocked"]),
-        b"-ERR script sketch exceeds value budget\r\n"
+        b"-ERR sketch exceeds value budget\r\n"
     );
     assert_eq!(req(&[b"EXISTS", b"blocked"]), b":0\r\n");
 }
@@ -3651,8 +3772,8 @@ fn scripting_vector_random_shares_sampler_and_bounds_actual_count() {
         b"vec",
     ]);
     assert!(
-        bad.windows(b"script command reply exceeds budget".len())
-            .any(|w| w == b"script command reply exceeds budget"),
+        bad.windows(b"command reply exceeds budget".len())
+            .any(|w| w == b"command reply exceeds budget"),
         "{bad:?}"
     );
     assert_eq!(
@@ -3694,8 +3815,8 @@ fn scripting_vector_embedding_projects_values_raw_and_budget() {
     );
     let err = req(&[b"EVAL_RO", values, b"1", b"large"]);
     assert!(
-        err.windows(b"script command reply exceeds budget".len())
-            .any(|w| w == b"script command reply exceeds budget"),
+        err.windows(b"command reply exceeds budget".len())
+            .any(|w| w == b"command reply exceeds budget"),
         "{err:?}"
     );
     assert!(req(&[b"VEMB", b"large", b"alpha"]).starts_with(b"*256\r\n"));
@@ -4794,7 +4915,7 @@ fn scripting_profile_projects_shared_search_aggregate_and_hybrid() {
             req(&[b"HSET", &doc, b"body", b"hello", b"v", &vector]),
             b":2\r\n"
         );
-        let script = b"redis.setresp(tonumber(ARGV[2]));local r=redis.call('FT.PROFILE',ARGV[1],unpack(ARGV,3));local found,profile;if r.map then for k,v in pairs(r.map) do if k.ok=='Results' then for rk,rv in pairs(v.map) do if rk.ok=='total_results' then found=rv end end elseif k.ok=='total_results' then found=v elseif k.ok=='Profile' then profile=v end end else if ARGV[3]=='HYBRID' then found=r[2];profile=r[9] else found=r[1][1];profile=r[2] end end;return {found,type(profile)=='table' and 1 or 0}";
+        let script = b"redis.setresp(tonumber(ARGV[2]));local r=redis.call('FT.PROFILE',ARGV[1],table.unpack(ARGV,3));local found,profile;if r.map then for k,v in pairs(r.map) do if k.ok=='Results' then for rk,rv in pairs(v.map) do if rk.ok=='total_results' then found=rv end end elseif k.ok=='total_results' then found=v elseif k.ok=='Profile' then profile=v end end else if ARGV[3]=='HYBRID' then found=r[2];profile=r[9] else found=r[1][1];profile=r[2] end end;return {found,type(profile)=='table' and 1 or 0}";
         let library = [b"#!lua name=profile_test\nredis.register_function{function_name='read_profile',flags={'no-writes'},callback=function(KEYS,ARGV) ".as_slice(),script,b" end}"].concat();
         assert_eq!(
             req(&[b"FUNCTION", b"LOAD", b"REPLACE", &library]),
@@ -4919,7 +5040,7 @@ fn scripting_decorated_search_and_profile_share_the_native_projection() {
         ]),
         b":4\r\n"
     );
-    let script=b"redis.setresp(tonumber(ARGV[1]));local function pick(t,k) for a,b in pairs(t.map) do if a.ok==k then return b end end end;local args={'decorated','hello','WITHSCORES','SCORER','DOCSCORE','WITHPAYLOADS','SORTBY','rank','ASC','WITHSORTKEYS','RETURN',2,'body','rank'};local r;if ARGV[2]=='P' then table.insert(args,2,'SEARCH');table.insert(args,3,'QUERY');r=redis.call('FT.PROFILE',unpack(args));r=r.map and pick(r,'Results') or r[1] else r=redis.call('FT.SEARCH',unpack(args)) end;if r.map then local row=pick(r,'results')[1];local f=pick(row,'extra_attributes').map;return {pick(r,'total_results'),pick(row,'score').double==0.5 and 1 or 0,pick(row,'payload'),pick(row,'sortkey'),f.body,f.rank} end;local f={};for i=1,#r[6],2 do f[r[6][i]]=r[6][i+1] end;return {r[1],r[3]=='0.5' and 1 or 0,r[4],r[5],f.body,f.rank}";
+    let script=b"redis.setresp(tonumber(ARGV[1]));local function pick(t,k) for a,b in pairs(t.map) do if a.ok==k then return b end end end;local args={'decorated','hello','WITHSCORES','SCORER','DOCSCORE','WITHPAYLOADS','SORTBY','rank','ASC','WITHSORTKEYS','RETURN',2,'body','rank'};local r;if ARGV[2]=='P' then table.insert(args,2,'SEARCH');table.insert(args,3,'QUERY');r=redis.call('FT.PROFILE',table.unpack(args));r=r.map and pick(r,'Results') or r[1] else r=redis.call('FT.SEARCH',table.unpack(args)) end;if r.map then local row=pick(r,'results')[1];local f=pick(row,'extra_attributes').map;return {pick(r,'total_results'),pick(row,'score').double==0.5 and 1 or 0,pick(row,'payload'),pick(row,'sortkey'),f.body,f.rank} end;local f={};for i=1,#r[6],2 do f[r[6][i]]=r[6][i+1] end;return {r[1],r[3]=='0.5' and 1 or 0,r[4],r[5],f.body,f.rank}";
     let library=[b"#!lua name=decorated_profile\nredis.register_function{function_name='decorated_read',flags={'no-writes'},callback=function(KEYS,ARGV) ".as_slice(),script,b" end}"].concat();
     assert_eq!(
         req(&[b"FUNCTION", b"LOAD", b"REPLACE", &library]),
@@ -5249,8 +5370,8 @@ fn scripting_dynamic_json_edits_share_native_projection_and_budget() {
     let reply = req(&[b"EVAL", deny, b"1", b"doc", huge.as_bytes()]);
     assert!(
         reply
-            .windows(b"script value exceeds budget".len())
-            .any(|w| w == b"script value exceeds budget"),
+            .windows(b"value exceeds budget".len())
+            .any(|w| w == b"value exceeds budget"),
         "{reply:?}"
     );
     assert_eq!(req(&[b"JSON.GET", b"doc"]), before);

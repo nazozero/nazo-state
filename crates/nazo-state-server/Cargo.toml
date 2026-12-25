@@ -31,7 +31,7 @@ name = "linux_wal_io"
 required-features = ["io-uring"]
 
 [dependencies]
-omnilua = { version = "=0.7.6", default-features = false, features = ["coroutine"], optional = true }
+omnilua = { version = "=0.7.6", default-features = false, features = ["coroutine", "utf8"], optional = true }
 lua-types = { version = "=0.7.6", default-features = false, optional = true }
 lua-vm = { version = "=0.7.6", default-features = false, optional = true }
 lua-gc = { version = "=0.7.6", default-features = false, optional = true }

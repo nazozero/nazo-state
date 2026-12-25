@@ -221,17 +221,13 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
     db: E,
     limit: usize,
 ) -> io::Result<()> {
-    // A script can occupy its reactor until it returns. Lua-enabled
-    // servers need an independent reactor for authenticated kill commands.
     let count = thread::available_parallelism()
         .map_or(1, usize::from)
-        .max(
-            if cfg!(feature = "lua") || db.with_engine(|db| db.commit_port().is_some()) {
-                2
-            } else {
-                1
-            },
-        )
+        .max(if db.with_engine(|db| db.commit_port().is_some()) {
+            2
+        } else {
+            1
+        })
         .min(limit);
     if count == 1 {
         return reactor::serve(listener, db, limit);
@@ -374,7 +370,7 @@ fn dispatch<E: Engine>(
             continue;
         };
         #[cfg(target_os = "linux")]
-        let selected = if !cfg!(feature = "lua") && !E::MAY_BLOCK && colocated(workers) {
+        let selected = if !E::MAY_BLOCK && colocated(workers) {
             Some(0)
         } else {
             let incoming = incoming_cpu(&stream);
@@ -386,8 +382,7 @@ fn dispatch<E: Engine>(
                     let remote = !w.nearby.contains(&incoming);
                     // A Sync worker can be in fdatasync. Prefer a less loaded
                     // worker before considering receive-CPU locality.
-                    let load = active
-                        + usize::from(!cfg!(feature = "lua") && !E::SYNC_EACH_WRITE && remote);
+                    let load = active + usize::from(!E::SYNC_EACH_WRITE && remote);
                     (i, (load, remote, active))
                 })
                 .min_by_key(|&(_, active)| active)

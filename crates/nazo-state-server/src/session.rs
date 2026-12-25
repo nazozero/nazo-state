@@ -49,6 +49,8 @@ pub(super) struct Waiters {
     #[cfg(feature = "lua")]
     pub(super) scripts: std::sync::LazyLock<Box<crate::scripting::Cache>>,
     #[cfg(feature = "lua")]
+    pub(super) deferred: crate::deferred::Coordinator,
+    #[cfg(feature = "lua")]
     pub(super) functions: crate::scripting::Functions,
     pub(super) migrations: crate::commands::migrate::Cache,
     pub(super) shutdown: Arc<crate::shutdown::Shutdown>,
@@ -116,6 +118,8 @@ impl Waiters {
             migrations: Default::default(),
             #[cfg(feature = "lua")]
             scripts: std::sync::LazyLock::new(Box::default),
+            #[cfg(feature = "lua")]
+            deferred: Default::default(),
             #[cfg(feature = "lua")]
             functions: Default::default(),
             shutdown: Default::default(),
@@ -241,6 +245,10 @@ impl Waiters {
 }
 
 pub(super) enum Blocked {
+    #[cfg(feature = "lua")]
+    Deferred(crate::deferred::Pending),
+    #[cfg(feature = "lua")]
+    DeferredBarrier(crate::deferred::Barrier),
     #[cfg(feature = "cluster")]
     Pause(crate::cluster::failover::Pause),
     ClientPause(crate::client::pause::Wait),
@@ -275,6 +283,8 @@ impl Blocked {
             #[cfg(feature = "cluster")]
             Self::Pause(_) => true,
             Self::ClientPause(_) => true,
+            #[cfg(feature = "lua")]
+            Self::DeferredBarrier(_) => true,
             _ => false,
         }
     }
@@ -285,6 +295,8 @@ impl Blocked {
             Self::ClientPause(pause) => pause.deadline(),
 
             Self::Shutdown(_) => None,
+            #[cfg(feature = "lua")]
+            Self::Deferred(_) | Self::DeferredBarrier(_) => None,
             #[cfg(feature = "timeseries")]
             Self::Timeseries(wait) => Some(wait.deadline()),
             #[cfg(all(feature = "search", feature = "cluster"))]
@@ -306,6 +318,10 @@ impl Blocked {
             Self::Pause(pause) => Ok(pause.poll()),
             Self::ClientPause(pause) => Ok(pause.poll()),
 
+            #[cfg(feature = "lua")]
+            Self::Deferred(_) => Err(io::Error::other("deferred session owns its completion")),
+            #[cfg(feature = "lua")]
+            Self::DeferredBarrier(barrier) => Ok(barrier.poll()),
             Self::Replicas(w) => Ok(w.poll(out)),
             Self::Shutdown(w) => w.poll(out),
             #[cfg(feature = "timeseries")]
@@ -324,6 +340,8 @@ pub(super) struct Delivery<'a> {
     pub(super) waiters: &'a Waiters,
     pub(super) deadlines: BTreeSet<(std::time::Instant, usize)>,
     pipe: Option<(WakeStream, Arc<Wake>)>,
+    #[cfg(feature = "lua")]
+    subscription_target: Option<(Arc<Wake>, usize)>,
 }
 
 impl<'a> Delivery<'a> {
@@ -333,7 +351,15 @@ impl<'a> Delivery<'a> {
             waiters,
             deadlines: BTreeSet::new(),
             pipe: None,
+            #[cfg(feature = "lua")]
+            subscription_target: None,
         }
+    }
+
+    #[cfg(feature = "lua")]
+    pub(super) fn with_subscription_target(mut self, wake: Arc<Wake>, slot: usize) -> Self {
+        self.subscription_target = Some((wake, slot));
+        self
     }
 
     pub(super) fn notifier(&mut self) -> io::Result<Arc<Wake>> {
@@ -390,11 +416,19 @@ impl<'a> Delivery<'a> {
         self.take_ready()?;
         Ok(())
     }
+    fn subscription_notifier(&mut self, slot: usize) -> io::Result<(Arc<Wake>, usize)> {
+        #[cfg(feature = "lua")]
+        if let Some((wake, target)) = &self.subscription_target {
+            return Ok((wake.clone(), *target));
+        }
+        Ok((self.notifier()?, slot))
+    }
+
     fn subscriber(&mut self, slot: usize) -> io::Result<Subscription> {
-        let w = self.notifier()?;
+        let (wake, target) = self.subscription_notifier(slot)?;
         Ok(self
             .broker
-            .subscriber(resp::MAX_FRAME, move || w.ready(slot)))
+            .subscriber(resp::MAX_FRAME, move || wake.ready(target)))
     }
     pub(super) fn fd(&self) -> Option<RawSocket> {
         self.pipe.as_ref().map(|(r, _)| raw_socket(r))
@@ -499,6 +533,12 @@ impl Default for Session {
         static ID: AtomicI64 = AtomicI64::new(1);
         let id = ID.fetch_add(1, Ordering::Relaxed);
         let record = crate::client::Record::new(id);
+        Self::from_record(id, record)
+    }
+}
+
+impl Session {
+    fn from_record(id: i64, record: Arc<crate::client::Record>) -> Self {
         Self {
             auth: crate::acl::Auth::new(&record),
             record,
@@ -524,6 +564,72 @@ impl Default for Session {
     }
 }
 
+#[cfg(feature = "lua")]
+impl Session {
+    pub(super) fn deferrable(&self, args: Args<'_>) -> bool {
+        let verb = args.at(0);
+        if self.lua_debugger != crate::scripting::ldb::Mode::Off {
+            return false;
+        }
+        if let Some(transaction) = &self.transaction {
+            return verb.eq_ignore_ascii_case(b"EXEC") && transaction.requires_deferred_execution();
+        }
+        crate::scripting::is_eval(verb) || crate::scripting::is_fcall(verb)
+    }
+
+    /// A native operation might wait for a row owned by a deferred request.
+    /// Route it to the same generic worker lane while the lane is active.
+    pub(super) fn defer_during_active(&self, args: Args<'_>) -> bool {
+        use route::Route;
+        let word = args.at(0);
+        let route = route::classify(word);
+        if matches!(route, Route::Native | Route::Transaction | Route::Transfer) {
+            return true;
+        }
+        #[cfg(feature = "search")]
+        if matches!(route, Route::Search) {
+            return true;
+        }
+        #[cfg(feature = "timeseries")]
+        if matches!(route, Route::TimeseriesQuery) {
+            return true;
+        }
+        false
+    }
+
+    /// These operations need the reactor's own transport or can remain
+    /// blocked indefinitely. Preserve their frame until deferred activity drains.
+    pub(super) fn pure_connection_control(&self, args: Args<'_>) -> bool {
+        self.transaction.is_none()
+            && (args.at(0).eq_ignore_ascii_case(b"AUTH")
+                || args.at(0).eq_ignore_ascii_case(b"HELLO")
+                || args.at(0).eq_ignore_ascii_case(b"QUIT"))
+    }
+
+    pub(super) fn interrupt_status(&self, args: Args<'_>) -> bool {
+        self.transaction.is_none()
+            && args.len() == 2
+            && args.at(0).eq_ignore_ascii_case(b"FUNCTION")
+            && args.at(1).eq_ignore_ascii_case(b"STATS")
+    }
+
+    pub(super) fn postpone_during_active(&self, args: Args<'_>) -> bool {
+        if self.defer_during_active(args) || self.deferrable(args) {
+            return false;
+        }
+        !self.pure_connection_control(args)
+            && !self.interrupt_status(args)
+            && self.interrupt_kind(args).is_none()
+    }
+
+    pub(super) fn suspend(&mut self) -> Self {
+        // Client IDs start at one; zero belongs only to this temporary
+        // non-owning session. No extra field on ordinary connections.
+        let mut placeholder = Self::from_record(0, self.record.clone());
+        placeholder.version = self.version;
+        std::mem::replace(self, placeholder)
+    }
+}
 impl Session {
     pub(super) fn detached(&self) -> bool {
         #[cfg(feature = "replication")]
@@ -535,6 +641,10 @@ impl Session {
 
 impl Drop for Session {
     fn drop(&mut self) {
+        #[cfg(feature = "lua")]
+        if self.id == 0 {
+            return;
+        }
         if self.detached() {
             self.record.forget_tracking();
             return;
@@ -1071,28 +1181,34 @@ impl Session {
     }
 
     #[cfg(feature = "lua")]
+    fn interrupt_kind(&self, args: Args<'_>) -> Option<crate::scripting::interrupt::Kind> {
+        if self.transaction.is_some()
+            || args.len() != 2
+            || !args.at(1).eq_ignore_ascii_case(b"KILL")
+        {
+            return None;
+        }
+        use crate::scripting::interrupt::Kind;
+        if args.at(0).eq_ignore_ascii_case(b"SCRIPT") {
+            Some(Kind::Eval)
+        } else if args.at(0).eq_ignore_ascii_case(b"FUNCTION") {
+            Some(Kind::Function)
+        } else {
+            None
+        }
+    }
+
+    #[cfg(feature = "lua")]
     pub(crate) fn lua_interrupt(
         &self,
         waiters: &Waiters,
         args: Args<'_>,
         out: &mut Vec<u8>,
     ) -> bool {
-        if self.transaction.is_some() || args.len() != 2 {
-            return false;
-        }
-        if args.at(0).eq_ignore_ascii_case(b"FUNCTION") && args.at(1).eq_ignore_ascii_case(b"STATS")
-        {
+        if self.interrupt_status(args) {
             return waiters.scripts.interrupt.active_stats(out, self.version);
         }
-        if !args.at(1).eq_ignore_ascii_case(b"KILL") {
-            return false;
-        }
-        use crate::scripting::interrupt::Kind;
-        let kind = if args.at(0).eq_ignore_ascii_case(b"SCRIPT") {
-            Kind::Eval
-        } else if args.at(0).eq_ignore_ascii_case(b"FUNCTION") {
-            Kind::Function
-        } else {
+        let Some(kind) = self.interrupt_kind(args) else {
             return false;
         };
         waiters.scripts.interrupt.kill(kind, out);

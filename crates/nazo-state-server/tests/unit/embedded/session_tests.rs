@@ -88,7 +88,7 @@ fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         let reply = c.command(&[b"EXEC"]).unwrap();
         assert!(reply.starts_with(b"-EXECABORT"), "{reply:?}");
         ask(&mut c, &[b"GET", b"must-not-commit"], b"$-1\r\n");
-        let mut script: Vec<&[u8]> = vec![b"EVAL", b"return redis.call(unpack(ARGV))", b"0"];
+        let mut script: Vec<&[u8]> = vec![b"EVAL", b"return redis.call(table.unpack(ARGV))", b"0"];
         script.extend_from_slice(command);
         let reply = c.command(&script).unwrap();
 

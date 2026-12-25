@@ -80,7 +80,7 @@ impl<'a> Cuckoo<'a> {
             .and_then(|b| b.checked_mul(bucket_size as usize))
             .ok_or_else(|| invalid("ERR allocation failed"))?;
         if BOUNDED && n.saturating_add(56) > byte_limit {
-            return Err(invalid("ERR script sketch exceeds value budget"));
+            return Err(crate::resource_limit("sketch exceeds value budget"));
         }
         Ok(Self {
             bucket_size,
@@ -159,7 +159,7 @@ impl<'a> Cuckoo<'a> {
         work: &mut usize,
     ) -> io::Result<bool> {
         if self.info().bytes > byte_limit {
-            return Err(invalid("ERR script sketch exceeds value budget"));
+            return Err(crate::resource_limit("sketch exceeds value budget"));
         }
         self.add_impl::<true>(item, unique, byte_limit, work)
     }
@@ -174,7 +174,7 @@ impl<'a> Cuckoo<'a> {
             if BOUNDED {
                 *work = work
                     .checked_sub(n)
-                    .ok_or_else(|| invalid("ERR script sketch update exceeds work budget"))?;
+                    .ok_or_else(|| crate::resource_limit("sketch update exceeds work budget"))?;
             }
             Ok(())
         };
@@ -242,7 +242,7 @@ impl<'a> Cuckoo<'a> {
             .and_then(|buckets| buckets.checked_mul(size))
             .ok_or_else(|| invalid("ERR allocation failed"))?;
         if BOUNDED && self.info().bytes.saturating_add(n).saturating_add(16) > byte_limit {
-            return Err(invalid("ERR script sketch exceeds value budget"));
+            return Err(crate::resource_limit("sketch exceeds value budget"));
         }
         let mut next = zeros(n)?;
         let at = free(&next, size, hash, fp).expect("empty filter");
@@ -295,7 +295,7 @@ impl<'a> Cuckoo<'a> {
         work: usize,
     ) -> io::Result<bool> {
         if self.info().bytes > byte_limit {
-            return Err(invalid("ERR script sketch exceeds value budget"));
+            return Err(crate::resource_limit("sketch exceeds value budget"));
         }
         let probes = self
             .filters
@@ -305,7 +305,7 @@ impl<'a> Cuckoo<'a> {
         let compact = self.filters.len() > 1
             && self.deleted.saturating_add(1) as f64 > self.items.saturating_sub(1) as f64 * 0.1;
         if probes.saturating_add(if compact { self.compaction_work() } else { 0 }) > work {
-            return Err(invalid("ERR script sketch update exceeds work budget"));
+            return Err(crate::resource_limit("sketch update exceeds work budget"));
         }
         Ok(self.delete(item))
     }
@@ -316,10 +316,10 @@ impl<'a> Cuckoo<'a> {
         work: usize,
     ) -> io::Result<()> {
         if self.info().bytes > byte_limit {
-            return Err(invalid("ERR script sketch exceeds value budget"));
+            return Err(crate::resource_limit("sketch exceeds value budget"));
         }
         if self.compaction_work() > work {
-            return Err(invalid("ERR script sketch update exceeds work budget"));
+            return Err(crate::resource_limit("sketch update exceeds work budget"));
         }
         self.compact(keep_going);
         Ok(())
@@ -494,7 +494,7 @@ impl Cuckoo<'_> {
             if BOUNDED {
                 allocated = allocated.saturating_add(length).saturating_add(16);
                 if allocated > byte_limit {
-                    return Err(invalid("ERR script sketch exceeds value budget"));
+                    return Err(crate::resource_limit("sketch exceeds value budget"));
                 }
             }
             filters.push(Cow::Owned(zeros(length)?));

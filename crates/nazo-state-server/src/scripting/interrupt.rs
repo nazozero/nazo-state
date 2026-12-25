@@ -17,7 +17,6 @@ pub(super) const BUSY: &str =
 #[derive(Default)]
 pub(crate) struct Registry {
     active: Mutex<Option<Arc<Turn>>>,
-    random: Arc<super::random::Sequence>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -30,7 +29,6 @@ pub(super) struct Turn {
     kind: Kind,
     frame: Option<FunctionFrame>,
     running: OnceLock<Running>,
-    pub(super) random: Arc<super::random::Sequence>,
 }
 
 struct Running {
@@ -87,7 +85,6 @@ impl Registry {
             kind,
             frame,
             running: OnceLock::new(),
-            random: self.random.clone(),
         });
         *guard = Some(turn.clone());
         Some(Active {

@@ -10,7 +10,7 @@ fn list_pop(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let key = a.at(1);
     let left = name == b"LPOP";
@@ -42,7 +42,7 @@ fn list_pop(
         && limit >= limits.nodes
         && db.llen(key)? >= limits.nodes
     {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(invalid("ERR command reply exceeds budget"));
     }
     let values = db.lmpop_bounded(key, left, limit, max_bulk, max_frame - 64)?;
     #[cfg(feature = "lua")]
@@ -65,7 +65,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let budget = exec.budget;
     let n = a.len();
@@ -279,7 +279,7 @@ impl CollectionPage {
             || bytes.len() > self.limits.value_bytes
             || cost > self.limits.frame_bytes.saturating_sub(self.bound)
         {
-            return Err(invalid("ERR script command reply exceeds budget"));
+            return Err(invalid("ERR command reply exceeds budget"));
         }
         self.bound += cost;
         let start = self.bytes.len();
@@ -315,7 +315,7 @@ pub(super) fn read_scoped(
     args: Args<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let marker = match name {
         b"HGETALL" if version == RespVersion::Resp3 => b'%',

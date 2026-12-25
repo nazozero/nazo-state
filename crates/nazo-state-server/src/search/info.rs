@@ -2,6 +2,8 @@
 #[cfg(feature = "lua")]
 use super::projection::ProjectionPage;
 use super::projection::Sink;
+#[cfg(feature = "lua")]
+use crate::commands::CommandBudget as _;
 use crate::resp_codec::RespVersion;
 use nazo_state::native::search::{
     Algorithm, DocumentKind, FieldKind, IndexErrors, IndexStatistics, Metric, Precision,

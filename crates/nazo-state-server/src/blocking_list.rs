@@ -1,7 +1,7 @@
 //! Readiness handoff for blocked list consumers. No worker is parked on a
 //! database key: registrations live independently of the socket event loop.
 use crate::{
-    commands::{Adapter, ExecutionBudget, NativeExecution, ReplyLimits},
+    commands::{Adapter, NativeExecution, ReplyLimits},
     engine::Engine,
     pipeline::{Rows, Staged},
     resp::{self, Args},
@@ -176,7 +176,7 @@ pub(super) fn execute_immediate(
     args: Args<'_>,
     version: RespVersion,
     out: &mut Vec<u8>,
-    exec: NativeExecution<'_>,
+    exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     if !is_command(args.at(0)) {
         return Ok(false);
@@ -483,7 +483,7 @@ impl Operation {
                     original,
                     &mut rows,
                     self.sources(args).map(|key| (key, usize::MAX)),
-                    (false, ExecutionBudget::Service),
+                    (false, crate::commands::ServiceBudget),
                     (db.memory_view(), db.lazy_expiry_enabled()),
                 );
                 if hit.is_err() {
@@ -538,7 +538,7 @@ impl Operation {
             &original,
             &mut draft,
             self.sources(args).map(|key| (key, usize::MAX)),
-            (false, ExecutionBudget::Service),
+            (false, crate::commands::ServiceBudget),
             (memory, lazy_expiry),
         );
         if result.is_err() {
@@ -587,7 +587,7 @@ impl Operation {
             version,
             out,
             NativeExecution {
-                budget: ExecutionBudget::Service,
+                budget: crate::commands::ServiceBudget,
                 sink: None,
             },
         )?;
@@ -602,7 +602,7 @@ impl Operation {
         args: Args<'_>,
         version: RespVersion,
         out: &mut Vec<u8>,
-        mut exec: NativeExecution<'_>,
+        mut exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
     ) -> io::Result<()> {
         let budget = exec.budget;
         let mut keys = self.declare(args).collect::<Vec<_>>();
@@ -807,7 +807,7 @@ impl Block {
                     original,
                     &mut rows,
                     eligible,
-                    (parked, ExecutionBudget::Service),
+                    (parked, crate::commands::ServiceBudget),
                     (db.memory_view(), db.lazy_expiry_enabled()),
                 );
                 if hit.is_err() {
@@ -869,7 +869,7 @@ impl Action {
         original: &[Option<nazo_state::EntryRef<'_, [u8]>>],
         rows: &mut AtomicRows<'_>,
         eligible: impl IntoIterator<Item = (&'a [u8], usize)>,
-        (parked, budget): (bool, ExecutionBudget),
+        (parked, budget): (bool, impl crate::commands::CommandBudget),
         (memory, lazy_expiry): (Option<&dyn nazo_state::MemoryIntrospection>, bool),
     ) -> io::Result<Option<(&'a [u8], Values)>> {
         let limits = budget.reply_limits();
@@ -893,7 +893,7 @@ impl Action {
             }) {
                 Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
-                    "ERR script command reply exceeds budget",
+                    "ERR command reply exceeds budget",
                 ))
             } else {
                 Ok(())
@@ -1122,7 +1122,7 @@ impl Action {
         if bound.is_none_or(|size| size > limits.frame_bytes) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "ERR script command reply exceeds budget",
+                "ERR command reply exceeds budget",
             ));
         }
         Ok(())
@@ -1134,7 +1134,7 @@ impl Action {
         values: Values,
         version: RespVersion,
         out: &mut Vec<u8>,
-        exec: &mut NativeExecution<'_>,
+        exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
     ) {
         #[cfg(feature = "lua")]
         if let Some(emit) = exec.sink.as_deref_mut() {

@@ -864,7 +864,7 @@ pub(crate) fn command<const TYPED: bool>(
     db: &impl crate::engine::Engine,
     a: crate::resp::Args<'_>,
     out: &mut Vec<u8>,
-    budget: crate::commands::ExecutionBudget,
+    budget: impl crate::commands::CommandBudget,
     emit: impl FnOnce(&mut Vec<u8>, crate::engine::ReadReply<'_>),
 ) -> io::Result<bool> {
     if a.at(0).eq_ignore_ascii_case(b"DUMP") {

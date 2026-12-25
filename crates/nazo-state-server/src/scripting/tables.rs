@@ -1,6 +1,17 @@
-//! Lua 5.1 table operations whose loops run in the metered VM.
+//! Bounded Lua 5.5 table library. Native short operations are reused; loops
+//! whose work depends on guest-controlled table length run in the metered VM.
 use super::{strings::Budget, vm::invalid};
-use omnilua::{Lua, Table};
+use omnilua::{Function, Lua, Table};
+
+const NATIVE: &str = "nazo:lua:native-table";
+
+pub(super) fn retain(lua: &Lua) -> omnilua::Result<()> {
+    lua.set_named_registry_value(NATIVE, lua.globals().raw_get::<_, Table>("table")?)
+}
+
+pub(super) fn host_unpack(lua: &Lua) -> omnilua::Result<Function> {
+    lua.named_registry_value::<Table>(NATIVE)?.raw_get("unpack")
+}
 
 pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
     let budget = budget.clone();
@@ -15,14 +26,15 @@ pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
     })?;
     static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(TABLES);
     let make = FACTORY.factory(lua)?;
-    let table: Table = make.call(charge)?;
+    let native: Table = lua.named_registry_value(NATIVE)?;
+    let table: Table = make.call((native, charge))?;
     lua.globals().raw_set("table", table)
 }
 
 const TABLES: &[u8] = br#"
 local kind, tonumber, tostring = type, tonumber, tostring
-local error, select, next, rawget, rawset = error, select, next, rawget, rawset
-local floor, ceil = math.floor, math.ceil
+local error, select = error, select
+local integer, mininteger, maxinteger = math.tointeger, math.mininteger, math.maxinteger
 local STEP_LIMIT = 4096
 local JOIN_LIMIT = 512
 
@@ -36,9 +48,8 @@ local function index(n)
         if #n > 128 then error('table index exceeds byte limit', 3) end
         n = tonumber(n)
     end
-    if kind(n) ~= 'number' or n ~= n then error('integer expected', 3) end
-    n = n < 0 and ceil(n) or floor(n)
-    if n < -2147483648 or n > 2147483647 then error('table index out of range', 3) end
+    n = integer(n)
+    if n == nil then error('integer expected', 3) end
     return n
 end
 
@@ -49,30 +60,59 @@ local function text(v)
     error('string or number expected for table.concat', 3)
 end
 
-return function(charge)
+return function(native, charge)
     local lib = {}
-    function lib.getn(t)
-        return #checked_table(t)
-    end
 
-    function lib.setn(t)
-        checked_table(t)
-        error("'setn' is obsolete", 2)
-    end
-
-    function lib.maxn(t)
-        checked_table(t)
-        local count, greatest = 0, 0
-        for k in next, t do
-            count = count + 1
-            if count > STEP_LIMIT then error('table.maxn work budget exceeded', 2) end
-            if kind(k) == 'number' and k > greatest then greatest = k end
+    local function span(first, last, limit)
+        if first > last then return 0 end
+        -- Avoid integer wraparound before any allocation or native loop.
+        if last >= mininteger + (limit - 1) and first < last - (limit - 1) then
+            error('table work budget exceeded', 3)
         end
-        return greatest
+        local count = last - first + 1
+        if count <= 0 or count > limit then error('table work budget exceeded', 3) end
+        return count
+    end
+
+    local function length(t)
+        local n = index(#checked_table(t))
+        if n < 0 or n > STEP_LIMIT then error('table length exceeds work budget', 3) end
+        return n
+    end
+
+    function lib.create(nseq, nrec)
+        nseq = index(nseq)
+        nrec = nrec == nil and 0 or index(nrec)
+        if nseq < 0 or nrec < 0 or nseq > STEP_LIMIT or nrec > STEP_LIMIT - nseq then
+            error('table.create capacity exceeds work budget', 2)
+        end
+        return native.create(nseq, nrec)
+    end
+
+    function lib.pack(...)
+        if select('#', ...) > STEP_LIMIT then error('table.pack work budget exceeded', 2) end
+        return native.pack(...)
+    end
+
+    function lib.unpack(t, first, last)
+        checked_table(t)
+        first = first == nil and 1 or index(first)
+        last = last == nil and length(t) or index(last)
+        span(first, last, STEP_LIMIT)
+        return native.unpack(t, first, last)
+    end
+
+    function lib.move(t, first, last, dest, target)
+        checked_table(t)
+        first, last, dest = index(first), index(last), index(dest)
+        if target == nil then target = t else checked_table(target) end
+        local n = span(first, last, STEP_LIMIT)
+        if n > 0 and dest > maxinteger - n + 1 then error('table.move destination out of range', 2) end
+        return native.move(t, first, last, dest, target)
     end
 
     function lib.insert(t, ...)
-        local last = #checked_table(t) + 1
+        local last = length(t) + 1
         local n = select('#', ...)
         local pos, value = ...
         if n == 1 then
@@ -82,52 +122,24 @@ return function(charge)
         else
             error("wrong number of arguments to 'insert'", 2)
         end
-        -- Lua 5.1 permits non-contiguous and zero-based placement.
-        if last - pos > STEP_LIMIT then error('table.insert work budget exceeded', 2) end
-        for i = last, pos + 1, -1 do rawset(t, i, rawget(t, i - 1)) end
-        rawset(t, pos, value)
+        if pos < 1 or pos > last then error('position out of bounds', 2) end
+        for i = last, pos + 1, -1 do t[i] = t[i-1] end
+        t[pos] = value
     end
 
     function lib.remove(t, pos)
-        local last = #checked_table(t)
+        local last = length(t)
         if pos == nil then pos = last else pos = index(pos) end
-        if pos < 1 or pos > last then return end
-        if last - pos > STEP_LIMIT then error('table.remove work budget exceeded', 2) end
-        local result = rawget(t, pos)
-        for i = pos, last - 1 do rawset(t, i, rawget(t, i + 1)) end
-        rawset(t, last, nil)
+        if pos ~= last and (pos < 1 or pos > last + 1) then error('position out of bounds', 2) end
+        local result = t[pos]
+        for i = pos, last - 1 do t[i] = t[i+1] end
+        t[last > pos and last or pos] = nil
         return result
     end
 
-    local function checked_callback(fn)
-        if kind(fn) ~= 'function' then error('function expected', 3) end
-    end
-
-    function lib.foreach(t, fn)
-        checked_table(t)
-        checked_callback(fn)
-        local count = 0
-        for key,value in next, t do
-            count = count + 1
-            if count > STEP_LIMIT then error('table.foreach work budget exceeded', 2) end
-            local result = fn(key, value)
-            if result ~= nil then return result end
-        end
-    end
-
-    function lib.foreachi(t, fn)
-        local last = #checked_table(t)
-        checked_callback(fn)
-        for i = 1, last do
-            if i > STEP_LIMIT then error('table.foreachi work budget exceeded', 2) end
-            local result = fn(i, rawget(t, i))
-            if result ~= nil then return result end
-        end
-    end
-
     function lib.sort(t, fn)
-        local n = #checked_table(t)
-        if fn ~= nil then checked_callback(fn) end
+        local n = length(t)
+        if n > 1 and fn ~= nil and kind(fn) ~= 'function' then error('function expected', 2) end
         if n > JOIN_LIMIT then error('table.sort work budget exceeded', 2) end
 
         local function less(a,b)
@@ -139,10 +151,10 @@ return function(charge)
             return a < b
         end
         local function ordered(a,b)
-            local x,y = rawget(t,a),rawget(t,b)
+            local x,y = t[a],t[b]
             if less(y,x) then
-                rawset(t,a,y)
-                rawset(t,b,x)
+                t[a] = y
+                t[b] = x
                 return true
             end
             return false
@@ -154,45 +166,45 @@ return function(charge)
                 repeat
                     low = low+1
                     if low > last then error('invalid order function for sorting', 3) end
-                    x = rawget(t,low)
+                    x = t[low]
                 until not less(x,pivot)
                 repeat
                     high = high-1
                     if high < first then error('invalid order function for sorting', 3) end
-                    y = rawget(t,high)
+                    y = t[high]
                 until not less(pivot,y)
                 if high < low then return low end
-                rawset(t,low,y)
-                rawset(t,high,x)
+                t[low] = y
+                t[high] = x
             end
         end
 
-        -- Median-of-three partitioning with Lua 5.1's comparison order.
+        -- Metered, in-place quicksort; Lua does not promise a comparison order.
         -- Keep the native sort disabled; both loops and callbacks run in Lua.
         local function order(first,last)
             while first < last do
                 ordered(first,last)
                 if last-first == 1 then return end
-                local mid = floor((first+last)/2)
-                local middle,left = rawget(t,mid),rawget(t,first)
+                local mid = (first+last)//2
+                local middle,left = t[mid],t[first]
                 if less(middle,left) then
-                    rawset(t,mid,left)
-                    rawset(t,first,middle)
+                    t[mid] = left
+                    t[first] = middle
                 else
-                    local right = rawget(t,last)
+                    local right = t[last]
                     if less(right,middle) then
-                        rawset(t,mid,right)
-                        rawset(t,last,middle)
+                        t[mid] = right
+                        t[last] = middle
                     end
                 end
                 if last-first == 2 then return end
-                local pivot = rawget(t,mid)
-                rawset(t,mid,rawget(t,last-1))
-                rawset(t,last-1,pivot)
+                local pivot = t[mid]
+                t[mid] = t[last-1]
+                t[last-1] = pivot
                 local split = partition(first,last,pivot)
-                local x,y = rawget(t,split),rawget(t,last-1)
-                rawset(t,split,y)
-                rawset(t,last-1,x)
+                local x,y = t[split],t[last-1]
+                t[split] = y
+                t[last-1] = x
                 if split-first < last-split then
                     order(first,split-1)
                     first = split+1
@@ -209,14 +221,13 @@ return function(charge)
         checked_table(t)
         if sep == nil then sep = '' else sep = text(sep) end
         if first == nil then first = 1 else first = index(first) end
-        if last == nil then last = #t else last = index(last) end
-        if first > last then return '' end
-        local n = last - first + 1
-        if n > JOIN_LIMIT then error('table.concat work budget exceeded', 2) end
+        if last == nil then last = length(t) else last = index(last) end
+        local n = span(first, last, JOIN_LIMIT)
+        if n == 0 then return '' end
         local values = {}
         local bytes = #sep * (n - 1)
         for i = 1, n do
-            local value = text(rawget(t, first + i - 1))
+            local value = text(t[first + i - 1])
             values[i] = value
             bytes = bytes + #value
         end

@@ -1,8 +1,8 @@
 //! Portable Stream snapshot rows. Live records borrow the packed value during
 //! export. Import builds a complete value before publication by the caller.
 use super::{
-    BTreeSet, HEADER, Pack, StreamMeta, VecDeque, append, corrupt, groups, idempotency, invalid,
-    io, nodes, open, push_id, stream_header,
+    BTreeSet, HEADER, Pack, StreamMeta, VecDeque, append, corrupt, groups, idempotency, io, nodes,
+    open, push_id, stream_header,
 };
 use std::{borrow::Cow, collections::BTreeMap};
 
@@ -84,7 +84,7 @@ fn charge<const BOUNDED: bool>(remaining: &mut usize, n: usize) -> io::Result<()
     if BOUNDED {
         *remaining = remaining
             .checked_sub(n)
-            .ok_or_else(|| invalid("ERR script stream snapshot exceeds work budget"))?;
+            .ok_or_else(|| crate::resource_limit("stream snapshot exceeds work budget"))?;
     }
     Ok(())
 }

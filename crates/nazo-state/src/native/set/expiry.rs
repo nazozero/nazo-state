@@ -53,7 +53,7 @@ fn charge<const BOUNDED: bool>(remaining: &mut usize, count: usize) -> io::Resul
     if BOUNDED {
         *remaining = remaining
             .checked_sub(count)
-            .ok_or_else(|| invalid("ERR script set operation exceeds work budget"))?;
+            .ok_or_else(|| crate::resource_limit("set operation exceeds work budget"))?;
     }
     Ok(())
 }

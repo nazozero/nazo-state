@@ -124,7 +124,7 @@ impl Read {
         flush: bool,
         out: &mut Vec<u8>,
         v: RespVersion,
-        exec: &mut super::NativeExecution<'_>,
+        exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
         budget: Option<&RangeBudget>,
     ) -> io::Result<bool> {
         let policy = exec.budget;
@@ -149,7 +149,7 @@ impl Read {
                         .reply_items()
                         .is_some_and(|limit| rows.len() >= limit / 3)
                     {
-                        return Err(invalid("ERR script command reply exceeds budget"));
+                        return Err(invalid("ERR command reply exceeds budget"));
                     }
                     rows.push(row);
                     if rows.len() >= self.max.unwrap_or(usize::MAX) {
@@ -177,7 +177,7 @@ pub(super) fn nrange(
     out: &mut Vec<u8>,
     v: RespVersion,
     reverse: bool,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let budget = exec.budget.collection_work().map(RangeBudget::new);
     let n = super::super::integer::<usize>(a.at(1))

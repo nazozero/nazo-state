@@ -1,105 +1,128 @@
-//! Redis's deterministic Lua math.random sequence, not an entropy source.
-use super::vm::{HookSlot, invalid};
+//! Lua 5.5's xoshiro256** math PRNG. Keep the state in the guest VM, not on
+//! the worker thread: omniLua 0.7.6's native math library currently shares
+//! its generator between all Lua states on the same thread.
+use super::vm::invalid;
 use omnilua::{Function, Lua, Table, Value, Variadic};
-use std::{
-    rc::Rc,
-    sync::atomic::{AtomicU64, Ordering::Relaxed},
-};
+use std::{cell::RefCell, rc::Rc};
 
-// POSIX lrand48 parameters; Redis Lua takes the high 31 bits of this state.
-const INITIAL: u64 = 0x1234_abcd_330e;
-const MASK: u64 = (1_u64 << 48) - 1;
-const MAX: u64 = (1_u64 << 31) - 1;
-
-pub(super) struct Sequence(AtomicU64);
-
-impl Default for Sequence {
-    fn default() -> Self {
-        Self(AtomicU64::new(INITIAL))
-    }
-}
+struct Sequence([u64; 4]);
 
 impl Sequence {
-    fn seed(&self, seed: i32) {
-        self.0
-            .store((u64::from(seed as u32) << 16) | 0x330e, Relaxed);
+    fn seeded(a: u64, b: u64) -> Self {
+        let mut result = Self([a, 0xff, b, 0]);
+        for _ in 0..16 {
+            result.draw();
+        }
+        result
     }
-
-    fn next_unit(&self) -> f64 {
-        let advance = |v: u64| v.wrapping_mul(0x5_deec_e66d).wrapping_add(11) & MASK;
-        let prev = self
-            .0
-            .try_update(Relaxed, Relaxed, |v| Some(advance(v)))
-            .expect("advancing the deterministic stream never rejects");
-        ((advance(prev) >> 17) % MAX) as f64 / MAX as f64
+    fn draw(&mut self) -> u64 {
+        let [a, b, c, d] = self.0;
+        let result = b.wrapping_mul(5).rotate_left(7).wrapping_mul(9);
+        let c = c ^ a;
+        let d = d ^ b;
+        self.0 = [a ^ d, b ^ c, c ^ (b << 17), d.rotate_left(45)];
+        result
+    }
+    fn project(&mut self, mut drawn: u64, range: u64) -> omnilua::Result<u64> {
+        let mask = u64::MAX.checked_shr(range.leading_zeros()).unwrap_or(0);
+        for _ in 0..128 {
+            let value = drawn & mask;
+            if value <= range {
+                return Ok(value);
+            }
+            drawn = self.draw();
+        }
+        Err(invalid("random work budget exceeded"))
     }
 }
 
-pub(super) fn install(lua: &Lua, interrupt: HookSlot) -> omnilua::Result<()> {
-    let fallback = Rc::new(Sequence::default());
-    let random_slot = interrupt.clone();
-    let random_fallback = fallback.clone();
-    let math: Table = lua.globals().raw_get("math")?;
-    let raw = lua.create_function(move |_, args: Variadic<Value>| {
-        let turn = random_slot.borrow();
-        let sequence = turn
-            .as_ref()
-            .map_or(random_fallback.as_ref(), |v| v.random.as_ref());
-        // Redis advances the stream even when a supplied interval is invalid.
-        let r = sequence.next_unit();
-        let integer = |arg: &Value| {
-            match arg {
-                Value::Integer(v) => i32::try_from(*v).ok(),
-                Value::Number(v) if (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(v) => {
-                    Some(*v as i32)
-                }
-                _ => None,
-            }
-            .ok_or_else(|| invalid("number expected"))
+fn entropy() -> omnilua::Result<(u64, u64)> {
+    let seed = || getrandom::u64().map_err(|_| invalid("random seed entropy unavailable"));
+    Ok((seed()?, seed()?))
+}
+
+pub(super) fn install(lua: &Lua) -> omnilua::Result<()> {
+    // Seed lazily only when this VM actually asks for random numbers. Lua's
+    // PRNG is noncryptographic and the explicit two-word seed is reproducible.
+    let state = Rc::new(RefCell::new(None::<Sequence>));
+    let random_state = state.clone();
+    let random = lua.create_function(move |_, args: Variadic<Value>| {
+        let mut state = random_state.borrow_mut();
+        if state.is_none() {
+            let (a, b) = entropy()?;
+            *state = Some(Sequence::seeded(a, b));
+        }
+        let sequence = state.as_mut().expect("initialized PRNG");
+        let drawn = sequence.draw();
+        let int = |arg: &Value| match arg {
+            Value::Integer(v) => Ok(*v),
+            _ => Err(invalid("integer expected")),
         };
-        let (lower, upper) = match args.as_slice() {
-            [] => return Ok(Value::Number(r)),
-            [end] => (1, integer(end)?),
-            [start, end] => (integer(start)?, integer(end)?),
+        let (low, high) = match args.as_slice() {
+            [] => {
+                return Ok(Value::Number(
+                    (drawn >> 11) as f64 * (1.0 / (1u64 << 53) as f64),
+                ));
+            }
+            [upper] => {
+                let upper = int(upper)?;
+                if upper == 0 {
+                    return Ok(Value::Integer(drawn as i64));
+                }
+                (1, upper)
+            }
+            [lower, upper] => (int(lower)?, int(upper)?),
             _ => return Err(invalid("wrong number of arguments")),
         };
-        if lower > upper {
+        if low > high {
             return Err(invalid("interval is empty"));
         }
-        let n = (r * (i64::from(upper) - i64::from(lower) + 1) as f64).floor();
-        Ok(Value::Integer(n as i64 + i64::from(lower)))
+        let range = (high as u64).wrapping_sub(low as u64);
+        Ok(Value::Integer(
+            sequence.project(drawn, range)?.wrapping_add(low as u64) as i64,
+        ))
     })?;
-    let raw_seed = lua.create_function(move |_, seed: i32| {
-        let turn = interrupt.borrow();
-        turn.as_ref()
-            .map_or(fallback.as_ref(), |v| v.random.as_ref())
-            .seed(seed);
-        Ok(())
+    let seed = lua.create_function(move |_, args: Variadic<Value>| {
+        let (a, b) = match args.as_slice() {
+            [] => entropy()?,
+            [Value::Integer(a), Value::Integer(b), ..] => (*a as u64, *b as u64),
+            _ => return Err(invalid("integer seed expected")),
+        };
+        *state.borrow_mut() = Some(Sequence::seeded(a, b));
+        Ok((a as i64, b as i64))
     })?;
-    static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(br#"
-        local tonumber, type, select, error, floor, ceil = tonumber, type, select, error, math.floor, math.ceil
-        local function integer(v)
-            if type(v)=='string' and #v>128 then return nil end
-            local n=tonumber(v)
-            if not n or n< -2147483648 or n>2147483647 then return nil end
-            return n<0 and ceil(n) or floor(n)
+    static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(
+        br#"
+        local tonumber, kind, select, integer = tonumber, type, select, math.tointeger
+        local function as_integer(v)
+            if kind(v)=='string' then
+                if #v>128 then return nil end
+                v=tonumber(v)
+            end
+            return integer(v)
         end
         return function(random, seed)
             return function(...)
                 local n=select('#', ...)
                 if n==0 then return random() end
-                if n==1 then return random(integer((...))) end
-                if n==2 then local a,b=...; return random(integer(a),integer(b)) end
+                if n==1 then return random(as_integer((...))) end
+                if n==2 then local a,b=...; return random(as_integer(a),as_integer(b)) end
                 return random(0,0,0)
-            end, function(n)
-                n=integer(n)
-                if not n then error('number expected') end
-                return seed(n)
+            end, function(...)
+                if select('#', ...)==0 then return seed() end
+                local a,b=...
+                return seed(as_integer(a),b==nil and 0 or as_integer(b))
             end
         end
-    "#);
+    "#,
+    );
     let wrap = FACTORY.factory(lua)?;
-    let (random, seed): (Function, Function) = wrap.call((raw, raw_seed))?;
+    let (random, seed): (Function, Function) = wrap.call((random, seed))?;
+    let math: Table = lua.globals().raw_get("math")?;
     math.raw_set("random", random)?;
     math.raw_set("randomseed", seed)
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/scripting/random.rs"]
+mod tests;

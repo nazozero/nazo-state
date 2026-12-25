@@ -73,8 +73,8 @@ pub(super) fn prepare(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
         },
     )?;
     static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(br#"
-        local tonumber, tostring, type, select, unpack, error, floor, ceil = tonumber, tostring, type, select, unpack, error, math.floor, math.ceil
-        return function(emitter)
+        local tonumber, tostring, type, select, error, floor, ceil = tonumber, tostring, type, select, error, math.floor, math.ceil
+        return function(emitter, unpack)
             return function(level, ...)
                 if select('#', ...) == 0 then error('redis.log() requires two arguments or more.') end
                 if type(level) == 'string' and #level > 128 then error('Invalid log level.') end
@@ -98,5 +98,8 @@ pub(super) fn prepare(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
         end
     "#);
     let wrap = FACTORY.factory(lua)?;
-    lua.set_named_registry_value(ROUTE, wrap.call::<_, Function>(enqueue)?)
+    lua.set_named_registry_value(
+        ROUTE,
+        wrap.call::<_, Function>((enqueue, super::tables::host_unpack(lua)?))?,
+    )
 }

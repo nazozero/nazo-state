@@ -1,5 +1,6 @@
 //! Suspended row-local processors after the last materializing stage.
 use super::{Budget, Expr, Row, Schema, Step, Value, Values, charge, invalid, projected};
+use crate::commands::CommandBudget as _;
 use crate::engine::Engine;
 use nazo_state::{DatabaseId, native::search::SearchIndex};
 use std::{

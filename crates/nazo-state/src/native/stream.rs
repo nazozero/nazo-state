@@ -479,7 +479,7 @@ fn trim(
     if let Some(limit) = work {
         let groups = state.as_ref().map_or(0, |g| g.len());
         if records.count.saturating_mul(groups.saturating_add(1)) > limit {
-            return Err(invalid("ERR script stream trim exceeds work budget"));
+            return Err(crate::resource_limit("stream trim exceeds work budget"));
         }
     }
     let mut remaining = records.count;
@@ -987,8 +987,8 @@ impl<B: NativeBackend> Native<B> {
         self.edit(key, |v| {
             let (meta, pack) = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
             if work.is_some_and(|limit| pack.count > limit) {
-                return Err(invalid(
-                    "ERR script stream record lookup exceeds work budget",
+                return Err(crate::resource_limit(
+                    "stream record lookup exceeds work budget",
                 ));
             }
             let mut cursor = pack;

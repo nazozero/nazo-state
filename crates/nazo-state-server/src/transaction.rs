@@ -1035,6 +1035,12 @@ impl Transaction {
         self.lua_cluster_admitted = admitted;
     }
 
+    /// This transaction contains an invocation that may occupy its caller.
+    #[cfg(feature = "lua")]
+    pub(super) fn requires_deferred_execution(&self) -> bool {
+        self.lua_queue & LUA_APPLY != 0
+    }
+
     fn apply_deferred(
         &self,
         db: &impl Engine,

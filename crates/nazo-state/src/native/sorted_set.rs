@@ -228,7 +228,7 @@ fn sorted_set_members_impl<'a, const BOUNDED: bool>(
         }
         *remaining = remaining
             .checked_sub(n)
-            .ok_or_else(|| invalid("ERR script sorted-set operation exceeds work budget"))?;
+            .ok_or_else(|| crate::resource_limit("sorted-set operation exceeds work budget"))?;
         Ok(())
     };
     if allow_set && super::set::expiry::timed(value) {
@@ -297,7 +297,7 @@ impl<'a> SortedSetIter<'a> {
                 if BOUNDED {
                     *work = work
                         .checked_sub(self.remaining.checked_ilog2().unwrap_or(0) as usize + 2)
-                        .ok_or_else(|| invalid("ERR script collection work exceeds budget"))?;
+                        .ok_or_else(|| crate::resource_limit("collection work exceeds budget"))?;
                 }
                 return Ok(index.find(member)?.1);
             }
@@ -306,7 +306,7 @@ impl<'a> SortedSetIter<'a> {
             if BOUNDED {
                 *work = work
                     .checked_sub(1)
-                    .ok_or_else(|| invalid("ERR script collection work exceeds budget"))?;
+                    .ok_or_else(|| crate::resource_limit("collection work exceeds budget"))?;
             }
             let (m, s) = self.next_entry()?.ok_or_else(corrupt)?;
             if m == member {
@@ -328,7 +328,7 @@ impl<'a> SortedSetIter<'a> {
             if BOUNDED {
                 *work = work
                     .checked_sub(1)
-                    .ok_or_else(|| invalid("ERR script collection work exceeds budget"))?;
+                    .ok_or_else(|| crate::resource_limit("collection work exceeds budget"))?;
             }
             Ok(())
         }
@@ -752,7 +752,7 @@ impl<B: NativeBackend> Native<B> {
                         target_changed |= old != Some(score);
                         to.insert(member, score);
                         if moved.len() == limits.0 {
-                            return Err(invalid("ERR script command reply exceeds budget"));
+                            return Err(crate::resource_limit("command reply exceeds budget"));
                         }
                         moved.push((member.to_vec(), score));
                     }
@@ -1143,7 +1143,7 @@ impl<B: NativeBackend> Native<B> {
         if let Some(r) = self.change_scores(key, |z| {
             let take = count.min(z.count());
             if take > max_results {
-                return Err(invalid("ERR script command reply exceeds budget"));
+                return Err(crate::resource_limit("command reply exceeds budget"));
             }
             let mut ops = ScoreEdits::new();
             let mut out = Vec::with_capacity(take);
@@ -1226,7 +1226,9 @@ impl<B: NativeBackend> Native<B> {
             let mut values = BTreeMap::new();
             let total = pack.len();
             if total > max_work {
-                return Err(invalid("ERR script sorted-set removal exceeds work budget"));
+                return Err(crate::resource_limit(
+                    "sorted-set removal exceeds work budget",
+                ));
             }
             for i in 0..total {
                 let (member, score) = pack.next_entry()?.ok_or_else(corrupt)?;
@@ -1265,7 +1267,7 @@ fn pop_bounded(
     let total = pack.count;
     let take = count.min(total);
     if take > max_results {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(crate::resource_limit("command reply exceeds budget"));
     }
     if let Some(index) = Index::open(pack)? {
         let mut result = Vec::with_capacity(take);
@@ -1394,7 +1396,7 @@ impl<B: NativeBackend> Native<B> {
             _ => Err(super::wrong_type()),
         })
     }
-    /// Read only the packed rank/name directories while a declared script row
+    /// Read only the packed rank/name directories while a transaction row
     /// is held. The projected backend performs key admission without imposing
     /// a whole-value copy limit on point lookups.
     pub fn with_sorted_set_projected<R>(

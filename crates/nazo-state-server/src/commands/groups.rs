@@ -17,7 +17,7 @@ pub(super) fn execute(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let execution = exec.budget;
     let work = execution.collection_work();
@@ -247,7 +247,7 @@ pub(super) fn execute(
                 ids.len() >= limits.nodes
                     || 16usize.saturating_add(5usize.saturating_mul(ids.len())) > limits.frame_bytes
             }) {
-                return Err(invalid("ERR script command reply exceeds budget"));
+                return Err(invalid("ERR command reply exceeds budget"));
             }
             // Reserve the ordinary wire capacity before committing; scripts
             // project the same native statuses directly.
@@ -591,7 +591,7 @@ fn render_info<B: NativeBackend>(
     query: InfoQuery<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let map = matches!(query, InfoQuery::Stream | InfoQuery::Full(_)) && v == RespVersion::Resp3;
     #[cfg(feature = "lua")]
@@ -1198,7 +1198,7 @@ pub(super) fn read<E: Engine>(
     args: Args<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let request = Read::parse(args)?;
     if !db.is_staged() && request.block.is_some() && !request.has_history() {
@@ -1290,7 +1290,7 @@ fn pending_summary_bound(page: &PendingSummary, limits: ReplyLimits) -> io::Resu
             .iter()
             .any(|(name, _)| name.len() > limits.value_bytes)
     {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(invalid("ERR command reply exceeds budget"));
     }
     Ok(bytes)
 }
@@ -1305,7 +1305,7 @@ fn pending_range_bound(rows: &[PendingEntry], limits: ReplyLimits) -> io::Result
             .iter()
             .any(|row| row.consumer.len() > limits.value_bytes || row.id.len() > limits.value_bytes)
     {
-        return Err(invalid("ERR script command reply exceeds budget"));
+        return Err(invalid("ERR command reply exceeds budget"));
     }
     Ok(bytes)
 }

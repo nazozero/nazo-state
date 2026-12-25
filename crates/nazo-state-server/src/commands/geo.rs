@@ -51,7 +51,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     if search::run(engine, name, a, out, ver, exec)? {
         return Ok(true);
@@ -95,7 +95,7 @@ pub(super) fn run(
             let work_limit = exec.budget.collection_work();
             let reply = exec.budget.reply_limits();
             if reply.is_some_and(|limits| n - 1 > limits.nodes) {
-                return Err(invalid("ERR script command reply exceeds budget"));
+                return Err(invalid("ERR command reply exceeds budget"));
             }
             let read = |iter: nazo_state::native::SortedSetIter<'_>| -> io::Result<()> {
                 let points = if let Some(work) = work_limit {
@@ -107,7 +107,7 @@ pub(super) fn run(
                     if reply.is_some_and(|limits| {
                         1 + points.len() + 2 * points.iter().flatten().count() > limits.nodes
                     }) {
-                        return Err(invalid("ERR script command reply exceeds budget"));
+                        return Err(invalid("ERR command reply exceeds budget"));
                     }
                     #[cfg(feature = "lua")]
                     if let Some(emit) = exec.sink.as_deref_mut() {

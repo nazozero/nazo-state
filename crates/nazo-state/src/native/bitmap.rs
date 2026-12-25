@@ -154,7 +154,7 @@ fn check_scan_work(
         if bytes > limit as u64
             || matches!(bits, Bits::Roaring(_)) && raw.is_some_and(|v| v.len() > limit)
         {
-            return Err(invalid("ERR script bitmap scan exceeds work budget"));
+            return Err(crate::resource_limit("bitmap scan exceeds work budget"));
         }
     }
     Ok(())
@@ -552,7 +552,7 @@ impl<B: NativeBackend> Native<B> {
             if work_bytes != usize::MAX
                 && (length > work_bytes as u64 || raw.is_some_and(|v| v.len() > work_bytes))
             {
-                return Err(invalid("ERR script bitmap edit exceeds work budget"));
+                return Err(crate::resource_limit("bitmap edit exceeds work budget"));
             }
             if sparse && length > roaring::MAX_BYTES {
                 return Err(invalid("ERR bit offset is out of range"));
@@ -681,7 +681,9 @@ pub fn bitmap_operation_bounded(
             .fold(0usize, |sum, raw| sum.saturating_add(raw.len()))
             > work_bytes
     {
-        return Err(invalid("ERR script bitmap operation exceeds work budget"));
+        return Err(crate::resource_limit(
+            "bitmap operation exceeds work budget",
+        ));
     }
     let inputs = inputs
         .iter()
@@ -691,7 +693,9 @@ pub fn bitmap_operation_bounded(
     // The dense implementation visits every operand at every output byte;
     // this also bounds sparse NOT expansion and dense-to-roaring conversion.
     if work_bytes != usize::MAX && length.saturating_mul(inputs.len() as u64) > work_bytes as u64 {
-        return Err(invalid("ERR script bitmap operation exceeds work budget"));
+        return Err(crate::resource_limit(
+            "bitmap operation exceeds work budget",
+        ));
     }
     if length == 0 {
         return Ok(None);

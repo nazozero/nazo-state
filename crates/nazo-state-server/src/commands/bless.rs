@@ -17,7 +17,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
-    exec: &mut NativeExecution<'_>,
+    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     if a.len() < 2 {
         resp::wrong_arity(out, b"bless");

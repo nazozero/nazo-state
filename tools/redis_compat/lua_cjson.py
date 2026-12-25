@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Compare the bounded standard-JSON subset with Redis in EVAL and FCALL."""
-from compat_support import compare_modes
+from compat_support import compare_modes, wire_text
 from lua_boundary import server
 from matrix import reference
 from wire import Connection
@@ -9,14 +9,13 @@ ENCODE = r"""
     return {cjson.encode(nil),cjson.encode({}),cjson.encode({[3]='x'}),
             cjson.encode(cjson.decode('[]')),cjson.encode(cjson.decode('{}')),
             cjson.encode('a/b'),cjson.encode('a'..string.char(0,127)),
-            cjson.encode(1/3),cjson.encode(-tonumber('0')),cjson.encode(1e-7),cjson.encode(1e15),
+            cjson.encode(1/3),cjson.encode(-tonumber('0.0')),cjson.encode(1e-7),cjson.encode(1e15),
             cjson.encode(1.2345678901234567),cjson.encode(0.00009999999999999998)}
 """
 DECODE = r"""
-    local a=cjson.decode('[null,{"b":null},true,1.25,"\u2603"]')
+    local a=cjson.decode([=[[null,{"b":null},true,1.25,"\u2603"]]=])
     return {type(a[1]),a[1]==cjson.null and 1 or 0,a[2].b==cjson.null and 1 or 0,
             a[3] and 1 or 0,cjson.encode(a[4]),a[5],cjson.decode('{"x":1,"x":2}').x,
-            cjson.encode(cjson.decode('9007199254740993')),
             cjson.encode(cjson.decode('5969041082567650e190')),
             cjson.encode(cjson.decode('538453034295965e166')),
             cjson.encode(cjson.decode('5357147643883650e79')),
@@ -61,7 +60,7 @@ def precision(port, version):
                 "pcall(x.encode_number_precision,15) and 1 or 0}", 0)),
             ("precision one and signed zero", observe(b, "EVAL",
                 "local x=cjson.new(); return {x.encode_number_precision(1),x.encode(0),"
-                "x.encode(-tonumber('0')),x.encode(9.99),x.encode(0.000091)}", 0)),
+                "x.encode(-tonumber('0.0')),x.encode(9.99),x.encode(0.000091)}", 0)),
             ("register precision function A", observe(a, "FUNCTION", "LOAD", library.format("a","a"))),
             ("register precision function B", observe(b, "FUNCTION", "LOAD", library.format("b","b"))),
             ("FCALL starts independent of EVAL", observe(a, "FCALL", "prec_a", 0)),
@@ -175,6 +174,8 @@ def exercise(port, version):
         return [
             ("encode scalars, escapes and arrays", client.request("EVAL_RO", ENCODE, 0)),
             ("decode, null identity and numeric rounding", client.request("EVAL_RO", DECODE, 0)),
+            ("exact 64-bit JSON integer", client.request("EVAL_RO",
+                "return cjson.encode(cjson.decode('9007199254740993'))", 0)),
             ("new module table, metadata and shared null", client.request("EVAL_RO", NEW, 0)),
             ("documented error classes", client.request("EVAL_RO", REJECT, 0)),
             ("library cannot decode at registration", client.request("FUNCTION", "LOAD",
@@ -195,4 +196,6 @@ def exercise(port, version):
 
 
 if __name__ == "__main__":
-    compare_modes(__doc__, reference, server, exercise)
+    compare_modes(__doc__, reference, server, exercise, language_differences={
+        "exact 64-bit JSON integer": (wire_text("9.007199254741e+15"), wire_text("9007199254740993")),
+    })

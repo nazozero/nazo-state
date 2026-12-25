@@ -225,7 +225,7 @@ impl<'a> TimeSeries<'a> {
                     remaining
                         .get()
                         .checked_sub(n)
-                        .ok_or_else(|| invalid("ERR script time-series work exceeds budget"))?,
+                        .ok_or_else(|| crate::resource_limit("time-series work exceeds budget"))?,
                 );
             }
             Ok(())
@@ -465,7 +465,7 @@ impl<'a> TimeSeries<'a> {
             if let Some(limit) = work {
                 charged = charged.saturating_add(chunk.count() as usize);
                 if charged > limit {
-                    return Err(invalid("ERR script time-series work exceeds budget"));
+                    return Err(crate::resource_limit("time-series work exceeds budget"));
                 }
             }
             let rows = chunk
@@ -676,7 +676,7 @@ impl<B: NativeBackend> Native<B> {
                 // Validate the complete series before editing the selected chunk.
                 // upsert owns insertion and preserves the imported chunk geometry.
                 if work.is_some_and(|limit| view.len > limit) {
-                    return Err(invalid("ERR script time-series work exceeds budget"));
+                    return Err(crate::resource_limit("time-series work exceeds budget"));
                 }
                 let mut previous = None;
                 for sample in view.samples() {

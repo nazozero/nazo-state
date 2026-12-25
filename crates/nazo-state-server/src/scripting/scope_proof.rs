@@ -24,15 +24,21 @@ fn literal<'a>(input: &mut &'a [u8]) -> Option<&'a [u8]> {
     Some(&source[1..end])
 }
 
-fn argument<'a>(input: &mut &'a [u8], keys: &[&'a [u8]], argv: &[&'a [u8]]) -> Option<&'a [u8]> {
+enum Argument<'a> {
+    Literal(&'a [u8]),
+    Key(usize),
+    Arg(usize),
+}
+
+fn argument<'a>(input: &mut &'a [u8]) -> Option<Argument<'a>> {
     if let Some(string) = literal(input) {
-        return Some(string);
+        return Some(Argument::Literal(string));
     }
     let source = input.trim_ascii_start();
-    let (mut rest, values) = if let Some(tail) = source.strip_prefix(b"KEYS") {
-        (tail, keys)
+    let (mut rest, key) = if let Some(tail) = source.strip_prefix(b"KEYS") {
+        (tail, true)
     } else {
-        (source.strip_prefix(b"ARGV")?, argv)
+        (source.strip_prefix(b"ARGV")?, false)
     };
     eat(&mut rest, b"[")?;
     rest = rest.trim_ascii_start();
@@ -42,10 +48,17 @@ fn argument<'a>(input: &mut &'a [u8], keys: &[&'a [u8]], argv: &[&'a [u8]]) -> O
     rest = &rest[count..];
     eat(&mut rest, b"]")?;
     *input = rest;
-    values.get(index).copied()
+    Some(if key {
+        Argument::Key(index)
+    } else {
+        Argument::Arg(index)
+    })
 }
 
-fn proof<'a>(mut input: &'a [u8], keys: &[&'a [u8]], argv: &[&'a [u8]]) -> Option<bool> {
+fn call_args<'a>(
+    mut input: &'a [u8],
+    mut resolve: impl FnMut(Argument<'a>) -> Option<&'a [u8]>,
+) -> Option<smallvec::SmallVec<[&'a [u8]; 8]>> {
     eat(&mut input, b"return")?;
     if !input.first().is_some_and(u8::is_ascii_whitespace) {
         return None;
@@ -59,7 +72,7 @@ fn proof<'a>(mut input: &'a [u8], keys: &[&'a [u8]], argv: &[&'a [u8]]) -> Optio
     let mut args = smallvec::SmallVec::<[&[u8]; 8]>::new();
     args.push(literal(&mut input)?);
     while eat(&mut input, b",").is_some() {
-        args.push(argument(&mut input, keys, argv)?);
+        args.push(resolve(argument(&mut input)?)?);
         // Large and complex calls do not need this optional fast path.
         if args.len() > 8 {
             return None;
@@ -70,13 +83,57 @@ fn proof<'a>(mut input: &'a [u8], keys: &[&'a [u8]], argv: &[&'a [u8]]) -> Optio
     if !input.trim_ascii().is_empty() {
         return None;
     }
-    Some(!crate::transaction::script_requires_scope(Args::Borrowed(
-        &args,
-    )))
+    Some(args)
 }
 
 pub(super) fn fixed_call(source: &[u8], keys: &[&[u8]], argv: &[&[u8]]) -> bool {
-    source.len() <= 256 && proof(source, keys, argv) == Some(true)
+    source.len() <= 256
+        && call_args(source, |arg| match arg {
+            Argument::Literal(value) => Some(value),
+            Argument::Key(index) => keys.get(index).copied(),
+            Argument::Arg(index) => argv.get(index).copied(),
+        })
+        .is_some_and(|args| !crate::transaction::script_requires_scope(Args::Borrowed(&args)))
+}
+
+/// A single point-read using the existing native fast command class has no
+/// user loop, dynamic command name, or unbounded number of input arguments.
+/// Cache the immutable source proof, not the result of any invocation.
+#[derive(Clone, Copy, Default)]
+pub(super) struct ReadProof {
+    keys: u8,
+    argv: u8,
+}
+
+impl ReadProof {
+    pub(super) fn parse(source: &[u8]) -> Option<Self> {
+        if source.len() > 256 {
+            return None;
+        }
+        let mut proof = Self::default();
+        let args = call_args(source, |arg| {
+            // Only the required indexes matter for these read commands;
+            // their existing native plan depends on arity, not key contents.
+            let (required, index) = match arg {
+                Argument::Literal(value) => return Some(value),
+                Argument::Key(index) => (&mut proof.keys, index),
+                Argument::Arg(index) => (&mut proof.argv, index),
+            };
+            if index >= 8 {
+                return None;
+            }
+            *required = (*required).max(index as u8 + 1);
+            Some(b"")
+        })?;
+        (crate::engine::fast_cmd(args[0]).is_some_and(|cmd| !cmd.is_write())
+            && !crate::transaction::script_requires_scope(Args::Borrowed(&args))
+            && proof.keys + proof.argv <= 8)
+            .then_some(proof)
+    }
+
+    pub(super) fn permits(self, keys: usize, argv: usize) -> bool {
+        keys >= usize::from(self.keys) && argv >= usize::from(self.argv)
+    }
 }
 
 #[cfg(test)]

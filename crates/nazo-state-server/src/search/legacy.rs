@@ -1,6 +1,8 @@
 //! Legacy document access uses the attached physical document identity. It does
 //! not use the result display name or the search loader's failed-open flag.
 use super::{header, loader};
+#[cfg(feature = "lua")]
+use crate::commands::CommandBudget as _;
 use crate::{
     engine::Engine,
     resp::{self, Args},

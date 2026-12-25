@@ -560,7 +560,7 @@ fn parse_extended_number(lua: &Lua, token: &[u8], allow_invalid: bool) -> omnilu
         return Ok(if negative { -value } else { value });
     }
     if hex {
-        // The Lua 5.1 VM already implements the hex float grammar. Bound
+        // The Lua 5.5 VM implements the hex float grammar. Bound
         // exponent and token work before passing untrusted bytes to it.
         if token.len() > 256
             || lower
@@ -641,10 +641,16 @@ fn decode(
             Value::Table(table)
         }
         _ => {
-            let number = text
-                .parse::<f64>()
-                .map_err(|_| invalid("unsupported cjson number"))?;
-            Value::Number(number)
+            if text != "-0"
+                && let Ok(integer) = text.parse::<i64>()
+            {
+                Value::Integer(integer)
+            } else {
+                let number = text
+                    .parse::<f64>()
+                    .map_err(|_| invalid("unsupported cjson number"))?;
+                Value::Number(number)
+            }
         }
     })
 }
@@ -711,7 +717,7 @@ impl Encoder<'_> {
                 let bytes = self.limits.string(value)?;
                 self.string(&bytes)
             }
-            Value::Integer(value) => self.append(self.options.number(*value as f64)?.as_bytes()),
+            Value::Integer(value) => self.append(value.to_string().as_bytes()),
             Value::Number(value) => self.append(self.options.number(*value)?.as_bytes()),
             Value::Table(table) => {
                 check_container_depth(depth, self.options.encode_depth.min(MAX_DEPTH))?;
@@ -770,7 +776,7 @@ impl Encoder<'_> {
             self.array_separator(index)?;
             let key = match key {
                 Value::String(key) => self.limits.string(&key)?,
-                Value::Integer(key) => self.options.number(key as f64)?.into_bytes(),
+                Value::Integer(key) => key.to_string().into_bytes(),
                 Value::Number(key) => self.options.number(key)?.into_bytes(),
                 _ => return Err(invalid("cjson object key must be a string or number")),
             };
@@ -818,7 +824,7 @@ fn check_container_depth(depth: usize, maximum: usize) -> omnilua::Result<()> {
 
 fn array_index(key: &Value) -> Option<usize> {
     let number = match key {
-        Value::Integer(n) => *n as f64,
+        Value::Integer(n) => return usize::try_from(*n).ok().filter(|&n| n > 0),
         Value::Number(n) => *n,
         _ => return None,
     };

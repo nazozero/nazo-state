@@ -9,7 +9,7 @@ pub(super) fn edit(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     use JsonEdit::*;
     if name == b"JSON.ARRPOP" {
@@ -288,7 +288,7 @@ fn pop(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut super::NativeExecution<'_>,
+    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     use super::json_get::ReplyFormat;
     let mut format = ReplyFormat::Strings;

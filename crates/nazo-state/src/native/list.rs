@@ -126,7 +126,7 @@ impl<B: NativeBackend> Native<B> {
             let mut visit = |index: usize, value: &[u8]| {
                 if BOUNDED {
                     if work == options.work_limit {
-                        return Err(invalid("ERR script list search exceeds work budget"));
+                        return Err(crate::resource_limit("list search exceeds work budget"));
                     }
                     work += 1;
                 }
@@ -138,7 +138,7 @@ impl<B: NativeBackend> Native<B> {
                     return Ok(true);
                 }
                 if BOUNDED && found.len() == options.reply_limit {
-                    return Err(invalid("ERR script command reply exceeds budget"));
+                    return Err(crate::resource_limit("command reply exceeds budget"));
                 }
                 found.push(index as i64);
                 Ok(options.count.is_some_and(|n| n == 0 || found.len() < n))

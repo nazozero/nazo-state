@@ -1,6 +1,8 @@
 //! Measured command phases. The profile describes this engine's work rather
 //! than inventing Redis iterator, worker queue or GIL internals.
 use super::{Cursor, aggregate, hybrid, invalid, projection::Sink, query};
+#[cfg(feature = "lua")]
+use crate::commands::CommandBudget as _;
 use crate::{engine::Engine, resp_codec::RespVersion};
 use nazo_state::{DatabaseId, native::search::SearchIndex};
 use std::{

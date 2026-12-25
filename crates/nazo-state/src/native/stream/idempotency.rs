@@ -110,7 +110,7 @@ impl<'a> Registry<'a> {
             if BOUNDED {
                 *remaining = remaining
                     .checked_sub(n.saturating_add(1))
-                    .ok_or_else(|| invalid("ERR script stream snapshot exceeds work budget"))?;
+                    .ok_or_else(|| crate::resource_limit("stream snapshot exceeds work budget"))?;
             }
             let mut entries = VecDeque::new();
             for _ in 0..n {
