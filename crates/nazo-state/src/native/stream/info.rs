@@ -71,7 +71,7 @@ impl<B: NativeBackend> Native<B> {
             };
             let (base, registry) = nodes::split(records.data)?;
             let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer = producer_info(registry, remaining)?;
+            let producer = idempotency::Registry::information(registry, remaining)?;
             render(StreamInfo {
                 nodes: node_info,
                 producer,
@@ -179,14 +179,6 @@ fn info_work(work: Option<usize>, records: usize) -> io::Result<Option<usize>> {
             .ok_or_else(|| crate::resource_limit("stream info work exceeds budget"))
     })
     .transpose()
-}
-
-fn producer_info(raw: &[u8], work: Option<usize>) -> io::Result<StreamProducerInfo> {
-    Ok(match work {
-        Some(mut remaining) => idempotency::Registry::decode_with_remaining(raw, &mut remaining)?,
-        None => idempotency::Registry::decode(raw)?,
-    }
-    .info())
 }
 
 pub struct StreamFullInfo<'a, 'g> {
@@ -357,7 +349,7 @@ impl<B: NativeBackend> Native<B> {
             )?;
             let (base, registry) = nodes::split(records.data)?;
             let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer = producer_info(registry, remaining)?;
+            let producer = idempotency::Registry::information(registry, remaining)?;
             render(StreamFullInfo {
                 nodes: node_info,
                 producer,
