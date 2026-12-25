@@ -267,11 +267,12 @@ impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
     fn intersection(
         &self,
         keys: &[&[u8]],
-        visit: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+        limit: usize,
+        visit: Option<crate::native::SetMemberVisit<'_>>,
     ) -> io::Result<Option<usize>> {
         self.healthy()?;
         self.inner
-            .resident_intersection(keys, || self.healthy(), visit)
+            .resident_intersection(keys, limit, || self.healthy(), visit)
     }
     fn pop_resident(
         &self,

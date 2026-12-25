@@ -123,3 +123,110 @@ fn set_store_accepts_more_than_sixty_four_source_keys() -> io::Result<()> {
     assert_eq!(db.smembers(b"all")?.len(), keys.len());
     Ok(())
 }
+
+#[test]
+fn leapfrog_intersection_handles_raw_resident_mixed_skewed_duplicates_wrongtype_and_limit()
+-> io::Result<()> {
+    let raw = ByteStore::new(16);
+    let db = Native::new(&raw);
+
+    // 1. Raw b'S' (1024 items created in one SADD) matching extended.py benchmark shape.
+    let ext_a: Vec<Vec<u8>> = (0..1024u32).map(|i| i.to_string().into_bytes()).collect();
+    let ext_b: Vec<Vec<u8>> = (992..2016u32).map(|i| i.to_string().into_bytes()).collect();
+    let ext_a_ref: Vec<&[u8]> = ext_a.iter().map(Vec::as_slice).collect();
+    let ext_b_ref: Vec<&[u8]> = ext_b.iter().map(Vec::as_slice).collect();
+    assert_eq!(db.sadd(b"ext_a", &ext_a_ref)?, 1024);
+    assert_eq!(db.sadd(b"ext_b", &ext_b_ref)?, 1024);
+
+    // 2. Promoted Resident NativeSet (mutated after initial SADD).
+    assert_eq!(db.sadd(b"res_a", &ext_a_ref)?, 1024);
+    assert_eq!(db.sadd(b"res_a", &[b"9999"])?, 1);
+    assert_eq!(db.srem(b"res_a", &[b"9999"])?, 1);
+    assert_eq!(db.sadd(b"res_b", &ext_b_ref)?, 1024);
+    assert_eq!(db.sadd(b"res_b", &[b"9999"])?, 1);
+    assert_eq!(db.srem(b"res_b", &[b"9999"])?, 1);
+
+    // 3. Small raw b's' (< 64 items) for skewed / mixed intersection.
+    let small: Vec<Vec<u8>> = (992..1008u32).map(|i| i.to_string().into_bytes()).collect();
+    let small_ref: Vec<&[u8]> = small.iter().map(Vec::as_slice).collect();
+    assert_eq!(db.sadd(b"small", &small_ref)?, 16);
+
+    // Non-set key for WRONGTYPE verification.
+    db.set(b"str_key", b"not_a_set")?;
+
+    let mut expected_32: Vec<Vec<u8>> =
+        (992..1024u32).map(|i| i.to_string().into_bytes()).collect();
+    expected_32.sort();
+
+    let mut expected_16 = small.clone();
+    expected_16.sort();
+
+    let run_inter = |keys: &[&[u8]], limit: usize| -> io::Result<Vec<Vec<u8>>> {
+        let mut out = Vec::new();
+        let mut emit = |x: &[u8]| {
+            out.push(x.to_vec());
+            Ok(())
+        };
+        let n = raw
+            .intersection(keys, limit, Some(&mut emit))?
+            .expect("untimed intersection uses fast path");
+        assert_eq!(n, out.len());
+        Ok(out)
+    };
+
+    // Raw x Raw, Resident x Resident, Mixed Raw x Resident.
+    assert_eq!(run_inter(&[b"ext_a", b"ext_b"], 0)?, expected_32);
+    assert_eq!(run_inter(&[b"res_a", b"res_b"], 0)?, expected_32);
+    assert_eq!(run_inter(&[b"ext_a", b"res_b"], 0)?, expected_32);
+    assert_eq!(run_inter(&[b"res_a", b"ext_b"], 0)?, expected_32);
+
+    // Skewed & multi-set (4 sets, mixed encodings).
+    assert_eq!(
+        run_inter(&[b"ext_a", b"ext_b", b"small", b"res_a"], 0)?,
+        expected_16
+    );
+    assert_eq!(run_inter(&[b"small", b"res_b"], 0)?, expected_16);
+
+    // Duplicate keys.
+    let mut expected_1024 = ext_a.clone();
+    expected_1024.sort();
+    assert_eq!(run_inter(&[b"ext_a", b"ext_a"], 0)?, expected_1024);
+
+    // Limit early exit (SINTERCARD ... LIMIT 5) with and without visitor.
+    assert_eq!(run_inter(&[b"ext_a", b"ext_b"], 5)?, expected_32[..5]);
+    assert_eq!(raw.intersection(&[b"ext_a", b"ext_b"], 5, None)?, Some(5));
+    assert_eq!(raw.intersection(&[b"ext_a"], 5, None)?, Some(5));
+
+    // Missing key returns 0, EXCEPT when another key is WRONGTYPE (must error!).
+    assert_eq!(
+        run_inter(&[b"ext_a", b"missing"], 0)?,
+        Vec::<Vec<u8>>::new()
+    );
+    assert!(
+        raw.intersection(&[b"missing", b"str_key"], 0, None)
+            .is_err()
+    );
+    assert!(raw.intersection(&[b"ext_a", b"str_key"], 0, None).is_err());
+
+    // SINTERSTORE untimed fast path: populated, overwrite, and empty delete.
+    assert_eq!(
+        db.set_store(b"dst", &[b"ext_a", b"ext_b"], SetOperation::Intersection)?,
+        32
+    );
+    assert_eq!(db.smembers(b"dst")?, expected_32);
+    assert_eq!(
+        db.set_store(b"dst", &[b"ext_a", b"missing"], SetOperation::Intersection)?,
+        0
+    );
+    assert!(db.smembers(b"dst")?.is_empty());
+    assert!(
+        db.set_store(
+            b"dst",
+            &[b"missing", b"str_key"],
+            SetOperation::Intersection
+        )
+        .is_err()
+    );
+
+    Ok(())
+}

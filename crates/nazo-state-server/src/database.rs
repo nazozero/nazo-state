@@ -265,13 +265,14 @@ impl<E: Engine> nazo_state::native::SetBackend for Database<'_, E> {
     fn intersection(
         &self,
         keys: &[&[u8]],
-        visit: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+        limit: usize,
+        visit: Option<nazo_state::native::SetMemberVisit<'_>>,
     ) -> io::Result<Option<usize>> {
         let Some(backend) = self.engine.set_backend() else {
             return Ok(None);
         };
         self.id
-            .with_keys(keys, |ks| backend.intersection(ks, visit))
+            .with_keys(keys, |ks| backend.intersection(ks, limit, visit))
     }
     fn visit_resident(
         &self,

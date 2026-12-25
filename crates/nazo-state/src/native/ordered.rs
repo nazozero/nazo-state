@@ -127,7 +127,150 @@ impl<'a> Ordered<'a> {
         let data = self.pack.data.get(offset as usize..).ok_or_else(corrupt)?;
         Ok(Pack { data, ..self.pack })
     }
+}
 
+/// Zero-allocation sorted cursor over an untimed packed Set (`[ESC, b's'|b'S', ...]`).
+pub(crate) struct RawSetCursor<'a> {
+    base: &'a [u8],
+    index: &'a [u8],
+    total: usize,
+    pos: usize,
+    rest: &'a [u8],
+    current: &'a [u8],
+}
+
+impl<'a> RawSetCursor<'a> {
+    #[inline]
+    pub(crate) fn open(raw: &'a [u8]) -> io::Result<Self> {
+        let ordered = Ordered::open(Some(raw), b's')?;
+        let base = ordered.pack.data;
+        let total = ordered.pack.count;
+        let mut cursor = Self {
+            base,
+            index: ordered.index,
+            total,
+            pos: 0,
+            rest: base,
+            current: &[],
+        };
+        if total != 0 {
+            cursor.current = cursor.read_one()?;
+        }
+        Ok(cursor)
+    }
+
+    #[inline(always)]
+    fn read_one(&mut self) -> io::Result<&'a [u8]> {
+        let (hdr, after_hdr) = self.rest.split_first_chunk::<4>().ok_or_else(corrupt)?;
+        let len = u32::from_le_bytes(*hdr) as usize;
+        let (val, next) = after_hdr.split_at_checked(len).ok_or_else(corrupt)?;
+        self.rest = next;
+        Ok(val)
+    }
+
+    #[inline(always)]
+    fn block_first(&self, block: usize) -> io::Result<(&'a [u8], &'a [u8])> {
+        let off_idx = (block - 1) * OFFSET_BYTES;
+        let offset = u64::from_le_bytes(
+            self.index[off_idx..off_idx + OFFSET_BYTES]
+                .try_into()
+                .unwrap(),
+        ) as usize;
+        let slice = self.base.get(offset..).ok_or_else(corrupt)?;
+        let (hdr, after_hdr) = slice.split_first_chunk::<4>().ok_or_else(corrupt)?;
+        let len = u32::from_le_bytes(*hdr) as usize;
+        let (val, next) = after_hdr.split_at_checked(len).ok_or_else(corrupt)?;
+        Ok((val, next))
+    }
+
+    #[inline(always)]
+    pub(crate) fn len(&self) -> usize {
+        self.total
+    }
+
+    #[inline(always)]
+    pub(crate) fn current(&self) -> Option<&'a [u8]> {
+        (self.pos < self.total).then_some(self.current)
+    }
+
+    #[inline(always)]
+    pub(crate) fn next_item(&mut self) -> io::Result<Option<&'a [u8]>> {
+        self.pos += 1;
+        if self.pos >= self.total {
+            return Ok(None);
+        }
+        let val = self.read_one()?;
+        self.current = val;
+        Ok(Some(val))
+    }
+
+    #[inline]
+    pub(crate) fn seek(&mut self, target: &[u8]) -> io::Result<Option<&'a [u8]>> {
+        if self.pos >= self.total {
+            return Ok(None);
+        }
+        if self.current >= target {
+            return Ok(Some(self.current));
+        }
+        if !self.index.is_empty() {
+            let num_blocks = self.index.len() / OFFSET_BYTES;
+            let next_block = self.pos / STRIDE + 1;
+            if next_block <= num_blocks {
+                let (mut blk_val, mut blk_rest) = self.block_first(next_block)?;
+                if blk_val <= target {
+                    // Gallop forward across sparse stride-16 blocks, then binary search.
+                    let mut lo = next_block;
+                    let mut step = 1usize;
+                    let mut hi = (lo + step).min(num_blocks);
+                    while lo < num_blocks {
+                        let (v, r) = self.block_first(hi)?;
+                        if v <= target {
+                            lo = hi;
+                            blk_val = v;
+                            blk_rest = r;
+                            if lo == num_blocks {
+                                break;
+                            }
+                            step <<= 1;
+                            hi = (lo + step).min(num_blocks);
+                        } else {
+                            break;
+                        }
+                    }
+                    let mut r = hi;
+                    while lo + 1 < r {
+                        let mid = lo.midpoint(r);
+                        let (v, rest) = self.block_first(mid)?;
+                        if v <= target {
+                            lo = mid;
+                            blk_val = v;
+                            blk_rest = rest;
+                        } else {
+                            r = mid;
+                        }
+                    }
+                    self.pos = lo * STRIDE;
+                    self.current = blk_val;
+                    self.rest = blk_rest;
+                    if self.current >= target {
+                        return Ok(Some(self.current));
+                    }
+                }
+            }
+        }
+        while self.current < target {
+            let Some(val) = self.next_item()? else {
+                return Ok(None);
+            };
+            if val >= target {
+                return Ok(Some(val));
+            }
+        }
+        Ok(Some(self.current))
+    }
+}
+
+impl<'a> Ordered<'a> {
     /// A field replacement cannot change ranks. Only offsets after the
     /// replaced value move, and only when the payload size changes.
     #[inline]

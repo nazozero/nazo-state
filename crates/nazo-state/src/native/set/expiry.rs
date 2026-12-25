@@ -231,6 +231,98 @@ impl<B: NativeBackend> Native<B> {
         };
         self.0.native_indexed_transaction(&keys, |entries| {
             let mut edits: Vec<_> = entries.iter().map(|_| Change::Keep.into()).collect();
+            if matches!(operation, SetOperation::Intersection)
+                && sources
+                    .iter()
+                    .all(|s| !timed(entries[keys.binary_search(s).unwrap()].map(|e| e.value)))
+            {
+                let mut cursors: smallvec::SmallVec<[ordered::RawSetCursor<'_>; 8]> =
+                    smallvec::SmallVec::with_capacity(sources.len());
+                let mut seen: smallvec::SmallVec<[usize; 8]> =
+                    smallvec::SmallVec::with_capacity(sources.len());
+                let mut any_empty = false;
+                for source in sources {
+                    let index = keys.binary_search(source).unwrap();
+                    let Some(entry) = entries[index] else {
+                        any_empty = true;
+                        continue;
+                    };
+                    if seen.contains(&index) {
+                        continue;
+                    }
+                    seen.push(index);
+                    let cursor = match ordered::RawSetCursor::open(entry.value) {
+                        Ok(c) => c,
+                        Err(error) => return Ok((edits, Err(error))),
+                    };
+                    if cursor.len() == 0 {
+                        any_empty = true;
+                    } else {
+                        cursors.push(cursor);
+                    }
+                }
+                let dst_idx = keys.binary_search(&destination).unwrap();
+                if any_empty || cursors.is_empty() {
+                    edits[dst_idx] = Change::Delete.into();
+                    return Ok((edits, Ok(0)));
+                }
+                cursors.sort_unstable_by_key(ordered::RawSetCursor::len);
+                let mut matched: Vec<&[u8]> = Vec::with_capacity(cursors[0].len().min(64));
+                if cursors.len() == 1 {
+                    if let Some(mut cur) = cursors[0].current() {
+                        loop {
+                            matched.push(cur);
+                            match cursors[0].next_item() {
+                                Ok(Some(next)) => cur = next,
+                                Ok(None) => break,
+                                Err(error) => return Ok((edits, Err(error))),
+                            }
+                        }
+                    }
+                } else {
+                    let mut target = cursors[0].current().unwrap();
+                    let mut hits = 1usize;
+                    let mut idx = 1usize;
+                    let k = cursors.len();
+                    loop {
+                        let val = match cursors[idx].seek(target) {
+                            Ok(Some(v)) => v,
+                            Ok(None) => break,
+                            Err(error) => return Ok((edits, Err(error))),
+                        };
+                        if val == target {
+                            hits += 1;
+                            if hits == k {
+                                matched.push(target);
+                                match cursors[0].next_item() {
+                                    Ok(Some(next)) => {
+                                        target = next;
+                                        hits = 1;
+                                        idx = 1;
+                                        continue;
+                                    }
+                                    Ok(None) => break,
+                                    Err(error) => return Ok((edits, Err(error))),
+                                }
+                            }
+                        } else {
+                            target = val;
+                            hits = 1;
+                        }
+                        idx += 1;
+                        if idx == k {
+                            idx = 0;
+                        }
+                    }
+                }
+                let length = matched.len();
+                edits[dst_idx] = if length == 0 {
+                    Change::Delete.into()
+                } else {
+                    ordered::write(SET, length, matched.into_iter().map(|m| [m]))?.into()
+                };
+                return Ok((edits, Ok(length)));
+            }
             let mut result = BTreeMap::new();
             for (position, source) in sources.iter().enumerate() {
                 let index = keys.binary_search(source).unwrap();
