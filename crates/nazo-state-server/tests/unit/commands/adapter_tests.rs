@@ -987,3 +987,91 @@ fn json_multi_selection_uses_one_borrowed_projection_and_actual_reply_limits() {
     );
     assert_eq!(out, b"*2\r\n*1\r\n$1\r\na\r\n*1\r\n$1\r\nb\r\n");
 }
+
+#[cfg(feature = "lua")]
+#[test]
+fn list_position_selection_and_limits_share_the_native_directional_visitor() {
+    use super::{
+        Args, ExecutionBudget, ExecutionLimits, NativeExecution, ReplyLimits, RespVersion, execute,
+    };
+    const BASE: ExecutionLimits = match crate::script_budget::EXECUTION {
+        ExecutionBudget::Limited(limits) => *limits,
+        ExecutionBudget::Service => panic!("missing test budget"),
+    };
+    const FIT: ExecutionLimits = ExecutionLimits {
+        collection_work: 5,
+        reply: ReplyLimits {
+            nodes: 6,
+            ..BASE.reply
+        },
+        ..BASE
+    };
+    const WORK: ExecutionLimits = ExecutionLimits {
+        collection_work: 2,
+        ..FIT
+    };
+    const REPLY: ExecutionLimits = ExecutionLimits {
+        reply: ReplyLimits {
+            nodes: 3,
+            ..FIT.reply
+        },
+        ..FIT
+    };
+    const EXACT: ExecutionLimits = ExecutionLimits {
+        reply: ReplyLimits {
+            nodes: 4,
+            ..FIT.reply
+        },
+        ..FIT
+    };
+    let db = ByteStore::new(4);
+    Native::new(Adapter::new(&db))
+        .rpush(b"list", &[b"a", b"b", b"a", b"c", b"a"])
+        .unwrap();
+    let run = |args: &[&[u8]], budget| {
+        let mut out = Vec::new();
+        assert!(
+            execute(
+                &db,
+                args[0],
+                Args::Borrowed(args),
+                &mut out,
+                RespVersion::Resp2,
+                NativeExecution { budget, sink: None }
+            )
+            .unwrap()
+        );
+        out
+    };
+    for rank in [-2, -1, 1, 2] {
+        let rank = rank.to_string();
+        for count in [None, Some("0"), Some("2")] {
+            let mut args = vec![b"LPOS".as_slice(), b"list", b"a", b"RANK", rank.as_bytes()];
+            if let Some(count) = count {
+                args.extend([b"COUNT".as_slice(), count.as_bytes()]);
+            }
+            let unbounded = run(&args, ExecutionBudget::Service);
+            assert_eq!(run(&args, ExecutionBudget::Limited(&FIT)), unbounded);
+        }
+    }
+    let all: &[&[u8]] = &[b"LPOS", b"list", b"a", b"COUNT", b"0"];
+    assert!(
+        run(all, ExecutionBudget::Limited(&WORK))
+            .starts_with(b"-ERR list search exceeds work budget")
+    );
+    assert!(
+        run(all, ExecutionBudget::Limited(&REPLY))
+            .starts_with(b"-ERR command reply exceeds budget")
+    );
+    assert_eq!(
+        run(all, ExecutionBudget::Limited(&EXACT)),
+        b"*3\r\n:0\r\n:2\r\n:4\r\n"
+    );
+    let truncated: &[&[u8]] = &[
+        b"LPOS", b"list", b"a", b"RANK", b"-1", b"COUNT", b"0", b"MAXLEN", b"2",
+    ];
+    assert_eq!(
+        run(truncated, ExecutionBudget::Limited(&WORK)),
+        b"*1\r\n:4\r\n"
+    );
+}

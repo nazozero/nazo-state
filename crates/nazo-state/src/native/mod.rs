@@ -55,7 +55,6 @@ pub use json::{
 };
 mod list;
 pub(crate) mod sequence;
-pub use list::ListPosition;
 pub use list::pages::View as ListPages;
 pub use sequence::SequenceEdit;
 mod metadata;

@@ -354,7 +354,7 @@ impl<'a> View<'a> {
         }
     }
     /// Visit the requested end in logical index order. No temporary list of
-    /// values or repeated block search is needed for a negative LPOS rank.
+    /// values or repeated block search is needed for reverse traversal.
     pub(super) fn visit_direction(
         self,
         left: bool,

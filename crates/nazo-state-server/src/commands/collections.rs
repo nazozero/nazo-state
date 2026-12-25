@@ -222,17 +222,33 @@ pub(super) fn run(
                     return Err(invalid("ERR syntax error"));
                 }
             }
-            let found = db.lpositions(
-                key,
-                a.at(2),
-                nazo_state::native::ListPosition {
-                    rank,
-                    count: limit,
-                    maxlen,
-                    work_limit: budget.collection_work().unwrap_or(usize::MAX),
-                    reply_limit: budget.reply_items().unwrap_or(usize::MAX),
-                },
-            )?;
+            let mut found = Vec::new();
+            let mut skip = rank.unsigned_abs() - 1;
+            let mut work = 0usize;
+            let work_limit = budget.collection_work();
+            let reply_limit = budget.reply_items();
+            let max = if maxlen == 0 { usize::MAX } else { maxlen };
+            let target = a.at(2);
+            db.visit_list_direction(key, rank > 0, max, |index, value| {
+                if let Some(cap) = work_limit {
+                    if work == cap {
+                        return Err(invalid("ERR list search exceeds work budget"));
+                    }
+                    work += 1;
+                }
+                if value != target {
+                    return Ok(true);
+                }
+                if skip > 0 {
+                    skip -= 1;
+                    return Ok(true);
+                }
+                if reply_limit.is_some_and(|cap| found.len() == cap) {
+                    return Err(invalid("ERR command reply exceeds budget"));
+                }
+                found.push(index as i64);
+                Ok(limit.is_some_and(|n| n == 0 || found.len() < n))
+            })?;
             if limit.is_some() {
                 super::numeric_slice(&mut exec.sink, out, &found, ver);
             } else if let Some(&i) = found.first() {
