@@ -182,19 +182,28 @@ impl<'a> RawSetCursor<'a> {
         let (val, next) = after_hdr.split_at_checked(len).ok_or_else(corrupt)?;
         Ok((val, next))
     }
+}
 
+pub(crate) trait IntersectionCursor<'a> {
+    fn len(&self) -> usize;
+    fn current(&self) -> Option<&'a [u8]>;
+    fn next_item(&mut self) -> io::Result<Option<&'a [u8]>>;
+    fn seek(&mut self, target: &[u8]) -> io::Result<Option<&'a [u8]>>;
+}
+
+impl<'a> IntersectionCursor<'a> for RawSetCursor<'a> {
     #[inline(always)]
-    pub(crate) fn len(&self) -> usize {
+    fn len(&self) -> usize {
         self.total
     }
 
     #[inline(always)]
-    pub(crate) fn current(&self) -> Option<&'a [u8]> {
+    fn current(&self) -> Option<&'a [u8]> {
         (self.pos < self.total).then_some(self.current)
     }
 
     #[inline(always)]
-    pub(crate) fn next_item(&mut self) -> io::Result<Option<&'a [u8]>> {
+    fn next_item(&mut self) -> io::Result<Option<&'a [u8]>> {
         self.pos += 1;
         if self.pos >= self.total {
             return Ok(None);
@@ -205,7 +214,7 @@ impl<'a> RawSetCursor<'a> {
     }
 
     #[inline]
-    pub(crate) fn seek(&mut self, target: &[u8]) -> io::Result<Option<&'a [u8]>> {
+    fn seek(&mut self, target: &[u8]) -> io::Result<Option<&'a [u8]>> {
         if self.pos >= self.total {
             return Ok(None);
         }
@@ -268,6 +277,53 @@ impl<'a> RawSetCursor<'a> {
         }
         Ok(Some(self.current))
     }
+}
+
+/// Seek each sorted cursor to the largest member seen so far. Once all
+/// cursors agree, advance the smallest set to start the next round.
+#[inline]
+pub(crate) fn intersect<'a>(
+    cursors: &mut [impl IntersectionCursor<'a>],
+    limit: usize,
+    mut emit: impl FnMut(&'a [u8]) -> io::Result<()>,
+) -> io::Result<usize> {
+    cursors.sort_unstable_by_key(|c| c.len());
+    let Some(mut target) = cursors.first().and_then(|c| c.current()) else {
+        return Ok(0);
+    };
+    let mut count = 0;
+    let mut matches = 1;
+    let mut idx = 1;
+    loop {
+        if matches == cursors.len() {
+            emit(target)?;
+            count += 1;
+            if count == limit {
+                break;
+            }
+            let Some(next) = cursors[0].next_item()? else {
+                break;
+            };
+            target = next;
+            matches = 1;
+            idx = 1;
+            continue;
+        }
+        let Some(val) = cursors[idx].seek(target)? else {
+            break;
+        };
+        if val == target {
+            matches += 1;
+        } else {
+            target = val;
+            matches = 1;
+        }
+        idx += 1;
+        if idx == cursors.len() {
+            idx = 0;
+        }
+    }
+    Ok(count)
 }
 
 impl<'a> Ordered<'a> {
