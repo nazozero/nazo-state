@@ -185,3 +185,37 @@ fn owned_and_borrowed_vector_search_use_identical_ranked_results() -> io::Result
     );
     Ok(())
 }
+
+#[test]
+fn one_borrowed_embedding_exposes_raw_and_decoded_values() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(2));
+    let values: Vec<_> = (0..65).map(|i| (i as f32 - 32.0) / 32.0).collect();
+    for encoding in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
+        let key = [encoding as u8];
+        db.vadd_with(
+            &key,
+            b"a",
+            &values,
+            VectorAdd {
+                quantization: encoding,
+                ..Default::default()
+            },
+        )?;
+        let owned = db.vemb(&key, b"a")?.unwrap();
+        let raw = db.vemb_raw(&key, b"a")?.unwrap();
+        db.with_vector_embedding(&key, b"a", |embedding| {
+            let embedding = embedding.unwrap();
+            assert_eq!(embedding.dimension(), 65);
+            let decoded = embedding.decode();
+            assert_eq!(owned, decoded);
+            let borrowed = embedding.raw();
+            assert_eq!(borrowed.encoding, raw.encoding);
+            assert_eq!(borrowed.data, raw.data);
+            assert_eq!(borrowed.norm.to_bits(), raw.norm.to_bits());
+            assert_eq!(borrowed.range.to_bits(), raw.range.to_bits());
+            Ok(())
+        })?;
+        assert!(db.with_vector_embedding(&key, b"missing", |e| Ok(e.is_none()))?);
+    }
+    Ok(())
+}

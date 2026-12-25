@@ -112,6 +112,40 @@ pub struct VectorRawRef<'a> {
     pub norm: f32,
     pub range: f32,
 }
+/// Validated native embedding, borrowing the member's encoded coordinates.
+pub struct VectorEmbeddingRef<'a> {
+    dimension: usize,
+    encoding: Quantization,
+    embedding: Embedding<'a>,
+}
+
+impl VectorEmbeddingRef<'_> {
+    pub fn dimension(&self) -> usize {
+        self.dimension
+    }
+
+    pub fn decode(&self) -> Vec<f32> {
+        self.encoding.decode(self.dimension, &self.embedding)
+    }
+
+    pub fn raw(&self) -> VectorRawRef<'_> {
+        VectorRawRef {
+            encoding: self.encoding,
+            data: &self.embedding.data,
+            norm: self.embedding.l2,
+            range: self.embedding.range,
+        }
+    }
+
+    fn into_raw(self) -> VectorRaw {
+        VectorRaw {
+            encoding: self.encoding,
+            data: self.embedding.data.into_owned(),
+            norm: self.embedding.l2,
+            range: self.embedding.range,
+        }
+    }
+}
 pub type VectorNeighbors = Vec<Vec<(Vec<u8>, f64)>>;
 
 fn random() -> u64 {
@@ -552,62 +586,30 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn vemb(&self, key: &[u8], name: &[u8]) -> io::Result<Option<Vec<f32>>> {
-        self.with_vector_embedding(key, name, None, Ok)
+        self.with_vector_embedding(key, name, |embedding| Ok(embedding.map(|e| e.decode())))
+    }
+
+    pub fn vemb_raw(&self, key: &[u8], name: &[u8]) -> io::Result<Option<VectorRaw>> {
+        self.with_vector_embedding(key, name, |embedding| {
+            Ok(embedding.map(VectorEmbeddingRef::into_raw))
+        })
     }
 
     pub fn with_vector_embedding<R>(
         &self,
         key: &[u8],
         name: &[u8],
-        max_items: Option<usize>,
-        read: impl FnOnce(Option<Vec<f32>>) -> io::Result<R>,
+        read: impl FnOnce(Option<VectorEmbeddingRef<'_>>) -> io::Result<R>,
     ) -> io::Result<R> {
         self.with_vectors(key, |v| {
             let Some(v) = v else { return read(None) };
             let Some(id) = v.find(name)? else {
                 return read(None);
             };
-            if max_items.is_some_and(|limit| v.config.dim > limit) {
-                return Err(crate::resource_limit("command reply exceeds budget"));
-            }
-            read(Some(
-                v.config.enc.decode(v.config.dim, &v.row(id)?.embedding),
-            ))
-        })
-    }
-
-    pub fn vemb_raw(&self, key: &[u8], name: &[u8]) -> io::Result<Option<VectorRaw>> {
-        self.with_vector_raw(key, name, None, |raw| {
-            Ok(raw.map(|r| VectorRaw {
-                encoding: r.encoding,
-                data: r.data.to_vec(),
-                norm: r.norm,
-                range: r.range,
-            }))
-        })
-    }
-
-    pub fn with_vector_raw<R>(
-        &self,
-        key: &[u8],
-        name: &[u8],
-        max_bytes: Option<usize>,
-        read: impl FnOnce(Option<VectorRawRef<'_>>) -> io::Result<R>,
-    ) -> io::Result<R> {
-        self.with_vectors(key, |v| {
-            let Some(v) = v else { return read(None) };
-            let Some(id) = v.find(name)? else {
-                return read(None);
-            };
-            let e = v.row(id)?.embedding;
-            if max_bytes.is_some_and(|limit| e.data.len() > limit) {
-                return Err(crate::resource_limit("command reply exceeds budget"));
-            }
-            read(Some(VectorRawRef {
+            read(Some(VectorEmbeddingRef {
+                dimension: v.config.dim,
                 encoding: v.config.enc,
-                data: &e.data,
-                norm: e.l2,
-                range: e.range,
+                embedding: v.row(id)?.embedding,
             }))
         })
     }

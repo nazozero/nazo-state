@@ -121,9 +121,9 @@ pub use stream::{
 pub use string::counter_value;
 #[cfg(feature = "vector")]
 pub use vector::{
-    Quantization, VectorAdd, VectorFilter, VectorHit, VectorHitRef, VectorInfo, VectorNeighbors,
-    VectorQuery, VectorRaw, VectorRawRef, VectorSearch, VectorSnapshot, VectorSnapshotConfig,
-    VectorSnapshotNode, encode_vector_snapshot,
+    Quantization, VectorAdd, VectorEmbeddingRef, VectorFilter, VectorHit, VectorHitRef, VectorInfo,
+    VectorNeighbors, VectorQuery, VectorRaw, VectorRawRef, VectorSearch, VectorSnapshot,
+    VectorSnapshotConfig, VectorSnapshotNode, encode_vector_snapshot,
 };
 
 /// Fields named by a native mutation, used by secondary indexes to distinguish

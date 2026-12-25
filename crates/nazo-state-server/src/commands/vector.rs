@@ -452,17 +452,18 @@ pub(super) fn execute(
                 return Err(invalid("ERR invalid option"));
             }
             if n == 3 {
-                let bound = budget.reply_limits().map(|limits| {
-                    limits
-                        .nodes
-                        .saturating_sub(1)
-                        .min(limits.frame_bytes.saturating_sub(8) / 40)
-                });
-                db.with_vector_embedding(a.at(1), a.at(2), bound, |values| {
-                    let Some(values) = values else {
+                db.with_vector_embedding(a.at(1), a.at(2), |embedding| {
+                    let Some(embedding) = embedding else {
                         super::scalar_item(sink, out, None, v);
                         return Ok(());
                     };
+                    check_reply(budget, |limits| {
+                        let dim = embedding.dimension();
+                        (dim <= limits.nodes.saturating_sub(1)
+                            && dim <= limits.frame_bytes.saturating_sub(8) / 40)
+                            .then_some(dim)
+                    })?;
+                    let values = embedding.decode();
                     #[cfg(feature = "lua")]
                     if let Some(emit) = sink.as_deref_mut() {
                         let mut values = values;
@@ -473,20 +474,19 @@ pub(super) fn execute(
                     Ok(())
                 })?;
             } else {
-                let bound = budget.reply_limits().map(|limits| {
-                    limits
-                        .value_bytes
-                        .min(limits.frame_bytes.saturating_sub(128))
-                });
-                db.with_vector_raw(a.at(1), a.at(2), bound, |raw| {
-                    let Some(raw) = raw else {
+                db.with_vector_embedding(a.at(1), a.at(2), |embedding| {
+                    let Some(embedding) = embedding else {
                         super::scalar_item(sink, out, None, v);
                         return Ok(());
                     };
+                    let raw = embedding.raw();
                     check_reply(budget, |limits| {
                         let nodes = 4 + usize::from(raw.encoding == Quantization::Q8);
                         let size = raw.data.len().saturating_add(128);
-                        (nodes <= limits.nodes && size <= limits.frame_bytes).then_some(size)
+                        (nodes <= limits.nodes
+                            && raw.data.len() <= limits.value_bytes
+                            && size <= limits.frame_bytes)
+                            .then_some(size)
                     })?;
                     #[cfg(feature = "lua")]
                     if let Some(emit) = sink.as_deref_mut() {
