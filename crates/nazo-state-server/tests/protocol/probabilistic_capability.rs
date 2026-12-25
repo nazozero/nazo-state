@@ -161,7 +161,12 @@ fn probabilistic_capability_absence_rejects_each_family_and_execution_entry() {
         let reply = request(&mut socket, RespVersion::Resp2, &script);
         assert!(reply.starts_with(b"-ERR"), "{reply:?}");
 
-        assert!(reply.starts_with(b"-ERR unknown command '"));
+        let expected = if cfg!(feature = "lua") {
+            b"-ERR Unknown Redis command called from script".as_slice()
+        } else {
+            b"-ERR unknown command 'EVAL'"
+        };
+        assert!(reply.starts_with(expected), "{reply:?}");
     }
     expect(
         &mut socket,

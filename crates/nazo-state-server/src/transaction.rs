@@ -16,7 +16,7 @@ use std::{
 };
 
 mod scope;
-#[cfg(all(test, feature = "replication"))]
+#[cfg(all(test, any(feature = "replication", feature = "lua")))]
 #[path = "../tests/support/transaction/test_support.rs"]
 pub(crate) mod test_support;
 #[cfg(feature = "search")]

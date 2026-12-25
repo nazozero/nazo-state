@@ -1,5 +1,4 @@
 use super::{Adapter, Change, Native, NativeBackend, io};
-use crate::commands::CommandBudget as _;
 use nazo_state::{ByteStore, native::WriteIntent};
 #[test]
 fn indexed_and_unindexed_replies() {
@@ -441,6 +440,7 @@ fn constrained_native_wire_reply_uses_actual_limits_without_a_sink() {
     use super::{
         Args, ExecutionBudget, ExecutionLimits, NativeExecution, ReplyLimits, RespVersion, execute,
     };
+    use crate::commands::CommandBudget as _;
     const LIMIT: ExecutionLimits = ExecutionLimits {
         collection_work: 8,
         reply: ReplyLimits {

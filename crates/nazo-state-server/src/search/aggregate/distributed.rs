@@ -7,6 +7,7 @@ use super::{
 };
 #[cfg(feature = "cluster")]
 use super::{Budget, Evaluation, Input, RespVersion, Row, Source, charge, invalid, pipeline};
+#[cfg(feature = "cluster")]
 use crate::commands::CommandBudget as _;
 use crate::{
     engine::Engine,

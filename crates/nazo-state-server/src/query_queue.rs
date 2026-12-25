@@ -49,6 +49,11 @@ pub(crate) fn lock_reply<T>(reply: &std::sync::Mutex<T>) -> std::sync::MutexGuar
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
+#[cfg(any(
+    test,
+    feature = "timeseries",
+    all(feature = "search", feature = "cluster")
+))]
 pub(crate) fn run_worker(
     run: impl FnOnce(),
     client: std::sync::Weak<crate::client::Record>,

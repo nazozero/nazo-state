@@ -100,8 +100,14 @@ fn replication_absence_rejects_controls_in_direct_exec() {
         script.extend_from_slice(command);
         let reply = request(&mut socket, RespVersion::Resp2, &script);
 
+        #[cfg(not(feature = "lua"))]
         assert!(
             reply.starts_with(b"-ERR unknown command 'EVAL'"),
+            "{reply:?}"
+        );
+        #[cfg(feature = "lua")]
+        assert!(
+            reply.starts_with(b"-ERR Unknown Redis command called from script"),
             "{reply:?}"
         );
     }

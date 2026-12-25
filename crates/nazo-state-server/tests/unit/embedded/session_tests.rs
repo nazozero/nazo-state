@@ -92,8 +92,14 @@ fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         script.extend_from_slice(command);
         let reply = c.command(&script).unwrap();
 
+        #[cfg(not(feature = "lua"))]
         assert!(
             reply.starts_with(b"-ERR unknown command 'EVAL'"),
+            "{reply:?}"
+        );
+        #[cfg(feature = "lua")]
+        assert!(
+            reply.starts_with(b"-ERR Unknown Redis command called from script"),
             "{reply:?}"
         );
     }

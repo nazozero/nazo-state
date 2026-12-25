@@ -80,8 +80,10 @@ pub(crate) struct ExecutionLimits {
     pub(crate) spelling_work: usize,
 }
 
+#[cfg(any(feature = "lua", feature = "search", feature = "timeseries"))]
 #[derive(Clone, Copy)]
 pub(crate) enum ExecutionBudget {
+    #[cfg(any(feature = "search", feature = "timeseries", all(test, feature = "lua")))]
     Service,
     #[cfg(feature = "lua")]
     Limited(&'static ExecutionLimits),
@@ -90,6 +92,9 @@ pub(crate) enum ExecutionBudget {
 /// Ordinary service operations carry no caller-specific budget.
 #[derive(Clone, Copy)]
 pub(crate) struct ServiceBudget;
+
+#[cfg(not(any(feature = "lua", feature = "search", feature = "timeseries")))]
+pub(crate) type ExecutionBudget = ServiceBudget;
 
 /// Shared bounded/unbounded command policy. A service command instantiates the
 /// same handler with the zero-sized policy, so resource checks are removable
@@ -160,10 +165,12 @@ impl CommandBudget for ServiceBudget {
     }
 }
 
+#[cfg(any(feature = "lua", feature = "search", feature = "timeseries"))]
 impl CommandBudget for ExecutionBudget {
     #[inline(always)]
     fn limits(self) -> Option<&'static ExecutionLimits> {
         match self {
+            #[cfg(any(feature = "search", feature = "timeseries", all(test, feature = "lua")))]
             Self::Service => None,
             #[cfg(feature = "lua")]
             Self::Limited(limits) => Some(limits),
