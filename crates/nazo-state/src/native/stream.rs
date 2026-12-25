@@ -471,12 +471,16 @@ fn trim(
         return Ok((None, 0));
     }
     let dir = groups::split(value)?.1;
+    let mut remaining = work;
     let mut state = if matches!(policy, StreamDeletePolicy::KeepReferences) {
         None
     } else {
-        Some(groups::open_directory_with_work(dir, work)?)
+        Some(match &mut remaining {
+            Some(remaining) => groups::open_directory_with_remaining(dir, remaining)?,
+            None => groups::open_directory(dir)?,
+        })
     };
-    if let Some(limit) = work {
+    if let Some(limit) = remaining {
         let groups = state.as_ref().map_or(0, |g| g.len());
         if records.count.saturating_mul(groups.saturating_add(1)) > limit {
             return Err(crate::resource_limit("stream trim exceeds work budget"));
@@ -736,12 +740,37 @@ impl<B: NativeBackend> Native<B> {
             Ok((out.map_or(Change::Keep, Change::set), removed))
         })
     }
+    #[inline]
     pub fn xadd_options(
         &self,
         key: &[u8],
         id: &[u8],
         fields: &[(&[u8], &[u8])],
         options: StreamAddOptions<'_>,
+    ) -> io::Result<Option<Vec<u8>>> {
+        self.xadd_options_impl(key, id, fields, options, None)
+    }
+
+    /// Limit the producer and group-directory work of one atomic append. The
+    /// same decoder spends the supplied work only when it visits those records.
+    pub fn xadd_with_directory_work_limit(
+        &self,
+        key: &[u8],
+        id: &[u8],
+        fields: &[(&[u8], &[u8])],
+        options: StreamAddOptions<'_>,
+        work: usize,
+    ) -> io::Result<Option<Vec<u8>>> {
+        self.xadd_options_impl(key, id, fields, options, Some(work))
+    }
+
+    fn xadd_options_impl(
+        &self,
+        key: &[u8],
+        id: &[u8],
+        fields: &[(&[u8], &[u8])],
+        options: StreamAddOptions<'_>,
+        mut work: Option<usize>,
     ) -> io::Result<Option<Vec<u8>>> {
         if fields.is_empty() {
             return Err(invalid("XADD requires at least one field and value"));
@@ -771,7 +800,10 @@ impl<B: NativeBackend> Native<B> {
                         let token = options.producer.map(|p| p.token(fields)).transpose()?;
                         let mut registry = None;
                         if let Some((producer, token)) = options.producer.zip(token.as_deref()) {
-                            let mut state = idempotency::Registry::decode(view.registry())?;
+                            let mut state = idempotency::Registry::decode_with_work(
+                                view.registry(),
+                                &mut work,
+                            )?;
                             if let Some(old) = state.lookup(producer.producer, token) {
                                 state.duplicates = state.duplicates.saturating_add(1);
                                 result = Some(display(old));
@@ -808,7 +840,7 @@ impl<B: NativeBackend> Native<B> {
                 let mut state = if v.is_none() {
                     idempotency::Registry::configured(config)
                 } else {
-                    idempotency::Registry::decode(raw_registry)?
+                    idempotency::Registry::decode_with_work(raw_registry, &mut work)?
                 };
                 if let Some(old) = state.lookup(producer.producer, token) {
                     state.duplicates = state.duplicates.saturating_add(1);
@@ -921,19 +953,40 @@ impl<B: NativeBackend> Native<B> {
                 out.resize(out.len() + spare, 0);
             }
             groups::suffix(&mut out, groups);
-            if let Some(target) = options.trim
-                && let (Some(trimmed), _) = trim(Some(&out), target, options.policy, None)?
-            {
-                out = trimmed;
+            if let Some(target) = options.trim {
+                let group_trim_work =
+                    if matches!(options.policy, StreamDeletePolicy::KeepReferences) {
+                        None
+                    } else {
+                        work
+                    };
+                if let (Some(trimmed), _) =
+                    trim(Some(&out), target, options.policy, group_trim_work)?
+                {
+                    out = trimmed;
+                }
             }
             Ok((Change::set(out).into(), Some(display(next))))
         })
     }
+    #[inline]
     pub fn xcfgset(
         &self,
         key: &[u8],
         duration: Option<u64>,
         max_size: Option<usize>,
+    ) -> io::Result<()> {
+        self.xcfgset_with_work_limit(key, duration, max_size, None)
+    }
+
+    /// Change the producer configuration without materializing mappings that
+    /// are about to be discarded. The optional bound applies to validation.
+    pub fn xcfgset_with_work_limit(
+        &self,
+        key: &[u8],
+        duration: Option<u64>,
+        max_size: Option<usize>,
+        work: Option<usize>,
     ) -> io::Result<()> {
         self.edit(key, |v| {
             let (meta, pack) = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
@@ -950,15 +1003,19 @@ impl<B: NativeBackend> Native<B> {
                     "ERR IDMP-MAXSIZE must be between 1 and 10000 entries",
                 ));
             }
-            let mut registry = idempotency::Registry::decode(nodes::split(pack.data)?.1)?;
-            let duration = duration.unwrap_or(registry.duration);
-            let size = max_size.unwrap_or(registry.max_size);
-            if duration == registry.duration && size == registry.max_size {
+            let info = idempotency::Registry::information(nodes::split(pack.data)?.1, work)?;
+            let duration = duration.unwrap_or(info.duration);
+            let size = max_size.unwrap_or(info.max_size);
+            if duration == info.duration && size == info.max_size {
                 return Ok((Change::Keep, ()));
             }
-            registry.duration = duration;
-            registry.max_size = size;
-            registry.producers.clear();
+            let mut registry = idempotency::Registry::configured(StreamConfig {
+                idmp_duration: duration,
+                idmp_max_size: size,
+                ..Default::default()
+            });
+            registry.added = info.added;
+            registry.duplicates = info.duplicates;
             Ok((
                 Change::set(idempotency::replace(
                     meta,
@@ -996,16 +1053,24 @@ impl<B: NativeBackend> Native<B> {
         }
         self.edit(key, |v| {
             let (meta, pack) = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
-            if work.is_some_and(|limit| pack.count > limit) {
-                return Err(crate::resource_limit(
-                    "stream record lookup exceeds work budget",
-                ));
-            }
+            let remaining = work
+                .map(|limit| {
+                    limit.checked_sub(pack.count).ok_or_else(|| {
+                        crate::resource_limit("stream record lookup exceeds work budget")
+                    })
+                })
+                .transpose()?;
             let mut cursor = pack;
             if groups::fields_at(&mut cursor, id)?.is_none() {
                 return Err(invalid("ERR No such message in stream"));
             }
-            let mut registry = idempotency::Registry::decode(nodes::split(pack.data)?.1)?;
+            let raw = nodes::split(pack.data)?.1;
+            let mut registry = match remaining {
+                Some(mut remaining) => {
+                    idempotency::Registry::decode_with_remaining(raw, &mut remaining)?
+                }
+                None => idempotency::Registry::decode(raw)?,
+            };
             if let Some(old) = registry.lookup(producer, token) {
                 return if old == id {
                     Ok((Change::Keep, ()))

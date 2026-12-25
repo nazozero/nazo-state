@@ -1591,24 +1591,33 @@ fn dispatch<E: Engine>(
                     .step_by(2)
                     .map(|i| (a.at(i), a.at(i + 1)))
                     .collect();
-                // A script cannot preselect the stream's paged view before
-                // it runs. Bound work in the same staged view that appends.
-                if let Some(max_work) = budget.collection_work()
-                    && db.xlen(key())? > max_work
-                {
-                    return Err(invalid("ERR script stream append exceeds work budget"));
+                // A limited caller already holds the same staged snapshot.
+                // Charge the live rows before appending, then let the native
+                // decoders spend the remaining producer/group work once.
+                let mut directory_work = None;
+                if let Some(max_work) = budget.collection_work() {
+                    let remaining = max_work
+                        .checked_sub(db.xlen(key())?)
+                        .ok_or_else(|| invalid("ERR stream append exceeds work budget"))?;
+                    if producer.is_some()
+                        || (target.is_some()
+                            && !matches!(policy, StreamDeletePolicy::KeepReferences))
+                    {
+                        directory_work = Some(remaining);
+                    }
                 }
-                let result = db.xadd_options(
-                    key(),
-                    a.at(at),
-                    &fields,
-                    nazo_state::native::StreamAddOptions {
-                        no_create,
-                        trim: target,
-                        policy,
-                        producer,
-                    },
-                )?;
+                let options = nazo_state::native::StreamAddOptions {
+                    no_create,
+                    trim: target,
+                    policy,
+                    producer,
+                };
+                let result = match directory_work {
+                    Some(work) => {
+                        db.xadd_with_directory_work_limit(key(), a.at(at), &fields, options, work)?
+                    }
+                    None => db.xadd_options(key(), a.at(at), &fields, options)?,
+                };
                 scalar_item(&mut exec.sink, out, result.as_deref(), v);
             } else {
                 let target = target.ok_or_else(|| {
@@ -1654,7 +1663,7 @@ fn dispatch<E: Engine>(
                 }
                 i += 2;
             }
-            db.xcfgset(key(), duration, size)?;
+            db.xcfgset_with_work_limit(key(), duration, size, budget.collection_work())?;
             scalar_ok(&mut exec.sink, out);
         }
         b"XIDMPRECORD" if n == 5 => {

@@ -143,6 +143,12 @@ impl<'a> Registry<'a> {
     pub(super) fn decode_with_remaining(raw: &'a [u8], remaining: &mut usize) -> io::Result<Self> {
         Self::decode_impl::<true>(raw, remaining)
     }
+    pub(super) fn decode_with_work(raw: &'a [u8], work: &mut Option<usize>) -> io::Result<Self> {
+        match work {
+            Some(remaining) => Self::decode_with_remaining(raw, remaining),
+            None => Self::decode(raw),
+        }
+    }
     fn decode_impl<const BOUNDED: bool>(
         mut raw: &'a [u8],
         remaining: &mut usize,
