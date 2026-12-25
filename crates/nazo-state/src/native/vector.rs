@@ -228,6 +228,78 @@ fn prune(c: Config, nodes: &mut [Node<'_>], id: usize, level: usize) {
     nodes[id].links[level] = links;
 }
 
+/// Sorted member names borrowed from one immutable vector-set snapshot.
+pub struct VectorRangeNames<'a> {
+    view: Option<View<'a>>,
+    indices: std::ops::Range<usize>,
+}
+impl VectorRangeNames<'_> {
+    pub fn len(&self) -> usize {
+        self.indices.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.indices.is_empty()
+    }
+}
+impl<'a> Iterator for VectorRangeNames<'a> {
+    type Item = io::Result<&'a [u8]>;
+    fn next(&mut self) -> Option<Self::Item> {
+        let index = self.indices.next()?;
+        let view = self.view.as_ref()?;
+        Some(
+            view.sorted_id(index)
+                .and_then(|id| view.row(id))
+                .map(|row| row.member),
+        )
+    }
+}
+
+/// One random sample sequence over an immutable vector-set snapshot.
+pub struct VectorRandomNames<'a> {
+    view: Option<View<'a>>,
+    remaining: usize,
+    state: u64,
+    next: usize,
+    repeat: bool,
+    charged: usize,
+}
+impl VectorRandomNames<'_> {
+    pub fn len(&self) -> usize {
+        self.remaining
+    }
+    pub fn is_empty(&self) -> bool {
+        self.remaining == 0
+    }
+}
+impl<'a> Iterator for VectorRandomNames<'a> {
+    type Item = io::Result<&'a [u8]>;
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.charged == 0 && self.remaining > MAX_SET_BYTES / std::mem::size_of::<Vec<u8>>() {
+            self.remaining = 0;
+            return Some(Err(invalid("ERR reply exceeds service limit")));
+        }
+        self.remaining = self.remaining.checked_sub(1)?;
+        let view = self.view.as_ref()?;
+        let id = if self.repeat {
+            self.state = self.state.wrapping_mul(6364136223846793005).wrapping_add(1);
+            ((u128::from(self.state) * view.count as u128) >> 64) as usize
+        } else {
+            let id = self.next;
+            self.next = if id + 1 == view.count { 0 } else { id + 1 };
+            id
+        };
+        Some(view.row(id).and_then(|row| {
+            self.charged = self
+                .charged
+                .saturating_add(row.member.len() + std::mem::size_of::<Vec<u8>>());
+            if self.charged > MAX_SET_BYTES {
+                return Err(invalid("ERR reply exceeds service limit"));
+            }
+            Ok(row.member)
+        }))
+    }
+}
+
 impl<B: NativeBackend> Native<B> {
     fn with_vectors<R>(
         &self,
@@ -714,18 +786,22 @@ impl<B: NativeBackend> Native<B> {
         end: &[u8],
         count: i64,
     ) -> io::Result<Vec<Vec<u8>>> {
-        self.with_vector_range(key, start, end, count, None, |rows| {
-            Ok(rows.iter().map(|name| name.to_vec()).collect())
+        self.with_vector_range(key, start, end, count, |rows| {
+            let mut result = Vec::with_capacity(rows.len());
+            for name in rows {
+                result.push(name?.to_vec());
+            }
+            Ok(result)
         })
     }
+
     pub fn with_vector_range<R>(
         &self,
         key: &[u8],
         start: &[u8],
         end: &[u8],
         count: i64,
-        budget: Option<(usize, usize)>,
-        read: impl FnOnce(&[&[u8]]) -> io::Result<R>,
+        read: impl FnOnce(VectorRangeNames<'_>) -> io::Result<R>,
     ) -> io::Result<R> {
         fn valid(v: &[u8]) -> bool {
             v.len() > 1 && matches!(v[0], b'[' | b'(') || matches!(v, b"-" | b"+")
@@ -741,62 +817,62 @@ impl<B: NativeBackend> Native<B> {
                 "ERR '-' can only be used as first argument, '+' only as second",
             ));
         }
-        match budget {
-            Some((rows, bytes)) => {
-                self.vector_range_impl::<true, _>(key, start, end, count, (rows, bytes), read)
-            }
-            None => self.vector_range_impl::<false, _>(key, start, end, count, (0, 0), read),
-        }
-    }
-    fn vector_range_impl<const BOUNDED: bool, R>(
-        &self,
-        key: &[u8],
-        start: &[u8],
-        end: &[u8],
-        count: i64,
-        (max_rows, max_bytes): (usize, usize),
-        read: impl FnOnce(&[&[u8]]) -> io::Result<R>,
-    ) -> io::Result<R> {
-        self.with_vectors(key, |v| {
-            let mut rows = Vec::new();
-            let Some(v) = v else { return read(&rows) };
-            let mut lo = 0;
-            let mut hi = v.count;
-            if start != b"-" {
-                while lo < hi {
-                    let mid = lo.midpoint(hi);
-                    let name = v.row(v.sorted_id(mid)?)?.member;
-                    if name < &start[1..] || name == &start[1..] && start[0] == b'(' {
-                        lo = mid + 1;
-                    } else {
-                        hi = mid;
+        self.with_vectors(key, |view| {
+            let (lo, hi) = if let Some(v) = &view {
+                let mut lo = 0;
+                let mut hi = v.count;
+                if start != b"-" {
+                    while lo < hi {
+                        let mid = lo.midpoint(hi);
+                        let name = v.row(v.sorted_id(mid)?)?.member;
+                        if name < &start[1..] || name == &start[1..] && start[0] == b'(' {
+                            lo = mid + 1;
+                        } else {
+                            hi = mid;
+                        }
                     }
                 }
-            }
-            let mut size = 8usize;
-            for i in lo..v.count {
-                if count >= 0 && rows.len() == count as usize {
-                    break;
-                }
-                let name = v.row(v.sorted_id(i)?)?.member;
-                if end != b"+" && (name > &end[1..] || name == &end[1..] && end[0] == b'(') {
-                    break;
-                }
-                if BOUNDED {
-                    size = size.saturating_add(name.len()).saturating_add(16);
-                    if rows.len() >= max_rows || size > max_bytes {
-                        return Err(crate::resource_limit("command reply exceeds budget"));
+                let begin = lo;
+                hi = if count < 0 {
+                    v.count
+                } else {
+                    v.count.min(begin.saturating_add(count as usize))
+                };
+                if end != b"+" {
+                    while lo < hi {
+                        let mid = lo.midpoint(hi);
+                        let name = v.row(v.sorted_id(mid)?)?.member;
+                        if name < &end[1..] || name == &end[1..] && end[0] == b'[' {
+                            lo = mid + 1;
+                        } else {
+                            hi = mid;
+                        }
                     }
                 }
-                rows.push(name);
-            }
-            read(&rows)
+                (begin, hi)
+            } else {
+                (0, 0)
+            };
+            read(VectorRangeNames {
+                view,
+                indices: lo..hi,
+            })
         })
     }
 
     pub fn vrandmember(&self, key: &[u8], count: i64) -> io::Result<Vec<Vec<u8>>> {
-        self.with_vector_random(key, count, None, |rows| {
-            Ok(rows.iter().map(|name| name.to_vec()).collect())
+        self.with_vector_random(key, count, |rows| {
+            // A negative count may be enormous; only the distinct sample
+            // has a safe count bounded by the existing vector set.
+            let mut result = if count < 0 {
+                Vec::new()
+            } else {
+                Vec::with_capacity(rows.len())
+            };
+            for name in rows {
+                result.push(name?.to_vec());
+            }
+            Ok(result)
         })
     }
 
@@ -804,60 +880,35 @@ impl<B: NativeBackend> Native<B> {
         &self,
         key: &[u8],
         count: i64,
-        budget: Option<(usize, usize)>,
-        read: impl FnOnce(&[&[u8]]) -> io::Result<R>,
+        read: impl FnOnce(VectorRandomNames<'_>) -> io::Result<R>,
     ) -> io::Result<R> {
-        match budget {
-            Some((rows, bytes)) => {
-                self.vector_random_impl::<true, _>(key, count, rows, bytes, read)
-            }
-            None => self.vector_random_impl::<false, _>(key, count, 0, 0, read),
-        }
-    }
-
-    fn vector_random_impl<const BOUNDED: bool, R>(
-        &self,
-        key: &[u8],
-        count: i64,
-        max_rows: usize,
-        max_bytes: usize,
-        read: impl FnOnce(&[&[u8]]) -> io::Result<R>,
-    ) -> io::Result<R> {
-        self.with_vectors(key, |v| {
-            let mut rows = Vec::new();
-            let Some(v) = v else { return read(&rows) };
-            if v.count == 0 {
-                return read(&rows);
-            }
-            let amount = if count < 0 {
+        self.with_vectors(key, |view| {
+            let total = view.as_ref().map_or(0, |v| v.count);
+            let amount = if total == 0 {
+                0
+            } else if count < 0 {
                 usize::try_from(count.unsigned_abs()).unwrap_or(usize::MAX)
             } else {
-                (count as usize).min(v.count)
+                (count as usize).min(total)
             };
-            if BOUNDED && amount > max_rows {
-                return Err(crate::resource_limit("command reply exceeds budget"));
-            }
-            let mut charged = 0usize;
-            let mut state = RandomState::new().hash_one(0usize);
-            let start = state as usize % v.count;
-            for i in 0..amount {
-                state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
-                let id = if count < 0 {
-                    ((u128::from(state) * v.count as u128) >> 64) as usize
-                } else {
-                    (start + i) % v.count
-                };
-                let member = v.row(id)?.member;
-                charged = charged.saturating_add(member.len() + std::mem::size_of::<Vec<u8>>());
-                if charged > MAX_SET_BYTES {
-                    return Err(invalid("ERR reply exceeds service limit"));
-                }
-                if BOUNDED && charged > max_bytes {
-                    return Err(crate::resource_limit("command reply exceeds budget"));
-                }
-                rows.push(member);
-            }
-            read(&rows)
+            let state = if amount == 0 {
+                0
+            } else {
+                RandomState::new().hash_one(0usize)
+            };
+            let start = if total == 0 {
+                0
+            } else {
+                state as usize % total
+            };
+            read(VectorRandomNames {
+                view,
+                remaining: amount,
+                state,
+                next: start,
+                repeat: count < 0,
+                charged: 0,
+            })
         })
     }
 

@@ -22,12 +22,59 @@ fn check_reply(
     Ok(())
 }
 
-fn check_names(budget: impl crate::commands::CommandBudget, rows: &[&[u8]]) -> io::Result<()> {
-    check_reply(budget, |limits| {
-        rows.iter()
-            .all(|name| name.len() <= limits.value_bytes)
-            .then_some(0)
-    })
+/// Stream wire output from the borrowed native iterator. Only a typed sink
+/// needs a temporary slice of references; bounded callers charge before push.
+fn render_names<'a>(
+    mut names: impl Iterator<Item = io::Result<&'a [u8]>>,
+    (len, scalar): (usize, bool),
+    sink: &mut super::ReplySink<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<()> {
+    if scalar {
+        super::scalar_item(sink, out, names.next().transpose()?, v);
+        return Ok(());
+    }
+    #[cfg(feature = "lua")]
+    if let Some(emit) = sink.as_deref_mut() {
+        let mut values = smallvec::SmallVec::<[Option<&[u8]>; 8]>::new();
+        for name in names {
+            values.push(Some(name?));
+        }
+        emit(out, crate::engine::ReadReply::Array(&values));
+        return Ok(());
+    }
+    count(out, b'*', len);
+    for name in names {
+        bulk(out, Some(name?));
+    }
+    Ok(())
+}
+
+fn emit_names<'a>(
+    names: impl Iterator<Item = io::Result<&'a [u8]>>,
+    (len, scalar): (usize, bool),
+    (mut bytes, overhead): (usize, usize),
+    budget: impl crate::commands::CommandBudget,
+    sink: &mut super::ReplySink<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<()> {
+    if let Some(limits) = budget.reply_limits() {
+        if len > limits.nodes.saturating_sub(1) {
+            return Err(invalid("ERR command reply exceeds budget"));
+        }
+        let checked = names.map(|name| {
+            let name = name?;
+            bytes = bytes.saturating_add(name.len()).saturating_add(overhead);
+            if name.len() > limits.value_bytes || bytes > limits.frame_bytes {
+                return Err(invalid("ERR command reply exceeds budget"));
+            }
+            Ok(name)
+        });
+        return render_names(checked, (len, scalar), sink, out, v);
+    }
+    render_names(names, (len, scalar), sink, out, v)
 }
 
 fn spec_error() -> io::Error {
@@ -555,23 +602,9 @@ pub(super) fn execute(
             } else {
                 -1
             };
-            let names_limits = budget
-                .reply_limits()
-                .map(|limits| (limits.nodes.saturating_sub(1), limits.frame_bytes));
-            db.with_vector_range(a.at(1), a.at(2), a.at(3), limit, names_limits, |rows| {
-                check_names(budget, rows)?;
-                #[cfg(feature = "lua")]
-                if let Some(emit) = sink.as_deref_mut() {
-                    let values: smallvec::SmallVec<[Option<&[u8]>; 8]> =
-                        rows.iter().copied().map(Some).collect();
-                    emit(out, crate::engine::ReadReply::Array(&values));
-                    return Ok(());
-                }
-                count(out, b'*', rows.len());
-                for name in rows {
-                    bulk(out, Some(name));
-                }
-                Ok(())
+            db.with_vector_range(a.at(1), a.at(2), a.at(3), limit, |names| {
+                let len = names.len();
+                emit_names(names, (len, false), (8, 16), budget, sink, out, v)
             })?;
         }
         b"VRANDMEMBER" if n == 2 || n == 3 => {
@@ -592,27 +625,17 @@ pub(super) fn execute(
                 count(out, b'*', 0);
                 return Ok(());
             }
-            let names_limits = budget
-                .reply_limits()
-                .map(|limits| (limits.nodes.saturating_sub(1), limits.frame_bytes));
-            db.with_vector_random(a.at(1), limit, names_limits, |rows| {
-                check_names(budget, rows)?;
-                if n == 2 {
-                    super::scalar_item(sink, out, rows.first().copied(), v);
-                } else {
-                    #[cfg(feature = "lua")]
-                    if let Some(emit) = sink.as_deref_mut() {
-                        let values: smallvec::SmallVec<[Option<&[u8]>; 8]> =
-                            rows.iter().copied().map(Some).collect();
-                        emit(out, crate::engine::ReadReply::Array(&values));
-                        return Ok(());
-                    }
-                    count(out, b'*', rows.len());
-                    for name in rows {
-                        bulk(out, Some(name));
-                    }
-                }
-                Ok(())
+            db.with_vector_random(a.at(1), limit, |names| {
+                let len = names.len();
+                emit_names(
+                    names,
+                    (len, n == 2),
+                    (0, std::mem::size_of::<Vec<u8>>()),
+                    budget,
+                    sink,
+                    out,
+                    v,
+                )
             })?;
         }
         _ => {
