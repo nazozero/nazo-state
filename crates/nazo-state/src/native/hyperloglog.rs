@@ -357,10 +357,11 @@ fn estimate_histogram(histogram: &[usize; 64]) -> u64 {
 
 // Both layouts have a multiple of 32 registers. Only the union operation
 // is shared: PF and Search use different hash widths, encodings and estimators.
+#[inline]
 fn merge_registers(dst: &mut [u8], src: &[u8]) {
     debug_assert_eq!(dst.len(), src.len());
     debug_assert_eq!(dst.len() % 32, 0);
-    if lane_mode() {
+    if dst.len() == REGISTERS && lane_mode() {
         for (a, b) in dst
             .as_chunks_mut::<32>()
             .0
@@ -390,12 +391,14 @@ impl Default for AggregateHll {
 
 #[cfg(feature = "search")]
 impl AggregateHll {
+    #[inline]
     pub fn add_hash(&mut self, hash: u64) {
         let hash = hash as u32 ^ (hash >> 32) as u32;
         let register = &mut self.0[(hash >> 24) as usize];
         *register = (*register).max(hash.trailing_zeros().min(24) as u8 + 1);
     }
 
+    #[inline]
     pub fn merge_encoded(&mut self, raw: &[u8]) {
         if let [_, _, _, _, 8, registers @ ..] = raw
             && registers.len() == self.0.len()
@@ -405,6 +408,7 @@ impl AggregateHll {
         }
     }
 
+    #[inline]
     pub fn encode(&self) -> Vec<u8> {
         let mut encoded = Vec::with_capacity(5 + self.0.len());
         encoded.extend([0, 0, 0, 0, 8]);
