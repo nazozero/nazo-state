@@ -335,8 +335,11 @@ pub(super) fn run(
                     },
                 }
             });
-            let values =
-                db.spop_count_bounded(a.at(1), take, |limit| rng.next(limit), budget.as_mut())?;
+            let values = if let Some(budget) = budget.as_mut() {
+                db.spop_count_bounded(a.at(1), take, |limit| rng.next(limit), budget)?
+            } else {
+                db.spop_count(a.at(1), take, |limit| rng.next(limit))?
+            };
             if n == 2 {
                 super::scalar_item(&mut exec.sink, out, values.first().map(Vec::as_slice), ver);
             } else if reply_limits.is_some() || exec.sink.is_some() {

@@ -399,21 +399,11 @@ impl<B: NativeBackend> Native<B> {
         &self,
         key: &[u8],
         count: usize,
-        random: impl FnMut(usize) -> usize,
-    ) -> io::Result<Vec<Vec<u8>>> {
-        self.spop_count_bounded(key, count, random, None)
-    }
-
-    pub fn spop_count_bounded(
-        &self,
-        key: &[u8],
-        count: usize,
         mut random: impl FnMut(usize) -> usize,
-        mut budget: Option<&mut SetPopBudget>,
     ) -> io::Result<Vec<Vec<u8>>> {
         if count != 1
             && let Some(store) = self.0.native_set_store()
-            && let Some(result) = store.pop_staged(key, count, &mut random, budget.as_deref_mut())
+            && let Some(result) = store.pop_staged(key, count, &mut random)
         {
             return result;
         }
@@ -421,11 +411,38 @@ impl<B: NativeBackend> Native<B> {
             && let Some(store) = self.0.native_set_store()
         {
             let mut value = Vec::new();
-            if let Some(r) = store.pop_resident(key, &mut random, &mut value, budget.as_deref_mut())
-            {
+            if let Some(r) = store.pop_resident(key, &mut random, &mut value) {
                 return Ok(if r? == 0 { Vec::new() } else { vec![value] });
             }
         }
+        self.spop_edit(key, count, random, None)
+    }
+
+    /// Checked removal over the existing byte-row transaction. An arbitrary
+    /// resident backend could materialize a whole image before the edit runs;
+    /// only a byte-row backend can guarantee this preflight.
+    pub fn spop_count_bounded(
+        &self,
+        key: &[u8],
+        count: usize,
+        random: impl FnMut(usize) -> usize,
+        budget: &mut SetPopBudget,
+    ) -> io::Result<Vec<Vec<u8>>> {
+        if self.0.native_set_store().is_some() {
+            return Err(invalid(
+                "ERR bounded set removal requires a byte-row transaction",
+            ));
+        }
+        self.spop_edit(key, count, random, Some(budget))
+    }
+
+    fn spop_edit(
+        &self,
+        key: &[u8],
+        count: usize,
+        mut random: impl FnMut(usize) -> usize,
+        mut budget: Option<&mut SetPopBudget>,
+    ) -> io::Result<Vec<Vec<u8>>> {
         self.edit(key, |raw| {
             if let Some(budget) = budget.as_deref() {
                 budget.check_input(raw.map_or(0, <[u8]>::len))?;
@@ -675,7 +692,6 @@ pub trait SetBackend {
         _k: &[u8],
         _count: usize,
         _random: &mut dyn FnMut(usize) -> usize,
-        _budget: Option<&mut SetPopBudget>,
     ) -> Option<io::Result<Vec<Vec<u8>>>> {
         None
     }
@@ -704,7 +720,6 @@ pub trait SetBackend {
         key: &[u8],
         random: &mut dyn FnMut(usize) -> usize,
         out: &mut Vec<u8>,
-        budget: Option<&mut SetPopBudget>,
     ) -> Option<io::Result<usize>>;
     fn intersection(
         &self,
@@ -771,9 +786,8 @@ impl SetBackend for crate::ByteStore {
         key: &[u8],
         random: &mut dyn FnMut(usize) -> usize,
         out: &mut Vec<u8>,
-        budget: Option<&mut SetPopBudget>,
     ) -> Option<io::Result<usize>> {
-        self.edit_set_index(key, &[], false, None, false, Some((random, out, budget)))
+        self.edit_set_index(key, &[], false, None, false, Some((random, out)))
     }
     fn intersection(
         &self,

@@ -4496,6 +4496,37 @@ fn scripting_spop_checks_reply_before_staged_removal() {
         b":2\r\n"
     );
     assert_eq!(req(&[b"SCARD", b"s"]), b":148\r\n");
+    let function = b"#!lua name=setpop\nredis.register_function('take',function(k,a) local r=redis.pcall('SPOP',k[1],tonumber(a[1]));return r.err and 0 or #r end)";
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", function]), b"$6\r\nsetpop\r\n");
+    assert_eq!(req(&[b"FCALL", b"take", b"1", b"s", b"148"]), b":0\r\n");
+    assert_eq!(req(&[b"SCARD", b"s"]), b":148\r\n");
+    assert_eq!(req(&[b"FCALL", b"take", b"1", b"s", b"2"]), b":2\r\n");
+    assert_eq!(req(&[b"SCARD", b"s"]), b":146\r\n");
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(
+        req(&[
+            b"EVAL",
+            b"local r=redis.pcall('SPOP',KEYS[1],146);return r.err and 0 or #r",
+            b"1",
+            b"s"
+        ]),
+        b"+QUEUED\r\n"
+    );
+    assert_eq!(req(&[b"EXEC"]), b"*1\r\n:0\r\n");
+    assert_eq!(req(&[b"SCARD", b"s"]), b":146\r\n");
+    assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(
+        req(&[b"EVAL", b"return #redis.call('SPOP',KEYS[1],2)", b"1", b"s"]),
+        b"+QUEUED\r\n"
+    );
+    assert_eq!(req(&[b"EXEC"]), b"*1\r\n:2\r\n");
+    assert_eq!(req(&[b"SCARD", b"s"]), b":144\r\n");
+    // Ordinary SPOP uses the resident path, without the script reply cap.
+    assert_eq!(
+        req(&[b"SPOP", b"s", b"144"]).split(|&b| b == b'\n').next(),
+        Some(b"*144\r".as_slice())
+    );
+    assert_eq!(req(&[b"SCARD", b"s"]), b":0\r\n");
 }
 
 #[test]

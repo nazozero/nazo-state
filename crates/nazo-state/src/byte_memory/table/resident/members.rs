@@ -367,11 +367,7 @@ impl Table {
         }
     }
 }
-type Pop<'a> = Option<(
-    &'a mut dyn FnMut(usize) -> usize,
-    &'a mut Vec<u8>,
-    Option<&'a mut crate::native::SetPopBudget>,
-)>;
+type Pop<'a> = Option<(&'a mut dyn FnMut(usize) -> usize, &'a mut Vec<u8>)>;
 impl ByteStore {
     pub(crate) fn resident_intersection(
         &self,
@@ -677,19 +673,13 @@ impl ByteStore {
         }
         let mut t = guard.track();
         let selected;
-        let xs = if let Some((random, out, budget)) = pop {
+        let xs = if let Some((random, out)) = pop {
             let s = t.resident(b)?;
             let mut pos = random(s.count());
             assert!(pos < s.count());
             for leaf in &s.leaves {
                 if pos < leaf.len() {
-                    let member = leaf.get(pos);
-                    if let Some(budget) = budget
-                        && let Err(error) = budget.member(member)
-                    {
-                        return Some(Err(error));
-                    }
-                    out.extend_from_slice(member);
+                    out.extend_from_slice(leaf.get(pos));
                     break;
                 }
                 pos -= leaf.len();

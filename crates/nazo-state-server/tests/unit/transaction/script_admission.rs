@@ -377,3 +377,79 @@ fn ordinary_exec_does_not_initialize_lua_cache() -> io::Result<()> {
     assert!(LazyLock::get(&waiters.scripts).is_some());
     Ok(())
 }
+
+#[test]
+fn staged_random_removal_validates_work_and_reply_before_edit() -> io::Result<()> {
+    use super::AtomicRows;
+    use crate::{
+        commands::Adapter,
+        engine::Engine,
+        pipeline::{ScopePolicy, Staged},
+    };
+    use nazo_state::native::{Native, SetPopBudget, encode_set_expirations};
+    use std::collections::BTreeMap;
+
+    let keys = [b"plain".as_slice(), b"timed"];
+    let mut rows = AtomicRows::new(&[None, None], std::time::Instant::now());
+    let policy = ScopePolicy {
+        declared: None,
+        value_bytes: 4096,
+        scan_work: 8,
+        database: 0,
+    };
+    let staged = Staged::new(&keys, &mut rows).with_scope_policy(&policy);
+    assert!(staged.set_backend().is_none());
+    let db = Native::new(Adapter::new(&staged));
+    db.sadd(b"plain", &[b"a", b"b", b"c"])?;
+    let members = BTreeMap::from([
+        (b"a".as_slice(), 1),
+        (b"b".as_slice(), 1),
+        (b"c".as_slice(), 0),
+    ]);
+    let nazo_state::Change::Put { value, .. } = encode_set_expirations(&members)? else {
+        panic!("nonempty timed set")
+    };
+    staged.put(b"timed", &value, None)?;
+    let limit = || SetPopBudget {
+        max_items: 8,
+        max_input_bytes: 4096,
+        max_work: 2,
+        remaining_bytes: 4096,
+    };
+    for key in keys {
+        let before = staged.get(key, |v| v.map(<[u8]>::to_vec))?;
+        assert!(
+            db.spop_count_bounded(key, 0, |_| panic!("zero selection"), &mut limit())?
+                .is_empty()
+        );
+        for count in [1, 2] {
+            let err = db
+                .spop_count_bounded(key, count, |_| panic!("must preflight"), &mut limit())
+                .unwrap_err();
+            assert!(err.to_string().contains("work budget"));
+            assert_eq!(staged.get(key, |v| v.map(<[u8]>::to_vec))?, before);
+        }
+        let mut reply = SetPopBudget {
+            max_work: 8,
+            remaining_bytes: 0,
+            ..limit()
+        };
+        assert!(
+            db.spop_count_bounded(key, 1, |_| 0, &mut reply)
+                .unwrap_err()
+                .to_string()
+                .contains("reply exceeds budget")
+        );
+        assert_eq!(staged.get(key, |v| v.map(<[u8]>::to_vec))?, before);
+        let mut accepted = SetPopBudget {
+            max_work: 8,
+            ..limit()
+        };
+        assert_eq!(
+            db.spop_count_bounded(key, 1, |_| 0, &mut accepted)?.len(),
+            1
+        );
+        assert_ne!(staged.get(key, |v| v.map(<[u8]>::to_vec))?, before);
+    }
+    Ok(())
+}

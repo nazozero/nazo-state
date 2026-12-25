@@ -237,12 +237,9 @@ impl<E: Engine> nazo_state::native::SetBackend for Database<'_, E> {
         key: &[u8],
         count: usize,
         random: &mut dyn FnMut(usize) -> usize,
-        budget: Option<&mut nazo_state::native::SetPopBudget>,
     ) -> Option<io::Result<Vec<Vec<u8>>>> {
         self.id.with_key(key, |k| {
-            self.engine
-                .set_backend()?
-                .pop_staged(k, count, random, budget)
+            self.engine.set_backend()?.pop_staged(k, count, random)
         })
     }
     fn stage_set(
@@ -260,11 +257,10 @@ impl<E: Engine> nazo_state::native::SetBackend for Database<'_, E> {
         key: &[u8],
         random: &mut dyn FnMut(usize) -> usize,
         out: &mut Vec<u8>,
-        budget: Option<&mut nazo_state::native::SetPopBudget>,
     ) -> Option<io::Result<usize>> {
         let backend = self.engine.set_backend()?;
         self.id
-            .with_key(key, |k| backend.pop_resident(k, random, out, budget))
+            .with_key(key, |k| backend.pop_resident(k, random, out))
     }
     fn intersection(
         &self,

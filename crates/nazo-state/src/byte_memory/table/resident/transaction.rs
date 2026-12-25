@@ -250,81 +250,6 @@ impl Overlay<'_> {
     fn current(&self) -> &NativeSet {
         self.reset.get().map_or(self.base, Box::as_ref)
     }
-    fn check_due(
-        &self,
-        budget: &crate::native::SetPopBudget,
-        mut work: usize,
-    ) -> io::Result<usize> {
-        budget.check_work(work)?;
-        let mut bytes = 0usize;
-        if let Some(terms) = &self.current().terms {
-            terms.try_visit_due(0, self.now, &mut |member| {
-                work = work.saturating_add(1);
-                budget.check_work(work)?;
-                if self.state(member).expired(self.now) {
-                    bytes = bytes.saturating_add(member.len());
-                    budget.check_input(bytes)?;
-                }
-                Ok::<_, io::Error>(())
-            })?;
-        }
-        Ok(work)
-    }
-
-    fn select_rank<'a, const BOUNDED: bool>(
-        &'a self,
-        edits: &'a std::collections::BTreeMap<Vec<u8>, MemberState>,
-        mut pos: usize,
-        mut remaining: usize,
-    ) -> io::Result<&'a [u8]> {
-        let mut charge = || {
-            if BOUNDED {
-                remaining = remaining
-                    .checked_sub(1)
-                    .ok_or_else(|| crate::resource_limit("set scan exceeds work budget"))?;
-            }
-            Ok::<_, io::Error>(())
-        };
-        let mut changed = edits.keys().peekable();
-        for leaf in &self.current().leaves {
-            charge()?;
-            if changed
-                .peek()
-                .is_none_or(|m| m.as_slice() > leaf.get(leaf.len() - 1))
-            {
-                if pos < leaf.len() {
-                    return Ok(leaf.get(pos));
-                }
-                pos -= leaf.len();
-                continue;
-            }
-            for i in 0..leaf.len() {
-                charge()?;
-                let x = leaf.get(i);
-                while changed.next_if(|m| m.as_slice() < x).is_some() {
-                    charge()?;
-                }
-                if changed.next_if(|m| m.as_slice() == x).is_some() {
-                    continue;
-                }
-                if pos == 0 {
-                    return Ok(x);
-                }
-                pos -= 1;
-            }
-        }
-        for (member, live) in edits {
-            charge()?;
-            if live.live() {
-                if pos == 0 {
-                    return Ok(member);
-                }
-                pos -= 1;
-            }
-        }
-        unreachable!("visible member")
-    }
-
     fn observe(&self) {
         if self.count.get() != 0
             && let Some(access) = &self.access
@@ -813,48 +738,50 @@ impl SetBackend for Batch<'_> {
         k: &[u8],
         random: &mut dyn FnMut(usize) -> usize,
         out: &mut Vec<u8>,
-        budget: Option<&mut crate::native::SetPopBudget>,
     ) -> Option<io::Result<usize>> {
         let view = self.active(k)?;
-        let remaining = if let Some(budget) = budget.as_deref() {
-            match view.check_due(budget, 0) {
-                Ok(work) => budget.max_work - work,
-                Err(error) => return Some(Err(error)),
-            }
-        } else {
-            usize::MAX
-        };
         view.purge(view.now);
         let count = view.count.get();
         if count == 0 {
             return Some(Ok(0));
-        }
-        if let Some(budget) = budget.as_deref()
-            && let Err(error) = budget.check_take(1, 0)
-        {
-            return Some(Err(error));
         }
         // Sample the disjoint union of untouched and newly visible members.
         // Persist the selected member, never the random draw.
         let rank = random(count);
         {
             let edits = view.edits.borrow();
-            // Skip intact leaves by rank; only edited leaves need a member walk.
-            let selected = if budget.is_some() {
-                view.select_rank::<true>(&edits, rank, remaining)
-            } else {
-                view.select_rank::<false>(&edits, rank, usize::MAX)
-            };
-            let member = match selected {
-                Ok(member) => member,
-                Err(error) => return Some(Err(error)),
-            };
-            if let Some(budget) = budget
-                && let Err(error) = budget.member(member)
-            {
-                return Some(Err(error));
-            }
-            out.extend_from_slice(member);
+            // Unmodified leaves can be skipped using their counts. Only
+            // leaves intersected by the transaction need a member walk.
+            let mut pos = rank;
+            let mut changed = edits.keys().peekable();
+            let selected = view.current().leaves.iter().find_map(|leaf| {
+                if changed
+                    .peek()
+                    .is_none_or(|m| m.as_slice() > leaf.get(leaf.len() - 1))
+                {
+                    if pos < leaf.len() {
+                        return Some(leaf.get(pos));
+                    }
+                    pos -= leaf.len();
+                    return None;
+                }
+                for i in 0..leaf.len() {
+                    let x = leaf.get(i);
+                    while changed.next_if(|m| m.as_slice() < x).is_some() {}
+                    if changed.next_if(|m| m.as_slice() == x).is_some() {
+                        continue;
+                    }
+                    if pos == 0 {
+                        return Some(x);
+                    }
+                    pos -= 1;
+                }
+                None
+            });
+            let mut added = edits
+                .iter()
+                .filter_map(|(m, live)| live.live().then_some(m.as_slice()));
+            out.extend_from_slice(selected.or_else(|| added.nth(pos)).expect("visible member"));
         }
         self.change_set_index(k, &[out.as_slice()], false)
     }
@@ -863,31 +790,13 @@ impl SetBackend for Batch<'_> {
         k: &[u8],
         count: usize,
         random: &mut dyn FnMut(usize) -> usize,
-        mut budget: Option<&mut crate::native::SetPopBudget>,
     ) -> Option<io::Result<Vec<Vec<u8>>>> {
         let view = self.active(k)?;
         if count != 0 {
-            // The subsequent merge traverses the actual predecessor and
-            // overlay, not only live members. Check this plus the due heap
-            // before recording any removals or constructing a sample.
-            if let Some(budget) = budget.as_deref() {
-                let work = view
-                    .current()
-                    .count()
-                    .saturating_add(view.edits.borrow().len());
-                if let Err(error) = view.check_due(budget, work) {
-                    return Some(Err(error));
-                }
-            }
             view.purge(view.now);
         }
         let len = view.count.get();
         let take = count.min(len);
-        if let Some(budget) = budget.as_deref()
-            && let Err(error) = budget.check_take(take, len)
-        {
-            return Some(Err(error));
-        }
         if take == 0 {
             view.observe();
             return Some(Ok(Vec::new()));
@@ -911,9 +820,6 @@ impl SetBackend for Batch<'_> {
         let mut which = positions.into_iter().peekable();
         if let Err(e) = view.current().visit_overlay(&view.edits.borrow(), |m| {
             if let Some((_, slot)) = which.next_if(|&(n, _)| n == rank) {
-                if let Some(budget) = budget.as_deref_mut() {
-                    budget.member(m)?;
-                }
                 values[slot] = m.to_vec();
             }
             rank += 1;

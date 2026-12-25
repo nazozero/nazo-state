@@ -151,11 +151,11 @@ fn random_removal_budget_precedes_packed_member_materialization() -> io::Result<
     for key in [b"plain".as_slice(), b"timed"] {
         let before = store.native_read(key, |value| value.map(<[u8]>::to_vec))?;
         assert!(
-            db.spop_count_bounded(key, 0, |_| panic!("zero selection"), Some(&mut budget()))?
+            db.spop_edit(key, 0, |_| panic!("zero selection"), Some(&mut budget()))?
                 .is_empty()
         );
         let error = db
-            .spop_count_bounded(
+            .spop_edit(
                 key,
                 2,
                 |_| panic!("work must be checked before selection"),
@@ -169,9 +169,16 @@ fn random_removal_budget_precedes_packed_member_materialization() -> io::Result<
         );
         assert!(!db.spop_count(key, 2, |_| 0)?.is_empty());
     }
+    // No checked call may silently enter the ordinary resident fast path.
+    db.sadd(b"resident", &[b"a", b"b"])?;
+    let error = db
+        .spop_count_bounded(b"resident", 1, |_| panic!("not admitted"), &mut budget())
+        .unwrap_err();
+    assert!(error.to_string().contains("byte-row transaction"));
+    assert_eq!(db.scard(b"resident")?, 2);
     db.set(b"wrong", b"string")?;
     assert!(
-        db.spop_count_bounded(b"wrong", 0, |_| 0, Some(&mut budget()))
+        db.spop_edit(b"wrong", 0, |_| 0, Some(&mut budget()))
             .is_err()
     );
     Ok(())
