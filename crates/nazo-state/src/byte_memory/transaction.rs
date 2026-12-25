@@ -838,7 +838,7 @@ impl ByteStore {
         })
     }
 
-    #[cfg(all(feature = "persistence", target_os = "linux"))]
+    #[cfg(feature = "persistence")]
     pub(crate) fn publish_borrowed(
         &self,
         table: &mut Table,
