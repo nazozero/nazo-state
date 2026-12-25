@@ -110,3 +110,93 @@ fn producer_maintenance_is_independent_of_key_expiry_and_replica_controls() -> i
     }
     Ok(())
 }
+
+#[test]
+fn stream_info_budget_covers_producer_and_group_metadata_before_rendering() -> io::Result<()> {
+    use nazo_state::native::stream_snapshot::{Entry, Group, Image, Node, Producer, write};
+    use std::borrow::Cow;
+    let id = (4_102_444_800_000, 0);
+    let image = Image {
+        nodes: vec![Node {
+            master: id,
+            names: vec![Cow::Borrowed(b"f")],
+            entries: vec![Entry {
+                id,
+                fields: vec![(Cow::Borrowed(b"f"), Cow::Borrowed(b"v"))],
+                deleted: false,
+            }],
+            encoded_bytes: 32,
+        }],
+        last: id,
+        entries_added: 1,
+        max_size: 10_000,
+        iids_added: 16_384,
+        producers: (0u8..2)
+            .map(|n| Producer {
+                name: Cow::Owned(vec![n]),
+                entries: (0u32..8192)
+                    .map(|i| (Cow::Owned(i.to_le_bytes().to_vec()), id))
+                    .collect(),
+            })
+            .collect(),
+        groups: vec![Group {
+            name: b"g".to_vec(),
+            last: id,
+            entries_read: Some(1),
+            pending: vec![],
+            consumers: vec![],
+        }],
+        ..Default::default()
+    };
+    let raw = write(&image, 0)?;
+    assert!(
+        raw.len() < 1024 * 1024,
+        "fixture must pass the byte admission"
+    );
+    let store = ByteStore::new(2);
+    store.native_update(b"s", |_| (Change::set(raw), ()))?;
+    let stream = Native::new(&store);
+    for budget in [0, 1, 16_384, 16_386] {
+        let error = stream
+            .visit_xinfo_stream_with_budget(b"s", Some(budget), |_| -> io::Result<()> {
+                panic!("producer metadata must be charged before rendering")
+            })
+            .unwrap_err();
+        assert!(
+            error
+                .get_ref()
+                .is_some_and(|e| e.is::<nazo_state::ResourceLimitExceeded>()),
+            "budget={budget}: {error}"
+        );
+    }
+    // One live record, two producers and 16,384 idempotent records.
+    let work = 16_387;
+    let info = |x: nazo_state::native::StreamInfo<'_>| Ok((x.length, x.producer.entries, x.groups));
+    assert_eq!(stream.visit_xinfo_stream(b"s", info)?, (1, 16_384, 1));
+    assert_eq!(
+        stream.visit_xinfo_stream_with_budget(b"s", Some(work), info)?,
+        (1, 16_384, 1)
+    );
+    // FULL visits the group too; the same budget cannot be spent twice.
+    assert!(
+        stream
+            .visit_xinfo_stream_full_with_budget(b"s", 1, Some(work), |_| -> io::Result<()> {
+                panic!("combined producer and group work must be charged")
+            })
+            .unwrap_err()
+            .get_ref()
+            .is_some_and(|e| e.is::<nazo_state::ResourceLimitExceeded>())
+    );
+    assert_eq!(
+        stream.visit_xinfo_stream_full_with_budget(b"s", 1, Some(work + 1), |x| Ok((
+            x.length,
+            x.producer.entries
+        )))?,
+        (1, 16_384)
+    );
+    assert_eq!(
+        stream.visit_xinfo_stream_full(b"s", 1, |x| Ok((x.length, x.producer.entries)))?,
+        (1, 16_384)
+    );
+    Ok(())
+}

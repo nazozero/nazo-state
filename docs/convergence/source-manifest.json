@@ -1225,6 +1225,10 @@
       "bytes": 6297,
       "sha256": "7cd2fe4df02af3e7860925c90375257fa3f062d13bfaead8ffab6d4dbadf779b"
     },
+    "crates/nazo-state-server/tests/stream_budget.rs": {
+      "bytes": 3215,
+      "sha256": "c168c48fe8cc2d53993245b884a567e4f59245ef4d8124a8544d1a324ff4fa7d"
+    },
     "crates/nazo-state-server/tests/support/family_contract.rs": {
       "bytes": 1725,
       "sha256": "544e7640489312763bf783076c1d8352b77583e24dbf78922e2806e38de55308"
@@ -2230,8 +2234,8 @@
       "sha256": "e7592edc3144819a18bb456185b0e46b92cdf16ef80636dd494f81b6e5f0cb46"
     },
     "crates/nazo-state/src/native/stream/info.rs": {
-      "bytes": 11396,
-      "sha256": "72b037f46d3dae747efe8773d599635724156f077ac176d3e6eed7e6eec08de2"
+      "bytes": 12152,
+      "sha256": "86002f32309b80b8007b148af38755b6c7960152001379b07b153c706e44b95c"
     },
     "crates/nazo-state/src/native/stream/nodes.rs": {
       "bytes": 14351,
@@ -2426,8 +2430,8 @@
       "sha256": "c956ba226ec64954b42e598760ea8aeb9451deefe9c9f6d565b5540f02344f4c"
     },
     "crates/nazo-state/tests/stream_idmp.rs": {
-      "bytes": 3634,
-      "sha256": "aac5f5b1b6770d1812763da4e89ddd0be24db275cb8c671c274a078a86d4daec"
+      "bytes": 6722,
+      "sha256": "a79c612eac9884ae1034a8a3fc87d95e5ae6ecd9028d4501b88145ba142cf468"
     },
     "crates/nazo-state/tests/support/native/admission_test_hook.rs": {
       "bytes": 2047,

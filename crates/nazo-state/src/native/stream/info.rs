@@ -2,8 +2,8 @@ use super::{
     Id, Native, NativeBackend, StreamFieldsRef, StreamMeta, StreamProducerInfo, StreamRecords,
     display, first_id,
     groups::{
-        Group, Pending, decode_count, estimate_entries_with_first, missing,
-        open_directory_with_work, split,
+        Group, Pending, decode_count, estimate_entries_with_first, missing, open_directory,
+        open_directory_with_remaining, open_directory_with_work, split,
     },
     idempotency, invalid, io, nodes, open,
 };
@@ -53,9 +53,7 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<T> {
         self.0.native_read(key, |v| {
             let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
-            if work.is_some_and(|limit| records.count > limit) {
-                return Err(crate::resource_limit("stream info work exceeds budget"));
-            }
+            let remaining = info_work(work, records.count)?;
             let first = StreamRecords::seek(
                 records,
                 ((0, 0), false),
@@ -73,7 +71,7 @@ impl<B: NativeBackend> Native<B> {
             };
             let (base, registry) = nodes::split(records.data)?;
             let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer = idempotency::Registry::decode(registry)?.info();
+            let producer = producer_info(registry, remaining)?;
             render(StreamInfo {
                 nodes: node_info,
                 producer,
@@ -169,6 +167,26 @@ impl<B: NativeBackend> Native<B> {
 
 fn no_key() -> io::Error {
     invalid("ERR no such key")
+}
+
+// A live record belongs to exactly one nonempty node. Producer and group
+// entries are independent of the live count; charge them from the same budget
+// before their existing decoders allocate the corresponding containers.
+fn info_work(work: Option<usize>, records: usize) -> io::Result<Option<usize>> {
+    work.map(|limit| {
+        limit
+            .checked_sub(records)
+            .ok_or_else(|| crate::resource_limit("stream info work exceeds budget"))
+    })
+    .transpose()
+}
+
+fn producer_info(raw: &[u8], work: Option<usize>) -> io::Result<StreamProducerInfo> {
+    Ok(match work {
+        Some(mut remaining) => idempotency::Registry::decode_with_remaining(raw, &mut remaining)?,
+        None => idempotency::Registry::decode(raw)?,
+    }
+    .info())
 }
 
 pub struct StreamFullInfo<'a, 'g> {
@@ -324,11 +342,13 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<T> {
         self.0.native_read(key, |v| {
             let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
-            if work.is_some_and(|limit| records.count > limit) {
-                return Err(crate::resource_limit("stream info work exceeds budget"));
-            }
+            let mut remaining = info_work(work, records.count)?;
             let first = first_id(records)?;
-            let directory = open_directory_with_work(split(v)?.1, work)?;
+            let raw_groups = split(v)?.1;
+            let directory = match &mut remaining {
+                Some(work) => open_directory_with_remaining(raw_groups, work)?,
+                None => open_directory(raw_groups)?,
+            };
             let view = StreamRecords::seek(
                 records,
                 ((0, 0), false),
@@ -337,7 +357,7 @@ impl<B: NativeBackend> Native<B> {
             )?;
             let (base, registry) = nodes::split(records.data)?;
             let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer = idempotency::Registry::decode(registry)?.info();
+            let producer = producer_info(registry, remaining)?;
             render(StreamFullInfo {
                 nodes: node_info,
                 producer,
