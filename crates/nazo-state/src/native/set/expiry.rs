@@ -36,7 +36,7 @@ pub(super) fn find(value: Option<&[u8]>, name: &[u8]) -> io::Result<Option<u64>>
 }
 
 /// Stored cardinality, without allocating a member tree or visiting payload bytes.
-pub(super) fn stored_count(value: Option<&[u8]>) -> io::Result<usize> {
+pub(in crate::native) fn stored_count(value: Option<&[u8]>) -> io::Result<usize> {
     Ok(
         Ordered::open(value, if timed(value) { EXPIRING } else { SET })?
             .pack

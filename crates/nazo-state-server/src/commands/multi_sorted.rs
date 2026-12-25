@@ -1,7 +1,7 @@
 use super::{
     Args, Change, Engine, NativeExecution, RespVersion, integer, invalid, io, resp, score,
 };
-use nazo_state::native::{encode_sorted_set, sorted_set_members, sorted_set_members_bounded};
+use nazo_state::native::{encode_sorted_set, sorted_set_member_count, sorted_set_members};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy)]
@@ -192,7 +192,12 @@ fn compute<'a>(
     if let Some(mut remaining) = budget.collection_work() {
         let sources = values
             .iter()
-            .map(|value| sorted_set_members_bounded(*value, true, &mut remaining))
+            .map(|value| {
+                remaining = remaining
+                    .checked_sub(sorted_set_member_count(*value, true)?)
+                    .ok_or_else(|| invalid("ERR sorted-set operation exceeds work budget"))?;
+                sorted_set_members(*value, true)
+            })
             .collect::<io::Result<Vec<_>>>()?;
         let options = Options::parse(a, start, values.len(), operation, output)?;
         return Ok((

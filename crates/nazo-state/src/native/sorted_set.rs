@@ -199,55 +199,38 @@ fn write_sorted(mut sorted: Vec<(&[u8], f64)>) -> io::Result<Change<Vec<u8>>> {
     Ok(Change::set(out))
 }
 
-/// Borrow members and scores from one packed sorted set. Set inputs carry score one.
-pub fn sorted_set_members(
-    value: Option<&[u8]>,
-    allow_set: bool,
-) -> io::Result<BTreeMap<&[u8], f64>> {
-    let mut remaining = usize::MAX;
-    sorted_set_members_impl::<false>(value, allow_set, &mut remaining)
-}
-
-/// Limit actual source members before building the borrowed multi-key view.
-pub fn sorted_set_members_bounded<'a>(
-    value: Option<&'a [u8]>,
-    allow_set: bool,
-    remaining: &mut usize,
-) -> io::Result<BTreeMap<&'a [u8], f64>> {
-    sorted_set_members_impl::<true>(value, allow_set, remaining)
-}
-
-fn sorted_set_members_impl<'a, const BOUNDED: bool>(
-    value: Option<&'a [u8]>,
-    allow_set: bool,
-    remaining: &mut usize,
-) -> io::Result<BTreeMap<&'a [u8], f64>> {
-    let charge = |remaining: &mut usize, n| -> io::Result<()> {
-        if !BOUNDED {
-            return Ok(());
-        }
-        *remaining = remaining
-            .checked_sub(n)
-            .ok_or_else(|| crate::resource_limit("sorted-set operation exceeds work budget"))?;
-        Ok(())
-    };
+fn plain_set_input(value: Option<&[u8]>, allow_set: bool) -> io::Result<bool> {
     if allow_set && super::set::expiry::timed(value) {
         return Err(invalid(
             "ERR operation not supported on a set with member expirations",
         ));
     }
-    if allow_set && matches!(value, Some([super::ESC, b's' | b'S', ..])) {
+    Ok(allow_set && matches!(value, Some([super::ESC, b's' | b'S', ..])))
+}
+
+/// Stored cardinality of a compatible packed source, without constructing a map.
+pub fn sorted_set_member_count(value: Option<&[u8]>, allow_set: bool) -> io::Result<usize> {
+    if plain_set_input(value, allow_set)? {
+        super::set::expiry::stored_count(value)
+    } else {
+        Ok(Pack::open(value, ZSET)?.count)
+    }
+}
+
+/// Borrow members and scores from one packed sorted set. Set inputs carry score one.
+pub fn sorted_set_members(
+    value: Option<&[u8]>,
+    allow_set: bool,
+) -> io::Result<BTreeMap<&[u8], f64>> {
+    if plain_set_input(value, allow_set)? {
         let mut entries = BTreeMap::new();
         super::set::expiry::visit_set_members(value, 0, |member, _| {
-            charge(remaining, 1)?;
             entries.insert(member, 1.);
             Ok(())
         })?;
         return Ok(entries);
     }
-    let data = Pack::open(value, ZSET)?;
-    charge(remaining, data.count)?;
-    by_member(data)
+    by_member(Pack::open(value, ZSET)?)
 }
 
 pub fn encode_sorted_set(entries: BTreeMap<&[u8], f64>) -> io::Result<Change<Vec<u8>>> {
@@ -726,11 +709,14 @@ impl<B: NativeBackend> Native<B> {
                 };
                 let mut remaining = limits.1;
                 let mut members = |value| {
-                    if limits.1 == usize::MAX {
-                        sorted_set_members(value, false)
-                    } else {
-                        sorted_set_members_bounded(value, false, &mut remaining)
+                    if limits.1 != usize::MAX {
+                        remaining = remaining
+                            .checked_sub(sorted_set_member_count(value, false)?)
+                            .ok_or_else(|| {
+                                crate::resource_limit("sorted-set operation exceeds work budget")
+                            })?;
                     }
+                    sorted_set_members(value, false)
                 };
                 let mut from = members(Some(source_entry.value))?;
                 let target = lookup(dst).map(|entry| entry.value);

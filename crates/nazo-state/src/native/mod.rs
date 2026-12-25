@@ -90,7 +90,7 @@ pub use sort::{SortOptions, SortResult, sort_changes};
 pub use sorted_set::{ScoreEdit, ScoreEdits, ScoreView, SortedSetIter};
 pub use sorted_set::{
     SortedSetPop, ZAddOptions, ZMoveCondition, ZMoveSelection, encode_sorted_set,
-    sorted_set_members, sorted_set_members_bounded, sorted_set_rows, sorted_set_stream,
+    sorted_set_member_count, sorted_set_members, sorted_set_rows, sorted_set_stream,
 };
 mod increment;
 pub(crate) mod stream;
