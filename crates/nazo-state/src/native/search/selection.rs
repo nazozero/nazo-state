@@ -10,7 +10,7 @@ mod explain;
 mod lexer;
 mod parameters;
 mod parser;
-mod pattern;
+pub(super) mod pattern;
 mod positional;
 #[cfg(test)]
 #[path = "../../../tests/unit/native/search/selection/tests.rs"]

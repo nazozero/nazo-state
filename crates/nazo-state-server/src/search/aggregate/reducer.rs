@@ -647,35 +647,23 @@ fn scalar(
         });
     }
     if matches!(kind, Scalar::Distinctish | Scalar::Hll | Scalar::HllSum) {
-        let mut registers = [0u8; 256];
+        let mut sketch = nazo_state::native::search::AggregateHll::default();
         for value in values() {
             if matches!(value, Value::Missing) {
                 continue;
             }
             if matches!(kind, Scalar::HllSum) {
-                if let Value::Bytes(raw) = value
-                    && raw.len() == 261
-                    && raw[4] == 8
-                    && raw[5..].iter().all(|v| *v <= 25)
-                {
-                    for (a, b) in registers.iter_mut().zip(&raw[5..]) {
-                        *a = (*a).max(*b);
-                    }
+                if let Value::Bytes(raw) = value {
+                    sketch.merge_encoded(raw);
                 }
             } else {
-                let hash = stable_hash(value);
-                let hash = hash as u32 ^ (hash >> 32) as u32;
-                let register = &mut registers[(hash >> 24) as usize];
-                *register = (*register).max(hash.trailing_zeros().min(24) as u8 + 1);
+                sketch.add_hash(stable_hash(value));
             }
         }
         return Ok(if matches!(kind, Scalar::Hll) {
-            let mut encoded = Vec::with_capacity(261);
-            encoded.extend([0, 0, 0, 0, 8]);
-            encoded.extend(registers);
-            Value::Bytes(Cow::Owned(encoded))
+            Value::Bytes(Cow::Owned(sketch.encode()))
         } else {
-            Value::Number(hll_count(&registers))
+            Value::Number(sketch.estimate())
         });
     }
     let (mut count, mut sum, mut mean, mut variance) = (0f64, 0., 0., 0.);
@@ -745,20 +733,6 @@ fn stable_hash(value: &Value<'_>) -> u64 {
     feed(value, &mut hash);
     hash.finish()
 }
-fn hll_count(registers: &[u8; 256]) -> f64 {
-    let sum: f64 = registers.iter().map(|n| 1.0 / (1u32 << n) as f64).sum();
-    let mut estimate = (0.7213 / (1.0 + 1.079 / 256.0)) * 256.0 * 256.0 / sum;
-    if estimate <= 640. {
-        let zeros = registers.iter().filter(|n| **n == 0).count();
-        if zeros != 0 {
-            estimate = 256. * (256. / zeros as f64).ln();
-        }
-    } else if estimate > 4_294_967_296. / 30. {
-        estimate = -4_294_967_296. * (1. - estimate / 4_294_967_296.).ln();
-    }
-    estimate as usize as f64
-}
-
 struct Random(u64);
 impl Random {
     fn new() -> io::Result<Self> {

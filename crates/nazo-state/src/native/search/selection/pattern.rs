@@ -51,12 +51,31 @@ fn fuzzy(query: &[u8], word: &[u8], limit: usize) -> bool {
                 .collect()
         },
     );
+    within::<false, _>(&query, &word, limit)
+}
+
+/// Spelling accepts adjacent transpositions. Fuzzy terms use ordinary
+/// Levenshtein distance after folding the candidate.
+pub fn spelling_matches(query: &[char], text: &str, limit: usize) -> bool {
+    let word: smallvec::SmallVec<[char; 32]> = text.chars().collect();
+    within::<true, _>(query, &word, limit)
+}
+
+fn within<const TRANSPOSE: bool, T: Eq>(query: &[T], word: &[T], limit: usize) -> bool {
+    if limit >= query.len().max(word.len()) {
+        return true;
+    }
     if query.len().abs_diff(word.len()) > limit {
         return false;
     }
     let mut previous: Vec<_> = (0..=word.len()).map(|n| n.min(limit + 1)).collect();
     let mut current = vec![limit + 1; word.len() + 1];
-    for (i, &letter) in query.iter().enumerate() {
+    let mut prior = if TRANSPOSE {
+        current.clone()
+    } else {
+        Vec::new()
+    };
+    for (i, letter) in query.iter().enumerate() {
         let row = i + 1;
         let start = row.saturating_sub(limit).max(1);
         let end = row.saturating_add(limit).min(word.len());
@@ -68,7 +87,15 @@ fn fuzzy(query: &[u8], word: &[u8], limit: usize) -> bool {
         for at in start..=end {
             current[at] = (previous[at] + 1)
                 .min(current[at - 1] + 1)
-                .min(previous[at - 1] + usize::from(letter != word[at - 1]));
+                .min(previous[at - 1] + usize::from(letter != &word[at - 1]));
+            if TRANSPOSE
+                && i > 0
+                && at > 1
+                && letter == &word[at - 2]
+                && query[i - 1] == word[at - 1]
+            {
+                current[at] = current[at].min(prior[at - 2] + 1);
+            }
             best = best.min(current[at]);
         }
         if end < word.len() {
@@ -76,6 +103,9 @@ fn fuzzy(query: &[u8], word: &[u8], limit: usize) -> bool {
         }
         if best > limit {
             return false;
+        }
+        if TRANSPOSE {
+            std::mem::swap(&mut prior, &mut previous);
         }
         std::mem::swap(&mut current, &mut previous);
     }

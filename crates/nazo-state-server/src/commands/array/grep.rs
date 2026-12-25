@@ -71,6 +71,15 @@ pub(super) fn run(
     if predicates.is_empty() {
         return Err(invalid("ERR syntax error"));
     }
+    // AND and OR are idempotent. Check the original predicate count first
+    // and keep the first occurrence so compilation errors stay in order.
+    if predicates.len() > 1 {
+        let mut seen = std::collections::HashSet::new();
+        predicates.retain(|p| match p {
+            Predicate::Regular(raw, _) => seen.insert(*raw),
+            _ => true,
+        });
+    }
     for predicate in &mut predicates {
         if let Predicate::Regular(raw, compiled) = predicate {
             *compiled = Some(Expression::compile(raw, nocase)?);

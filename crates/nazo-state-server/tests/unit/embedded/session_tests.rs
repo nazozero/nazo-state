@@ -409,3 +409,39 @@ fn borrowed_multi_reads_keep_key_order_duplicates_and_binary_values() {
         }
     }
 }
+
+#[test]
+fn argrep_repeated_regex_preserves_boolean_mode_and_validation() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    ask(
+        &mut c,
+        &[b"ARSET", b"a", b"0", b"Foo", b"bar", b"foo\0"],
+        b":3\r\n",
+    );
+    for (mode, reply) in [
+        (b"AND".as_slice(), b"*0\r\n".as_slice()),
+        (b"OR", b"*2\r\n:0\r\n:1\r\n"),
+    ] {
+        ask(
+            &mut c,
+            &[
+                b"ARGREP", b"a", b"-", b"+", b"RE", b"^foo$", b"EXACT", b"bar", b"RE", b"^foo$",
+                mode, b"NOCASE",
+            ],
+            reply,
+        );
+    }
+    let mut args: Vec<&[u8]> = vec![b"ARGREP", b"a", b"-", b"+"];
+    for _ in 0..251 {
+        args.extend([b"RE".as_slice(), b"["]);
+    }
+    ask(
+        &mut c,
+        &args,
+        b"-ERR too many predicates, maximum is 250\r\n",
+    );
+    args.truncate(8);
+    assert!(c.command(&args).unwrap().starts_with(b"-"));
+}

@@ -236,3 +236,79 @@ fn indexed_field_overlay_projects_filter_dependencies_after_each_child() {
         .unwrap();
     ask(&mut c, &query(b"@tag:{red}"), b"*1\r\n:1\r\n");
 }
+
+#[test]
+fn spelling_swaps_and_grouped_hll_keep_search_replies() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    ask(
+        &mut c,
+        &[
+            b"FT.CREATE",
+            b"idx",
+            b"SCHEMA",
+            b"t",
+            b"TEXT",
+            b"NOSTEM",
+            b"SORTABLE",
+        ],
+        b"+OK\r\n",
+    );
+    ask(&mut c, &[b"HSET", b"d:1", b"t", b"hello"], b":1\r\n");
+    ask(&mut c, &[b"HSET", b"d:2", b"t", b"world"], b":1\r\n");
+    ask(
+        &mut c,
+        &[b"FT.SPELLCHECK", b"idx", b"helol"],
+        b"*1\r\n*3\r\n+TERM\r\n$5\r\nhelol\r\n*1\r\n*2\r\n$3\r\n0.5\r\n$5\r\nhello\r\n",
+    );
+    ask(
+        &mut c,
+        &[b"FT.SEARCH", b"idx", b"%helol%", b"LIMIT", b"0", b"0"],
+        b"*1\r\n:0\r\n",
+    );
+    let count = b"*2\r\n:1\r\n*2\r\n$1\r\nn\r\n$1\r\n2\r\n";
+    ask(
+        &mut c,
+        &[
+            b"FT.AGGREGATE",
+            b"idx",
+            b"*",
+            b"GROUPBY",
+            b"0",
+            b"REDUCE",
+            b"COUNT_DISTINCTISH",
+            b"1",
+            b"@t",
+            b"AS",
+            b"n",
+        ],
+        count,
+    );
+    ask(
+        &mut c,
+        &[
+            b"FT.AGGREGATE",
+            b"idx",
+            b"*",
+            b"GROUPBY",
+            b"1",
+            b"@t",
+            b"REDUCE",
+            b"HLL",
+            b"1",
+            b"@t",
+            b"AS",
+            b"h",
+            b"GROUPBY",
+            b"0",
+            b"REDUCE",
+            b"HLL_SUM",
+            b"1",
+            b"@h",
+            b"AS",
+            b"n",
+        ],
+        count,
+    );
+}

@@ -1,5 +1,7 @@
 //! A secondary index over Redis hash or JSON documents.
 pub mod expression;
+#[doc(hidden)]
+pub use super::hyperloglog::AggregateHll;
 mod geometry;
 mod graph;
 pub use geometry::Coordinates;
@@ -12,6 +14,8 @@ mod quantized;
 pub use quantized::Calibration;
 mod scoring;
 mod selection;
+#[doc(hidden)]
+pub use selection::pattern::spelling_matches;
 mod statistics;
 #[cfg(test)]
 #[path = "../../tests/unit/native/search/token_origin_tests.rs"]

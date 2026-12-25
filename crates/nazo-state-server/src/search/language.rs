@@ -9,7 +9,7 @@ use crate::{
     resp::{self, Args, bulk, int},
     resp_codec::RespVersion,
 };
-use nazo_state::native::search::SearchIndex;
+use nazo_state::native::search::{SearchIndex, spelling_matches};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
@@ -100,28 +100,6 @@ pub(super) fn syndump(index: &SearchIndex, v: RespVersion, out: &mut Vec<u8>) {
     }
 }
 
-fn distance(a: &[char], b: &[char], limit: usize) -> usize {
-    if a.len().abs_diff(b.len()) > limit {
-        return limit + 1;
-    }
-    let mut old = (0..=b.len()).collect::<Vec<_>>();
-    let mut prior = old.clone();
-    let mut next = vec![0; b.len() + 1];
-    for (i, ac) in a.iter().enumerate() {
-        next[0] = i + 1;
-        for (j, bc) in b.iter().enumerate() {
-            next[j + 1] = (old[j] + usize::from(ac != bc))
-                .min(next[j] + 1)
-                .min(old[j + 1] + 1);
-            if i > 0 && j > 0 && *ac == b[j - 1] && a[i - 1] == *bc {
-                next[j + 1] = next[j + 1].min(prior[j - 1] + 1);
-            }
-        }
-        std::mem::swap(&mut prior, &mut old);
-        std::mem::swap(&mut old, &mut next);
-    }
-    old[b.len()]
-}
 pub(super) fn spell(
     index: &SearchIndex,
     dictionaries: &Dictionaries,
@@ -190,7 +168,9 @@ pub(super) fn spell(
             .chars()
             .collect::<Vec<_>>();
         let mut candidates = BTreeMap::new();
-        for (&candidate, &count) in &vocabulary {
+        let indexed = vocabulary.iter().map(|(&term, &count)| (term, Some(count)));
+        let included = include.iter().map(|&term| (term, None));
+        for (candidate, hits) in indexed.chain(included) {
             if candidate.len() > 512 {
                 continue;
             }
@@ -198,24 +178,15 @@ pub(super) fn spell(
             if work > 16 * 1024 * 1024 {
                 return Err(invalid("ERR spelling query exceeds work limit"));
             }
-            let text = std::str::from_utf8(candidate)
-                .map_err(|_| invalid("ERR invalid indexed term UTF-8"))?;
-            if distance(&chars, &text.chars().collect::<Vec<_>>(), limit) <= limit {
-                candidates.insert(candidate, count);
-            }
-        }
-        for &candidate in &include {
-            if candidate.len() > 512 {
-                continue;
-            }
-            work = work.saturating_add(chars.len().saturating_mul(candidate.len()));
-            if work > 16 * 1024 * 1024 {
-                return Err(invalid("ERR spelling query exceeds work limit"));
-            }
-            let text = std::str::from_utf8(candidate)
-                .map_err(|_| invalid("ERR invalid dictionary UTF-8"))?;
-            if distance(&chars, &text.chars().collect::<Vec<_>>(), limit) <= limit {
-                candidates.entry(candidate).or_insert(0);
+            let text = std::str::from_utf8(candidate).map_err(|_| {
+                invalid(if hits.is_some() {
+                    "ERR invalid indexed term UTF-8"
+                } else {
+                    "ERR invalid dictionary UTF-8"
+                })
+            })?;
+            if spelling_matches(&chars, text, limit) {
+                candidates.entry(candidate).or_insert(hits.unwrap_or(0));
             }
         }
         let mut candidates = candidates.into_iter().collect::<Vec<_>>();
