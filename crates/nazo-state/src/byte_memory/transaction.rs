@@ -212,6 +212,72 @@ impl ByteStore {
         (hash, self.shard_id(hash))
     }
 
+    /// Adaptive contention-free multi-put: locks shard 0 blocking, then greedily acquires
+    /// additional shards for `entries[1..]` via non-blocking `try_write()`. Stops immediately
+    /// on the first contended shard (zero deadlock risk, zero shard-lock convoying).
+    /// Calls `commit(m, &protected)` under all held guards and publishes `entries[..m]`
+    /// in exact sequential order, retiring old payloads after dropping all guards.
+    #[cfg(feature = "persistence")]
+    pub(crate) fn put_many_borrowed_prefix(
+        &self,
+        entries: &[(&[u8], &[u8])],
+        commit: impl FnOnce(usize, &[bool]) -> io::Result<()>,
+    ) -> io::Result<usize> {
+        let n = entries.len();
+        if n == 0 {
+            return Ok(0);
+        }
+        #[cfg(feature = "search")]
+        let check_search = self.search.generation() != 0;
+        let (h0, s0) = self.write_route(entries[0].0);
+        let mut guards: SmallVec<[(usize, super::TableWrite<'_>); 16]> = SmallVec::new();
+        let mut routes: SmallVec<[(u64, usize); 16]> = SmallVec::new();
+        guards.push((s0, self.shards[s0].table.write()));
+        #[cfg(feature = "search")]
+        if check_search && self.search.matches(entries[0].0) {
+            return Ok(0);
+        }
+        routes.push((h0, 0));
+        for &(key, _) in &entries[1..] {
+            #[cfg(feature = "search")]
+            if check_search && self.search.matches(key) {
+                break;
+            }
+            let (hash, sid) = self.write_route(key);
+            if let Some(gidx) = guards.iter().position(|g| g.0 == sid) {
+                routes.push((hash, gidx));
+            } else if let Some(guard) = self.shards[sid].table.try_write() {
+                let gidx = guards.len();
+                guards.push((sid, guard));
+                routes.push((hash, gidx));
+            } else {
+                break;
+            }
+        }
+        let m = routes.len();
+        let now = Instant::now();
+        let mut protected: SmallVec<[bool; 16]> = SmallVec::with_capacity(m);
+        for (&(key, _), &(hash, gidx)) in entries[..m].iter().zip(&routes) {
+            protected.push(guards[gidx].1.protected_at(hash, key, now));
+        }
+        commit(m, &protected)?;
+        let mut retired: SmallVec<[_; 16]> = SmallVec::new();
+        for ((&(key, value), &(hash, gidx)), &prot) in
+            entries[..m].iter().zip(&routes).zip(&protected)
+        {
+            let table = &mut guards[gidx].1;
+            if let Some(old) = self.publish_borrowed(table, hash, key, value) {
+                retired.push(old);
+            }
+            if prot {
+                table.overwrite_metadata(hash, key, true);
+            }
+        }
+        drop(guards);
+        drop(retired);
+        Ok(m)
+    }
+
     #[cfg(all(feature = "persistence", target_os = "linux"))]
     pub(crate) fn write_table(&self, id: usize) -> &super::TableLock {
         &self.shards[id].table

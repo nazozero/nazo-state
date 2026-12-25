@@ -1,6 +1,7 @@
 use super::{
     Bytes, Change, EntryRef, Instant, Operation, PersistentStore, Serialize, SystemTime, WalOp,
-    can_shorten_deadline, detached_value, encode_put, io, operation, set_put_frame_metadata,
+    can_shorten_deadline, detached_value, encode_put, encode_put_many, io, operation,
+    set_put_frame_metadata,
 };
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
@@ -189,6 +190,34 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()?;
         Ok(result)
     }
+    /// Adaptive contention-free batch put: commits a prefix `entries[..m]` in one WAL frame.
+    pub fn put_many_borrowed_prefix(&self, entries: &[(&[u8], &[u8])]) -> io::Result<usize> {
+        self.healthy()?;
+        if entries.is_empty() {
+            return Ok(0);
+        }
+        #[cfg(not(feature = "search"))]
+        if self.opaque_search_catalog() {
+            return Ok(0);
+        }
+        let prefix = crate::journal::FRAME_HEADER_LEN;
+        let m = self
+            .inner
+            .put_many_borrowed_prefix(entries, |m, protected| {
+                self.healthy()?;
+                let mut frame = encode_put_many(
+                    &entries[..m],
+                    protected,
+                    crate::commit::lanes::take_frame_buf(),
+                    prefix,
+                )?;
+                crate::journal::seal_frame(&mut frame);
+                self.journal.append_framed(frame)
+            })?;
+        self.healthy()?;
+        Ok(m)
+    }
+
     pub fn put(&self, key: &[u8], value: &[u8], at: Option<Instant>) -> io::Result<()> {
         if at.is_some() {
             #[cfg(feature = "search")]
@@ -229,7 +258,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         // A blind permanent put's WAL bytes depend only on its input. Build the
         // exact frame and header outside the shard lock; append and publish under that lock.
         self.healthy()?;
-        let mut frame = encode_put(key, value, Vec::new(), crate::journal::FRAME_HEADER_LEN)?;
+        let mut frame = encode_put(
+            key,
+            value,
+            crate::commit::lanes::take_frame_buf(),
+            crate::journal::FRAME_HEADER_LEN,
+        )?;
         crate::journal::seal_frame(&mut frame);
         #[cfg(not(feature = "search"))]
         let subexpiry = native && crate::native::has_subexpiry(value);

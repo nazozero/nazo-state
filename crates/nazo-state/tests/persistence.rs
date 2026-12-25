@@ -221,3 +221,115 @@ fn concurrent_redemptions_build_one_receipt() -> std::io::Result<()> {
     assert_eq!(receipts, 1);
     Ok(())
 }
+
+#[test]
+fn put_many_borrowed_prefix_semantics_and_checkpoint_recovery() -> std::io::Result<()> {
+    let dir = Directory::new();
+    {
+        let store = nazo_state::WriteStore::open(&dir.0)?;
+        // Seed a key with active TTL and a key with no_evict=true.
+        store.insert_until(
+            b"ttl_key".to_vec(),
+            b"old_ttl".to_vec(),
+            Instant::now() + Duration::from_secs(3600),
+        )?;
+        store.ordered_batch(&[b"prot_key"], |b| {
+            b.put_object(0, b"old_prot".to_vec(), None, true)?;
+            b.finish_command()
+        })?;
+        store.insert(b"lru_key".to_vec(), b"old_lru".to_vec())?;
+        let access_before = store.ordered_batch(&[b"lru_key"], |b| {
+            Ok(b.entry(0).expect("lru_key").access_word)
+        })?;
+        #[cfg(feature = "key-watch")]
+        let watches = store.watch_keys(&[b"dup_key"])?;
+
+        // Batch with AccessNoTouch preserves access metadata, clears TTL, preserves no_evict,
+        // handles same-key overwrite in order, and bumps WATCH version.
+        {
+            let _no_touch = nazo_state::AccessNoTouch::client(true);
+            let pairs: [(&[u8], &[u8]); 5] = [
+                (b"dup_key", b"first"),
+                (b"dup_key", b"second"),
+                (b"ttl_key", b"cleared"),
+                (b"prot_key", b"new_prot"),
+                (b"lru_key", b"new_lru"),
+            ];
+            let mut offset = 0;
+            while offset < pairs.len() {
+                let n = store.put_many_borrowed_prefix(&pairs[offset..])?;
+                assert!(n >= 1);
+                offset += n;
+            }
+        }
+        assert_eq!(
+            store.read(b"dup_key", |v| v.map(<[u8]>::to_vec))?,
+            Some(b"second".to_vec())
+        );
+        assert_eq!(store.ttl(b"ttl_key")?, Some(None));
+        let (prot_after, access_after) = store.ordered_batch(&[b"prot_key", b"lru_key"], |b| {
+            Ok((
+                b.entry(0).expect("prot_key").no_evict,
+                b.entry(1).expect("lru_key").access_word,
+            ))
+        })?;
+        assert!(prot_after);
+        assert_eq!(access_after, access_before);
+        #[cfg(feature = "key-watch")]
+        assert!(!watches[0].unchanged_at(Instant::now()));
+
+        // Concurrent checkpoint + batched puts + reopen.
+        std::thread::scope(|s| {
+            let st = &store;
+            let h = s.spawn(move || {
+                for wave in 0..20u32 {
+                    let k0 = format!("ck:a:{wave}");
+                    let k1 = format!("ck:b:{wave}");
+                    let v0 = format!("va:{wave}");
+                    let v1 = format!("vb:{wave}");
+                    let batch = [
+                        (k0.as_bytes(), v0.as_bytes()),
+                        (k1.as_bytes(), v1.as_bytes()),
+                    ];
+                    let mut done = 0;
+                    while done < batch.len() {
+                        done += st.put_many_borrowed_prefix(&batch[done..]).unwrap();
+                    }
+                }
+            });
+            st.checkpoint().unwrap();
+            h.join().unwrap();
+        });
+    }
+    let reopened = nazo_state::WriteStore::open(&dir.0)?;
+    assert_eq!(
+        reopened.read(b"dup_key", |v| v.map(<[u8]>::to_vec))?,
+        Some(b"second".to_vec())
+    );
+    assert_eq!(
+        reopened.read(b"ttl_key", |v| v.map(<[u8]>::to_vec))?,
+        Some(b"cleared".to_vec())
+    );
+    assert_eq!(reopened.ttl(b"ttl_key")?, Some(None));
+    assert_eq!(
+        reopened.read(b"prot_key", |v| v.map(<[u8]>::to_vec))?,
+        Some(b"new_prot".to_vec())
+    );
+    let reopened_prot = reopened.ordered_batch(&[b"prot_key"], |b| {
+        Ok(b.entry(0).expect("prot_key").no_evict)
+    })?;
+    assert!(reopened_prot);
+    for wave in 0..20u32 {
+        let k0 = format!("ck:a:{wave}");
+        let k1 = format!("ck:b:{wave}");
+        assert_eq!(
+            reopened.read(k0.as_bytes(), |v| v.map(<[u8]>::to_vec))?,
+            Some(format!("va:{wave}").into_bytes())
+        );
+        assert_eq!(
+            reopened.read(k1.as_bytes(), |v| v.map(<[u8]>::to_vec))?,
+            Some(format!("vb:{wave}").into_bytes())
+        );
+    }
+    Ok(())
+}

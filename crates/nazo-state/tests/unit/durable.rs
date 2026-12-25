@@ -302,21 +302,21 @@ fn layout_matches_linux_baseline() {
             size_of::<PersistentStore<true>>(),
             align_of::<PersistentStore<true>>()
         ),
-        (464, 8)
+        (768, 64)
     );
     assert_eq!(
         (
             size_of::<PersistentStore<false>>(),
             align_of::<PersistentStore<false>>()
         ),
-        (464, 8)
+        (768, 64)
     );
     assert_eq!(
         (
             size_of::<PublishFirstStore<true>>(),
             align_of::<PublishFirstStore<true>>()
         ),
-        (464, 8)
+        (768, 64)
     );
     assert_eq!(
         (
@@ -631,4 +631,32 @@ fn publish_first_concurrent_checkpoint_publish_fault_fences_and_preserves_barrie
         }
     }
     Ok(())
+}
+
+#[test]
+fn put_many_wal_write_failure_fences_store_without_mutating_memory() {
+    let dir = std::env::temp_dir().join(format!("nazo-put-many-wal-fail-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
+    journal.fail_writes();
+    let store = PersistentStore::<false> {
+        inner: ByteStore::new(4),
+        #[cfg(target_os = "linux")]
+        put_lanes: Box::default(),
+        journal: Committer::new(journal),
+        checkpoint: parking_lot::Mutex::new(None),
+        #[cfg(feature = "fixed-clock")]
+        clock: None,
+    };
+    store.inner.put(b"k1", b"init", None).unwrap();
+    let pairs: [(&[u8], &[u8]); 2] = [(b"k1", b"bad1"), (b"k2", b"bad2")];
+    assert!(store.put_many_borrowed_prefix(&pairs).is_err());
+    assert!(store.journal.is_failed());
+    assert_eq!(
+        store.inner.get_owned(b"k1").as_deref(),
+        Some(b"init".as_slice())
+    );
+    assert_eq!(store.inner.get_owned(b"k2"), None);
+    drop(store);
+    let _ = std::fs::remove_dir_all(&dir);
 }
