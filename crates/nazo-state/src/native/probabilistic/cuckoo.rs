@@ -27,30 +27,22 @@ fn free(filter: &[u8], bucket_size: usize, hash: u64, fp: u8) -> Option<usize> {
     })
 }
 impl<'a> Cuckoo<'a> {
-    pub fn new(
+    /// Initial filter footprint in the same accounting units as info().
+    pub fn initial_memory_usage(
         capacity: u64,
         bucket_size: u32,
         iterations: u32,
         expansion: u32,
-    ) -> io::Result<Self> {
-        Self::new_impl::<false>(capacity, bucket_size, iterations, expansion, 0)
+    ) -> io::Result<usize> {
+        Self::bucket_layout(capacity, bucket_size, iterations, expansion)
+            .map(|(_, n)| n.saturating_add(56))
     }
-    pub fn new_bounded(
+    fn bucket_layout(
         capacity: u64,
         bucket_size: u32,
         iterations: u32,
         expansion: u32,
-        byte_limit: usize,
-    ) -> io::Result<Self> {
-        Self::new_impl::<true>(capacity, bucket_size, iterations, expansion, byte_limit)
-    }
-    fn new_impl<const BOUNDED: bool>(
-        capacity: u64,
-        bucket_size: u32,
-        iterations: u32,
-        expansion: u32,
-        byte_limit: usize,
-    ) -> io::Result<Self> {
+    ) -> io::Result<(u64, usize)> {
         if bucket_size == 0 || bucket_size > 255 {
             return Err(invalid("BUCKETSIZE: value must be in the range [1, 255]"));
         }
@@ -70,18 +62,24 @@ impl<'a> Cuckoo<'a> {
         let buckets = (capacity / u64::from(bucket_size))
             .checked_next_power_of_two()
             .ok_or_else(|| invalid("ERR allocation failed"))?;
+        let n = usize::try_from(buckets)
+            .ok()
+            .and_then(|b| b.checked_mul(bucket_size as usize))
+            .ok_or_else(|| invalid("ERR allocation failed"))?;
+        Ok((buckets, n))
+    }
+    pub fn new(
+        capacity: u64,
+        bucket_size: u32,
+        iterations: u32,
+        expansion: u32,
+    ) -> io::Result<Self> {
+        let (buckets, n) = Self::bucket_layout(capacity, bucket_size, iterations, expansion)?;
         let expansion = if expansion == 0 {
             0
         } else {
             expansion.checked_next_power_of_two().unwrap_or(0)
         };
-        let n = usize::try_from(buckets)
-            .ok()
-            .and_then(|b| b.checked_mul(bucket_size as usize))
-            .ok_or_else(|| invalid("ERR allocation failed"))?;
-        if BOUNDED && n.saturating_add(56) > byte_limit {
-            return Err(crate::resource_limit("sketch exceeds value budget"));
-        }
         Ok(Self {
             bucket_size,
             iterations,

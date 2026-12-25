@@ -52,12 +52,7 @@ fn ratio(value: f64) -> String {
     }
 }
 impl<'a> BloomFilter<'a> {
-    fn new<const BOUNDED: bool>(
-        mut capacity: u64,
-        error: f64,
-        options: u32,
-        byte_limit: usize,
-    ) -> io::Result<Self> {
+    fn layout(mut capacity: u64, error: f64, options: u32) -> io::Result<(u64, f64, u8, usize)> {
         if capacity == 0 {
             return Err(invalid("ERR capacity must be greater than 0"));
         }
@@ -101,6 +96,16 @@ impl<'a> BloomFilter<'a> {
             .and_then(|bits| bits.checked_add(63))
             .and_then(|bits| (bits / 64).checked_mul(8))
             .ok_or_else(|| invalid("ERR allocation failed"))?;
+        Ok((capacity, per, power, bytes))
+    }
+
+    fn new<const BOUNDED: bool>(
+        capacity: u64,
+        error: f64,
+        options: u32,
+        byte_limit: usize,
+    ) -> io::Result<Self> {
+        let (capacity, per, power, bytes) = Self::layout(capacity, error, options)?;
         if BOUNDED && bytes > byte_limit {
             return Err(crate::resource_limit("sketch exceeds value budget"));
         }
@@ -160,41 +165,40 @@ impl<'a> BloomFilter<'a> {
     }
 }
 impl<'a> Bloom<'a> {
-    pub fn new(capacity: u64, error: f64, expansion: u32, scalable: bool) -> io::Result<Self> {
-        Self::new_impl::<false>(capacity, error, expansion, scalable, 0)
-    }
-    pub fn new_bounded(
-        capacity: u64,
-        error: f64,
-        expansion: u32,
-        scalable: bool,
-        byte_limit: usize,
-    ) -> io::Result<Self> {
-        Self::new_impl::<true>(capacity, error, expansion, scalable, byte_limit)
-    }
-    fn new_impl<const BOUNDED: bool>(
-        capacity: u64,
-        error: f64,
-        expansion: u32,
-        scalable: bool,
-        byte_limit: usize,
-    ) -> io::Result<Self> {
+    fn initial_scalable(capacity: u64, expansion: u32, scalable: bool) -> io::Result<bool> {
         if capacity == 0 || capacity > 1_073_741_824 {
             return Err(invalid("ERR capacity must be in the range [1, 1073741824]"));
         }
         if expansion > 32768 {
             return Err(invalid("ERR expansion must be in the range [0, 32768]"));
         }
-        let scalable = scalable && expansion != 0;
+        Ok(scalable && expansion != 0)
+    }
+
+    /// Initial filter footprint in the same accounting units as info().
+    pub fn initial_memory_usage(
+        capacity: u64,
+        error: f64,
+        expansion: u32,
+        scalable: bool,
+    ) -> io::Result<usize> {
+        let scalable = Self::initial_scalable(capacity, expansion, scalable)?;
+        let (_, _, _, bytes) =
+            BloomFilter::layout(capacity, error * if scalable { 0.5 } else { 1. }, 5)?;
+        Ok(bytes.saturating_add(96))
+    }
+
+    pub fn new(capacity: u64, error: f64, expansion: u32, scalable: bool) -> io::Result<Self> {
+        let scalable = Self::initial_scalable(capacity, expansion, scalable)?;
         Ok(Self {
             expansion,
             scalable,
             options: 5,
-            filters: vec![BloomFilter::new::<BOUNDED>(
+            filters: vec![BloomFilter::new::<false>(
                 capacity,
                 error * if scalable { 0.5 } else { 1. },
                 5,
-                byte_limit.saturating_sub(96),
+                0,
             )?],
         })
     }

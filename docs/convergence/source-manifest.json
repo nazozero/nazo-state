@@ -358,8 +358,8 @@
       "sha256": "0445f4d565ed68e1a6071448d53ade3194a6222ebbff7cd8b555a24d9b7cc1bb"
     },
     "crates/nazo-state-server/src/commands/probabilistic.rs": {
-      "bytes": 51953,
-      "sha256": "76edbe4cd8160848a2f5154afd996c7a84d50aa26a5ba25ed030ebf4009de080"
+      "bytes": 52155,
+      "sha256": "967a27be2fbd428d3593fa4ac295a75c63487079fd23f4500f3b78605a50b535"
     },
     "crates/nazo-state-server/src/commands/probabilistic/digest.rs": {
       "bytes": 15269,
@@ -1986,24 +1986,24 @@
       "sha256": "dc322703c920df9770a467b0d4640a34910feedbc9f6e6f278c57ecf2b4fd70d"
     },
     "crates/nazo-state/src/native/probabilistic/bloom.rs": {
-      "bytes": 18109,
-      "sha256": "9670454bbdcf4922334651f6c3b647bff94ed5dedbbbb8a47c352c7af9d1e32b"
+      "bytes": 18422,
+      "sha256": "af3414bf119b1c27cab7802c71d969dad5d8583bd2088a52fe652fd722f27fc7"
     },
     "crates/nazo-state/src/native/probabilistic/countmin.rs": {
       "bytes": 6680,
       "sha256": "187d112716e0ba938aa83a3721f74c9b636121660c56158bb59e1a67f53bcf8b"
     },
     "crates/nazo-state/src/native/probabilistic/cuckoo.rs": {
-      "bytes": 19100,
-      "sha256": "881d540f30b657e73871641400a824a5d97a25724ddc8d9dac54590b5679ce6e"
+      "bytes": 19047,
+      "sha256": "29d6bcfd72418d8941925a6c8e6eec207248a8777e283e976e0c599b06efa35d"
     },
     "crates/nazo-state/src/native/probabilistic/digest.rs": {
       "bytes": 17174,
       "sha256": "c34407c8e6ed1ec1d1c0d9bd23e5818210137134373ea046049e54d26ff91355"
     },
     "crates/nazo-state/src/native/probabilistic/topk.rs": {
-      "bytes": 14362,
-      "sha256": "3ba4a0a5c90a466082a85c0bd7e2a16f635201340b5d96fc7f4a8e430e8c0721"
+      "bytes": 14174,
+      "sha256": "b10371d5e8cc2add7862563ad6e7a1f440fbce5552787ef0d06aa9348d366dd0"
     },
     "crates/nazo-state/src/native/published.rs": {
       "bytes": 13430,
@@ -2392,6 +2392,10 @@
     "crates/nazo-state/tests/persistence.rs": {
       "bytes": 7842,
       "sha256": "00b67562a5225a1e0c7bac898962c9483ca0fa5b9cb69149ff965ead24bcb7c9"
+    },
+    "crates/nazo-state/tests/probabilistic_initial_size.rs": {
+      "bytes": 2254,
+      "sha256": "d36d263a0f9253019a60068fa06abc7634535ed37442585d0955c907f5f1c8f6"
     },
     "crates/nazo-state/tests/pubsub.rs": {
       "bytes": 6204,

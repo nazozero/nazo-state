@@ -214,11 +214,12 @@ fn create_cuckoo(
     expansion: u32,
     max_bytes: Option<usize>,
 ) -> io::Result<Cuckoo<'static>> {
-    if let Some(max_bytes) = max_bytes {
-        Cuckoo::new_bounded(capacity, bucket, iterations, expansion, max_bytes)
-    } else {
-        Cuckoo::new(capacity, bucket, iterations, expansion)
+    if let Some(max_bytes) = max_bytes
+        && Cuckoo::initial_memory_usage(capacity, bucket, iterations, expansion)? > max_bytes
+    {
+        return Err(invalid("ERR sketch exceeds value budget"));
     }
+    Cuckoo::new(capacity, bucket, iterations, expansion)
 }
 fn create_bloom(
     capacity: u64,
@@ -227,11 +228,12 @@ fn create_bloom(
     scalable: bool,
     max_bytes: Option<usize>,
 ) -> io::Result<Bloom<'static>> {
-    if let Some(max_bytes) = max_bytes {
-        Bloom::new_bounded(capacity, error, expansion, scalable, max_bytes)
-    } else {
-        Bloom::new(capacity, error, expansion, scalable)
+    if let Some(max_bytes) = max_bytes
+        && Bloom::initial_memory_usage(capacity, error, expansion, scalable)? > max_bytes
+    {
+        return Err(invalid("ERR sketch exceeds value budget"));
     }
+    Bloom::new(capacity, error, expansion, scalable)
 }
 fn exists_error(error: io::Error, message: &'static str) -> io::Error {
     if SketchError::Exists.matches(&error) {
@@ -588,11 +590,12 @@ fn topk<E: Engine>(
             } else {
                 (8, 7, 0.9)
             };
-            let sketch = if let Some(bytes) = budget.max_value_bytes() {
-                TopK::new_bounded(k, width, depth, decay, bytes)?
-            } else {
-                TopK::new(k, width, depth, decay)?
-            };
+            if let Some(bytes) = budget.max_value_bytes()
+                && TopK::initial_memory_usage(k, width, depth, decay)? > bytes
+            {
+                return Err(invalid("ERR sketch exceeds value budget"));
+            }
+            let sketch = TopK::new(k, width, depth, decay)?;
             db.sketch_create(key, Sketch::TopK(sketch))
                 .map_err(|e| exists_error(e, "TopK: key already exists"))?;
             super::scalar_ok(sink, out);

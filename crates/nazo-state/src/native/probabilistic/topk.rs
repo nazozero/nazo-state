@@ -17,25 +17,15 @@ pub struct TopKMember<'a> {
     pub count: u32,
 }
 impl<'a> TopK<'a> {
-    pub fn new(k: u32, width: u32, depth: u32, decay: f64) -> io::Result<Self> {
-        Self::new_impl::<false>(k, width, depth, decay, 0)
+    /// Initial counter and member-heap footprint, including the empty
+    /// representation header. Calculates the size without allocating.
+    pub fn initial_memory_usage(k: u32, width: u32, depth: u32, decay: f64) -> io::Result<usize> {
+        Ok(Self::bucket_bytes(k, width, depth, decay)?
+            .saturating_add((k as usize).saturating_mul(std::mem::size_of::<TopKMember<'_>>()))
+            .saturating_add(34))
     }
-    pub fn new_bounded(
-        k: u32,
-        width: u32,
-        depth: u32,
-        decay: f64,
-        byte_limit: usize,
-    ) -> io::Result<Self> {
-        Self::new_impl::<true>(k, width, depth, decay, byte_limit)
-    }
-    fn new_impl<const BOUNDED: bool>(
-        k: u32,
-        width: u32,
-        depth: u32,
-        decay: f64,
-        byte_limit: usize,
-    ) -> io::Result<Self> {
+
+    fn bucket_bytes(k: u32, width: u32, depth: u32, decay: f64) -> io::Result<usize> {
         if k == 0 {
             return Err(invalid("TopK: invalid k"));
         }
@@ -48,18 +38,14 @@ impl<'a> TopK<'a> {
         if !decay.is_finite() || decay <= 0. || decay > 1. {
             return Err(invalid("TopK: invalid decay value. must be '<= 1' & '> 0'"));
         }
-        let bytes = (width as usize)
+        (width as usize)
             .checked_mul(depth as usize)
             .and_then(|n| n.checked_mul(8))
-            .ok_or_else(|| invalid("TopK: insufficient memory"))?;
-        if BOUNDED
-            && bytes
-                .saturating_add((k as usize).saturating_mul(std::mem::size_of::<TopKMember<'_>>()))
-                .saturating_add(34)
-                > byte_limit
-        {
-            return Err(crate::resource_limit("sketch exceeds value budget"));
-        }
+            .ok_or_else(|| invalid("TopK: insufficient memory"))
+    }
+
+    pub fn new(k: u32, width: u32, depth: u32, decay: f64) -> io::Result<Self> {
+        let bytes = Self::bucket_bytes(k, width, depth, decay)?;
         let mut heap = Vec::new();
         heap.try_reserve_exact(k as usize)
             .map_err(|_| invalid("TopK: insufficient memory"))?;
