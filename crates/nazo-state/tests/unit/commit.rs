@@ -1190,3 +1190,58 @@ fn seal_returns_exact_pre_cut_ticket_even_when_post_cut_writes_commit() -> io::R
     check::<false>()?;
     check::<true>()
 }
+
+#[test]
+fn credit_lease_avoids_false_backpressure_with_sixteen_idle_producers_and_reclaims() {
+    let dir = Directory::new();
+    let j = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
+    let ready = Barrier::new(17);
+    let release = Barrier::new(17);
+    thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(16);
+        for i in 0..16u8 {
+            let (j, ready, release) = (&j, &ready, &release);
+            handles.push(scope.spawn(move || {
+                capture(j.identity(), || j.append(vec![i; 64]).unwrap());
+                ready.wait();
+                release.wait();
+            }));
+        }
+        ready.wait();
+        j.drain_visible().unwrap();
+        // 16 idle producers each hold ~64 KiB leased credit (>= 1 MiB reserved),
+        // yet actual in-flight bytes are 0 so early reply MUST remain enabled.
+        assert_eq!(j.ingress.budget.lease_holders.load(Ordering::Relaxed), 16);
+        assert!(j.ingress.budget.bytes.load(Ordering::Relaxed) >= 15 * 64 * 1024);
+        capture(j.identity(), || {
+            j.append(vec![99; 64]).unwrap();
+            assert!(
+                can_reply_early(),
+                "idle producer credits must not trigger EARLY_BYTES soft backpressure"
+            );
+        });
+        j.drain_visible().unwrap();
+
+        // Real burst exceeding EARLY_BYTES actual in-flight bytes MUST trigger wait_for_write.
+        capture(j.identity(), || {
+            for _ in 0..1100 {
+                j.append(vec![7; 1024]).unwrap();
+            }
+            assert!(
+                !can_reply_early(),
+                "real in-flight burst above EARLY_BYTES must trigger soft backpressure"
+            );
+        });
+        j.drain_visible().unwrap();
+        release.wait();
+        for h in handles {
+            h.join().unwrap();
+        }
+    });
+    // All 16 worker Senders dropped; spawn a fresh thread to verify only the main
+    // thread's Sender remains, and verify all 16 worker credits were reclaimed.
+    assert_eq!(j.ingress.budget.lease_holders.load(Ordering::Relaxed), 1);
+    assert!(j.ingress.budget.bytes.load(Ordering::Relaxed) < 64 * 1024);
+    drop(j);
+    assert_eq!(dir.replay().len(), 16 + 1 + 1100);
+}

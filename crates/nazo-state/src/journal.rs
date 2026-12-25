@@ -40,7 +40,7 @@ pub(crate) struct Journal {
     // Keep a separate inode locked while checkpoint replaces the WAL inode.
     _lock: DirectoryLock,
     poisoned: bool,
-    gathered: Option<Box<[u8; 32768]>>,
+    gathered: Option<Box<[u8; 262_144]>>,
     #[cfg(test)]
     syncs: usize,
 }
@@ -176,7 +176,7 @@ impl Journal {
             let mut used = 0;
             for frame in frames.by_ref() {
                 let len = frame.len();
-                if len > 512 {
+                if len > 2048 {
                     if let Some(bytes) = &buffer {
                         file.write_all(&bytes[..used])?;
                     }
@@ -186,7 +186,7 @@ impl Journal {
                         if cfg!(target_os = "linux") { 128 } else { 32 },
                     );
                 }
-                let scratch = buffer.get_or_insert_with(|| Box::new([0; 32768]));
+                let scratch = buffer.get_or_insert_with(|| Box::new([0; 262_144]));
                 if used + len > scratch.len() {
                     file.write_all(&scratch[..used])?;
                     used = 0;

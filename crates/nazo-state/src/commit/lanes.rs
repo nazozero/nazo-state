@@ -10,9 +10,12 @@ use std::cell::RefCell;
 // never takes State again on rollover. Every page except the tail
 // is backed by charged frames and is dropped as soon as it drains.
 const SLOTS: usize = 256;
-// Covers one large document or one 4 KiB pipeline per producer.
+// Covers one large document or hot small-frame reuse pool per producer.
 // Independent of forward admission; recycling never delays acknowledgement.
 const RECYCLE_BYTES: usize = 2 * 1024 * 1024;
+const POOL_CAP: usize = 128;
+const LEASE_BYTES: usize = 64 * 1024;
+const MAX_INGRESS_BYTES: usize = 64 * 1024 * 1024;
 struct Lane(rtrb::Consumer<Slot>);
 pub(super) struct Mailbox {
     incoming: Lane,
@@ -20,10 +23,28 @@ pub(super) struct Mailbox {
     retained: std::sync::Arc<AtomicUsize>,
 }
 
+#[derive(Default)]
+pub(super) struct IngressBudget {
+    pub(super) bytes: AlignedUsize,
+    pub(super) lease_holders: AlignedUsize,
+}
+
 struct Sender {
     outgoing: Producer<Slot>,
     returned: rtrb::Consumer<Vec<u8>>,
     retained: std::sync::Arc<AtomicUsize>,
+    budget: std::sync::Arc<IngressBudget>,
+    credit: usize,
+}
+
+impl Drop for Sender {
+    fn drop(&mut self) {
+        if self.credit != 0 {
+            self.budget.lease_holders.fetch_sub(1, Ordering::Relaxed);
+            self.budget.bytes.fetch_sub(self.credit, Ordering::Relaxed);
+            self.credit = 0;
+        }
+    }
 }
 
 impl Mailbox {
@@ -80,14 +101,32 @@ pub(super) fn collect() {
     LANE.with_borrow_mut(|cached| {
         if let Some((_, sender)) = cached {
             let mut released = 0;
-            while let Ok(bytes) = sender.returned.pop() {
-                released += bytes.capacity();
-            }
+            POOL.with_borrow_mut(|pool| {
+                while let Ok(mut bytes) = sender.returned.pop() {
+                    released += bytes.capacity();
+                    if pool.len() < POOL_CAP && bytes.capacity() <= 8192 {
+                        bytes.clear();
+                        pool.push(bytes);
+                    }
+                }
+            });
             if released != 0 {
                 sender.retained.fetch_sub(released, Ordering::Relaxed);
             }
+            if sender.credit != 0
+                && sender.budget.bytes.load(Ordering::Relaxed) >= MAX_INGRESS_BYTES / 2
+            {
+                let give = std::mem::take(&mut sender.credit);
+                sender.budget.lease_holders.fetch_sub(1, Ordering::Relaxed);
+                sender.budget.bytes.fetch_sub(give, Ordering::Relaxed);
+            }
         }
     });
+}
+
+#[inline]
+pub(crate) fn take_frame_buf() -> Vec<u8> {
+    POOL.with_borrow_mut(Vec::pop).unwrap_or_default()
 }
 
 struct Frame {
@@ -99,7 +138,7 @@ struct Frame {
 
 #[cfg(test)]
 type Pause = (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>);
-fn channel() -> (Sender, Mailbox) {
+fn channel(budget: std::sync::Arc<IngressBudget>) -> (Sender, Mailbox) {
     let (outgoing, incoming) = RingBuffer::new(SLOTS);
     let (recycle, returned) = RingBuffer::new(SLOTS);
     let retained = std::sync::Arc::new(AtomicUsize::new(0));
@@ -108,6 +147,8 @@ fn channel() -> (Sender, Mailbox) {
             outgoing,
             returned,
             retained: retained.clone(),
+            budget,
+            credit: 0,
         },
         Mailbox {
             incoming: Lane(incoming),
@@ -118,7 +159,7 @@ fn channel() -> (Sender, Mailbox) {
 }
 
 pub(crate) fn prepare() {
-    FIRST.set(Some(channel()));
+    FIRST.set(Some(channel(std::sync::Arc::new(IngressBudget::default()))));
 }
 
 thread_local! {
@@ -126,32 +167,87 @@ thread_local! {
     #[cfg(test)]
     pub(super) static PAUSE: std::cell::Cell<Option<Pause>>=const{std::cell::Cell::new(None)};
     static LANE: RefCell<Option<(usize, Sender)>> = const {RefCell::new(None)};
+    static POOL: RefCell<Vec<Vec<u8>>> = const { RefCell::new(Vec::new()) };
+}
+
+#[repr(align(64))]
+#[derive(Default)]
+pub(super) struct AlignedU64(pub(super) AtomicU64);
+impl std::ops::Deref for AlignedU64 {
+    type Target = AtomicU64;
+    #[inline(always)]
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+#[repr(align(64))]
+#[derive(Default)]
+pub(super) struct AlignedUsize(pub(super) AtomicUsize);
+impl std::ops::Deref for AlignedUsize {
+    type Target = AtomicUsize;
+    #[inline(always)]
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+#[repr(align(64))]
+pub(super) struct AlignedArcBudget(pub(super) std::sync::Arc<IngressBudget>);
+impl Default for AlignedArcBudget {
+    fn default() -> Self {
+        Self(std::sync::Arc::new(IngressBudget::default()))
+    }
+}
+impl std::ops::Deref for AlignedArcBudget {
+    type Target = IngressBudget;
+    #[inline(always)]
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 
 #[derive(Default)]
 pub(super) struct Ingress {
-    pub(super) issued: AtomicU64,
-    pub(super) completed: AtomicU64,
-    bytes: AtomicUsize,
-    waiting: AtomicUsize,
+    pub(super) issued: AlignedU64,
+    pub(super) completed: AlignedU64,
+    pub(super) budget: AlignedArcBudget,
+    waiting: AlignedUsize,
 }
 
 impl State {
     // next_ticket is the collected frontier, which can lag issuance.
     pub(super) fn gather(&mut self, limit: u64) {
+        let nlanes = self.lanes.len();
+        if nlanes == 0 {
+            return;
+        }
         while self.next_ticket < limit {
-            let Some((origin, lane)) = self.lanes.iter_mut().enumerate().find_map(|(index, l)| {
-                l.incoming.starts_at(self.next_ticket).then_some((index, l))
-            }) else {
-                break;
+            let hint = self.last_lane.min(nlanes - 1);
+            let origin = if self.lanes[hint].incoming.starts_at(self.next_ticket) {
+                hint
+            } else {
+                let mut found = None;
+                for offset in 1..nlanes {
+                    let idx = (hint + offset) % nlanes;
+                    if self.lanes[idx].incoming.starts_at(self.next_ticket) {
+                        found = Some(idx);
+                        break;
+                    }
+                }
+                let Some(idx) = found else {
+                    break;
+                };
+                self.last_lane = idx;
+                idx
             };
-            let Ok(Slot::Data(f)) = lane.incoming.0.pop() else {
+            let Ok(Slot::Data(f)) = self.lanes[origin].incoming.0.pop() else {
                 unreachable!()
             };
             self.next_ticket = f.end;
             self.queued_bytes += f.charge;
             match f.payload {
-                Payload::Single(bytes) if (4096..=RECYCLE_BYTES).contains(&bytes.capacity()) => {
+                Payload::Single(bytes) if (32..=RECYCLE_BYTES).contains(&bytes.capacity()) => {
                     self.pending.push(Payload::Return(origin, bytes));
                 }
                 other => self.pending.push(other),
@@ -187,23 +283,86 @@ impl<const SYNC: bool> Committer<SYNC> {
                 assert!(tx.push(Slot::Link(Lane(rx))).is_ok());
                 *tx = next;
             }
-            let bytes = self
-                .ingress
-                .bytes
-                .try_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
-                    let sum = used.checked_add(charge)?;
-                    (used == 0 || sum <= 64 * 1024 * 1024).then_some(sum)
-                })
-                .map_err(|_| io::Error::from(io::ErrorKind::WouldBlock))?
-                + charge;
-            let Ok(start) =
-                self.ingress
-                    .issued
-                    .try_update(Ordering::AcqRel, Ordering::Relaxed, |v| v.checked_add(n))
-            else {
-                self.ingress.bytes.fetch_sub(charge, Ordering::Relaxed);
+            if self.ingress.issued.load(Ordering::Relaxed) > u64::MAX - n {
                 return Err(exhausted());
+            }
+            // Strict credit-lease reservation: in_flight + sum(credits) <= MAX_INGRESS_BYTES.
+            // Each lease holder retains strictly < LEASE_BYTES of unused credit, so
+            // `reserved.saturating_sub(holders * LEASE_BYTES)` bounds actual in-flight bytes
+            // for soft early-reply backpressure without hot-path atomic writes.
+            let had_lease = sender.credit != 0;
+            let reserved = if sender.credit >= charge {
+                sender.credit -= charge;
+                if sender.credit == 0 {
+                    self.ingress
+                        .budget
+                        .lease_holders
+                        .fetch_sub(1, Ordering::Relaxed);
+                }
+                self.ingress.budget.bytes.load(Ordering::Relaxed)
+            } else {
+                let need = charge - sender.credit;
+                let want_lease = need.max(LEASE_BYTES);
+                match self.ingress.budget.bytes.try_update(
+                    Ordering::Relaxed,
+                    Ordering::Relaxed,
+                    |used| {
+                        let sum = used.checked_add(want_lease)?;
+                        (sum <= MAX_INGRESS_BYTES).then_some(sum)
+                    },
+                ) {
+                    Ok(prev) => {
+                        sender.credit = sender.credit + want_lease - charge;
+                        let has_lease = sender.credit != 0;
+                        if !had_lease && has_lease {
+                            self.ingress
+                                .budget
+                                .lease_holders
+                                .fetch_add(1, Ordering::Relaxed);
+                        } else if had_lease && !has_lease {
+                            self.ingress
+                                .budget
+                                .lease_holders
+                                .fetch_sub(1, Ordering::Relaxed);
+                        }
+                        prev + want_lease
+                    }
+                    Err(_) => {
+                        let prev = self
+                            .ingress
+                            .budget
+                            .bytes
+                            .try_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
+                                let sum = used.checked_add(need)?;
+                                (used == 0 || sum <= MAX_INGRESS_BYTES).then_some(sum)
+                            })
+                            .map_err(|_| io::Error::from(io::ErrorKind::WouldBlock))?;
+                        sender.credit = 0;
+                        if had_lease {
+                            self.ingress
+                                .budget
+                                .lease_holders
+                                .fetch_sub(1, Ordering::Relaxed);
+                        }
+                        prev + need
+                    }
+                }
             };
+            let holders = self.ingress.budget.lease_holders.load(Ordering::Relaxed);
+            let in_flight = reserved
+                .saturating_sub(holders.saturating_mul(LEASE_BYTES))
+                .max(charge);
+            let start = self.ingress.issued.fetch_add(n, Ordering::AcqRel);
+            if start > u64::MAX - n {
+                if sender.credit == 0 && charge != 0 {
+                    self.ingress
+                        .budget
+                        .lease_holders
+                        .fetch_add(1, Ordering::Relaxed);
+                }
+                sender.credit += charge;
+                return Err(exhausted());
+            }
             #[cfg(test)]
             if let Some((signal, resume)) = PAUSE.take() {
                 signal.send(()).unwrap();
@@ -229,13 +388,17 @@ impl<const SYNC: bool> Committer<SYNC> {
                 self.ready.notify_all();
             }
             self.healthy()?;
-            Ok((end, bytes))
+            Ok((end, in_flight))
         })
     }
 
     #[cold]
     fn register(&self) -> Sender {
-        let (sender, mailbox) = FIRST.take().unwrap_or_else(channel);
+        let (mut sender, mailbox) = FIRST
+            .take()
+            .unwrap_or_else(|| channel(self.ingress.budget.0.clone()));
+        sender.budget = self.ingress.budget.0.clone();
+        sender.credit = 0;
         let mut state = self.state.lock();
         // Only registration resizes the mailbox array. Keep no capacity
         // word in the hot state; the journal retains its original layout.
@@ -262,7 +425,10 @@ impl<const SYNC: bool> Committer<SYNC> {
     pub(super) fn release_bytes(&self, state: &mut State) {
         let charge = std::mem::take(&mut state.queued_bytes);
         if charge != 0 {
-            self.ingress.bytes.fetch_sub(charge, Ordering::Relaxed);
+            self.ingress
+                .budget
+                .bytes
+                .fetch_sub(charge, Ordering::Relaxed);
         }
     }
 
