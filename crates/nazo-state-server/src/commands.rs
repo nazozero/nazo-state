@@ -1614,11 +1614,23 @@ fn dispatch<E: Engine>(
                 let target = target.ok_or_else(|| {
                     invalid("ERR syntax error, XTRIM must be called with a trimming strategy")
                 })?;
-                scalar_integer(
-                    &mut exec.sink,
-                    out,
-                    db.xtrim_with_budget(key(), target, policy, budget.collection_work())? as i64,
-                );
+                let removed = match budget.collection_work() {
+                    Some(work) if matches!(policy, StreamDeletePolicy::KeepReferences) => {
+                        // The bounded caller already holds a staged transaction.
+                        // KEEPref needs no group traversal; preflight the native
+                        // constant-time length before invoking the ordinary trim.
+                        let count = db.xlen(key())?;
+                        if count > work
+                            && !matches!(target.threshold, StreamThreshold::MaxLen(max) if max >= count)
+                        {
+                            return Err(invalid("ERR stream trim exceeds work budget"));
+                        }
+                        db.xtrim(key(), target, policy)?
+                    }
+                    Some(work) => db.xtrim_with_budget(key(), target, policy, work)?,
+                    None => db.xtrim(key(), target, policy)?,
+                };
+                scalar_integer(&mut exec.sink, out, removed as i64);
             }
         }
         b"XCFGSET" if n >= 2 => {

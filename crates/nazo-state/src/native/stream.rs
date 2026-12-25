@@ -698,18 +698,8 @@ impl<B: NativeBackend> Native<B> {
         target: StreamTrim,
         policy: StreamDeletePolicy,
     ) -> io::Result<usize> {
-        self.xtrim_with_budget(key, target, policy, None)
-    }
-    pub fn xtrim_with_budget(
-        &self,
-        key: &[u8],
-        target: StreamTrim,
-        policy: StreamDeletePolicy,
-        work: Option<usize>,
-    ) -> io::Result<usize> {
         let mut count = 0;
-        if work.is_none()
-            && matches!(policy, StreamDeletePolicy::KeepReferences)
+        if matches!(policy, StreamDeletePolicy::KeepReferences)
             && let Some(store) = self.0.native_set_store()
             && let Some(r) = store.edit_stream(
                 key,
@@ -721,6 +711,26 @@ impl<B: NativeBackend> Native<B> {
         {
             return r.map(|_| count);
         }
+        self.trim_rows(key, target, policy, None)
+    }
+
+    pub fn xtrim_with_budget(
+        &self,
+        key: &[u8],
+        target: StreamTrim,
+        policy: StreamDeletePolicy,
+        work: usize,
+    ) -> io::Result<usize> {
+        self.trim_rows(key, target, policy, Some(work))
+    }
+
+    fn trim_rows(
+        &self,
+        key: &[u8],
+        target: StreamTrim,
+        policy: StreamDeletePolicy,
+        work: Option<usize>,
+    ) -> io::Result<usize> {
         self.edit(key, |v| {
             let (out, removed) = trim(v, target, policy, work)?;
             Ok((out.map_or(Change::Keep, Change::set), removed))

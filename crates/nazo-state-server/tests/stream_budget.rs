@@ -82,3 +82,77 @@ fn stream_metadata_work_is_bounded_for_script_callers_not_ordinary_reads() {
         );
     }
 }
+
+#[test]
+fn keepref_trim_admission_uses_native_length_and_keeps_noop_semantics() {
+    use nazo_state::{
+        ByteStore, Change,
+        native::{
+            NativeBackend,
+            stream_snapshot::{Entry, Image, Node, write},
+        },
+    };
+    use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
+    use std::borrow::Cow;
+    let count = 16_385u64;
+    let ms = 4_102_444_800_000;
+    let nodes = (0..count)
+        .step_by(128)
+        .map(|start| {
+            let entries = (start..count.min(start + 128))
+                .map(|i| Entry {
+                    id: (ms, i),
+                    fields: vec![(Cow::Borrowed(b"f"), Cow::Borrowed(b"v"))],
+                    deleted: false,
+                })
+                .collect::<Vec<_>>();
+            Node {
+                master: (ms, start),
+                names: vec![Cow::Borrowed(b"f")],
+                encoded_bytes: entries.len() * 32,
+                entries,
+            }
+        })
+        .collect();
+    let raw = write(
+        &Image {
+            nodes,
+            entries_added: count,
+            last: (ms, count - 1),
+            ..Default::default()
+        },
+        0,
+    )
+    .unwrap();
+    assert!(raw.len() < 1024 * 1024);
+    let store = ByteStore::new(2);
+    store
+        .native_update(b"s", |_| (Change::set(raw), ()))
+        .unwrap();
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut conn = runtime.connect(RespVersion::Resp2);
+    let script = b"return redis.call('XTRIM',KEYS[1],'MAXLEN',ARGV[1],'KEEPREF')";
+    assert_eq!(
+        conn.command(&[b"EVAL", script, b"1", b"s", b"16385"])
+            .unwrap(),
+        b":0\r\n"
+    );
+    let result = conn.command(&[b"EVAL", script, b"1", b"s", b"0"]).unwrap();
+    assert!(
+        result.starts_with(b"-ERR") && result.windows(11).any(|w| w == b"work budget"),
+        "{}",
+        String::from_utf8_lossy(&result)
+    );
+    assert_eq!(conn.command(&[b"XLEN", b"s"]).unwrap(), b":16385\r\n");
+    assert_eq!(
+        conn.command(&[b"XTRIM", b"s", b"MAXLEN", b"16384", b"KEEPREF"])
+            .unwrap(),
+        b":1\r\n"
+    );
+    assert_eq!(
+        conn.command(&[b"EVAL", script, b"1", b"s", b"16383"])
+            .unwrap(),
+        b":1\r\n"
+    );
+    assert_eq!(conn.command(&[b"XLEN", b"s"]).unwrap(), b":16383\r\n");
+}
