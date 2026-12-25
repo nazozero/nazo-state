@@ -48,6 +48,24 @@ impl Budget {
     pub(super) fn container(&mut self, level: usize) -> io::Result<()> {
         self.charge(32, level)
     }
+    fn rendered(
+        &mut self,
+        value: &JsonSelection<'_>,
+        [indent, newline, space]: [&[u8]; 3],
+        level: usize,
+    ) -> io::Result<Vec<u8>> {
+        if level > 16 || self.items >= self.limits.nodes {
+            return Err(error());
+        }
+        let mut sink = TextBuffer {
+            bytes: Vec::new(),
+            limit: self.remaining(),
+        };
+        value.write_formatted(&mut sink, indent, newline, space)?;
+        self.text(&sink.bytes, level)?;
+        Ok(sink.bytes)
+    }
+
     fn text(&mut self, bytes: &[u8], level: usize) -> io::Result<()> {
         if bytes.len() > self.limits.value_bytes {
             return Err(error());
@@ -91,6 +109,25 @@ impl Budget {
     }
 }
 
+struct TextBuffer {
+    bytes: Vec<u8>,
+    limit: usize,
+}
+
+impl io::Write for TextBuffer {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if bytes.len() > self.limit.saturating_sub(self.bytes.len()) {
+            return Err(super::invalid("ERR JSON output exceeds limit"));
+        }
+        self.bytes.extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
 pub(super) fn project<'a>(
     selections: &[Vec<JsonSelection<'a>>],
     layout: JsonDocumentLayout,
@@ -121,9 +158,11 @@ pub(super) fn project<'a>(
                     Value::String(_) | Value::Array(_) | Value::Object(_)
                 )
             {
-                let text = value.render_bounded(indent, newline, space, budget.remaining())?;
-                budget.text(&text, level)?;
-                group.push(JsonDocumentItem::Text(text));
+                group.push(JsonDocumentItem::Text(budget.rendered(
+                    value,
+                    [indent, newline, space],
+                    level,
+                )?));
             } else {
                 budget.value(value, true, markers, level)?;
                 group.push(JsonDocumentItem::Borrowed(value.value()));

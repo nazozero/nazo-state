@@ -48,23 +48,31 @@ impl<'a> JsonSelection<'a> {
 
     /// Serialize this value without widening a typed array through another JSON tree.
     pub fn render(&self, indent: &[u8], newline: &[u8], space: &[u8]) -> io::Result<Vec<u8>> {
-        self.render_bounded(indent, newline, space, MAX_JSON_BYTES)
+        let mut sink = BoundedDocument {
+            bytes: Vec::new(),
+            limit: MAX_JSON_BYTES,
+        };
+        self.write_formatted(&mut sink, indent, newline, space)?;
+        Ok(sink.bytes)
     }
 
-    pub fn render_bounded(
+    /// Write the typed selection directly to its consumer's output sink.
+    pub fn write_formatted(
         &self,
+        sink: impl io::Write,
         indent: &[u8],
         newline: &[u8],
         space: &[u8],
-        limit: usize,
-    ) -> io::Result<Vec<u8>> {
-        render_with_limit(
+    ) -> io::Result<()> {
+        serialization::write_formatted(
+            sink,
             &typed::Rendered {
                 value: self.value,
                 types: self.types,
             },
-            limit,
-            [indent, newline, space],
+            indent,
+            newline,
+            space,
         )
     }
 
@@ -1079,26 +1087,6 @@ impl<B: NativeBackend> Native<B> {
     /// read guard. This preserves missing-key replies without a second lookup.
     pub fn json_get_paths_raw(&self, key: &[u8], paths: &[&[u8]]) -> io::Result<Option<Vec<u8>>> {
         self.json_get_paths_raw_scoped(key, paths, None, [b""; 3])
-    }
-
-    /// Use the same parser and renderer while bounding materialization to one
-    /// ordered selection per path within the caller's snapshot budget.
-    pub fn json_get_paths_raw_bounded(
-        &self,
-        key: &[u8],
-        paths: &[&[u8]],
-        max_bytes: usize,
-        max_work: usize,
-    ) -> io::Result<Option<Vec<u8>>> {
-        self.json_get_paths_raw_scoped(
-            key,
-            paths,
-            Some(SelectionLimits {
-                work: max_work,
-                bytes: max_bytes,
-            }),
-            [b""; 3],
-        )
     }
 
     /// Render the same typed selections directly with the requested textual

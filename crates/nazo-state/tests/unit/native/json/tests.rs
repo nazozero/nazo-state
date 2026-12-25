@@ -90,6 +90,15 @@ fn reply_formats_share_one_snapshot_and_preserve_popped_array_precision() -> io:
         db.json_selections(b"doc", &[b"$[0]", b"$[0][0]"], |selected| {
             let (_, values) = selected.unwrap();
             assert_eq!(values[0][0].render(b" ", b"\n", b"")?, b"[\n 0.3,\n 0.1\n]");
+            let mut rendered = Vec::new();
+            values[0][0].write_formatted(&mut rendered, b" ", b"\n", b"")?;
+            assert_eq!(rendered, b"[\n 0.3,\n 0.1\n]");
+            let mut fixed = [0u8; 5];
+            assert!(
+                values[0][0]
+                    .write_formatted(&mut fixed[..], b" ", b"\n", b"")
+                    .is_err()
+            );
             assert_eq!(values[1][0].as_f64(), Some(0.300048828125));
             Ok(())
         })?;

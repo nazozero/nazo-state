@@ -2790,6 +2790,27 @@ fn scripting_json_format_streams_to_the_shared_reply_budget() {
         b".",
     ]);
     assert_eq!(req(&[b"EVAL_RO", script, b"1", b"doc"]), service);
+    let mut resp3 = server.connect();
+    hello(&mut resp3, RespVersion::Resp3);
+    let shallow = request(
+        &mut resp3,
+        RespVersion::Resp3,
+        &[
+            b"JSON.GET",
+            b"doc",
+            b"FORMAT",
+            b"EXPAND1",
+            b"INDENT",
+            b"  ",
+            b"NEWLINE",
+            b"\n",
+            b"SPACE",
+            b" ",
+            b"$.a",
+        ],
+    );
+    let body = br"redis.setresp(3); return redis.call('JSON.GET',KEYS[1],'FORMAT','EXPAND1','INDENT','  ','NEWLINE','\n','SPACE',' ','$.a')";
+    assert_eq!(req(&[b"EVAL_RO", body, b"1", b"doc"]), shallow);
     let doc = serde_json::json!({"a": vec![1; 1024]}).to_string();
     assert_eq!(
         req(&[b"JSON.SET", b"doc", b"$", doc.as_bytes()]),
@@ -2816,6 +2837,14 @@ fn scripting_json_format_streams_to_the_shared_reply_budget() {
         ])
         .len()
             > 1_000_000
+    );
+    let body = br"redis.setresp(3); return redis.pcall('JSON.GET',KEYS[1],'FORMAT','EXPAND1','INDENT',ARGV[1],'NEWLINE','\n','$.a').err";
+    let error = req(&[b"EVAL_RO", body, b"1", b"doc", indent.as_bytes()]);
+    assert!(
+        error
+            .windows(b"JSON output exceeds limit".len())
+            .any(|w| w == b"JSON output exceeds limit"),
+        "{error:?}"
     );
 }
 
