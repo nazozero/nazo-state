@@ -419,3 +419,126 @@ fn wal_policy_reports_effective_ack_and_barriers_survive_process_kill() {
         }
     }
 }
+
+#[test]
+fn pipelined_set_batch_preserves_watch_ttl_stats_and_recovers_after_kill() {
+    let dir = Directory::new();
+    {
+        let server = Server::configured(&dir.0, "everysec", "yes");
+        let mut writer = server.connect();
+        let mut watcher = server.connect();
+
+        // Seed a key with TTL and watch another key on a second connection.
+        okay(&mut writer, &[b"SET", b"ttl_k", b"old", b"EX", b"3600"]);
+        okay(&mut writer, &[b"SET", b"watch_k", b"init"]);
+        okay(&mut watcher, &[b"WATCH", b"watch_k"]);
+        okay(&mut watcher, &[b"MULTI"]);
+        request(&mut watcher, &[b"SET", b"watch_k", b"tx_val"]);
+        let mut queued = [0; 9];
+        watcher.read_exact(&mut queued).unwrap();
+        assert_eq!(&queued, b"+QUEUED\r\n");
+
+        // Send a single pipelined burst of 18 plain SET commands (including same-key
+        // overwrite, TTL overwrite, watched key overwrite, and distinct keys).
+        let mut burst = Vec::new();
+        let mut cmds: Vec<(Vec<u8>, Vec<u8>)> = vec![
+            (b"dup_k".to_vec(), b"v1".to_vec()),
+            (b"dup_k".to_vec(), b"v2".to_vec()),
+            (b"ttl_k".to_vec(), b"cleared".to_vec()),
+            (b"watch_k".to_vec(), b"batch_val".to_vec()),
+        ];
+        for i in 0..14u32 {
+            cmds.push((
+                format!("bk:{i}").into_bytes(),
+                format!("bv:{i}").into_bytes(),
+            ));
+        }
+        for (k, v) in &cmds {
+            write!(burst, "*3\r\n$3\r\nSET\r\n${}\r\n", k.len()).unwrap();
+            burst.extend_from_slice(k);
+            write!(burst, "\r\n${}\r\n", v.len()).unwrap();
+            burst.extend_from_slice(v);
+            burst.extend_from_slice(b"\r\n");
+        }
+        writer.write_all(&burst).unwrap();
+        let mut replies = vec![0; cmds.len() * 5];
+        writer.read_exact(&mut replies).unwrap();
+        assert!(replies.as_chunks::<5>().0.iter().all(|c| c == b"+OK\r\n"));
+
+        // WATCH must abort EXEC (nil array *-1\r\n).
+        request(&mut watcher, &[b"EXEC"]);
+        let mut exec_reply = [0; 5];
+        watcher.read_exact(&mut exec_reply).unwrap();
+        assert_eq!(&exec_reply, b"*-1\r\n");
+
+        // TTL must be cleared to -1.
+        request(&mut writer, &[b"TTL", b"ttl_k"]);
+        let mut ttl_reply = [0; 5];
+        writer.read_exact(&mut ttl_reply).unwrap();
+        assert_eq!(&ttl_reply, b":-1\r\n");
+
+        // INFO commandstats must reflect all 20 SET calls (2 seed + 18 pipelined).
+        request(&mut writer, &[b"INFO", b"commandstats"]);
+        let mut reader = BufReader::new(&mut writer);
+        let mut hdr = String::new();
+        reader.read_line(&mut hdr).unwrap();
+        let blen: usize = hdr[1..hdr.len() - 2].parse().unwrap();
+        let mut body = vec![0; blen];
+        reader.read_exact(&mut body).unwrap();
+        let mut crlf = [0; 2];
+        reader.read_exact(&mut crlf).unwrap();
+        let text = String::from_utf8_lossy(&body);
+        assert!(
+            text.contains("cmdstat_set:calls=20,"),
+            "unexpected commandstats: {text}"
+        );
+
+        // Concurrent checkpoint + post-checkpoint pipelined batch before SIGKILL.
+        okay(&mut watcher, &[b"NZCHECKPOINT"]);
+        let mut tail_burst = Vec::new();
+        for i in 0..8u32 {
+            let k = format!("post:{i}");
+            let v = format!("pv:{i}");
+            write!(
+                tail_burst,
+                "*3\r\n$3\r\nSET\r\n${}\r\n{k}\r\n${}\r\n{v}\r\n",
+                k.len(),
+                v.len()
+            )
+            .unwrap();
+        }
+        writer.write_all(&tail_burst).unwrap();
+        let mut tail_replies = vec![0; 8 * 5];
+        writer.read_exact(&mut tail_replies).unwrap();
+        assert!(
+            tail_replies
+                .as_chunks::<5>()
+                .0
+                .iter()
+                .all(|c| c == b"+OK\r\n")
+        );
+        // Drop triggers immediate SIGKILL.
+    }
+
+    let reopened = Server::start(&dir.0, "everysec");
+    let mut client = reopened.connect();
+    assert_eq!(get(&mut client, b"dup_k"), b"v2");
+    assert_eq!(get(&mut client, b"ttl_k"), b"cleared");
+    assert_eq!(get(&mut client, b"watch_k"), b"batch_val");
+    request(&mut client, &[b"TTL", b"ttl_k"]);
+    let mut ttl_reply = [0; 5];
+    client.read_exact(&mut ttl_reply).unwrap();
+    assert_eq!(&ttl_reply, b":-1\r\n");
+    for i in 0..14u32 {
+        assert_eq!(
+            get(&mut client, format!("bk:{i}").as_bytes()),
+            format!("bv:{i}").into_bytes()
+        );
+    }
+    for i in 0..8u32 {
+        assert_eq!(
+            get(&mut client, format!("post:{i}").as_bytes()),
+            format!("pv:{i}").into_bytes()
+        );
+    }
+}

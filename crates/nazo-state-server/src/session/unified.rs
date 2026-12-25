@@ -152,6 +152,94 @@ impl Session {
         result
     }
 
+    /// Execute a pipelined batch of plain 3-arg `SET key val` commands through the
+    /// authoritative unified admission, access-control, and diagnostics boundary.
+    /// Returns `Ok(committed_count)` (`0` when any non-trivial mode/observability is
+    /// active or storage declines batching so the caller falls back to single-command execution).
+    #[inline]
+    pub(crate) fn try_execute_set_batch<E: Engine>(
+        &mut self,
+        db: &E,
+        pairs: &[(&[u8], &[u8])],
+        out: &mut Vec<u8>,
+        ctx: &mut UnifiedCtx<'_>,
+    ) -> io::Result<usize> {
+        let waiters = ctx.waiters;
+        if pairs.len() < 2
+            || !self.is_fast_plain()
+            || self.db != 0
+            || waiters.modes.raw() != 0
+            || !waiters.clients.diagnostics.allows_fast_batch()
+        {
+            return Ok(0);
+        }
+        let Some(admission) = admit_unified(db, waiters, &self.record, ctx.membarrier, || true)?
+        else {
+            return Ok(0);
+        };
+        if admission.active != 0 {
+            return Ok(0);
+        }
+        let cmd = FastCmd::Set;
+        let cmd_id = cmd.id();
+        if *ctx.last_cmd_id != cmd_id {
+            *ctx.last_cmd_id = cmd_id;
+            self.record.note_command_id(usize::from(cmd_id));
+        }
+        let no_touch = self.record.no_touch.load(Ordering::Relaxed);
+        let _access = no_touch.then(|| nazo_state::AccessNoTouch::client(true));
+        let stats = &waiters.clients.diagnostics;
+        let obs_flags = stats.obs_flags();
+        let cpu_start = ctx.turn_cpu;
+        let count = if ctx.tsc_ready {
+            let t0 = clock::read_tsc();
+            let count = db.put_many_borrowed_prefix(pairs)?;
+            if count != 0 {
+                let delta = clock::elapsed_ticks(t0, clock::read_tsc());
+                out.reserve(count * 5);
+                for _ in 0..count {
+                    out.extend_from_slice(crate::resp::OK);
+                }
+                if let Some(fresh) = stats.record_fast_batch_ticks(
+                    cmd,
+                    &pairs[..count],
+                    delta,
+                    obs_flags,
+                    ctx.ticks_2us,
+                    &self.record,
+                    cpu_start,
+                    ctx.shard,
+                ) {
+                    ctx.turn_cpu = Some(fresh);
+                }
+            }
+            count
+        } else {
+            let t0 = std::time::Instant::now();
+            let count = db.put_many_borrowed_prefix(pairs)?;
+            if count != 0 {
+                let nanos = t0.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64;
+                out.reserve(count * 5);
+                for _ in 0..count {
+                    out.extend_from_slice(crate::resp::OK);
+                }
+                if let Some(fresh) = stats.record_fast_batch_nanos(
+                    cmd,
+                    &pairs[..count],
+                    nanos,
+                    &self.record,
+                    cpu_start,
+                    ctx.shard,
+                ) {
+                    ctx.turn_cpu = Some(fresh);
+                }
+            }
+            count
+        };
+        drop(admission);
+        Ok(count)
+    }
+
     /// Out-of-line unified path for all remaining non-blocking `Route::Native`
     /// commands (Hash, List, Set, ZSet, Stream, Bitmap, HLL, Geo, JSON, Vector,
     /// TimeSeries, probabilistic, string/key extensions). Keeps zero instruction
