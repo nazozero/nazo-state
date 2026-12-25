@@ -591,11 +591,6 @@ impl LongStorage for Packed {
     }
 }
 
-#[cfg(feature = "sharded-bytes")]
-mod slot_index;
-#[cfg(feature = "sharded-bytes")]
-pub(super) use slot_index::SharedSlot;
-
 fn note_earlier(bound: &mut Option<Instant>, deadline: Option<Instant>) {
     if let Some(deadline) = deadline
         && bound.is_none_or(|old| deadline < old)

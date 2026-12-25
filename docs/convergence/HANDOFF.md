@@ -2,9 +2,9 @@
 
 # 历史版本验证记录
 
-## 原生 Memory 与 Linux 分片持久化
+## 原生 Memory 与历史分片持久化（已移除）
 
-源码版本为 `171f8b4d4e410f13515a8aae37c1a2f689689634`。普通 Memory 使用原生 `Store` 的分片锁。Linux 应用可通过 `sharded-bytes` 开启单键字节库，按业务准入策略选择 `try_put` 或 `put`。后者允许等待 WAL 队列容量。可靠性边界及旧入口的选择见[本次整合决定](INTEGRATION.md#sharded-memory-and-byte-persistence)。
+历史源码版本为 `171f8b4d4e410f13515a8aae37c1a2f689689634`。普通 Memory 使用原生 `Store` 的分片锁。早期实验性的 `sharded-bytes` feature 及 `nazo-shard-journal` / `nazo-shard-persistence` crate 已随单 WAL 架构收口（Opt4C + Opt5R-V2 按需并行恢复）彻底移除，不再支持旧分片数据目录；历史记录见[本次整合决定](INTEGRATION.md#sharded-memory-and-byte-persistence)。
 
 参见[冻结的六引擎实测与未决项](https://github.com/nazozero/nazo-state/blob/7c95e1dc26e11418ce96ece7479f8631940ad53b/research/shard-memory-adoption/REPORT.md)。
 

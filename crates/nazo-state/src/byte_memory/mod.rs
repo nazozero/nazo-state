@@ -46,8 +46,6 @@ mod read;
 mod scan;
 mod scope;
 pub(crate) mod signals;
-#[cfg(feature = "sharded-bytes")]
-pub(crate) mod snapshot;
 mod table;
 pub(crate) use table::resident::NativeHash;
 pub(crate) use table::resident::{Ids, NativeZSet};

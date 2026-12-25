@@ -692,23 +692,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "nazo-shard-journal"
-version = "0.1.2"
-dependencies = [
- "crc32fast",
- "libc",
- "parking_lot",
- "rtrb",
-]
-
-[[package]]
-name = "nazo-shard-persistence"
-version = "0.1.2"
-dependencies = [
- "nazo-state",
-]
-
-[[package]]
 name = "nazo-state"
 version = "0.1.2"
 dependencies = [
@@ -722,7 +705,6 @@ dependencies = [
  "half",
  "hashbrown",
  "nazo-linux-io",
- "nazo-shard-journal",
  "pagefind_stem",
  "parking_lot",
  "postcard",
