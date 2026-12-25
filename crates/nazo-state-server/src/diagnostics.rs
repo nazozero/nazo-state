@@ -1040,6 +1040,182 @@ impl Stats {
     }
 
     #[inline]
+    pub(crate) fn allows_fast_batch(&self) -> bool {
+        (self.obs_flags() & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0
+    }
+
+    #[inline]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn record_fast_batch_ticks(
+        self: &Arc<Self>,
+        cmd: crate::engine::FastCmd,
+        pairs: &[(&[u8], &[u8])],
+        delta_ticks: u64,
+        flags: u8,
+        ticks_2us: u64,
+        client: &Record,
+        cpu_start: Option<cpu::Sample>,
+        cached_shard: Option<&ThreadShard>,
+    ) -> Option<cpu::Sample> {
+        let count = pairs.len() as u64;
+        if count == 0 {
+            return None;
+        }
+        let Some(shard) = self.recording_shard(cached_shard) else {
+            return self.record_fast_batch_fallback(
+                client,
+                pairs,
+                clock::ticks_to_nanos(delta_ticks),
+                cpu_start,
+            );
+        };
+        let c = shard.fast_counter(cmd.slot());
+        LocalCounter::add_relaxed(&c.ticks, delta_ticks);
+        if (flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0
+            && delta_ticks < ticks_2us.saturating_mul(count)
+        {
+            if (flags & OBS_TRACKING) != 0 {
+                LocalCounter::add_relaxed(&c.hist0, count);
+            } else {
+                LocalCounter::add_relaxed(&c.other_calls, count);
+            }
+            return None;
+        }
+        self.record_fast_batch_slow(
+            c,
+            cmd.id(),
+            pairs,
+            clock::ticks_to_nanos(delta_ticks),
+            flags,
+            client,
+            cpu_start,
+        )
+    }
+
+    #[inline]
+    pub(crate) fn record_fast_batch_nanos(
+        self: &Arc<Self>,
+        cmd: crate::engine::FastCmd,
+        pairs: &[(&[u8], &[u8])],
+        total_nanos: u64,
+        client: &Record,
+        cpu_start: Option<cpu::Sample>,
+        cached_shard: Option<&ThreadShard>,
+    ) -> Option<cpu::Sample> {
+        let count = pairs.len() as u64;
+        if count == 0 {
+            return None;
+        }
+        let Some(shard) = self.recording_shard(cached_shard) else {
+            return self.record_fast_batch_fallback(client, pairs, total_nanos, cpu_start);
+        };
+        let c = shard.fast_counter(cmd.slot());
+        let flags = self.obs_flags.load(Relaxed);
+        LocalCounter::add_relaxed(&c.nanos, total_nanos);
+        if (flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0
+            && total_nanos < 2_000_u64.saturating_mul(count)
+        {
+            if (flags & OBS_TRACKING) != 0 {
+                LocalCounter::add_relaxed(&c.hist0, count);
+            } else {
+                LocalCounter::add_relaxed(&c.other_calls, count);
+            }
+            return None;
+        }
+        self.record_fast_batch_slow(c, cmd.id(), pairs, total_nanos, flags, client, cpu_start)
+    }
+
+    #[cold]
+    #[allow(clippy::too_many_arguments)]
+    fn record_fast_batch_slow(
+        &self,
+        c: &LocalCounter,
+        cmd_id: u16,
+        pairs: &[(&[u8], &[u8])],
+        total_nanos: u64,
+        flags: u8,
+        client: &Record,
+        cpu_start: Option<cpu::Sample>,
+    ) -> Option<cpu::Sample> {
+        let count = pairs.len() as u64;
+        let per_nanos = total_nanos / count;
+        let per_micros = per_nanos / 1_000;
+        let tracking = (flags & OBS_TRACKING) != 0;
+        if tracking && per_nanos < 2_000 {
+            LocalCounter::add_relaxed(&c.hist0, count);
+        } else {
+            LocalCounter::add_relaxed(&c.other_calls, count);
+            if tracking && per_nanos >= 2_000 {
+                let bucket = (per_micros.ilog2() as usize).min(BUCKETS - 1) - 1;
+                let tail = c
+                    .tail
+                    .get_or_init(|| Box::new(std::array::from_fn(|_| AtomicU64::new(0))));
+                LocalCounter::add_relaxed(&tail[bucket], count);
+            }
+        }
+        let threshold = self.slow_us.load(Relaxed);
+        let slow_len = self.slow_len.load(Relaxed);
+        let mut refreshed_cpu = None;
+        if threshold >= 0
+            && per_micros >= threshold as u64
+            && slow_len != 0
+            && !names()[usize::from(cmd_id)].skip_slowlog
+        {
+            let start = pairs.len().saturating_sub(slow_len);
+            for &(key, value) in &pairs[start..] {
+                let argv = [b"SET".as_slice(), key, value];
+                if let Some(now) = self.slow_entry(
+                    client,
+                    Args::Borrowed(&argv),
+                    per_micros,
+                    refreshed_cpu.or(cpu_start),
+                ) {
+                    refreshed_cpu = Some(now);
+                }
+            }
+        }
+        if refreshed_cpu.is_none()
+            && (total_nanos / 1_000) >= 250
+            && cpu_start.is_some()
+            && self.cpu_tracking.load(Relaxed)
+        {
+            refreshed_cpu = cpu::sample();
+            if let Some(now) = refreshed_cpu {
+                CPU.set(Some(now));
+            }
+        }
+        let latency_ms = self.latency_ms.load(Relaxed);
+        if latency_ms != 0 && per_micros / 1000 >= latency_ms {
+            self.event("command", per_micros / 1000);
+        }
+        refreshed_cpu
+    }
+
+    #[cold]
+    fn record_fast_batch_fallback(
+        &self,
+        client: &Record,
+        pairs: &[(&[u8], &[u8])],
+        total_nanos: u64,
+        cpu_start: Option<cpu::Sample>,
+    ) -> Option<cpu::Sample> {
+        let per_dur = Duration::from_nanos(total_nanos / pairs.len() as u64);
+        for &(key, value) in pairs {
+            let argv = [b"SET".as_slice(), key, value];
+            self.record(
+                client,
+                Args::Borrowed(&argv),
+                per_dur,
+                crate::resp::OK,
+                0,
+                true,
+                cpu_start,
+            );
+        }
+        CPU.get()
+    }
+
+    #[inline]
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn record_extra_ticks(
         self: &Arc<Self>,

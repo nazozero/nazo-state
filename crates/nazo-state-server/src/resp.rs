@@ -29,9 +29,12 @@ pub struct Decoder {
 
 impl Decoder {
     #[inline]
-    fn parse_fast(&mut self, bytes: &[u8]) -> Option<usize> {
+    pub(crate) fn parse_fast_at(
+        bytes: &[u8],
+        start: usize,
+        spans: &mut [(usize, usize); INLINE_SPANS],
+    ) -> Option<(usize, usize)> {
         let len = bytes.len();
-        let start = self.start;
         let mut pos = start;
         if pos + 4 > len || bytes[pos] != b'*' {
             return None;
@@ -41,7 +44,7 @@ impl Decoder {
             return None;
         }
         pos += 4;
-        for slot in &mut self.inline_spans[..argc] {
+        for slot in &mut spans[..argc] {
             if pos + 4 > len || bytes[pos] != b'$' {
                 return None;
             }
@@ -110,11 +113,22 @@ impl Decoder {
         if pos - start > MAX_FRAME {
             return None;
         }
+        Some((argc, pos))
+    }
+
+    #[inline]
+    fn parse_fast(&mut self, bytes: &[u8]) -> Option<usize> {
+        let (argc, pos) = Self::parse_fast_at(bytes, self.start, &mut self.inline_spans)?;
         self.argc = argc;
         self.filled = argc;
         self.inline_len = argc;
         self.cursor = pos;
         Some(pos)
+    }
+
+    #[inline]
+    pub(crate) fn fast_spans(&self) -> Option<&[(usize, usize)]> {
+        (self.inline_len != 0).then_some(&self.inline_spans[..self.inline_len])
     }
 
     #[inline]

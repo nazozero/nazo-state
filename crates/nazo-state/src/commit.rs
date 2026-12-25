@@ -24,13 +24,20 @@ pub(crate) struct Cut {
     pub interleaved: bool,
 }
 impl Cut {
-    const EMPTY: Self = Self {
+    pub(crate) const EMPTY: Self = Self {
         ticket: 0,
         barrier: false,
         checkpoint: false,
         wait_for_write: false,
         interleaved: false,
     };
+    #[inline]
+    pub(crate) const fn for_ticket(ticket: u64) -> Self {
+        Self {
+            ticket,
+            ..Self::EMPTY
+        }
+    }
 }
 pub(crate) fn outstanding() -> bool {
     let c = CUT.get();
@@ -59,11 +66,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         // disk bytes. Limit the number of frames ahead of the next reply
         // without fragmenting bulk writes.
         const EARLY_BYTES: usize = 1024 * 1024;
-        let budget = if charge < 512 {
-            160 * 1024
-        } else {
-            EARLY_BYTES
-        };
+        let budget = EARLY_BYTES;
         let cut = CUT.get();
         CUT.set(Cut {
             ticket,
@@ -221,6 +224,7 @@ struct State {
     journal: Option<Journal>,
     pending: Vec<Payload>,
     lanes: Box<[lanes::Mailbox]>,
+    last_lane: usize,
     next_ticket: u64,
     // A modular counter. Only differences within one WAL generation
     // are used; even an empty frame requires a 20-byte header.
@@ -260,6 +264,7 @@ impl<const SYNC: bool> Committer<SYNC> {
             ingress: Ingress::default(),
             state: Mutex::new(State {
                 lanes: Box::default(),
+                last_lane: 0,
                 journal: Some(journal),
                 pending: Vec::new(),
                 next_ticket: 0,
@@ -462,14 +467,93 @@ impl<const SYNC: bool> Committer<SYNC> {
         )
     }
 
+    #[inline]
+    pub(crate) fn completed_ticket(&self) -> u64 {
+        self.ingress.completed.load(Ordering::Acquire)
+    }
+
     pub(crate) fn complete_visible(&self, ticket: u64) -> io::Result<()> {
+        if !SYNC && self.completed_ticket() >= ticket {
+            return self.healthy();
+        }
         self.await_write::<false>(self.state.lock(), ticket)
+    }
+
+    /// Non-blocking try-lead commit for everysec+ack=yes:
+    /// Returns Ok(true) if `ticket` is already written (or led directly right now).
+    /// Returns Ok(false) if another writer currently holds the journal or a producer gap exists.
+    pub(crate) fn try_complete_visible(&self, ticket: u64) -> io::Result<bool> {
+        if !SYNC && self.completed_ticket() >= ticket {
+            self.healthy()?;
+            return Ok(true);
+        }
+        let Some(mut state) = self.state.try_lock() else {
+            return Ok(false);
+        };
+        self.healthy()?;
+        if state.completed >= ticket {
+            return Ok(true);
+        }
+        if state.journal.is_none() {
+            return Ok(false);
+        }
+        state.gather(self.issued());
+        if state.next_ticket < ticket || state.pending.is_empty() {
+            return Ok(state.completed >= ticket);
+        }
+        let journal = state.journal.take().unwrap();
+        let completed = state.next_ticket;
+        let batch = std::mem::take(&mut state.pending);
+        self.release_bytes(&mut state);
+        drop(state);
+        let mut leader = Leadership {
+            owner: self,
+            journal: Some(journal),
+        };
+        let result = write_batch::<false>(leader.journal.as_mut().unwrap(), &batch);
+        leader.finish_batch(result, Some(completed), batch)?;
+        Ok(completed >= ticket)
     }
 
     pub(crate) fn drain_visible(&self) -> io::Result<()> {
         let state = self.state.lock();
         let ticket = self.issued();
         self.await_write::<false>(state, ticket)
+    }
+
+    /// Non-blocking opportunistic drain for everysec+ack=no at the end of a reactor turn.
+    pub(crate) fn try_drain_local(&self) -> io::Result<bool> {
+        let target = self.issued();
+        if self.completed_ticket() >= target {
+            self.healthy()?;
+            return Ok(true);
+        }
+        let Some(mut state) = self.state.try_lock() else {
+            return Ok(false);
+        };
+        self.healthy()?;
+        if state.completed >= target {
+            return Ok(true);
+        }
+        if state.journal.is_none() {
+            return Ok(false);
+        }
+        state.gather(target);
+        if state.pending.is_empty() {
+            return Ok(state.completed >= target);
+        }
+        let journal = state.journal.take().unwrap();
+        let completed = state.next_ticket;
+        let batch = std::mem::take(&mut state.pending);
+        self.release_bytes(&mut state);
+        drop(state);
+        let mut leader = Leadership {
+            owner: self,
+            journal: Some(journal),
+        };
+        let result = write_batch::<false>(leader.journal.as_mut().unwrap(), &batch);
+        leader.finish_batch(result, Some(completed), batch)?;
+        Ok(completed >= target)
     }
 
     fn await_write<'a, const PIPELINE: bool>(
@@ -799,7 +883,7 @@ impl<const SYNC: bool> Leadership<'_, SYNC> {
             self.owner
                 .ingress
                 .completed
-                .store(completed, Ordering::Relaxed);
+                .store(completed, Ordering::Release);
             if SYNC {
                 state.durable = completed;
             }

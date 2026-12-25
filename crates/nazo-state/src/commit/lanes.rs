@@ -10,9 +10,11 @@ use std::cell::RefCell;
 // never takes State again on rollover. Every page except the tail
 // is backed by charged frames and is dropped as soon as it drains.
 const SLOTS: usize = 256;
-// Covers one large document or one 4 KiB pipeline per producer.
+// Covers one large document or hot small-frame reuse pool per producer.
 // Independent of forward admission; recycling never delays acknowledgement.
 const RECYCLE_BYTES: usize = 2 * 1024 * 1024;
+const POOL_CAP: usize = 128;
+const MAX_INGRESS_BYTES: usize = 64 * 1024 * 1024;
 struct Lane(rtrb::Consumer<Slot>);
 pub(super) struct Mailbox {
     incoming: Lane,
@@ -80,14 +82,25 @@ pub(super) fn collect() {
     LANE.with_borrow_mut(|cached| {
         if let Some((_, sender)) = cached {
             let mut released = 0;
-            while let Ok(bytes) = sender.returned.pop() {
-                released += bytes.capacity();
-            }
+            POOL.with_borrow_mut(|pool| {
+                while let Ok(mut bytes) = sender.returned.pop() {
+                    released += bytes.capacity();
+                    if pool.len() < POOL_CAP && bytes.capacity() <= 8192 {
+                        bytes.clear();
+                        pool.push(bytes);
+                    }
+                }
+            });
             if released != 0 {
                 sender.retained.fetch_sub(released, Ordering::Relaxed);
             }
         }
     });
+}
+
+#[inline]
+pub(crate) fn take_frame_buf() -> Vec<u8> {
+    POOL.with_borrow_mut(Vec::pop).unwrap_or_default()
 }
 
 struct Frame {
@@ -126,32 +139,72 @@ thread_local! {
     #[cfg(test)]
     pub(super) static PAUSE: std::cell::Cell<Option<Pause>>=const{std::cell::Cell::new(None)};
     static LANE: RefCell<Option<(usize, Sender)>> = const {RefCell::new(None)};
+    static POOL: RefCell<Vec<Vec<u8>>> = const { RefCell::new(Vec::new()) };
+}
+
+#[repr(align(64))]
+#[derive(Default)]
+pub(super) struct AlignedU64(pub(super) AtomicU64);
+impl std::ops::Deref for AlignedU64 {
+    type Target = AtomicU64;
+    #[inline(always)]
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+#[repr(align(64))]
+#[derive(Default)]
+pub(super) struct AlignedUsize(pub(super) AtomicUsize);
+impl std::ops::Deref for AlignedUsize {
+    type Target = AtomicUsize;
+    #[inline(always)]
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 
 #[derive(Default)]
 pub(super) struct Ingress {
-    pub(super) issued: AtomicU64,
-    pub(super) completed: AtomicU64,
-    bytes: AtomicUsize,
-    waiting: AtomicUsize,
+    pub(super) issued: AlignedU64,
+    pub(super) completed: AlignedU64,
+    pub(super) bytes: AlignedUsize,
+    waiting: AlignedUsize,
 }
 
 impl State {
     // next_ticket is the collected frontier, which can lag issuance.
     pub(super) fn gather(&mut self, limit: u64) {
+        let nlanes = self.lanes.len();
+        if nlanes == 0 {
+            return;
+        }
         while self.next_ticket < limit {
-            let Some((origin, lane)) = self.lanes.iter_mut().enumerate().find_map(|(index, l)| {
-                l.incoming.starts_at(self.next_ticket).then_some((index, l))
-            }) else {
-                break;
+            let hint = self.last_lane.min(nlanes - 1);
+            let origin = if self.lanes[hint].incoming.starts_at(self.next_ticket) {
+                hint
+            } else {
+                let mut found = None;
+                for offset in 1..nlanes {
+                    let idx = (hint + offset) % nlanes;
+                    if self.lanes[idx].incoming.starts_at(self.next_ticket) {
+                        found = Some(idx);
+                        break;
+                    }
+                }
+                let Some(idx) = found else {
+                    break;
+                };
+                self.last_lane = idx;
+                idx
             };
-            let Ok(Slot::Data(f)) = lane.incoming.0.pop() else {
+            let Ok(Slot::Data(f)) = self.lanes[origin].incoming.0.pop() else {
                 unreachable!()
             };
             self.next_ticket = f.end;
             self.queued_bytes += f.charge;
             match f.payload {
-                Payload::Single(bytes) if (4096..=RECYCLE_BYTES).contains(&bytes.capacity()) => {
+                Payload::Single(bytes) if (32..=RECYCLE_BYTES).contains(&bytes.capacity()) => {
                     self.pending.push(Payload::Return(origin, bytes));
                 }
                 other => self.pending.push(other),
@@ -187,23 +240,25 @@ impl<const SYNC: bool> Committer<SYNC> {
                 assert!(tx.push(Slot::Link(Lane(rx))).is_ok());
                 *tx = next;
             }
-            let bytes = self
+            if self.ingress.issued.load(Ordering::Relaxed) > u64::MAX - n {
+                return Err(exhausted());
+            }
+            // Charge only outstanding frames. An empty queue admits one oversized
+            // frame, including the WAL overhead of a maximum-size bulk value.
+            let previous = self
                 .ingress
                 .bytes
                 .try_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
                     let sum = used.checked_add(charge)?;
-                    (used == 0 || sum <= 64 * 1024 * 1024).then_some(sum)
+                    (used == 0 || sum <= MAX_INGRESS_BYTES).then_some(sum)
                 })
-                .map_err(|_| io::Error::from(io::ErrorKind::WouldBlock))?
-                + charge;
-            let Ok(start) =
-                self.ingress
-                    .issued
-                    .try_update(Ordering::AcqRel, Ordering::Relaxed, |v| v.checked_add(n))
-            else {
+                .map_err(|_| io::Error::from(io::ErrorKind::WouldBlock))?;
+            let in_flight = previous + charge;
+            let start = self.ingress.issued.fetch_add(n, Ordering::AcqRel);
+            if start > u64::MAX - n {
                 self.ingress.bytes.fetch_sub(charge, Ordering::Relaxed);
                 return Err(exhausted());
-            };
+            }
             #[cfg(test)]
             if let Some((signal, resume)) = PAUSE.take() {
                 signal.send(()).unwrap();
@@ -229,7 +284,7 @@ impl<const SYNC: bool> Committer<SYNC> {
                 self.ready.notify_all();
             }
             self.healthy()?;
-            Ok((end, bytes))
+            Ok((end, in_flight))
         })
     }
 

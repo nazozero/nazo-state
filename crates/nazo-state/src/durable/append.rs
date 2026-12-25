@@ -180,8 +180,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             },
         ] = operations
         {
-            let mut frame =
-                encode_put(key.0, value.0, Vec::new(), crate::journal::FRAME_HEADER_LEN)?;
+            let mut frame = encode_put(
+                key.0,
+                value.0,
+                crate::commit::lanes::take_frame_buf(),
+                crate::journal::FRAME_HEADER_LEN,
+            )?;
             set_put_frame_metadata(&mut frame, *no_evict);
             crate::journal::seal_frame(&mut frame);
             return self.journal.append_framed(frame);
@@ -215,7 +219,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         operations: &(impl Serialize + ?Sized),
     ) -> io::Result<()> {
         let prefix = crate::journal::FRAME_HEADER_LEN;
-        let mut frame = Vec::with_capacity(prefix + 64);
+        let mut frame = crate::commit::lanes::take_frame_buf();
+        frame.clear();
+        frame.reserve(prefix + 64);
         frame.resize(prefix, 0);
         let mut bytes = postcard::to_extend(operations, frame).map_err(codec_error)?;
         crate::journal::seal_frame(&mut bytes);

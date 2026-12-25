@@ -83,7 +83,8 @@ pub(super) fn run<E: Engine>(
         let first = if store { 2 } else { 1 };
         (first, n - first, 0)
     };
-    let source: Vec<_> = a.tail(first).take(length).collect();
+    let mut source: smallvec::SmallVec<[&[u8]; 8]> = smallvec::SmallVec::with_capacity(length);
+    source.extend(a.tail(first).take(length));
     if store {
         if !engine.atomic_commands() {
             return Err(invalid(
@@ -96,29 +97,32 @@ pub(super) fn run<E: Engine>(
         if matches!(operation, SetOperation::Intersection)
             && let Some(backend) = engine.set_backend()
         {
-            let mut output = None;
-            let mut target = Some(&mut *out);
-            let marker = if ver == RespVersion::Resp3 {
-                b'~'
+            if cardinal {
+                if let Some(n) = backend.intersection(&source, limit, None)? {
+                    int(out, if limit == 0 { n } else { limit.min(n) } as i64);
+                    return Ok(true);
+                }
             } else {
-                b'*'
-            };
-            if let Some(n) = backend.intersection(&source, &mut |x| {
-                if !cardinal {
+                let mut output = None;
+                let mut target = Some(&mut *out);
+                let marker = if ver == RespVersion::Resp3 {
+                    b'~'
+                } else {
+                    b'*'
+                };
+                let mut emit = |x: &[u8]| {
                     output
                         .get_or_insert_with(|| Aggregate::new(target.take().unwrap(), marker))
-                        .bytes(x)?;
+                        .bytes(x)
+                };
+                if let Some(n) = backend.intersection(&source, 0, Some(&mut emit))? {
+                    if let Some(output) = output {
+                        output.finish(n)?;
+                    } else {
+                        count(out, marker, 0);
+                    }
+                    return Ok(true);
                 }
-                Ok(())
-            })? {
-                if cardinal {
-                    int(out, if limit == 0 { n } else { limit.min(n) } as i64);
-                } else if let Some(output) = output {
-                    output.finish(n)?;
-                } else {
-                    count(out, marker, 0);
-                }
-                return Ok(true);
             }
         }
         engine.read_many_dyn(&source, |values| -> io::Result<()> {

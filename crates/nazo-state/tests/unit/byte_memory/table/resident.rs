@@ -585,12 +585,13 @@ fn split_overlap_expire_and_pop() {
         );
     }
     let mut seen = Vec::new();
+    let mut collect = |x: &[u8]| {
+        seen.push(x.to_vec());
+        Ok(())
+    };
     assert_eq!(
-        db.intersection(&[b"a", b"b", b"a"], &mut |x| {
-            seen.push(x.to_vec());
-            Ok(())
-        })
-        .unwrap(),
+        db.intersection(&[b"a", b"b", b"a"], 0, Some(&mut collect))
+            .unwrap(),
         Some(xs.len())
     );
     assert!(seen.iter().map(Vec::as_slice).eq(xs.iter().copied()));

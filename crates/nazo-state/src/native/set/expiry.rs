@@ -231,6 +231,57 @@ impl<B: NativeBackend> Native<B> {
         };
         self.0.native_indexed_transaction(&keys, |entries| {
             let mut edits: Vec<_> = entries.iter().map(|_| Change::Keep.into()).collect();
+            if matches!(operation, SetOperation::Intersection)
+                && sources
+                    .iter()
+                    .all(|s| !timed(entries[keys.binary_search(s).unwrap()].map(|e| e.value)))
+            {
+                use ordered::IntersectionCursor;
+                let mut cursors: smallvec::SmallVec<[ordered::RawSetCursor<'_>; 8]> =
+                    smallvec::SmallVec::with_capacity(sources.len());
+                let mut seen: smallvec::SmallVec<[usize; 8]> =
+                    smallvec::SmallVec::with_capacity(sources.len());
+                let mut any_empty = false;
+                for source in sources {
+                    let index = keys.binary_search(source).unwrap();
+                    let Some(entry) = entries[index] else {
+                        any_empty = true;
+                        continue;
+                    };
+                    if seen.contains(&index) {
+                        continue;
+                    }
+                    seen.push(index);
+                    let cursor = match ordered::RawSetCursor::open(entry.value) {
+                        Ok(c) => c,
+                        Err(error) => return Ok((edits, Err(error))),
+                    };
+                    if cursor.len() == 0 {
+                        any_empty = true;
+                    } else {
+                        cursors.push(cursor);
+                    }
+                }
+                let dst_idx = keys.binary_search(&destination).unwrap();
+                if any_empty || cursors.is_empty() {
+                    edits[dst_idx] = Change::Delete.into();
+                    return Ok((edits, Ok(0)));
+                }
+                let mut matched = Vec::new();
+                let length = match ordered::intersect(&mut cursors, 0, |member| {
+                    matched.push(member);
+                    Ok(())
+                }) {
+                    Ok(length) => length,
+                    Err(error) => return Ok((edits, Err(error))),
+                };
+                edits[dst_idx] = if length == 0 {
+                    Change::Delete.into()
+                } else {
+                    ordered::write(SET, length, matched.into_iter().map(|m| [m]))?.into()
+                };
+                return Ok((edits, Ok(length)));
+            }
             let mut result = BTreeMap::new();
             for (position, source) in sources.iter().enumerate() {
                 let index = keys.binary_search(source).unwrap();

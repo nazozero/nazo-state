@@ -316,6 +316,30 @@ pub trait Engine {
     fn finish_local(&self) -> io::Result<()> {
         Ok(())
     }
+    fn try_commit_group(&self, _ticket: u64) -> io::Result<bool> {
+        Ok(true)
+    }
+    fn submit_group_async(
+        &self,
+        _ticket: u64,
+        _notify: Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>,
+    ) -> bool {
+        true
+    }
+    fn turn_group<T, R>(
+        &self,
+        context: &mut T,
+        run: impl FnOnce(&mut T) -> R,
+        _notify: impl FnOnce(&mut T, &R) -> Option<Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>>,
+    ) -> (R, u64, bool) {
+        (run(context), 0, false)
+    }
+    fn drain_no_ack(&self) -> io::Result<()> {
+        Ok(())
+    }
+    fn put_many_borrowed_prefix(&self, _entries: &[(&[u8], &[u8])]) -> io::Result<usize> {
+        Ok(0)
+    }
 
     fn scan_keys(
         &self,
