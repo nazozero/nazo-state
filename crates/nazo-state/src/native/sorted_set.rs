@@ -1396,17 +1396,6 @@ impl<B: NativeBackend> Native<B> {
             _ => Err(super::wrong_type()),
         })
     }
-    /// Read only the packed rank/name directories while a transaction row
-    /// is held. The projected backend performs key admission without imposing
-    /// a whole-value copy limit on point lookups.
-    pub fn with_sorted_set_projected<R>(
-        &self,
-        key: &[u8],
-        f: impl FnOnce(SortedSetIter<'_>) -> io::Result<R>,
-    ) -> io::Result<R> {
-        self.0
-            .native_read_projected(key, |value| f(sorted_set_stream(value)?))?
-    }
 }
 
 type ScoreResult = (usize, usize, Option<f64>);

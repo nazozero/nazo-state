@@ -177,27 +177,13 @@ impl<B: NativeBackend> Native<B> {
         kind: u8,
         read: impl FnOnce(Option<Sketch<'_>>) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.sketch_read_mode(key, kind, false, read)
-    }
-    pub fn sketch_read_mode<R>(
-        &self,
-        key: &[u8],
-        kind: u8,
-        projected: bool,
-        read: impl FnOnce(Option<Sketch<'_>>) -> io::Result<R>,
-    ) -> io::Result<R> {
-        let read = |value: Option<&[u8]>| {
+        self.0.native_read(key, |value: Option<&[u8]>| {
             let sketch = value.map(Sketch::open).transpose()?;
             if sketch.as_ref().is_some_and(|v| v.kind() != kind) {
                 return Err(SketchError::WrongType.invalid());
             }
             read(sketch)
-        };
-        if projected {
-            self.0.native_read_projected(key, read)?
-        } else {
-            self.0.native_read(key, read)?
-        }
+        })?
     }
     pub fn sketch_create(&self, key: &[u8], value: Sketch<'_>) -> io::Result<()> {
         self.edit(key, |old| {
@@ -266,7 +252,7 @@ impl<B: NativeBackend> Native<B> {
                 .collect::<io::Result<Vec<_>>>()?;
             let index = keys.binary_search(&dest).expect("declared destination");
             let current = &all[index];
-            let mut result = if BOUNDED {
+            if BOUNDED {
                 if (current.width as usize)
                     .saturating_mul(current.depth as usize)
                     .saturating_add(1)
@@ -275,10 +261,13 @@ impl<B: NativeBackend> Native<B> {
                 {
                     return Err(crate::resource_limit("sketch merge exceeds work budget"));
                 }
-                CountMin::new_bounded(current.width, current.depth, current.cell_size, byte_limit)?
-            } else {
-                CountMin::new(current.width, current.depth, current.cell_size)?
-            };
+                // The destination's validated dimensions and encoding are
+                // unchanged by a merge, so its exact footprint is already known.
+                if entries[index].expect("validated destination").value.len() > byte_limit {
+                    return Err(crate::resource_limit("sketch exceeds value budget"));
+                }
+            }
+            let mut result = CountMin::new(current.width, current.depth, current.cell_size)?;
             let refs: Vec<_> = sources
                 .iter()
                 .map(|(k, w)| (&all[keys.binary_search(k).expect("declared source")], *w))
@@ -361,11 +350,7 @@ impl<B: NativeBackend> Native<B> {
             }
             read(&digest, args).map(Break)
         };
-        let state = if BOUNDED {
-            self.0.native_read_projected(key, project)??
-        } else {
-            self.0.native_read(key, project)??
-        };
+        let state = self.0.native_read(key, project)??;
         let (read, args) = match state {
             Break(result) => return Ok(result),
             Continue(query) => query,

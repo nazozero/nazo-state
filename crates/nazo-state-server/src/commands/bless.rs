@@ -30,7 +30,7 @@ pub(super) fn run(
         resp::wrong_arity(out, &name);
         return Ok(());
     }
-    let native = Native::new(Adapter(engine));
+    let native = Native::new(Adapter::new(engine));
     if sub.eq_ignore_ascii_case(b"GET") {
         match native.no_evict(a.at(2))? {
             Some(enabled) => {

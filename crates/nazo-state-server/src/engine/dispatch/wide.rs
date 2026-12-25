@@ -37,7 +37,7 @@ pub(super) fn read<const TYPED: bool, E: Engine>(
     }
     let (names, index) = unique(a.tail(1));
     if mget {
-        Native::new(crate::commands::Adapter(db)).mread(&names, |rows| {
+        Native::new(crate::commands::Adapter::new(db)).mread(&names, |rows| {
             let expanded: Vec<_> = a.tail(1).map(|k| rows[index[k]]).collect();
             emit(out, ReadReply::Array(&expanded));
         })
@@ -95,7 +95,7 @@ pub(super) fn set<const TYPED: bool>(
     for i in (1..a.len()).step_by(2) {
         pairs[index[a.at(i)]].1 = a.at(i + 1);
     }
-    Native::new(crate::commands::Adapter(db)).mset(&pairs)?;
+    Native::new(crate::commands::Adapter::new(db)).mset(&pairs)?;
     #[cfg(feature = "lua")]
     if TYPED {
         emit(out, ReadReply::Status(b"OK"));

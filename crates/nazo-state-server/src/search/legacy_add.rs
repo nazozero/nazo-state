@@ -222,7 +222,7 @@ impl Mutation<'_> {
             db.indexed_update(physical, WriteIntent::All, |_| (Change::Delete, ()))?;
         }
         if !self.fields.is_empty() {
-            Native::new(Adapter(db)).hset_multiple(physical, self.fields)?;
+            Native::new(Adapter::new(db)).hset_multiple(physical, self.fields)?;
         }
         Ok(decision)
     }

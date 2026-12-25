@@ -155,7 +155,7 @@ fn search(
     #[cfg(feature = "lua")]
     let sink = &mut exec.sink;
     // Redis checks the key type before parsing the query and its options.
-    if db.vcard_mode(a.at(1), exec.budget.collection_work().is_some())? == 0 {
+    if db.vcard(a.at(1))? == 0 {
         #[cfg(feature = "lua")]
         if let Some(emit) = sink.as_deref_mut() {
             emit(out, crate::engine::ReadReply::Array(&[]));
@@ -409,12 +409,8 @@ pub(super) fn execute(
     match verb {
         b"VADD" if n >= 5 => add(db, a, out, v, exec)?,
         b"VSIM" if n >= 4 => search(db, a, out, v, exec)?,
-        b"VCARD" if n == 2 => super::scalar_integer(
-            sink,
-            out,
-            db.vcard_mode(a.at(1), budget.collection_work().is_some())? as i64,
-        ),
-        b"VDIM" if n == 2 => match db.vdim_mode(a.at(1), budget.collection_work().is_some())? {
+        b"VCARD" if n == 2 => super::scalar_integer(sink, out, db.vcard(a.at(1))? as i64),
+        b"VDIM" if n == 2 => match db.vdim(a.at(1))? {
             0 => return Err(invalid("ERR key does not exist")),
             dim => super::scalar_integer(sink, out, dim as i64),
         },
@@ -431,26 +427,18 @@ pub(super) fn execute(
             };
             super::scalar_boolean(sink, out, changed, v);
         }
-        b"VISMEMBER" if n == 3 => super::scalar_boolean(
-            sink,
-            out,
-            db.vismember_mode(a.at(1), a.at(2), budget.collection_work().is_some())?,
-            v,
-        ),
-        b"VGETATTR" if n == 3 => db.with_vector_attr(
-            a.at(1),
-            a.at(2),
-            budget.collection_work().is_some(),
-            |attr| {
-                check_reply(budget, |limits| {
-                    let size = attr.map_or(0, <[u8]>::len);
-                    (size <= limits.value_bytes && size.saturating_add(16) <= limits.frame_bytes)
-                        .then_some(size)
-                })?;
-                super::scalar_item(sink, out, attr, v);
-                Ok(())
-            },
-        )?,
+        b"VISMEMBER" if n == 3 => {
+            super::scalar_boolean(sink, out, db.vismember(a.at(1), a.at(2))?, v)
+        }
+        b"VGETATTR" if n == 3 => db.with_vector_attr(a.at(1), a.at(2), |attr| {
+            check_reply(budget, |limits| {
+                let size = attr.map_or(0, <[u8]>::len);
+                (size <= limits.value_bytes && size.saturating_add(16) <= limits.frame_bytes)
+                    .then_some(size)
+            })?;
+            super::scalar_item(sink, out, attr, v);
+            Ok(())
+        })?,
         b"VSETATTR" if n == 4 => {
             let changed = if let Some(bytes) = budget.max_value_bytes() {
                 db.vsetattr_bounded(a.at(1), a.at(2), a.at(3), bytes)?
@@ -538,7 +526,7 @@ pub(super) fn execute(
             })?;
         }
         b"VINFO" if n == 2 => {
-            if let Some(info) = db.vinfo_mode(a.at(1), budget.collection_work().is_some())? {
+            if let Some(info) = db.vinfo(a.at(1))? {
                 check_reply(budget, |limits| {
                     (19 <= limits.nodes && 512 <= limits.frame_bytes).then_some(512)
                 })?;

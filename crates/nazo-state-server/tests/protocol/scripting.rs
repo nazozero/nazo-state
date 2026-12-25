@@ -1654,6 +1654,10 @@ fn scripting_large_raw_values_support_bounded_projections_without_full_value_cop
                 b"return redis.call('GETRANGE',KEYS[1],'0','0')".as_slice(),
                 b"$1\r\n\xff\r\n".as_slice(),
             ),
+            (
+                b"return redis.call('SUBSTR',KEYS[1],'-2','-1')",
+                b"$2\r\n\xff\xff\r\n",
+            ),
             (b"return redis.call('STRLEN',KEYS[1])", b":1048577\r\n"),
             (b"return redis.call('EXISTS',KEYS[1])", b":1\r\n"),
             (b"return redis.call('GETBIT',KEYS[1],'8388608')", b":1\r\n"),
@@ -1681,6 +1685,14 @@ fn scripting_large_raw_values_support_bounded_projections_without_full_value_cop
             (
                 b"return redis.pcall('GETRANGE',KEYS[1],'0','-1').err",
                 b"command reply exceeds budget",
+            ),
+            (
+                b"return redis.pcall('SUBSTR',KEYS[1],'0','-1').err",
+                b"command reply exceeds budget",
+            ),
+            (
+                b"return redis.pcall('GETRANGE','outside',0,0).err",
+                b"undeclared key",
             ),
             (
                 b"return redis.pcall('BITCOUNT',KEYS[1]).err",
@@ -3524,6 +3536,23 @@ fn scripting_cms_borrows_large_reads_and_bounds_atomic_merge() {
         b"-ERR sketch exceeds value budget\r\n"
     );
     assert_eq!(req(&[b"EXISTS", b"large"]), b":0\r\n");
+    // The exact encoded footprint is checked before allocating the counters.
+    let at_limit = b"return redis.call('CMS.INITBYDIM',KEYS[1],1048550,1,'CELL_SIZE',1)";
+    assert_eq!(req(&[b"EVAL", at_limit, b"1", b"cms-limit"]), b"+OK\r\n");
+    let above_limit = b"return redis.pcall('CMS.INITBYDIM',KEYS[1],1048551,1,'CELL_SIZE',1)";
+    assert_eq!(
+        req(&[b"EVAL", above_limit, b"1", b"cms-too-large"]),
+        b"-ERR sketch exceeds value budget\r\n"
+    );
+    assert_eq!(req(&[b"EXISTS", b"cms-too-large"]), b":0\r\n");
+    let invalid_cell = b"return redis.pcall('CMS.INITBYDIM',KEYS[1],1048551,1,'CELL_SIZE',3).err";
+    let invalid = req(&[b"EVAL", invalid_cell, b"1", b"cms-invalid"]);
+    assert!(
+        invalid
+            .windows(b"CELL_SIZE must be 1, 2, 4 or 8".len())
+            .any(|w| w == b"CELL_SIZE must be 1, 2, 4 or 8")
+    );
+    assert_eq!(req(&[b"EXISTS", b"cms-invalid"]), b":0\r\n");
     assert_eq!(
         req(&[
             b"EVAL",

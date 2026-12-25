@@ -60,7 +60,7 @@ pub(super) fn run(
         resp::wrong_arity(out, name);
         return Ok(true);
     }
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::new(engine));
     if name == b"ZRANGESTORE" {
         let selection = sorted::RangeSelection::parse(name, a, 3, true)?;
         let mut keys = vec![a.at(1), a.at(2)];

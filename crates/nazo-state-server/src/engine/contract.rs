@@ -67,7 +67,7 @@ pub trait Engine {
     where
         Self: Sized,
     {
-        nazo_state::native::Native::new(crate::commands::Adapter(self))
+        nazo_state::native::Native::new(crate::commands::Adapter::new(self))
             .evict_if_eligible(key, volatile)
     }
     fn reclaim_memory(&self) -> io::Result<()> {

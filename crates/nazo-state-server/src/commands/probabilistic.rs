@@ -332,7 +332,7 @@ fn filter_dump<E: Engine>(
     let budget = execution.budget;
     let sink = &mut execution.sink;
     let n = a.len();
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::new(engine));
     let key = a.at(1);
     let limits = budget.collection_work().zip(budget.max_value_bytes());
     match verb {
@@ -345,7 +345,7 @@ fn filter_dump<E: Engine>(
                 })
             })?;
             let kind = if verb == b"BF.SCANDUMP" { b'B' } else { b'C' };
-            db.sketch_read_mode(key, kind, limits.is_some(), |s| {
+            Native::new(Adapter::projected(engine)).sketch_read(key, kind, |s| {
                 let value = s.ok_or_else(missing)?;
                 let (next, data) = match &value {
                     Sketch::Bloom(b) => {
@@ -565,7 +565,7 @@ fn topk<E: Engine>(
 ) -> io::Result<bool> {
     let budget = execution.budget;
     let sink = &mut execution.sink;
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::new(engine));
     let n = a.len();
     let key = a.at(1);
     match verb {
@@ -809,7 +809,7 @@ fn bloom<E: Engine>(
 ) -> io::Result<bool> {
     let budget = execution.budget;
     let sink = &mut execution.sink;
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::new(engine));
     let n = a.len();
     let key = a.at(1);
     match verb {
@@ -1080,7 +1080,7 @@ fn cuckoo<E: Engine>(
 ) -> io::Result<bool> {
     let budget = execution.budget;
     let sink = &mut execution.sink;
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::new(engine));
     let n = a.len();
     let key = a.at(1);
     match verb {
@@ -1336,23 +1336,24 @@ fn count_min<E: Engine>(
 ) -> io::Result<bool> {
     let budget = execution.budget;
     let sink = &mut execution.sink;
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::new(engine));
     let n = a.len();
     let key = a.at(1);
     match verb {
         b"CMS.INITBYDIM" | b"CMS.INITBYPROB" if n == 4 || n == 6 => {
             let (width, depth, cell) = cms_dimensions(a, verb)?;
-            let sketch = if let Some(bytes) = budget.max_value_bytes() {
-                CountMin::new_bounded(width, depth, cell, bytes)?
-            } else {
-                CountMin::new(width, depth, cell)?
-            };
+            if let Some(bytes) = budget.max_value_bytes()
+                && CountMin::initial_encoded_size(width, depth, cell)? > bytes
+            {
+                return Err(invalid("ERR sketch exceeds value budget"));
+            }
+            let sketch = CountMin::new(width, depth, cell)?;
             db.sketch_create(key, Sketch::CountMin(sketch))
                 .map_err(|e| exists_error(e, "CMS: key already exists"))?;
             super::scalar_ok(sink, out);
         }
         b"CMS.QUERY" if n >= 3 => {
-            db.sketch_read_mode(key, b'M', budget.collection_work().is_some(), |s| {
+            Native::new(Adapter::projected(engine)).sketch_read(key, b'M', |s| {
                 let Some(Sketch::CountMin(c)) = s else {
                     return Err(invalid("CMS: key does not exist"));
                 };
@@ -1421,7 +1422,7 @@ fn count_min<E: Engine>(
             emit_sketch_numbers(sink, out, &results);
         }
         b"CMS.INFO" if n == 2 => {
-            db.sketch_read_mode(key, b'M', budget.collection_work().is_some(), |s| {
+            Native::new(Adapter::projected(engine)).sketch_read(key, b'M', |s| {
                 let Some(Sketch::CountMin(c)) = s else {
                     return Err(invalid("CMS: key does not exist"));
                 };

@@ -878,7 +878,7 @@ pub(crate) fn command<const TYPED: bool>(
                 .map_or(usize::MAX, |limit| limit.saturating_sub(10)),
             work: budget.collection_work(),
         };
-        nazo_state::native::Native::new(crate::commands::Adapter(db)).snapshot_read(
+        nazo_state::native::Native::new(crate::commands::Adapter::new(db)).snapshot_read(
             a.at(1),
             |v| {
                 match v {

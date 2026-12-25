@@ -419,16 +419,6 @@ pub trait NativeBackend {
         })?
     }
     fn native_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R>;
-    /// Borrow only for an operation whose work and output are bounded by
-    /// its projection (e.g. selecting one bit or a byte slice) rather than
-    /// the full representation. Implementations may distinguish staged access.
-    fn native_read_projected<R>(
-        &self,
-        key: &[u8],
-        f: impl FnOnce(Option<&[u8]>) -> R,
-    ) -> io::Result<R> {
-        self.native_read(key, f)
-    }
     fn native_update<R>(
         &self,
         key: &[u8],
@@ -683,11 +673,6 @@ fn native_set_read<R>(&self,key:&[u8], read:impl FnMut(SetView)->io::Result<R>)-
                 f: impl FnOnce(Option<&[u8]>) -> R,
             ) -> io::Result<R> {
                 (**self).native_read(key, f)
-            }
-            fn native_read_projected<R>(
-                &self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R,
-            ) -> io::Result<R> {
-                (**self).native_read_projected(key, f)
             }
             fn native_update<R>(
                 &self,
@@ -1514,10 +1499,6 @@ impl<B: NativeBackend> Native<B> {
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.0
             .native_read(key, |value| Ok(f(value.map(decode_string).transpose()?)))?
-    }
-    fn read_projected<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-        self.0
-            .native_read_projected(key, |value| Ok(f(value.map(decode_string).transpose()?)))?
     }
     pub fn get(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
         self.read(key, |v| v.map(<[u8]>::to_vec))

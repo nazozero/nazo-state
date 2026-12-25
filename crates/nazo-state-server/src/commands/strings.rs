@@ -28,7 +28,7 @@ pub(super) fn run(
         resp::wrong_arity(out, name);
         return Ok(true);
     }
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::new(engine));
     match name {
         b"INCRBYFLOAT" => {
             let value = db.incrbyfloat(a.at(1), a.at(2))?;
@@ -54,7 +54,7 @@ pub(super) fn run(
         }
         b"SUBSTR" => {
             let (start, stop) = (integer(a.at(2))?, integer(a.at(3))?);
-            db.read_range(a.at(1), start, stop, |bytes| {
+            Native::new(Adapter::projected(engine)).read_range(a.at(1), start, stop, |bytes| {
                 super::scalar_item(sink, out, Some(bytes), ver)
             })?;
         }

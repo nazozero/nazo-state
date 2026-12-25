@@ -873,7 +873,7 @@ impl<B: NativeBackend> Native<B> {
     }
     pub fn suggestion_len(&self, key: &[u8]) -> io::Result<usize> {
         self.0
-            .native_read_projected(key, |raw| Trie::open(raw).map(|trie| trie.entries))?
+            .native_read(key, |raw| Trie::open(raw).map(|trie| trie.entries))?
     }
     pub fn suggestion_query<R>(
         &self,
@@ -897,7 +897,7 @@ impl<B: NativeBackend> Native<B> {
         if prefix.len() > 200 {
             return Err(invalid("Invalid query length"));
         }
-        self.0.native_read_projected(key, |raw| {
+        self.0.native_read(key, |raw| {
             let trie = Trie::open(raw)?;
             if raw.is_none() {
                 return emit(&[]);

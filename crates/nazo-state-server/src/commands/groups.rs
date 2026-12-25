@@ -22,7 +22,7 @@ pub(super) fn execute(
     let execution = exec.budget;
     let work = execution.collection_work();
     let sink = &mut exec.sink;
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::new(engine));
     let n = a.len();
     let option = |at, name: &[u8]| a.get(at).is_some_and(|arg| arg.eq_ignore_ascii_case(name));
     let syntax = || invalid("ERR syntax error");
@@ -948,7 +948,7 @@ impl<'a> Read<'a> {
             return self
                 .delivery
                 .render(
-                    &Native::new(Adapter(db)),
+                    &Native::new(Adapter::new(db)),
                     self.keys().zip(self.ids()).map(|(k, id)| (k, id, true)),
                     true,
                     out,
@@ -1183,7 +1183,7 @@ impl Delivery<'_> {
             let mut rows = AtomicRows::new(entries, Instant::now());
             let store = Staged::new(&keys, &mut rows);
             let delivered = self.render_into(
-                &Native::new(Adapter(&store)),
+                &Native::new(Adapter::new(&store)),
                 streams,
                 record_empty_attempt,
                 reply,

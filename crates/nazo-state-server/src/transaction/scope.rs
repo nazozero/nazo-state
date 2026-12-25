@@ -850,7 +850,7 @@ impl Transaction {
                     reply_start,
                 )?;
                 #[cfg(feature = "search")]
-                sets.project_documents(&crate::commands::Adapter(&staged))?;
+                sets.project_documents(&crate::commands::Adapter::new(&staged))?;
                 if super::reply_exceeds_limit(&replies, &reply, reply_start) {
                     return Err(io::Error::other("transaction result exceeds service limit"));
                 }

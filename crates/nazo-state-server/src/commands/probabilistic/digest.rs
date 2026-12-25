@@ -42,7 +42,7 @@ fn mutate<E: Engine>(
 ) -> io::Result<bool> {
     let budget = execution.budget;
     let sink = &mut execution.sink;
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::new(engine));
     let n = a.len();
     let key = a.at(1);
     match verb {
@@ -176,7 +176,7 @@ fn query<E: Engine>(
 ) -> io::Result<bool> {
     let budget = execution.budget;
     let sink = &mut execution.sink;
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::projected(engine));
     let n = a.len();
     let key = a.at(1);
     let limits = budget.collection_work().zip(budget.max_value_bytes());
@@ -187,23 +187,21 @@ fn query<E: Engine>(
         return Err(invalid("ERR command reply exceeds budget"));
     }
     match verb {
-        b"TDIGEST.MIN" | b"TDIGEST.MAX" if n == 2 => {
-            db.sketch_read_mode(key, b'T', limits.is_some(), |s| {
-                let Some(Sketch::Digest(d)) = s else {
-                    return Err(absent());
-                };
-                let value = if d.size() == 0 {
-                    f64::NAN
-                } else if verb == b"TDIGEST.MIN" {
-                    d.min
-                } else {
-                    d.max
-                };
-                emit_decimal(sink, out, value, v);
-                Ok(())
-            })?
-        }
-        b"TDIGEST.INFO" if n == 2 => db.sketch_read_mode(key, b'T', limits.is_some(), |s| {
+        b"TDIGEST.MIN" | b"TDIGEST.MAX" if n == 2 => db.sketch_read(key, b'T', |s| {
+            let Some(Sketch::Digest(d)) = s else {
+                return Err(absent());
+            };
+            let value = if d.size() == 0 {
+                f64::NAN
+            } else if verb == b"TDIGEST.MIN" {
+                d.min
+            } else {
+                d.max
+            };
+            emit_decimal(sink, out, value, v);
+            Ok(())
+        })?,
+        b"TDIGEST.INFO" if n == 2 => db.sketch_read(key, b'T', |s| {
             let Some(Sketch::Digest(d)) = s else {
                 return Err(absent());
             };
@@ -363,7 +361,7 @@ fn merge<E: Engine>(
 ) -> io::Result<bool> {
     let budget = execution.budget;
     let sink = &mut execution.sink;
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::new(engine));
     let n = a.len();
     let key = a.at(1);
     if n < 4 {

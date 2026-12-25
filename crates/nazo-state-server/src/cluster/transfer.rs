@@ -163,7 +163,7 @@ impl Prepared<'_> {
 
     pub(super) fn install(self, db: &impl Engine, ranges: &[(u16, u16)]) -> io::Result<()> {
         let db = Database::new(db, 0);
-        let now = crate::commands::Adapter(&db).native_time_millis();
+        let now = crate::commands::Adapter::new(&db).native_time_millis();
         let slots = selected(ranges)?;
         let mut edits = self.edits;
         let at = db.command_time();

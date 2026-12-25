@@ -176,7 +176,7 @@ impl<B: NativeBackend> Native<B> {
         work_bytes: usize,
         mut visit: impl FnMut(u64) -> io::Result<()>,
     ) -> io::Result<usize> {
-        self.0.native_read_projected(key, |raw| {
+        self.0.native_read(key, |raw| {
             let bits = Bits::new(raw)?;
             let range = bits.range(options);
             if options.limit == 0 || range.is_empty() {
@@ -256,8 +256,7 @@ impl<B: NativeBackend> Native<B> {
     }
     pub fn getbit(&self, key: &[u8], offset: u64) -> io::Result<bool> {
         position(offset)?;
-        self.0
-            .native_read_projected(key, |v| Bits::new(v)?.get(offset))?
+        self.0.native_read(key, |v| Bits::new(v)?.get(offset))?
     }
     pub fn setbit(&self, key: &[u8], offset: u64, bit: bool) -> io::Result<bool> {
         self.setbit_bounded(key, offset, bit, usize::MAX)
@@ -343,7 +342,7 @@ impl<B: NativeBackend> Native<B> {
         range: BitRange,
         work_bytes: usize,
     ) -> io::Result<u64> {
-        self.0.native_read_projected(key, |raw| {
+        self.0.native_read(key, |raw| {
             let bits = Bits::new(raw)?;
             let range = bits.range(range);
             check_scan_work(bits, &range, raw, work_bytes)?;
@@ -367,7 +366,7 @@ impl<B: NativeBackend> Native<B> {
         end_given: bool,
         work_bytes: usize,
     ) -> io::Result<i64> {
-        self.0.native_read_projected(key, |raw| {
+        self.0.native_read(key, |raw| {
             if raw.is_none() {
                 return Ok(if target { -1 } else { 0 });
             }
@@ -532,7 +531,7 @@ impl<B: NativeBackend> Native<B> {
             }
         }
         if end == 0 {
-            return self.0.native_read_projected(key, |v| {
+            return self.0.native_read(key, |v| {
                 let bits = Bits::new(v)?;
                 operations
                     .iter()

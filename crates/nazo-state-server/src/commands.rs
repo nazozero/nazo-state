@@ -221,7 +221,21 @@ pub(crate) mod timeseries;
 #[cfg(feature = "vector")]
 pub(crate) mod vector;
 
-pub(super) struct Adapter<'a, E>(pub(super) &'a E);
+pub(super) struct Adapter<'a, E, const PROJECTED: bool = false>(pub(super) &'a E);
+
+impl<'a, E> Adapter<'a, E, false> {
+    pub(super) const fn new(engine: &'a E) -> Self {
+        Self(engine)
+    }
+}
+
+impl<'a, E> Adapter<'a, E, true> {
+    /// Select a borrowed projection only for handlers that bound the actual
+    /// work and result, rather than the size of the entire source value.
+    pub(super) const fn projected(engine: &'a E) -> Self {
+        Self(engine)
+    }
+}
 
 // Keep command-specific closures and their return values out of the storage
 // engine's generic transaction, search and WAL paths. Only the editor crosses
@@ -262,7 +276,7 @@ fn transaction_result<R>(
     Ok(result.unwrap())
 }
 
-impl<E: Engine> NativeBackend for Adapter<'_, E> {
+impl<E: Engine, const PROJECTED: bool> NativeBackend for Adapter<'_, E, PROJECTED> {
     fn native_set_store(&self) -> Option<&dyn nazo_state::native::SetBackend> {
         self.0.set_backend()
     }
@@ -385,14 +399,11 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
             .expire_if(key, at, |old| at.is_some() || old.is_some())
     }
     fn native_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-        self.0.get(key, f)
-    }
-    fn native_read_projected<R>(
-        &self,
-        key: &[u8],
-        f: impl FnOnce(Option<&[u8]>) -> R,
-    ) -> io::Result<R> {
-        self.0.get_projected(key, f)
+        if PROJECTED {
+            self.0.get_projected(key, f)
+        } else {
+            self.0.get(key, f)
+        }
     }
     fn native_indexed_byte_edit<R>(
         &self,
@@ -1227,7 +1238,7 @@ fn dispatch<E: Engine>(
     if name.starts_with(b"X") {
         check_stream_arity(a)?;
     }
-    let adapter = Adapter(db);
+    let adapter = Adapter::new(db);
     let db = Native::new(&adapter);
     let n = a.len();
     let key = || a.at(1);
@@ -1247,7 +1258,14 @@ fn dispatch<E: Engine>(
         b"ARGET" | b"ARSEEK" | b"ARLEN" | b"ARCOUNT" | b"ARNEXT" | b"ARGETRANGE" | b"ARMGET"
         | b"ARDEL" | b"ARINSERT" | b"ARLASTITEMS" | b"ARSET" | b"ARMSET" | b"ARDELRANGE"
         | b"ARSCAN" | b"ARRING" | b"AROP" | b"ARGREP" | b"ARINFO" => {
-            return array::run(&db, name, a, out, v, exec);
+            return array::run(
+                &Native::new(Adapter::projected(adapter.0)),
+                name,
+                a,
+                out,
+                v,
+                exec,
+            );
         }
         b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" | b"HTTL"
         | b"HPTTL" | b"HEXPIRETIME" | b"HPEXPIRETIME" | b"HPERSIST" | b"HGETEX" | b"HGETDEL" => {
@@ -1259,7 +1277,15 @@ fn dispatch<E: Engine>(
         }
         b"BITCONVERT" | b"BITRANGEINTARRAY" | b"BITFIELD" | b"BITFIELD_RO" | b"BITCOUNT"
         | b"BITPOS" | b"BITOP" | b"BITROAROP" => {
-            return bitmap::run(&db, adapter.0, name, a, out, v, exec);
+            return bitmap::run(
+                &Native::new(Adapter::projected(adapter.0)),
+                adapter.0,
+                name,
+                a,
+                out,
+                v,
+                exec,
+            );
         }
         b"GEOADD"
         | b"GEOPOS"
@@ -1355,11 +1381,12 @@ fn dispatch<E: Engine>(
                 )? as i64,
             )
         }
-        b"GETRANGE" if n == 4 => {
-            db.read_range(key(), integer(a.at(2))?, integer(a.at(3))?, |value| {
-                scalar_item(&mut exec.sink, out, Some(value), v)
-            })?
-        }
+        b"GETRANGE" if n == 4 => Native::new(Adapter::projected(adapter.0)).read_range(
+            key(),
+            integer(a.at(2))?,
+            integer(a.at(3))?,
+            |value| scalar_item(&mut exec.sink, out, Some(value), v),
+        )?,
         b"SETNX" if n == 3 => {
             scalar_integer(&mut exec.sink, out, i64::from(db.set_nx(key(), a.at(2))?))
         }
@@ -1749,7 +1776,11 @@ fn dispatch<E: Engine>(
         }
         b"GETBIT" if n == 3 => {
             let offset = bitmap::offset(a.at(2), adapter.0.bitmap_max_bytes())?;
-            scalar_integer(&mut exec.sink, out, i64::from(db.getbit(key(), offset)?));
+            scalar_integer(
+                &mut exec.sink,
+                out,
+                i64::from(Native::new(Adapter::projected(adapter.0)).getbit(key(), offset)?),
+            );
         }
         b"SETBIT" if n == 4 => {
             setbit(
@@ -1766,7 +1797,14 @@ fn dispatch<E: Engine>(
         #[cfg(feature = "vector")]
         b"VADD" | b"VREM" | b"VCARD" | b"VDIM" | b"VSIM" | b"VISMEMBER" | b"VGETATTR"
         | b"VSETATTR" | b"VINFO" | b"VEMB" | b"VRANGE" | b"VRANDMEMBER" | b"VLINKS" => {
-            vector::execute(&db, name, a, out, v, &mut exec)?
+            vector::execute(
+                &Native::new(Adapter::projected(adapter.0)),
+                name,
+                a,
+                out,
+                v,
+                &mut exec,
+            )?
         }
         b"APPEND" | b"SETRANGE" | b"GETRANGE" | b"SETNX" | b"XDEL" | b"TYPE" | b"HSET"
         | b"HMSET" | b"HGET" | b"HEXISTS" | b"HDEL" | b"HLEN" | b"HGETALL" | b"LPUSH"
@@ -1781,7 +1819,16 @@ fn dispatch<E: Engine>(
             return probabilistic::execute(adapter.0, name, a, out, v, &mut exec);
         }
         #[cfg(feature = "search")]
-        name if name.starts_with(b"FT.SUG") => return suggest::run(&db, name, a, out, v, exec),
+        name if name.starts_with(b"FT.SUG") => {
+            return suggest::run(
+                &Native::new(Adapter::projected(adapter.0)),
+                name,
+                a,
+                out,
+                v,
+                exec,
+            );
+        }
         #[cfg(feature = "timeseries")]
         name if name.starts_with(b"TS.") => {
             return timeseries::execute(adapter.0, name, a, out, v, &mut exec);

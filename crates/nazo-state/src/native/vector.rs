@@ -195,18 +195,13 @@ fn prune(c: Config, nodes: &mut [Node<'_>], id: usize, level: usize) {
 }
 
 impl<B: NativeBackend> Native<B> {
-    fn with_vectors_mode<R>(
+    fn with_vectors<R>(
         &self,
         key: &[u8],
-        projected: bool,
         f: impl FnOnce(Option<View<'_>>) -> io::Result<R>,
     ) -> io::Result<R> {
-        let read = |bytes: Option<&[u8]>| f(bytes.map(View::open).transpose()?);
-        if projected {
-            self.0.native_read_projected(key, read)?
-        } else {
-            self.0.native_read(key, read)?
-        }
+        self.0
+            .native_read(key, |bytes| f(bytes.map(View::open).transpose()?))?
     }
 
     pub fn vadd(&self, key: &[u8], member: &[u8], vector: &[f32]) -> io::Result<bool> {
@@ -468,10 +463,7 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn vinfo(&self, key: &[u8]) -> io::Result<Option<VectorInfo>> {
-        self.vinfo_mode(key, false)
-    }
-    pub fn vinfo_mode(&self, key: &[u8], projected: bool) -> io::Result<Option<VectorInfo>> {
-        self.with_vectors_mode(key, projected, |v| {
+        self.with_vectors(key, |v| {
             Ok(v.map(|v| {
                 let c = v.config;
                 VectorInfo {
@@ -489,22 +481,13 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn vcard(&self, key: &[u8]) -> io::Result<usize> {
-        self.vcard_mode(key, false)
-    }
-    pub fn vcard_mode(&self, key: &[u8], projected: bool) -> io::Result<usize> {
-        self.with_vectors_mode(key, projected, |v| Ok(v.map_or(0, |v| v.count)))
+        self.with_vectors(key, |v| Ok(v.map_or(0, |v| v.count)))
     }
     pub fn vdim(&self, key: &[u8]) -> io::Result<usize> {
-        self.vdim_mode(key, false)
-    }
-    pub fn vdim_mode(&self, key: &[u8], projected: bool) -> io::Result<usize> {
-        self.with_vectors_mode(key, projected, |v| Ok(v.map_or(0, |v| v.config.dim)))
+        self.with_vectors(key, |v| Ok(v.map_or(0, |v| v.config.dim)))
     }
     pub fn vismember(&self, key: &[u8], name: &[u8]) -> io::Result<bool> {
-        self.vismember_mode(key, name, false)
-    }
-    pub fn vismember_mode(&self, key: &[u8], name: &[u8], projected: bool) -> io::Result<bool> {
-        self.with_vectors_mode(key, projected, |v| {
+        self.with_vectors(key, |v| {
             Ok(v.map(|v| v.find(name)).transpose()?.flatten().is_some())
         })
     }
@@ -552,16 +535,15 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn vgetattr(&self, key: &[u8], name: &[u8]) -> io::Result<Option<Vec<u8>>> {
-        self.with_vector_attr(key, name, false, |value| Ok(value.map(<[u8]>::to_vec)))
+        self.with_vector_attr(key, name, |value| Ok(value.map(<[u8]>::to_vec)))
     }
     pub fn with_vector_attr<R>(
         &self,
         key: &[u8],
         name: &[u8],
-        projected: bool,
         read: impl FnOnce(Option<&[u8]>) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.with_vectors_mode(key, projected, |v| {
+        self.with_vectors(key, |v| {
             let Some(v) = v else { return read(None) };
             let Some(id) = v.find(name)? else {
                 return read(None);
@@ -580,7 +562,7 @@ impl<B: NativeBackend> Native<B> {
         max_items: Option<usize>,
         read: impl FnOnce(Option<Vec<f32>>) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.with_vectors_mode(key, max_items.is_some(), |v| {
+        self.with_vectors(key, |v| {
             let Some(v) = v else { return read(None) };
             let Some(id) = v.find(name)? else {
                 return read(None);
@@ -612,7 +594,7 @@ impl<B: NativeBackend> Native<B> {
         max_bytes: Option<usize>,
         read: impl FnOnce(Option<VectorRawRef<'_>>) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.with_vectors_mode(key, max_bytes.is_some(), |v| {
+        self.with_vectors(key, |v| {
             let Some(v) = v else { return read(None) };
             let Some(id) = v.find(name)? else {
                 return read(None);
@@ -669,7 +651,7 @@ impl<B: NativeBackend> Native<B> {
         (max_items, max_bytes, max_units): (usize, usize, usize),
         read: impl FnOnce(Option<&[Vec<VectorHitRef<'_>>]>) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.with_vectors_mode(key, BOUNDED, |v| {
+        self.with_vectors(key, |v| {
             let Some(v) = v else { return read(None) };
             let Some(id) = v.find(name)? else {
                 return read(None);
@@ -773,7 +755,7 @@ impl<B: NativeBackend> Native<B> {
         (max_rows, max_bytes): (usize, usize),
         read: impl FnOnce(&[&[u8]]) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.with_vectors_mode(key, BOUNDED, |v| {
+        self.with_vectors(key, |v| {
             let mut rows = Vec::new();
             let Some(v) = v else { return read(&rows) };
             let mut lo = 0;
@@ -839,7 +821,7 @@ impl<B: NativeBackend> Native<B> {
         max_bytes: usize,
         read: impl FnOnce(&[&[u8]]) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.with_vectors_mode(key, BOUNDED, |v| {
+        self.with_vectors(key, |v| {
             let mut rows = Vec::new();
             let Some(v) = v else { return read(&rows) };
             if v.count == 0 {
@@ -962,7 +944,7 @@ impl<B: NativeBackend> Native<B> {
         reply_limit: usize,
         read: impl FnOnce(Option<&[VectorHitRef<'_>]>) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.with_vectors_mode(key, BOUNDED, |v| {
+        self.with_vectors(key, |v| {
             let Some(v) = v else { return read(None) };
             let c = v.config;
             let q = match query {

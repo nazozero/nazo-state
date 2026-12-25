@@ -106,7 +106,7 @@ pub(super) fn run<E: Engine>(
         resp::wrong_arity(out, name);
         return Ok(true);
     }
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::new(engine));
     if name == b"PFADD" {
         super::scalar_integer(
             sink,

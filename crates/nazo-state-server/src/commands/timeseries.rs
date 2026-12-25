@@ -965,7 +965,7 @@ pub(super) fn execute<E: Engine>(
         multi_query_with(engine, a, out, v, exec)?;
         return Ok(true);
     }
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::new(engine));
     let n = a.len();
     let minimum = match verb {
         b"TS.CREATE" | b"TS.ALTER" | b"TS.GET" | b"TS.INFO" => 2,
@@ -1094,7 +1094,7 @@ pub(super) fn execute<E: Engine>(
                         }
                         let mut rows = AtomicRows::new(entries, engine.command_time());
                         madd(
-                            &Native::new(Adapter(&Staged::new(&keys, &mut rows))),
+                            &Native::new(Adapter::new(&Staged::new(&keys, &mut rows))),
                             a,
                             out,
                             &mut NativeExecution {
@@ -1116,13 +1116,18 @@ pub(super) fn execute<E: Engine>(
         b"TS.GET" if n == 2 || n == 3 && eq(a.at(2), b"LATEST") => {
             let value = if let Some(work) = work {
                 let work = std::cell::Cell::new(work);
-                db.ts_read_range(key(), n == 3, Some(&work), |s| {
-                    Ok(if n == 3 {
-                        s.meta.latest.or(s.last)
-                    } else {
-                        s.last
-                    })
-                })?
+                Native::new(Adapter::projected(engine)).ts_read_range(
+                    key(),
+                    n == 3,
+                    Some(&work),
+                    |s| {
+                        Ok(if n == 3 {
+                            s.meta.latest.or(s.last)
+                        } else {
+                            s.last
+                        })
+                    },
+                )?
             } else if n == 2 {
                 db.ts_read_samples(key(), |s| Ok(s.last))?
             } else {
@@ -1183,7 +1188,7 @@ pub(super) fn execute<E: Engine>(
             let s = Selection::parse_options(&a.tail(4).collect::<Vec<_>>(), lo, hi)?;
             let reverse = verb == b"TS.REVRANGE";
             let budget = work.map(RangeBudget::new);
-            db.ts_read_range(
+            Native::new(Adapter::projected(engine)).ts_read_range(
                 key(),
                 s.latest,
                 budget.as_ref().map(|work| &work.0),

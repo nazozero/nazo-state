@@ -335,9 +335,6 @@ impl<B: NativeBackend> Native<B> {
                 self.0.native_read_many(&[key, name], |rows| {
                     visit(rows[0], Some((name, rows[1])))
                 })??
-            } else if work.is_some() {
-                self.0
-                    .native_read_projected(key, |row| visit(row, None))??
             } else {
                 self.0.native_read(key, |row| visit(row, None))??
             };

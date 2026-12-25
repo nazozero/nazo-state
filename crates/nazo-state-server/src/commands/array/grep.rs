@@ -105,7 +105,7 @@ fn run_with_limit<const BOUNDED: bool>(
             *compiled = Some(expression);
         }
     }
-    db.read_array_projected(a.at(1), |array| {
+    db.read_array(a.at(1), |array| {
         let start = if start.1 {
             array.len.saturating_sub(1)
         } else {

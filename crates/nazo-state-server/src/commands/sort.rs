@@ -39,7 +39,7 @@ pub(super) fn run(
             limits.frame_bytes.saturating_sub(32)
         };
     }
-    let now = Adapter(engine).native_time_millis();
+    let now = Adapter::new(engine).native_time_millis();
     let stored = engine.indexed_scope(now, options.destination.as_slice(), |read| {
         let plan = sort_changes(read, args.at(1), options, now, engine.lazy_expiry_enabled())?;
         let values = match plan.values {

@@ -873,7 +873,7 @@ fn execute_core_extended_inner<const TYPED: bool, E: Engine>(
                     wide::set::<TYPED>(db, args, out, emit)?;
                     return Ok(());
                 }
-                let native = nazo_state::native::Native::new(crate::commands::Adapter(db));
+                let native = nazo_state::native::Native::new(crate::commands::Adapter::new(db));
                 let pair = |i: usize| (args.at(1 + i * 2), args.at(2 + i * 2));
                 if n == 5 {
                     native.mset(&[pair(0), pair(1)])?;

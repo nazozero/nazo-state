@@ -162,7 +162,7 @@ pub(super) fn run(
                 ver,
             );
         }
-        b"ARGET" | b"ARMGET" => db.read_array_projected(key, |array| {
+        b"ARGET" | b"ARMGET" => db.read_array(key, |array| {
             let indices = a
                 .tail(2)
                 .map(|arg| index(arg, false))
@@ -183,7 +183,7 @@ pub(super) fn run(
             }
             Ok(())
         })?,
-        b"ARLEN" | b"ARCOUNT" | b"ARNEXT" => db.read_array_projected(key, |array| {
+        b"ARLEN" | b"ARCOUNT" | b"ARNEXT" => db.read_array(key, |array| {
             let value = match name {
                 b"ARLEN" => Some(array.len),
                 b"ARCOUNT" => Some(array.count() as u64),
@@ -198,7 +198,7 @@ pub(super) fn run(
         })?,
         b"ARGETRANGE" => {
             let (start, end) = range(a)?;
-            db.read_array_projected(key, |array| {
+            db.read_array(key, |array| {
                 let length = start.abs_diff(end) + 1;
                 if length > 1_000_000 {
                     return Err(invalid("ERR range exceeds maximum of 1000000 items"));
@@ -244,7 +244,7 @@ pub(super) fn run(
                 resp::wrong_arity(out, name);
                 return Ok(true);
             };
-            db.read_array_projected(key, |array| {
+            db.read_array(key, |array| {
                 let entries = array.range(start, end)?;
                 if entries.len().min(limit) > indexed_limit(budget, true) {
                     return Err(invalid("ERR command reply exceeds budget"));
@@ -268,7 +268,7 @@ pub(super) fn run(
                 resp::wrong_arity(out, name);
                 return Ok(true);
             }
-            db.read_array_projected(key, |array| {
+            db.read_array(key, |array| {
                 let amount = (amount as u64).min(array.len);
                 if amount > array.count() as u64 && amount > 1_000_000 {
                     return Err(invalid("ERR count exceeds maximum of 1000000 items"));
@@ -306,7 +306,7 @@ pub(super) fn run(
             if a.len() > 3 || a.len() == 3 && !a.at(2).eq_ignore_ascii_case(b"FULL") {
                 return Err(invalid("ERR syntax error"));
             }
-            db.read_array_projected(key, |array| info(array, a.len() == 3, out, ver, &mut exec))?;
+            db.read_array(key, |array| info(array, a.len() == 3, out, ver, &mut exec))?;
         }
         b"ARGREP" => grep::run(db, a, out, ver, &mut exec)?,
         b"AROP" => aggregate(db, a, out, ver, &mut exec)?,
@@ -323,7 +323,7 @@ fn check_edit(
     if let Some(max_work) = budget.collection_work() {
         // Existing staged transaction owns the row; this header read neither
         // materializes it nor acquires a second storage lock.
-        db.read_array_projected(key, |view| {
+        db.read_array(key, |view| {
             if view.materialization_work() > max_work {
                 return Err(invalid("ERR script array edit exceeds work budget"));
             }
@@ -494,7 +494,7 @@ fn aggregate_impl<const BOUNDED: bool>(
         return Ok(());
     }
     let max_bytes = exec.budget.max_value_bytes().unwrap_or(usize::MAX);
-    db.read_array_projected(a.at(1), |array| {
+    db.read_array(a.at(1), |array| {
         let mut matches = 0i64;
         let mut number: Option<LongDouble> = None;
         let mut bits: Option<i64> = None;

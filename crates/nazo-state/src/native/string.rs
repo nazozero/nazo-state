@@ -7,7 +7,7 @@ const MAX_STRING: usize = 512 * 1024 * 1024;
 
 impl<B: NativeBackend> Native<B> {
     pub fn strlen(&self, key: &[u8]) -> io::Result<usize> {
-        self.read_projected(key, |value| value.map_or(0, <[u8]>::len))
+        self.read(key, |value| value.map_or(0, <[u8]>::len))
     }
 
     pub fn getdel(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
@@ -103,7 +103,7 @@ impl<B: NativeBackend> Native<B> {
         stop: i64,
         read: impl FnOnce(&[u8]) -> R,
     ) -> io::Result<R> {
-        self.read_projected(key, |value| {
+        self.read(key, |value| {
             let bytes = value.unwrap_or_default();
             if bytes.is_empty() || start < 0 && stop < 0 && start > stop {
                 return read(&[]);

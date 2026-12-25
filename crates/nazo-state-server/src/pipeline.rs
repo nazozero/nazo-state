@@ -801,7 +801,7 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
             self.commit_raw(&plan.keys(), |entries| {
                 plan.apply(
                     entries,
-                    crate::commands::Adapter(self).native_time_millis(),
+                    crate::commands::Adapter::new(self).native_time_millis(),
                     &mut Some(run),
                 )
             })
@@ -1230,7 +1230,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
             self.commit_raw(&plan.keys(), |entries| {
                 plan.apply(
                     entries,
-                    crate::commands::Adapter(self).native_time_millis(),
+                    crate::commands::Adapter::new(self).native_time_millis(),
                     &mut Some(run),
                 )
             })
@@ -1276,7 +1276,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
                 let projected = plan.apply(
                     entries,
                     intent,
-                    crate::commands::Adapter(self).native_time_millis(),
+                    crate::commands::Adapter::new(self).native_time_millis(),
                     &mut Some(edit),
                 )?;
                 match failure {
@@ -1316,7 +1316,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         for shard in 0..previous.len().max(1) {
             visit(shard, None)?;
         }
-        let now = crate::commands::Adapter(self).native_time_millis();
+        let now = crate::commands::Adapter::new(self).native_time_millis();
         let rows = self.batch.borrow();
         #[cfg(feature = "lua")]
         let mut remaining = self

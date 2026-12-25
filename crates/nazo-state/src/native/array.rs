@@ -581,14 +581,6 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<R> {
         self.0.native_read(key, |raw| read(ArrayView::open(raw)?))?
     }
-    pub fn read_array_projected<R>(
-        &self,
-        key: &[u8],
-        read: impl FnOnce(ArrayView<'_>) -> io::Result<R>,
-    ) -> io::Result<R> {
-        self.0
-            .native_read_projected(key, |raw| read(ArrayView::open(raw)?))?
-    }
     pub fn arset(&self, key: &[u8], index: u64, values: &[&[u8]]) -> io::Result<usize> {
         let last = index
             .checked_add(values.len().saturating_sub(1) as u64)

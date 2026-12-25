@@ -902,7 +902,7 @@ impl Action {
         let staged = Staged::new(keys, rows)
             .with_memory_view(memory)
             .with_lazy_expiry(lazy_expiry);
-        let api = Native::new(Adapter(&staged));
+        let api = Native::new(Adapter::new(&staged));
         for (key, prior) in eligible {
             if parked {
                 let entry = original[keys.binary_search(&key).unwrap()];

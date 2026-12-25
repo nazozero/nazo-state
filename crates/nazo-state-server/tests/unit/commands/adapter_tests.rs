@@ -3,7 +3,7 @@ use nazo_state::{ByteStore, native::WriteIntent};
 #[test]
 fn indexed_and_unindexed_replies() {
     let db = ByteStore::new(4);
-    let adapter = Adapter(&db);
+    let adapter = Adapter::new(&db);
     let native = Native::new(&adapter);
     native.set(b"a", b"42").unwrap();
     assert!(!native.set_nx(b"a", b"other").unwrap());
@@ -31,7 +31,7 @@ fn indexed_and_unindexed_replies() {
 #[test]
 fn prepared_bytes_preserve_or_propagate_errors() {
     let db = ByteStore::new(4);
-    let a = Adapter(&db);
+    let a = Adapter::new(&db);
     let native = Native::new(&a);
     assert_eq!(native.lpush(b"l", &[b"x", b"y", b"z"]).unwrap(), 3);
     assert_eq!(native.rpop(b"l").unwrap(), Some(b"x".to_vec()));
@@ -49,7 +49,7 @@ fn prepared_bytes_preserve_or_propagate_errors() {
 #[test]
 fn transactions_and_noncopy_outputs_survive() {
     let db = ByteStore::new(4);
-    let a = Adapter(&db);
+    let a = Adapter::new(&db);
     let owned = String::from("test");
     let borrowed = &owned;
     assert_eq!(
@@ -95,7 +95,7 @@ fn lua_sorted_range_counts_wire_bytes_before_copying_members() {
     use super::{Args, NativeExecution, ReadReply, RespVersion, execute};
 
     let db = ByteStore::new(4);
-    let native = Native::new(Adapter(&db));
+    let native = Native::new(Adapter::new(&db));
     // Two six-digit bulk lengths contribute 22 bytes of framing plus "*2\r\n".
     let n = (crate::script_budget::SCRIPT_FRAME_BYTES - 26) / 2;
     let a = vec![b'a'; n];
@@ -186,7 +186,7 @@ fn native_reply_sink_preserves_stream_reply_with_no_wire_frame() {
         .unwrap()
     );
     assert!(seen && out.is_empty());
-    assert_eq!(Native::new(Adapter(&db)).xlen(b"stream").unwrap(), 1);
+    assert_eq!(Native::new(Adapter::new(&db)).xlen(b"stream").unwrap(), 1);
 }
 
 #[cfg(feature = "lua")]
@@ -194,7 +194,7 @@ fn native_reply_sink_preserves_stream_reply_with_no_wire_frame() {
 fn native_reply_sink_borrows_hash_members_in_key_order() {
     use super::{Args, ExecutionBudget, NativeExecution, ReadReply, RespVersion, execute};
     let db = ByteStore::new(4);
-    Native::new(Adapter(&db))
+    Native::new(Adapter::new(&db))
         .hset(b"hash", b"present", b"a\0\xff")
         .unwrap();
     let args: &[&[u8]] = &[b"HMGET", b"hash", b"present", b"missing", b"present"];
@@ -465,7 +465,7 @@ fn constrained_native_wire_reply_uses_actual_limits_without_a_sink() {
     assert!(!constrained.canonical_set_order());
     assert_eq!(constrained.pattern_bytes(), Some(3));
     let db = ByteStore::new(4);
-    let native = Native::new(Adapter(&db));
+    let native = Native::new(Adapter::new(&db));
     native.zadd(b"z", b"a", 1.).unwrap();
     native.zadd(b"z", b"b", 2.).unwrap();
     let words = [b"ZRANGE".as_slice(), b"z", b"0", b"-1"];
@@ -851,7 +851,7 @@ fn native_wire_collection_and_lcs_admit_concrete_limits_without_sink() {
     };
     let service = ExecutionBudget::Service;
     let limited = ExecutionBudget::Limited(&LIMIT);
-    let native = Native::new(Adapter(&db));
+    let native = Native::new(Adapter::new(&db));
     native.set(b"a", b"abcdef").unwrap();
     native.set(b"b", b"abzzef").unwrap();
     native.set(b"bits", b"\xff").unwrap();

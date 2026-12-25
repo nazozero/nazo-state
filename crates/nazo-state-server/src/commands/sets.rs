@@ -40,7 +40,7 @@ pub(super) fn run<E: Engine>(
             resp::wrong_arity(out, name);
             return Ok(true);
         }
-        membership(&Native::new(Adapter(engine)), a, out, &mut exec, ver)?;
+        membership(&Native::new(Adapter::new(engine)), a, out, &mut exec, ver)?;
         return Ok(true);
     }
     if name == b"SMOVE" {
@@ -53,7 +53,7 @@ pub(super) fn run<E: Engine>(
                 "ERR atomic commands unavailable in this persistence mode",
             ));
         }
-        let db = Native::new(Adapter(engine));
+        let db = Native::new(Adapter::new(engine));
         let moved = if let Some(max_work) = exec.budget.collection_work() {
             db.smove_bounded(a.at(1), a.at(2), a.at(3), max_work)?
         } else {
@@ -113,7 +113,7 @@ pub(super) fn run<E: Engine>(
                 "ERR atomic commands unavailable in this persistence mode",
             ));
         }
-        let db = Native::new(Adapter(engine));
+        let db = Native::new(Adapter::new(engine));
         let length = if let Some(max_work) = exec.budget.collection_work() {
             db.set_store_bounded(a.at(1), &source, operation, max_work)?
         } else {
@@ -152,7 +152,7 @@ pub(super) fn run<E: Engine>(
             }
         }
         engine.read_many_dyn(&source, |values| -> io::Result<()> {
-            let now = Adapter(engine).native_time_millis();
+            let now = Adapter::new(engine).native_time_millis();
             let result = if let Some(max_work) = exec.budget.collection_work() {
                 combine_set_values_bounded(values, operation, now, max_work)?
             } else {

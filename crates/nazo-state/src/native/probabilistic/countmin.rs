@@ -44,36 +44,24 @@ impl<'a> CountMin<'a> {
     pub fn cells(&self) -> &[u8] {
         &self.cells
     }
-    pub fn new(width: u32, depth: u32, cell_size: u32) -> io::Result<Self> {
-        Self::new_impl::<false>(width, depth, cell_size, 0)
+    /// Encoded footprint of a newly initialized sketch, without allocating it.
+    pub fn initial_encoded_size(width: u32, depth: u32, cell_size: u32) -> io::Result<usize> {
+        Self::cell_bytes(width, depth, cell_size).map(|n| n.saturating_add(26))
     }
-    pub fn new_bounded(
-        width: u32,
-        depth: u32,
-        cell_size: u32,
-        byte_limit: usize,
-    ) -> io::Result<Self> {
-        Self::new_impl::<true>(width, depth, cell_size, byte_limit)
-    }
-    fn new_impl<const BOUNDED: bool>(
-        width: u32,
-        depth: u32,
-        cell_size: u32,
-        byte_limit: usize,
-    ) -> io::Result<Self> {
+    fn cell_bytes(width: u32, depth: u32, cell_size: u32) -> io::Result<usize> {
         if width == 0 || depth == 0 {
             return Err(invalid("CMS: invalid width/depth"));
         }
         if ![1, 2, 4, 8].contains(&cell_size) {
             return Err(invalid("CMS: CELL_SIZE must be 1, 2, 4 or 8"));
         }
-        let n = (width as usize)
+        (width as usize)
             .checked_mul(depth as usize)
             .and_then(|n| n.checked_mul(cell_size as usize))
-            .ok_or_else(|| invalid("CMS: allocation failed"))?;
-        if BOUNDED && n.saturating_add(26) > byte_limit {
-            return Err(crate::resource_limit("sketch exceeds value budget"));
-        }
+            .ok_or_else(|| invalid("CMS: allocation failed"))
+    }
+    pub fn new(width: u32, depth: u32, cell_size: u32) -> io::Result<Self> {
+        let n = Self::cell_bytes(width, depth, cell_size)?;
         Ok(Self {
             width,
             depth,

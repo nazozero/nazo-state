@@ -56,7 +56,7 @@ pub(super) fn run(
     if search::run(engine, name, a, out, ver, exec)? {
         return Ok(true);
     }
-    let db = Native::new(Adapter(engine));
+    let db = Native::new(Adapter::new(engine));
     let n = a.len();
     let key = a.get(1).unwrap_or(b"");
     match name {
@@ -136,7 +136,7 @@ pub(super) fn run(
                 Ok(())
             };
             if work_limit.is_some() {
-                db.with_sorted_set_projected(key, read)?;
+                Native::new(Adapter::projected(engine)).with_sorted_set(key, read)?;
             } else {
                 db.with_sorted_set(key, read)?;
             }
@@ -167,7 +167,7 @@ pub(super) fn run(
                 Ok(())
             };
             if work_limit.is_some() {
-                db.with_sorted_set_projected(key, read)?;
+                Native::new(Adapter::projected(engine)).with_sorted_set(key, read)?;
             } else {
                 db.with_sorted_set(key, read)?;
             }
