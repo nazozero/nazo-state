@@ -5,8 +5,6 @@ members = [
     "crates/nazo-state-server",
     "crates/nazo-linux-io",
     "crates/nazo-regex",
-    "crates/nazo-shard-journal",
-    "crates/nazo-shard-persistence",
 ]
 default-members = ["crates/nazo-state"]
 
@@ -22,7 +20,6 @@ readme = "README.md"
 nazo-state = { path = "crates/nazo-state", default-features = false }
 nazo-linux-io = { path = "crates/nazo-linux-io" }
 nazo-regex = { path = "crates/nazo-regex" }
-nazo-shard-journal = { path = "crates/nazo-shard-journal" }
 crc32fast = "1.5"
 parking_lot = "0.13.0"
 postcard = { version = "1.1", default-features = false, features = ["use-std"] }

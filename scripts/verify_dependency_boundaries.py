@@ -29,11 +29,11 @@ edges = {name: [dep["name"] for dep in p["dependencies"]]
 if "nazo-state-server" in closure(edges, core["name"]):
     errors.append("storage core depends on the server")
 features = closure(core["features"], "default")
-if features & {"persistence", "sharded-bytes"}:
+if features & {"persistence"}:
     errors.append("default storage features enable persistence")
 for dep in core["dependencies"]:
     alias = dep["rename"] or dep["name"]
-    if dep["name"] in {"rtrb", "crc32fast", "nazo-shard-journal", "nazo-shard-persistence"}:
+    if dep["name"] in {"rtrb", "crc32fast"}:
         if not dep["optional"] or {"dep:" + alias, alias} & features:
             errors.append(f"default storage pulls in {alias}")
 
@@ -44,8 +44,6 @@ for path in core_src.rglob("*.rs"):
 
 memory = core_src / "byte_memory"
 server = Path(workspace["nazo-state-server"]["manifest_path"]).parent / "src"
-snapshot_gate = re.search(r'#\[cfg\(feature = "sharded-bytes"\)\]\s*pub\(crate\) mod snapshot;',
-                          (memory / "mod.rs").read_text(encoding="utf8"))
 forbidden = re.compile(
     r"\b(?:nazo_shard_journal|nazo_shard_persistence|rtrb|crc32fast|PersistentStore|"
     r"DurableStore|CommitPort|Committer|OrderedBatch|AppendFsync|PublishFirstStore|"
@@ -55,8 +53,6 @@ forbidden = re.compile(
     r"\buse\s+[^;]*?\b(?:durable|commit|journal|persistence|sharded_bytes)\b")
 for path in [server / "memory.rs", *memory.rglob("*.rs"), *(server / "memory").rglob("*.rs")]:
     code = path.read_text(encoding="utf8")
-    if path == memory / "snapshot.rs" and snapshot_gate:
-        code = code.replace("use nazo_shard_journal::{ShardState, SnapshotRow as Row};", "", 1)
     code = re.sub(r"//[^\n]*", "", code)
     for match in forbidden.finditer(code):
         line = code.count("\n", 0, match.start()) + 1

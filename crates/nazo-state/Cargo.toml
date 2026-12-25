@@ -22,11 +22,9 @@ json = ["dep:serde_json", "dep:serde", "dep:serde_json_path", "serde_json/preser
 postcard-codec = ["dep:serde", "dep:postcard"]
 persistence = ["dep:rtrb", "dep:crc32fast", "dep:serde", "dep:postcard"]
 fixed-clock = ["persistence"]
-sharded-bytes = ["dep:nazo-shard-journal"]
 
 [dependencies]
 rtrb = { workspace = true, optional = true }
-nazo-shard-journal = { workspace = true, optional = true }
 ahash = { version = "0.8.12", default-features = false, features = ["std", "runtime-rng"] }
 # SCAN uses the pinned table probe geometry (see byte_memory/scan.rs).
 hashbrown = { version = "=0.17.2", default-features = false, features = ["inline-more"] }
