@@ -208,6 +208,23 @@ fn leapfrog_intersection_handles_raw_resident_mixed_skewed_duplicates_wrongtype_
     );
     assert!(raw.intersection(&[b"ext_a", b"str_key"], 0, None).is_err());
 
+    // Single distinct input and a multi-way intersection with destination aliasing.
+    assert_eq!(
+        db.set_store(b"dst", &[b"small", b"small"], SetOperation::Intersection)?,
+        16
+    );
+    assert_eq!(db.smembers(b"dst")?, expected_16);
+    db.sadd(b"dst", &[b"0", b"2015"])?;
+    let keys: &[&[u8]] = &[b"dst", b"res_b", b"ext_a", b"dst"];
+    let expected = run_inter(keys, 0)?;
+    assert_eq!(expected, expected_16);
+    assert_eq!(raw.intersection(keys, 3, None)?, Some(3));
+    assert_eq!(
+        db.set_store(b"dst", keys, SetOperation::Intersection)?,
+        expected.len()
+    );
+    assert_eq!(db.smembers(b"dst")?, expected);
+
     // SINTERSTORE untimed fast path: populated, overwrite, and empty delete.
     assert_eq!(
         db.set_store(b"dst", &[b"ext_a", b"ext_b"], SetOperation::Intersection)?,

@@ -2,6 +2,7 @@ use super::{
     Arc, Bucket, ByteStore, Container, HashBytes, Heap, INITIAL_ITEMS, Instant, Leaf, MemberState,
     MemberTimes, NativeSet, PACKED_NO_EVICT, Payload, SHORT_KEY, Storage, Table, Totals, io,
 };
+use crate::native::ordered::IntersectionCursor;
 
 #[cfg_attr(not(feature = "persistence"), allow(dead_code))]
 pub(crate) struct MemberEdit<'a> {
@@ -374,7 +375,7 @@ enum SetCursor<'a> {
     Raw(crate::native::ordered::RawSetCursor<'a>),
 }
 
-impl<'a> SetCursor<'a> {
+impl<'a> IntersectionCursor<'a> for SetCursor<'a> {
     #[inline(always)]
     fn len(&self) -> usize {
         match self {
@@ -485,66 +486,17 @@ impl ByteStore {
         if any_empty || cursors.is_empty() {
             return Ok(Some(0));
         }
-        if cursors.len() == 1 {
+        if cursors.len() == 1 && visit.is_none() {
             let total = cursors[0].len();
-            let cap = if limit == 0 { total } else { limit.min(total) };
-            let Some(emit) = visit.as_deref_mut() else {
-                return Ok(Some(cap));
-            };
-            let mut n = 0;
-            if let Some(mut cur) = cursors[0].current() {
-                loop {
-                    emit(cur)?;
-                    n += 1;
-                    if n == cap {
-                        break;
-                    }
-                    let Some(next) = cursors[0].next_item()? else {
-                        break;
-                    };
-                    cur = next;
-                }
-            }
-            return Ok(Some(n));
+            return Ok(Some(if limit == 0 { total } else { limit.min(total) }));
         }
-        cursors.sort_unstable_by_key(SetCursor::len);
-        let mut target = match cursors[0].current() {
-            Some(x) => x,
-            None => return Ok(Some(0)),
-        };
-        let mut matches = 1usize;
-        let mut idx = 1usize;
-        let mut count = 0usize;
-        let k = cursors.len();
-        while let Some(val) = cursors[idx].seek(target)? {
-            if val == target {
-                matches += 1;
-                if matches == k {
-                    if let Some(emit) = visit.as_deref_mut() {
-                        emit(target)?;
-                    }
-                    count += 1;
-                    if limit != 0 && count == limit {
-                        break;
-                    }
-                    let Some(next) = cursors[0].next_item()? else {
-                        break;
-                    };
-                    target = next;
-                    matches = 1;
-                    idx = 1;
-                    continue;
-                }
-            } else {
-                target = val;
-                matches = 1;
+        crate::native::ordered::intersect(&mut cursors, limit, |member| {
+            if let Some(emit) = visit.as_deref_mut() {
+                emit(member)?;
             }
-            idx += 1;
-            if idx == k {
-                idx = 0;
-            }
-        }
-        Ok(Some(count))
+            Ok(())
+        })
+        .map(Some)
     }
 
     #[inline]

@@ -1192,7 +1192,7 @@ fn seal_returns_exact_pre_cut_ticket_even_when_post_cut_writes_commit() -> io::R
 }
 
 #[test]
-fn credit_lease_avoids_false_backpressure_with_sixteen_idle_producers_and_reclaims() {
+fn idle_producers_do_not_count_toward_backpressure() {
     let dir = Directory::new();
     let j = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
     let ready = Barrier::new(17);
@@ -1209,15 +1209,12 @@ fn credit_lease_avoids_false_backpressure_with_sixteen_idle_producers_and_reclai
         }
         ready.wait();
         j.drain_visible().unwrap();
-        // 16 idle producers each hold ~64 KiB leased credit (>= 1 MiB reserved),
-        // yet actual in-flight bytes are 0 so early reply MUST remain enabled.
-        assert_eq!(j.ingress.budget.lease_holders.load(Ordering::Relaxed), 16);
-        assert!(j.ingress.budget.bytes.load(Ordering::Relaxed) >= 15 * 64 * 1024);
+        assert_eq!(j.ingress.bytes.load(Ordering::Relaxed), 0);
         capture(j.identity(), || {
             j.append(vec![99; 64]).unwrap();
             assert!(
                 can_reply_early(),
-                "idle producer credits must not trigger EARLY_BYTES soft backpressure"
+                "idle producers must not trigger EARLY_BYTES soft backpressure"
             );
         });
         j.drain_visible().unwrap();
@@ -1238,10 +1235,35 @@ fn credit_lease_avoids_false_backpressure_with_sixteen_idle_producers_and_reclai
             h.join().unwrap();
         }
     });
-    // All 16 worker Senders dropped; spawn a fresh thread to verify only the main
-    // thread's Sender remains, and verify all 16 worker credits were reclaimed.
-    assert_eq!(j.ingress.budget.lease_holders.load(Ordering::Relaxed), 1);
-    assert!(j.ingress.budget.bytes.load(Ordering::Relaxed) < 64 * 1024);
+    assert_eq!(j.ingress.bytes.load(Ordering::Relaxed), 0);
     drop(j);
     assert_eq!(dir.replay().len(), 16 + 1 + 1100);
+}
+
+#[test]
+fn drained_lanes_admit_one_oversized_frame_exclusively() {
+    let dir = Directory::new();
+    let j = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
+    let small = || capture(j.identity(), || j.append(vec![1; 64])).0;
+    let large = || capture(j.identity(), || j.append(vec![2; 64 * 1024 * 1024])).0;
+    thread::scope(|scope| {
+        let (ready, wait) = std::sync::mpsc::channel();
+        let (release, idle) = std::sync::mpsc::channel::<()>();
+        scope.spawn(move || {
+            small().unwrap();
+            ready.send(()).unwrap();
+            let _ = idle.recv();
+        });
+        wait.recv().unwrap();
+        small().unwrap();
+        assert_eq!(large().unwrap_err().kind(), io::ErrorKind::WouldBlock);
+        j.drain_visible().unwrap();
+        large().unwrap();
+        assert_eq!(small().unwrap_err().kind(), io::ErrorKind::WouldBlock);
+        j.drain_visible().unwrap();
+        small().unwrap();
+        j.drain_visible().unwrap();
+        assert_eq!(j.written_prefix().unwrap(), 4);
+        drop(release);
+    });
 }
