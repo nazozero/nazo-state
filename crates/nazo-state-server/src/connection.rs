@@ -86,6 +86,7 @@ pub(super) struct Connection<S = TcpStream> {
     ))]
     pub(super) wide_request: bool,
     pub(super) wal_readable: bool,
+    pub(super) wal_spurious: bool,
     pub(super) coalescing: bool,
     release_tx: bool,
     blocked: Option<Instant>,
@@ -125,6 +126,7 @@ impl<S: Channel> Connection<S> {
             ))]
             wide_request: false,
             wal_readable: false,
+            wal_spurious: false,
             coalescing: false,
             release_tx: false,
             #[cfg(not(feature = "tls"))]
@@ -175,10 +177,10 @@ impl<S: Channel> Connection<S> {
 
     pub(super) fn interests(&self) -> i16 {
         if self.wal_wait {
-            return if self.wal_readable {
-                native_io::READ
-            } else {
+            return if self.wal_spurious && !self.wal_readable {
                 0
+            } else {
+                native_io::READ
             };
         }
         #[cfg(feature = "tls")]

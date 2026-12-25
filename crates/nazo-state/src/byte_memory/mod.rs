@@ -46,12 +46,13 @@ mod read;
 mod scan;
 mod scope;
 pub(crate) mod signals;
-#[cfg(feature = "sharded-bytes")]
-pub(crate) mod snapshot;
 mod table;
 pub(crate) use table::resident::NativeHash;
 pub(crate) use table::resident::{Ids, NativeZSet};
 pub use table::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
+#[cfg(feature = "persistence")]
+pub(crate) type ShardRestoreOp<'a> = (u64, &'a [u8], Option<&'a [u8]>, Option<Instant>, bool);
+
 #[cfg(feature = "persistence")]
 pub(crate) use table::{MemberEdit, MemberGroup};
 pub(crate) enum SnapshotValue<'a> {
@@ -682,14 +683,30 @@ impl ByteStore {
     }
     /// Replay a validated operation while the opener still owns every shard exclusively.
     #[cfg(feature = "persistence")]
-    pub(crate) fn restore(&mut self, key: &[u8], value: Option<&[u8]>, at: Option<Instant>) {
-        self.note_search_catalog(key, value);
-        let (hash, shard) = self.write_route(key);
-        self.note(&self.shards[shard], key, at);
-        let mut table = self.shards[shard].table.get_mut();
+    #[inline]
+    pub(crate) fn route_hash(&self, key: &[u8]) -> (u64, usize) {
+        self.write_route(key)
+    }
+
+    #[cfg(feature = "persistence")]
+    #[inline]
+    fn restore_in_table(
+        hash_state: &RandomState,
+        table: &mut Table,
+        hash: u64,
+        key: &[u8],
+        value: Option<&[u8]>,
+        at: Option<Instant>,
+        no_evict: Option<bool>,
+    ) {
         match value {
             Some(bytes) => {
-                table.upsert(&self.hash, hash, key, bytes, at);
+                table.upsert(hash_state, hash, key, bytes, at);
+                if let Some(enabled) = no_evict
+                    && let Some(bucket) = table.find(hash, key)
+                {
+                    table.set_no_evict(bucket, enabled);
+                }
             }
             None => {
                 if let Some(bucket) = table.find(hash, key) {
@@ -697,6 +714,52 @@ impl ByteStore {
                 }
             }
         }
+    }
+
+    #[cfg(feature = "persistence")]
+    pub(crate) fn restore(&mut self, key: &[u8], value: Option<&[u8]>, at: Option<Instant>) {
+        self.note_search_catalog(key, value);
+        let (hash, shard) = self.write_route(key);
+        self.note(&self.shards[shard], key, at);
+        let mut table = self.shards[shard].table.get_mut();
+        Self::restore_in_table(&self.hash, &mut table, hash, key, value, at, None);
+    }
+
+    #[cfg(feature = "persistence")]
+    pub(crate) fn restore_parallel_shards(
+        &mut self,
+        worker_buckets: &[Vec<Vec<ShardRestoreOp<'_>>>],
+        workers: usize,
+    ) {
+        let store: &Self = &*self;
+        let nshards = store.shards.len();
+        let per = nshards.div_ceil(workers.clamp(1, nshards));
+        std::thread::scope(|scope| {
+            for start in (0..nshards).step_by(per) {
+                let end = (start + per).min(nshards);
+                scope.spawn(move || {
+                    for sid in start..end {
+                        let shard = &store.shards[sid];
+                        let mut table = shard.table.write();
+                        for wb in worker_buckets {
+                            for &(h, key, val, at, no_evict) in &wb[sid] {
+                                store.note_search_catalog(key, val);
+                                store.note(shard, key, at);
+                                Self::restore_in_table(
+                                    &store.hash,
+                                    &mut table,
+                                    h,
+                                    key,
+                                    val,
+                                    at,
+                                    Some(no_evict),
+                                );
+                            }
+                        }
+                    }
+                });
+            }
+        });
     }
     #[cfg(feature = "persistence")]
     pub(crate) fn restore_no_evict(&mut self, key: &[u8], enabled: bool) -> io::Result<()> {

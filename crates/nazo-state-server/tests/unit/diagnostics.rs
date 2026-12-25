@@ -326,3 +326,91 @@ fn info_section_combinations_append_in_protocol_order() {
         assert_eq!(headers, expected);
     }
 }
+
+#[test]
+fn batch_fast_observations_update_histogram_slowlog_and_latency_events() {
+    let stats = Arc::new(Stats::default());
+    let client = Record::new(7);
+    let pairs: [(&[u8], &[u8]); 4] = [
+        (b"k1", b"v1"),
+        (b"k2", b"v2"),
+        (b"k3", b"v3"),
+        (b"k4", b"v4"),
+    ];
+
+    stats.configure(Options {
+        tracking: true,
+        slow_us: 1_000,
+        slow_len: 8,
+        latency_ms: 1,
+        ..Options::default()
+    });
+    assert!(stats.allows_fast_batch());
+
+    // Fast batch: 4 ops in 4_000 ns (1 us/op) -> hist0 bucket [0].
+    stats.record_fast_batch_nanos(
+        crate::engine::FastCmd::Set,
+        &pairs,
+        4_000,
+        &client,
+        None,
+        None,
+    );
+    // Medium batch: 4 ops in 32_000 ns (8 us/op) -> bucket ilog2(8) = 3, not hist0.
+    stats.record_fast_batch_nanos(
+        crate::engine::FastCmd::Set,
+        &pairs,
+        32_000,
+        &client,
+        None,
+        None,
+    );
+    // Slow batch: 3 ops in 3_600_000 ns (1_200 us/op) -> bucket ilog2(1200) = 10,
+    // triggers SLOWLOG for each committed command and LATENCY MONITOR event.
+    stats.record_fast_batch_nanos(
+        crate::engine::FastCmd::Set,
+        &pairs[..3],
+        3_600_000,
+        &client,
+        None,
+        None,
+    );
+
+    let rows = stats.totals(true, |name| name == "set");
+    let t = &rows[0].1;
+    assert_eq!(t.calls, 11);
+    assert_eq!(t.nanos, 3_636_000);
+    assert_eq!(t.histogram[0], 4);
+    assert_eq!(t.histogram[3], 4);
+    assert_eq!(t.histogram[10], 3);
+    assert_eq!(t.histogram.iter().sum::<u64>(), 11);
+    assert_eq!(stats.slow.lock().unwrap().len(), 3);
+    assert_eq!(stats.events.lock().unwrap()["command"].maximum, 1);
+
+    // Tracking disabled still counts calls/nanos without inflating histogram.
+    stats.configure(Options {
+        tracking: false,
+        slow_us: -1,
+        ..Options::default()
+    });
+    stats.record_fast_batch_nanos(
+        crate::engine::FastCmd::Set,
+        &pairs[..2],
+        2_000,
+        &client,
+        None,
+        None,
+    );
+    let rows = stats.totals(true, |name| name == "set");
+    let t = &rows[0].1;
+    assert_eq!(t.calls, 13);
+    assert_eq!(t.histogram.iter().sum::<u64>(), 11);
+
+    // Sub-2us SLOWLOG threshold disables fast batching so exact per-command SLOWLOG runs.
+    stats.configure(Options {
+        slow_us: 1,
+        slow_len: 8,
+        ..Options::default()
+    });
+    assert!(!stats.allows_fast_batch());
+}

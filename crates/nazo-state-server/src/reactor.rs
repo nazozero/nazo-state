@@ -393,6 +393,11 @@ where
             TurnState::default()
         };
         let initial_turn_cpu = turn.cpu;
+        let use_group_flush = E::MAY_BLOCK
+            && !E::NEEDS_SYNC
+            && db.commit_port().is_some_and(|p| p.is_ack_after_write());
+        let mut group_peers: smallvec::SmallVec<[usize; 64]> = smallvec::SmallVec::new();
+        let mut group_max_ticket: u64 = 0;
         for index in running.drain(..) {
             queued[index] = false;
             #[cfg(all(target_os = "linux", feature = "io-uring"))]
@@ -435,6 +440,7 @@ where
                 match status {
                     0 | client::WAL_ARMED => {
                         peer.wal_readable = false;
+                        peer.wal_spurious = true;
                         Ok(true)
                     }
                     client::WAL_FAILED => Ok(false),
@@ -456,79 +462,114 @@ where
                             }
                         }
                         peer.wal_readable = false;
+                        peer.wal_spurious = false;
                         peer.wal_wait = false;
-                        let (result, pending) = port.turn(
-                            peer,
-                            || {
-                                if E::NEEDS_SYNC {
-                                    waiters
-                                        .clients
-                                        .active
-                                        .load(std::sync::atomic::Ordering::Relaxed)
-                                } else {
-                                    0
-                                }
-                            },
-                            |peer| {
-                                let live = peer.step_with_session(
-                                    db,
-                                    mask,
-                                    &mut pubsub,
-                                    index,
-                                    &mut turn,
-                                    #[cfg(all(
-                                        target_os = "linux",
-                                        feature = "io-uring",
-                                        feature = "replication"
-                                    ))]
-                                    Some(&poller),
-                                )?;
-                                if E::NEEDS_SYNC
-                                    && exclusive
-                                    && nazo_state::CommitPort::pending()
-                                    && let Some(guard) =
-                                        permit.as_ref().and_then(admission::Permit::reserve)
-                                {
-                                    db.finish_local()?;
-                                    drop(guard);
-                                    if !nazo_state::CommitPort::pending() {
-                                        peer.flush()?;
+                        let (result, pending) = if use_group_flush {
+                            let (res, ticket, async_parked) = db.turn_group(
+                                peer,
+                                |peer| {
+                                    let live = peer.step_with_session(
+                                        db,
+                                        mask,
+                                        &mut pubsub,
+                                        index,
+                                        &mut turn,
+                                        #[cfg(all(
+                                            target_os = "linux",
+                                            feature = "io-uring",
+                                            feature = "replication"
+                                        ))]
+                                        Some(&poller),
+                                    )?;
+                                    Ok(live && (!peer.closing || !peer.tx.is_empty()))
+                                },
+                                |peer, _result| {
+                                    let record = peer.session.record.clone();
+                                    Some(Box::new(move |ok| record.finish_wal(ok, &[])))
+                                },
+                            );
+                            if !async_parked && ticket != 0 && matches!(res, Ok(true)) {
+                                group_max_ticket = group_max_ticket.max(ticket);
+                                group_peers.push(index);
+                                peer.wal_wait = true;
+                            }
+                            (res, async_parked)
+                        } else {
+                            port.turn(
+                                peer,
+                                || {
+                                    if E::NEEDS_SYNC {
+                                        waiters
+                                            .clients
+                                            .active
+                                            .load(std::sync::atomic::Ordering::Relaxed)
+                                    } else {
+                                        0
                                     }
-                                }
-                                Ok(live && (!peer.closing || !peer.tx.is_empty()))
-                            },
-                            |peer, result| {
-                                let record = peer.session.record.clone();
-                                // One nonblocking send after commit avoids a second
-                                // reactor round trip for small, complete responses.
-                                let mut ack = [0u8; 32];
-                                let mut len = 0;
-                                // The WAL thread owns only a raw shutdown handle.
-                                // TLS records always leave through the reactor.
-                                #[cfg(feature = "tls")]
-                                let exclusive = exclusive && peer.socket.tls().is_none();
-                                if exclusive
-                                    && matches!(result, Ok(true))
-                                    && !peer.closing
-                                    && !peer.buffered
-                                    && !peer.pushes
-                                    && peer.session.wait.is_none()
-                                    && peer.sent == 0
-                                    && !peer.tx.is_empty()
-                                    && peer.tx.len() <= ack.len()
-                                {
-                                    len = peer.tx.len();
-                                    ack[..len].copy_from_slice(&peer.tx);
-                                    peer.wal_readable = true;
-                                    record.wal.store(
-                                        client::WAL_ARMED,
-                                        std::sync::atomic::Ordering::Release,
-                                    );
-                                }
-                                Some(Box::new(move |ok| record.finish_wal(ok, &ack[..len])))
-                            },
-                        );
-                        peer.wal_wait = pending;
+                                },
+                                |peer| {
+                                    let live = peer.step_with_session(
+                                        db,
+                                        mask,
+                                        &mut pubsub,
+                                        index,
+                                        &mut turn,
+                                        #[cfg(all(
+                                            target_os = "linux",
+                                            feature = "io-uring",
+                                            feature = "replication"
+                                        ))]
+                                        Some(&poller),
+                                    )?;
+                                    if E::NEEDS_SYNC
+                                        && exclusive
+                                        && nazo_state::CommitPort::pending()
+                                        && let Some(guard) =
+                                            permit.as_ref().and_then(admission::Permit::reserve)
+                                    {
+                                        db.finish_local()?;
+                                        drop(guard);
+                                        if !nazo_state::CommitPort::pending() {
+                                            peer.flush()?;
+                                        }
+                                    }
+                                    Ok(live && (!peer.closing || !peer.tx.is_empty()))
+                                },
+                                |peer, result| {
+                                    let record = peer.session.record.clone();
+                                    // One nonblocking send after commit avoids a second
+                                    // reactor round trip for small, complete responses.
+                                    let mut ack = [0u8; 32];
+                                    let mut len = 0;
+                                    // The WAL thread owns only a raw shutdown handle.
+                                    // TLS records always leave through the reactor.
+                                    #[cfg(feature = "tls")]
+                                    let exclusive = exclusive && peer.socket.tls().is_none();
+                                    if exclusive
+                                        && matches!(result, Ok(true))
+                                        && !peer.closing
+                                        && !peer.buffered
+                                        && !peer.pushes
+                                        && peer.session.wait.is_none()
+                                        && peer.sent == 0
+                                        && !peer.tx.is_empty()
+                                        && peer.tx.len() <= ack.len()
+                                    {
+                                        len = peer.tx.len();
+                                        ack[..len].copy_from_slice(&peer.tx);
+                                        peer.wal_readable = true;
+                                        record.wal.store(
+                                            client::WAL_ARMED,
+                                            std::sync::atomic::Ordering::Release,
+                                        );
+                                    }
+                                    Some(Box::new(move |ok| record.finish_wal(ok, &ack[..len])))
+                                },
+                            )
+                        };
+                        if !use_group_flush || pending {
+                            peer.wal_wait = pending;
+                        }
                         result
                     }
                 }
@@ -620,6 +661,89 @@ where
                 owned_replies += usize::from(peer.coalescing);
                 schedule(index, 0, &mut pending, &mut queued, &mut ready);
             }
+        }
+        if !group_peers.is_empty() {
+            match db.try_commit_group(group_max_ticket) {
+                Ok(true) => {
+                    for index in group_peers.drain(..) {
+                        let Some((peer, _)) = peers[index].as_mut() else {
+                            continue;
+                        };
+                        let before = peer.interests();
+                        peer.wal_wait = false;
+                        let flush_res = peer.flush();
+                        #[cfg(feature = "tls")]
+                        let flush_res = flush_res.and_then(|()| {
+                            peer.finish_tls_turn(!peer.closing || !peer.tx.is_empty())
+                                .map(|_| ())
+                        });
+                        let live = flush_res.is_ok() && (!peer.closing || !peer.tx.is_empty());
+                        if !live {
+                            poller.closing(raw_socket(peer.socket.tcp()), index)?;
+                            peer.unregister(&mut pubsub, index);
+                            peer.discard_oversized_buffers();
+                            peers[index] = None;
+                            free.push(index);
+                            continue;
+                        }
+                        if peer.interests() != before
+                            && let Err(e) = poller.modify(
+                                raw_socket(peer.socket.tcp()),
+                                index,
+                                peer.interests(),
+                            )
+                        {
+                            if !resource_pressure(&e) {
+                                return Err(e);
+                            }
+                            poller.closing(raw_socket(peer.socket.tcp()), index)?;
+                            peer.unregister(&mut pubsub, index);
+                            peer.discard_oversized_buffers();
+                            peers[index] = None;
+                            free.push(index);
+                            continue;
+                        }
+                        if peer.ready_work() {
+                            owned_replies += usize::from(peer.coalescing);
+                            schedule(index, 0, &mut pending, &mut queued, &mut ready);
+                        }
+                    }
+                }
+                Ok(false) => {
+                    let mut records = Vec::with_capacity(group_peers.len());
+                    for index in group_peers.drain(..) {
+                        if let Some((peer, _)) = peers[index].as_mut() {
+                            peer.wal_wait = true;
+                            records.push(peer.session.record.clone());
+                        }
+                    }
+                    if !records.is_empty() {
+                        let _ = db.submit_group_async(
+                            group_max_ticket,
+                            Box::new(move |ok| {
+                                for rec in records {
+                                    rec.finish_wal(ok, &[]);
+                                }
+                            }),
+                        );
+                    }
+                }
+                Err(_) => {
+                    for index in group_peers.drain(..) {
+                        if let Some((peer, _)) = peers[index].as_mut() {
+                            peer.wal_wait = false;
+                            poller.closing(raw_socket(peer.socket.tcp()), index)?;
+                            peer.unregister(&mut pubsub, index);
+                            peer.discard_oversized_buffers();
+                            peers[index] = None;
+                            free.push(index);
+                        }
+                    }
+                }
+            }
+        }
+        if E::MAY_BLOCK && !E::NEEDS_SYNC && !use_group_flush {
+            let _ = db.drain_no_ack();
         }
         if turn.cpu != initial_turn_cpu {
             cpu.clear();

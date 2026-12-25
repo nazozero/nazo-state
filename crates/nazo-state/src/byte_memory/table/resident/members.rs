@@ -2,6 +2,7 @@ use super::{
     Arc, Bucket, ByteStore, Container, HashBytes, Heap, INITIAL_ITEMS, Instant, Leaf, MemberState,
     MemberTimes, NativeSet, PACKED_NO_EVICT, Payload, SHORT_KEY, Storage, Table, Totals, io,
 };
+use crate::native::ordered::IntersectionCursor;
 
 #[cfg_attr(not(feature = "persistence"), allow(dead_code))]
 pub(crate) struct MemberEdit<'a> {
@@ -368,53 +369,134 @@ impl Table {
     }
 }
 type Pop<'a> = Option<(&'a mut dyn FnMut(usize) -> usize, &'a mut Vec<u8>)>;
+
+enum SetCursor<'a> {
+    Native(super::directory::NativeSetCursor<'a>),
+    Raw(crate::native::ordered::RawSetCursor<'a>),
+}
+
+impl<'a> IntersectionCursor<'a> for SetCursor<'a> {
+    #[inline(always)]
+    fn len(&self) -> usize {
+        match self {
+            Self::Native(c) => c.len(),
+            Self::Raw(c) => c.len(),
+        }
+    }
+    #[inline(always)]
+    fn current(&self) -> Option<&'a [u8]> {
+        match self {
+            Self::Native(c) => c.current(),
+            Self::Raw(c) => c.current(),
+        }
+    }
+    #[inline(always)]
+    fn next_item(&mut self) -> io::Result<Option<&'a [u8]>> {
+        match self {
+            Self::Native(c) => Ok(c.next_item()),
+            Self::Raw(c) => c.next_item(),
+        }
+    }
+    #[inline(always)]
+    fn seek(&mut self, target: &[u8]) -> io::Result<Option<&'a [u8]>> {
+        match self {
+            Self::Native(c) => Ok(c.seek(target)),
+            Self::Raw(c) => c.seek(target),
+        }
+    }
+}
+
 impl ByteStore {
     pub(crate) fn resident_intersection(
         &self,
         keys: &[&[u8]],
+        limit: usize,
         check: impl FnOnce() -> io::Result<()>,
-        visit: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+        mut visit: Option<crate::native::SetMemberVisit<'_>>,
     ) -> io::Result<Option<usize>> {
         if keys.is_empty() || keys.len() > crate::byte_memory::MAX_READ_KEYS {
             return Ok(None);
         }
-        let hashes: Vec<_> = keys.iter().map(|k| self.hash.hash_bytes(k)).collect();
-        let mut tables: Vec<_> = (0..keys.len()).map(|_| None).collect();
-        let mut slots = vec![0; keys.len()];
+        let mut hashes: smallvec::SmallVec<[u64; 8]> =
+            smallvec::SmallVec::with_capacity(keys.len());
+        for k in keys {
+            hashes.push(self.hash.hash_bytes(k));
+        }
+        let mut tables: smallvec::SmallVec<[Option<parking_lot::RwLockReadGuard<'_, Table>>; 8]> =
+            smallvec::SmallVec::with_capacity(keys.len());
+        tables.resize_with(keys.len(), || None);
+        let mut slots: smallvec::SmallVec<[u8; 8]> = smallvec::smallvec![0; keys.len()];
         self.lock_snapshot_shards(&hashes, &mut tables, &mut slots);
         check()?;
         let now = Instant::now();
-        let mut sets = Vec::with_capacity(keys.len());
+        let mut cursors: smallvec::SmallVec<[SetCursor<'_>; 8]> =
+            smallvec::SmallVec::with_capacity(keys.len());
+        let mut seen: smallvec::SmallVec<[(u8, u8, usize); 8]> =
+            smallvec::SmallVec::with_capacity(keys.len());
+        let mut any_empty = false;
+        let mut observed: smallvec::SmallVec<[(u8, Bucket); 8]> =
+            smallvec::SmallVec::with_capacity(keys.len());
         for ((key, h), slot) in keys.iter().zip(hashes).zip(slots) {
             let t = tables[usize::from(slot)].as_ref().unwrap();
             let Some(b) = t.find(h, key) else {
-                return Ok(None);
+                any_empty = true;
+                continue;
             };
-            let Some(s) = t.resident(b) else {
-                return Ok(None);
+            if t.set_deadline_at(b).is_some_and(|at| at <= now) {
+                any_empty = true;
+                continue;
+            }
+            observed.push((slot, b));
+            let b_key = match b {
+                Bucket::Short(i) => (slot, 0u8, i),
+                Bucket::Heap(i) => (slot, 1u8, i),
+                Bucket::Long(i) => (slot, 2u8, i),
             };
-            if s.terms.is_some() || t.deadline(h, key).flatten().is_some_and(|at| at <= now) {
-                return Ok(None);
+            if seen.contains(&b_key) {
+                continue;
             }
-            sets.push((t, b, s));
-        }
-        for (t, b, _) in &sets {
-            t.observe_set(*b);
-        }
-        let first = sets
-            .iter()
-            .enumerate()
-            .min_by_key(|(_, (_, _, s))| s.count())
-            .unwrap()
-            .0;
-        let mut n = 0;
-        for x in sets.swap_remove(first).2.sorted() {
-            if sets.iter().all(|(_, _, s)| s.contains(x)) {
-                visit(x)?;
-                n += 1;
+            seen.push(b_key);
+            if let Some(s) = t.resident(b) {
+                if s.terms.is_some() {
+                    return Ok(None);
+                }
+                if s.count() == 0 {
+                    any_empty = true;
+                } else {
+                    cursors.push(SetCursor::Native(s.cursor()));
+                }
+            } else if t.is_container(b) {
+                return Err(crate::native::wrong_type());
+            } else {
+                let raw = t.physical_entry(b).value;
+                if matches!(raw, [crate::native::ESC, b'u' | b'U', ..]) {
+                    return Ok(None);
+                }
+                let cursor = crate::native::ordered::RawSetCursor::open(raw)?;
+                if cursor.len() == 0 {
+                    any_empty = true;
+                } else {
+                    cursors.push(SetCursor::Raw(cursor));
+                }
             }
         }
-        Ok(Some(n))
+        for (slot, b) in observed {
+            tables[usize::from(slot)].as_ref().unwrap().observe_set(b);
+        }
+        if any_empty || cursors.is_empty() {
+            return Ok(Some(0));
+        }
+        if cursors.len() == 1 && visit.is_none() {
+            let total = cursors[0].len();
+            return Ok(Some(if limit == 0 { total } else { limit.min(total) }));
+        }
+        crate::native::ordered::intersect(&mut cursors, limit, |member| {
+            if let Some(emit) = visit.as_deref_mut() {
+                emit(member)?;
+            }
+            Ok(())
+        })
+        .map(Some)
     }
 
     #[inline]

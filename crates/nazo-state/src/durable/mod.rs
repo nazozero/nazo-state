@@ -40,7 +40,8 @@ use std::{
 };
 use wire::{
     Bytes, Operation, WalOp, WireStamp, absolute_deadline, can_shorten_deadline, codec_error,
-    encode_put, invalid, operation, put_operation, recovered_deadline, set_put_frame_metadata,
+    encode_put, encode_put_many, invalid, operation, put_operation, recovered_deadline,
+    set_put_frame_metadata,
 };
 
 #[cfg(test)]

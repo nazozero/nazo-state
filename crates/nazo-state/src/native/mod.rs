@@ -77,7 +77,8 @@ pub use set::expiry::{
 pub(crate) use set::{Insertion, edit_set_member};
 #[doc(hidden)]
 pub use set::{
-    MemberState, RowUse, SetBackend, SetPlan, SetPopBudget, SetRun, SetView, StagedMembers,
+    MemberState, RowUse, SetBackend, SetMemberVisit, SetPlan, SetPopBudget, SetRun, SetView,
+    StagedMembers,
 };
 pub use set::{encode_set, set_members};
 mod suggest;

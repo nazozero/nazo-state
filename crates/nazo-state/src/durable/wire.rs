@@ -397,6 +397,24 @@ pub(super) fn encode_put(
         .and_then(|n| n.checked_add(prefix))
         .and_then(|n| n.checked_add(3 + 2 * (usize::BITS as usize).div_ceil(7)))
         .ok_or_else(|| invalid("byte transaction length overflow"))?;
+    if key.len() < 128 && value.len() < 128 {
+        let total = prefix + 1 + 1 + 1 + key.len() + 1 + value.len() + 2;
+        buf.clear();
+        if buf.capacity() < total {
+            buf.try_reserve_exact(total - buf.capacity())
+                .map_err(io::Error::other)?;
+        }
+        buf.resize(prefix, 0);
+        buf.push(1);
+        buf.push(0);
+        buf.push(key.len() as u8);
+        buf.extend_from_slice(key);
+        buf.push(value.len() as u8);
+        buf.extend_from_slice(value);
+        buf.push(0);
+        buf.push(0);
+        return Ok(buf);
+    }
     buf.try_reserve_exact(need).map_err(io::Error::other)?;
     buf.resize(prefix, 0);
     postcard::to_extend(
@@ -409,6 +427,48 @@ pub(super) fn encode_put(
         buf,
     )
     .map_err(codec_error)
+}
+
+#[inline]
+fn push_varint(buf: &mut Vec<u8>, mut v: usize) {
+    while v >= 0x80 {
+        buf.push((v as u8 & 0x7F) | 0x80);
+        v >>= 7;
+    }
+    buf.push(v as u8);
+}
+
+/// Encode `entries.len()` unconditional `Operation::Put` records into one contiguous
+/// `NZSTLOG1` WAL frame, byte-identical to `postcard::to_extend(&[WalOp::Put...])`.
+pub(super) fn encode_put_many(
+    entries: &[(&[u8], &[u8])],
+    protected: &[bool],
+    mut buf: Vec<u8>,
+    prefix: usize,
+) -> io::Result<Vec<u8>> {
+    let est: usize = prefix
+        + 4
+        + entries
+            .iter()
+            .map(|(k, v)| 1 + 2 + k.len() + 2 + v.len() + 2)
+            .sum::<usize>();
+    buf.clear();
+    if buf.capacity() < est {
+        buf.try_reserve_exact(est - buf.capacity())
+            .map_err(io::Error::other)?;
+    }
+    buf.resize(prefix, 0);
+    push_varint(&mut buf, entries.len());
+    for (&(key, value), &no_evict) in entries.iter().zip(protected) {
+        buf.push(0); // Operation::Put variant 0
+        push_varint(&mut buf, key.len());
+        buf.extend_from_slice(key);
+        push_varint(&mut buf, value.len());
+        buf.extend_from_slice(value);
+        buf.push(0); // expires_at = None
+        buf.push(u8::from(no_evict));
+    }
+    Ok(buf)
 }
 // The final field of a standalone Put frame is a Postcard bool. It can be
 // filled under the row guard without re-encoding or copying its value.

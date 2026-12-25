@@ -283,6 +283,38 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         }
         Ok(())
     }
+    fn try_commit_group(&self, ticket: u64) -> io::Result<bool> {
+        self.port
+            .map_or(Ok(true), |port| port.try_commit_group(self.store, ticket))
+    }
+    fn submit_group_async(
+        &self,
+        ticket: u64,
+        notify: Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>,
+    ) -> bool {
+        self.port
+            .is_none_or(|port| port.submit_group_async(self.store, ticket, notify))
+    }
+    fn turn_group<T, R>(
+        &self,
+        context: &mut T,
+        run: impl FnOnce(&mut T) -> R,
+        notify: impl FnOnce(&mut T, &R) -> Option<Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>>,
+    ) -> (R, u64, bool) {
+        match self.port {
+            Some(port) => port.turn_group(self.store, context, run, notify),
+            None => (run(context), 0, false),
+        }
+    }
+    fn drain_no_ack(&self) -> io::Result<()> {
+        if let Some(port) = self.port {
+            port.drain_no_ack(self.store)?;
+        }
+        Ok(())
+    }
+    fn put_many_borrowed_prefix(&self, entries: &[(&[u8], &[u8])]) -> io::Result<usize> {
+        self.store.put_many_borrowed_prefix(entries)
+    }
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.store.read(key, f)
     }

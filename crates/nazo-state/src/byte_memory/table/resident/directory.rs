@@ -407,6 +407,10 @@ impl NativeSet {
             })
         })
     }
+    #[inline]
+    pub(crate) fn cursor(&self) -> NativeSetCursor<'_> {
+        NativeSetCursor::new(self)
+    }
     pub(in crate::byte_memory) fn owned_value(&self) -> Vec<u8> {
         if let Some(image) = self.image.get() {
             return image[..image.len() - self.suffix.len()].to_vec();
@@ -495,6 +499,134 @@ impl NativeSet {
     pub(crate) fn contains(&self, x: &[u8]) -> bool {
         self.count != 0 && self.locate(x).1.is_ok()
     }
+}
+
+/// Zero-allocation sorted cursor over a resident `NativeSet` with leaf-prefix skipping.
+pub(crate) struct NativeSetCursor<'a> {
+    set: &'a NativeSet,
+    leaf_idx: usize,
+    item_idx: usize,
+    rest: &'a [u8],
+    current: &'a [u8],
+}
+
+impl<'a> NativeSetCursor<'a> {
+    #[inline]
+    pub(crate) fn new(set: &'a NativeSet) -> Self {
+        let mut cursor = Self {
+            set,
+            leaf_idx: 0,
+            item_idx: 0,
+            rest: &[],
+            current: &[],
+        };
+        if set.count != 0 && !set.leaves.is_empty() {
+            cursor.load_leaf(0, 0);
+        } else {
+            cursor.leaf_idx = set.leaves.len();
+        }
+        cursor
+    }
+
+    #[inline(always)]
+    fn load_leaf(&mut self, leaf_idx: usize, item_idx: usize) {
+        self.leaf_idx = leaf_idx;
+        self.item_idx = item_idx;
+        let leaf = &self.set.leaves[leaf_idx];
+        let at = if item_idx == 0 {
+            0
+        } else {
+            leaf.start(item_idx)
+        };
+        let slice = &leaf.data[at..];
+        let width = u32::from_le_bytes(slice[..4].try_into().unwrap()) as usize;
+        self.current = &slice[4..4 + width];
+        self.rest = &slice[4 + width..];
+    }
+
+    #[inline(always)]
+    pub(crate) fn len(&self) -> usize {
+        self.set.count
+    }
+
+    #[inline(always)]
+    pub(crate) fn current(&self) -> Option<&'a [u8]> {
+        (self.leaf_idx < self.set.leaves.len()).then_some(self.current)
+    }
+
+    #[inline(always)]
+    pub(crate) fn next_item(&mut self) -> Option<&'a [u8]> {
+        let leaf = self.set.leaves.get(self.leaf_idx)?;
+        self.item_idx += 1;
+        if self.item_idx < leaf.len() {
+            let width = u32::from_le_bytes(self.rest[..4].try_into().unwrap()) as usize;
+            self.current = &self.rest[4..4 + width];
+            self.rest = &self.rest[4 + width..];
+            return Some(self.current);
+        }
+        self.leaf_idx += 1;
+        if self.leaf_idx >= self.set.leaves.len() {
+            return None;
+        }
+        self.load_leaf(self.leaf_idx, 0);
+        Some(self.current)
+    }
+
+    #[inline]
+    pub(crate) fn seek(&mut self, target: &[u8]) -> Option<&'a [u8]> {
+        if self.leaf_idx >= self.set.leaves.len() {
+            return None;
+        }
+        if self.current >= target {
+            return Some(self.current);
+        }
+        let word = prefix(target);
+        let cur_leaf = &self.set.leaves[self.leaf_idx];
+        if cur_leaf.high < word
+            || (cur_leaf.high == word && cur_leaf.get(cur_leaf.len() - 1) < target)
+        {
+            let tail = &self.set.leaves[self.leaf_idx + 1..];
+            let mut rel = tail.partition_point(|l| l.high < word);
+            if let Some(l) = tail.get(rel)
+                && l.high == word
+                && l.get(l.len() - 1) < target
+            {
+                rel += 1;
+                rel +=
+                    tail[rel..].partition_point(|l| l.high == word && l.get(l.len() - 1) < target);
+            }
+            let target_leaf = self.leaf_idx + 1 + rel;
+            if target_leaf >= self.set.leaves.len() {
+                self.leaf_idx = self.set.leaves.len();
+                return None;
+            }
+            let leaf = &self.set.leaves[target_leaf];
+            let pos = match search_leaf(0..leaf.len(), target, word, |i| leaf.get(i)) {
+                Ok(i) | Err(i) => i,
+            };
+            self.load_leaf(target_leaf, pos);
+            return Some(self.current);
+        }
+        if cur_leaf.len() - self.item_idx > 12 {
+            let pos = match search_leaf(self.item_idx + 1..cur_leaf.len(), target, word, |i| {
+                cur_leaf.get(i)
+            }) {
+                Ok(i) | Err(i) => i,
+            };
+            self.load_leaf(self.leaf_idx, pos);
+            return Some(self.current);
+        }
+        while self.current < target {
+            let val = self.next_item()?;
+            if val >= target {
+                return Some(val);
+            }
+        }
+        Some(self.current)
+    }
+}
+
+impl NativeSet {
     pub(crate) fn deadline(&self, x: &[u8]) -> Option<u64> {
         self.terms.as_ref()?.get(x)
     }

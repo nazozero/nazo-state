@@ -1190,3 +1190,80 @@ fn seal_returns_exact_pre_cut_ticket_even_when_post_cut_writes_commit() -> io::R
     check::<false>()?;
     check::<true>()
 }
+
+#[test]
+fn idle_producers_do_not_count_toward_backpressure() {
+    let dir = Directory::new();
+    let j = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
+    let ready = Barrier::new(17);
+    let release = Barrier::new(17);
+    thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(16);
+        for i in 0..16u8 {
+            let (j, ready, release) = (&j, &ready, &release);
+            handles.push(scope.spawn(move || {
+                capture(j.identity(), || j.append(vec![i; 64]).unwrap());
+                ready.wait();
+                release.wait();
+            }));
+        }
+        ready.wait();
+        j.drain_visible().unwrap();
+        assert_eq!(j.ingress.bytes.load(Ordering::Relaxed), 0);
+        capture(j.identity(), || {
+            j.append(vec![99; 64]).unwrap();
+            assert!(
+                can_reply_early(),
+                "idle producers must not trigger EARLY_BYTES soft backpressure"
+            );
+        });
+        j.drain_visible().unwrap();
+
+        // Real burst exceeding EARLY_BYTES actual in-flight bytes MUST trigger wait_for_write.
+        capture(j.identity(), || {
+            for _ in 0..1100 {
+                j.append(vec![7; 1024]).unwrap();
+            }
+            assert!(
+                !can_reply_early(),
+                "real in-flight burst above EARLY_BYTES must trigger soft backpressure"
+            );
+        });
+        j.drain_visible().unwrap();
+        release.wait();
+        for h in handles {
+            h.join().unwrap();
+        }
+    });
+    assert_eq!(j.ingress.bytes.load(Ordering::Relaxed), 0);
+    drop(j);
+    assert_eq!(dir.replay().len(), 16 + 1 + 1100);
+}
+
+#[test]
+fn drained_lanes_admit_one_oversized_frame_exclusively() {
+    let dir = Directory::new();
+    let j = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
+    let small = || capture(j.identity(), || j.append(vec![1; 64])).0;
+    let large = || capture(j.identity(), || j.append(vec![2; 64 * 1024 * 1024])).0;
+    thread::scope(|scope| {
+        let (ready, wait) = std::sync::mpsc::channel();
+        let (release, idle) = std::sync::mpsc::channel::<()>();
+        scope.spawn(move || {
+            small().unwrap();
+            ready.send(()).unwrap();
+            let _ = idle.recv();
+        });
+        wait.recv().unwrap();
+        small().unwrap();
+        assert_eq!(large().unwrap_err().kind(), io::ErrorKind::WouldBlock);
+        j.drain_visible().unwrap();
+        large().unwrap();
+        assert_eq!(small().unwrap_err().kind(), io::ErrorKind::WouldBlock);
+        j.drain_visible().unwrap();
+        small().unwrap();
+        j.drain_visible().unwrap();
+        assert_eq!(j.written_prefix().unwrap(), 4);
+        drop(release);
+    });
+}

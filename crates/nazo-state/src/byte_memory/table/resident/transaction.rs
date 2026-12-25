@@ -834,42 +834,53 @@ impl SetBackend for Batch<'_> {
     fn intersection(
         &self,
         keys: &[&[u8]],
-        visit: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+        limit: usize,
+        mut visit: Option<crate::native::SetMemberVisit<'_>>,
     ) -> io::Result<Option<usize>> {
         if keys.iter().all(|key| self.active(key).is_none()) {
             return Ok(None);
         }
-        let inputs = keys
+        let mut inputs = keys
             .iter()
             .map(|k| self.active(k).ok_or_else(crate::native::wrong_type))
             .collect::<io::Result<Vec<_>>>()?;
         for v in &inputs {
             v.observe();
         }
-        let Some(&source) = inputs.iter().min_by_key(|v| v.count.get()) else {
+        inputs.sort_unstable_by_key(|v| v.count.get());
+        let Some(&source) = inputs.first() else {
             return Ok(None);
         };
         if source.count.get() == 0 {
             return Ok(Some(0));
         }
         let mut n = 0;
-        source
-            .current()
-            .visit_overlay(&source.edits.borrow(), |m| {
-                if inputs.iter().all(|&v| {
-                    if v.now != 0 {
-                        let state = v.state(m);
-                        state.live() && !state.expired(v.now)
-                    } else {
-                        std::ptr::eq(v, source) || v.state(m).live()
-                    }
-                }) {
-                    visit(m)?;
-                    n += 1;
+        let stop = source.current().visit_overlay(&source.edits.borrow(), |m| {
+            if limit != 0 && n == limit {
+                return Err(io::Error::from(io::ErrorKind::Interrupted));
+            }
+            if inputs.iter().all(|&v| {
+                if v.now != 0 {
+                    let state = v.state(m);
+                    state.live() && !state.expired(v.now)
+                } else {
+                    std::ptr::eq(v, source) || v.state(m).live()
                 }
-                Ok(())
-            })?;
-        Ok(Some(n))
+            }) {
+                if let Some(emit) = visit.as_deref_mut() {
+                    emit(m)?;
+                }
+                n += 1;
+            }
+            Ok(())
+        });
+        match stop {
+            Ok(()) => Ok(Some(n)),
+            Err(e) if limit != 0 && n == limit && e.kind() == io::ErrorKind::Interrupted => {
+                Ok(Some(n))
+            }
+            Err(e) => Err(e),
+        }
     }
 }
 impl crate::native::SetPlan<'_> {

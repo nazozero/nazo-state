@@ -591,11 +591,6 @@ impl LongStorage for Packed {
     }
 }
 
-#[cfg(feature = "sharded-bytes")]
-mod slot_index;
-#[cfg(feature = "sharded-bytes")]
-pub(super) use slot_index::SharedSlot;
-
 fn note_earlier(bound: &mut Option<Instant>, deadline: Option<Instant>) {
     if let Some(deadline) = deadline
         && bound.is_none_or(|old| deadline < old)
@@ -1073,7 +1068,7 @@ impl Table {
             })
     }
 
-    #[cfg(all(feature = "persistence", target_os = "linux"))]
+    #[cfg(feature = "persistence")]
     pub(crate) fn protected_at(&self, hash: u64, key: &[u8], now: Instant) -> bool {
         let Some(bucket) = self.find(hash, key) else {
             return false;
@@ -1093,7 +1088,7 @@ impl Table {
             }
         }
     }
-    #[cfg(all(feature = "persistence", target_os = "linux"))]
+    #[cfg(feature = "persistence")]
     pub(crate) fn overwrite_metadata(&mut self, hash: u64, key: &[u8], no_evict: bool) {
         let bucket = self.find(hash, key).expect("published row");
         self.set_no_evict(bucket, no_evict);

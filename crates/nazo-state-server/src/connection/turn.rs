@@ -252,6 +252,87 @@ where
                 self.partial = None;
                 let response_start = self.tx.len();
                 let trailing = end == self.rx.len();
+                // Persistent-mode pipeline SET batching reusing Decoder::parse_fast_at
+                // and Session::try_execute_set_batch (compile-time eliminated in memory mode).
+                if E::MAY_BLOCK
+                    && !trailing
+                    && remaining > 0
+                    && alternate.is_none()
+                    && !inline
+                    && let Some([verb0, k0, v0]) = self.decoder.fast_spans()
+                    && engine::fast_cmd(&self.rx[verb0.0..verb0.1]) == Some(engine::FastCmd::Set)
+                    && self.rx[v0.0..v0.1].first() != Some(&0xff)
+                {
+                    type SetSpan = ((usize, usize), (usize, usize), usize);
+                    let mut spans: smallvec::SmallVec<[SetSpan; 16]> = smallvec::SmallVec::new();
+                    spans.push((*k0, *v0, end));
+                    let mut cursor = end;
+                    let mut tmp = [(0usize, 0usize); 8];
+                    for _ in 0..remaining.min(15) {
+                        let Some((3, next_end)) =
+                            Decoder::parse_fast_at(&self.rx, cursor, &mut tmp)
+                        else {
+                            break;
+                        };
+                        if engine::fast_cmd(&self.rx[tmp[0].0..tmp[0].1])
+                            != Some(engine::FastCmd::Set)
+                            || self.rx[tmp[2].0..tmp[2].1].first() == Some(&0xff)
+                        {
+                            break;
+                        }
+                        spans.push((tmp[1], tmp[2], next_end));
+                        cursor = next_end;
+                    }
+                    if spans.len() >= 2 {
+                        let pairs: smallvec::SmallVec<[(&[u8], &[u8]); 16]> = spans
+                            .iter()
+                            .map(|&((ks, ke), (vs, ve), _)| (&self.rx[ks..ke], &self.rx[vs..ve]))
+                            .collect();
+                        let mut ctx = session::unified::UnifiedCtx {
+                            waiters: delivery.waiters,
+                            cpu: None,
+                            last_cmd_id: &mut self.last_cmd_id,
+                            shard: turn.shard,
+                            turn_cpu: turn.cpu,
+                            tsc_ready: turn.tsc_ready,
+                            ticks_2us: turn.ticks_2us,
+                            membarrier: turn.membarrier,
+                            embedded_tick: None,
+                        };
+                        let res =
+                            self.session
+                                .try_execute_set_batch(db, &pairs, &mut self.tx, &mut ctx);
+                        turn.cpu = ctx.turn_cpu;
+                        drop(pairs);
+                        match res {
+                            Ok(count) if count > 0 => {
+                                let done_end = spans[count - 1].2;
+                                self.decoder.consumed(done_end);
+                                if self.rx.capacity() > RETAIN_BUFFER && done_end == self.rx.len() {
+                                    discard_pages(std::mem::take(&mut self.rx));
+                                    self.decoder.consumed(0);
+                                }
+                                remaining -= count - 1;
+                                self.buffered = done_end < self.rx.len();
+                                if self.tx.len() >= reply_budget
+                                    && !(self.tx.len() < 512 * 1024
+                                        && nazo_state::CommitPort::pending())
+                                {
+                                    break;
+                                }
+                                continue;
+                            }
+                            Ok(_) => {}
+                            Err(error) => {
+                                self.tx.truncate(response_start);
+                                resp::error(&mut self.tx, "-MISCONF storage operation failed");
+                                eprintln!("storage: {error}");
+                                self.closing = true;
+                                break;
+                            }
+                        }
+                    }
+                }
                 let args = match &alternate {
                     Some((decoder, wire)) => decoder.command(wire),
                     None if inline => self.decoder.inline_command(),

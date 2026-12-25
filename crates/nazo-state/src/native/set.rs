@@ -644,6 +644,9 @@ pub struct SetPlan<'a> {
     pub published: fn(),
 }
 #[doc(hidden)]
+pub type SetMemberVisit<'a> = &'a mut dyn FnMut(&[u8]) -> io::Result<()>;
+
+#[doc(hidden)]
 pub trait SetBackend {
     fn put_hash_field(
         &self,
@@ -724,7 +727,8 @@ pub trait SetBackend {
     fn intersection(
         &self,
         keys: &[&[u8]],
-        visit: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+        limit: usize,
+        visit: Option<SetMemberVisit<'_>>,
     ) -> io::Result<Option<usize>>;
 
     fn visit_resident(&self, key: &[u8], visit: &mut dyn FnMut(SetView)) -> io::Result<()>;
@@ -792,9 +796,10 @@ impl SetBackend for crate::ByteStore {
     fn intersection(
         &self,
         keys: &[&[u8]],
-        visit: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+        limit: usize,
+        visit: Option<SetMemberVisit<'_>>,
     ) -> io::Result<Option<usize>> {
-        self.resident_intersection(keys, || Ok(()), visit)
+        self.resident_intersection(keys, limit, || Ok(()), visit)
     }
 
     #[inline]

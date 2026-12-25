@@ -50,9 +50,6 @@ pub use durable::CommitPort;
 mod durable;
 #[cfg(feature = "persistence")]
 mod journal;
-/// Linux single-key byte storage with memory admission and per-shard persistence.
-#[cfg(feature = "sharded-bytes")]
-pub mod sharded_bytes;
 #[cfg(feature = "persistence")]
 pub use durable::{
     DurablePreparedRead, DurableStore, OrderedBatch, PersistentStore, PublishFirstStore,

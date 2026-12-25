@@ -1,8 +1,8 @@
 # Integration decisions and independent acceptance
 
-## Sharded memory and byte persistence
+## Sharded memory and byte persistence (retired)
 
-The native Memory store mutates under the caller's shard lock. Linux embedded applications can enable `sharded-bytes` for single-key byte state with one WAL queue and disk worker per persistent shard. The byte store offers immediate overload rejection through `try_put` and caller backpressure through `put`. Both acknowledge memory admission. Callers requiring a shard fence use `flush_shard`; a database-wide recovery point requires the explicit checkpoint contract. Typed Write, typed Sync and the TCP service retain their established entry points. [API and durability contracts](../../crates/nazo-shard-persistence/README.md)
+The native Memory store mutates under the caller's shard lock. The former experimental `sharded-bytes` feature (`nazo-shard-journal` and `nazo-shard-persistence`) has been removed in favor of the unified single-WAL engine (`PersistentStore`, Opt4C turn-group commit, Online Checkpoint, and Opt5R-V2 on-demand parallel recovery). Legacy sharded data directories are no longer supported; no compatibility layer is retained.
 
 The parent production revision is `a71b8e24aa00e77483b4b4c892ed1c61488ed436`. Commits `57aad090bbd3a13ce1accbc47a033a2c6376ec4d` and `171f8b4d4e410f13515a8aae37c1a2f689689634` preserve the exact control and selected source trees. The selected tree includes the original batch drain and wake policy. The six-engine comparison records both the long hot-write improvement and the short-window, independent-key, read and service Sync deficits. [Measured results and reproduction archive](https://github.com/nazozero/nazo-state/tree/7c95e1dc26e11418ce96ece7479f8631940ad53b/research/shard-memory-adoption)
 
