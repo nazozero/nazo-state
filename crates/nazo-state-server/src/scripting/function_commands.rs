@@ -70,8 +70,6 @@ fn publish(db: &impl Engine, raw: Vec<u8>) -> io::Result<()> {
     #[cfg(feature = "replication")]
     let canonical = crate::replication::effects::collecting().then(|| raw.clone());
     write_catalog(db, raw)?;
-    // The Lua owner must not publish before this turn's WAL write is confirmed.
-    db.confirm_current_write()?;
     #[cfg(feature = "replication")]
     if let Some(bundle) = canonical {
         crate::replication::effects::force(&catalog_effect(&bundle));
@@ -127,7 +125,7 @@ impl Functions {
                 worker.clone()
             } else {
                 let worker = Arc::new(Worker::start()?);
-                let result = worker.mutate(mutation, |raw| publish(db, raw));
+                let result = worker.mutate(mutation, |raw| publish(db, raw))?;
                 // A bad replacement or failed durable write leaves the
                 // original catalog intact and the cold owner unpublished.
                 if result.is_ok() {
@@ -138,7 +136,7 @@ impl Functions {
         } else {
             self.worker(db)?
         };
-        Ok(worker.mutate(mutation, |raw| publish(db, raw)))
+        worker.mutate(mutation, |raw| publish(db, raw))
     }
 }
 

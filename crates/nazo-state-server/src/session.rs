@@ -566,15 +566,26 @@ impl Session {
 
 #[cfg(feature = "lua")]
 impl Session {
+    /// Cache/catalog edits publish in-process state only after native persistence
+    /// has completed. They must not use a captured publish-first WAL turn.
+    pub(super) fn requires_strict_commit(&self, args: Args<'_>) -> bool {
+        match &self.transaction {
+            Some(tx) => args.at(0).eq_ignore_ascii_case(b"EXEC") && tx.requires_strict_commit(),
+            None => crate::scripting::FunctionWrite::parse(args).is_some(),
+        }
+    }
+
     pub(super) fn deferrable(&self, args: Args<'_>) -> bool {
         let verb = args.at(0);
         if self.lua_debugger != crate::scripting::ldb::Mode::Off {
-            return false;
+            return self.requires_strict_commit(args);
         }
         if let Some(transaction) = &self.transaction {
             return verb.eq_ignore_ascii_case(b"EXEC") && transaction.requires_deferred_execution();
         }
-        crate::scripting::is_eval(verb) || crate::scripting::is_fcall(verb)
+        crate::scripting::is_eval(verb)
+            || crate::scripting::is_fcall(verb)
+            || crate::scripting::FunctionWrite::parse(args).is_some()
     }
 
     /// A native operation might wait for a row owned by a deferred request.

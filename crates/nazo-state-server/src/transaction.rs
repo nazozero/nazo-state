@@ -29,6 +29,8 @@ const LUA_QUEUED: u8 = 1;
 const LUA_APPLY: u8 = 2;
 #[cfg(feature = "lua")]
 const LUA_SCOPE: u8 = 4;
+#[cfg(feature = "lua")]
+const LUA_STRICT_COMMIT: u8 = 8;
 
 #[derive(Default)]
 pub(super) struct Transaction {
@@ -1038,7 +1040,12 @@ impl Transaction {
     /// This transaction contains an invocation that may occupy its caller.
     #[cfg(feature = "lua")]
     pub(super) fn requires_deferred_execution(&self) -> bool {
-        self.lua_queue & LUA_APPLY != 0
+        self.lua_queue & (LUA_APPLY | LUA_STRICT_COMMIT) != 0
+    }
+
+    #[cfg(feature = "lua")]
+    pub(super) fn requires_strict_commit(&self) -> bool {
+        self.lua_queue & LUA_STRICT_COMMIT != 0
     }
 
     fn apply_deferred(
@@ -1484,11 +1491,17 @@ impl Transaction {
         self.bytes += footprint;
         #[cfg(feature = "lua")]
         match command.keys {
-            Keys::Eval | Keys::Fcall | Keys::FunctionWrite(_) => {
-                self.lua_queue |= LUA_QUEUED | LUA_APPLY | LUA_SCOPE
+            Keys::Eval | Keys::Fcall => self.lua_queue |= LUA_QUEUED | LUA_APPLY | LUA_SCOPE,
+            Keys::FunctionWrite(_) => {
+                self.lua_queue |= LUA_QUEUED | LUA_APPLY | LUA_SCOPE | LUA_STRICT_COMMIT
             }
             Keys::FunctionRead(_) => self.lua_queue |= LUA_QUEUED | LUA_APPLY,
-            Keys::Script(_) => self.lua_queue |= LUA_QUEUED,
+            Keys::Script(control) => {
+                self.lua_queue |= LUA_QUEUED;
+                if control.writes() {
+                    self.lua_queue |= LUA_STRICT_COMMIT;
+                }
+            }
             _ => {}
         }
         self.commands.push(command);
@@ -1872,7 +1885,7 @@ impl Transaction {
             }
             #[cfg(feature = "lua")]
             if committed && let Some(scripts) = scripts {
-                scripts.publish(db)?;
+                scripts.publish()?;
             }
             #[cfg(all(feature = "lua", feature = "replication"))]
             drop(_apply);

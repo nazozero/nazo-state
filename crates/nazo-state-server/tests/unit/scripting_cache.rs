@@ -157,7 +157,7 @@ fn staged_cache_requires_successful_publication() {
     {
         let txn = live.stage(true).unwrap();
         txn.view().put(b"return 2", Admission::Load).unwrap();
-        txn.publish(&crate::memory::Memory::new(2)).unwrap();
+        txn.publish().unwrap();
     }
     assert!(live.admission.try_read().is_ok());
     assert!(live.get(outside).unwrap().is_some());

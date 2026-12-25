@@ -343,8 +343,6 @@ define_dyn_engine! {
         fn transfer(&self, op: &crate::transfer::Transfer<'_>) -> io::Result<(crate::transfer::Outcome, bool)>;
         fn list_pushed(&self, key: &[u8]);
         fn barrier(&self) -> io::Result<bool>;
-        #[cfg(feature = "lua")]
-        fn confirm_current_write(&self) -> io::Result<()>;
         fn migration_cache(&self) -> Option<&crate::commands::migrate::Cache>;
         fn native_durable(&self) -> bool;
         fn checkpoint(&self) -> io::Result<bool>;

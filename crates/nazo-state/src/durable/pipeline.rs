@@ -271,21 +271,6 @@ impl CommitPort {
             periodic,
         }))
     }
-    /// Wait for the current turn's admitted write before publishing a separate
-    /// in-process effect. Call only after releasing the storage guards.
-    ///
-    /// This uses the existing Write/Sync contract, not a new fsync or
-    /// checkpoint. Leave the captured cut intact for the normal reply path.
-    pub fn confirm_current_write<const SYNC: bool>(
-        &self,
-        store: &PersistentStore<SYNC>,
-    ) -> io::Result<()> {
-        if self.id == store.journal.identity() {
-            store.journal.complete_captured_write()?;
-        }
-        Ok(())
-    }
-
     pub fn finish_local<const SYNC: bool>(&self, store: &PersistentStore<SYNC>) -> io::Result<()> {
         if let Some(flag) = &self.queued {
             if let Some(cut) = commit::take_queued() {

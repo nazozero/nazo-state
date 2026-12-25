@@ -294,9 +294,13 @@ redis.register_function('f',function() count=count+1; return count end)";
     assert_eq!(go(), b":1\r\n");
     assert!(
         worker
-            .load_with(source.to_vec(), true, |_| Err(std::io::Error::other(
-                "injected catalog commit failure"
-            )))
+            .mutate(
+                super::Mutation::Load {
+                    source: source.to_vec(),
+                    replace: true
+                },
+                |_| Err(std::io::Error::other("injected catalog commit failure"))
+            )
             .is_err()
     );
     assert_eq!(go(), b":2\r\n");

@@ -378,7 +378,6 @@ pub(super) struct Prepared {
 pub(crate) struct CatalogExec<'a> {
     worker: &'a Worker,
     finished: bool,
-    changed: bool,
 }
 type PreparedReply = std::sync::mpsc::SyncSender<Result<Prepared, String>>;
 type NestedReply = Result<super::replies::FunctionReply, &'static str>;
@@ -617,28 +616,23 @@ impl Worker {
     }
 
     pub(super) fn load(&self, source: Vec<u8>, replace: bool) -> Result<Vec<u8>, String> {
-        self.load_with(source, replace, |_| Ok(()))
-    }
-
-    pub(super) fn load_with(
-        &self,
-        source: Vec<u8>,
-        replace: bool,
-        publish: impl FnOnce(Vec<u8>) -> std::io::Result<()>,
-    ) -> Result<Vec<u8>, String> {
-        self.mutate(Mutation::Load { source, replace }, publish)
+        self.mutate(Mutation::Load { source, replace }, |_| Ok(()))
+            .map_err(|error| error.to_string())?
     }
 
     pub(super) fn mutate(
         &self,
         mutation: Mutation,
         publish: impl FnOnce(Vec<u8>) -> std::io::Result<()>,
-    ) -> Result<Vec<u8>, String> {
-        let _admission = self.reserve().map_err(|error| error.to_string())?;
+    ) -> std::io::Result<Result<Vec<u8>, String>> {
+        let _admission = match self.reserve() {
+            Ok(admission) => admission,
+            Err(error) => return Ok(Err(error.to_string())),
+        };
         let (reply, prepared) = std::sync::mpsc::sync_channel(0);
         let (decision, commit) = std::sync::mpsc::sync_channel(0);
         let (published, done) = std::sync::mpsc::sync_channel(0);
-        let offline = || "Lua function owner exited".to_string();
+        let offline = || std::io::Error::other("Lua function owner exited");
         self.queue
             .send(Job::Mutate {
                 mutation,
@@ -647,11 +641,14 @@ impl Worker {
                 published,
             })
             .map_err(|_| offline())?;
-        let prepared = prepared.recv().map_err(|_| offline())??;
-        publish(prepared.raw).map_err(|e| e.to_string())?;
+        let prepared = match prepared.recv().map_err(|_| offline())? {
+            Ok(prepared) => prepared,
+            Err(error) => return Ok(Err(error)),
+        };
+        publish(prepared.raw)?;
         decision.send(true).map_err(|_| offline())?;
         done.recv().map_err(|_| offline())?;
-        Ok(prepared.name)
+        Ok(Ok(prepared.name))
     }
 }
 
@@ -665,15 +662,9 @@ impl CatalogExec<'_> {
             .queue
             .send(Job::StageCatalogExec(mutation, reply))
             .map_err(|_| std::io::Error::other("Lua function owner exited"))?;
-        let prepared = result
+        result
             .recv()
-            .map_err(|_| std::io::Error::other("Lua function owner exited"))?;
-        self.changed |= prepared.is_ok();
-        Ok(prepared)
-    }
-
-    pub(crate) fn changed(&self) -> bool {
-        self.changed
+            .map_err(|_| std::io::Error::other("Lua function owner exited"))
     }
 
     fn finish(&mut self, commit: bool) -> std::io::Result<()> {
@@ -707,7 +698,6 @@ impl Invocation<'_> {
         Ok(CatalogExec {
             worker: self.worker,
             finished: false,
-            changed: false,
         })
     }
 

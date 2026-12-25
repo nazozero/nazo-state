@@ -914,14 +914,11 @@ impl Transaction {
         };
         #[cfg(feature = "lua")]
         if committed && let Some(catalog) = catalog {
-            if catalog.changed() {
-                db.confirm_current_write()?;
-            }
             catalog.commit()?;
         }
         #[cfg(feature = "lua")]
         if committed && let Some(scripts) = scripts {
-            scripts.publish(db)?;
+            scripts.publish()?;
         }
         if committed {
             subscriptions.commit();

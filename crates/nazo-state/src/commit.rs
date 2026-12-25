@@ -462,13 +462,6 @@ impl<const SYNC: bool> Committer<SYNC> {
         )
     }
 
-    pub(crate) fn complete_captured_write(&self) -> io::Result<()> {
-        if !self.capturing() {
-            return Ok(());
-        }
-        self.complete_visible(CUT.get().ticket)
-    }
-
     pub(crate) fn complete_visible(&self, ticket: u64) -> io::Result<()> {
         self.await_write::<false>(self.state.lock(), ticket)
     }

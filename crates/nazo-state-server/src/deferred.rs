@@ -146,6 +146,9 @@ impl Coordinator {
         long_running: bool,
     ) -> io::Result<Option<Pending>> {
         let Some(execute) = self.execute.get() else {
+            if session.requires_strict_commit(args) {
+                return Err(io::Error::other("deferred command worker unavailable"));
+            }
             return Ok(None);
         };
         let Some(args) = QueuedArgs::capture(args, &self.pending) else {
@@ -251,6 +254,9 @@ impl Task {
             let Some(port) = db.commit_port() else {
                 return execute(&mut session);
             };
+            if session.requires_strict_commit(self.args.as_args()) {
+                return execute(&mut session);
+            }
             port.prepare_worker();
             let (send, receive) = std::sync::mpsc::sync_channel(1);
             let (reply, pending) = port.turn(

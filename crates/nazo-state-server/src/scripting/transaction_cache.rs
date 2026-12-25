@@ -129,14 +129,10 @@ impl ExecCache<'_> {
         })
     }
 
-    pub(crate) fn publish(self, db: &impl crate::engine::Engine) -> io::Result<()> {
+    pub(crate) fn publish(self) -> io::Result<()> {
         let Self::Staged(tx) = self else {
             return Ok(());
         };
-        // A publish-first persistent turn may already have admitted a WAL
-        // ticket but not received its Write/Sync acknowledgement. Keep the
-        // script cache private until that specific cut succeeds.
-        db.confirm_current_write()?;
         let Staged {
             live,
             _guard,
