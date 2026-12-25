@@ -2406,8 +2406,8 @@
       "sha256": "00b67562a5225a1e0c7bac898962c9483ca0fa5b9cb69149ff965ead24bcb7c9"
     },
     "crates/nazo-state/tests/probabilistic_initial_size.rs": {
-      "bytes": 2254,
-      "sha256": "d36d263a0f9253019a60068fa06abc7634535ed37442585d0955c907f5f1c8f6"
+      "bytes": 2187,
+      "sha256": "5a83587dc85f9bc95dbda72d27643ca3e5ac0024ff6666975e59be87e64db6f9"
     },
     "crates/nazo-state/tests/pubsub.rs": {
       "bytes": 6204,

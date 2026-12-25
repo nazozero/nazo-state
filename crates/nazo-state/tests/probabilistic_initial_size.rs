@@ -1,6 +1,6 @@
 #![cfg(feature = "probabilistic")]
 
-use nazo_state::native::probabilistic::{Bloom, Cuckoo, TopK, TopKMember};
+use nazo_state::native::probabilistic::{Bloom, Cuckoo, TopK};
 
 #[test]
 fn initial_sizes_match_native_layout_without_a_policy_specific_constructor() -> std::io::Result<()>
@@ -27,9 +27,7 @@ fn initial_sizes_match_native_layout_without_a_policy_specific_constructor() -> 
         let value = TopK::new(k, width, depth, decay)?;
         assert_eq!(
             bytes,
-            value.counters().len()
-                + value.members().len() * std::mem::size_of::<TopKMember<'_>>()
-                + 34
+            value.counters().len() + std::mem::size_of_val(value.members()) + 34
         );
     }
     Ok(())
