@@ -202,7 +202,25 @@ impl HyperLogLog {
         true
     }
     pub fn merge(&mut self, other: &Self) {
-        merge_registers(&mut self.registers, &other.registers);
+        if lane_mode() {
+            // Checked lane groups preserve the vector kernel's register layout
+            // while leaving instruction selection to the Rust compiler.
+            for (a, b) in self
+                .registers
+                .as_chunks_mut::<32>()
+                .0
+                .iter_mut()
+                .zip(other.registers.as_chunks::<32>().0.iter())
+            {
+                for lane in 0..32 {
+                    a[lane] = a[lane].max(b[lane]);
+                }
+            }
+        } else {
+            for (a, b) in self.registers.iter_mut().zip(&other.registers) {
+                *a = (*a).max(*b)
+            }
+        }
         self.dense |= other.dense;
         self.header[15] |= 128;
     }
@@ -353,80 +371,4 @@ fn estimate_histogram(histogram: &[usize; 64]) -> u64 {
     }
     z += m * sigma(histogram[0] as f64 / m);
     (std::f64::consts::LOG2_E * 0.5 * m * m / z).round() as u64
-}
-
-// Both layouts have a multiple of 32 registers. Only the union operation
-// is shared: PF and Search use different hash widths, encodings and estimators.
-#[inline]
-fn merge_registers(dst: &mut [u8], src: &[u8]) {
-    debug_assert_eq!(dst.len(), src.len());
-    debug_assert_eq!(dst.len() % 32, 0);
-    if dst.len() == REGISTERS && lane_mode() {
-        for (a, b) in dst
-            .as_chunks_mut::<32>()
-            .0
-            .iter_mut()
-            .zip(src.as_chunks::<32>().0)
-        {
-            for lane in 0..32 {
-                a[lane] = a[lane].max(b[lane]);
-            }
-        }
-    } else {
-        for (a, b) in dst.iter_mut().zip(src) {
-            *a = (*a).max(*b);
-        }
-    }
-}
-
-#[cfg(feature = "search")]
-pub struct AggregateHll([u8; 256]);
-
-#[cfg(feature = "search")]
-impl Default for AggregateHll {
-    fn default() -> Self {
-        Self([0; 256])
-    }
-}
-
-#[cfg(feature = "search")]
-impl AggregateHll {
-    #[inline]
-    pub fn add_hash(&mut self, hash: u64) {
-        let hash = hash as u32 ^ (hash >> 32) as u32;
-        let register = &mut self.0[(hash >> 24) as usize];
-        *register = (*register).max(hash.trailing_zeros().min(24) as u8 + 1);
-    }
-
-    #[inline]
-    pub fn merge_encoded(&mut self, raw: &[u8]) {
-        if let [_, _, _, _, 8, registers @ ..] = raw
-            && registers.len() == self.0.len()
-            && registers.iter().all(|v| *v <= 25)
-        {
-            merge_registers(&mut self.0, registers);
-        }
-    }
-
-    #[inline]
-    pub fn encode(&self) -> Vec<u8> {
-        let mut encoded = Vec::with_capacity(5 + self.0.len());
-        encoded.extend([0, 0, 0, 0, 8]);
-        encoded.extend_from_slice(&self.0);
-        encoded
-    }
-
-    pub fn estimate(&self) -> f64 {
-        let sum: f64 = self.0.iter().map(|n| 1.0 / (1u32 << n) as f64).sum();
-        let mut estimate = (0.7213 / (1.0 + 1.079 / 256.0)) * 256.0 * 256.0 / sum;
-        if estimate <= 640. {
-            let zeros = self.0.iter().filter(|n| **n == 0).count();
-            if zeros != 0 {
-                estimate = 256. * (256. / zeros as f64).ln();
-            }
-        } else if estimate > 4_294_967_296. / 30. {
-            estimate = -4_294_967_296. * (1. - estimate / 4_294_967_296.).ln();
-        }
-        estimate as usize as f64
-    }
 }

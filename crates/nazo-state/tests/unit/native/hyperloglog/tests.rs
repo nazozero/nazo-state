@@ -510,32 +510,3 @@ fn streaming_threshold_and_high_rank_refreshes_keep_write_sync_reopen_bytes() ->
     }
     Ok(())
 }
-
-#[cfg(feature = "search")]
-#[test]
-fn aggregate_hll_merges_only_valid_search_registers() {
-    let mut left = AggregateHll::default();
-    assert_eq!(left.estimate(), 0.);
-    left.add_hash(0);
-    left.add_hash(0x01000008);
-    let mut right = AggregateHll::default();
-    right.add_hash(0x01000001);
-    right.add_hash(0xff000002_u64 << 32);
-    let mut raw = right.encode();
-    let mut expected = vec![0; 261];
-    expected[4..7].copy_from_slice(&[8, 25, 4]);
-    raw[260] = 26;
-    raw[7] = 12;
-    left.merge_encoded(&raw);
-    left.merge_encoded(&raw[..260]);
-    raw[260] = 2;
-    raw[4] = 9;
-    left.merge_encoded(&raw);
-    assert_eq!(left.encode(), expected);
-    expected[260] = 2;
-    for _ in 0..2 {
-        left.merge_encoded(&right.encode());
-    }
-    assert_eq!(left.encode(), expected);
-    assert_eq!(left.estimate(), 3.);
-}

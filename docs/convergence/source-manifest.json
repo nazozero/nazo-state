@@ -682,8 +682,8 @@
       "sha256": "a674f33d77be533072fc2de44f539ebbcdf29608d6581c1df90858a8af14eef3"
     },
     "crates/nazo-state-server/src/search/aggregate/reducer.rs": {
-      "bytes": 31654,
-      "sha256": "4f62d9c0bed71bda1af776673dec82375713a49fbd6efb6946476068f6c52d44"
+      "bytes": 32749,
+      "sha256": "f640b21e425f87c3effd66a1069e2f6dac913c297b833ec9d4cabbb9639508fb"
     },
     "crates/nazo-state-server/src/search/catalog.rs": {
       "bytes": 12117,
@@ -1170,8 +1170,8 @@
       "sha256": "8bd2fd54fa52cce9f181d270b254d87775d8ebdc138e340ea1a9592d65f662cc"
     },
     "crates/nazo-state-server/tests/unit/embedded/search_tests.rs": {
-      "bytes": 8834,
-      "sha256": "ca15b80d20a620794300c61eee50941245c28202172f443750635af9e4c3eabf"
+      "bytes": 10158,
+      "sha256": "a4cd7943b9c129cecbc97de676428235d45bfb5c0f3e7400954081c189d6d170"
     },
     "crates/nazo-state-server/tests/unit/embedded/session_tests.rs": {
       "bytes": 16007,
@@ -1642,8 +1642,8 @@
       "sha256": "9e6147f28af6224b5e44db549bf092a1fd42aa3078ebf6a9d41afa8556689e29"
     },
     "crates/nazo-state/src/native/hyperloglog.rs": {
-      "bytes": 14322,
-      "sha256": "e0b6d4efa6ae40c9257422407dc80e2c40d7dc73c7bcb284ea9063d97222347b"
+      "bytes": 12631,
+      "sha256": "2dc51580a969877bf52b279f0e583290734e5d9e211172d9add6c8624faa32a1"
     },
     "crates/nazo-state/src/native/hyperloglog/count.rs": {
       "bytes": 6409,
@@ -1750,8 +1750,8 @@
       "sha256": "cda8afadd9118153d29fc99997deff7d04c0f51a9a12077264ffca41661a9483"
     },
     "crates/nazo-state/src/native/search.rs": {
-      "bytes": 89701,
-      "sha256": "1e659871e3302a38e2faed92921fa2c36c4f5080ce5b4738cdeceb3bf940ea30"
+      "bytes": 89644,
+      "sha256": "1bee296c7caf5543f7309107cf56ab6949cd94b50304b85e428b5a4a5e5b75ef"
     },
     "crates/nazo-state/src/native/search/expression.rs": {
       "bytes": 30856,
@@ -2318,8 +2318,8 @@
       "sha256": "386962216273176db34db712dfaf68f160dde7e1bb005e8a98af2f8567c20507"
     },
     "crates/nazo-state/tests/unit/native/hyperloglog/tests.rs": {
-      "bytes": 19344,
-      "sha256": "15d3a4b3e9d5cb797a80fc2acbea2f08256c20cd11f77ff08c6d7c3b7bfb35b8"
+      "bytes": 18497,
+      "sha256": "b05d51fbdaed6654b09b913ed2f745c660c42e24b22b62269c6a7ad7c3c02d53"
     },
     "crates/nazo-state/tests/unit/native/json/regex.rs": {
       "bytes": 661,

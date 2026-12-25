@@ -1,7 +1,5 @@
 //! A secondary index over Redis hash or JSON documents.
 pub mod expression;
-#[doc(hidden)]
-pub use super::hyperloglog::AggregateHll;
 mod geometry;
 mod graph;
 pub use geometry::Coordinates;

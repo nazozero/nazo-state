@@ -312,3 +312,62 @@ fn spelling_swaps_and_grouped_hll_keep_search_replies() {
         count,
     );
 }
+
+#[test]
+fn hll_sum_skips_malformed_search_sketches_without_partial_merges() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    ask(
+        &mut c,
+        &[b"FT.CREATE", b"idx", b"SCHEMA", b"t", b"TEXT"],
+        b"+OK\r\n",
+    );
+    let mut sketch = [0u8; 261];
+    sketch[4] = 8;
+    sketch[5] = 25;
+    ask(
+        &mut c,
+        &[b"HSET", b"d1", b"t", b"hello", b"h", &sketch],
+        b":2\r\n",
+    );
+    sketch[6] = 12;
+    sketch[260] = 26;
+    ask(
+        &mut c,
+        &[b"HSET", b"d2", b"t", b"hello", b"h", &sketch],
+        b":2\r\n",
+    );
+    ask(
+        &mut c,
+        &[b"HSET", b"d3", b"t", b"hello", b"h", &sketch[..260]],
+        b":2\r\n",
+    );
+    sketch[260] = 2;
+    sketch[4] = 9;
+    ask(
+        &mut c,
+        &[b"HSET", b"d4", b"t", b"hello", b"h", &sketch],
+        b":2\r\n",
+    );
+    ask(
+        &mut c,
+        &[
+            b"FT.AGGREGATE",
+            b"idx",
+            b"*",
+            b"LOAD",
+            b"1",
+            b"@h",
+            b"GROUPBY",
+            b"0",
+            b"REDUCE",
+            b"HLL_SUM",
+            b"1",
+            b"@h",
+            b"AS",
+            b"n",
+        ],
+        b"*2\r\n:1\r\n*2\r\n$1\r\nn\r\n$1\r\n1\r\n",
+    );
+}
