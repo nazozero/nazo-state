@@ -888,16 +888,25 @@ impl<B: NativeBackend> Native<B> {
         query: VectorQuery<'_>,
         opt: &VectorSearch<'_>,
     ) -> io::Result<Option<Vec<VectorHit>>> {
-        self.with_vector_search(key, query, opt, None, |hits| {
-            Ok(hits.map(|h| {
-                h.iter()
-                    .map(|h| VectorHit {
-                        member: h.member.to_vec(),
-                        score: h.score,
-                        attr: h.attr.map(<[u8]>::to_vec),
+        self.with_vectors(key, |v| {
+            let Some(v) = v else { return Ok(None) };
+            let mut work = graph::SearchWork {
+                visits: 0,
+                units: 0,
+                bytes: 0,
+            };
+            let hits = ranked_search::<false>(&v, query, opt, &mut work)?
+                .into_iter()
+                .map(|rank| {
+                    let hit = ranked_hit(&v, rank, opt.attributes)?;
+                    Ok(VectorHit {
+                        member: hit.member.to_vec(),
+                        score: hit.score,
+                        attr: hit.attr.map(<[u8]>::to_vec),
                     })
-                    .collect()
-            }))
+                })
+                .collect::<io::Result<Vec<_>>>()?;
+            Ok(Some(hits))
         })
     }
     pub fn with_vector_search<R>(
@@ -946,145 +955,152 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<R> {
         self.with_vectors(key, |v| {
             let Some(v) = v else { return read(None) };
-            let c = v.config;
-            let q = match query {
-                VectorQuery::Values(vec) => {
-                    check_dims(vec)?;
-                    if vec.len() == c.dim {
-                        c.enc.encode(vec)?
-                    } else if vec.len() == c.input_dim {
-                        if BOUNDED {
-                            work.charge(0, c.dim.saturating_mul(vec.len()), 0)?;
-                        }
-                        c.enc.encode(&v.project(vec))?
-                    } else if c.input_dim != 0 {
-                        return Err(projection_mismatch(vec.len(), c.input_dim));
-                    } else {
-                        return Err(dimension_mismatch(vec.len(), c.dim));
-                    }
-                }
-                VectorQuery::Element(name) => {
-                    let id = v
-                        .find(name)?
-                        .ok_or_else(|| invalid("ERR element not found in set"))?;
-                    c.enc.encode(&c.enc.decode(c.dim, &v.row(id)?.embedding))?
-                }
-            };
-            if opt.count == 0 {
-                return Err(invalid("ERR invalid COUNT"));
-            }
-            if v.count == 0 {
-                return read(Some(&[]));
-            }
-            let mut best = BinaryHeap::new();
-            let mut collect =
-                |id: usize, rank: u32, work: &mut graph::SearchWork| -> io::Result<()> {
-                    let row = v.row(id)?;
-                    let distance = if c.metric == GraphMetric::Cosine {
-                        let bits = if rank & (1 << 31) == 0 {
-                            !rank
-                        } else {
-                            rank ^ (1 << 31)
-                        };
-                        -f32::from_bits(bits)
-                    } else {
-                        c.enc.distance(c.dim, &q, &row.embedding)
-                    };
-                    if f64::from(distance) / 2.0 > opt.epsilon {
-                        return Ok(());
-                    }
-                    if opt.truth
-                        && let Some(filter) = opt.filter
-                    {
-                        let Some(attr) = row.attr else { return Ok(()) };
-                        if BOUNDED {
-                            work.charge(0, filter.work_bound(attr.len()), attr.len())?;
-                        }
-                        if !filter.matches(attr) {
-                            return Ok(());
-                        }
-                    }
-                    let hit = (std::cmp::Reverse(rank), row.member, id, distance.to_bits());
-                    if best.len() < opt.count {
-                        best.push(hit);
-                    } else if hit < *best.peek().unwrap() {
-                        *best.peek_mut().unwrap() = hit;
-                    }
-                    Ok(())
-                };
-            if opt.truth {
-                for id in 0..v.count {
-                    if BOUNDED {
-                        work.charge(1, c.dim, 0)?;
-                    }
-                    collect(id, c.rank(&q, &v.row(id)?.embedding), &mut work)?;
-                }
-            } else {
-                let entry = v.descend_impl::<BOUNDED>(&q, 0, &mut work)?;
-                let ef = opt.ef.max(opt.count).min(v.count);
-                let candidates = if let Some(filter) = opt.filter {
-                    let effort = opt
-                        .filter_ef
-                        .unwrap_or_else(|| opt.count.saturating_mul(100));
-                    v.search_layer_impl::<BOUNDED>(
-                        &q,
-                        entry,
-                        0,
-                        (ef, Some(effort)),
-                        |id, work| {
-                            let Some(attr) = v.row(id)?.attr else {
-                                return Ok(false);
-                            };
-                            if BOUNDED {
-                                work.charge(0, filter.work_bound(attr.len()), attr.len())?;
-                            }
-                            Ok(filter.matches(attr))
-                        },
-                        &mut work,
-                    )?
-                } else {
-                    v.search_layer_impl::<BOUNDED>(
-                        &q,
-                        entry,
-                        0,
-                        (ef, None),
-                        |_, _| Ok(true),
-                        &mut work,
-                    )?
-                };
-                for (rank, id) in candidates {
-                    collect(id, rank, &mut work)?;
-                }
-            }
+            let ranked = ranked_search::<BOUNDED>(&v, query, opt, &mut work)?;
             let mut size = 8usize;
-            let hits = best
-                .into_sorted_vec()
+            let hits = ranked
                 .into_iter()
-                .map(|(_, name, id, distance)| {
-                    let attr = if opt.attributes {
-                        v.row(id)?.attr
-                    } else {
-                        None
-                    };
+                .map(|rank| {
+                    let hit = ranked_hit(&v, rank, opt.attributes)?;
                     if BOUNDED {
                         size = size
-                            .saturating_add(name.len())
-                            .saturating_add(attr.map_or(0, <[u8]>::len))
+                            .saturating_add(hit.member.len())
+                            .saturating_add(hit.attr.map_or(0, <[u8]>::len))
                             .saturating_add(80);
                         if size > reply_limit {
                             return Err(crate::resource_limit("command reply exceeds budget"));
                         }
                     }
-                    Ok(VectorHitRef {
-                        member: name,
-                        score: 1.0 - f64::from(f32::from_bits(distance)) / 2.0,
-                        attr,
-                    })
+                    Ok(hit)
                 })
                 .collect::<io::Result<Vec<_>>>()?;
             read(Some(&hits))
         })
     }
+}
+
+type RankedHit<'a> = (std::cmp::Reverse<u32>, &'a [u8], usize, u32);
+
+fn ranked_search<'a, const BOUNDED: bool>(
+    v: &View<'a>,
+    query: VectorQuery<'_>,
+    opt: &VectorSearch<'_>,
+    work: &mut graph::SearchWork,
+) -> io::Result<Vec<RankedHit<'a>>> {
+    let c = v.config;
+    let q = match query {
+        VectorQuery::Values(vec) => {
+            check_dims(vec)?;
+            if vec.len() == c.dim {
+                c.enc.encode(vec)?
+            } else if vec.len() == c.input_dim {
+                if BOUNDED {
+                    work.charge(0, c.dim.saturating_mul(vec.len()), 0)?;
+                }
+                c.enc.encode(&v.project(vec))?
+            } else if c.input_dim != 0 {
+                return Err(projection_mismatch(vec.len(), c.input_dim));
+            } else {
+                return Err(dimension_mismatch(vec.len(), c.dim));
+            }
+        }
+        VectorQuery::Element(name) => {
+            let id = v
+                .find(name)?
+                .ok_or_else(|| invalid("ERR element not found in set"))?;
+            c.enc.encode(&c.enc.decode(c.dim, &v.row(id)?.embedding))?
+        }
+    };
+    if opt.count == 0 {
+        return Err(invalid("ERR invalid COUNT"));
+    }
+    if v.count == 0 {
+        return Ok(Vec::new());
+    }
+    let mut best = BinaryHeap::new();
+    let mut collect = |id: usize, rank: u32, work: &mut graph::SearchWork| -> io::Result<()> {
+        let row = v.row(id)?;
+        let distance = if c.metric == GraphMetric::Cosine {
+            let bits = if rank & (1 << 31) == 0 {
+                !rank
+            } else {
+                rank ^ (1 << 31)
+            };
+            -f32::from_bits(bits)
+        } else {
+            c.enc.distance(c.dim, &q, &row.embedding)
+        };
+        if f64::from(distance) / 2.0 > opt.epsilon {
+            return Ok(());
+        }
+        if opt.truth
+            && let Some(filter) = opt.filter
+        {
+            let Some(attr) = row.attr else { return Ok(()) };
+            if BOUNDED {
+                work.charge(0, filter.work_bound(attr.len()), attr.len())?;
+            }
+            if !filter.matches(attr) {
+                return Ok(());
+            }
+        }
+        let hit = (std::cmp::Reverse(rank), row.member, id, distance.to_bits());
+        if best.len() < opt.count {
+            best.push(hit);
+        } else if hit < *best.peek().unwrap() {
+            *best.peek_mut().unwrap() = hit;
+        }
+        Ok(())
+    };
+    if opt.truth {
+        for id in 0..v.count {
+            if BOUNDED {
+                work.charge(1, c.dim, 0)?;
+            }
+            collect(id, c.rank(&q, &v.row(id)?.embedding), work)?;
+        }
+    } else {
+        let entry = v.descend_impl::<BOUNDED>(&q, 0, work)?;
+        let ef = opt.ef.max(opt.count).min(v.count);
+        let candidates = if let Some(filter) = opt.filter {
+            let effort = opt
+                .filter_ef
+                .unwrap_or_else(|| opt.count.saturating_mul(100));
+            v.search_layer_impl::<BOUNDED>(
+                &q,
+                entry,
+                0,
+                (ef, Some(effort)),
+                |id, work| {
+                    let Some(attr) = v.row(id)?.attr else {
+                        return Ok(false);
+                    };
+                    if BOUNDED {
+                        work.charge(0, filter.work_bound(attr.len()), attr.len())?;
+                    }
+                    Ok(filter.matches(attr))
+                },
+                work,
+            )?
+        } else {
+            v.search_layer_impl::<BOUNDED>(&q, entry, 0, (ef, None), |_, _| Ok(true), work)?
+        };
+        for (rank, id) in candidates {
+            collect(id, rank, work)?;
+        }
+    }
+    Ok(best.into_sorted_vec())
+}
+
+fn ranked_hit<'a>(
+    v: &View<'a>,
+    (_, member, id, distance): RankedHit<'a>,
+    attributes: bool,
+) -> io::Result<VectorHitRef<'a>> {
+    Ok(VectorHitRef {
+        member,
+        score: 1.0 - f64::from(f32::from_bits(distance)) / 2.0,
+        attr: if attributes { v.row(id)?.attr } else { None },
+    })
 }
 
 #[cfg(test)]

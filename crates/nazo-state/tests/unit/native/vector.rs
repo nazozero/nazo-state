@@ -116,3 +116,72 @@ impl<B: NativeBackend> Native<B> {
             .any(|(n, _)| n == member))
     }
 }
+
+#[test]
+fn owned_and_borrowed_vector_search_use_identical_ranked_results() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(2));
+    for i in 0..48u8 {
+        let vector = [f32::from(i) + 1., 1., 2., -1.];
+        let attr = format!(r#"{{"slot":{i}}}"#);
+        db.vadd_with(
+            b"vectors",
+            &[i],
+            &vector,
+            VectorAdd {
+                quantization: Quantization::Float,
+                attr: (i % 2 == 0).then_some(attr.as_bytes()),
+                ..Default::default()
+            },
+        )?;
+    }
+    let query = [9., 1., 2., -1.];
+    for truth in [false, true] {
+        for attributes in [false, true] {
+            let options = VectorSearch {
+                truth,
+                attributes,
+                count: 8,
+                ..Default::default()
+            };
+            let owned = db
+                .vsearch(b"vectors", VectorQuery::Values(&query), &options)?
+                .unwrap();
+            assert_eq!(owned.len(), 8);
+            db.with_vector_search(
+                b"vectors",
+                VectorQuery::Values(&query),
+                &options,
+                None,
+                |hits| {
+                    let hits = hits.unwrap();
+                    assert_eq!(hits.len(), owned.len());
+                    for (left, right) in owned.iter().zip(hits) {
+                        assert_eq!(left.member, right.member);
+                        assert_eq!(left.score.to_bits(), right.score.to_bits());
+                        assert_eq!(left.attr.as_deref(), right.attr);
+                    }
+                    Ok(())
+                },
+            )?;
+            assert!(
+                db.with_vector_search(
+                    b"vectors",
+                    VectorQuery::Values(&query),
+                    &options,
+                    Some((1024, 1_000_000, 1_000_000, 8)),
+                    |_| -> io::Result<()> { panic!("oversized result must not reach caller") },
+                )
+                .is_err()
+            );
+        }
+    }
+    assert!(
+        db.vsearch(
+            b"missing",
+            VectorQuery::Values(&query),
+            &VectorSearch::default()
+        )?
+        .is_none()
+    );
+    Ok(())
+}
