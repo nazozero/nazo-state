@@ -67,8 +67,20 @@ impl<'a> Recovery<'a> {
     }
 
     pub(crate) fn ordinary(&mut self, file: &mut File) -> io::Result<Option<u64>> {
-        let mut waiting = HashMap::new();
         let length = file.metadata()?.len();
+        const MIN_PARALLEL_BYTES: u64 = 16 * 1024 * 1024;
+        let workers = std::thread::available_parallelism()
+            .map(usize::from)
+            .unwrap_or(1)
+            .min(self.table.shard_count())
+            .min(8);
+        if length >= MIN_PARALLEL_BYTES && workers >= 2 {
+            if let Some(suffix) = self.try_ordinary_parallel(file, length, workers)? {
+                return Ok(suffix);
+            }
+            file.seek(SeekFrom::Start(0))?;
+        }
+        let mut waiting = HashMap::new();
         let suffix = crate::journal::scan(file, length, &mut |reader, n, crc, end| {
             byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
                 first(op, self.table, self.wall, self.mono, &mut waiting, end)
@@ -137,6 +149,233 @@ impl<'a> Recovery<'a> {
             }
         }
         Ok(suffix)
+    }
+
+    /// On-demand parallel single-WAL replay over bounded 4 MiB slabs.
+    /// Reuses `journal::read_magic`, `journal::parse_frame_header`,
+    /// `byte_recovery::visit_encoded`, and `ByteStore::restore_parallel_shards`.
+    fn try_ordinary_parallel(
+        &mut self,
+        file: &mut File,
+        length: u64,
+        workers: usize,
+    ) -> io::Result<Option<Option<u64>>> {
+        use std::io::Read;
+        const SLAB_BYTES: usize = 4 * 1024 * 1024;
+        const HDR: usize = crate::journal::FRAME_HEADER_LEN;
+        let mut valid_end = crate::journal::read_magic(file, length)?;
+
+        // Lightweight 30-byte header probe BEFORE allocating the 4 MiB slab:
+        // avoids wasted 4 MiB reads on Online Checkpoint snapshot frames (> SLAB_BYTES)
+        // and large-value streaming WALs (avg op > 512 B, e.g. 4 KiB values).
+        if length - valid_end >= HDR as u64 {
+            let mut hdr = [0u8; HDR];
+            file.read_exact(&mut hdr)?;
+            let (first_len, _) = crate::journal::parse_frame_header(&hdr)?;
+            if first_len > SLAB_BYTES as u64 || first_len > length - valid_end - HDR as u64 {
+                return Ok(None);
+            }
+            let probe_n = (first_len as usize).min(10);
+            let mut probe = [0u8; 10];
+            file.read_exact(&mut probe[..probe_n])?;
+            if let Ok((count, _)) = postcard::take_from_bytes::<usize>(&probe[..probe_n])
+                && first_len > (count.max(1) as u64).saturating_mul(512)
+            {
+                return Ok(None);
+            }
+            file.seek(SeekFrom::Start(valid_end))?;
+        }
+
+        let nshards = self.table.shard_count();
+        let mut slab = Vec::with_capacity(SLAB_BYTES.min(length as usize));
+        let mut carry = 0usize;
+        let mut frames: Vec<(usize, usize, u32)> = Vec::new();
+        let mut mutated = false;
+        let (wall, mono) = (self.wall, self.mono);
+
+        while valid_end < length {
+            let file_pos = valid_end + carry as u64;
+            let to_read = ((length - file_pos) as usize).min(SLAB_BYTES.saturating_sub(carry));
+            if to_read > 0 {
+                slab.resize(carry + to_read, 0);
+                file.read_exact(&mut slab[carry..carry + to_read])?;
+            } else {
+                slab.truncate(carry);
+            }
+            frames.clear();
+            let mut off = 0usize;
+            let mut truncated = false;
+            let mut streamed_oversized = false;
+            while off < slab.len() {
+                let rem = slab.len() - off;
+                if rem < HDR {
+                    truncated = valid_end + slab.len() as u64 == length;
+                    break;
+                }
+                let (frame_len, crc) = crate::journal::parse_frame_header(&slab[off..off + HDR])?;
+                let payload_len = usize::try_from(frame_len)
+                    .map_err(|_| invalid("journal frame does not fit this address space"))?;
+                if payload_len > rem - HDR {
+                    let frame_end = valid_end
+                        .checked_add((off + HDR) as u64)
+                        .and_then(|v| v.checked_add(frame_len));
+                    if frame_end.is_none_or(|e| e > length) {
+                        truncated = true;
+                        break;
+                    }
+                    if off == 0 {
+                        if !mutated {
+                            return Ok(None);
+                        }
+                        // Oversized frame (> SLAB_BYTES): stream via existing bounded
+                        // `byte_recovery::visit` instead of growing `slab` to `payload_len`.
+                        let frame_end = frame_end.unwrap();
+                        file.seek(SeekFrom::Start(valid_end + HDR as u64))?;
+                        let mut waiting = HashMap::new();
+                        byte_recovery::visit(file, payload_len, crc, &mut self.window, |op| {
+                            first(op, self.table, wall, mono, &mut waiting, frame_end)
+                        })?;
+                        if self.window.capacity() > byte_recovery::WINDOW {
+                            self.window = Vec::new();
+                        }
+                        if !waiting.is_empty() {
+                            *self.table = ByteStore::new(nshards);
+                            return Ok(None);
+                        }
+                        valid_end = frame_end;
+                        carry = 0;
+                        slab.clear();
+                        streamed_oversized = true;
+                        break;
+                    }
+                    break;
+                }
+                frames.push((off + HDR, payload_len, crc));
+                off += HDR + payload_len;
+            }
+            if streamed_oversized {
+                continue;
+            }
+            if frames.is_empty() {
+                return if truncated {
+                    Ok(Some((valid_end != length).then_some(valid_end)))
+                } else {
+                    Ok(None)
+                };
+            }
+
+            let slab_ref = &slab[..off];
+            let table_ref: &ByteStore = self.table;
+            let per_worker = frames.len().div_ceil(workers);
+            type ShardOp<'s> = crate::byte_memory::ShardRestoreOp<'s>;
+            type WorkerBuckets<'s> = Vec<Vec<ShardOp<'s>>>;
+            let parsed: Vec<io::Result<Option<WorkerBuckets<'_>>>> = std::thread::scope(|scope| {
+                frames
+                    .chunks(per_worker)
+                    .map(|fchunk| {
+                        scope.spawn(move || -> io::Result<Option<WorkerBuckets<'_>>> {
+                            let mut buckets: Vec<Vec<ShardOp<'_>>> =
+                                (0..nshards).map(|_| Vec::new()).collect();
+                            let mut complex = false;
+                            for &(pstart, plen, crc) in fchunk {
+                                let payload = &slab_ref[pstart..pstart + plen];
+                                byte_recovery::visit_encoded(payload, crc, |op, _| {
+                                    if complex {
+                                        return Ok(());
+                                    }
+                                    match op {
+                                        Operation::Put {
+                                            key,
+                                            value,
+                                            expires_at,
+                                            no_evict,
+                                        } => {
+                                            let (h, sid) = table_ref.route_hash(key);
+                                            let at = match expires_at {
+                                                None => Some(None),
+                                                Some(s) => {
+                                                    recovered_deadline(s, wall, mono)?.map(Some)
+                                                }
+                                            };
+                                            match at {
+                                                Some(dl) => buckets[sid].push((
+                                                    h,
+                                                    key,
+                                                    Some(value),
+                                                    dl,
+                                                    no_evict,
+                                                )),
+                                                None => {
+                                                    buckets[sid].push((h, key, None, None, false))
+                                                }
+                                            }
+                                        }
+                                        Operation::Delete { key } => {
+                                            let (h, sid) = table_ref.route_hash(key);
+                                            buckets[sid].push((h, key, None, None, false));
+                                        }
+                                        _ => complex = true,
+                                    }
+                                    Ok(())
+                                })?;
+                                if complex {
+                                    return Ok(None);
+                                }
+                            }
+                            Ok(Some(buckets))
+                        })
+                    })
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .map(|h| h.join().unwrap())
+                    .collect()
+            });
+
+            let mut worker_buckets = Vec::with_capacity(parsed.len());
+            let mut needs_serial = false;
+            for res in parsed {
+                match res? {
+                    Some(b) => worker_buckets.push(b),
+                    None => needs_serial = true,
+                }
+            }
+            if needs_serial {
+                if !mutated {
+                    return Ok(None);
+                }
+                file.seek(SeekFrom::Start(valid_end))?;
+                let mut waiting = HashMap::new();
+                let mut reader = std::io::BufReader::with_capacity(64 * 1024, &mut *file);
+                let tail = crate::journal::scan_frames(
+                    &mut reader,
+                    valid_end,
+                    length,
+                    &mut |r, n, c, e| {
+                        byte_recovery::visit_input(r, n, c, &mut self.window, |op| {
+                            first(op, self.table, wall, mono, &mut waiting, e)
+                        })
+                    },
+                )?;
+                if !waiting.is_empty() {
+                    *self.table = ByteStore::new(nshards);
+                    return Ok(None);
+                }
+                return Ok(Some(tail));
+            }
+
+            self.table.restore_parallel_shards(&worker_buckets, workers);
+            mutated = true;
+            valid_end += off as u64;
+            let leftover = slab.len() - off;
+            if leftover > 0 {
+                slab.copy_within(off.., 0);
+            }
+            carry = leftover;
+            if truncated {
+                break;
+            }
+        }
+        Ok(Some((valid_end != length).then_some(valid_end)))
     }
 }
 

@@ -452,6 +452,28 @@ fn write_small(file: &mut File, payload: &[u8]) -> io::Result<()> {
     file.write_all(&frame[..end])
 }
 
+pub(crate) fn read_magic(reader: &mut impl Read, length: u64) -> io::Result<u64> {
+    if length < MAGIC.len() as u64 {
+        return Err(invalid("incomplete journal header"));
+    }
+    let mut magic = [0; MAGIC.len()];
+    reader.read_exact(&mut magic)?;
+    if &magic != MAGIC {
+        return Err(invalid("invalid journal magic or version"));
+    }
+    Ok(MAGIC.len() as u64)
+}
+
+pub(crate) fn parse_frame_header(header: &[u8]) -> io::Result<(u64, u32)> {
+    let frame_length = u64::from_le_bytes(header[..8].try_into().unwrap());
+    let inverted_length = u64::from_le_bytes(header[8..16].try_into().unwrap());
+    if frame_length != !inverted_length {
+        return Err(invalid("journal frame length checksum mismatch"));
+    }
+    let checksum = u32::from_le_bytes(header[16..20].try_into().unwrap());
+    Ok((frame_length, checksum))
+}
+
 pub(crate) fn scan(
     file: &mut File,
     length: u64,
@@ -459,16 +481,8 @@ pub(crate) fn scan(
 ) -> io::Result<Option<u64>> {
     let capacity = length.clamp(1, 32 * 1024) as usize;
     let mut reader = BufReader::with_capacity(capacity, file);
-    let mut magic = [0; MAGIC.len()];
-    if length < MAGIC.len() as u64 {
-        return Err(invalid("incomplete journal header"));
-    }
-    reader.read_exact(&mut magic)?;
-    if &magic != MAGIC {
-        return Err(invalid("invalid journal magic or version"));
-    }
-
-    scan_frames(&mut reader, MAGIC.len() as u64, length, frame)
+    let start = read_magic(&mut reader, length)?;
+    scan_frames(&mut reader, start, length, frame)
 }
 
 pub(crate) fn scan_frames(
@@ -484,17 +498,12 @@ pub(crate) fn scan_frames(
         }
         let mut header = [0; FRAME_HEADER_LEN];
         reader.read_exact(&mut header)?;
-        let frame_length = u64::from_le_bytes(header[..8].try_into().unwrap());
-        let inverted_length = u64::from_le_bytes(header[8..16].try_into().unwrap());
-        if frame_length != !inverted_length {
-            return Err(invalid("journal frame length checksum mismatch"));
-        }
+        let (frame_length, checksum) = parse_frame_header(&header)?;
         if frame_length > remaining - FRAME_HEADER_LEN as u64 {
             break;
         }
         let payload_length = usize::try_from(frame_length)
             .map_err(|_| invalid("journal frame does not fit this address space"))?;
-        let checksum = u32::from_le_bytes(header[16..].try_into().unwrap());
         let end = valid_end + FRAME_HEADER_LEN as u64 + frame_length;
         frame(reader, payload_length, checksum, end)?;
         valid_end = end;
