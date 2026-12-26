@@ -495,7 +495,7 @@ impl<B: NativeBackend> Native<B> {
             let mut out = Vec::new();
             let Some(v) = v else { return Ok(out) };
             for i in 0..v.count {
-                if count >= 0 && out.len() == count as usize {
+                if out.len() as i64 == count {
                     break;
                 }
                 let name = v.row(v.sorted_id(i)?)?.member;
@@ -520,7 +520,7 @@ impl<B: NativeBackend> Native<B> {
             let amount = if count < 0 {
                 usize::try_from(count.unsigned_abs()).unwrap_or(usize::MAX)
             } else {
-                (count as usize).min(v.count)
+                usize::try_from(count).unwrap_or(usize::MAX).min(v.count)
             };
             let mut charged = 0usize;
             let mut state = RandomState::new().hash_one(0usize);

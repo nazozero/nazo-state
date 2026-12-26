@@ -22,6 +22,7 @@ impl RetiredPayload {
         bytes
     }
 }
+#[cfg(target_pointer_width = "64")]
 const _: () = assert!(
     size_of::<Heap>() == 48 && size_of::<Row<Heap, ()>>() == 48 && size_of::<Packed>() == 24
 );

@@ -1,6 +1,7 @@
 //! Cold, shard-local WATCH registrations. Callers validate a token while
 //! holding the same shard write guards used to publish their transaction.
 use super::{ByteStore, Table, clock};
+use crate::time::Instant;
 use std::{
     collections::BTreeMap,
     io,
@@ -8,7 +9,6 @@ use std::{
         Arc, Weak,
         atomic::{AtomicBool, Ordering},
     },
-    time::Instant,
 };
 
 type Wake = dyn Fn() + Send + Sync;

@@ -6,9 +6,9 @@ use crate::{Change, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS};
 use ahash::RandomState;
 use hashbrown::HashTable;
 
+use crate::time::Instant;
 use std::io;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::time::Instant;
 
 // Each input is one complete byte key. AHash::write mixes the full slice
 // and its length; there are no tuple-field boundaries to encode here.
@@ -107,6 +107,7 @@ struct Shard {
     long_deadline: AtomicU64,
 }
 
+#[cfg(target_pointer_width = "64")]
 const _: () = assert!(size_of::<Shard>() == 320);
 impl Shard {
     fn deadline_hint(&self, key: &[u8]) -> &AtomicU64 {

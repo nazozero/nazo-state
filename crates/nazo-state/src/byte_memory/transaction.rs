@@ -1,8 +1,9 @@
 //! Publication and snapshot primitives shared by volatile and journaled byte operations.
 use super::{ByteStore, HashBytes, Table, clock, table::Bucket};
+use crate::time::Instant;
 use crate::{Change, DuplicateKey, EntryRef, OwnedBytes};
 use smallvec::SmallVec;
-use std::{io, time::Instant};
+use std::io;
 
 type TransactionCallback<'a, C> =
     dyn FnMut(&[Option<EntryRef<'_, [u8]>>], u64) -> io::Result<(C, ())> + 'a;

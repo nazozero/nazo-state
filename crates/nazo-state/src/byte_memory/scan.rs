@@ -2,9 +2,10 @@
 //! the array of occupied buckets; resizing or moving a value between banks
 //! never changes which prefix contains an existing key.
 use super::{ByteStore, HashBytes};
+use crate::time::Instant;
 use ahash::RandomState;
 use hashbrown::HashTable;
-use std::{io, time::Instant};
+use std::io;
 
 pub(super) type ScanRow<'a> = (&'a [u8], &'a [u8], Option<Instant>);
 
@@ -159,8 +160,8 @@ impl ByteStore {
         }
         let tables: Vec<_> = self.shards.iter().map(|s| s.table.read()).collect();
         let now = Instant::now();
-        let wall_ms = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
+        let wall_ms = crate::time::SystemTime::now()
+            .duration_since(crate::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis()
             .min(u64::MAX as u128) as u64;

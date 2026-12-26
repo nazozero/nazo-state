@@ -1,4 +1,5 @@
-use std::{fmt, time::Instant};
+use crate::time::Instant;
+use std::fmt;
 
 /// An immutable entry observed by an update or transaction.
 pub struct EntryRef<'a, V: ?Sized> {

@@ -126,7 +126,9 @@ fn mixed_growth_preserves_owners_deadlines_and_access() {
 fn wide_key_tail_keeps_exact_boundaries_and_owners_across_exchange() {
     use std::time::Duration;
 
+    #[cfg(target_pointer_width = "64")]
     assert_eq!(size_of::<Wide<Box<[u8; 122]>>>(), 16);
+    #[cfg(target_pointer_width = "64")]
     assert_eq!(size_of::<Wide<Mixed>>(), 32);
     let now = Instant::now();
     let deadline = now + Duration::from_secs(3600);

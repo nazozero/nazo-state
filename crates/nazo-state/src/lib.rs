@@ -12,6 +12,11 @@
 #[cfg(all(feature = "persistence", not(target_pointer_width = "64")))]
 compile_error!("nazo-state persistence requires a 64-bit target");
 
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+use std::time;
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+use {getrandom as _, web_time as time};
+
 mod byte_edit;
 mod byte_memory;
 pub use byte_edit::{ByteEdit, BytePatch};

@@ -298,20 +298,27 @@ fn access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch() {
             }
         })
         .collect();
+    // A rehash can cross a clock tick. Compare the stored word, not its age.
+    let original = old_word();
+    let word = |key: &[u8]| {
+        let (hash, shard) = store.write_route(key);
+        let table = store.shards[shard].table.read();
+        table.access_word(table.find(hash, key).unwrap())
+    };
     for key in &keys {
         store.put(key, b"x", None).unwrap();
-        stamp(&store, key, old_word());
+        stamp(&store, key, original);
     }
     for key in &keys {
-        assert_eq!(store.key_memory(key).unwrap().idle_seconds, 10);
+        assert_eq!(word(key), original);
         store
             .get(key, |value| assert_eq!(value, Some(b"x".as_slice())))
             .unwrap();
-        assert_eq!(store.key_memory(key).unwrap().idle_seconds, 10);
+        assert_eq!(word(key), original);
     }
     store.shrink_to_fit();
     for key in &keys {
-        assert_eq!(store.key_memory(key).unwrap().idle_seconds, 10);
+        assert_eq!(word(key), original);
     }
     {
         let _peek = AccessNoTouch::enter();
@@ -324,7 +331,7 @@ fn access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch() {
         let _peek = AccessNoTouch::enter();
         store.get(&keys[2], |_| ()).unwrap();
     }
-    assert_eq!(store.key_memory(&keys[2]).unwrap().idle_seconds, 10);
+    assert_eq!(word(&keys[2]), original);
     store.get(&keys[2], |_| ()).unwrap();
     assert_eq!(store.key_memory(&keys[2]).unwrap().idle_seconds, 0);
     store.configure_access(config(AccessMode::Lfu)).unwrap();
@@ -991,7 +998,9 @@ fn exchanging_boxed_bytes_clears_the_recycled_deadline() -> std::io::Result<()> 
 
 #[test]
 fn heap_slot_layout_inline_access_and_no_evict_across_ttl_and_growth() {
+    #[cfg(target_pointer_width = "64")]
     assert_eq!(size_of::<Heap>(), 48);
+    #[cfg(target_pointer_width = "64")]
     assert_eq!(size_of::<Row<Heap, ()>>(), 48);
     let db = ByteStore::new(1);
     db.configure_access(AccessConfig {

@@ -26,7 +26,7 @@ impl ByteStore {
         let mut retired = None;
         let route = self.write_route(key);
         let table = self.shards[route.1].table.prepare();
-        let located = table.locate(route.0, key, std::time::Instant::now);
+        let located = table.locate(route.0, key, crate::time::Instant::now);
         let bucket = located.map(|(bucket, _)| bucket);
         let entry = located.and_then(|(_, entry)| entry);
         (edit, result) = prepare(entry, located.is_some() && entry.is_none())?;

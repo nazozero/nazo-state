@@ -1,4 +1,5 @@
 //! Optional four-byte access words, stored beside hash buckets rather than rows.
+use crate::time::Instant;
 use hashbrown::HashTable;
 use std::{
     cell::Cell,
@@ -8,7 +9,6 @@ use std::{
         Arc, OnceLock,
         atomic::{AtomicU8, AtomicU32, Ordering},
     },
-    time::Instant,
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

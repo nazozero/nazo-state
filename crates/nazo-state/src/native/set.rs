@@ -3,6 +3,7 @@ use super::{
     ordered::{self, Ordered},
     packed::Pack,
 };
+use crate::time::Instant;
 use std::{collections::BTreeSet, io};
 pub(super) mod expiry;
 #[cfg(test)]
@@ -322,8 +323,8 @@ impl<B: NativeBackend> Native<B> {
 /// Decode a set into borrowed members for a consistent multi-key command.
 pub fn set_members(value: Option<&[u8]>) -> io::Result<BTreeSet<&[u8]>> {
     if expiry::timed(value) {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
+        let now = crate::time::SystemTime::now()
+            .duration_since(crate::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis() as u64;
         return expiry::set_members_at(value, now);
@@ -609,14 +610,14 @@ pub trait SetBackend {
     fn change_staged_deadline(
         &self,
         _key: &[u8],
-        _at: Option<std::time::Instant>,
-        _accept: &mut dyn FnMut(Option<std::time::Instant>) -> bool,
+        _at: Option<Instant>,
+        _accept: &mut dyn FnMut(Option<Instant>) -> bool,
     ) -> Option<bool> {
         None
     }
     // None means the key is handled by the ordinary byte rows. A staged
     // cardinality of zero denotes absence, even after an in-batch removal.
-    fn staged_set(&self, _key: &[u8]) -> Option<(usize, Option<std::time::Instant>)> {
+    fn staged_set(&self, _key: &[u8]) -> Option<(usize, Option<Instant>)> {
         None
     }
     fn stage_set(&self, _plan: SetPlan<'_>, _run: &mut SetRun<'_>) -> Option<io::Result<()>> {

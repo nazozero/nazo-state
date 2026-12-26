@@ -1,5 +1,6 @@
 //! Publish local deltas under the table guard. Aggregate only on observation.
 use super::Table;
+use crate::time::Instant;
 #[cfg(all(test, feature = "persistence"))]
 use parking_lot::RwLockUpgradableReadGuard;
 use parking_lot::{RwLock, RwLockReadGuard, RwLockWriteGuard};
@@ -317,7 +318,7 @@ impl<'a> Prepared<'a> {
         h: u64,
         key: &[u8],
         val: &[u8],
-        at: Option<std::time::Instant>,
+        at: Option<Instant>,
     ) -> bool {
         let Some(bytes) = self.guard.insert_resident(hash, h, key, val, at) else {
             return false;
@@ -337,7 +338,7 @@ impl<'a> Prepared<'a> {
         &mut self,
         bucket: super::table::Bucket,
         key: &[u8],
-        at: Option<std::time::Instant>,
+        at: Option<Instant>,
     ) {
         self.guard.touch(key);
         let before = matches!(
@@ -354,8 +355,8 @@ impl<'a> Prepared<'a> {
         mut self,
         h: u64,
         key: &[u8],
-        at: Option<std::time::Instant>,
-        accept: impl FnOnce(Option<std::time::Instant>) -> bool,
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<Instant>) -> bool,
         notify: impl FnOnce(),
     ) -> bool {
         let before = self.guard.deadline_bytes();
@@ -381,9 +382,9 @@ impl<'a> Prepared<'a> {
         i: usize,
         key: &[u8],
         protected: bool,
-        expires_at: Option<std::time::Instant>,
+        expires_at: Option<Instant>,
         replace: impl FnOnce(&mut super::table::Heap) -> Option<super::table::RetiredPayload>,
-        finish: impl FnOnce(&Table, Option<std::time::Instant>),
+        finish: impl FnOnce(&Table, Option<Instant>),
     ) -> Option<super::table::RetiredPayload> {
         let mut row = TableWrite::<true> {
             before: Some(self.guard.heap_values()),
@@ -547,7 +548,7 @@ impl super::ByteStore {
         &self,
         key: &[u8],
         val: &[u8],
-        at: Option<std::time::Instant>,
+        at: Option<Instant>,
     ) -> bool {
         let (h, id) = self.write_route(key);
         let s = &self.shards[id];
@@ -609,7 +610,7 @@ impl super::ByteStore {
         found: Option<Option<super::table::Bucket>>,
         key: &[u8],
         val: &[u8],
-        at: Option<std::time::Instant>,
+        at: Option<Instant>,
     ) {
         // The original exclusive lookup proved vacancy with no observers
         // or catalog metadata. Owner bytes are the only possible allocation.
@@ -629,7 +630,7 @@ impl super::ByteStore {
         found: Option<Option<super::table::Bucket>>,
         key: &[u8],
         val: &[u8],
-        at: Option<std::time::Instant>,
+        at: Option<Instant>,
     ) {
         let s = &self.shards[self.shard_id(h)];
         let mut t = pending.track();
@@ -638,7 +639,7 @@ impl super::ByteStore {
                 if let Some(pos) = bucket
                     && t.has_access()
                 {
-                    let _ = t.entry(pos, std::time::Instant::now);
+                    let _ = t.entry(pos, Instant::now);
                 }
                 t.put(&self.hash, h, bucket, key, val, at)
             }
