@@ -2374,8 +2374,8 @@
       "sha256": "e88bf9947a6b522ed7f115b482505a39cf8b0e2155fac73ce82a049594608fe8"
     },
     "crates/nazo-state/tests/unit/native/search/order/tests.rs": {
-      "bytes": 52297,
-      "sha256": "7a4ba265706c1b9e8c4c54d5f4579699c86a5802cab5e5741299f44c60abaf3e"
+      "bytes": 52806,
+      "sha256": "39395ae71b140f765754ba7d9cc5c62cf9b946e469e6885949d073560245aad1"
     },
     "crates/nazo-state/tests/unit/native/search/projection.rs": {
       "bytes": 2937,
