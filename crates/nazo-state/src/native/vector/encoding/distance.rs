@@ -17,20 +17,55 @@ pub(super) fn scaled_q8(dot: f32, scale: f32, dim: usize) -> f32 {
     1.0 - dot * scale
 }
 
-pub(super) fn dot(a: &[u8], b: &[u8]) -> f32 {
-    debug_assert_eq!(a.len(), b.len());
-    let a = a.as_chunks::<4>().0;
-    let b = b.as_chunks::<4>().0;
-    let dim = a.len();
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+fn lanes(dim: usize) -> Option<Dot> {
     if dim >= 16 {
         let wide = std::is_x86_feature_detected!("avx512f")
             && std::is_x86_feature_detected!("avx512bw")
             && std::is_x86_feature_detected!("fma");
         let pair = std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma");
         if wide || pair {
-            return diskann_wide::arch::dispatch2(Dot(wide), a, b);
+            return Some(Dot(wide));
         }
+    }
+    None
+}
+
+// Dispatch once per flat block. Use the same fused lanes and reduction as
+// individual scores, including for queries with a scalar tail.
+pub(in crate::native::vector) fn scan_float(query: &[u8], rows: &[u8], mut visit: impl FnMut(f32)) {
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if let Some(dot) = lanes(query.len() / 4) {
+        struct Scan<F>(Dot, F);
+        impl<A: diskann_wide::Architecture, F: FnMut(f32)>
+            diskann_wide::arch::Target2<A, (), &[[u8; 4]], &[[u8; 4]]> for Scan<F>
+        {
+            #[inline(always)]
+            fn run(mut self, arch: A, query: &[[u8; 4]], rows: &[[u8; 4]]) {
+                for row in rows.chunks_exact(query.len()) {
+                    (self.1)(1.0 - self.0.run(arch, query, row));
+                }
+            }
+        }
+        return diskann_wide::arch::dispatch2(
+            Scan(dot, visit),
+            query.as_chunks::<4>().0,
+            rows.as_chunks::<4>().0,
+        );
+    }
+    for row in rows.chunks_exact(query.len()) {
+        visit(1.0 - dot(query, row));
+    }
+}
+
+pub(super) fn dot(a: &[u8], b: &[u8]) -> f32 {
+    debug_assert_eq!(a.len(), b.len());
+    let a = a.as_chunks::<4>().0;
+    let b = b.as_chunks::<4>().0;
+    let dim = a.len();
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if let Some(dot) = lanes(dim) {
+        return diskann_wide::arch::dispatch2(dot, a, b);
     }
     let product = |i| f32::from_le_bytes(a[i]) * f32::from_le_bytes(b[i]);
     let (mut first, mut second) = (0.0_f32, 0.0_f32);
@@ -50,6 +85,7 @@ pub(super) fn dot(a: &[u8], b: &[u8]) -> f32 {
 // Use DiskANN's safe runtime CPU dispatch. The protocol fixes both the
 // sixteen accumulation lanes and the final horizontal reduction order.
 #[cfg(any(target_arch = "x86_64", target_arch = "x86"))]
+#[derive(Clone, Copy)]
 struct Dot(bool);
 
 #[cfg(any(target_arch = "x86_64", target_arch = "x86"))]

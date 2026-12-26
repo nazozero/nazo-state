@@ -1,6 +1,7 @@
 use super::{corrupt, invalid};
 use std::{borrow::Cow, io};
 mod distance;
+pub(super) use distance::scan_float;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(u8)]

@@ -75,6 +75,13 @@ fn true_compressed_quantization_memory_and_roundtrip() {
         assert_eq!(emb0.len(), dim);
 
         // Online Checkpoint + `.nzgr` sidecar + reopen
+        for i in 0..count {
+            assert!(
+                db.vlinks(b"vkey", format!("m{i:04}").as_bytes())
+                    .unwrap()
+                    .is_some()
+            );
+        }
         store.checkpoint().unwrap();
         drop(store);
 
@@ -136,6 +143,13 @@ fn nzgr_bitflip_falls_back_to_logical_rebuild() {
     for i in 0..40 {
         db.vadd_with(b"vk", format!("e{i}").as_bytes(), &make_vec(i + 1, 32), opt)
             .unwrap();
+    }
+    for i in 0..40 {
+        assert!(
+            db.vlinks(b"vk", format!("e{i}").as_bytes())
+                .unwrap()
+                .is_some()
+        );
     }
     store.checkpoint().unwrap();
     drop(store);
@@ -599,6 +613,9 @@ fn swapped_valid_graph_cannot_replace_logical_vectors() {
         db.vadd_with(key, b"m", &make_vec(i + 3, 64), opt).unwrap();
     }
     let expected = keys.map(|key| db.vemb_raw(key, b"m").unwrap().unwrap().data);
+    for key in keys {
+        assert!(db.vlinks(key, b"m").unwrap().is_some());
+    }
     store.checkpoint().unwrap();
     drop(store);
     let files: Vec<_> = std::fs::read_dir(dir.join(".nazo-fixed"))
@@ -628,6 +645,7 @@ fn graph_files_follow_the_published_generation() {
     let store = WriteStore::open_with_shards(&dir, 2).unwrap();
     let db = Native::new(&store);
     db.vadd(b"v", b"a", &[1., 2.]).unwrap();
+    assert!(db.vlinks(b"v", b"a").unwrap().is_some());
     store.checkpoint().unwrap();
     let area = dir.join(".nazo-fixed");
     let old_graph = std::fs::read_dir(&area)
@@ -667,20 +685,168 @@ fn graph_files_follow_the_published_generation() {
 }
 
 #[test]
+fn flat_scan_matches_individual_scores() {
+    let enc = Quantization::Float;
+    for dim in [1, 15, 16, 17, 63, 128, 384] {
+        let query = enc.encode(&make_vec(0, dim)).unwrap();
+        let rows: Vec<_> = (1..34)
+            .map(|i| enc.encode(&make_vec(i, dim)).unwrap())
+            .collect();
+        let bytes: Vec<u8> = rows.iter().flat_map(|r| r.data.iter().copied()).collect();
+        let mut scores = Vec::new();
+        super::super::encoding::scan_float(&query.data, &bytes, |d| scores.push(d.to_bits()));
+        assert_eq!(
+            scores,
+            rows.iter()
+                .map(|r| enc.distance(dim, &query, r).to_bits())
+                .collect::<Vec<_>>()
+        );
+    }
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn checkpoint_keeps_flat_and_partially_linked_rows_logical() {
+    let dir = temp_dir("flat-restart");
+    let opt = VectorAdd {
+        quantization: Quantization::Float,
+        ..Default::default()
+    };
+    let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+    let db = Native::new(&store);
+    for i in 0usize..1500 {
+        db.vadd_with(b"v", &i.to_le_bytes(), &make_vec(i, 17), opt)
+            .unwrap();
+    }
+    db.vrem(b"v", &7usize.to_le_bytes()).unwrap();
+    db.vsetattr(b"v", &1499usize.to_le_bytes(), b"ok").unwrap();
+    let before = db
+        .vemb_raw(b"v", &1499usize.to_le_bytes())
+        .unwrap()
+        .unwrap();
+    let has_graph = || {
+        std::fs::read_dir(dir.join(".nazo-fixed"))
+            .unwrap()
+            .any(|e| e.unwrap().path().extension().is_some_and(|s| s == "nzgr"))
+    };
+    store.checkpoint().unwrap();
+    assert!(!has_graph());
+    db.vadd_with(b"v", b"tail", &make_vec(1500, 17), opt)
+        .unwrap();
+    drop(store);
+    let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+    let db = Native::new(&store);
+    assert_eq!(db.vcard(b"v").unwrap(), 1500);
+    assert!(db.vismember(b"v", b"tail").unwrap());
+    assert!(!db.vismember(b"v", &7usize.to_le_bytes()).unwrap());
+    assert_eq!(
+        db.vemb_raw(b"v", &1499usize.to_le_bytes())
+            .unwrap()
+            .unwrap()
+            .data,
+        before.data
+    );
+    assert_eq!(
+        db.vgetattr(b"v", &1499usize.to_le_bytes())
+            .unwrap()
+            .as_deref(),
+        Some(b"ok".as_slice())
+    );
+    store.checkpoint().unwrap();
+    assert!(!has_graph());
+    assert!(db.vlinks(b"v", b"tail").unwrap().is_some());
+    db.vsetattr(b"v", b"tail", b"changed").unwrap();
+    store.checkpoint().unwrap();
+    assert!(!has_graph());
+    drop(store);
+    let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+    let db = Native::new(&store);
+    assert_eq!(db.vcard(b"v").unwrap(), 1500);
+    assert_eq!(db.vgetattr(b"v", b"tail").unwrap().unwrap(), b"changed");
+    drop(store);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn cold_links_bound_large_m_without_starting_writer_helpers() {
+    std::thread::spawn(|| {
+        crate::native::vector::Linkers::new(|| panic!("a single VLINKS started the writer pool"))
+            .install();
+        let nv =
+            super::NativeVector::from_first(&make_vec(0, 17), 17, 4096, 64, Quantization::Float)
+                .unwrap();
+        for i in 0..256usize {
+            nv.vadd(&i.to_le_bytes(), &make_vec(i, 17), None).unwrap();
+        }
+        nv.vlinks(&0usize.to_le_bytes()).unwrap().unwrap();
+        assert_eq!(
+            nv.flat.read().ids.len(),
+            256 - super::VectorIndex::MAX_DEGREE - 1
+        );
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
+fn partial_graph_and_flat_prefix_contribute_to_the_same_top_k() {
+    let enc = Quantization::Float;
+    assert_eq!(super::flat_limit(enc, 128), 4096);
+    assert_eq!(super::flat_limit(enc, 1024), 512);
+    let nv = super::NativeVector::from_first(&[1., 0.], 2, 8, 32, enc).unwrap();
+    for i in 0..256u16 {
+        let angle = f32::from(i) * 0.01;
+        nv.vadd(&i.to_le_bytes(), &[angle.cos(), angle.sin()], None)
+            .unwrap();
+    }
+    for i in 0..128u16 {
+        nv.vlinks(&i.to_le_bytes()).unwrap().unwrap();
+    }
+    let mid = 1.275f32;
+    let query = VectorQuery::Values(&[mid.cos(), mid.sin()]);
+    for truth in [true, false] {
+        let hits = nv
+            .vsearch(
+                query,
+                &VectorSearch {
+                    count: 2,
+                    ef: 64,
+                    truth,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let mut keys: Vec<_> = hits.into_iter().map(|h| h.member).collect();
+        keys.sort();
+        assert_eq!(keys, [127u16.to_le_bytes(), 128u16.to_le_bytes()]);
+    }
+}
+
+#[test]
 fn flat_rows_migrate_once_across_overwrites_and_deletes() {
     use std::sync::atomic::Ordering;
     for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
         let nv = super::NativeVector::from_first(&make_vec(0, 17), 17, 8, 32, enc).unwrap();
         let add = |i: usize| nv.vadd(&i.to_le_bytes(), &make_vec(i, 17), None).unwrap();
-        for i in 0..super::FLAT_ROWS {
+        let limit = super::flat_limit(enc, 17);
+        assert_eq!(
+            limit,
+            if enc == Quantization::Float {
+                4096
+            } else {
+                1024
+            }
+        );
+        assert_eq!(super::flat_limit(Quantization::Float, 512), 1024);
+        for i in 0..limit {
             assert!(add(i));
         }
         assert_eq!(nv.phase.load(Ordering::Acquire), super::FLAT);
-        assert_eq!(nv.flat.read().ids.len(), super::FLAT_ROWS);
-        assert!(add(super::FLAT_ROWS));
-        assert_eq!(nv.flat.read().ids.len(), super::FLAT_ROWS - 1);
+        assert_eq!(nv.flat.read().ids.len(), limit);
+        assert!(add(limit));
+        assert_eq!(nv.flat.read().ids.len(), limit - 1);
         // The newest and oldest rows now have different owners.
-        for i in [0, super::FLAT_ROWS] {
+        for i in [0, limit] {
             assert!(
                 !nv.vadd(&i.to_le_bytes(), &make_vec(51, 17), Some(b"ok"))
                     .unwrap()
@@ -699,7 +865,7 @@ fn flat_rows_migrate_once_across_overwrites_and_deletes() {
                 assert_eq!(raw.len(), enc.bytes(17));
             });
             assert_eq!(ids.len(), nv.len());
-            for i in 1..super::FLAT_ROWS {
+            for i in 1..limit {
                 let row = nv.vemb_raw(&i.to_le_bytes()).unwrap().unwrap();
                 assert_eq!(
                     row.data,
@@ -712,13 +878,13 @@ fn flat_rows_migrate_once_across_overwrites_and_deletes() {
             .vsearch(
                 VectorQuery::Values(&make_vec(3, 17)),
                 &VectorSearch {
-                    count: super::FLAT_ROWS,
+                    count: limit,
                     ..Default::default()
                 },
             )
             .unwrap();
         assert_eq!(hits.len(), nv.len());
-        for i in super::FLAT_ROWS + 1..=super::FLAT_ROWS * 2 + 1 {
+        for i in limit + 1..=limit * 2 + 1 {
             assert!(add(i));
         }
         assert_eq!(nv.phase.load(Ordering::Acquire), super::LINKED);
@@ -773,7 +939,7 @@ fn binary_boundary_ties_use_query_magnitude_without_changing_scores() {
         v[i] = -v[i];
         nv.vadd(&[i as u8], &v, None).unwrap();
     }
-    nv.finish_graph().unwrap();
+    nv.vlinks(&[0]).unwrap().unwrap();
     let search = VectorSearch {
         count: 2,
         ..Default::default()
@@ -794,7 +960,7 @@ fn binary_boundary_ties_use_query_magnitude_without_changing_scores() {
 fn cold_links_keep_every_flat_member_and_release_flat_capacity() {
     for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
         let nv = super::NativeVector::from_first(&make_vec(0, 33), 33, 8, 32, enc).unwrap();
-        let count = super::FLAT_ROWS;
+        let count = super::flat_limit(enc, 33);
         for i in 0..count {
             nv.vadd(&i.to_le_bytes(), &make_vec(i, 33), None).unwrap();
         }
@@ -807,6 +973,17 @@ fn cold_links_keep_every_flat_member_and_release_flat_capacity() {
         for i in 0..count {
             let member = i.to_le_bytes();
             let links = nv.vlinks(&member).unwrap().unwrap();
+            if i == 0 {
+                let left = nv.flat.read().ids.len();
+                assert!(left >= count - nv.m - 1 && left < count);
+                assert!(
+                    nv.index
+                        .get_raw_bytes(*nv.member_to_id.get(member.as_slice()).unwrap())
+                        .is_some()
+                );
+                nv.vlinks(&member).unwrap().unwrap();
+                assert_eq!(nv.flat.read().ids.len(), left);
+            }
             let mut seen = std::collections::HashSet::new();
             for (neighbor, _) in &links[0] {
                 assert!(nv.vismember(neighbor));
@@ -917,7 +1094,7 @@ fn queued_edges_keep_rows_visible_and_drain_before_reuse() {
         let (done, wait) = mpsc::channel();
         let other = nv.clone();
         let deleting = std::thread::spawn(move || {
-            other.finish_graph().unwrap();
+            other.drain_links().unwrap();
             for i in 0usize..32 {
                 assert!(other.vrem(&i.to_le_bytes()).unwrap());
             }
@@ -936,13 +1113,13 @@ fn queued_edges_keep_rows_visible_and_drain_before_reuse() {
         for i in 0..20 {
             insert(i);
             assert!(rx.try_recv().is_err());
-            nv.finish_graph().unwrap();
+            nv.drain_links().unwrap();
         }
         drop(rx);
         for i in 20..40 {
             insert(i);
         }
-        nv.finish_graph().unwrap();
+        nv.drain_links().unwrap();
     })
     .join()
     .unwrap();
