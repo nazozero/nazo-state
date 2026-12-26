@@ -445,3 +445,24 @@ fn argrep_repeated_regex_preserves_boolean_mode_and_validation() {
     args.truncate(8);
     assert!(c.command(&args).unwrap().starts_with(b"-"));
 }
+
+#[cfg(feature = "json")]
+#[test]
+fn jsonpath_scalar_comparisons_preserve_types_and_missing_fields() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    let rows = br#"[{},{"v":null},{"v":"10"},{"v":10},{"v":2}]"#;
+    ask(&mut c, &[b"JSON.SET", b"rows", b"$", rows], b"+OK\r\n");
+    for (path, expected) in [
+        (
+            b"$[?(@.v == null)]".as_slice(),
+            b"$12\r\n[{\"v\":null}]\r\n".as_slice(),
+        ),
+        (b"$[?(@.v == 10)].v", b"$4\r\n[10]\r\n"),
+        (b"$[?(@.v < 10)].v", b"$3\r\n[2]\r\n"),
+        (br#"$[?(@.v < "2")].v"#, b"$6\r\n[\"10\"]\r\n"),
+    ] {
+        ask(&mut c, &[b"JSON.GET", b"rows", path], expected);
+    }
+}
