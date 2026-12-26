@@ -636,6 +636,57 @@ pub(super) fn render_xread<B: NativeBackend>(
     Ok(streams != 0)
 }
 
+/// Flat native visits share argument parsing and traversal across reply formats.
+#[derive(Clone, Copy)]
+pub(crate) enum Sequence<'a> {
+    Members(&'a [u8]),
+    Fields(&'a [u8]),
+    Range(&'a [u8], &'a [u8], &'a [u8]),
+}
+impl<'a> Sequence<'a> {
+    pub(crate) fn parse(name: &[u8], a: Args<'a>) -> Option<Self> {
+        match (name, a.len()) {
+            (b"SMEMBERS", 2) => Some(Self::Members(a.at(1))),
+            (b"HGETALL", 2) => Some(Self::Fields(a.at(1))),
+            (b"LRANGE", 4) => Some(Self::Range(a.at(1), a.at(2), a.at(3))),
+            _ => None,
+        }
+    }
+    pub(crate) fn marker(self, ver: RespVersion) -> u8 {
+        match (ver, self) {
+            (RespVersion::Resp3, Self::Members(_)) => b'~',
+            (RespVersion::Resp3, Self::Fields(_)) => b'%',
+            _ => b'*',
+        }
+    }
+    pub(crate) fn visit(
+        self,
+        engine: &impl Engine,
+        ver: RespVersion,
+        mut emit: impl FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<usize> {
+        let adapter = Adapter(engine);
+        let db = Native::new(&adapter);
+        match self {
+            Self::Members(key) => db.visit_smembers(key, emit),
+            Self::Fields(key) => {
+                let count = db.visit_hgetall(key, |field, value| {
+                    emit(field)?;
+                    emit(value)
+                })?;
+                Ok(if ver == RespVersion::Resp3 {
+                    count
+                } else {
+                    2 * count
+                })
+            }
+            Self::Range(key, start, stop) => {
+                db.visit_lrange(key, integer(start)?, integer(stop)?, emit)
+            }
+        }
+    }
+}
+
 fn dispatch<E: Engine>(
     db: &E,
     name: &[u8],
@@ -645,6 +696,12 @@ fn dispatch<E: Engine>(
 ) -> io::Result<bool> {
     if name.starts_with(b"X") {
         check_stream_arity(a)?;
+    }
+    if let Some(sequence) = Sequence::parse(name, a) {
+        let mut reply = Aggregate::new(out, sequence.marker(v));
+        let count = sequence.visit(db, v, |val| reply.bytes(val))?;
+        reply.finish(count)?;
+        return Ok(true);
     }
     let adapter = Adapter(db);
     let db = Native::new(&adapter);
@@ -798,14 +855,6 @@ fn dispatch<E: Engine>(
         b"HEXISTS" if n == 3 => int(out, i64::from(db.hexists(key(), a.at(2))?)),
         b"HDEL" if n >= 3 => int(out, db.hdel(key(), &tail())? as i64),
         b"HLEN" if n == 2 => int(out, db.hlen(key())? as i64),
-        b"HGETALL" if n == 2 => {
-            let mut reply = Aggregate::new(out, if resp3 { b'%' } else { b'*' });
-            let count = db.visit_hgetall(key(), |field, value| {
-                reply.bytes(field)?;
-                reply.bytes(value)
-            })?;
-            reply.finish(if resp3 { count } else { 2 * count })?;
-        }
         b"LPUSH" if n >= 3 => {
             let len = db.lpush(key(), &tail())?;
             adapter.0.list_pushed(key());
@@ -829,22 +878,10 @@ fn dispatch<E: Engine>(
             }
         }
         b"LLEN" if n == 2 => int(out, db.llen(key())? as i64),
-        b"LRANGE" if n == 4 => {
-            let mut reply = Aggregate::new(out, b'*');
-            let n = db.visit_lrange(key(), integer(a.at(2))?, integer(a.at(3))?, |val| {
-                reply.bytes(val)
-            })?;
-            reply.finish(n)?;
-        }
         b"SADD" if n >= 3 => int(out, db.sadd(key(), &tail())? as i64),
         b"SREM" if n >= 3 => int(out, db.srem(key(), &tail())? as i64),
         b"SCARD" if n == 2 => int(out, db.scard(key())? as i64),
         b"SISMEMBER" if n == 3 => int(out, i64::from(db.sismember(key(), a.at(2))?)),
-        b"SMEMBERS" if n == 2 => {
-            let mut reply = Aggregate::new(out, if resp3 { b'~' } else { b'*' });
-            let n = db.visit_smembers(key(), |val| reply.bytes(val))?;
-            reply.finish(n)?;
-        }
         b"ZSCORE" if n == 3 => match db.zscore(key(), a.at(2))? {
             Some(s) => float(out, s, v),
             None => item(out, None, v),

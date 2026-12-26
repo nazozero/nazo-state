@@ -22,6 +22,7 @@ pub(super) fn tag(lua: &Lua, key: &str, bytes: &[u8]) -> omnilua::Result<Value> 
 
 use crate::engine::ReadReply;
 pub(super) enum FunctionReply {
+    Packed(Packed),
     Encoded(Vec<u8>),
     Bulk(Option<Vec<u8>>),
     Array(Vec<u8>, Vec<Option<std::ops::Range<usize>>>),
@@ -48,6 +49,7 @@ impl FunctionReply {
     }
     pub(super) fn into_lua(self, lua: &Lua, inner: RespVersion) -> omnilua::Result<Value> {
         match self {
+            Self::Packed(data) => data.into_lua(lua),
             Self::Encoded(wire) => super::nested_reply(lua, &wire, inner),
             Self::Bulk(bytes) => read_item(lua, bytes.as_deref(), inner),
             Self::Array(bytes, spans) => read_array(
@@ -243,4 +245,104 @@ fn write_pairs(
         }
     }
     Ok(())
+}
+
+/// The visitor's slices expire when the native read guard leaves. Keep one
+/// packed buffer and end offsets, without a RESP frame or a tree of Frames.
+/// VM allocation and GC take place after the native visitor returns.
+pub(super) struct Packed {
+    marker: u8,
+    bytes: Vec<u8>,
+    ends: Vec<u32>,
+}
+impl Packed {
+    pub(super) fn collect(
+        sequence: crate::commands::Sequence<'_>,
+        db: &impl crate::engine::Engine,
+        inner: RespVersion,
+    ) -> std::io::Result<(Self, usize)> {
+        let mut result = Self {
+            marker: sequence.marker(inner),
+            bytes: Vec::new(),
+            ends: Vec::new(),
+        };
+        let mut size = 0usize;
+        let count = sequence.visit(db, inner, |bytes| {
+            if bytes.len() > resp::MAX_BULK {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    "ERR value exceeds service limit",
+                ));
+            }
+            size += bytes.len() + resp::decimal_digits(bytes.len()) + 5;
+            if size > MAX_FRAME || result.ends.len() + 1 >= MAX_REPLY_NODES {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    "ERR script reply exceeds limits",
+                ));
+            }
+            result.bytes.extend_from_slice(bytes);
+            result.ends.push(result.bytes.len() as u32);
+            Ok(())
+        })?;
+        size += resp::decimal_digits(count) + 3;
+        if size > MAX_FRAME {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "ERR array reply exceeds service limit",
+            ));
+        }
+        Ok((result, size))
+    }
+    fn items(&self) -> impl Iterator<Item = &[u8]> {
+        let mut start = 0;
+        self.ends.iter().map(move |&end| {
+            let item = &self.bytes[start..end as usize];
+            start = end as usize;
+            item
+        })
+    }
+    fn into_lua(self, lua: &Lua) -> omnilua::Result<Value> {
+        let table = lua.create_table()?;
+        let mut items = self.items();
+        match self.marker {
+            b'%' => {
+                while let Some(key) = items.next() {
+                    let value = items.next().ok_or_else(|| invalid("missing hash value"))?;
+                    table.raw_set(lua.create_string(key)?, lua.create_string(value)?)?;
+                }
+            }
+            b'~' => {
+                for key in items {
+                    table.raw_set(lua.create_string(key)?, true)?;
+                }
+            }
+            _ => {
+                for (i, bytes) in items.enumerate() {
+                    table.raw_set(i + 1, lua.create_string(bytes)?)?;
+                }
+                return Ok(Value::Table(table));
+            }
+        }
+        let wrapper = lua.create_table()?;
+        wrapper.raw_set(if self.marker == b'%' { "map" } else { "set" }, table)?;
+        Ok(Value::Table(wrapper))
+    }
+    #[cfg(test)]
+    pub(super) fn wire(self) -> Vec<u8> {
+        let mut out = Vec::new();
+        resp::aggregate_header(
+            &mut out,
+            self.marker,
+            if self.marker == b'%' {
+                self.ends.len() / 2
+            } else {
+                self.ends.len()
+            },
+        );
+        for item in self.items() {
+            resp::bulk(&mut out, Some(item));
+        }
+        out
+    }
 }

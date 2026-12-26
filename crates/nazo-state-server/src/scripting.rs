@@ -730,12 +730,12 @@ impl<'a> Eval<'a> {
                 match response {
                     Ok(reply) => {
                         let reply = reply.map_err(invalid)?;
-                        if reply.is_empty()
+                        if matches!(&reply, replies::FunctionReply::Encoded(w) if w.is_empty())
                             && let Some(value) = read_value
                         {
                             return value;
                         }
-                        nested_reply(lua, &reply, inner)
+                        reply.into_lua(lua, inner)
                     }
                     Err(error) => {
                         host_error = Some(error);
@@ -895,6 +895,13 @@ fn execute_nested(
             0
         },
     )
+    .map(|r| {
+        r.map(|v| match v {
+            replies::FunctionReply::Encoded(bytes) => bytes,
+            replies::FunctionReply::Packed(data) => data.wire(),
+            _ => unreachable!("test sink serializes scalar reads"),
+        })
+    })
 }
 
 fn execute_nested_controlled(
@@ -929,12 +936,12 @@ fn execute_nested_controlled(
     )
     .map(|result| {
         result.map(|wire| {
-            if wire.is_empty()
+            if matches!(&wire, replies::FunctionReply::Encoded(bytes) if bytes.is_empty())
                 && let Some(owned) = owned
             {
                 return owned;
             }
-            replies::FunctionReply::Encoded(wire)
+            wire
         })
     })
 }
@@ -954,7 +961,7 @@ fn execute_nested_with(
     argv: &[Vec<u8>],
     execution: ScriptExecution<'_, '_>,
     emit_read: impl FnOnce(&mut Vec<u8>, ReadReply<'_>) -> usize,
-) -> io::Result<Result<Vec<u8>, &'static str>> {
+) -> io::Result<Result<replies::FunctionReply, &'static str>> {
     let ScriptExecution {
         keys,
         read_only,
@@ -1046,7 +1053,7 @@ fn execute_nested_with(
                 &mut reply,
                 "-ERR search catalog is not available in this script",
             );
-            return Ok(Ok(reply));
+            return Ok(Ok(replies::FunctionReply::Encoded(reply)));
         };
         if let Err(error) = query(args, inner, &mut reply) {
             if error
@@ -1068,21 +1075,31 @@ fn execute_nested_with(
         if reply.len() > MAX_REPLY_FRAME {
             return Ok(Err("command reply exceeds budget"));
         }
-        return Ok(Ok(reply));
+        return Ok(Ok(replies::FunctionReply::Encoded(reply)));
     }
     let _clock = crate::command_clock::ensure();
     let probe = crate::diagnostics::Probe::start(args);
     let mut direct = 0;
-    let result = engine::execute_observed::<false, _>(
-        store,
-        args,
-        Some(name),
-        &mut reply,
-        inner,
-        |out, read| {
-            direct = emit_read(out, read);
-        },
-    );
+    let mut packed = None;
+    let result = if let Some(sequence) = crate::commands::Sequence::parse(name, args) {
+        engine::observe::<false, _>(store, args, &mut reply, inner, |_| {
+            let (data, size) = replies::Packed::collect(sequence, store, inner)?;
+            direct = size;
+            packed = Some(data);
+            Ok(false)
+        })
+    } else {
+        engine::execute_observed::<false, _>(
+            store,
+            args,
+            Some(name),
+            &mut reply,
+            inner,
+            |out, read| {
+                direct = emit_read(out, read);
+            },
+        )
+    };
     probe.finish(args, &reply, direct);
     if let Err(error) = result {
         if error
@@ -1100,8 +1117,12 @@ fn execute_nested_with(
         } else {
             return Err(error);
         }
+    } else if reply.is_empty()
+        && let Some(data) = packed
+    {
+        return Ok(Ok(replies::FunctionReply::Packed(data)));
     }
-    Ok(Ok(reply))
+    Ok(Ok(replies::FunctionReply::Encoded(reply)))
 }
 
 fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion) -> Option<usize> {

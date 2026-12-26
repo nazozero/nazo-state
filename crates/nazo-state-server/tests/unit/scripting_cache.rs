@@ -268,6 +268,16 @@ fn script_calls_use_native_reads_and_preserve_service_replies() {
             if matches!(args[0], b"GET" | b"MGET" | b"GETDEL") {
                 assert!(projected.is_some(), "{args:?} must borrow its result");
             }
+            assert_eq!(
+                matches!(wire, replies::FunctionReply::Packed(_)),
+                matches!(args[0], b"LRANGE" | b"SMEMBERS" | b"HGETALL"),
+                "{args:?} must use the native visitor for flat aggregates"
+            );
+            let wire = match wire {
+                replies::FunctionReply::Packed(data) => data.wire(),
+                replies::FunctionReply::Encoded(data) => data,
+                _ => panic!("unexpected owned scalar for {args:?}"),
+            };
             assert_eq!(projected.is_some(), wire.is_empty(), "{args:?}");
             let reply = projected.unwrap_or(wire);
             assert!(!reply.starts_with(b"-"), "{:?}: {:?}", args, reply);

@@ -453,3 +453,33 @@ fn scripting_vm_failures_release_rows_and_keep_completed_writes() {
         );
     }
 }
+
+#[test]
+fn scripting_native_visits_keep_binary_boundaries_across_the_function_worker() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let mut req = |args: &[&[u8]]| request(&mut peer, args);
+    assert_eq!(req(&[b"RPUSH", b"l", b"x", b"", b"a\0b"]), b":3\r\n");
+    assert_eq!(req(&[b"SADD", b"s", b"", b"a\0b"]), b":2\r\n");
+    assert_eq!(req(&[b"HSET", b"h", b"", b"a\0b"]), b":1\r\n");
+    let body = br#"redis.setresp(3)
+        local list = redis.call('LRANGE', KEYS[1], -2, -1)
+        local members = redis.call('SMEMBERS', KEYS[2]).set
+        local fields = redis.call('HGETALL', KEYS[3]).map
+        assert(members[list[1]] and members[list[2]])
+        assert(fields[list[1]] == list[2])
+        return list"#;
+    let library = [
+        b"#!lua name=visits\nredis.register_function('visit', function(KEYS,ARGV) ".as_slice(),
+        body,
+        b" end)",
+    ]
+    .concat();
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", &library]), b"$6\r\nvisits\r\n");
+    for (verb, script) in [(b"EVAL".as_slice(), body.as_slice()), (b"FCALL", b"visit")] {
+        assert_eq!(
+            req(&[verb, script, b"3", b"l", b"s", b"h"]),
+            b"*2\r\n$0\r\n\r\n$3\r\na\0b\r\n"
+        );
+    }
+}

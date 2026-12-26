@@ -135,7 +135,10 @@ rejected.
 
 The invocation resolves the ordinary command metadata, key specs, ACLs and
 EXEC plan. It holds one transaction for the entire script. GET, MGET and
-GETDEL can return borrowed native values to the VM. FCALL owns the values
+GETDEL can return borrowed native values to the VM. SMEMBERS, HGETALL and
+LRANGE share the TCP native visitor. A packed byte buffer and end offsets
+preserve empty and binary values after the read guard exits. The VM builds
+the array, set or map directly without decoding a RESP frame. FCALL owns the values
 that cross its worker boundary. Commands whose service handler only emits
 RESP use the in-process frame decoder. Neither path opens a loopback socket.
 
@@ -160,7 +163,11 @@ containing a script through its bounded command work queue. The worker owns
 the session and acquires the native view and commit context on its own
 thread. Ordinary reactor count and placement do not depend on the Lua
 feature. While a deferred request is active, potentially contending data
-commands can run on the same work queue; transport-specific or indefinitely
+commands run on a separate bounded queue. Each queue starts up to four
+workers on first use and holds up to 64 queued commands. Both charge the
+same pending argument byte limit. Separate queues prevent scripts from
+occupying every native worker, but requests can still wait for a shared
+storage shard, CPU time or the byte limit. Transport-specific or indefinitely
 blocking operations wait for admission without blocking the reactor. A periodic
 maintenance turn that may need contended rows waits until the long-running
 command epoch ends; ordinary requests sent to the queue do not extend that

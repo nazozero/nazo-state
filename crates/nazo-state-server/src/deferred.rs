@@ -14,9 +14,36 @@ use std::{
 
 type Execute = dyn Fn(Task) + Send + Sync;
 
+/// Keep a worker available to native commands even if all script workers
+/// are waiting for rows. Both lanes charge the same pending-byte counter.
+struct Lanes<T> {
+    scripts: Queue<T>,
+    native: Queue<T>,
+}
+impl<T> Default for Lanes<T> {
+    fn default() -> Self {
+        Self {
+            scripts: Queue::default(),
+            native: Queue::default(),
+        }
+    }
+}
+pub(super) enum Lane {
+    Script { long_running: bool },
+    Native,
+}
+impl<T> Lanes<T> {
+    fn select(&self, lane: Lane) -> (&Queue<T>, &'static str) {
+        match lane {
+            Lane::Script { .. } => (&self.scripts, "nazo-script"),
+            Lane::Native => (&self.native, "nazo-command"),
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Coordinator {
-    queue: Queue<Task>,
+    queues: Lanes<Task>,
     execute: OnceLock<Arc<Execute>>,
     pending: Arc<AtomicUsize>,
     owner: OnceLock<Weak<Waiters>>,
@@ -143,7 +170,7 @@ impl Coordinator {
         delivery: &mut Delivery<'_>,
         slot: usize,
         socket: &TcpStream,
-        long_running: bool,
+        lane: Lane,
     ) -> io::Result<Option<Pending>> {
         let Some(execute) = self.execute.get() else {
             if session.requires_strict_commit(args) {
@@ -171,7 +198,7 @@ impl Coordinator {
         // Incidental native requests must not extend a long-running epoch:
         // sustained ordinary traffic could otherwise keep the service on its
         // worker lane forever, even after the last long command completed.
-        let admission = long_running.then(|| {
+        let admission = matches!(lane, Lane::Script { long_running: true }).then(|| {
             self.active
                 .get_or_init(|| {
                     Arc::new(Active {
@@ -195,9 +222,10 @@ impl Coordinator {
             admission,
         };
         let execute = execute.clone();
-        if let Err(error) = self.queue.submit(
+        let (queue, name) = self.queues.select(lane);
+        if let Err(error) = queue.submit(
             task,
-            "nazo-command",
+            name,
             || move |task| execute(task),
             || io::Error::other("deferred command workers are busy"),
         ) {
@@ -304,3 +332,7 @@ impl Task {
         self.notifier.ready(self.slot);
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/deferred.rs"]
+mod tests;

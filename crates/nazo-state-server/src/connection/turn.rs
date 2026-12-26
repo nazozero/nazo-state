@@ -418,7 +418,11 @@ where
                             delivery,
                             slot,
                             self.socket.tcp(),
-                            long_running,
+                            if script_requested {
+                                crate::deferred::Lane::Script { long_running }
+                            } else {
+                                crate::deferred::Lane::Native
+                            },
                         ) {
                             Ok(Some(pending)) => {
                                 self.session.wait =

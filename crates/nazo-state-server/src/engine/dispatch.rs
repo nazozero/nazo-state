@@ -56,16 +56,7 @@ pub(crate) fn execute_observed<const CAPTURE: bool, E: Engine>(
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
-    crate::diagnostics::Probe::set_location(db.replication_database());
-    #[cfg(feature = "replication")]
-    let effects = if CAPTURE {
-        crate::replication::effects::Command::capture(db, db.replication_database(), args)
-    } else {
-        None
-    };
-    let read = crate::client::tracking::read(args, db.is_staged());
-    let start = out.len();
-    let result = match word {
+    observe::<CAPTURE, _>(db, args, out, version, |out| match word {
         Some(name) => match fast_cmd(name) {
             Some(cmd) => execute_core(db, cmd, args, out, version, |out, reply, _| {
                 emit(out, reply);
@@ -78,7 +69,27 @@ pub(crate) fn execute_observed<const CAPTURE: bool, E: Engine>(
             crate::resp::unknown_command(out, args);
             Ok(false)
         }
+    })
+}
+
+#[inline]
+pub(crate) fn observe<const CAPTURE: bool, E: Engine>(
+    db: &E,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    run: impl FnOnce(&mut Vec<u8>) -> io::Result<bool>,
+) -> io::Result<bool> {
+    crate::diagnostics::Probe::set_location(db.replication_database());
+    #[cfg(feature = "replication")]
+    let effects = if CAPTURE {
+        crate::replication::effects::Command::capture(db, db.replication_database(), args)
+    } else {
+        None
     };
+    let read = crate::client::tracking::read(args, db.is_staged());
+    let start = out.len();
+    let result = run(out);
     #[cfg(not(feature = "search"))]
     let result = crate::indexing::reply(result, out, start, false);
     read.finish(result.is_ok());
