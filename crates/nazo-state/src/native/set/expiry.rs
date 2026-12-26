@@ -564,6 +564,8 @@ impl<B: NativeBackend> Native<B> {
             | super::SetView::Stream(_)
             | super::SetView::Scores(_)
             | super::SetView::Hash(_) => Err(crate::native::wrong_type()),
+            #[cfg(feature = "vector")]
+            super::SetView::Vector(_) => Err(crate::native::wrong_type()),
             super::SetView::Bytes(raw) => {
                 names.iter().map(|name| find(raw, name).map(ttl)).collect()
             }

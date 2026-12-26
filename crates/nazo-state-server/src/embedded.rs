@@ -327,12 +327,12 @@ impl Client<'_> {
         }
         let _clock = crate::command_clock::CommandClock::enter();
         #[cfg(feature = "replication")]
-        if !session.replica_permits(waiters, args, &mut out) {
+        if !session.replica_permits(db, waiters, args, &mut out)? {
             return Ok(out);
         }
-        if !session.memory_permits(db, waiters, args, &mut out)? {
+        let Some(_pressure) = session.memory_permits(db, waiters, args, &mut out)? else {
             return Ok(out);
-        }
+        };
         let _access = nazo_state::AccessNoTouch::client(
             record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
         );
@@ -340,7 +340,12 @@ impl Client<'_> {
         #[cfg(feature = "replication")]
         let history = waiters.history(db, args);
         let (_, quit) = session.run_command(
-            Command { db, args, slot: 0 },
+            Command {
+                db,
+                args,
+                slot: 0,
+                cluster_routed: false,
+            },
             delivery,
             &mut out,
             #[cfg(feature = "replication")]

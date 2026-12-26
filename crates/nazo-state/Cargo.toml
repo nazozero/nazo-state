@@ -13,7 +13,7 @@ publish.workspace = true
 default = ["replication", "vector", "timeseries", "probabilistic"]
 # Native replica policy is opt-in without defaults; its setter is absent when disabled.
 replication = []
-vector = ["dep:serde_json"]
+vector = ["dep:serde_json", "dep:diskann-inmem", "dep:diskann-wide", "dep:dashmap"]
 timeseries = []
 probabilistic = []
 key-watch = []
@@ -55,6 +55,9 @@ crc32fast = { workspace = true, optional = true }
 serde = { version = "1.0", features = ["derive"], optional = true }
 postcard = { workspace = true, optional = true }
 rustc_apfloat = "0.2.3"
+diskann-wide = { git = "https://github.com/nazozero/DiskANN", rev = "9de63228d0ed8d179845908246c246773e953c19", optional = true }
+diskann-inmem = { git = "https://github.com/nazozero/DiskANN", rev = "9de63228d0ed8d179845908246c246773e953c19", optional = true, default-features = false }
+dashmap = { version = "6.2.1", optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 nazo-linux-io.workspace = true

@@ -29,18 +29,18 @@ pub(super) fn read<E: Engine>(
         int(out, super::exists(db, a)?);
         return Ok(());
     }
-    let (names, index) = unique(a.tail(1));
-    if mget {
-        Native::new(crate::commands::Adapter(db)).mread(&names, |rows| {
-            let expanded: Vec<_> = a.tail(1).map(|k| rows[index[k]]).collect();
-            emit(out, ReadReply::Array(&expanded));
-        })
-    } else {
-        db.read_many_dyn(&names, |rows| {
-            let count = a.tail(1).filter(|k| rows[index[k]].is_some()).count();
-            int(out, count as i64);
-        })
+    if !mget {
+        int(
+            out,
+            db.count_existing(&a.tail(1).collect::<Vec<_>>())? as i64,
+        );
+        return Ok(());
     }
+    let (names, index) = unique(a.tail(1));
+    Native::new(crate::commands::Adapter(db)).mread(&names, |rows| {
+        let expanded: Vec<_> = a.tail(1).map(|k| rows[index[k]]).collect();
+        emit(out, ReadReply::Array(&expanded));
+    })
 }
 pub(super) fn remove(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     let (names, _) = unique(a.tail(1));

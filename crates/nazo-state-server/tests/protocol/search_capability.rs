@@ -188,3 +188,50 @@ fn search_capability_absence_rejects_public_private_and_atomic_routes() {
         }
     }
 }
+
+#[cfg(feature = "search")]
+#[test]
+fn legacy_search_public_metadata_and_exec_errors_match_redis() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut socket = server.connect();
+        hello(&mut socket, version);
+        let mut req = |args: &[&[u8]]| request(&mut socket, version, args);
+        let info = req(&[b"COMMAND", b"INFO", b"FT.GET", b"FT.MGET", b"FT.DEL"]);
+        let Frame::Array(rows) = decode(&info, version, Limits::default())
+            .unwrap()
+            .unwrap()
+            .0
+        else {
+            panic!("invalid legacy command metadata");
+        };
+        for row in rows {
+            let Frame::Array(fields) = row else {
+                panic!("invalid command row")
+            };
+            assert_eq!(fields[1], Frame::Integer(-1));
+        }
+        for sub in [b"GETKEYS".as_slice(), b"GETKEYSANDFLAGS"] {
+            for command in [b"FT.GET".as_slice(), b"FT.DEL"] {
+                assert_eq!(
+                    req(&[b"COMMAND", sub, command]),
+                    b"-ERR Invalid arguments specified for command\r\n"
+                );
+                assert_eq!(
+                    req(&[b"COMMAND", sub, command, b"idx"]),
+                    b"-ERR Invalid arguments specified for command\r\n"
+                );
+            }
+            assert_eq!(
+                req(&[b"COMMAND", sub, b"FT.MGET", b"idx", b"one", b"two"]),
+                b"-ERR The command has no key arguments\r\n"
+            );
+        }
+        assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+        assert_eq!(req(&[b"FT.GET"]), b"+QUEUED\r\n");
+        assert_eq!(req(&[b"FT.MGET", b"idx"]), b"+QUEUED\r\n");
+        assert_eq!(req(&[b"FT.SYNADD"]), b"+QUEUED\r\n");
+        assert_eq!(req(&[b"EXEC"]), b"*3\r\n-ERR wrong number of arguments for 'FT.GET' command\r\n-ERR wrong number of arguments for 'FT.MGET' command\r\n-No longer supported, use FT.SYNUPDATE\r\n");
+        assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
+    }
+}

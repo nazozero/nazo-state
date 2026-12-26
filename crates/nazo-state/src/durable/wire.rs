@@ -110,6 +110,31 @@ pub(super) enum Operation<K, V, S = WireStamp> {
         expires_at: Option<S>,
         no_evict: bool,
     },
+    VectorDelta {
+        key: K,
+        op: u8,
+        member: V,
+        vector: V,
+        attr: Option<V>,
+        expires_at: Option<S>,
+        no_evict: bool,
+    },
+    VectorBegin {
+        key: K,
+        dim: u32,
+        input_dim: u32,
+        m: u32,
+        ef: u32,
+        enc: u8,
+        start_vec: V,
+        expires_at: Option<S>,
+        no_evict: bool,
+    },
+    VectorChunk {
+        key: K,
+        kind: u8,
+        data: V,
+    },
 }
 
 impl Operation<&[u8], &[u8]> {
@@ -122,11 +147,13 @@ impl Operation<&[u8], &[u8]> {
             | Self::SetMember { expires_at, .. }
             | Self::HashDelta { expires_at, .. }
             | Self::SequenceDelta { expires_at, .. }
-            | Self::ScoreDelta { expires_at, .. } => expires_at,
+            | Self::ScoreDelta { expires_at, .. }
+            | Self::VectorDelta { expires_at, .. }
+            | Self::VectorBegin { expires_at, .. } => expires_at,
             Self::Deadline { expires_at, .. } | Self::TimedField { expires_at, .. } => {
                 Some(expires_at)
             }
-            Self::Delete { .. } | Self::Field { .. } => None,
+            Self::Delete { .. } | Self::Field { .. } | Self::VectorChunk { .. } => None,
         }
     }
 
@@ -135,6 +162,7 @@ impl Operation<&[u8], &[u8]> {
         table: &mut ByteStore,
         wall: SystemTime,
         mono: Instant,
+        _snapshot: Option<&mut recovery::SnapshotReader<'_>>,
     ) -> io::Result<()> {
         match self {
             Self::Put {
@@ -231,6 +259,118 @@ impl Operation<&[u8], &[u8]> {
                     None
                 };
                 zset_redo::apply_delta(table, key, prior, len, &edits, at, no_evict)?;
+            }
+            #[cfg(not(feature = "vector"))]
+            Self::VectorDelta { .. } | Self::VectorBegin { .. } | Self::VectorChunk { .. } => {
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    "vector WAL requires the vector feature",
+                ));
+            }
+            #[cfg(feature = "vector")]
+            Self::VectorDelta {
+                key,
+                op,
+                member,
+                vector,
+                attr,
+                expires_at,
+                no_evict,
+            } => {
+                let at = if let Some(stamp) = expires_at {
+                    let Some(t) = recovered_deadline(stamp, wall, mono)? else {
+                        table.restore(key, None, None);
+                        return Ok(());
+                    };
+                    Some(t)
+                } else {
+                    None
+                };
+                let ((dim, m, ef, enc), vector) = if op == 1 {
+                    let (config, raw) = postcard::take_from_bytes::<(u32, u32, u32, u8)>(vector)
+                        .map_err(codec_error)?;
+                    if raw.is_empty() || !raw.len().is_multiple_of(4) {
+                        return Err(invalid("invalid FP32 vector payload length"));
+                    }
+                    (config, raw)
+                } else {
+                    ((0, 0, 0, 0), vector)
+                };
+                table.replay_vector_delta(
+                    key,
+                    op,
+                    member,
+                    vector,
+                    dim as usize,
+                    attr,
+                    m as usize,
+                    ef as usize,
+                    enc,
+                    at,
+                    no_evict,
+                    mono,
+                )?;
+            }
+            #[cfg(feature = "vector")]
+            Self::VectorBegin {
+                key,
+                dim,
+                input_dim,
+                m,
+                ef,
+                enc,
+                start_vec,
+                expires_at,
+                no_evict,
+            } => {
+                let reader = _snapshot.ok_or_else(|| invalid("vector outside snapshot"))?;
+                if reader.pending.is_some() {
+                    return Err(invalid("nested vector snapshot"));
+                }
+                let deadline = expires_at
+                    .map(|stamp| recovered_deadline(stamp, wall, mono))
+                    .transpose()?;
+                let pending = if deadline == Some(None) {
+                    table.restore(key, None, None);
+                    None
+                } else {
+                    use crate::native::vector::diskann_store::PendingVectorRestore;
+                    Some(PendingVectorRestore::new(
+                        dim as usize,
+                        input_dim as usize,
+                        m as usize,
+                        ef as usize,
+                        crate::native::Quantization::from_byte(enc)?,
+                        start_vec,
+                        deadline.flatten(),
+                        no_evict,
+                    )?)
+                };
+                reader.pending = Some((key.to_vec(), pending));
+            }
+            #[cfg(feature = "vector")]
+            Self::VectorChunk { key, kind, data } => {
+                let reader = _snapshot.ok_or_else(|| invalid("chunk outside snapshot"))?;
+                let (owner, pending) = reader
+                    .pending
+                    .as_mut()
+                    .ok_or_else(|| invalid("missing vector header"))?;
+                if owner != key {
+                    return Err(invalid("mismatched vector snapshot key"));
+                }
+                match kind {
+                    1 => {
+                        if let Some(p) = pending {
+                            p.push_logical_chunk(data)?;
+                        }
+                    }
+                    3 => {
+                        if let Some((_, Some(p))) = reader.pending.take() {
+                            table.finish_vector_restore(key, p, data, reader._dir)?;
+                        }
+                    }
+                    _ => return Err(invalid("unknown vector chunk")),
+                }
             }
             Self::SetMember {
                 key,
@@ -360,7 +500,7 @@ impl<'a> Operation<Bytes<'a>, Bytes<'a>> {
                 no_evict,
             } if renew => Self::Renew {
                 key,
-                value_len: value.0.len(),
+                value_len: ByteStore::renewal_len(value.0),
                 expires_at,
                 no_evict,
             },
@@ -384,6 +524,24 @@ impl Serialize for Bytes<'_> {
     }
 }
 pub(super) type WalOp<'a> = Operation<Bytes<'a>, Bytes<'a>>;
+
+// Keep creation parameters in the VADD payload, so neither unrelated WAL
+// entries nor attribute changes have to carry a vector configuration.
+#[cfg(feature = "vector")]
+pub(super) fn vector_payload(
+    vector: &[f32],
+    dim: usize,
+    m: usize,
+    ef: usize,
+    enc: u8,
+) -> io::Result<Vec<u8>> {
+    let mut payload = Vec::with_capacity(16 + vector.len() * 4);
+    postcard::to_io(&(dim as u32, m as u32, ef as u32, enc), &mut payload).map_err(codec_error)?;
+    for value in vector {
+        payload.extend_from_slice(&value.to_le_bytes());
+    }
+    Ok(payload)
+}
 
 pub(super) fn encode_put(
     key: &[u8],

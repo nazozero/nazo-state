@@ -176,7 +176,7 @@ impl Scope<'_> {
         if state.pending_scans.is_empty() {
             return Ok(());
         }
-        db.command_scope(|read| {
+        db.index_projection_scope(|read| {
             Ok((
                 nazo_state::native::search::order::rescan(
                     read,
@@ -713,7 +713,7 @@ fn execute<E: Engine>(
             index.refresh(|s, visit| db.index_snapshot(s, visit))?;
             let garbage = index.take_stale_sources();
             if !garbage.is_empty() {
-                db.command_scope(|read| {
+                db.index_projection_scope(|read| {
                     let now = crate::engine::clock()
                         .sample_at(read.command_time())
                         .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
@@ -1036,4 +1036,28 @@ fn run_in(
         effects.finish_to(db, id.0, a, &out[effect_start..], primary);
     }
     result
+}
+#[cfg(feature = "lua")]
+pub(super) fn script_catalog_present(db: &impl Engine) -> bool {
+    db.search_cache()
+        .is_none_or(|cache| cache.generation() != 0)
+}
+
+#[cfg(feature = "lua")]
+pub(super) fn script_without_catalog(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) {
+    if script_catalog_present(db) {
+        resp::error(out, "-TRYAGAIN Search catalog changed during script");
+    } else {
+        error_reply(
+            out,
+            &missing(args.at(if args.at(0).eq_ignore_ascii_case(b"FT.CURSOR") {
+                2
+            } else {
+                1
+            })),
+        );
+    }
+}
+pub(super) fn canonical_command(name: &[u8]) -> &[u8] {
+    legacy::canonical(name)
 }

@@ -18,6 +18,8 @@ struct Pending {
     value_len: usize,
     history: History,
     materialized: bool,
+    // Member edits after a renewal carry no serialized byte length.
+    vector_edits: bool,
     last_put: u64,
 }
 
@@ -28,6 +30,7 @@ enum History {
     Through(u64),
     Absent,
     Present(usize, Stamp),
+    Vector(Stamp),
 }
 
 impl Op<'_> {
@@ -43,23 +46,48 @@ impl Op<'_> {
             | Self::HashDelta { key, .. }
             | Self::SequenceDelta { key, .. }
             | Self::ScoreDelta { key, .. }
+            | Self::VectorDelta { key, .. }
+            | Self::VectorBegin { key, .. }
+            | Self::VectorChunk { key, .. }
             | Self::SetMember { key, .. }
             | Self::Suffix { key, .. } => key,
         }
     }
 }
 
+// Vector snapshot frames are contiguous. Their assembly belongs to this
+// replay, never to ByteStore or the online write path.
+pub(super) struct SnapshotReader<'a> {
+    pub(super) _dir: Option<&'a std::path::Path>,
+    #[cfg(feature = "vector")]
+    pub(super) pending: Option<(
+        Vec<u8>,
+        Option<crate::native::vector::diskann_store::PendingVectorRestore>,
+    )>,
+}
+
 pub(crate) struct Recovery<'a> {
     table: &'a mut ByteStore,
+    snapshot: SnapshotReader<'a>,
     wall: SystemTime,
     mono: Instant,
     window: Vec<u8>,
 }
 
 impl<'a> Recovery<'a> {
-    pub(crate) fn new(table: &'a mut ByteStore, wall: SystemTime, mono: Instant) -> Self {
+    pub(crate) fn new(
+        table: &'a mut ByteStore,
+        dir: Option<&'a std::path::Path>,
+        wall: SystemTime,
+        mono: Instant,
+    ) -> Self {
         Self {
             table,
+            snapshot: SnapshotReader {
+                _dir: dir,
+                #[cfg(feature = "vector")]
+                pending: None,
+            },
             wall,
             mono,
             window: Vec::new(),
@@ -67,6 +95,15 @@ impl<'a> Recovery<'a> {
     }
 
     pub(crate) fn ordinary(&mut self, file: &mut File) -> io::Result<Option<u64>> {
+        let tail = self.replay_log(file)?;
+        #[cfg(feature = "vector")]
+        if self.snapshot.pending.is_some() {
+            return Err(invalid("incomplete vector snapshot"));
+        }
+        Ok(tail)
+    }
+
+    fn replay_log(&mut self, file: &mut File) -> io::Result<Option<u64>> {
         let length = file.metadata()?.len();
         const MIN_PARALLEL_BYTES: u64 = 16 * 1024 * 1024;
         let workers = std::thread::available_parallelism()
@@ -81,9 +118,10 @@ impl<'a> Recovery<'a> {
             file.seek(SeekFrom::Start(0))?;
         }
         let mut waiting = HashMap::new();
+        let dir = &mut self.snapshot;
         let suffix = crate::journal::scan(file, length, &mut |reader, n, crc, end| {
             byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
-                first(op, self.table, self.wall, self.mono, &mut waiting, end)
+                first(op, self.table, self.wall, self.mono, dir, &mut waiting, end)
             })
         })?;
         if let Some(rebuild_end) = waiting
@@ -103,7 +141,7 @@ impl<'a> Recovery<'a> {
                 byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
                     seq += 1;
                     if let Some(row) = waiting.get_mut(op.key()) {
-                        rebuild(op, row, self.table, self.mono, seq, false)?;
+                        rebuild(op, row, self.table, (self.wall, self.mono), dir, seq, false)?;
                     }
                     Ok(())
                 })
@@ -128,7 +166,7 @@ impl<'a> Recovery<'a> {
                         if let Some(row) = missing.get_mut(op.key())
                             && seq >= row.last_put
                         {
-                            rebuild(op, row, self.table, self.mono, seq, true)?;
+                            rebuild(op, row, self.table, (self.wall, self.mono), dir, seq, true)?;
                         }
                         Ok(())
                     })
@@ -138,8 +176,11 @@ impl<'a> Recovery<'a> {
                 }
             }
             for (key, row) in waiting {
-                if row.history != History::Present(row.value_len, row.final_stamp) {
-                    return Err(invalid("renewed value lacks a matching predecessor"));
+                match row.history {
+                    History::Present(len, stamp)
+                        if len == row.value_len && stamp == row.final_stamp => {}
+                    History::Vector(stamp) if stamp == row.final_stamp => {}
+                    _ => return Err(invalid("renewed value lacks a matching predecessor")),
                 }
                 if let Some(stamp) = row.final_stamp {
                     let at = recovered_deadline(stamp, self.wall, self.mono)?
@@ -232,8 +273,9 @@ impl<'a> Recovery<'a> {
                         let frame_end = frame_end.unwrap();
                         file.seek(SeekFrom::Start(valid_end + HDR as u64))?;
                         let mut waiting = HashMap::new();
+                        let dir = &mut self.snapshot;
                         byte_recovery::visit(file, payload_len, crc, &mut self.window, |op| {
-                            first(op, self.table, wall, mono, &mut waiting, frame_end)
+                            first(op, self.table, wall, mono, dir, &mut waiting, frame_end)
                         })?;
                         if self.window.capacity() > byte_recovery::WINDOW {
                             self.window = Vec::new();
@@ -346,13 +388,14 @@ impl<'a> Recovery<'a> {
                 file.seek(SeekFrom::Start(valid_end))?;
                 let mut waiting = HashMap::new();
                 let mut reader = std::io::BufReader::with_capacity(64 * 1024, &mut *file);
+                let dir = &mut self.snapshot;
                 let tail = crate::journal::scan_frames(
                     &mut reader,
                     valid_end,
                     length,
                     &mut |r, n, c, e| {
                         byte_recovery::visit_input(r, n, c, &mut self.window, |op| {
-                            first(op, self.table, wall, mono, &mut waiting, e)
+                            first(op, self.table, wall, mono, dir, &mut waiting, e)
                         })
                     },
                 )?;
@@ -384,6 +427,7 @@ fn first(
     table: &mut ByteStore,
     wall: SystemTime,
     mono: Instant,
+    dir: &mut SnapshotReader<'_>,
     waiting: &mut HashMap<Vec<u8>, Pending>,
     end: u64,
 ) -> io::Result<()> {
@@ -406,7 +450,7 @@ fn first(
             return Ok(());
         }
         if let Some(row) = waiting.get_mut(key) {
-            if row.value_len != value_len {
+            if !row.vector_edits && row.value_len != value_len {
                 return Err(invalid("renewal length mismatch"));
             }
             if deadline.is_some() {
@@ -423,6 +467,7 @@ fn first(
                     value_len,
                     history: History::Through(end),
                     materialized: false,
+                    vector_edits: false,
                     last_put: 0,
                 },
             );
@@ -430,13 +475,33 @@ fn first(
         return Ok(());
     }
     if waiting.is_empty() {
-        return op.replay(table, wall, mono);
+        return op.replay(table, wall, mono, Some(dir));
     }
     let Some(row) = waiting.get_mut(op.key()) else {
-        return op.replay(table, wall, mono);
+        return op.replay(table, wall, mono, Some(dir));
     };
     row.history = History::Through(end);
     match op {
+        #[cfg(feature = "vector")]
+        Operation::VectorDelta {
+            key, expires_at, ..
+        } => {
+            // A member edit still depends on the expired base. Replaying just
+            // this VADD would lose every other member of the renewed vector.
+            if expires_at
+                .map(|at| recovered_deadline(at, wall, mono))
+                .transpose()?
+                == Some(None)
+            {
+                waiting.remove(key);
+            } else {
+                row.vector_edits = true;
+                row.final_stamp = expires_at;
+            }
+            Ok(())
+        }
+        #[cfg(not(feature = "vector"))]
+        Operation::VectorDelta { .. } => op.replay(table, wall, mono, Some(dir)),
         Operation::Put { key, .. }
         | Operation::SetDelta {
             key, prior: None, ..
@@ -447,9 +512,11 @@ fn first(
         | Operation::ScoreDelta {
             key, prior: None, ..
         }
+        | Operation::VectorBegin { key, .. }
+        | Operation::VectorChunk { key, .. }
         | Operation::Delete { key } => {
             waiting.remove(key);
-            op.replay(table, wall, mono)
+            op.replay(table, wall, mono, Some(dir))
         }
         Operation::Deadline { key, expires_at } => {
             if recovered_deadline(expires_at, wall, mono)?.is_none() {
@@ -529,7 +596,8 @@ fn rebuild(
     op: Op<'_>,
     row: &mut Pending,
     table: &mut ByteStore,
-    mono: Instant,
+    (wall, mono): (SystemTime, Instant),
+    dir: &mut SnapshotReader<'_>,
     seq: u64,
     force: bool,
 ) -> io::Result<()> {
@@ -542,7 +610,8 @@ fn rebuild(
             expires_at,
             no_evict,
         } => {
-            let keep = force || value.len() == row.value_len;
+            let len = ByteStore::renewal_len(value);
+            let keep = force || len == row.value_len || len != value.len();
             if keep {
                 table.restore(key, Some(value), None);
                 table.restore_no_evict(key, no_evict)?;
@@ -551,7 +620,7 @@ fn rebuild(
             }
             row.materialized = keep;
             row.last_put = seq;
-            row.history = History::Present(value.len(), expires_at);
+            row.history = History::Present(len, expires_at);
         }
         Operation::Delete { key } => {
             if row.materialized {
@@ -561,8 +630,9 @@ fn rebuild(
             row.history = History::Absent;
         }
         Operation::Deadline { expires_at, .. } => {
-            let History::Present(_, old) = &mut row.history else {
-                return Err(invalid("deadline lacks a predecessor"));
+            let old = match &mut row.history {
+                History::Present(_, old) | History::Vector(old) => old,
+                _ => return Err(invalid("deadline lacks a predecessor")),
             };
             if old.is_some_and(|t| expires_at > t) {
                 return Err(invalid("deadline lacks a matching predecessor"));
@@ -575,12 +645,13 @@ fn rebuild(
             expires_at,
             no_evict,
         } => {
-            let History::Present(len, old) = &mut row.history else {
-                return Err(invalid("renewal lacks a predecessor"));
+            let old = match &mut row.history {
+                History::Present(len, _) if *len != value_len => {
+                    return Err(invalid("renewal length mismatch"));
+                }
+                History::Present(_, old) | History::Vector(old) => old,
+                _ => return Err(invalid("renewal lacks a predecessor")),
             };
-            if *len != value_len {
-                return Err(invalid("renewal length mismatch"));
-            }
             *old = expires_at;
             if row.materialized {
                 table.restore_no_evict(key, no_evict)?;
@@ -682,6 +753,42 @@ fn rebuild(
                 super::zset_redo::apply_delta(table, key, prior, len, &edits, None, no_evict)?;
             }
             row.history = History::Present(len, expires_at);
+        }
+        Operation::VectorDelta { .. }
+        | Operation::VectorBegin { .. }
+        | Operation::VectorChunk { .. } => {
+            // Reuse ordinary replay, postponing expiry until the final
+            // renewal, just as for byte rows. A new VADD after natural
+            // expiry starts a permanent key without an intervening DEL.
+            let mut op = op;
+            let stamp = match &mut op {
+                Operation::VectorDelta {
+                    key,
+                    op,
+                    expires_at,
+                    ..
+                } => {
+                    if *op == 1
+                        && expires_at.is_none()
+                        && matches!(
+                            row.history,
+                            History::Vector(Some(_)) | History::Present(_, Some(_))
+                        )
+                    {
+                        table.restore(key, None, None);
+                    }
+                    expires_at.take()
+                }
+                Operation::VectorBegin { expires_at, .. } => expires_at.take(),
+                Operation::VectorChunk { .. } => match row.history {
+                    History::Vector(stamp) => stamp,
+                    _ => return Err(invalid("missing vector header")),
+                },
+                _ => unreachable!(),
+            };
+            op.replay(table, wall, mono, Some(dir))?;
+            row.history = History::Vector(stamp);
+            row.materialized = true;
         }
         Operation::SetMember {
             key,

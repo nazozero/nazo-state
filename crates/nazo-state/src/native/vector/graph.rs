@@ -78,10 +78,18 @@ impl Config {
     }
 }
 
+// Logical images have encoded rows but no HNSW edges. The native backend
+// rebuilds derived edges when the owning key is first used.
+const LOGICAL: u8 = 0x83;
+pub(super) fn is_logical(bytes: &[u8]) -> bool {
+    bytes.starts_with(&[super::super::ESC, VECTOR]) && bytes.get(15) == Some(&LOGICAL)
+}
+
 pub(super) struct View<'a> {
     pub config: Config,
     pub count: usize,
     pub projection: Option<&'a [u8]>,
+    pub logical_ef: Option<usize>,
     node_ids: &'a [u8],
     offsets: &'a [u8],
     sorted: &'a [u8],
@@ -119,7 +127,7 @@ impl<'a> View<'a> {
         let enc = Encoding::from_byte(take_array::<1>(&mut d)?[0])?;
         let format = take_array::<1>(&mut d)?[0];
         let metric = match format {
-            0x80 => super::GraphMetric::Cosine,
+            0x80 | LOGICAL => super::GraphMetric::Cosine,
             0x81 => super::GraphMetric::L2,
             0x82 => super::GraphMetric::Ip,
             _ => return Err(corrupt()),
@@ -135,10 +143,11 @@ impl<'a> View<'a> {
             || !(1..=super::MAX_VECTOR_DIMENSIONS).contains(&dim)
             || max_level > 31
             || !(4..=4096).contains(&m)
-            || value.len() > MAX_SET_BYTES
+            || (format != LOGICAL && value.len() > MAX_SET_BYTES)
         {
             return Err(corrupt());
         }
+        let logical_ef = (format == LOGICAL).then(|| num(&mut d)).transpose()?;
         let (projection, node_ids) = {
             let size = num(&mut d)?;
             let projection = part(&mut d, size)?;
@@ -155,7 +164,7 @@ impl<'a> View<'a> {
                 part(&mut d, count.checked_mul(8).ok_or_else(corrupt)?)?,
             )
         };
-        let offsets = part(&mut d, count * 4)?;
+        let offsets = part(&mut d, count * if logical_ef.is_some() { 8 } else { 4 })?;
         let sorted = part(&mut d, count * 4)?;
         Ok(Self {
             config: Config {
@@ -172,6 +181,7 @@ impl<'a> View<'a> {
             },
             count,
             projection,
+            logical_ef,
             node_ids,
             offsets,
             sorted,
@@ -192,15 +202,24 @@ impl<'a> View<'a> {
         super::encoding::project_with(values, self.config.dim, self.projection)
     }
 
+    fn offset(&self, id: usize) -> io::Result<usize> {
+        if self.logical_ef.is_some() {
+            let bytes = self.offsets.get(id * 8..id * 8 + 8).ok_or_else(corrupt)?;
+            return usize::try_from(u64::from_le_bytes(bytes.try_into().unwrap()))
+                .map_err(|_| corrupt());
+        }
+        u32_at(self.offsets, id)
+    }
+
     fn raw_row(&self, id: usize) -> io::Result<&'a [u8]> {
         if id >= self.count {
             return Err(corrupt());
         }
-        let start = u32_at(self.offsets, id)?;
+        let start = self.offset(id)?;
         let end = if id + 1 == self.count {
             self.body.len()
         } else {
-            u32_at(self.offsets, id + 1)?
+            self.offset(id + 1)?
         };
         self.body.get(start..end).ok_or_else(corrupt)
     }
@@ -251,6 +270,65 @@ impl<'a> View<'a> {
             }
         }
         Ok(None)
+    }
+
+    // Byte-only backends must keep a logical image logical. Its empty link
+    // lists cannot serve as the starting graph for an HNSW mutation.
+    pub(super) fn edit_logical(
+        &self,
+        member: &[u8],
+        previous: Option<usize>,
+        embedding: Option<&Embedding<'_>>,
+        attr: Option<&[u8]>,
+    ) -> io::Result<Vec<u8>> {
+        let old = previous.map(|i| self.row(i)).transpose()?;
+        let attr = attr.filter(|a| !a.is_empty());
+        let count = self.count - usize::from(old.is_some()) + usize::from(embedding.is_some());
+        let mut c = self.config;
+        c.attrs = c.attrs - usize::from(old.as_ref().is_some_and(|r| r.attr.is_some()))
+            + usize::from(attr.is_some());
+        c.serial = c.serial.checked_add(1).ok_or_else(corrupt)?;
+        let mut image = LogicalImage::new(c, count, self.logical_ef.ok_or_else(corrupt)?)?;
+        image.out.reserve(self.body.len());
+        let mut pending = if let Some(value) = embedding {
+            let uid = if let (Some(i), Some(row)) = (previous, old)
+                && row.embedding.l2.to_bits() == value.l2.to_bits()
+                && row.embedding.range.to_bits() == value.range.to_bits()
+                && row.embedding.data == value.data
+            {
+                self.node_id(i)?
+            } else {
+                self.node_ids
+                    .as_chunks::<8>()
+                    .0
+                    .iter()
+                    .map(|id| u64::from_le_bytes(*id))
+                    .max()
+                    .unwrap_or(0)
+                    .checked_add(1)
+                    .filter(|&id| id != u64::MAX)
+                    .ok_or_else(corrupt)?
+            };
+            Some((uid, value))
+        } else {
+            None
+        };
+        for i in 0..self.count {
+            let id = self.sorted_id(i)?;
+            let row = self.row(id)?;
+            if member <= row.member
+                && let Some((uid, value)) = pending.take()
+            {
+                image.push(uid, member, attr, value)?;
+            }
+            if Some(id) != previous {
+                image.push(self.node_id(id)?, row.member, row.attr, &row.embedding)?;
+            }
+        }
+        if let Some((uid, value)) = pending {
+            image.push(uid, member, attr, value)?;
+        }
+        Ok(image.finish())
     }
 
     fn score(&self, id: usize, query: &Embedding<'_>) -> io::Result<u32> {
@@ -369,34 +447,105 @@ pub(super) struct Node<'a> {
     pub links: Vec<Vec<usize>>,
 }
 
-fn directory(c: Config, count: usize, projection: Option<&[u8]>) -> io::Result<Vec<u8>> {
+fn directory(
+    c: Config,
+    count: usize,
+    projection: Option<&[u8]>,
+    logical_ef: Option<usize>,
+) -> io::Result<Vec<u8>> {
     let mut out = header(VECTOR, count)?;
     out.extend((c.dim as u32).to_le_bytes());
     out.extend((c.input_dim as u32).to_le_bytes());
     out.push(c.enc as u8);
     // The high bit extends the original image without changing its row layout.
     // Node identities and an optional imported projection survive graph edits.
-    out.push(c.metric as u8 | 0x80);
+    out.push(if logical_ef.is_some() {
+        LOGICAL
+    } else {
+        c.metric as u8 | 0x80
+    });
     out.extend((c.m as u32).to_le_bytes());
     out.extend(c.uid.to_le_bytes());
     out.extend(c.serial.to_le_bytes());
     out.extend((c.entry as u32).to_le_bytes());
     out.extend((c.max_level as u32).to_le_bytes());
     out.extend((c.attrs as u32).to_le_bytes());
+    if let Some(ef) = logical_ef {
+        out.extend((ef as u32).to_le_bytes());
+    }
     append(&mut out, projection.unwrap_or_default())?;
     Ok(out)
 }
 
-fn write_node(out: &mut Vec<u8>, node: &Node<'_>) -> io::Result<()> {
-    append(out, node.member)?;
-    if let Some(attr) = node.attr {
+fn write_embedding(
+    out: &mut Vec<u8>,
+    member: &[u8],
+    attr: Option<&[u8]>,
+    embedding: &Embedding<'_>,
+) -> io::Result<()> {
+    append(out, member)?;
+    if let Some(attr) = attr {
         append(out, attr)?;
     } else {
         out.extend(u32::MAX.to_le_bytes());
     }
-    out.extend(node.embedding.l2.to_le_bytes());
-    out.extend(node.embedding.range.to_le_bytes());
-    out.extend_from_slice(&node.embedding.data);
+    out.extend(embedding.l2.to_le_bytes());
+    out.extend(embedding.range.to_le_bytes());
+    out.extend_from_slice(&embedding.data);
+    Ok(())
+}
+
+/// Write one logical image in member order. The two directories are filled
+/// in place. Offsets stay wide even when the image exceeds four GiB.
+pub(super) struct LogicalImage {
+    out: Vec<u8>,
+    ids: usize,
+    count: usize,
+    next: usize,
+}
+
+impl LogicalImage {
+    pub(super) fn new(c: Config, count: usize, ef: usize) -> io::Result<Self> {
+        let mut out = directory(c, count, None, Some(ef))?;
+        let ids = out.len();
+        out.resize(ids + count * 20, 0);
+        Ok(Self {
+            out,
+            ids,
+            count,
+            next: 0,
+        })
+    }
+
+    pub(super) fn push(
+        &mut self,
+        id: u64,
+        member: &[u8],
+        attr: Option<&[u8]>,
+        embedding: &Embedding<'_>,
+    ) -> io::Result<()> {
+        let i = self.next;
+        self.next += 1;
+        let off = self.ids + i * 8;
+        let index = off + self.count * 8;
+        let sorted = self.ids + self.count * 16 + i * 4;
+        let offset = (self.out.len() - self.ids - self.count * 20) as u64;
+        self.out[off..off + 8].copy_from_slice(&id.to_le_bytes());
+        self.out[index..index + 8].copy_from_slice(&offset.to_le_bytes());
+        self.out[sorted..sorted + 4].copy_from_slice(&(i as u32).to_le_bytes());
+        write_embedding(&mut self.out, member, attr, embedding)?;
+        self.out.extend_from_slice(&[0; 5]);
+        Ok(())
+    }
+
+    pub(super) fn finish(self) -> Vec<u8> {
+        debug_assert_eq!(self.next, self.count);
+        self.out
+    }
+}
+
+fn write_node(out: &mut Vec<u8>, node: &Node<'_>) -> io::Result<()> {
+    write_embedding(out, node.member, node.attr, &node.embedding)?;
     out.push((node.links.len() - 1) as u8);
     for layer in &node.links {
         out.extend((layer.len() as u32).to_le_bytes());
@@ -439,7 +588,7 @@ pub(super) fn pack_snapshot(
     } else {
         nodes[c.entry].links.len() - 1
     };
-    let mut out = directory(c, count, projection)?;
+    let mut out = directory(c, count, projection, None)?;
     for id in ids {
         out.extend(id.to_le_bytes());
     }
@@ -569,7 +718,7 @@ impl<'a> Update<'a> {
 
     fn finish(self, c: Config, count: usize) -> io::Result<Vec<u8>> {
         let old = &self.original;
-        let mut out = directory(c, count, old.projection)?;
+        let mut out = directory(c, count, old.projection, None)?;
         for id in 0..count {
             let uid = if let Some((changed, uid)) = self.new_identity
                 && changed == id
@@ -606,15 +755,15 @@ impl<'a> Update<'a> {
             if range.is_empty() {
                 return Ok(());
             }
-            let begin = u32_at(old.offsets, range.start)?;
+            let begin = old.offset(range.start)?;
             let end = if range.end == old.count {
                 old.body.len()
             } else {
-                u32_at(old.offsets, range.end)?
+                old.offset(range.end)?
             };
             let cursor = out.len() - start;
             for i in range {
-                let offset = u32_at(old.offsets, i)?;
+                let offset = old.offset(i)?;
                 let delta = offset
                     .checked_sub(begin)
                     .filter(|delta| *delta < end.saturating_sub(begin))

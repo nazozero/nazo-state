@@ -236,3 +236,192 @@ fn indexed_field_overlay_projects_filter_dependencies_after_each_child() {
         .unwrap();
     ask(&mut c, &query(b"@tag:{red}"), b"*1\r\n:1\r\n");
 }
+
+#[test]
+fn spelling_swaps_and_grouped_hll_keep_search_replies() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    ask(
+        &mut c,
+        &[
+            b"FT.CREATE",
+            b"idx",
+            b"SCHEMA",
+            b"t",
+            b"TEXT",
+            b"NOSTEM",
+            b"SORTABLE",
+        ],
+        b"+OK\r\n",
+    );
+    ask(&mut c, &[b"HSET", b"d:1", b"t", b"hello"], b":1\r\n");
+    ask(&mut c, &[b"HSET", b"d:2", b"t", b"world"], b":1\r\n");
+    ask(
+        &mut c,
+        &[b"FT.SPELLCHECK", b"idx", b"helol"],
+        b"*1\r\n*3\r\n+TERM\r\n$5\r\nhelol\r\n*1\r\n*2\r\n$3\r\n0.5\r\n$5\r\nhello\r\n",
+    );
+    ask(
+        &mut c,
+        &[b"FT.SEARCH", b"idx", b"%helol%", b"LIMIT", b"0", b"0"],
+        b"*1\r\n:0\r\n",
+    );
+    let count = b"*2\r\n:1\r\n*2\r\n$1\r\nn\r\n$1\r\n2\r\n";
+    ask(
+        &mut c,
+        &[
+            b"FT.AGGREGATE",
+            b"idx",
+            b"*",
+            b"GROUPBY",
+            b"0",
+            b"REDUCE",
+            b"COUNT_DISTINCTISH",
+            b"1",
+            b"@t",
+            b"AS",
+            b"n",
+        ],
+        count,
+    );
+    ask(
+        &mut c,
+        &[
+            b"FT.AGGREGATE",
+            b"idx",
+            b"*",
+            b"GROUPBY",
+            b"1",
+            b"@t",
+            b"REDUCE",
+            b"HLL",
+            b"1",
+            b"@t",
+            b"AS",
+            b"h",
+            b"GROUPBY",
+            b"0",
+            b"REDUCE",
+            b"HLL_SUM",
+            b"1",
+            b"@h",
+            b"AS",
+            b"n",
+        ],
+        count,
+    );
+}
+
+#[test]
+fn hll_sum_skips_malformed_search_sketches_without_partial_merges() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    ask(
+        &mut c,
+        &[b"FT.CREATE", b"idx", b"SCHEMA", b"t", b"TEXT"],
+        b"+OK\r\n",
+    );
+    let mut sketch = [0u8; 261];
+    sketch[4] = 8;
+    sketch[5] = 25;
+    ask(
+        &mut c,
+        &[b"HSET", b"d1", b"t", b"hello", b"h", &sketch],
+        b":2\r\n",
+    );
+    sketch[6] = 12;
+    sketch[260] = 26;
+    ask(
+        &mut c,
+        &[b"HSET", b"d2", b"t", b"hello", b"h", &sketch],
+        b":2\r\n",
+    );
+    ask(
+        &mut c,
+        &[b"HSET", b"d3", b"t", b"hello", b"h", &sketch[..260]],
+        b":2\r\n",
+    );
+    sketch[260] = 2;
+    sketch[4] = 9;
+    ask(
+        &mut c,
+        &[b"HSET", b"d4", b"t", b"hello", b"h", &sketch],
+        b":2\r\n",
+    );
+    ask(
+        &mut c,
+        &[
+            b"FT.AGGREGATE",
+            b"idx",
+            b"*",
+            b"LOAD",
+            b"1",
+            b"@h",
+            b"GROUPBY",
+            b"0",
+            b"REDUCE",
+            b"HLL_SUM",
+            b"1",
+            b"@h",
+            b"AS",
+            b"n",
+        ],
+        b"*2\r\n:1\r\n*2\r\n$1\r\nn\r\n$1\r\n1\r\n",
+    );
+}
+
+#[test]
+fn aggregate_scalar_comparisons_distinguish_numeric_and_byte_operands() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    ask(
+        &mut c,
+        &[b"FT.CREATE", b"idx", b"SCHEMA", b"v", b"TEXT"],
+        b"+OK\r\n",
+    );
+    ask(&mut c, &[b"HSET", b"d", b"v", b"10"], b":1\r\n");
+    ask(
+        &mut c,
+        &[b"FT.AGGREGATE", b"idx", b"*", b"FILTER", b"@absent == NULL"],
+        b"-SEARCH_PROP_NOT_FOUND Property not loaded nor in pipeline: `absent`\r\n",
+    );
+    ask(
+        &mut c,
+        &[b"FT.AGGREGATE", b"idx", b"*", b"LOAD", b"1", b"@absent", b"FILTER", b"@absent == NULL"],
+        b"-SEARCH_VALUE_NOT_FOUND Could not find the value for a parameter name, consider using EXISTS if applicable for absent\r\n",
+    );
+    // GROUPBY materializes the missing key, which expressions read as NULL.
+    let row = b"*2\r\n:1\r\n*4\r\n$1\r\nv\r\n$2\r\n10\r\n$6\r\nabsent\r\n$-1\r\n".as_slice();
+    let empty = b"*1\r\n:0\r\n".as_slice();
+    for (filter, expected) in [
+        (b"@absent == NULL".as_slice(), row),
+        (b"exists(@absent)", empty),
+        (b"@absent < 10", row),
+        (b"@v == 10", row),
+        (b"@v < 2", empty),
+        (b"@v < '2'", row),
+    ] {
+        ask(
+            &mut c,
+            &[
+                b"FT.AGGREGATE",
+                b"idx",
+                b"*",
+                b"LOAD",
+                b"2",
+                b"@v",
+                b"@absent",
+                b"GROUPBY",
+                b"2",
+                b"@v",
+                b"@absent",
+                b"FILTER",
+                filter,
+            ],
+            expected,
+        );
+    }
+}

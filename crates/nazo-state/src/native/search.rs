@@ -12,6 +12,8 @@ mod quantized;
 pub use quantized::Calibration;
 mod scoring;
 mod selection;
+#[doc(hidden)]
+pub use selection::pattern::spelling_matches;
 mod statistics;
 #[cfg(test)]
 #[path = "../../tests/unit/native/search/token_origin_tests.rs"]

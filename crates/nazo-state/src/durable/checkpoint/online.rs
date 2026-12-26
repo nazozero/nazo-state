@@ -61,10 +61,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         *completed = None;
         let result = (|| -> io::Result<()> {
             let (mut plan, input, mut output) = wal.fixed_plan()?;
-            let (end, sealed_ticket, first_expiry) =
-                self.project(input, plan.begin, plan.origin, &mut output, || {
-                    wal.seal(&mut plan)
-                })?;
+            let plan_dir = plan.dir().join(".nazo-fixed");
+            let snapshot_id = plan.snapshot_id();
+            let (end, sealed_ticket, first_expiry) = self.project(
+                input,
+                plan.begin,
+                plan.origin,
+                &plan_dir,
+                snapshot_id,
+                &mut output,
+                || wal.seal(&mut plan),
+            )?;
             // Embedded WriteStore checkpoints serialize snapshot publication
             // against in-flight WrittenPrefix::sync() barriers so an EIO
             // during publish fences them before returning. Background TCP
@@ -105,14 +112,19 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         result
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(in crate::durable) fn project(
         &self,
         mut input: std::fs::File,
         begin: u64,
         origin: u64,
+        dir: &std::path::Path,
+        snapshot_id: u64,
         file: &mut std::fs::File,
         seal: impl FnOnce() -> io::Result<(u64, u64, u64)>,
     ) -> io::Result<(u64, u64, Option<std::time::Instant>)> {
+        #[cfg(not(feature = "vector"))]
+        let _ = (dir, snapshot_id);
         let (wall, mono) = self.times()?;
         let wal = &self.journal;
         let mut frame = 0u64;
@@ -132,6 +144,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let mut cuts = Vec::with_capacity(self.inner.shard_count());
         out.buffer.clear();
         let mut count = 0usize;
+        #[cfg(feature = "vector")]
+        type DeferredVector = (
+            Vec<u8>,
+            std::sync::Arc<crate::native::vector::diskann_store::NativeVector>,
+            Option<std::time::Instant>,
+            bool,
+        );
+        #[cfg(feature = "vector")]
+        let mut deferred_vectors: Vec<DeferredVector> = Vec::new();
         for shard in 0..self.inner.shard_count() {
             let mut positions = [0; STRIPES];
             for (stripe, pos) in positions.iter_mut().enumerate() {
@@ -147,6 +168,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                             }
                             first_expiry =
                                 Some(first_expiry.map_or(deadline, |old| old.min(deadline)));
+                        }
+                        #[cfg(feature = "vector")]
+                        if let crate::byte_memory::SnapshotValue::Vector(nv) = value {
+                            // Clone only the Arc handle under the shard read lock; stream
+                            // logical chunks + .nzgr sidecar outside the lock.
+                            // Wait for shared-guard writers that published before the WAL cut.
+                            drop(nv.writers());
+                            deferred_vectors.push((key.to_vec(), nv.clone(), at, flag));
+                            return Ok(());
                         }
                         let value_len = match &value {
                             crate::byte_memory::SnapshotValue::Bytes(v) => v.len(),
@@ -201,6 +231,38 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             cuts.push(positions);
         }
         write_frame(&mut dst, count, &out.buffer)?;
+        #[cfg(feature = "vector")]
+        for (vkey, nv, at, flag) in deferred_vectors {
+            let mut sv_bytes = Vec::with_capacity(nv.dim * 4);
+            for &x in nv.start_vec() {
+                sv_bytes.extend_from_slice(&x.to_le_bytes());
+            }
+            let begin_op = super::Operation::VectorBegin {
+                key: super::Bytes(&vkey),
+                dim: nv.dim as u32,
+                input_dim: nv.input_dim as u32,
+                m: nv.m as u32,
+                ef: nv.ef as u32,
+                enc: nv.enc as u8,
+                start_vec: super::Bytes(&sv_bytes),
+                expires_at: super::absolute_deadline(at, wall, mono)?,
+                no_evict: flag,
+            };
+            let mut op_buf = Vec::new();
+            postcard::to_io(&begin_op, &mut op_buf).map_err(codec_error)?;
+            write_frame(&mut dst, 1, &op_buf)?;
+            nv.stream_checkpoint_chunks(&vkey, dir, snapshot_id, |kind, data| {
+                let chunk_op: super::Operation<_, _, crate::durable::WireStamp> =
+                    super::Operation::VectorChunk {
+                        key: super::Bytes(&vkey),
+                        kind,
+                        data: super::Bytes(data),
+                    };
+                op_buf.clear();
+                postcard::to_io(&chunk_op, &mut op_buf).map_err(codec_error)?;
+                write_frame(&mut dst, 1, &op_buf)
+            })?;
+        }
         drop((out, spare, ready));
         let (end, through, sealed_ticket) = seal()?;
         let through = through.wrapping_sub(origin);

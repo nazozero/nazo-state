@@ -18,7 +18,8 @@ python3 -B tools/pgo/release.py
 * The repeated pipeline mix has weight 16. Startup, compact and promoted
   collection lifecycles, a light sweep of data commands and short pipelines
   with appendfsync no and always each have weight 1. Each persistent server
-  uses a private temporary directory.
+  uses a private temporary directory. The collection workload includes FP32, Q8
+  and binary vector inserts, similarity searches and first graph links.
   The sweep selects roots from the command catalog, reuses RESP fixtures
   and fills gaps with small valid sequences. It skips blocking operations,
   replication and administrative workloads. Check the printed coverage and

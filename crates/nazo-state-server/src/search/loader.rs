@@ -26,7 +26,7 @@ pub(super) fn read(
 ) -> io::Result<Option<Fields>> {
     let now = at(db);
     id.with_key(name, |physical| {
-        db.get(physical, |raw| {
+        db.index_projection_get(physical, |raw| {
             raw.map(|raw| document_fields(kind, raw, now))
                 .transpose()
                 .map(Option::flatten)
@@ -45,7 +45,7 @@ pub(super) fn available(
     }
     let now = at(db);
     let live = id.with_key(hit.name, |physical| {
-        db.get(physical, |raw| {
+        db.index_projection_get(physical, |raw| {
             raw.map_or(Ok(false), |raw| document_is_live(kind, raw, now))
         })
     })??;
@@ -65,7 +65,7 @@ pub(super) fn project(
 ) -> io::Result<Option<super::expression::Value<'static>>> {
     let now = at(db);
     id.with_key(hit.name, |physical| {
-        db.get(physical, |raw| {
+        db.index_projection_get(physical, |raw| {
             raw.map_or(Ok(None), |raw| {
                 document_field(schema, raw, now, field, dialect)
             })

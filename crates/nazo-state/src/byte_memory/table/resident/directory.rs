@@ -2,6 +2,8 @@ use super::{
     Arc, Deref, DerefMut, HashBytes, HashTable, MemberState, NativeHash, NativeSequence,
     NativeZSet, OnceLock, RandomState, Totals, io,
 };
+#[cfg(feature = "vector")]
+use super::{Bucket, RetiredPayload};
 
 mod expiry;
 pub(super) use expiry::MemberTimes;
@@ -37,6 +39,189 @@ pub(crate) enum Container {
     Hash(NativeHash),
     Sequence(NativeSequence),
     ZSet(NativeZSet),
+    #[cfg(feature = "vector")]
+    Vector(ResidentVector),
+}
+
+#[cfg(feature = "vector")]
+pub struct ResidentVector {
+    pub(crate) inner: Arc<crate::native::vector::diskann_store::NativeVector>,
+    suffix: Box<[u8]>,
+    image: OnceLock<Box<[u8]>>,
+    totals: Arc<Totals>,
+}
+
+#[cfg(feature = "vector")]
+impl ResidentVector {
+    pub(crate) fn new(
+        inner: Arc<crate::native::vector::diskann_store::NativeVector>,
+        key: &[u8],
+        totals: Arc<Totals>,
+    ) -> Self {
+        let suffix = if key.len() > super::SHORT_KEY {
+            key.into()
+        } else {
+            Box::default()
+        };
+        inner.attach_totals(totals.clone());
+        Self {
+            inner,
+            suffix,
+            image: OnceLock::new(),
+            totals,
+        }
+    }
+    pub(crate) fn allocated(&self) -> usize {
+        self.owner_bytes() + self.inner.memory_bytes() + self.image.get().map_or(0, |b| b.len())
+    }
+    pub(super) fn invalidate(&mut self) -> Option<Box<[u8]>> {
+        invalidate_image(&mut self.image, &self.totals)
+    }
+    pub(super) fn encode(&self) -> Box<[u8]> {
+        let mut raw = self.inner.encode_canonical();
+        raw.extend_from_slice(&self.suffix);
+        raw.into_boxed_slice()
+    }
+    pub(crate) fn has_image(&self) -> bool {
+        self.image.get().is_some()
+    }
+    pub(in crate::byte_memory) fn owned_value(&self) -> Vec<u8> {
+        if let Some(image) = self.image.get() {
+            return image[..image.len() - self.suffix.len()].to_vec();
+        }
+        let _writers = self.inner.writers();
+        self.inner.encode_canonical()
+    }
+    pub(super) fn image(&self) -> &[u8] {
+        if let Some(image) = self.image.get() {
+            return image;
+        }
+        let _writers = self.inner.writers();
+        cached_image(&self.image, &self.totals, || self.encode())
+    }
+    pub(super) fn len(&self) -> usize {
+        self.suffix.len()
+    }
+    pub(super) fn owner_bytes(&self) -> usize {
+        // The table owns the boxed container and key. The index and cached
+        // image publish their own changes through Totals.resident.
+        size_of::<Container>() + self.suffix.len()
+    }
+    pub(super) fn suffix(&self) -> &[u8] {
+        &self.suffix
+    }
+    pub(super) fn into_image(mut self) -> Box<[u8]> {
+        self.invalidate().unwrap_or_else(|| self.encode())
+    }
+}
+
+#[cfg(feature = "vector")]
+impl super::Table {
+    pub(in crate::byte_memory) fn resident_vector(&self, b: Bucket) -> Option<&ResidentVector> {
+        match b {
+            Bucket::Short(_) => None,
+            Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
+                Payload::Native(c) => match c.as_ref() {
+                    Container::Vector(v) => Some(v),
+                    _ => None,
+                },
+                _ => None,
+            },
+            Bucket::Long(i) => match &self.long.rows.get_bucket(i)?.body.bytes {
+                Payload::Native(c) => match c.as_ref() {
+                    Container::Vector(v) => Some(v),
+                    _ => None,
+                },
+                _ => None,
+            },
+        }
+    }
+    pub(in crate::byte_memory) fn invalidate_vector(
+        &mut self,
+        b: Bucket,
+    ) -> Option<RetiredPayload> {
+        match b {
+            Bucket::Short(_) => None,
+            Bucket::Heap(i) => match &mut self.heap.rows.get_bucket_mut(i)?.body.data {
+                Payload::Native(c) => match c.as_mut() {
+                    Container::Vector(v) => v.invalidate(),
+                    _ => None,
+                },
+                _ => None,
+            },
+            Bucket::Long(i) => match &mut self.long.rows.get_bucket_mut(i)?.body.bytes {
+                Payload::Native(c) => match c.as_mut() {
+                    Container::Vector(v) => v.invalidate(),
+                    _ => None,
+                },
+                _ => None,
+            },
+        }
+        .map(|bytes| Payload::Raw(bytes.into_vec()))
+    }
+
+    pub(super) fn prepare_vector(
+        &self,
+        b: super::Bucket,
+        key: &[u8],
+        totals: &Arc<Totals>,
+    ) -> io::Result<Option<ResidentVector>> {
+        use crate::native::vector::diskann_store::{NativeVector, is_canonical_vector};
+        if matches!(b, super::Bucket::Short(_)) || self.is_container(b) {
+            return Ok(None);
+        }
+        let raw = self.physical_entry(b).value;
+        if !is_canonical_vector(raw) {
+            return Ok(None);
+        }
+        let nv = NativeVector::decode_canonical(raw)?;
+        Ok(Some(ResidentVector::new(nv, key, totals.clone())))
+    }
+
+    // Publish a resident row directly. A canonical image can already occupy
+    // the key during promotion; replace it under the same table write guard.
+    pub(in crate::byte_memory) fn install_vector(
+        &mut self,
+        hasher: &RandomState,
+        hash: u64,
+        key: &[u8],
+        vector: ResidentVector,
+        deadline: Option<super::Instant>,
+        protected: bool,
+    ) -> Option<super::super::RetiredPayload> {
+        use super::{Heap, Packed, SHORT_KEY, Storage};
+        let old = self.find(hash, key);
+        let word = self.capture_access(old);
+        let retired = old.and_then(|bucket| self.remove(bucket));
+        let value = Box::new(Container::Vector(vector));
+        if key.len() <= SHORT_KEY {
+            let mut body = Heap::owned(key, Vec::new());
+            body.data = Payload::Native(value);
+            body.set_no_evict(protected);
+            self.heap.insert_body(hasher, hash, body, None);
+            if deadline.is_some() {
+                let slot = self.heap.find(hash, key).expect("inserted vector");
+                self.assign_heap_deadline(slot, deadline);
+            }
+        } else {
+            // The resident vector owns the suffix and has no inline bytes.
+            let mut body = Packed {
+                bytes: Payload::Native(value),
+                value_len: 0,
+            };
+            body.set_no_evict(protected);
+            self.long.insert_body(hasher, hash, body, deadline);
+        }
+        self.finish_access(hash, key, word, old.is_none());
+        retired
+    }
+}
+
+#[cfg(feature = "vector")]
+impl Drop for ResidentVector {
+    fn drop(&mut self) {
+        let _ = invalidate_image(&mut self.image, &self.totals);
+    }
 }
 impl Container {
     fn invalidate(&mut self) -> Option<Box<[u8]>> {
@@ -45,6 +230,8 @@ impl Container {
             Self::Hash(s) => s.invalidate(),
             Self::Sequence(s) => s.invalidate(),
             Self::ZSet(s) => s.invalidate(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.invalidate(),
         }
     }
     fn encode(&self) -> Box<[u8]> {
@@ -53,6 +240,8 @@ impl Container {
             Self::Hash(s) => s.encode(),
             Self::Sequence(s) => s.encode(),
             Self::ZSet(s) => s.encode(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.encode(),
         }
     }
     fn image(&self) -> &[u8] {
@@ -61,6 +250,8 @@ impl Container {
             Self::Hash(s) => s.image(),
             Self::Sequence(s) => s.image(),
             Self::ZSet(s) => s.image(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.image(),
         }
     }
     fn len(&self) -> usize {
@@ -69,6 +260,8 @@ impl Container {
             Self::Hash(s) => s.len(),
             Self::Sequence(s) => s.len(),
             Self::ZSet(s) => s.len(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.len(),
         }
     }
     fn owner_bytes(&self) -> usize {
@@ -77,6 +270,8 @@ impl Container {
             Self::Hash(s) => s.owner_bytes(),
             Self::Sequence(s) => s.owner_bytes(),
             Self::ZSet(s) => s.owner_bytes(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.owner_bytes(),
         }
     }
     pub(in crate::byte_memory::table) fn suffix(&self) -> &[u8] {
@@ -85,6 +280,8 @@ impl Container {
             Self::Hash(s) => s.suffix(),
             Self::Sequence(s) => s.suffix(),
             Self::ZSet(s) => s.suffix(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.suffix(),
         }
     }
     pub(in crate::byte_memory::table) fn snapshot(&self) -> crate::byte_memory::SnapshotValue<'_> {
@@ -94,6 +291,10 @@ impl Container {
             Self::Hash(s) => SnapshotValue::Hash(s),
             Self::Sequence(s) => SnapshotValue::Sequence(s),
             Self::ZSet(s) => SnapshotValue::ZSet(s),
+            #[cfg(all(feature = "vector", feature = "persistence"))]
+            Self::Vector(v) => SnapshotValue::Vector(&v.inner),
+            #[cfg(all(feature = "vector", not(feature = "persistence")))]
+            Self::Vector(v) => SnapshotValue::Bytes(v.image()),
         }
     }
     fn into_image(self) -> Box<[u8]> {
@@ -102,6 +303,8 @@ impl Container {
             Self::Hash(s) => s.into_image(),
             Self::Sequence(s) => s.into_image(),
             Self::ZSet(s) => s.into_image(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.into_image(),
         }
     }
 }

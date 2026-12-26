@@ -39,6 +39,8 @@ pub use access::{
 mod reuse;
 mod usage;
 pub use usage::MemoryUsage;
+#[cfg(feature = "vector")]
+pub(crate) use usage::Totals;
 pub(crate) use usage::{TableLock, TableWrite};
 mod clock;
 mod edit;
@@ -47,7 +49,11 @@ mod scan;
 mod scope;
 pub(crate) mod signals;
 mod table;
+#[cfg(feature = "vector")]
+mod vector;
 pub(crate) use table::resident::NativeHash;
+#[cfg(feature = "vector")]
+pub(crate) use table::resident::ResidentVector;
 pub(crate) use table::resident::{Ids, NativeZSet};
 pub use table::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
 #[cfg(feature = "persistence")]
@@ -61,6 +67,8 @@ pub(crate) enum SnapshotValue<'a> {
     Hash(&'a table::resident::NativeHash),
     Sequence(&'a table::resident::NativeSequence),
     ZSet(&'a table::resident::NativeZSet),
+    #[cfg(all(feature = "vector", feature = "persistence"))]
+    Vector(&'a std::sync::Arc<crate::native::vector::diskann_store::NativeVector>),
 }
 impl<'a> SnapshotValue<'a> {
     pub(crate) fn has_subexpiry(&self) -> bool {
@@ -70,6 +78,8 @@ impl<'a> SnapshotValue<'a> {
             Self::Hash(h) => h.has_terms(),
             Self::Sequence(s) => s.has_subexpiry(),
             Self::ZSet(_) => false,
+            #[cfg(all(feature = "vector", feature = "persistence"))]
+            Self::Vector(_) => false,
         }
     }
 
@@ -80,6 +90,8 @@ impl<'a> SnapshotValue<'a> {
             Self::Hash(s) => s.borrow_fields(),
             Self::Sequence(s) => s.raw(),
             Self::ZSet(s) => s.borrow_zset(),
+            #[cfg(all(feature = "vector", feature = "persistence"))]
+            Self::Vector(_) => &[],
         }
     }
 }
@@ -152,6 +164,8 @@ pub struct ByteStore {
     pub(crate) native_expiry:
         std::sync::OnceLock<std::sync::Arc<crate::native::field_expiry::Scheduler>>,
     pub(crate) native_expiry_rebuild: AtomicBool,
+    #[cfg(all(test, feature = "vector", feature = "persistence"))]
+    last_vector_restore_used_graph: AtomicBool,
 }
 /// Restores the field if building or submitting the WAL frame fails or unwinds.
 struct FieldEdit<'a> {
@@ -208,6 +222,8 @@ impl ByteStore {
             stream_settings: Default::default(),
             native_expiry: Default::default(),
             native_expiry_rebuild: AtomicBool::new(false),
+            #[cfg(all(test, feature = "vector", feature = "persistence"))]
+            last_vector_restore_used_graph: AtomicBool::new(false),
         }
     }
     /// Read published totals without locking tables. Fields may reflect different
@@ -267,7 +283,7 @@ impl ByteStore {
         let _peek = AccessNoTouch::enter();
         let mut keys = Vec::new();
         let bound = count.clamp(1, 1024);
-        let next = self.scan_keys(cursor, bound, |key, _| {
+        let next = self.scan_prefixes::<false>(cursor, bound, |key, _| {
             if keys.len() < bound {
                 keys.push(key.to_vec());
             }
@@ -546,6 +562,10 @@ impl ByteStore {
                 Some(v)
             }
             crate::native::SetView::Bytes(v) => v.map(<[u8]>::to_vec),
+            #[cfg(feature = "vector")]
+            crate::native::SetView::Vector(v) => {
+                Some(v.expect("physical store has no overlays").owned_value())
+            }
             crate::native::SetView::Overlay(..) => unreachable!(),
         })
         .unwrap_or_else(|| self.with_value(key, |v| v.map(<[u8]>::to_vec)))
@@ -781,8 +801,14 @@ impl ByteStore {
         let (hash, shard) = self.write_route(key);
         self.note(&self.shards[shard], key, Some(at));
         let mut table = self.shards[shard].table.get_mut();
-        let bucket = match table.locate(hash, key, clock::fixed(&mono)) {
-            Some((bucket, Some(entry))) if entry.expires_at.is_none_or(|old| at <= old) => bucket,
+        let bucket = match table.find(hash, key) {
+            Some(bucket)
+                if table
+                    .set_deadline_at(bucket)
+                    .is_none_or(|old| mono < old && at <= old) =>
+            {
+                bucket
+            }
             _ => {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
@@ -793,6 +819,17 @@ impl ByteStore {
         table.set_deadline(bucket, Some(at));
         Ok(())
     }
+    // Promotion of a copied logical vector is not logged. Use the same length
+    // as the resident delta, even if a byte reader supplied the renewal.
+    #[cfg(feature = "persistence")]
+    pub(crate) fn renewal_len(value: &[u8]) -> usize {
+        #[cfg(feature = "vector")]
+        if crate::native::vector::diskann_store::is_canonical_vector(value) {
+            return 0;
+        }
+        value.len()
+    }
+
     /// A renewal may make any physically retained predecessor live again.
     #[cfg(feature = "persistence")]
     pub(crate) fn restore_renewal(
@@ -804,10 +841,19 @@ impl ByteStore {
     ) -> io::Result<bool> {
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.get_mut();
-        let Some((bucket, Some(entry))) = table.locate(hash, key, clock::fixed(&mono)) else {
+        let Some(bucket) = table.find(hash, key) else {
             return Ok(false);
         };
-        if entry.value.len() != value_len {
+        if table.set_deadline_at(bucket).is_some_and(|at| at <= mono) {
+            return Ok(false);
+        }
+        // A deferred vector checkpoint may already include later member edits.
+        // Its serialized length is not the predecessor of this metadata change.
+        #[cfg(feature = "vector")]
+        let check_len = table.resident_vector(bucket).is_none();
+        #[cfg(not(feature = "vector"))]
+        let check_len = true;
+        if check_len && Self::renewal_len(table.physical_entry(bucket).value) != value_len {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "renewal length mismatch",
@@ -1243,7 +1289,7 @@ impl ByteStore {
     }
     /// Return the live key's deadline, or a present inner None for a permanent value.
     pub fn expiration(&self, key: &[u8]) -> Option<Option<Instant>> {
-        self.read_deadline(key, |at, _| at)
+        self.peek_expiration_at(key, Instant::now())
     }
 
     /// Inspect a deadline at command time without observing a value or touching LRU/LFU.
@@ -1267,19 +1313,9 @@ impl ByteStore {
     /// Remaining lifetime of a live key, measured under its shared guard.
     /// A permanent key returns `Some(None)`; an absent or expired key returns `None`.
     pub fn ttl(&self, key: &[u8]) -> Option<Option<std::time::Duration>> {
-        self.read_deadline(key, |_, remaining| remaining)
-    }
-
-    fn read_deadline<R>(
-        &self,
-        key: &[u8],
-        live: impl FnOnce(Instant, std::time::Duration) -> R,
-    ) -> Option<Option<R>> {
         let now = Instant::now();
-        self.read_entry_at(key, now, |entry| {
-            let entry = entry?;
-            Some(entry.expires_at.map(|at| live(at, at.duration_since(now))))
-        })
+        self.peek_expiration_at(key, now)
+            .map(|deadline| deadline.map(|at| at.duration_since(now)))
     }
     pub fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
         self.expire_if(key, at, |_| true)

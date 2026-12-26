@@ -145,7 +145,172 @@ pub(super) fn replay_set(
         _ => Err(invalid("set redo lacks a matching predecessor")),
     }
 }
+#[cfg(feature = "vector")]
+impl<const SYNC: bool> PersistentStore<SYNC> {
+    pub(super) fn read_vector<R>(
+        &self,
+        read: impl FnOnce(&crate::ByteStore) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.healthy()?;
+        let result = read(&self.inner)?;
+        // A transaction may have failed while this reader waited for a shard.
+        self.healthy()?;
+        Ok(result)
+    }
+}
+#[cfg(feature = "vector")]
+impl<const SYNC: bool> crate::native::vector::DiskAnnBackend for PersistentStore<SYNC> {
+    fn vec_vadd(
+        &self,
+        key: &[u8],
+        member: &[u8],
+        vector: &[f32],
+        opt: crate::native::VectorAdd<'_>,
+    ) -> io::Result<Option<bool>> {
+        self.healthy()?;
+        let vbytes = super::wire::vector_payload(
+            vector,
+            opt.reduce.unwrap_or(vector.len()),
+            opt.m,
+            opt.ef,
+            opt.quantization as u8,
+        )?;
+        let res = self.inner.vec_vadd_with_wal(
+            key,
+            member,
+            vector,
+            opt,
+            |deadline, no_evict| {
+                let (wall, mono) = self.times()?;
+                let expires_at = super::absolute_deadline(deadline, wall, mono)?;
+                let op = Operation::VectorDelta {
+                    key: Bytes(key),
+                    op: 1,
+                    member: Bytes(member),
+                    vector: Bytes(&vbytes),
+                    attr: opt.attr.map(Bytes),
+                    expires_at,
+                    no_evict,
+                };
+                self.append(&[op])
+            },
+            |_| self.journal.fence(),
+        )?;
+        self.healthy()?;
+        Ok(res)
+    }
+
+    fn vec_vrem(&self, key: &[u8], member: &[u8]) -> io::Result<Option<bool>> {
+        self.healthy()?;
+        let res = self.inner.vec_vrem_with_wal(
+            key,
+            member,
+            |deadline, no_evict| {
+                let (wall, mono) = self.times()?;
+                let expires_at = super::absolute_deadline(deadline, wall, mono)?;
+                let op = Operation::VectorDelta {
+                    key: Bytes(key),
+                    op: 2,
+                    member: Bytes(member),
+                    vector: Bytes(&[]),
+                    attr: None,
+                    expires_at,
+                    no_evict,
+                };
+                self.append(&[op])
+            },
+            || self.append(&[Operation::Delete { key: Bytes(key) }]),
+            |_| self.journal.fence(),
+        )?;
+        self.healthy()?;
+        Ok(res)
+    }
+
+    fn vec_vsetattr(&self, key: &[u8], member: &[u8], attr: &[u8]) -> io::Result<Option<bool>> {
+        self.healthy()?;
+        let res = self.inner.vec_vsetattr_with_wal(
+            key,
+            member,
+            attr,
+            |deadline, no_evict| {
+                let (wall, mono) = self.times()?;
+                let expires_at = super::absolute_deadline(deadline, wall, mono)?;
+                let op = Operation::VectorDelta {
+                    key: Bytes(key),
+                    op: 3,
+                    member: Bytes(member),
+                    vector: Bytes(&[]),
+                    attr: Some(Bytes(attr)),
+                    expires_at,
+                    no_evict,
+                };
+                self.append(&[op])
+            },
+            |_| self.journal.fence(),
+        )?;
+        self.healthy()?;
+        Ok(res)
+    }
+
+    fn vec_vgetattr(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<Vec<u8>>>> {
+        self.read_vector(|store| store.vec_vgetattr(key, member))
+    }
+    fn vec_vemb(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<Vec<f32>>>> {
+        self.read_vector(|store| store.vec_vemb(key, member))
+    }
+    fn vec_vemb_raw(
+        &self,
+        key: &[u8],
+        member: &[u8],
+    ) -> io::Result<Option<Option<crate::native::VectorRaw>>> {
+        self.read_vector(|store| store.vec_vemb_raw(key, member))
+    }
+    fn vec_vlinks(
+        &self,
+        key: &[u8],
+        member: &[u8],
+    ) -> io::Result<Option<Option<crate::native::VectorNeighbors>>> {
+        self.read_vector(|store| store.vec_vlinks(key, member))
+    }
+    fn vec_vrange(
+        &self,
+        key: &[u8],
+        start: &[u8],
+        end: &[u8],
+        count: i64,
+    ) -> io::Result<Option<Vec<Vec<u8>>>> {
+        self.read_vector(|store| store.vec_vrange(key, start, end, count))
+    }
+    fn vec_vrandmember(&self, key: &[u8], count: i64) -> io::Result<Option<Vec<Vec<u8>>>> {
+        self.read_vector(|store| store.vec_vrandmember(key, count))
+    }
+    fn vec_vismember(&self, key: &[u8], member: &[u8]) -> io::Result<Option<bool>> {
+        self.read_vector(|store| store.vec_vismember(key, member))
+    }
+    fn vec_vinfo(&self, key: &[u8]) -> io::Result<Option<crate::native::VectorInfo>> {
+        self.read_vector(|store| store.vec_vinfo(key))
+    }
+    fn vec_vcard(&self, key: &[u8]) -> io::Result<Option<usize>> {
+        self.read_vector(|store| store.vec_vcard(key))
+    }
+    fn vec_vdim(&self, key: &[u8]) -> io::Result<Option<usize>> {
+        self.read_vector(|store| store.vec_vdim(key))
+    }
+    fn vec_vsearch(
+        &self,
+        key: &[u8],
+        query: crate::native::VectorQuery<'_>,
+        opt: &crate::native::VectorSearch<'_>,
+    ) -> io::Result<Option<Option<Vec<crate::native::VectorHit>>>> {
+        self.read_vector(|store| store.vec_vsearch(key, query, opt))
+    }
+}
+
 impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
+    #[cfg(feature = "vector")]
+    fn vector_backend(&self) -> Option<&dyn crate::native::vector::DiskAnnBackend> {
+        Some(self)
+    }
     fn edit_sequence(
         &self,
         key: &[u8],
@@ -248,6 +413,7 @@ impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
         self.inner.stage_members(
             plan,
             self.fixed_deadline_mapping(),
+            || self.journal.fence(),
             &mut |view, rows| {
                 self.healthy()?;
                 run(view, rows)

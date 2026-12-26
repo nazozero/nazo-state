@@ -178,6 +178,8 @@ impl<B: NativeBackend> Native<B> {
                 SetView::List(_) | SetView::Stream(_) | SetView::Scores(_) | SetView::Hash(_) => {
                     return Err(super::wrong_type());
                 }
+                #[cfg(feature = "vector")]
+                SetView::Vector(_) => return Err(super::wrong_type()),
                 SetView::Bytes(v) => v,
             };
             Ok(Ordered::open(v, if expiry::timed(v) { b'u' } else { SET })?
@@ -210,6 +212,8 @@ impl<B: NativeBackend> Native<B> {
                 SetView::List(_) | SetView::Stream(_) | SetView::Scores(_) | SetView::Hash(_) => {
                     return Err(super::wrong_type());
                 }
+                #[cfg(feature = "vector")]
+                SetView::Vector(_) => return Err(super::wrong_type()),
                 SetView::Bytes(v) => v,
             };
             if expiry::timed(v) {
@@ -289,6 +293,8 @@ impl<B: NativeBackend> Native<B> {
             SetView::List(_) | SetView::Stream(_) | SetView::Scores(_) | SetView::Hash(_) => {
                 return Err(super::wrong_type());
             }
+            #[cfg(feature = "vector")]
+            SetView::Vector(_) => return Err(super::wrong_type()),
             SetView::Bytes(v) => v,
         };
         if expiry::timed(v) {
@@ -369,6 +375,8 @@ impl<B: NativeBackend> Native<B> {
                 SetView::List(_) | SetView::Stream(_) | SetView::Scores(_) | SetView::Hash(_) => {
                     return Err(super::wrong_type());
                 }
+                #[cfg(feature = "vector")]
+                SetView::Vector(_) => return Err(super::wrong_type()),
                 SetView::Bytes(raw) => raw,
             };
             if expiry::timed(raw) {
@@ -502,6 +510,9 @@ pub enum SetView<'a> {
     Stream(super::StreamView<'a>),
     Scores(&'a dyn super::ScoreView),
     Hash(&'a dyn super::HashView),
+    #[cfg(feature = "vector")]
+    // Only a physical row owns an image. Transaction overlays expose the type.
+    Vector(Option<&'a crate::byte_memory::ResidentVector>),
     Bytes(Option<&'a [u8]>),
     Resident(&'a super::NativeSet),
     Overlay(
@@ -529,6 +540,8 @@ pub enum RowUse {
     PurgeFields,
     Sequences,
     Scores,
+    #[cfg(feature = "vector")]
+    Vectors,
     // Direct calls and joint operations require every member view.
     Members,
 }
@@ -553,6 +566,10 @@ pub type SetMemberVisit<'a> = &'a mut dyn FnMut(&[u8]) -> io::Result<()>;
 
 #[doc(hidden)]
 pub trait SetBackend {
+    #[cfg(feature = "vector")]
+    fn vector_backend(&self) -> Option<&dyn crate::native::vector::DiskAnnBackend> {
+        None
+    }
     fn put_hash_field(
         &self,
         _key: &[u8],
@@ -593,6 +610,9 @@ pub trait SetBackend {
     }
     fn select_rows(&self, _range: std::ops::Range<usize>) {}
     fn staged_members(&self, _key: &[u8]) -> Option<&dyn StagedMembers> {
+        None
+    }
+    fn remove_staged(&self, _key: &[u8]) -> Option<bool> {
         None
     }
     fn pop_staged(
@@ -640,6 +660,10 @@ pub trait SetBackend {
     fn change_set_index(&self, key: &[u8], xs: &[&[u8]], add: bool) -> Option<io::Result<usize>>;
 }
 impl SetBackend for crate::ByteStore {
+    #[cfg(feature = "vector")]
+    fn vector_backend(&self) -> Option<&dyn crate::native::vector::DiskAnnBackend> {
+        Some(self)
+    }
     fn put_hash_field(&self, key: &[u8], field: &[u8], value: &[u8]) -> Option<io::Result<usize>> {
         self.store_hash_field(key, field, value)
     }
@@ -688,7 +712,7 @@ impl SetBackend for crate::ByteStore {
         true
     }
     fn stage_set(&self, plan: SetPlan<'_>, run: &mut SetRun<'_>) -> Option<io::Result<()>> {
-        self.stage_members(plan, true, run, |_, _| Ok(()))
+        self.stage_members(plan, true, || {}, run, |_, _| Ok(()))
     }
     fn pop_resident(
         &self,

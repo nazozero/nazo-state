@@ -1,15 +1,27 @@
 //! Binary Redis glob bytecode. Literals use two bytes; only character classes
-//! need a 256-bit membership set. Compile once per distinct subscription;
+//! need a 256-bit membership set. Compile once per distinct pattern;
 //! matching neither allocates nor recurses.
 const ANY: u16 = 256;
 const STAR: u16 = 257;
 const CLASS: u16 = 258;
 const NEVER: u16 = 259;
 
-pub(super) struct Glob(Vec<u16>, bool);
+#[derive(Clone, PartialEq)]
+pub struct ByteGlob(Vec<u16>);
 
-impl Glob {
-    pub(super) fn new(mut input: &[u8]) -> Self {
+impl ByteGlob {
+    /// Key and ACL patterns compare byte ranges as unsigned values.
+    pub fn new(input: &[u8]) -> Self {
+        Self::compile(input, false)
+    }
+
+    pub(crate) fn channel(input: &[u8]) -> Self {
+        Self::compile(input, true)
+    }
+
+    fn compile(mut input: &[u8], channel: bool) -> Self {
+        // Flipping the sign bit maps signed channel ranges to unsigned order.
+        let bias = if channel { 0x80 } else { 0 };
         let mut program = Vec::with_capacity(input.len().min(32));
         let mut last_star = false;
         let mut stars = 0;
@@ -48,11 +60,9 @@ impl Glob {
                             }
                             (v, _) => (v, v),
                         };
-                        // Redis's byte ranges compare promoted signed chars,
-                        // including a range crossing 0x7f/0x80.
-                        let (from, to) = (i16::from(from as i8), i16::from(to as i8));
+                        let (from, to) = (from ^ bias, to ^ bias);
                         for v in from.min(to)..=from.max(to) {
-                            let v = v as u8;
+                            let v = v ^ bias;
                             bits[usize::from(v) / 16] |= 1 << (v % 16);
                         }
                     }
@@ -79,24 +89,50 @@ impl Glob {
             }
             last_star = first == b'*';
         }
-        // Match Redis's recursion-depth guard without a recursive matcher.
-        Self(program, stars - usize::from(last_star) > 1000)
+        // Pub/Sub rejects patterns beyond its recursion-depth limit.
+        if channel && stars - usize::from(last_star) > 1000 {
+            return Self(vec![NEVER]);
+        }
+        Self(program)
     }
 
-    pub(super) fn matches(&self, key: &[u8]) -> bool {
-        // Redis only consumes trailing stars after consuming a string byte.
-        // In particular '*' does not match an initially empty channel.
-        if key.is_empty() || self.1 {
-            return key.is_empty() && self.0.is_empty();
+    pub(crate) fn matches_channel(&self, key: &[u8]) -> bool {
+        // A trailing star only applies after consuming a channel byte.
+        if key.is_empty() {
+            return self.0.is_empty();
         }
+        self.run(key, false, None).unwrap()
+    }
+
+    /// Charge each matching step, including retries. None means the budget ran out.
+    #[inline]
+    pub fn matches_with_budget(&self, key: &[u8], budget: &mut usize) -> Option<bool> {
+        self.run(key, false, Some(budget))
+    }
+
+    /// Match an already lowercased pattern against ASCII-folded input.
+    pub fn matches_ascii_lowercase(&self, key: &[u8], mut budget: usize) -> bool {
+        self.run(key, true, Some(&mut budget)).unwrap_or(false)
+    }
+
+    #[inline]
+    fn run(&self, key: &[u8], fold: bool, mut budget: Option<&mut usize>) -> Option<bool> {
         let (mut i, mut j) = (0, 0);
         let mut star = None;
         while let Some(&value) = key.get(j) {
+            if let Some(remaining) = budget.as_deref_mut() {
+                *remaining = remaining.checked_sub(1)?;
+            }
+            let value = if fold {
+                value.to_ascii_lowercase()
+            } else {
+                value
+            };
             let token = self.0.get(i).copied().unwrap_or(NEVER);
             if token == STAR {
                 i += 1;
                 if i == self.0.len() {
-                    return true;
+                    return Some(true);
                 }
                 star = Some((i, j));
                 continue;
@@ -117,9 +153,9 @@ impl Glob {
                 i = *next;
                 j = *consumed;
             } else {
-                return false;
+                return Some(false);
             }
         }
-        self.0[i..].iter().all(|token| *token == STAR)
+        Some(self.0[i..].iter().all(|token| *token == STAR))
     }
 }

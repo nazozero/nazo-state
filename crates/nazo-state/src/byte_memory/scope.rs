@@ -227,11 +227,8 @@ impl TransactionEdit {
             | Self::Value(crate::Change::Keep | crate::Change::Delete)
             | Self::Touch => None,
             Self::Put { .. } => match read.scope_entry(key) {
-                super::ScopeEntry::Sequences { .. }
-                | super::ScopeEntry::Scores { .. }
-                | super::ScopeEntry::Set { .. }
-                | super::ScopeEntry::Hash { .. } => None,
                 super::ScopeEntry::Bytes(row) => row,
+                _ => None,
             },
             _ => read.entry(key),
         }
@@ -293,16 +290,17 @@ impl ByteStore {
         commit: impl FnOnce(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
-        self.transaction_on_shards(physical, &[], run, commit, published)
+        self.transaction_on_shards(physical, &[], run, commit, |_| {}, published)
     }
 
     #[inline]
-    pub(super) fn transaction_on_shards<R>(
+    pub(crate) fn transaction_on_shards<R>(
         &self,
         physical: bool,
         subset: &[usize],
         run: impl FnOnce(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
         commit: impl FnOnce(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()>,
+        mut on_apply_error: impl FnMut(&io::Error),
         published: impl FnOnce(),
     ) -> io::Result<R> {
         let _reclaim = super::access::ReclaimOnExit(self);
@@ -324,6 +322,7 @@ impl ByteStore {
             subset,
             &mut edit as &mut ScopeCallback<'_>,
             &mut commit as &mut ScopeCommit<'_>,
+            &mut on_apply_error,
             &mut publish as &mut dyn FnMut(),
         )?;
         Ok(result.unwrap())
@@ -336,6 +335,7 @@ impl ByteStore {
         subset: &[usize],
         run: &mut ScopeCallback<'_>,
         commit: &mut ScopeCommit<'_>,
+        on_apply_error: &mut dyn FnMut(&io::Error),
         published: &mut dyn FnMut(),
     ) -> io::Result<()> {
         // A rejected result may own application-defined destructors. Declare
@@ -406,6 +406,8 @@ impl ByteStore {
                 if map.get(&key).is_some_and(|slot| match &**slot {
                     Container::Set(s) => s.should_promote(),
                     Container::Sequence(_) | Container::Hash(_) | Container::ZSet(_) => true,
+                    #[cfg(feature = "vector")]
+                    Container::Vector(_) => true,
                 }) {
                     let native = map.remove(&key).unwrap();
                     let previous =
@@ -420,13 +422,16 @@ impl ByteStore {
             if !self.prepare_compact_edit(table, bucket, &key, temp, &mut edit) {
                 continue;
             }
-            if let Some(value) = self.apply_change(
-                table,
-                route,
-                &key,
-                bucket,
-                super::transaction::RowChange::from(edit).inherit(no_evict),
-            ) {
+            if let Some(value) = self
+                .apply_change(
+                    table,
+                    route,
+                    &key,
+                    bucket,
+                    super::transaction::RowChange::from(edit).inherit(no_evict),
+                )
+                .inspect_err(&mut *on_apply_error)?
+            {
                 retired.push(value);
             }
         }

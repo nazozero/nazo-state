@@ -37,7 +37,13 @@ Stream consumer groups are supported for nonblocking `XREADGROUP` (up to 16 stre
 
 `XINFO GROUPS`, `XINFO CONSUMERS`, and `XINFO STREAM [FULL [COUNT n]]` expose stream, group, and consumer statistics from a single snapshot in RESP2 and RESP3. The stream uses a packed layout rather than Redis's radix tree, so it omits radix-tree and unsupported Redis idempotent-producer diagnostics. `SETID` moves the group's read cursor without acknowledging pending entries; the read counter and lag are null when unknown. Stream metadata uses the current pre-release packed format; older pre-release stream values are not compatible.
 
-Vector sets store normalized FP32, per-vector int8 (`Q8`, the default), or bit-packed sign vectors in a persisted HNSW graph. `VADD` accepts binary FP32 and textual VALUES, REDUCE, M, EF, CAS and SETATTR. `VSIM` accepts vectors or a stored member, graph EF, an exact TRUTH scan, EPSILON, attribute FILTER expressions, FILTER-EF, WITHSCORES and WITHATTRIBS. The TCP and embedded paths share the index and the transaction backend. Each key has a 64 MiB encoded-size limit and supports up to 65,536 dimensions. Searches borrow nodes under the shard read guard. Edits rebuild the packed value, retaining its TTL, so write cost grows with the set size. CAS and NOTHREAD use synchronous execution. Redis Query Engine vector fields have their own schemas and distance metrics.
+New cosine Vector Sets use an in-memory DiskANN graph with normalized FP32 (`NOQUANT`), per-vector int8 (`Q8`, the default), or packed sign bits (`BIN`). Binary quantization discards magnitude and can have poor recall on nonnegative data. `VADD` accepts binary FP32 or textual VALUES, REDUCE, M, EF, CAS and SETATTR. `VSIM` accepts vectors or a stored member, graph EF, an exact TRUTH scan over the stored representation, EPSILON, attribute FILTER expressions, FILTER-EF, WITHSCORES and WITHATTRIBS. `VLINKS` may return directed neighbors. CAS applies the row synchronously. NOTHREAD runs the search on the calling thread.
+
+Small sets start with a flat scan. The flat buffer holds up to 4,096 FP32 rows or 2 MiB of vector data, whichever comes first. Q8 and BIN use up to 4,096 rows or 512 KiB. Unfiltered approximate Q8 queries on flat sets select candidates by cosine on the quantized rows, as in the graph. Scores, EPSILON and TRUTH use the stored quantization scales. Further inserts progressively move rows into DiskANN. The first `VLINKS` can start this transfer early by linking the requested member and up to M nearby rows (capped at 64). During migration, `VLINKS` reports actual edges among linked members. Unfiltered FP32 searches combine a flat scan with graph candidates. `TRUTH` always scans both parts exactly. Checkpoints store logical rows for the whole set and only save a graph when the transfer is complete. For approximate `BIN` queries with a full-dimensional input vector, ties at the result boundary can favor candidates whose differing signs correspond to smaller query components. Reported scores still use Hamming distance.
+
+For sustained single-writer loads with up to 1,024 dimensions, the TCP server can delegate edge construction to at most three helpers when at least three reactors are available. A write publishes the row before replying. Only derived links can lag, with up to six queued and three in progress per server. A full queue makes the caller link inline. Graph searches, graph export and removal wait for outstanding links on that set. Exact scans read the stored rows directly. Embedded writes link inline.
+
+The native path logs member changes and checkpoints logical rows in chunks. It supports collections larger than 64 MiB. The 65,536 dimension limit and limits on individual encoded inputs and replies still apply. Operations requiring a complete serialized value may allocate the entire set. Native `COPY` and `DUMP` preserve the stored vector bytes, member IDs and attributes. The destination builds its own derived links. Reading a copied key leaves `WATCH` intact. The 64 MiB RESP bulk limit still applies to a `RESTORE` argument. Imported graphs with explicit links or custom projections retain their 64 MiB packed encoding limit. A disposable `.nzgr` file accelerates restart. If it is missing or invalid, the database rebuilds the index from the logical checkpoint. A build without vector support cannot replay native vector records. Redis Query Engine vector fields have their own schemas and distance metrics.
 
 The `search` feature indexes matching HASH and JSON documents in DB 0. TCP and the embedded command session share `FT.CREATE`, `FT.ALTER SCHEMA ADD`, `FT.SEARCH`, `FT.TAGVALS`, the alias commands, `FT._LIST` and `FT.DROPINDEX` without DD. `FT.INFO` reports index definitions, attributes, indexed document count and indexing status. Source documents, schemas and aliases share the persistence contract. The search cache builds from consistent source snapshots, checks changed shards and expiration deadlines, and reconstitutes secondary indexes after restart. Each index has a 256 MiB estimated working-set budget and an 8 MiB source-document limit.
 
@@ -47,10 +53,11 @@ A collection belongs to one key. Small values can use a compact encoding. Large 
 
 ## Scripting boundary
 
-Neither the standalone service nor the embedded command API ships a Lua
-interpreter. There is no Cargo feature for scripting. Applications that rely
-on `EVAL`, `EVALSHA`, `FCALL`, their read-only variants, `SCRIPT` or `FUNCTION`
-require a scripting-capable server.
+Default builds of the standalone service and embedded command API do not
+link a Lua interpreter. The optional `lua` feature enables `EVAL`, `EVALSHA`,
+`FCALL`, their read-only variants, `SCRIPT` and `FUNCTION` through the
+shared command service. See [Redis command compatibility](redis-compatibility.md)
+for language, resource-budget and native-architecture boundaries.
 
 ## Transactions and blocking commands
 

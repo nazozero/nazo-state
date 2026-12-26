@@ -1,6 +1,7 @@
 use super::{corrupt, invalid};
 use std::{borrow::Cow, io};
 mod distance;
+pub(super) use distance::scan_float;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(u8)]
@@ -9,6 +10,74 @@ pub enum Quantization {
     #[default]
     Q8,
     Binary,
+}
+
+// VNNI multiplies unsigned by signed bytes. Bias each stored byte by
+// 128 and subtract the same query-dependent correction from every dot.
+// Up to 65536 products (including the bias) fit in a signed accumulator.
+pub(super) fn q8_correction<A: diskann_wide::Architecture>(_: A, query: &[u8]) -> Option<i32> {
+    #[cfg(target_arch = "x86_64")]
+    if A::level() == <diskann_wide::arch::x86_64::V4 as diskann_wide::Architecture>::level()
+        && query.len() <= 65536
+        && query.len().is_multiple_of(64)
+    {
+        return Some(128 * query.iter().map(|&x| i32::from(x as i8)).sum::<i32>());
+    }
+    let _ = query;
+    None
+}
+
+#[inline(always)]
+pub(super) fn packed_q8_dot<A: diskann_wide::Architecture>(
+    arch: A,
+    query: &[u8],
+    row: &[u8],
+    bias: i32,
+) -> f32 {
+    use diskann_wide::{SIMDDotProduct, SIMDSumTree, SIMDVector};
+    let mut acc = A::i32x16::splat(arch, 0);
+    for (q, r) in query
+        .as_chunks::<64>()
+        .0
+        .iter()
+        .zip(row.as_chunks::<64>().0)
+    {
+        let q = A::i8x64::from_array(arch, q.map(|x| x as i8));
+        let r = A::u8x64::from_array(arch, r.map(|x| x ^ 128));
+        acc = acc.dot_simd(r, q);
+    }
+    (acc.sum_tree() - bias) as f32
+}
+
+#[inline(always)]
+pub(super) fn q8_dot(a: &[u8], b: &[u8]) -> f32 {
+    // 2^16 products of signed bytes fit in i32. Widen only the
+    // partial sums so that SIMD lanes need not multiply i64s.
+    a.chunks(65536)
+        .zip(b.chunks(65536))
+        .map(|(x, y)| {
+            i64::from(
+                x.iter()
+                    .zip(y)
+                    .map(|(&a, &b)| i32::from(a as i8) * i32::from(b as i8))
+                    .sum::<i32>(),
+            )
+        })
+        .sum::<i64>() as f32
+}
+
+#[inline(always)]
+pub(super) fn q8_distance(dot: f32, a: f32, b: f32, dim: usize) -> f32 {
+    distance::scaled_q8(dot, (a / 127.0) * (b / 127.0), dim).clamp(0.0, 2.0)
+}
+
+#[inline]
+fn binary_distance(hamming: f32, dim: usize) -> f32 {
+    hamming * 2.0 / dim as f32
+}
+
+pub(super) fn binary_similarity(hamming: f32, dim: usize) -> f32 {
+    (1.0 - f64::from(binary_distance(hamming, dim)) / 2.0) as f32
 }
 
 impl Quantization {
@@ -20,7 +89,7 @@ impl Quantization {
         }
     }
 
-    pub(super) fn from_byte(value: u8) -> io::Result<Self> {
+    pub(crate) fn from_byte(value: u8) -> io::Result<Self> {
         match value {
             0 => Ok(Self::Float),
             1 => Ok(Self::Q8),
@@ -38,27 +107,14 @@ impl Quantization {
     }
 
     pub(super) fn encode(self, values: &[f32]) -> io::Result<Embedding<'static>> {
-        if values.iter().any(|v| !v.is_finite()) {
-            return Err(invalid("ERR invalid vector specification"));
-        }
-        let mut squares = 0.0_f32;
-        let (chunks, remainder) = values.as_chunks::<4>();
-        for x in chunks {
-            squares += x[0] * x[0] + x[1] * x[1] + x[2] * x[2] + x[3] * x[3];
-        }
-        for &x in remainder {
-            squares += x * x;
-        }
-        let mut l2 = squares.sqrt();
-        if !l2.is_finite() {
-            return Err(invalid("ERR vector magnitude out of range"));
-        }
-        if l2 == 0.0 {
-            l2 = 1.0;
-        }
+        let l2 = norm(values)?;
         let mut range = 0.0f32;
         let data = match self {
-            Self::Float => values.iter().flat_map(|x| (x / l2).to_le_bytes()).collect(),
+            Self::Float => values
+                .iter()
+                .map(|x| (x / l2).to_le_bytes())
+                .collect::<Vec<_>>()
+                .into_flattened(),
             Self::Q8 => {
                 for x in values {
                     range = range.max((x / l2).abs());
@@ -85,27 +141,22 @@ impl Quantization {
         })
     }
 
+    #[inline(always)]
     pub(super) fn distance(self, dim: usize, a: &Embedding<'_>, b: &Embedding<'_>) -> f32 {
         match self {
             Self::Float => 1.0 - distance::dot(&a.data, &b.data),
-            Self::Q8 => {
-                let dot = a
-                    .data
-                    .iter()
-                    .zip(b.data.iter())
-                    .map(|(&x, &y)| i64::from(x as i8) * i64::from(y as i8))
-                    .sum::<i64>();
-                distance::scaled_q8(dot as f32, (a.range / 127.0) * (b.range / 127.0), dim)
-                    .clamp(0.0, 2.0)
-            }
+            Self::Q8 => q8_distance(q8_dot(&a.data, &b.data), a.range, b.range, dim),
             Self::Binary => {
+                // BIN rows are padded to whole words by bytes().
                 let hamming = a
                     .data
+                    .as_chunks::<8>()
+                    .0
                     .iter()
-                    .zip(b.data.iter())
-                    .map(|(&x, &y)| (x ^ y).count_ones())
+                    .zip(b.data.as_chunks::<8>().0)
+                    .map(|(&x, &y)| (u64::from_ne_bytes(x) ^ u64::from_ne_bytes(y)).count_ones())
                     .sum::<u32>();
-                hamming as f32 * 2.0 / dim as f32
+                binary_distance(hamming as f32, dim)
             }
         }
     }
@@ -141,7 +192,30 @@ impl Quantization {
     }
 }
 
-pub(super) struct Embedding<'a> {
+pub(super) fn norm(values: &[f32]) -> io::Result<f32> {
+    let mut squares = 0.0_f32;
+    let (chunks, remainder) = values.as_chunks::<4>();
+    for x in chunks {
+        squares += x[0] * x[0] + x[1] * x[1] + x[2] * x[2] + x[3] * x[3];
+    }
+    for &x in remainder {
+        squares += x * x;
+    }
+    let mut l2 = squares.sqrt();
+    if !l2.is_finite() {
+        // A non-finite component always propagates through the sum of squares.
+        if values.iter().any(|v| !v.is_finite()) {
+            return Err(invalid("ERR invalid vector specification"));
+        }
+        return Err(invalid("ERR vector magnitude out of range"));
+    }
+    if l2 == 0.0 {
+        l2 = 1.0;
+    }
+    Ok(l2)
+}
+
+pub(crate) struct Embedding<'a> {
     pub data: Cow<'a, [u8]>,
     pub l2: f32,
     pub range: f32,

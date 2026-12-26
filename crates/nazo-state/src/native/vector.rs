@@ -1,5 +1,9 @@
 //! A vector set stores its search graph, quantized vectors and member directory
 //! in one value. Reads borrow that image; a mutation publishes it atomically.
+pub(crate) mod diskann_store;
+mod linking;
+#[doc(hidden)]
+pub use linking::{Link, Linkers};
 mod encoding;
 mod filter;
 mod graph;
@@ -50,6 +54,7 @@ impl Default for VectorAdd<'_> {
     }
 }
 
+#[derive(Clone, Copy)]
 pub enum VectorQuery<'a> {
     Values(&'a [f32]),
     Element(&'a [u8]),
@@ -100,6 +105,41 @@ pub struct VectorRaw {
     pub range: f32,
 }
 pub type VectorNeighbors = Vec<Vec<(Vec<u8>, f64)>>;
+
+#[doc(hidden)]
+pub trait DiskAnnBackend {
+    fn vec_vadd(
+        &self,
+        key: &[u8],
+        member: &[u8],
+        vector: &[f32],
+        opt: VectorAdd<'_>,
+    ) -> io::Result<Option<bool>>;
+    fn vec_vrem(&self, key: &[u8], member: &[u8]) -> io::Result<Option<bool>>;
+    fn vec_vsetattr(&self, key: &[u8], member: &[u8], attr: &[u8]) -> io::Result<Option<bool>>;
+    fn vec_vgetattr(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<Vec<u8>>>>;
+    fn vec_vemb(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<Vec<f32>>>>;
+    fn vec_vemb_raw(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<VectorRaw>>>;
+    fn vec_vlinks(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<VectorNeighbors>>>;
+    fn vec_vrange(
+        &self,
+        key: &[u8],
+        start: &[u8],
+        end: &[u8],
+        count: i64,
+    ) -> io::Result<Option<Vec<Vec<u8>>>>;
+    fn vec_vrandmember(&self, key: &[u8], count: i64) -> io::Result<Option<Vec<Vec<u8>>>>;
+    fn vec_vismember(&self, key: &[u8], member: &[u8]) -> io::Result<Option<bool>>;
+    fn vec_vinfo(&self, key: &[u8]) -> io::Result<Option<VectorInfo>>;
+    fn vec_vcard(&self, key: &[u8]) -> io::Result<Option<usize>>;
+    fn vec_vdim(&self, key: &[u8]) -> io::Result<Option<usize>>;
+    fn vec_vsearch(
+        &self,
+        key: &[u8],
+        query: VectorQuery<'_>,
+        opt: &VectorSearch<'_>,
+    ) -> io::Result<Option<Option<Vec<VectorHit>>>>;
+}
 
 fn random() -> u64 {
     RandomState::new().hash_one(0u64)
@@ -225,6 +265,12 @@ impl<B: NativeBackend> Native<B> {
         if member.len() > MAX_SET_BYTES || opt.attr.is_some_and(|v| v.len() > MAX_SET_BYTES) {
             return Err(invalid("ERR vector set limit exceeded"));
         }
+        if metric == GraphMetric::Cosine
+            && let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(added) = vb.vec_vadd(key, member, vector, opt)?
+        {
+            return Ok(added);
+        }
         self.edit(key, |previous| {
             let view = previous.map(View::open).transpose()?;
             let mut c = view
@@ -265,10 +311,34 @@ impl<B: NativeBackend> Native<B> {
                 vector
             };
             let embedding = c.enc.encode(values)?;
+            // A mixed transaction can create a set through the byte backend.
+            // Publish the same logical image used by COPY so the next resident
+            // operation can promote it without inheriting a packed graph.
+            if view.is_none() && metric == GraphMetric::Cosine {
+                c.serial = 1;
+                let attr = opt.attr.filter(|a| !a.is_empty());
+                c.attrs = usize::from(attr.is_some());
+                let mut image = graph::LogicalImage::new(c, 1, opt.ef)?;
+                image.push(1, member, attr, &embedding)?;
+                return Ok((Change::set(image.finish()), true));
+            }
             let existing = view.as_ref().map(|v| v.find(member)).transpose()?.flatten();
             let old = existing
                 .map(|id| view.as_ref().unwrap().row(id))
                 .transpose()?;
+            let attr = match &old {
+                None => opt.attr,
+                Some(n) => match opt.attr {
+                    None => n.attr,
+                    Some(v) => (!v.is_empty()).then_some(v),
+                },
+            };
+            if let Some(v) = &view
+                && v.logical_ef.is_some()
+            {
+                let image = v.edit_logical(member, existing, Some(&embedding), attr)?;
+                return Ok((Change::set(image), existing.is_none()));
+            }
             let id = existing.unwrap_or_else(|| view.as_ref().map_or(0, |v| v.count));
             let level = old.as_ref().map_or_else(
                 || ((random().trailing_zeros() / 2) as usize).min(15),
@@ -291,13 +361,6 @@ impl<B: NativeBackend> Native<B> {
                         .collect();
                 }
             }
-            let attr = match old {
-                None => opt.attr,
-                Some(n) => match opt.attr {
-                    None => n.attr,
-                    Some(v) => (!v.is_empty()).then_some(v),
-                },
-            };
             let node = Node {
                 member,
                 attr,
@@ -315,6 +378,11 @@ impl<B: NativeBackend> Native<B> {
     }
 
     pub fn vrem(&self, key: &[u8], member: &[u8]) -> io::Result<bool> {
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(removed) = vb.vec_vrem(key, member)?
+        {
+            return Ok(removed);
+        }
         self.edit(key, |previous| {
             let Some(bytes) = previous else {
                 return Ok((Change::Keep, false));
@@ -325,6 +393,10 @@ impl<B: NativeBackend> Native<B> {
             };
             if v.count == 1 {
                 return Ok((Change::Delete, true));
+            }
+            if v.logical_ef.is_some() {
+                let image = v.edit_logical(member, Some(id), None, None)?;
+                return Ok((Change::set(image), true));
             }
             let mut nodes = v.nodes()?;
             let mut ids = (0..v.count)
@@ -360,6 +432,11 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn vinfo(&self, key: &[u8]) -> io::Result<Option<VectorInfo>> {
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(info) = vb.vec_vinfo(key)?
+        {
+            return Ok(Some(info));
+        }
         self.with_vectors(key, |v| {
             Ok(v.map(|v| {
                 let c = v.config;
@@ -378,17 +455,40 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn vcard(&self, key: &[u8]) -> io::Result<usize> {
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(n) = vb.vec_vcard(key)?
+        {
+            return Ok(n);
+        }
         self.with_vectors(key, |v| Ok(v.map_or(0, |v| v.count)))
     }
     pub fn vdim(&self, key: &[u8]) -> io::Result<usize> {
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(d) = vb.vec_vdim(key)?
+        {
+            return Ok(d);
+        }
         self.with_vectors(key, |v| Ok(v.map_or(0, |v| v.config.dim)))
     }
     pub fn vismember(&self, key: &[u8], name: &[u8]) -> io::Result<bool> {
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(ok) = vb.vec_vismember(key, name)?
+        {
+            return Ok(ok);
+        }
         self.with_vectors(key, |v| {
             Ok(v.map(|v| v.find(name)).transpose()?.flatten().is_some())
         })
     }
     pub fn vsetattr(&self, key: &[u8], name: &[u8], attr: &[u8]) -> io::Result<bool> {
+        if attr.len() > MAX_SET_BYTES {
+            return Err(invalid("ERR vector set limit exceeded"));
+        }
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(ok) = vb.vec_vsetattr(key, name, attr)?
+        {
+            return Ok(ok);
+        }
         self.edit(key, |previous| {
             let Some(bytes) = previous else {
                 return Ok((Change::Keep, false));
@@ -397,14 +497,21 @@ impl<B: NativeBackend> Native<B> {
             let Some(id) = v.find(name)? else {
                 return Ok((Change::Keep, false));
             };
-            if attr.len() > MAX_SET_BYTES {
-                return Err(invalid("ERR vector set limit exceeded"));
-            }
-            let image = Update::new(v).set_attr(id, (!attr.is_empty()).then_some(attr))?;
+            let attr = (!attr.is_empty()).then_some(attr);
+            let image = if v.logical_ef.is_some() {
+                v.edit_logical(name, Some(id), Some(&v.row(id)?.embedding), attr)?
+            } else {
+                Update::new(v).set_attr(id, attr)?
+            };
             Ok((Change::set(image), true))
         })
     }
     pub fn vgetattr(&self, key: &[u8], name: &[u8]) -> io::Result<Option<Vec<u8>>> {
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(res) = vb.vec_vgetattr(key, name)?
+        {
+            return Ok(res);
+        }
         self.with_vectors(key, |v| {
             let Some(v) = v else { return Ok(None) };
             let Some(id) = v.find(name)? else {
@@ -414,6 +521,11 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn vemb(&self, key: &[u8], name: &[u8]) -> io::Result<Option<Vec<f32>>> {
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(res) = vb.vec_vemb(key, name)?
+        {
+            return Ok(res);
+        }
         self.with_vectors(key, |v| {
             let Some(v) = v else { return Ok(None) };
             let Some(id) = v.find(name)? else {
@@ -425,6 +537,11 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn vemb_raw(&self, key: &[u8], name: &[u8]) -> io::Result<Option<VectorRaw>> {
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(res) = vb.vec_vemb_raw(key, name)?
+        {
+            return Ok(res);
+        }
         self.with_vectors(key, |v| {
             let Some(v) = v else { return Ok(None) };
             let Some(id) = v.find(name)? else {
@@ -440,11 +557,19 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn vlinks(&self, key: &[u8], name: &[u8]) -> io::Result<Option<VectorNeighbors>> {
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(res) = vb.vec_vlinks(key, name)?
+        {
+            return Ok(res);
+        }
         self.with_vectors(key, |v| {
             let Some(v) = v else { return Ok(None) };
             let Some(id) = v.find(name)? else {
                 return Ok(None);
             };
+            if v.logical_ef.is_some() {
+                return diskann_store::NativeVector::from_logical_view(&v)?.vlinks(name);
+            }
             let row = v.row(id)?;
             let c = v.config;
             (0..=row.level)
@@ -491,6 +616,11 @@ impl<B: NativeBackend> Native<B> {
                 "ERR '-' can only be used as first argument, '+' only as second",
             ));
         }
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(res) = vb.vec_vrange(key, start, end, count)?
+        {
+            return Ok(res);
+        }
         self.with_vectors(key, |v| {
             let mut out = Vec::new();
             let Some(v) = v else { return Ok(out) };
@@ -511,6 +641,11 @@ impl<B: NativeBackend> Native<B> {
     }
 
     pub fn vrandmember(&self, key: &[u8], count: i64) -> io::Result<Vec<Vec<u8>>> {
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(res) = vb.vec_vrandmember(key, count)?
+        {
+            return Ok(res);
+        }
         self.with_vectors(key, |v| {
             let mut out = Vec::new();
             let Some(v) = v else { return Ok(out) };
@@ -572,6 +707,14 @@ impl<B: NativeBackend> Native<B> {
         query: VectorQuery<'_>,
         opt: &VectorSearch<'_>,
     ) -> io::Result<Option<Vec<VectorHit>>> {
+        if opt.count == 0 {
+            return Err(invalid("ERR invalid COUNT"));
+        }
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+            && let Some(res) = vb.vec_vsearch(key, query, opt)?
+        {
+            return Ok(res);
+        }
         self.with_vectors(key, |v| {
             let Some(v) = v else { return Ok(None) };
             let c = v.config;
@@ -595,12 +738,10 @@ impl<B: NativeBackend> Native<B> {
                     c.enc.encode(&c.enc.decode(c.dim, &v.row(id)?.embedding))?
                 }
             };
-            if opt.count == 0 {
-                return Err(invalid("ERR invalid COUNT"));
-            }
             if v.count == 0 {
                 return Ok(Some(Vec::new()));
             }
+            let scan = opt.truth || v.logical_ef.is_some();
             let mut best = BinaryHeap::new();
             let mut collect = |id: usize, rank: u32| -> io::Result<()> {
                 let row = v.row(id)?;
@@ -617,7 +758,7 @@ impl<B: NativeBackend> Native<B> {
                 if f64::from(distance) / 2.0 > opt.epsilon {
                     return Ok(());
                 }
-                if opt.truth
+                if scan
                     && let Some(filter) = opt.filter
                     && !row.attr.is_some_and(|attr| filter.matches(attr))
                 {
@@ -631,7 +772,7 @@ impl<B: NativeBackend> Native<B> {
                 }
                 Ok(())
             };
-            if opt.truth {
+            if scan {
                 for id in 0..v.count {
                     collect(id, c.rank(&q, &v.row(id)?.embedding))?;
                 }

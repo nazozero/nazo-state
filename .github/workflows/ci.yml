@@ -53,14 +53,17 @@ jobs:
       - run: cargo +1.100.0 fmt --all -- --check
       - run: cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo +1.100.0 test -p nazo-state --no-default-features --locked
-      - name: Check standalone document and vector dependencies
+      - name: Check standalone document, vector and Lua dependencies
         run: |
           cargo +1.100.0 check --locked -p nazo-state --no-default-features --features json
           cargo +1.100.0 check --locked -p nazo-state --no-default-features --features vector
+          cargo +1.100.0 check --locked -p nazo-state-server --no-default-features --features lua
       - name: Check reduced native document admission with both WAL modes
         run: cargo +1.100.0 test -p nazo-state --no-default-features --features persistence --locked
       - run: cargo +1.100.0 test -p nazo-state --features persistence --locked
       - run: cargo +1.100.0 test --workspace --all-features --locked
+      - name: Verify strict Lua catalog and cache publication under native WAL faults
+        run: python3 -B crates/nazo-state-server/tests/linux/scripting_catalog_contract.py target/debug/nazo-state-server --output target/script-catalog-contract.json
       - name: Verify TLS transport and node authentication
         run: |
           cargo +1.100.0 build --locked -p nazo-state-server --features tls

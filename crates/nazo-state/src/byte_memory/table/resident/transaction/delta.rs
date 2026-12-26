@@ -8,6 +8,10 @@ use super::{Instant, MemberEdit, MemberGroup, hash};
 #[cfg(feature = "persistence")]
 type JournalEdits<'a, T> = (&'a [T], usize, usize, Option<Instant>, bool);
 impl ContainerDelta {
+    #[cfg(feature = "persistence")]
+    pub(crate) fn renewal(&self) -> Option<(usize, bool)> {
+        (self.previous != self.deadline).then_some((self.len, self.protected))
+    }
     pub(in crate::byte_memory::table::resident) fn members(&self) -> &[Effect] {
         let Effects::Members(ops) = &self.effects else {
             unreachable!()
@@ -50,7 +54,56 @@ impl ContainerDelta {
         };
         Some((ops, self.len, *after, self.deadline, self.protected))
     }
+    #[cfg(all(feature = "vector", feature = "persistence"))]
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn vector_ops(
+        &self,
+    ) -> Option<(
+        &[crate::native::vector::diskann_store::VectorTxOp],
+        usize,
+        usize,
+        usize,
+        u8,
+        bool,
+        Option<Instant>,
+        bool,
+    )> {
+        let Effects::Vector {
+            reset,
+            ops,
+            dim,
+            m,
+            ef,
+            enc,
+            ..
+        } = &self.effects
+        else {
+            return None;
+        };
+        Some((
+            ops,
+            *dim,
+            *m,
+            *ef,
+            *enc,
+            *reset,
+            self.deadline,
+            self.protected,
+        ))
+    }
     pub(in crate::byte_memory) fn validate(&self, entry: ScopeEntry<'_>) -> io::Result<()> {
+        #[cfg(feature = "vector")]
+        if let Effects::Vector { reset, .. } = &self.effects {
+            if matches!(entry, ScopeEntry::Vector { base: Some(_), .. })
+                || (*reset && matches!(entry, ScopeEntry::Bytes(None)))
+            {
+                return Ok(());
+            }
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "vector predecessor changed",
+            ));
+        }
         if let Effects::Sequence(p) = &self.effects {
             if let ScopeEntry::Sequences {
                 base,
@@ -156,7 +209,7 @@ impl ContainerDelta {
         MemberGroup {
             key,
             deadline: self.deadline,
-            renew: (self.previous != self.deadline).then_some((self.len, self.protected)),
+            renew: self.renewal(),
             timed: self.timed.then_some(self.protected),
             edits: self
                 .members()
@@ -210,11 +263,63 @@ impl ByteStore {
     pub(in crate::byte_memory) fn apply_container(
         &self,
         t: &mut Table,
-        (_, id): (u64, usize),
+        (hash, id): (u64, usize),
         key: &[u8],
-        b: Bucket,
+        b: Option<Bucket>,
         d: &ContainerDelta,
-    ) -> Option<crate::byte_memory::table::RetiredPayload> {
+    ) -> io::Result<Option<crate::byte_memory::table::RetiredPayload>> {
+        #[cfg(not(feature = "vector"))]
+        let _ = hash;
+        #[cfg(feature = "vector")]
+        if let Effects::Vector {
+            reset,
+            ops,
+            dim,
+            input_dim,
+            m,
+            ef,
+            enc,
+            start_vec,
+            ..
+        } = &d.effects
+        {
+            // Empty final rows use Change::Delete. A fresh generation has
+            // no predecessor to mutate, even if an expired bucket remains.
+            let (bucket, retired) = if *reset {
+                let nv = crate::native::vector::diskann_store::NativeVector::from_seed(
+                    *dim,
+                    *input_dim,
+                    *m,
+                    *ef,
+                    crate::native::Quantization::from_byte(*enc)?,
+                    start_vec,
+                )?;
+                nv.apply_tx_ops(ops)?;
+                let old = self.install_vector_locked(t, hash, key, nv, d.deadline, d.protected);
+                (t.find(hash, key).expect("installed vector"), old)
+            } else {
+                let bucket = b.expect("validated vector");
+                let rv = t.resident_vector(bucket).expect("validated vector");
+                rv.inner.apply_tx_ops(ops)?;
+                if d.previous != d.deadline {
+                    t.set_deadline(bucket, d.deadline);
+                    self.note(&self.shards[id], key, d.deadline);
+                }
+                let old = if ops.is_empty() {
+                    None
+                } else {
+                    t.invalidate_vector(bucket)
+                };
+                (bucket, old)
+            };
+            t.modified(bucket);
+            t.touch(key);
+            if let Some(word) = d.access {
+                t.set_access_word(bucket, word);
+            }
+            return Ok(retired);
+        }
+        let b = b.expect("validated container");
         if d.previous != d.deadline {
             t.set_deadline(b, d.deadline);
             self.note(&self.shards[id], key, d.deadline);
@@ -248,7 +353,7 @@ impl ByteStore {
         if let Some(word) = d.access {
             t.set_access_word(b, word);
         }
-        old
+        Ok(old)
     }
 }
 

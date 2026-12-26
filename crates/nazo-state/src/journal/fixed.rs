@@ -17,6 +17,19 @@ pub(crate) struct Root {
     pub start: u64,
 }
 
+pub(crate) fn graph_generation(name: &str) -> Option<u64> {
+    let (generation, hash) = name
+        .strip_suffix(".tmp")
+        .unwrap_or(name)
+        .strip_prefix("vector-graph-")?
+        .strip_suffix(".nzgr")?
+        .split_once('-')?;
+    if hash.len() != 16 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    generation.parse().ok()
+}
+
 // Never remove a live generation, including either side of a switch intent.
 pub(crate) fn cleanup(dir: &Path, root: Option<Root>) -> io::Result<()> {
     let area = dir.join(DIR);
@@ -37,6 +50,14 @@ pub(crate) fn cleanup(dir: &Path, root: Option<Root>) -> io::Result<()> {
             ]
             .contains(&entry.path())
         }) {
+            continue;
+        }
+        // Only reclaim names owned by the vector snapshot writer. Keep the
+        // graph for the published snapshot across a WAL switch intent.
+        if let Some(id) = graph_generation(&name)
+            && (name.ends_with(".tmp") || root.is_none_or(|r| r.snapshot != id))
+        {
+            fs::remove_file(entry.path())?;
             continue;
         }
         if matches!(name.as_ref(), "checkpoint.tmp" | "recover.tmp" | "root.tmp")

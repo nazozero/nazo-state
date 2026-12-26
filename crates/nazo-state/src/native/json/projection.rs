@@ -601,3 +601,7 @@ fn function<'a>(
         _ => Term::Missing,
     })
 }
+
+#[cfg(test)]
+#[path = "../../../tests/unit/native/json/regex.rs"]
+mod regex_tests;
