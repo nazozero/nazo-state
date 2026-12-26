@@ -1225,3 +1225,37 @@ fn queued_edges_keep_rows_visible_and_drain_before_reuse() {
     .join()
     .unwrap();
 }
+
+#[test]
+fn first_links_publish_reciprocal_edges_and_leave_the_next_slot_free() {
+    for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
+        let nv = super::NativeVector::from_first(&make_vec(0, 33), 33, 8, 32, enc).unwrap();
+        for i in 0..10u8 {
+            nv.vadd(&[i], &make_vec(i as usize, 33), None).unwrap();
+        }
+        // Make the flat positions differ from external IDs before linking.
+        nv.vrem(&[2]).unwrap();
+        let first = nv.vlinks(&[7]).unwrap().unwrap();
+        let mut peers: Vec<_> = first[0].iter().map(|(name, _)| name[0]).collect();
+        peers.sort_unstable();
+        assert_eq!(peers, [0, 1, 3, 4, 5, 6, 8, 9]);
+        assert!(nv.flat.read().ids.is_empty());
+        for i in peers {
+            let back = nv.vlinks(&[i]).unwrap().unwrap();
+            assert!(back[0].iter().any(|(name, _)| name == &[7]));
+        }
+        nv.vadd(&[10], &make_vec(10, 33), None).unwrap();
+        nv.vrem(&[7]).unwrap();
+        for i in 0..=10u8 {
+            let stored = nv.vemb_raw(&[i]).unwrap();
+            if matches!(i, 2 | 7) {
+                assert!(stored.is_none());
+            } else {
+                assert_eq!(
+                    stored.unwrap().data,
+                    enc.encode(&make_vec(i as usize, 33)).unwrap().data.as_ref()
+                );
+            }
+        }
+    }
+}

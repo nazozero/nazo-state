@@ -9,6 +9,7 @@ use super::{
     encoding::{Embedding, project},
     invalid, projection_mismatch,
 };
+use ahash::RandomState;
 use dashmap::DashMap;
 use diskann_inmem::{
     BitByte, Index, Metric,
@@ -35,7 +36,6 @@ use std::{
     borrow::Cow,
     cmp::Ordering,
     collections::BinaryHeap,
-    hash::{BuildHasher, RandomState},
     io,
     sync::{
         Arc, OnceLock,
@@ -448,7 +448,6 @@ impl VectorIndex {
         }
     }
 
-    #[cfg(feature = "persistence")]
     fn restore_graph_node_raw(
         &self,
         internal: u32,
@@ -480,7 +479,6 @@ impl VectorIndex {
         }
     }
 
-    #[cfg(feature = "persistence")]
     fn finish_restore(&self, max_internal_plus_one: u32) {
         match self {
             Self::Float(idx) => idx.finish_restore(max_internal_plus_one),
@@ -731,9 +729,9 @@ pub(crate) struct NativeVector {
     next_id: AtomicU64,
     serial: AtomicU64,
     writers: [parking_lot::Mutex<()>; 64],
-    member_to_id: DashMap<Vec<u8>, u64>,
-    id_to_member: DashMap<u64, Member>,
-    attrs: DashMap<u64, Vec<u8>>,
+    member_to_id: DashMap<Vec<u8>, u64, RandomState>,
+    id_to_member: DashMap<u64, Member, RandomState>,
+    attrs: DashMap<u64, Vec<u8>, RandomState>,
     meta_bytes: AtomicUsize,
     attr_bytes: AtomicUsize,
     totals: OnceLock<Arc<crate::byte_memory::Totals>>,
@@ -845,9 +843,9 @@ impl NativeVector {
             writers: std::array::from_fn(|_| parking_lot::Mutex::new(())),
             // Avoid probing CPU quotas on the first insert. A pinned reactor
             // would also size every set for a single CPU.
-            member_to_id: DashMap::with_shard_amount(16),
-            id_to_member: DashMap::with_shard_amount(16),
-            attrs: DashMap::with_shard_amount(16),
+            member_to_id: DashMap::with_hasher_and_shard_amount(RandomState::new(), 16),
+            id_to_member: DashMap::with_hasher_and_shard_amount(RandomState::new(), 16),
+            attrs: DashMap::with_hasher_and_shard_amount(RandomState::new(), 16),
             meta_bytes: AtomicUsize::new(0),
             attr_bytes: AtomicUsize::new(0),
             totals: OnceLock::new(),
@@ -1269,6 +1267,45 @@ impl NativeVector {
         }
     }
 
+    // The first exact search has already selected a bounded neighborhood.
+    // Every pair in this tiny graph fits the degree budget. Install it once
+    // instead of searching, pruning and patching reciprocal edges per row.
+    fn seed_graph(&self, flat: &mut Flat, id: u64, seed: &[u64]) -> io::Result<()> {
+        let Some(first) = flat.position(id) else {
+            return Ok(());
+        };
+        let mut rows: Vec<_> = std::iter::once(first)
+            .chain(seed.iter().filter_map(|&other| flat.position(other)))
+            .collect();
+        // Concurrent replacements can make two search hits resolve to
+        // the same live row. Remove each slot once, in descending order.
+        rows.sort_unstable();
+        rows.dedup();
+        let index = VectorIndex::new(self.enc, self.dim, self.m, self.ef, &self.start_vec)?;
+        let width = self.enc.bytes(self.dim);
+        // Slot zero is the hidden entry point. Swap each slot out of its
+        // own list to produce both directions without self-edges.
+        let mut links: Vec<u32> = (1..=rows.len() as u32).collect();
+        index.restore_graph_node_raw(0, None, &[], &links)?;
+        for (offset, &i) in rows.iter().enumerate() {
+            let slot = links[offset];
+            links[offset] = 0;
+            index.restore_graph_node_raw(slot, Some(flat.ids[i]), flat.row(i, width), &links)?;
+            links[offset] = slot;
+        }
+        index.finish_restore(links.len() as u32 + 1);
+        // Keep both partitions intact on any construction error.
+        self.index
+            .set(index)
+            .map_err(|_| io::Error::other("graph already initialized"))?;
+        self.phase.store(LINKING, AOrd::Release);
+
+        for i in rows.into_iter().rev() {
+            self.remove_flat(flat, i);
+        }
+        Ok(())
+    }
+
     pub(crate) fn vlinks(&self, member: &[u8]) -> io::Result<Option<VectorNeighbors>> {
         let Some(id) = self.member_to_id.get(member).map(|r| *r) else {
             return Ok(None);
@@ -1305,10 +1342,10 @@ impl NativeVector {
                 }
             }
             let mut flat = self.flat.write();
-            for target in seed.into_iter().chain([id]) {
-                if let Some(i) = flat.position(target) {
-                    self.link_row(&mut flat, i, true)?;
-                }
+            if self.phase.load(AOrd::Relaxed) == FLAT && self.index.get().is_none() {
+                self.seed_graph(&mut flat, id, &seed)?;
+            } else if let Some(i) = flat.position(id) {
+                self.link_row(&mut flat, i, true)?;
             }
             drop(flat);
             self.sync_accounting();

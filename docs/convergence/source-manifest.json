@@ -2022,8 +2022,8 @@
       "sha256": "0fa253bf20bfdbd46305d39203e6b791683784da1c43d827af7aee9942330ffa"
     },
     "crates/nazo-state/src/native/vector/diskann_store.rs": {
-      "bytes": 80546,
-      "sha256": "6859dccc7627173d2a44483b9a1855299608af6546c91292f880b4c28f1a71f1"
+      "bytes": 82479,
+      "sha256": "614a77f2d73368a2d4bd8660539807fe557a5ee6612491190f6523d267bb7a9d"
     },
     "crates/nazo-state/src/native/vector/encoding.rs": {
       "bytes": 6066,
@@ -2454,8 +2454,8 @@
       "sha256": "681b2d905f76cf3f350629b207852a3f9b467d9238846d740c9da4e3ab227912"
     },
     "crates/nazo-state/tests/unit/native/vector_diskann.rs": {
-      "bytes": 42869,
-      "sha256": "80f460c9b7a998fc3c8240cd2643767478dd70ccee1dd48eef7bd6da85c6e9b0"
+      "bytes": 44241,
+      "sha256": "563e8976e1f31e5f6a27a677648846188e3070803611e993e97c468b025ea0b7"
     },
     "crates/nazo-state/tests/unit/retire.rs": {
       "bytes": 951,
@@ -2886,8 +2886,8 @@
       "sha256": "9bd9518cafc8bc2b6be478d316ead8d38a7f892ce54180a785923558d61e05da"
     },
     "third_party/diskann/diskann-inmem/src/index/mod.rs": {
-      "bytes": 41177,
-      "sha256": "9532914683a0d6199e7d2ba782cdb847950de4d8117fcbfc2ee3ca01c8423455"
+      "bytes": 41499,
+      "sha256": "54e989692800642016431f9802ceac64f279cd30cb7e214c57b7a043d93f43f2"
     },
     "third_party/diskann/diskann-inmem/src/lib.rs": {
       "bytes": 489,
@@ -4310,8 +4310,8 @@
       "sha256": "126c68012722856c2b4bdd52064b30567c7fd2083d48482b272579127cef6505"
     },
     "tools/pgo/README.md": {
-      "bytes": 5628,
-      "sha256": "179c9bc61e576cc5867214beb0063a9c9817164e61a406faf162ff9b6868775c"
+      "bytes": 5742,
+      "sha256": "dda0849c5e340e57df2eb82e6997a5b322c75e14cdbe01535a9ecbbb651fd719"
     },
     "tools/pgo/distribute.py": {
       "bytes": 3905,
@@ -4350,8 +4350,8 @@
       "sha256": "fce753a76617890417d769e55b0211ff97360c6184bbbe783bb127669c279a76"
     },
     "tools/pgo/train.py": {
-      "bytes": 11944,
-      "sha256": "55e5f2e713a259b26b98badc66d49b274e11a6f57debf7cb9ad1999eb40c94b0"
+      "bytes": 12590,
+      "sha256": "b9bf8ba110eb68262116cc99a7344fcb964ca01233fcb6060a015c97a6bfea5e"
     },
     "tools/redis_compat/README.md": {
       "bytes": 5798,

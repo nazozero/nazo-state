@@ -913,10 +913,15 @@ where
                 ),
             );
         }
-        let fut =
-            diskann::graph::algorithms::insert::insert(&mut access, &self.index.graph, internal);
-
-        poll_synchronous(fut)
+        // A link finishes synchronously. Reuse the search and prune
+        // buffers on this writer, without sharing them across threads.
+        use diskann::graph::algorithms::insert::Workspace;
+        thread_local! {
+            static SCRATCH: std::cell::RefCell<Workspace<u32>> = std::cell::RefCell::default();
+        }
+        SCRATCH.with_borrow_mut(|scratch| {
+            poll_synchronous(scratch.run(&mut access, &self.index.graph, internal))
+        })
     }
 
     /// Delete the `id` from the index and fix-up the graph around it.
