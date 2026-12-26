@@ -479,10 +479,6 @@ where
             + self.store.neighbors().allocated_bytes()
             + self.store.tags_allocated_bytes()
     }
-
-    pub(crate) fn neighbor_bytes_written(&self) -> u64 {
-        self.store.neighbors().bytes_written()
-    }
 }
 
 // FIXME: This will be needed when we restore the ability to use `VisitedAndTopK`.

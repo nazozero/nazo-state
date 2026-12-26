@@ -130,20 +130,20 @@ impl ByteStore {
         F: Fn(Option<Instant>, bool) -> io::Result<()>,
         FE: Fn(&io::Error),
     {
-        if vector.is_empty() || vector.iter().any(|v| !v.is_finite()) {
+        if vector.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "ERR invalid vector specification",
             ));
         }
         let (hash, shard) = self.write_route(key);
-        let now = Instant::now();
-        self.promote_canonical_if_needed(shard, hash, key, now)?;
 
         let apply = |nv: &NativeVector, deadline, no_evict| {
             check_add(nv.dim, nv.input_dim, nv.enc, nv.m, vector, opt)?;
+            // Encoding validates the projected norm before the WAL can record it.
+            let encoded = nv.encode_input(vector)?;
             commit_wal(deadline, no_evict)?;
-            nv.vadd(member, vector, opt.attr)
+            nv.add_encoded(member, encoded, opt.attr)
                 .inspect_err(&on_post_wal_err)
         };
         {
@@ -162,6 +162,7 @@ impl ByteStore {
                 }
             }
         }
+        self.promote_canonical_if_needed(shard, hash, key, Instant::now())?;
         // Key lifecycle changes, image invalidation and WATCH publication
         // require the exclusive guard. Recheck the current binding under it.
         let mut table = self.shards[shard].table.write();
@@ -191,19 +192,11 @@ impl ByteStore {
 
         let target_dim = opt.reduce.unwrap_or(vector.len());
         let nv = NativeVector::from_first(vector, target_dim, opt.m, opt.ef, opt.quantization)?;
-        commit_wal(None, false)?;
-        match nv.vadd(member, vector, opt.attr) {
-            Ok(added) => {
-                self.install_vector_locked(&mut table, hash, key, nv, None, false);
-                #[cfg(feature = "key-watch")]
-                table.watches.touch(key);
-                Ok(Some(added))
-            }
-            Err(e) => {
-                on_post_wal_err(&e);
-                Err(e)
-            }
-        }
+        let added = apply(&nv, None, false)?;
+        self.install_vector_locked(&mut table, hash, key, nv, None, false);
+        #[cfg(feature = "key-watch")]
+        table.watches.touch(key);
+        Ok(Some(added))
     }
 
     /// Unified locked `VREM`: holds `table.write()` across membership check, DiskANN delete,

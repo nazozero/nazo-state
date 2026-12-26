@@ -595,11 +595,6 @@ where
         self.representation.allocated_bytes()
     }
 
-    /// Cumulative real bytes written to adjacency lists (for measured write amplification).
-    pub fn neighbor_bytes_written(&self) -> u64 {
-        self.representation.neighbor_bytes_written()
-    }
-
     /// Restore a graph node directly into its exact internal slot (for Graph Snapshot Checkpoint).
     pub fn restore_graph_node(
         &self,

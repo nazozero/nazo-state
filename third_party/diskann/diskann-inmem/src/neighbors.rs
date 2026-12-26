@@ -63,7 +63,6 @@ fn lock_index(i: u32) -> usize {
 pub(crate) struct Neighbors {
     neighbors: Buffer,
     locks: Vec<RwLock<()>>,
-    bytes_written: std::sync::atomic::AtomicU64,
 }
 
 impl Neighbors {
@@ -101,11 +100,7 @@ impl Neighbors {
             .take(LOCK_STRIPES)
             .collect();
 
-        Ok(Self {
-            neighbors,
-            locks,
-            bytes_written: std::sync::atomic::AtomicU64::new(0),
-        })
+        Ok(Self { neighbors, locks })
     }
 
     /// Return the maximum length for any adjacency list.
@@ -131,11 +126,6 @@ impl Neighbors {
 
     pub(crate) fn allocated_bytes(&self) -> usize {
         self.neighbors.allocated_bytes() + self.locks.len() * std::mem::size_of::<RwLock<()>>()
-    }
-
-    pub(crate) fn bytes_written(&self) -> u64 {
-        self.bytes_written
-            .load(std::sync::atomic::Ordering::Relaxed)
     }
 
     pub(crate) fn read_raw(&self, i: u32, out: &mut Vec<u32>) -> bool {
@@ -226,7 +216,6 @@ impl Neighbors {
         Lock {
             ptr: slice.as_non_null().cast::<Id>(),
             capacity: self.max_degree().value(),
-            counter: &self.bytes_written,
             _lock: lock,
         }
     }
@@ -333,7 +322,6 @@ diskann::convert_error!(SetError);
 pub(crate) struct Lock<'a> {
     ptr: NonNull<u32>,
     capacity: usize,
-    counter: &'a std::sync::atomic::AtomicU64,
     _lock: RwLockWriteGuard<'a, ()>,
 }
 
@@ -370,10 +358,6 @@ impl Lock<'_> {
             return Ok(());
         }
         let newlen = len.saturating_add(neighbors.len());
-        self.counter.fetch_add(
-            ((neighbors.len() + 1) * std::mem::size_of::<Id>()) as u64,
-            std::sync::atomic::Ordering::Relaxed,
-        );
 
         if newlen > self.capacity() {
             return Err(TooLong {

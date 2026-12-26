@@ -5,7 +5,9 @@
 use crate::native::{
     Quantization, VectorAdd, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw,
     VectorSearch,
-    vector::diskann_store::{NativeVector, VectorTxOp, filter_range, sample_members},
+    vector::diskann_store::{
+        NativeVector, VectorTxOp, filter_range, sample_members, staged_projection,
+    },
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -131,7 +133,7 @@ impl<'a> Pending<'a> {
         vector: &[f32],
         opt: VectorAdd<'_>,
     ) -> io::Result<bool> {
-        if vector.is_empty() || vector.iter().any(|v| !v.is_finite()) {
+        if vector.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "ERR invalid vector specification",
@@ -145,13 +147,12 @@ impl<'a> Pending<'a> {
                     "ERR invalid REDUCE dimension",
                 ));
             }
+            self.start_vec = staged_projection(vector, target_dim)?.into_owned();
             self.dim = target_dim;
             self.input_dim = vector.len();
             self.m = opt.m.max(2);
             self.ef = opt.ef.max(1);
             self.enc = opt.quantization;
-            self.start_vec =
-                crate::native::vector::diskann_store::initial_projection(vector, target_dim);
             self.created = true;
         } else {
             crate::native::vector::diskann_store::check_add(
@@ -162,6 +163,7 @@ impl<'a> Pending<'a> {
                 vector,
                 opt,
             )?;
+            staged_projection(vector, self.dim)?;
         }
 
         let existed = self.vismember(member);

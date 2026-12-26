@@ -46,7 +46,8 @@ where
             .collect();
 
         Self {
-            forward: DashMap::new(),
+            // The creating thread may be pinned to a single reactor core.
+            forward: DashMap::with_shard_amount(16),
             backward,
             id_limit,
         }

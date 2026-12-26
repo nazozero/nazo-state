@@ -127,8 +127,20 @@ where
         debug_assert!(buffer.len() >= list.len());
 
         let len = list.len();
-        let tag_lookahead = self.tag_lookahead.map(|l| l.get()).unwrap_or(0).min(len);
-        let data_lookahead = self.data_lookahead.map(|l| l.get()).unwrap_or(0).min(len);
+        // A no-op prefetch still resolves both lazy segment addresses. Skip
+        // those loads entirely on builds without a prefetch implementation.
+        let lookahead = |n: Option<NonZeroUsize>| {
+            if cfg!(any(
+                all(target_arch = "x86_64", target_feature = "avx2"),
+                target_arch = "aarch64",
+            )) {
+                n.map_or(0, |n| n.get().min(len))
+            } else {
+                0
+            }
+        };
+        let tag_lookahead = lookahead(self.tag_lookahead);
+        let data_lookahead = lookahead(self.data_lookahead);
 
         for j in list.iter().take(tag_lookahead) {
             // SAFETY: Caller guarantees that all items in `list` are less than `self.id_limit()`,

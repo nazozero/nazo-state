@@ -204,6 +204,18 @@ fn post_wal_fault_fences_standalone_and_transaction() {
     };
     db.vadd_with(b"vk", b"a", &make_vec(1, 16), opt).unwrap();
 
+    // Neither non-finite input nor overflow from finite components may
+    // poison the WAL or fence subsequent valid writes.
+    for x in [f32::MAX, f32::INFINITY, f32::NAN] {
+        assert_eq!(
+            db.vadd_with(b"vk", b"bad", &[x; 16], opt)
+                .unwrap_err()
+                .kind(),
+            std::io::ErrorKind::InvalidInput
+        );
+        assert_eq!(db.vcard(b"vk").unwrap(), 1);
+    }
+
     // 1. Standalone VADD post-WAL fault -> store must fence!
     arm_next_apply_fault(1);
     assert!(db.vadd_with(b"vk", b"b", &make_vec(2, 16), opt).is_err());
@@ -225,6 +237,11 @@ fn post_wal_fault_fences_standalone_and_transaction() {
         let entry = read.scope_entry(b"vk");
         assert!(sets.bind(b"vk", entry, 0, 1));
         let backend = sets.backend().unwrap().vector_backend().unwrap();
+        assert!(
+            backend
+                .vec_vadd(b"vk", b"overflow", &[f32::MAX; 16], opt)
+                .is_err()
+        );
         assert_eq!(
             backend.vec_vadd(b"vk", b"tx_fail", &make_vec(4, 16), opt)?,
             Some(true)
@@ -307,19 +324,29 @@ fn concurrent_vector_growth_accounts_for_all_members_with_access_tracking() {
             ..Default::default()
         })
         .unwrap();
+    let opt = VectorAdd {
+        quantization: Quantization::Float,
+        ..Default::default()
+    };
+    let limit = super::flat_limit(opt.quantization, 33) as u32;
+    let add = |id: u32| {
+        assert!(
+            Native::new(&store)
+                .vadd_with(b"v", &id.to_le_bytes(), &make_vec(id as usize, 33), opt)
+                .unwrap()
+        );
+    };
+    for id in 0..limit {
+        add(id);
+    }
     let start = std::sync::Barrier::new(4);
     std::thread::scope(|scope| {
-        for writer in 0..4u32 {
-            let (store, start) = (&store, &start);
+        for writer in 0..4 {
+            let start = &start;
             scope.spawn(move || {
-                let db = Native::new(store);
                 start.wait();
                 for i in 0..128 {
-                    let id = writer * 128 + i;
-                    assert!(
-                        db.vadd(b"v", &id.to_le_bytes(), &make_vec(id as usize, 32))
-                            .unwrap()
-                    );
+                    add(limit + writer * 128 + i);
                 }
             });
         }
@@ -327,7 +354,16 @@ fn concurrent_vector_growth_accounts_for_all_members_with_access_tracking() {
     let crate::byte_memory::VecLookup::DiskAnn(nv) = store.lookup_vector(b"v").unwrap() else {
         panic!("missing vector set");
     };
-    assert_eq!(nv.len(), 512);
+    assert_eq!(nv.len(), limit as usize + 512);
+    // Check both owners across the transition, including the original flat rows.
+    for id in 0..limit + 512 {
+        let raw = nv.vemb_raw(&id.to_le_bytes()).unwrap().unwrap();
+        let expected: Vec<u8> = make_vec(id as usize, 33)
+            .iter()
+            .flat_map(|x| (x / raw.norm).to_le_bytes())
+            .collect();
+        assert_eq!(raw.data, expected, "member {id}");
+    }
     assert_eq!(
         nv.accounted.load(std::sync::atomic::Ordering::Acquire),
         nv.memory_bytes()

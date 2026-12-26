@@ -39,27 +39,14 @@ impl Quantization {
     }
 
     pub(super) fn encode(self, values: &[f32]) -> io::Result<Embedding<'static>> {
-        if values.iter().any(|v| !v.is_finite()) {
-            return Err(invalid("ERR invalid vector specification"));
-        }
-        let mut squares = 0.0_f32;
-        let (chunks, remainder) = values.as_chunks::<4>();
-        for x in chunks {
-            squares += x[0] * x[0] + x[1] * x[1] + x[2] * x[2] + x[3] * x[3];
-        }
-        for &x in remainder {
-            squares += x * x;
-        }
-        let mut l2 = squares.sqrt();
-        if !l2.is_finite() {
-            return Err(invalid("ERR vector magnitude out of range"));
-        }
-        if l2 == 0.0 {
-            l2 = 1.0;
-        }
+        let l2 = norm(values)?;
         let mut range = 0.0f32;
         let data = match self {
-            Self::Float => values.iter().flat_map(|x| (x / l2).to_le_bytes()).collect(),
+            Self::Float => values
+                .iter()
+                .map(|x| (x / l2).to_le_bytes())
+                .collect::<Vec<_>>()
+                .into_flattened(),
             Self::Q8 => {
                 for x in values {
                     range = range.max((x / l2).abs());
@@ -142,7 +129,30 @@ impl Quantization {
     }
 }
 
-pub(super) struct Embedding<'a> {
+pub(super) fn norm(values: &[f32]) -> io::Result<f32> {
+    let mut squares = 0.0_f32;
+    let (chunks, remainder) = values.as_chunks::<4>();
+    for x in chunks {
+        squares += x[0] * x[0] + x[1] * x[1] + x[2] * x[2] + x[3] * x[3];
+    }
+    for &x in remainder {
+        squares += x * x;
+    }
+    let mut l2 = squares.sqrt();
+    if !l2.is_finite() {
+        // A non-finite component always propagates through the sum of squares.
+        if values.iter().any(|v| !v.is_finite()) {
+            return Err(invalid("ERR invalid vector specification"));
+        }
+        return Err(invalid("ERR vector magnitude out of range"));
+    }
+    if l2 == 0.0 {
+        l2 = 1.0;
+    }
+    Ok(l2)
+}
+
+pub(crate) struct Embedding<'a> {
     pub data: Cow<'a, [u8]>,
     pub l2: f32,
     pub range: f32,

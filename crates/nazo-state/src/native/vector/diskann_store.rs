@@ -655,6 +655,17 @@ impl Flat {
     }
 }
 
+struct Member {
+    name: Box<[u8]>,
+    l2: f32,
+    range: f32,
+}
+
+fn member_bytes(name: &[u8]) -> usize {
+    // Forward and reverse entries each own their copy of the name.
+    size_of::<(Vec<u8>, u64)>() + size_of::<(u64, Member)>() + 2 * name.len()
+}
+
 /// Native DiskANN vector set owned by `Payload::Native(Container::Vector(_))`.
 pub(crate) struct NativeVector {
     owner: std::sync::Weak<Self>,
@@ -673,9 +684,7 @@ pub(crate) struct NativeVector {
     serial: AtomicU64,
     writers: [parking_lot::Mutex<()>; 64],
     member_to_id: DashMap<Vec<u8>, u64>,
-    id_to_member: DashMap<u64, Vec<u8>>,
-    /// Per-vector `(l2_norm, q8_range)` (8 bytes/vec).
-    scales: DashMap<u64, (f32, f32)>,
+    id_to_member: DashMap<u64, Member>,
     attrs: DashMap<u64, Vec<u8>>,
     meta_bytes: AtomicUsize,
     attr_bytes: AtomicUsize,
@@ -684,12 +693,18 @@ pub(crate) struct NativeVector {
     image_materialized: AtomicBool,
 }
 
-pub(crate) fn initial_projection(vector: &[f32], dim: usize) -> Vec<f32> {
+fn projection(vector: &[f32], dim: usize) -> Cow<'_, [f32]> {
     if dim == vector.len() {
-        vector.to_vec()
+        Cow::Borrowed(vector)
     } else {
-        project(vector, dim)
+        Cow::Owned(project(vector, dim))
     }
+}
+
+pub(crate) fn staged_projection(vector: &[f32], dim: usize) -> io::Result<Cow<'_, [f32]>> {
+    let projected = projection(vector, dim);
+    super::encoding::norm(&projected)?;
+    Ok(projected)
 }
 
 pub(crate) fn check_add(
@@ -744,14 +759,7 @@ impl NativeVector {
         if dim == 0 || dim > vector.len() {
             return Err(invalid("invalid vector dimension"));
         }
-        let nv = Self::new(
-            dim,
-            vector.len(),
-            m,
-            ef,
-            enc,
-            &initial_projection(vector, dim),
-        )?;
+        let nv = Self::new(dim, vector.len(), m, ef, enc, &projection(vector, dim))?;
         nv.phase.store(FLAT, AOrd::Relaxed);
         Ok(nv)
     }
@@ -787,10 +795,11 @@ impl NativeVector {
             next_id: AtomicU64::new(1),
             serial: AtomicU64::new(0),
             writers: std::array::from_fn(|_| parking_lot::Mutex::new(())),
-            member_to_id: DashMap::new(),
-            id_to_member: DashMap::new(),
-            scales: DashMap::new(),
-            attrs: DashMap::new(),
+            // Avoid probing CPU quotas on the first insert. A pinned reactor
+            // would also size every set for a single CPU.
+            member_to_id: DashMap::with_shard_amount(16),
+            id_to_member: DashMap::with_shard_amount(16),
+            attrs: DashMap::with_shard_amount(16),
             meta_bytes: AtomicUsize::new(0),
             attr_bytes: AtomicUsize::new(0),
             totals: OnceLock::new(),
@@ -862,17 +871,15 @@ impl NativeVector {
         }
     }
 
-    pub(crate) fn prepare_input<'a>(&self, values: &'a [f32]) -> io::Result<Cow<'a, [f32]>> {
-        if self.input_dim != self.dim {
-            if values.len() != self.input_dim {
-                return Err(projection_mismatch(values.len(), self.input_dim));
-            }
-            Ok(Cow::Owned(project(values, self.dim)))
-        } else if values.len() != self.dim {
-            Err(dimension_mismatch(values.len(), self.dim))
-        } else {
-            Ok(Cow::Borrowed(values))
+    fn prepare_input<'a>(&self, values: &'a [f32]) -> io::Result<Cow<'a, [f32]>> {
+        if values.len() != self.input_dim {
+            return Err(if self.input_dim == self.dim {
+                dimension_mismatch(values.len(), self.dim)
+            } else {
+                projection_mismatch(values.len(), self.input_dim)
+            });
         }
+        Ok(projection(values, self.dim))
     }
 
     pub(super) fn link_slot(&self, slot: u32, values: &[f32]) -> io::Result<()> {
@@ -1010,17 +1017,34 @@ impl NativeVector {
         values: &[f32],
         attr: Option<&[u8]>,
     ) -> io::Result<bool> {
+        self.add_encoded(member, self.encode_input(values)?, attr)
+    }
+
+    pub(crate) fn encode_input(&self, values: &[f32]) -> io::Result<Embedding<'static>> {
+        self.enc.encode(&self.prepare_input(values)?)
+    }
+
+    pub(crate) fn add_encoded(
+        &self,
+        member: &[u8],
+        encoded: Embedding<'_>,
+        attr: Option<&[u8]>,
+    ) -> io::Result<bool> {
         check_injected_fault()?;
-        let projected = self.prepare_input(values)?;
-        let encoded = self.enc.encode(&projected)?;
         let (l2, range) = (encoded.l2, encoded.range);
 
         let existing = self.member_to_id.get(member).map(|r| *r);
         let id = self.next_id.fetch_add(1, AOrd::Relaxed);
         // The graph can discover a new ID as soon as the first back edge
         // is installed. Make that ID resolvable before publishing the row.
-        self.id_to_member.insert(id, member.to_vec());
-        self.scales.insert(id, (l2, range));
+        self.id_to_member.insert(
+            id,
+            Member {
+                name: member.into(),
+                l2,
+                range,
+            },
+        );
         let attr = match attr {
             Some(a) => (!a.is_empty()).then(|| a.to_vec()),
             None => existing.and_then(|old| self.attrs.get(&old).map(|a| a.clone())),
@@ -1035,7 +1059,7 @@ impl NativeVector {
         }
         if existing.is_none() {
             self.meta_bytes
-                .fetch_add(member.len() * 2 + 80, AOrd::Relaxed);
+                .fetch_add(member_bytes(member), AOrd::Relaxed);
         }
         // The member mapping publishes a fully initialized record. A checkpoint
         // holding that mapping can still read the old bytes until publication.
@@ -1051,7 +1075,6 @@ impl NativeVector {
 
     fn remove_metadata(&self, id: u64) {
         self.id_to_member.remove(&id);
-        self.scales.remove(&id);
         if let Some((_, old)) = self.attrs.remove(&id) {
             self.attr_bytes.fetch_sub(old.len() + 32, AOrd::Relaxed);
         }
@@ -1069,7 +1092,7 @@ impl NativeVector {
         self.delete_row(id)?;
         self.remove_metadata(id);
         self.meta_bytes
-            .fetch_sub(member.len() * 2 + 80, AOrd::Relaxed);
+            .fetch_sub(member_bytes(member), AOrd::Relaxed);
         self.serial.fetch_add(1, AOrd::Relaxed);
         self.sync_accounting();
         Ok(true)
@@ -1135,7 +1158,11 @@ impl NativeVector {
         let Some(data) = self.raw_row(id) else {
             return Ok(None);
         };
-        let (norm, range) = self.scales.get(&id).map(|r| *r).unwrap_or((1.0, 0.0));
+        let (norm, range) = self
+            .id_to_member
+            .get(&id)
+            .map(|r| (r.l2, r.range))
+            .unwrap_or((1.0, 0.0));
         Ok(Some(VectorRaw {
             encoding: self.enc,
             data,
@@ -1173,7 +1200,10 @@ impl NativeVector {
     fn scoring_embedding<'a>(&self, id: u64, raw: &'a [u8]) -> Embedding<'a> {
         // FP32 is already normalized and binary distance only needs the bits.
         let (l2, range) = if self.enc == Quantization::Q8 {
-            self.scales.get(&id).map(|r| *r).unwrap_or((1.0, 0.0))
+            self.id_to_member
+                .get(&id)
+                .map(|r| (r.l2, r.range))
+                .unwrap_or((1.0, 0.0))
         } else {
             (1.0, 0.0)
         };
@@ -1232,7 +1262,7 @@ impl NativeVector {
         let nbr_ids = self.index.neighbor_ext_ids(id)?;
         let mut layer = Vec::with_capacity(nbr_ids.len());
         for nb_id in nbr_ids {
-            if let Some(nb_name) = self.id_to_member.get(&nb_id).map(|r| r.clone())
+            if let Some(nb_name) = self.id_to_member.get(&nb_id).map(|r| r.name.to_vec())
                 && let Some(nb_raw) = self.index.get_raw_bytes(nb_id)
             {
                 let emb_b = self.scoring_embedding(nb_id, &nb_raw);
@@ -1361,7 +1391,7 @@ impl NativeVector {
             return Ok(res
                 .into_iter()
                 .filter_map(|Cand(dist, id)| {
-                    let member = self.id_to_member.get(&id)?.clone();
+                    let member = self.id_to_member.get(&id)?.name.to_vec();
                     let attr = opt
                         .attributes
                         .then(|| self.attrs.get(&id).map(|a| a.clone()))
@@ -1422,7 +1452,7 @@ impl NativeVector {
         raw_hits.truncate(opt.count);
         let mut hits = Vec::with_capacity(raw_hits.len());
         for (id, dist) in raw_hits {
-            let Some(member) = self.id_to_member.get(&id).map(|r| r.clone()) else {
+            let Some(member) = self.id_to_member.get(&id).map(|r| r.name.to_vec()) else {
                 continue;
             };
             let score = |raw: &[u8]| {
@@ -1460,9 +1490,9 @@ impl NativeVector {
             let mut rows: Vec<SnapshotRow> = Vec::with_capacity(self.len());
             self.for_each_row(|id, raw| {
                 if let Some(member) = self.id_to_member.get(&id) {
-                    let (l2, range) = self.scales.get(&id).map(|r| *r).unwrap_or((1.0, 0.0));
+                    let (l2, range) = (member.l2, member.range);
                     let attr = self.attrs.get(&id).map(|a| a.clone());
-                    rows.push((id, member.clone(), attr, raw.to_vec(), l2, range));
+                    rows.push((id, member.name.to_vec(), attr, raw.to_vec(), l2, range));
                 }
             });
             rows.sort_by_key(|r| r.0);
@@ -1511,7 +1541,7 @@ impl NativeVector {
             let Some(member) = self.id_to_member.get(&id) else {
                 return;
             };
-            let (l2, range) = self.scales.get(&id).map(|r| *r).unwrap_or((1.0, 0.0));
+            let (l2, range) = (member.l2, member.range);
             let emb = Embedding {
                 data: Cow::Borrowed(raw),
                 l2,
@@ -1519,8 +1549,8 @@ impl NativeVector {
             };
             let decoded = self.enc.decode(self.dim, &emb);
             let attr = self.attrs.get(&id);
-            out.extend_from_slice(&(member.len() as u32).to_le_bytes());
-            out.extend_from_slice(member.as_slice());
+            out.extend_from_slice(&(member.name.len() as u32).to_le_bytes());
+            out.extend_from_slice(&member.name);
             for x in decoded {
                 out.extend_from_slice(&x.to_le_bytes());
             }
@@ -1614,10 +1644,16 @@ impl NativeVector {
         let id = self.next_id.fetch_add(1, AOrd::Relaxed);
         self.index.insert(id, &encoded)?;
         self.member_to_id.insert(member.to_vec(), id);
-        self.id_to_member.insert(id, member.to_vec());
-        self.scales.insert(id, (l2, range));
+        self.id_to_member.insert(
+            id,
+            Member {
+                name: member.into(),
+                l2,
+                range,
+            },
+        );
         self.meta_bytes
-            .fetch_add(member.len() * 2 + 80, AOrd::Relaxed);
+            .fetch_add(member_bytes(member), AOrd::Relaxed);
         if let Some(a) = attr {
             self.attrs.insert(id, a.to_vec());
             self.attr_bytes.fetch_add(a.len() + 32, AOrd::Relaxed);
@@ -1645,9 +1681,10 @@ impl NativeVector {
             let raw = self
                 .raw_row(id)
                 .ok_or_else(|| io::Error::other("missing vector during checkpoint"))?;
-            let (l2, range) = *self
-                .scales
+            let (l2, range) = self
+                .id_to_member
                 .get(&id)
+                .map(|r| (r.l2, r.range))
                 .ok_or_else(|| io::Error::other("missing vector scale"))?;
             let attr = self.attrs.get(&id);
             let attr_slice = attr.as_deref().map(Vec::as_slice).unwrap_or(&[]);
@@ -1908,16 +1945,25 @@ impl PendingVectorRestore {
         for (id, l2, range, member, attr) in self.rows {
             max_id = max_id.max(id);
             nv.meta_bytes
-                .fetch_add(member.len() * 2 + 80, AOrd::Relaxed);
+                .fetch_add(member_bytes(&member), AOrd::Relaxed);
             if nv.member_to_id.insert(member.clone(), id).is_some()
-                || nv.id_to_member.insert(id, member).is_some()
+                || nv
+                    .id_to_member
+                    .insert(
+                        id,
+                        Member {
+                            name: member.into_boxed_slice(),
+                            l2,
+                            range,
+                        },
+                    )
+                    .is_some()
             {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
                     "duplicate checkpoint vector",
                 ));
             }
-            nv.scales.insert(id, (l2, range));
             if let Some(a) = attr {
                 nv.attr_bytes.fetch_add(a.len() + 32, AOrd::Relaxed);
                 nv.attrs.insert(id, a);
