@@ -28,32 +28,56 @@ pub(super) fn q8_correction<A: diskann_wide::Architecture>(_: A, query: &[u8]) -
 }
 
 #[inline(always)]
-pub(super) fn packed_q8<A: diskann_wide::Architecture>(
+pub(super) fn packed_q8_dot<A: diskann_wide::Architecture>(
     arch: A,
-    query: &Embedding<'_>,
-    row: &Embedding<'_>,
+    query: &[u8],
+    row: &[u8],
     bias: i32,
 ) -> f32 {
     use diskann_wide::{SIMDDotProduct, SIMDSumTree, SIMDVector};
     let mut acc = A::i32x16::splat(arch, 0);
     for (q, r) in query
-        .data
         .as_chunks::<64>()
         .0
         .iter()
-        .zip(row.data.as_chunks::<64>().0)
+        .zip(row.as_chunks::<64>().0)
     {
         let q = A::i8x64::from_array(arch, q.map(|x| x as i8));
         let r = A::u8x64::from_array(arch, r.map(|x| x ^ 128));
         acc = acc.dot_simd(r, q);
     }
-    let dot = (acc.sum_tree() - bias) as f32;
-    distance::scaled_q8(
-        dot,
-        (query.range / 127.0) * (row.range / 127.0),
-        query.data.len(),
-    )
-    .clamp(0.0, 2.0)
+    (acc.sum_tree() - bias) as f32
+}
+
+#[inline(always)]
+pub(super) fn q8_dot(a: &[u8], b: &[u8]) -> f32 {
+    // 2^16 products of signed bytes fit in i32. Widen only the
+    // partial sums so that SIMD lanes need not multiply i64s.
+    a.chunks(65536)
+        .zip(b.chunks(65536))
+        .map(|(x, y)| {
+            i64::from(
+                x.iter()
+                    .zip(y)
+                    .map(|(&a, &b)| i32::from(a as i8) * i32::from(b as i8))
+                    .sum::<i32>(),
+            )
+        })
+        .sum::<i64>() as f32
+}
+
+#[inline(always)]
+pub(super) fn q8_distance(dot: f32, a: f32, b: f32, dim: usize) -> f32 {
+    distance::scaled_q8(dot, (a / 127.0) * (b / 127.0), dim).clamp(0.0, 2.0)
+}
+
+#[inline]
+fn binary_distance(hamming: f32, dim: usize) -> f32 {
+    hamming * 2.0 / dim as f32
+}
+
+pub(super) fn binary_similarity(hamming: f32, dim: usize) -> f32 {
+    (1.0 - f64::from(binary_distance(hamming, dim)) / 2.0) as f32
 }
 
 impl Quantization {
@@ -121,25 +145,7 @@ impl Quantization {
     pub(super) fn distance(self, dim: usize, a: &Embedding<'_>, b: &Embedding<'_>) -> f32 {
         match self {
             Self::Float => 1.0 - distance::dot(&a.data, &b.data),
-            Self::Q8 => {
-                // 2^16 products of signed bytes fit in i32. Widen only the
-                // partial sums so that SIMD lanes need not multiply i64s.
-                let dot = a
-                    .data
-                    .chunks(65536)
-                    .zip(b.data.chunks(65536))
-                    .map(|(x, y)| {
-                        i64::from(
-                            x.iter()
-                                .zip(y)
-                                .map(|(&a, &b)| i32::from(a as i8) * i32::from(b as i8))
-                                .sum::<i32>(),
-                        )
-                    })
-                    .sum::<i64>();
-                distance::scaled_q8(dot as f32, (a.range / 127.0) * (b.range / 127.0), dim)
-                    .clamp(0.0, 2.0)
-            }
+            Self::Q8 => q8_distance(q8_dot(&a.data, &b.data), a.range, b.range, dim),
             Self::Binary => {
                 // BIN rows are padded to whole words by bytes().
                 let hamming = a
@@ -150,7 +156,7 @@ impl Quantization {
                     .zip(b.data.as_chunks::<8>().0)
                     .map(|(&x, &y)| (u64::from_ne_bytes(x) ^ u64::from_ne_bytes(y)).count_ones())
                     .sum::<u32>();
-                hamming as f32 * 2.0 / dim as f32
+                binary_distance(hamming as f32, dim)
             }
         }
     }

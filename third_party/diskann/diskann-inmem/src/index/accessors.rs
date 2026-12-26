@@ -583,6 +583,17 @@ impl glue::NeighborAccessor for Prune<'_> {
 }
 
 impl glue::NeighborAccessorMut for Prune<'_> {
+    fn try_append_neighbor(&mut self, id: u32, neighbor: u32, limit: usize) -> ANNResult<bool> {
+        let lock = self.neighbors.lock(id)?;
+        if lock.len() >= limit.min(lock.capacity()) {
+            return Ok(false);
+        }
+        // append checks for a reciprocal edge already installed by a peer.
+        lock.append(&[neighbor])?;
+        self.counters.append_vector(1);
+        Ok(true)
+    }
+
     fn set_neighbors(
         &mut self,
         id: u32,

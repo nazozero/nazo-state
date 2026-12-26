@@ -103,8 +103,10 @@ impl Pending {
             };
             match tx.try_send(link) {
                 Ok(()) => {
+                    if state.active == 0 {
+                        self.busy.store(true, Ordering::Release);
+                    }
                     state.active += 1;
-                    self.busy.store(true, Ordering::Release);
                     true
                 }
                 Err(_) => false,
@@ -118,7 +120,9 @@ impl Pending {
         state.active -= 1;
         if state.active == 0 {
             self.busy.store(state.failed, Ordering::Release);
-            self.ready.notify_all();
+            if state.readers != 0 {
+                self.ready.notify_all();
+            }
         }
     }
 

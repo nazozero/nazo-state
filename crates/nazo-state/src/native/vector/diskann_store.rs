@@ -6,7 +6,7 @@
 use super::{
     Quantization, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw, VectorSearch,
     dimension_mismatch,
-    encoding::{Embedding, project},
+    encoding::{Embedding, packed_q8_dot, project, q8_distance, q8_dot},
     invalid, projection_mismatch,
 };
 use ahash::RandomState;
@@ -144,6 +144,60 @@ enum VectorReader<'a> {
 }
 
 impl VectorReader<'_> {
+    fn search_ann(
+        &self,
+        query: &EncodedVec,
+        k: usize,
+        l_search: usize,
+        filter: Option<&(dyn Fn(&u64) -> bool + Send + Sync)>,
+    ) -> io::Result<Vec<(u64, f32)>> {
+        fn search<T: diskann_inmem::repr::FullPrecision>(
+            r: &IndexRead<'_, Full<T>, u64>,
+            q: &[T],
+            k: usize,
+            ef: usize,
+            filter: Option<&(dyn Fn(&u64) -> bool + Send + Sync)>,
+        ) -> io::Result<Vec<(u64, f32)>> {
+            // EF bounds traversal, not the number of external IDs to resolve.
+            let mut results = vec![Neighbor::new(0u64, 0.0); k];
+            let mut out = BackInserter::new(&mut results);
+            if let Some(pred) = filter {
+                let params = InlineFilterSearch::new(
+                    Knn::new_default(ef).map_err(|e| io::Error::other(format!("{e:?}")))?,
+                    Some(AdaptiveL::default()),
+                );
+                let mut s = r
+                    .filtered_inline(q, pred)
+                    .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
+                let _ = s
+                    .inline_filtered(params, &mut out)
+                    .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
+            } else {
+                let knn = Knn::new_default(ef).map_err(|e| io::Error::other(format!("{e:?}")))?;
+                let _ = r
+                    .search(q, knn, &mut out)
+                    .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
+            }
+            let count = diskann_inmem::diskann::graph::SearchOutputBuffer::current_len(&out);
+            Ok(results
+                .into_iter()
+                .take(count)
+                .map(|n| (*n.id(), *n.distance()))
+                .collect())
+        }
+
+        let ef = l_search.max(k);
+        match (self, query) {
+            (Self::Float(r), EncodedVec::Float(q)) => search(r, q, k, ef, filter),
+            (Self::Q8(r), EncodedVec::Q8(q)) => search(r, q, k, ef, filter),
+            (Self::Binary(r), EncodedVec::Binary(q)) => search(r, q, k, ef, filter),
+            _ => Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "quantization mismatch",
+            )),
+        }
+    }
+
     fn with_bytes<T>(&self, id: u64, visit: impl FnOnce(&[u8]) -> T) -> Option<T> {
         match self {
             #[cfg(target_endian = "big")]
@@ -328,102 +382,6 @@ impl VectorIndex {
                 }
             }
         }
-    }
-
-    fn search_ann(
-        &self,
-        query: &EncodedVec,
-        k: usize,
-        l_search: usize,
-        filter: Option<&(dyn Fn(&u64) -> bool + Send + Sync)>,
-    ) -> io::Result<Vec<(u64, f32)>> {
-        let ef = l_search.max(k);
-        // EF bounds traversal, not the number of external IDs to resolve.
-        let mut results = vec![Neighbor::new(0u64, 0.0); k];
-        let mut out = BackInserter::new(&mut results);
-        match (self, query) {
-            (Self::Float(idx), EncodedVec::Float(q)) => {
-                let r = idx
-                    .read()
-                    .map_err(|e| io::Error::other(format!("diskann read: {e:?}")))?;
-                if let Some(pred) = filter {
-                    let params = InlineFilterSearch::new(
-                        Knn::new_default(ef).map_err(|e| io::Error::other(format!("{e:?}")))?,
-                        Some(AdaptiveL::default()),
-                    );
-                    let mut s = r
-                        .filtered_inline(q.as_slice(), pred)
-                        .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
-                    let _ = s
-                        .inline_filtered(params, &mut out)
-                        .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
-                } else {
-                    let knn =
-                        Knn::new_default(ef).map_err(|e| io::Error::other(format!("{e:?}")))?;
-                    let _ = r
-                        .search(q.as_slice(), knn, &mut out)
-                        .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
-                }
-            }
-            (Self::Q8(idx), EncodedVec::Q8(q)) => {
-                let r = idx
-                    .read()
-                    .map_err(|e| io::Error::other(format!("diskann read: {e:?}")))?;
-                if let Some(pred) = filter {
-                    let params = InlineFilterSearch::new(
-                        Knn::new_default(ef).map_err(|e| io::Error::other(format!("{e:?}")))?,
-                        Some(AdaptiveL::default()),
-                    );
-                    let mut s = r
-                        .filtered_inline(q.as_slice(), pred)
-                        .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
-                    let _ = s
-                        .inline_filtered(params, &mut out)
-                        .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
-                } else {
-                    let knn =
-                        Knn::new_default(ef).map_err(|e| io::Error::other(format!("{e:?}")))?;
-                    let _ = r
-                        .search(q.as_slice(), knn, &mut out)
-                        .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
-                }
-            }
-            (Self::Binary(idx), EncodedVec::Binary(q)) => {
-                let r = idx
-                    .read()
-                    .map_err(|e| io::Error::other(format!("diskann read: {e:?}")))?;
-                if let Some(pred) = filter {
-                    let params = InlineFilterSearch::new(
-                        Knn::new_default(ef).map_err(|e| io::Error::other(format!("{e:?}")))?,
-                        Some(AdaptiveL::default()),
-                    );
-                    let mut s = r
-                        .filtered_inline(q.as_slice(), pred)
-                        .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
-                    let _ = s
-                        .inline_filtered(params, &mut out)
-                        .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
-                } else {
-                    let knn =
-                        Knn::new_default(ef).map_err(|e| io::Error::other(format!("{e:?}")))?;
-                    let _ = r
-                        .search(q.as_slice(), knn, &mut out)
-                        .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
-                }
-            }
-            _ => {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "quantization mismatch",
-                ));
-            }
-        }
-        let count = diskann_inmem::diskann::graph::SearchOutputBuffer::current_len(&out);
-        Ok(results
-            .into_iter()
-            .take(count)
-            .map(|n| (*n.id(), *n.distance()))
-            .collect())
     }
 
     #[cfg(feature = "persistence")]
@@ -647,13 +605,18 @@ fn flat_limit(enc: Quantization, dim: usize) -> usize {
     4096.min(budget / enc.bytes(dim).max(1))
 }
 
+struct Q8Scale {
+    range: f32,
+    inv_norm: f32,
+}
+
 #[derive(Default)]
 struct Flat {
     ids: Vec<u64>,
     blocks: Vec<Vec<u8>>,
-    // Q8 only. Keep the scoring scale beside the flat rows until migration,
-    // avoiding one locked member lookup per distance.
-    ranges: Vec<f32>,
+    // Keep both scales beside Q8 rows until migration. The encoded norm
+    // changes with rounding, while protocol scores use the original range.
+    q8: Vec<Q8Scale>,
 }
 
 impl Flat {
@@ -670,7 +633,7 @@ impl Flat {
 
     fn allocated_bytes(&self) -> usize {
         self.ids.capacity() * size_of::<u64>()
-            + self.ranges.capacity() * size_of::<f32>()
+            + self.q8.capacity() * size_of::<Q8Scale>()
             + self.blocks.capacity() * size_of::<Vec<u8>>()
             + self.blocks.iter().map(Vec::capacity).sum::<usize>()
     }
@@ -682,9 +645,12 @@ impl Flat {
         self.ids.push(id);
         let mut growth = (self.ids.capacity() - prev) * size_of::<u64>();
         if let Some(range) = range {
-            let prev = self.ranges.capacity();
-            self.ranges.push(range);
-            growth += (self.ranges.capacity() - prev) * size_of::<f32>();
+            let prev = self.q8.capacity();
+            self.q8.push(Q8Scale {
+                range,
+                inv_norm: q8_dot(raw, raw).max(1.0).sqrt().recip(),
+            });
+            growth += (self.q8.capacity() - prev) * size_of::<Q8Scale>();
         }
         if block == self.blocks.len() {
             let prev = self.blocks.capacity();
@@ -705,10 +671,10 @@ impl Flat {
         enc: Quantization,
         dim: usize,
         q: &Embedding<'_>,
-        visit: impl FnMut(u64, f32, &[u8]),
+        visit: impl FnMut(u64, f32, f32, &[u8]),
     ) {
         struct Scan<'a, F>(&'a Flat, Quantization, usize, &'a Embedding<'a>, F);
-        impl<A: diskann_wide::Architecture, F: FnMut(u64, f32, &[u8])>
+        impl<A: diskann_wide::Architecture, F: FnMut(u64, f32, f32, &[u8])>
             diskann_wide::arch::Target<A, ()> for Scan<'_, F>
         {
             #[inline(always)]
@@ -722,20 +688,25 @@ impl Flat {
                 let mut i = 0;
                 for block in &flat.blocks {
                     for raw in block.chunks_exact(query.data.len()) {
-                        let row = Embedding {
-                            data: Cow::Borrowed(raw),
-                            l2: 1.0,
-                            range: if enc == Quantization::Q8 {
-                                flat.ranges[i]
-                            } else {
-                                0.0
-                            },
-                        };
-                        let dist = match correction {
-                            Some(bias) => super::encoding::packed_q8(arch, query, &row, bias),
-                            None => enc.distance(dim, query, &row),
-                        };
-                        visit(flat.ids[i], dist, raw);
+                        if enc == Quantization::Q8 {
+                            let scale = &flat.q8[i];
+                            let dot = match correction {
+                                Some(bias) => packed_q8_dot(arch, &query.data, raw, bias),
+                                None => q8_dot(&query.data, raw),
+                            };
+                            // Query norm is constant across the heap. A zero row has dot zero.
+                            let rank = -dot * scale.inv_norm;
+                            let dist = q8_distance(dot, query.range, scale.range, dim);
+                            visit(flat.ids[i], rank, dist, raw);
+                        } else {
+                            let row = Embedding {
+                                data: Cow::Borrowed(raw),
+                                l2: 1.0,
+                                range: 0.0,
+                            };
+                            let dist = enc.distance(dim, query, &row);
+                            visit(flat.ids[i], dist, dist, raw);
+                        }
                         i += 1;
                     }
                 }
@@ -760,8 +731,8 @@ impl Flat {
     }
     fn remove(&mut self, i: usize, width: usize) {
         self.ids.swap_remove(i);
-        if !self.ranges.is_empty() {
-            self.ranges.swap_remove(i);
+        if !self.q8.is_empty() {
+            self.q8.swap_remove(i);
         }
         let (last, _) = Self::location(self.ids.len(), width);
         // Match ids.swap_remove across block boundaries. Keep the vacant
@@ -790,6 +761,17 @@ fn member_bytes(name: &[u8]) -> usize {
     size_of::<(Box<[u8]>, u64)>() + size_of::<(u64, Member)>() + 2 * name.len()
 }
 
+// Use the existing member writer stripes to partition the name index.
+// Only the short publication step needs exclusive access to names. Readers
+// can still see the old version during WAL append and graph insertion.
+type MemberIds = parking_lot::RwLock<ahash::AHashMap<Box<[u8]>, u64>>;
+
+#[derive(Default)]
+struct MemberStripe {
+    writer: parking_lot::Mutex<()>,
+    ids: OnceLock<Box<MemberIds>>,
+}
+
 /// Native DiskANN vector set owned by `Payload::Native(Container::Vector(_))`.
 pub(crate) struct NativeVector {
     owner: std::sync::Weak<Self>,
@@ -806,10 +788,10 @@ pub(crate) struct NativeVector {
     phase: AtomicU8,
     next_id: AtomicU64,
     serial: AtomicU64,
-    writers: [parking_lot::Mutex<()>; 64],
-    member_to_id: DashMap<Box<[u8]>, u64, RandomState>,
+    members: [MemberStripe; 64],
+    live: AtomicUsize,
     id_to_member: DashMap<u64, Member, RandomState>,
-    attrs: DashMap<u64, Vec<u8>, RandomState>,
+    attrs: std::sync::LazyLock<DashMap<u64, Vec<u8>, RandomState>>,
     meta_bytes: AtomicUsize,
     attr_bytes: AtomicUsize,
     totals: OnceLock<Arc<crate::byte_memory::Totals>>,
@@ -863,14 +845,43 @@ pub(crate) fn check_add(
 }
 
 impl NativeVector {
+    fn stripe(&self, member: &[u8]) -> &MemberStripe {
+        &self.members[xxhash_rust::xxh3::xxh3_64(member) as usize % self.members.len()]
+    }
+
+    fn member_id(&self, member: &[u8]) -> Option<u64> {
+        self.stripe(member).ids.get()?.read().get(member).copied()
+    }
+
+    // Publish cardinality while holding the same guard as the mapping.
+    // VSIM and VCARD then need no read locks across unrelated stripes.
+    fn publish_member(&self, member: &[u8], id: u64) -> bool {
+        let mut ids = self
+            .stripe(member)
+            .ids
+            .get_or_init(Default::default)
+            .write();
+        let added = ids.insert(member.into(), id).is_none();
+        if added {
+            self.live.fetch_add(1, AOrd::Relaxed);
+        }
+        added
+    }
+
+    fn directories(&self) -> impl Iterator<Item = &MemberIds> {
+        self.members
+            .iter()
+            .filter_map(|s| s.ids.get().map(Box::as_ref))
+    }
+
     // Shared table guards allow unrelated adds. Serialize WAL publication and
     // application for a single member, including the check for a cached image.
     pub(crate) fn writer(&self, member: &[u8]) -> parking_lot::MutexGuard<'_, ()> {
-        self.writers[xxhash_rust::xxh3::xxh3_64(member) as usize % self.writers.len()].lock()
+        self.stripe(member).writer.lock()
     }
 
     pub(crate) fn writers(&self) -> [parking_lot::MutexGuard<'_, ()>; 64] {
-        self.writers.each_ref().map(|lock| lock.lock())
+        self.members.each_ref().map(|stripe| stripe.writer.lock())
     }
 
     pub(crate) fn from_first(
@@ -918,12 +929,13 @@ impl NativeVector {
             phase: AtomicU8::new(LINKED),
             next_id: AtomicU64::new(1),
             serial: AtomicU64::new(0),
-            writers: std::array::from_fn(|_| parking_lot::Mutex::new(())),
-            // Avoid probing CPU quotas on the first insert. A pinned reactor
-            // would also size every set for a single CPU.
-            member_to_id: DashMap::with_hasher_and_shard_amount(RandomState::new(), 16),
+            members: std::array::from_fn(|_| MemberStripe::default()),
+            live: AtomicUsize::new(0),
+            // Avoid probing CPU quotas on a pinned reactor.
             id_to_member: DashMap::with_hasher_and_shard_amount(RandomState::new(), 16),
-            attrs: DashMap::with_hasher_and_shard_amount(RandomState::new(), 16),
+            attrs: std::sync::LazyLock::new(|| {
+                DashMap::with_hasher_and_shard_amount(RandomState::new(), 16)
+            }),
             meta_bytes: AtomicUsize::new(0),
             attr_bytes: AtomicUsize::new(0),
             totals: OnceLock::new(),
@@ -974,11 +986,11 @@ impl NativeVector {
     }
 
     pub(crate) fn len(&self) -> usize {
-        self.member_to_id.len()
+        self.live.load(AOrd::Relaxed)
     }
 
     pub(crate) fn is_empty(&self) -> bool {
-        self.member_to_id.is_empty()
+        self.len() == 0
     }
 
     pub(crate) fn info(&self) -> VectorInfo {
@@ -1159,7 +1171,7 @@ impl NativeVector {
         check_injected_fault()?;
         let (l2, range) = (encoded.l2, encoded.range);
 
-        let existing = self.member_to_id.get(member).map(|r| *r);
+        let existing = self.member_id(member);
         let id = self.next_id.fetch_add(1, AOrd::Relaxed);
         // The graph can discover a new ID as soon as the first back edge
         // is installed. Make that ID resolvable before publishing the row.
@@ -1189,7 +1201,7 @@ impl NativeVector {
         }
         // The member mapping publishes a fully initialized record. A checkpoint
         // holding that mapping can still read the old bytes until publication.
-        self.member_to_id.insert(member.into(), id);
+        self.publish_member(member, id);
         if let Some(old_id) = existing {
             self.delete_row(old_id)?;
             self.remove_metadata(old_id);
@@ -1209,12 +1221,15 @@ impl NativeVector {
     /// Delete `member`. Strict error propagation — never ignores `inplace_delete` errors.
     pub(crate) fn vrem(&self, member: &[u8]) -> io::Result<bool> {
         check_injected_fault()?;
-        let Some(id_ref) = self.member_to_id.get(member) else {
+        let Some(names) = self.stripe(member).ids.get() else {
             return Ok(false);
         };
-        let id = *id_ref;
-        drop(id_ref);
-        self.member_to_id.remove(member);
+        let mut ids = names.write();
+        let Some(id) = ids.remove(member) else {
+            return Ok(false);
+        };
+        self.live.fetch_sub(1, AOrd::Relaxed);
+        drop(ids);
         self.delete_row(id)?;
         self.remove_metadata(id);
         self.meta_bytes
@@ -1226,11 +1241,9 @@ impl NativeVector {
 
     pub(crate) fn vsetattr(&self, member: &[u8], attr: &[u8]) -> io::Result<bool> {
         check_injected_fault()?;
-        let Some(id_ref) = self.member_to_id.get(member) else {
+        let Some(id) = self.member_id(member) else {
             return Ok(false);
         };
-        let id = *id_ref;
-        drop(id_ref);
         if attr.is_empty() {
             if let Some((_, old)) = self.attrs.remove(&id) {
                 self.attr_bytes.fetch_sub(old.len() + 32, AOrd::Relaxed);
@@ -1269,16 +1282,16 @@ impl NativeVector {
     }
 
     pub(crate) fn vgetattr(&self, member: &[u8]) -> Option<Vec<u8>> {
-        let id = *self.member_to_id.get(member)?;
+        let id = self.member_id(member)?;
         self.attrs.get(&id).map(|a| a.clone())
     }
 
     pub(crate) fn vismember(&self, member: &[u8]) -> bool {
-        self.member_to_id.contains_key(member)
+        self.member_id(member).is_some()
     }
 
     pub(crate) fn vemb_raw(&self, member: &[u8]) -> io::Result<Option<VectorRaw>> {
-        let Some(id) = self.member_to_id.get(member).map(|r| *r) else {
+        let Some(id) = self.member_id(member) else {
             return Ok(None);
         };
         let Some(data) = self.raw_row(id) else {
@@ -1310,7 +1323,11 @@ impl NativeVector {
     }
 
     pub(crate) fn all_members(&self) -> Vec<Vec<u8>> {
-        self.member_to_id.iter().map(|e| e.key().to_vec()).collect()
+        let mut names = Vec::with_capacity(self.len());
+        for ids in self.directories() {
+            names.extend(ids.read().keys().map(|name| name.to_vec()));
+        }
+        names
     }
 
     pub(crate) fn vrange(&self, start: &[u8], end: &[u8], count: i64) -> io::Result<Vec<Vec<u8>>> {
@@ -1380,7 +1397,7 @@ impl NativeVector {
     }
 
     pub(crate) fn vlinks(&self, member: &[u8]) -> io::Result<Option<VectorNeighbors>> {
-        let Some(id) = self.member_to_id.get(member).map(|r| *r) else {
+        let Some(id) = self.member_id(member) else {
             return Ok(None);
         };
         let Some(raw_a) = self.vemb_raw(member)? else {
@@ -1404,10 +1421,10 @@ impl NativeVector {
                     ..Default::default()
                 };
                 for hit in self.vsearch(VectorQuery::Element(member), &opts)? {
-                    if let Some(other) = self.member_to_id.get(hit.member.as_slice())
-                        && *other != id
+                    if let Some(other) = self.member_id(&hit.member)
+                        && other != id
                     {
-                        seed.push(*other);
+                        seed.push(other);
                         if seed.len() == degree {
                             break;
                         }
@@ -1466,7 +1483,8 @@ impl NativeVector {
                 }
             }
         };
-        if opt.count == 0 || self.is_empty() {
+        let len = self.len();
+        if opt.count == 0 || len == 0 {
             return Ok(Vec::new());
         }
 
@@ -1494,12 +1512,16 @@ impl NativeVector {
         };
         if opt.truth
             || self.phase.load(AOrd::Acquire) != LINKED
-            || opt.count >= self.len()
+            || opt.count >= len
             || !self.links.drain()
         {
             // Exact scans and the flat part of a migration share one top-k heap.
             #[derive(PartialEq)]
-            struct Cand(f32, u64);
+            struct Cand {
+                rank: f32,
+                dist: f32,
+                id: u64,
+            }
             impl Eq for Cand {}
             impl PartialOrd for Cand {
                 fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
@@ -1508,44 +1530,51 @@ impl NativeVector {
             }
             impl Ord for Cand {
                 fn cmp(&self, other: &Self) -> Ordering {
-                    self.0.total_cmp(&other.0)
+                    self.rank.total_cmp(&other.rank)
                 }
             }
-            let len = self.len();
             let mut heap: BinaryHeap<Cand> = BinaryHeap::with_capacity(k.min(len));
-            let mut consider = |id, dist: f32| {
-                if heap.len() == k && heap.peek().is_some_and(|worst| dist >= worst.0)
+            let mut consider = |id, rank: f32, dist: f32| {
+                if heap.len() == k && heap.peek().is_some_and(|worst| rank >= worst.rank)
                     || 1.0 - f64::from(dist) / 2.0 < min_sim
                 {
                     return;
                 }
                 if heap.len() == k {
-                    *heap.peek_mut().unwrap() = Cand(dist, id);
+                    *heap.peek_mut().unwrap() = Cand { rank, dist, id };
                 } else {
-                    heap.push(Cand(dist, id));
+                    heap.push(Cand { rank, dist, id });
                 }
             };
+
             let block = (opt.filter.is_none() && self.phase.load(AOrd::Acquire) != LINKED)
                 .then(|| self.flat.read());
+            // Match DiskANN's Q8 cosine selection while all rows are flat.
+            // Mixed scans must use one metric across both partitions.
+            let cosine = self.enc == Quantization::Q8
+                && !opt.truth
+                && opt.count < len
+                && block.is_some()
+                && self.phase.load(AOrd::Relaxed) == FLAT;
             if let Some(flat) = block {
                 if self.enc == Quantization::Float {
                     let mut i = 0;
                     super::encoding::scan_float(&q_emb.data, &flat.blocks, |dist| {
-                        consider(flat.ids[i], dist);
+                        consider(flat.ids[i], dist, dist);
                         i += 1;
                     });
                 } else {
-                    flat.scan_quantized(self.enc, self.dim, &q_emb, |id, d, _| consider(id, d));
+                    flat.scan_quantized(self.enc, self.dim, &q_emb, |id, rank, dist, _| {
+                        consider(id, if cosine { rank } else { dist }, dist);
+                    });
                 }
                 // Keep the guard until both partitions have been searched.
                 // A concurrent transfer must not hide or duplicate a row.
                 if self.phase.load(AOrd::Relaxed) != FLAT {
                     let mut score = |id, raw: &[u8]| {
-                        consider(
-                            id,
-                            self.enc
-                                .distance(self.dim, &q_emb, &self.scoring_embedding(id, raw)),
-                        );
+                        let row = self.scoring_embedding(id, raw);
+                        let dist = self.enc.distance(self.dim, &q_emb, &row);
+                        consider(id, dist, dist);
                     };
                     if !opt.truth
                         && self.enc == Quantization::Float
@@ -1554,11 +1583,10 @@ impl NativeVector {
                     {
                         let q = raw_to_encoded(self.enc, &q_emb.data)?;
                         let index = self.graph()?;
-                        let hits = index.search_ann(&q, opt.count, opt.ef, None)?;
                         let reader = index
                             .reader()
                             .ok_or_else(|| io::Error::other("vector read failed"))?;
-                        for (id, _) in hits {
+                        for (id, _) in reader.search_ann(&q, opt.count, opt.ef, None)? {
                             reader.with_bytes(id, |raw| score(id, raw));
                         }
                     } else {
@@ -1574,17 +1602,24 @@ impl NativeVector {
                         }
                     }
                     let cand = self.scoring_embedding(id, raw);
-                    consider(id, self.enc.distance(self.dim, &q_emb, &cand));
+                    let dist = self.enc.distance(self.dim, &q_emb, &cand);
+                    consider(id, dist, dist);
                 });
             }
-            let mut res = heap.into_sorted_vec();
+            let mut res = if cosine {
+                let mut rows = heap.into_vec();
+                rows.sort_unstable_by(|a, b| a.dist.total_cmp(&b.dist));
+                rows
+            } else {
+                heap.into_sorted_vec()
+            };
             if let Some(values) = tie_query {
                 rank_boundary(
                     &mut res,
                     opt.count,
-                    |c| c.0,
+                    |c| c.dist,
                     |c| {
-                        self.with_row(c.1, |bits| {
+                        self.with_row(c.id, |bits| {
                             binary_mismatch(values, &q_emb.data, bits).to_bits()
                         })
                         .unwrap_or(u32::MAX)
@@ -1594,7 +1629,7 @@ impl NativeVector {
             }
             return Ok(res
                 .into_iter()
-                .filter_map(|Cand(dist, id)| {
+                .filter_map(|Cand { dist, id, .. }| {
                     let member = self.id_to_member.get(&id)?.name.to_vec();
                     let attr = opt
                         .attributes
@@ -1610,18 +1645,18 @@ impl NativeVector {
         }
 
         let q_enc = raw_to_encoded(self.enc, &q_emb.data)?;
-        let index = self.graph()?;
+        let reader = self
+            .graph()?
+            .reader()
+            .ok_or_else(|| io::Error::other("vector read failed"))?;
         let mut raw_hits = if let Some(f) = opt.filter {
             let pred = |id: &u64| self.attrs.get(id).is_some_and(|a| f.matches(a.as_slice()));
-            index.search_ann(&q_enc, k, l_search, Some(&pred))?
+            reader.search_ann(&q_enc, k, l_search, Some(&pred))?
         } else {
-            index.search_ann(&q_enc, k, l_search, None)?
+            reader.search_ann(&q_enc, k, l_search, None)?
         };
 
-        let reader = index.reader();
-        if let Some(values) = tie_query
-            && let Some(reader) = &reader
-        {
+        if let Some(values) = tie_query {
             rank_boundary(
                 &mut raw_hits,
                 opt.count,
@@ -1638,17 +1673,28 @@ impl NativeVector {
         raw_hits.truncate(opt.count);
         let mut hits = Vec::with_capacity(raw_hits.len());
         for (id, dist) in raw_hits {
-            let Some(member) = self.id_to_member.get(&id).map(|r| r.name.to_vec()) else {
+            let Some((member, l2, range)) = self
+                .id_to_member
+                .get(&id)
+                .map(|r| (r.name.to_vec(), r.l2, r.range))
+            else {
                 continue;
             };
-            let score = |raw: &[u8]| {
-                let cand_emb = self.scoring_embedding(id, raw);
-                f64::from(self.enc.similarity(self.dim, &q_emb, &cand_emb))
+            let score = if self.enc == Quantization::Binary {
+                // The graph already returned the exact Hamming count.
+                f64::from(super::encoding::binary_similarity(dist, self.dim))
+            } else {
+                reader
+                    .with_bytes(id, |raw| {
+                        let row = Embedding {
+                            data: Cow::Borrowed(raw),
+                            l2,
+                            range,
+                        };
+                        f64::from(self.enc.similarity(self.dim, &q_emb, &row))
+                    })
+                    .unwrap_or_else(|| 1.0 - f64::from(dist) / 2.0)
             };
-            let score = reader
-                .as_ref()
-                .and_then(|r| r.with_bytes(id, score))
-                .unwrap_or_else(|| 1.0 - f64::from(dist) / 2.0);
             if score < min_sim {
                 continue;
             }
@@ -1829,7 +1875,7 @@ impl NativeVector {
         let (encoded, l2, range) = encode_vector(self.enc, self.dim, projected)?;
         let id = self.next_id.fetch_add(1, AOrd::Relaxed);
         self.graph()?.insert(id, &encoded)?;
-        self.member_to_id.insert(member.into(), id);
+        self.publish_member(member, id);
         self.id_to_member.insert(
             id,
             Member {
@@ -1862,33 +1908,33 @@ impl NativeVector {
         let mut digest = crc32fast::Hasher::new();
         // Iterate by member, not by graph slot: an overwrite never produces
         // two logical rows, even when it moves to another slot during export.
-        for entry in self.member_to_id.iter() {
-            let (member, &id) = entry.pair();
-            let raw = self
-                .raw_row(id)
-                .ok_or_else(|| io::Error::other("missing vector during checkpoint"))?;
-            let (l2, range) = self
-                .id_to_member
-                .get(&id)
-                .map(|r| (r.l2, r.range))
-                .ok_or_else(|| io::Error::other("missing vector scale"))?;
-            let attr = self.attrs.get(&id);
-            let attr_slice = attr.as_deref().map(Vec::as_slice).unwrap_or(&[]);
-            buf.extend_from_slice(&id.to_le_bytes());
-            buf.extend_from_slice(&l2.to_le_bytes());
-            buf.extend_from_slice(&range.to_le_bytes());
-            buf.extend_from_slice(&(member.len() as u32).to_le_bytes());
-            buf.extend_from_slice(member);
-            buf.extend_from_slice(&(raw.len() as u32).to_le_bytes());
-            buf.extend_from_slice(&raw);
-            buf.extend_from_slice(&(attr_slice.len() as u32).to_le_bytes());
-            buf.extend_from_slice(attr_slice);
-            drop(attr);
-            drop(entry);
-            if buf.len() >= CHUNK_TARGET {
-                digest.update(&buf);
-                emit(1, &buf)?;
-                buf.clear();
+        for ids in self.directories() {
+            for (member, &id) in ids.read().iter() {
+                let raw = self
+                    .raw_row(id)
+                    .ok_or_else(|| io::Error::other("missing vector during checkpoint"))?;
+                let (l2, range) = self
+                    .id_to_member
+                    .get(&id)
+                    .map(|r| (r.l2, r.range))
+                    .ok_or_else(|| io::Error::other("missing vector scale"))?;
+                let attr = self.attrs.get(&id);
+                let attr_slice = attr.as_deref().map(Vec::as_slice).unwrap_or(&[]);
+                buf.extend_from_slice(&id.to_le_bytes());
+                buf.extend_from_slice(&l2.to_le_bytes());
+                buf.extend_from_slice(&range.to_le_bytes());
+                buf.extend_from_slice(&(member.len() as u32).to_le_bytes());
+                buf.extend_from_slice(member);
+                buf.extend_from_slice(&(raw.len() as u32).to_le_bytes());
+                buf.extend_from_slice(&raw);
+                buf.extend_from_slice(&(attr_slice.len() as u32).to_le_bytes());
+                buf.extend_from_slice(attr_slice);
+                drop(attr);
+                if buf.len() >= CHUNK_TARGET {
+                    digest.update(&buf);
+                    emit(1, &buf)?;
+                    buf.clear();
+                }
             }
         }
         if !buf.is_empty() {
@@ -2133,10 +2179,7 @@ impl PendingVectorRestore {
             max_id = max_id.max(id);
             nv.meta_bytes
                 .fetch_add(member_bytes(&member), AOrd::Relaxed);
-            if nv
-                .member_to_id
-                .insert(member.as_slice().into(), id)
-                .is_some()
+            if !nv.publish_member(&member, id)
                 || nv
                     .id_to_member
                     .insert(

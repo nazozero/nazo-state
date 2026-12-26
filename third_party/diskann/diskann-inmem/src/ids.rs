@@ -47,7 +47,7 @@ where
 
         Self {
             // The creating thread may be pinned to a single reactor core.
-            forward: DashMap::with_shard_amount(16),
+            forward: DashMap::with_shard_amount(32),
             backward,
             id_limit,
         }

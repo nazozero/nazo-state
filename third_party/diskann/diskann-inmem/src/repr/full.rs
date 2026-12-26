@@ -1025,23 +1025,34 @@ impl FullPrecision for i8 {}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct BitByte(pub u8);
 
-#[derive(Debug, Clone, Copy)]
-struct BitHamming;
+// Select POPCNT support once per accessor, as for the integer distances.
+#[derive(Debug)]
+struct Bits;
+impl diskann_wide::lifetime::AddLifetime for Bits {
+    type Of<'a> = UnalignedSlice<'a, BitByte>;
+}
+
+#[derive(Debug)]
+struct BitHamming(diskann_wide::arch::Dispatched2<f32, Bits, Bits>);
+impl<A: diskann_wide::Architecture> diskann_wide::arch::Target<A, BitHamming> for Bits {
+    fn run(self, arch: A) -> BitHamming {
+        BitHamming(arch.dispatch2::<Self, f32, Bits, Bits>())
+    }
+}
 
 impl Distance<BitByte, BitByte> for BitHamming {
     #[inline(always)]
     fn eval(&self, x: UnalignedSlice<'_, BitByte>, y: UnalignedSlice<'_, BitByte>) -> f32 {
-        diskann_wide::arch::dispatch2(*self, x, y)
+        self.0.call(x, y)
     }
 }
 
 // Generic x86-64 binaries otherwise emulate each popcount with shifts and masks.
 impl<A: diskann_wide::Architecture>
-    diskann_wide::arch::Target2<A, f32, UnalignedSlice<'_, BitByte>, UnalignedSlice<'_, BitByte>>
-    for BitHamming
+    FTarget2<A, f32, UnalignedSlice<'_, BitByte>, UnalignedSlice<'_, BitByte>> for Bits
 {
     #[inline(always)]
-    fn run(self, _: A, x: UnalignedSlice<'_, BitByte>, y: UnalignedSlice<'_, BitByte>) -> f32 {
+    fn run(_: A, x: UnalignedSlice<'_, BitByte>, y: UnalignedSlice<'_, BitByte>) -> f32 {
         let n = x.len().min(y.len());
         let mut i = 0usize;
         let mut hamming = 0u32;
@@ -1055,6 +1066,14 @@ impl<A: diskann_wide::Architecture>
                 let b = yp.add(i).cast::<u64>().read_unaligned();
                 hamming += (a ^ b).count_ones();
                 i += 8;
+            }
+            if i != 0 && i < n {
+                // The last eight bytes are in bounds. Ignore the overlap with the
+                // preceding word instead of counting each trailing byte separately.
+                let a = xp.add(n - 8).cast::<u64>().read_unaligned();
+                let b = yp.add(n - 8).cast::<u64>().read_unaligned();
+                hamming += ((a ^ b).to_le() >> ((i + 8 - n) * 8)).count_ones();
+                return hamming as f32;
             }
             while i < n {
                 hamming += (*xp.add(i) ^ *yp.add(i)).count_ones();
@@ -1086,7 +1105,7 @@ impl FullPrecisionImpl for BitByte {
     ) -> ANNResult<crate::index::accessors::Search<'a>> {
         let into = IntoExpandBeam::new(full, Calf::Borrowed(query), guard)?;
         let expand_beam: Box<dyn repr::ExpandBeam> = into
-            .into_expand_beam(BitHamming, prefetch::Loop::new())
+            .into_expand_beam(diskann_wide::arch::dispatch(Bits), prefetch::Loop::new())
             .boxed();
         Ok(crate::index::accessors::Search::new(
             full.store.neighbors(),
@@ -1104,7 +1123,7 @@ impl FullPrecisionImpl for BitByte {
     ) -> crate::index::accessors::Prune<'a> {
         let reader = full.reader(guard.read_guard().share());
         let prune: Box<dyn repr::Prune> =
-            repr::internal::packed::Prune::new(reader, BitHamming).boxed();
+            repr::internal::packed::Prune::new(reader, diskann_wide::arch::dispatch(Bits)).boxed();
         crate::index::accessors::Prune::new(prune, full.store.neighbors(), counters)
     }
 }
@@ -1132,6 +1151,21 @@ mod tests {
         num::{LogicalId, SlotId},
         repr::test::Reference,
     };
+
+    #[test]
+    fn bit_hamming_counts_each_byte_once_at_every_word_boundary() {
+        let distance = diskann_wide::arch::dispatch(Bits);
+        let bytes: Vec<_> = (0..=255u8).map(|x| x.wrapping_mul(37)).collect();
+        for len in 1..=128 {
+            let x = &bytes[1..1 + len];
+            let y = &bytes[45..45 + len];
+            let expected: u32 = x.iter().zip(y).map(|(a, b)| (a ^ b).count_ones()).sum();
+            assert_eq!(
+                repr::internal::RawDistance::eval(&distance, x, y).unwrap(),
+                expected as f32
+            );
+        }
+    }
 
     //--------//
     // Config //

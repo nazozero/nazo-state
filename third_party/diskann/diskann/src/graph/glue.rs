@@ -101,6 +101,17 @@ pub trait NeighborAccessorMut: NeighborAccessor {
     // Provided Methods //
     //------------------//
 
+    /// Insert one reciprocal edge under a single lock if there is room.
+    /// Return false without changing the list to use the ordinary prune path.
+    fn try_append_neighbor(
+        &mut self,
+        _id: Self::Id,
+        _neighbor: Self::Id,
+        _limit: usize,
+    ) -> ANNResult<bool> {
+        Ok(false)
+    }
+
     /// Remove all neighbors from the adjacency list for `id`.
     fn clear(&mut self, id: Self::Id) -> impl std::future::Future<Output = ANNResult<()>> + Send {
         self.set_neighbors(id, &[])

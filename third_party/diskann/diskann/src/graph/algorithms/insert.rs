@@ -297,6 +297,14 @@ where
 
         // add edges from `new_neighbors` to `id` and prune if necessary
         for source in new_neighbors.iter().take(num_back_edges) {
+            if prune
+                .borrow_mut()
+                .neighbors()
+                .borrow_mut()
+                .try_append_neighbor(*source, id, config.max_degree().get())?
+            {
+                continue;
+            }
             add_edge_and_prune(
                 prune.borrow_mut(),
                 std::slice::from_ref(&id),
@@ -307,6 +315,8 @@ where
             )
             .await?;
         }
+        // Keep the output allocation in the insertion workspace.
+        *self.candidates() = new_neighbors;
         Ok(())
     }
 
@@ -516,7 +526,7 @@ where
 {
     async move {
         // FIXME: Amortize this allocation.
-        let mut adj_list = AdjacencyList::with_capacity(config.max_degree().get());
+        let mut adj_list = AdjacencyList::with_capacity(config.max_degree().get() + targets.len());
         accessor
             .neighbors()
             .borrow_mut()

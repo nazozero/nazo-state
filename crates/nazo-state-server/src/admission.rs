@@ -112,6 +112,7 @@ struct Worker {
     tx: mpsc::SyncSender<(TcpStream, Permit)>,
     wake: WakeStream,
     active: Arc<AtomicUsize>,
+    last_assigned: u64,
     #[cfg(target_os = "linux")]
     nearby: Vec<i32>,
 }
@@ -244,7 +245,9 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
         Linkers::new(move || {
             #[cfg(target_os = "linux")]
             let allowed = allowed.clone();
-            start_workers("vector-link", 2, 4, move || {
+            // The producer links inline on saturation. Leave one core for it.
+            let helpers = (count - 1).min(3);
+            start_workers("vector-link", helpers, 2 * helpers, move || {
                 // Helpers otherwise inherit just the initiating reactor's CPU.
                 #[cfg(target_os = "linux")]
                 if !allowed.is_empty() {
@@ -327,6 +330,7 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
                 #[cfg(target_os = "linux")]
                 nearby: cpu.filter(|_| bound).map(siblings).unwrap_or_default(),
                 active: Arc::default(),
+                last_assigned: 0,
             });
         }
         println!("{}", listener.local_addr()?);
@@ -374,12 +378,30 @@ fn colocated(workers: &[Worker]) -> bool {
             .all(|w| affinity(w.tid).is_some_and(|m| unsafe { libc::CPU_EQUAL(&m, &mask) }))
 }
 
+fn select_worker(
+    workers: &[Worker],
+    sync_each_write: bool,
+    is_remote: impl Fn(&Worker) -> bool,
+) -> Option<usize> {
+    (0..workers.len()).min_by_key(|&i| {
+        let w = &workers[i];
+        let active = w.active.load(SeqCst);
+        let remote = is_remote(w);
+        // A Sync worker can be in fdatasync. Prefer a less loaded
+        // worker before considering receive-CPU locality.
+        let load = active + usize::from(!sync_each_write && remote);
+        // A short-lived connection can move a round-robin cursor past an
+        // idle owner. Break ties by when each worker last received a socket.
+        (load, remote, active, w.last_assigned)
+    })
+}
+
 fn dispatch<E: Engine>(
     mut next_socket: impl FnMut() -> io::Result<TcpStream>,
     workers: &mut [Worker],
     waiters: &session::Waiters,
 ) -> io::Result<()> {
-    let mut next = 0;
+    let mut ordinal = 0u64;
     loop {
         let stream = match next_socket() {
             Ok(s) => s,
@@ -400,27 +422,16 @@ fn dispatch<E: Engine>(
             Some(0)
         } else {
             let incoming = incoming_cpu(&stream);
-            (0..workers.len())
-                .map(|i| (next + i) % workers.len())
-                .map(|i| {
-                    let w = &workers[i];
-                    let active = w.active.load(SeqCst);
-                    let remote = !w.nearby.contains(&incoming);
-                    // A Sync worker can be in fdatasync. Prefer a less loaded
-                    // worker before considering receive-CPU locality.
-                    let load = active + usize::from(!E::SYNC_EACH_WRITE && remote);
-                    (i, (load, remote, active))
-                })
-                .min_by_key(|&(_, active)| active)
-                .map(|(i, _)| i)
+            select_worker(workers, E::SYNC_EACH_WRITE, |w| {
+                !w.nearby.contains(&incoming)
+            })
         };
         #[cfg(not(target_os = "linux"))]
-        let selected = (0..workers.len())
-            .map(|n| (next + n) % workers.len())
-            .min_by_key(|&i| workers[i].active.load(SeqCst));
+        let selected = select_worker(workers, false, |_| false);
         if let Some(i) = selected {
-            next = (i + 1) % workers.len();
             let w = &mut workers[i];
+            ordinal = ordinal.wrapping_add(1);
+            w.last_assigned = ordinal;
             let permit = permit.assign(&w.active);
             w.tx.send((stream, permit))
                 .map_err(|_| io::Error::other("I/O worker stopped"))?;
@@ -462,3 +473,7 @@ pub(crate) fn start_workers<T: Send + 'static, F: Fn(T)>(
     }
     Ok(send)
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/admission.rs"]
+mod tests;

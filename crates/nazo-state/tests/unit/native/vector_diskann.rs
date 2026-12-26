@@ -721,6 +721,47 @@ fn graph_files_follow_the_published_generation() {
 }
 
 #[test]
+fn flat_q8_selects_by_cosine_but_reports_and_filters_by_stored_score() {
+    // Rounding produces [127, 61] for both the query and a, [127, 62] for b.
+    // The stored scale makes b score higher even though a has the same direction.
+    for dim in [2, 128] {
+        let mut q = vec![0.0; dim];
+        q[..2].copy_from_slice(&[1.0, 0.48]);
+        let nv = super::NativeVector::from_first(&q, dim, 8, 32, Quantization::Q8).unwrap();
+        for (name, y) in [(b"b", 0.485), (b"a", 0.484), (b"c", -1.0)] {
+            let mut row = q.clone();
+            row[1] = y;
+            nv.vadd(name, &row, None).unwrap();
+        }
+        let search = |count, truth, epsilon| {
+            nv.vsearch(
+                VectorQuery::Values(&q),
+                &VectorSearch {
+                    count,
+                    truth,
+                    epsilon,
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+        };
+        let exact = search(3, true, 2.0);
+        assert_eq!(exact[0].member, b"b");
+        assert_eq!(exact[0].score, 1.0);
+        assert_eq!(exact[1].member, b"a");
+        assert!(exact[1].score < 0.9995);
+        assert_eq!(search(1, true, 2.0)[0].member, b"b");
+        let nearest = search(1, false, 2.0);
+        assert_eq!(nearest[0].member, b"a");
+        assert_eq!(nearest[0].score, exact[1].score);
+        let both = search(2, false, 2.0);
+        assert_eq!(both[0].member, b"b");
+        assert_eq!(both[1].member, b"a");
+        assert_eq!(search(1, false, 0.0005)[0].member, b"b");
+    }
+}
+
+#[test]
 fn packed_scan_keeps_scores_after_cross_block_removal() {
     for enc in [Quantization::Q8, Quantization::Binary] {
         for dim in [17, 128, 385] {
@@ -738,10 +779,20 @@ fn packed_scan_keeps_scores_after_cross_block_removal() {
             }
             flat.remove(0, enc.bytes(dim));
             let mut count = 0;
-            flat.scan_quantized(enc, dim, &q, |id, dist, raw| {
+            flat.scan_quantized(enc, dim, &q, |id, rank, dist, raw| {
                 let row = &rows[id as usize];
                 assert_eq!(raw, &row.data[..]);
                 assert_eq!(dist.to_bits(), enc.distance(dim, &q, row).to_bits());
+                if enc == Quantization::Q8 {
+                    let dot = |a: &[u8], b: &[u8]| {
+                        a.iter()
+                            .zip(b)
+                            .map(|(&x, &y)| i32::from(x as i8) * i32::from(y as i8))
+                            .sum::<i32>() as f32
+                    };
+                    let norm = dot(raw, raw).sqrt();
+                    assert_eq!(rank, -dot(&q.data, raw) * norm.recip());
+                }
                 count += 1;
             });
             assert_eq!(count, 529);
@@ -940,7 +991,7 @@ fn flat_blocks_swap_and_reuse_whole_rows() {
         assert_eq!(append(&mut flat, rows * 10), 0);
         for (i, id) in flat.ids.iter().enumerate() {
             let row = flat.row(i, width);
-            assert_eq!(flat.ranges[i], *id as f32);
+            assert_eq!(flat.q8[i].range, *id as f32);
             assert_eq!(row[..8], id.to_le_bytes());
             assert!(row[8..].iter().all(|&byte| byte == *id as u8));
         }
@@ -1156,7 +1207,7 @@ fn cold_links_keep_every_flat_member_and_release_flat_capacity() {
                     nv.index
                         .get()
                         .unwrap()
-                        .get_raw_bytes(*nv.member_to_id.get(member.as_slice()).unwrap())
+                        .get_raw_bytes(nv.member_id(member.as_slice()).unwrap())
                         .is_some()
                 );
                 nv.vlinks(&member).unwrap().unwrap();
@@ -1201,10 +1252,14 @@ fn inserts_after_sparse_graph_restore_skip_holes_and_preserve_neighbor_order() {
     index.finish_restore(98);
     let q = super::raw_to_encoded(enc, &enc.encode(&b).unwrap().data).unwrap();
     index.insert(12, &q).unwrap();
-    let results = index.search_ann(&q, 8, 32, None).unwrap();
+    let results = index.reader().unwrap().search_ann(&q, 8, 32, None).unwrap();
     assert_eq!(results.iter().map(|x| x.0).collect::<Vec<_>>(), [12, 11]);
     assert!(results[0].1.abs() < 1e-5);
-    let filtered = index.search_ann(&q, 1, 32, Some(&|id| *id == 11)).unwrap();
+    let filtered = index
+        .reader()
+        .unwrap()
+        .search_ann(&q, 1, 32, Some(&|id| *id == 11))
+        .unwrap();
     assert_eq!(filtered, [results[1]]);
 }
 
@@ -1225,6 +1280,8 @@ fn graph_search_visits_dense_and_sparse_slots_without_aliasing() {
     index.finish_restore(65538);
     let query = super::raw_to_encoded(Quantization::Float, &raw).unwrap();
     let mut ids: Vec<_> = index
+        .reader()
+        .unwrap()
         .search_ann(&query, 2, 32, None)
         .unwrap()
         .into_iter()
@@ -1340,4 +1397,29 @@ fn first_links_publish_reciprocal_edges_and_leave_the_next_slot_free() {
             }
         }
     }
+}
+
+#[test]
+fn colliding_member_stripe_survives_growth_overwrite_and_delete() {
+    let nv =
+        super::NativeVector::from_first(&make_vec(0, 17), 17, 8, 32, Quantization::Q8).unwrap();
+    let names: Vec<_> = (0u64..)
+        .map(u64::to_le_bytes)
+        .filter(|m| std::ptr::eq(nv.stripe(m), nv.stripe(b"")))
+        .take(129)
+        .collect();
+    for (i, name) in names.iter().enumerate() {
+        assert!(nv.vadd(name, &make_vec(i, 17), None).unwrap());
+    }
+    assert!(
+        !nv.vadd(&names[0], &make_vec(250, 17), Some(b"changed"))
+            .unwrap()
+    );
+    assert!(nv.vrem(&names[64]).unwrap());
+    assert_eq!(nv.len(), 128);
+    assert_eq!(nv.all_members().len(), 128);
+    for (i, name) in names.iter().enumerate() {
+        assert_eq!(nv.vismember(name), i != 64);
+    }
+    assert_eq!(nv.vgetattr(&names[0]).unwrap(), b"changed");
 }
