@@ -215,10 +215,11 @@ impl ByteStore {
         self.edit_vector_member(key, member, |nv, deadline, protected| {
             if nv.len() == 1 {
                 commit_delete_key()?;
-            } else {
-                commit_delta(deadline, protected)?;
+                return Ok(0);
             }
-            nv.vrem(member).inspect_err(on_post_wal_err)
+            commit_delta(deadline, protected)?;
+            nv.vrem(member).inspect_err(on_post_wal_err)?;
+            Ok(nv.len())
         })
     }
 
@@ -236,17 +237,19 @@ impl ByteStore {
     {
         self.edit_vector_member(key, member, |nv, deadline, protected| {
             commit_wal(deadline, protected)?;
-            nv.vsetattr(member, attr).inspect_err(on_post_wal_err)
+            nv.vsetattr(member, attr).inspect_err(on_post_wal_err)?;
+            Ok(nv.len())
         })
     }
 
     // Hold one exclusive guard from membership validation through publication.
-    // The caller commits its specific WAL record before applying the mutation.
+    // Return the remaining cardinality. The final removal drops the whole key
+    // after its WAL delete, without first editing a graph about to be retired.
     fn edit_vector_member(
         &self,
         key: &[u8],
         member: &[u8],
-        edit: impl FnOnce(&NativeVector, Option<Instant>, bool) -> io::Result<bool>,
+        edit: impl FnOnce(&NativeVector, Option<Instant>, bool) -> io::Result<usize>,
     ) -> io::Result<Option<bool>> {
         let (hash, shard) = self.write_route(key);
         let now = Instant::now();
@@ -273,19 +276,19 @@ impl ByteStore {
         if !nv.vismember(member) {
             return Ok(Some(false));
         }
-        let changed = edit(
+        let remaining = edit(
             nv,
             table.set_deadline_at(bucket),
             table.bucket_protected(bucket),
         )?;
-        if nv.is_empty() {
+        if remaining == 0 {
             _retired = table.remove(bucket);
         } else {
             _retired = table.invalidate_vector(bucket);
             table.modified(bucket);
         }
         table.touch(key);
-        Ok(Some(changed))
+        Ok(Some(true))
     }
 
     #[cfg(feature = "persistence")]

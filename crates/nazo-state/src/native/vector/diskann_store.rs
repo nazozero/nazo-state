@@ -765,7 +765,7 @@ pub(crate) struct NativeVector {
     id_to_member: DashMap<u64, Member, RandomState>,
     attrs: LazyLock<DashMap<u64, Vec<u8>, RandomState>>,
     meta_bytes: AtomicUsize,
-    attr_bytes: AtomicUsize,
+    attr_count: AtomicUsize,
     totals: OnceLock<Arc<crate::byte_memory::Totals>>,
     accounted: AtomicUsize,
     image_materialized: AtomicBool,
@@ -920,7 +920,7 @@ impl NativeVector {
             id_to_member: DashMap::with_hasher_and_shard_amount(RandomState::new(), 16),
             attrs: LazyLock::new(|| DashMap::with_hasher_and_shard_amount(RandomState::new(), 16)),
             meta_bytes: AtomicUsize::new(0),
-            attr_bytes: AtomicUsize::new(0),
+            attr_count: AtomicUsize::new(0),
             totals: OnceLock::new(),
             accounted: AtomicUsize::new(0),
             image_materialized: AtomicBool::new(false),
@@ -938,7 +938,6 @@ impl NativeVector {
             + self.start_vec.capacity() * size_of::<f32>()
             + self.index.get().map_or(0, VectorIndex::allocated_bytes)
             + self.meta_bytes.load(AOrd::Relaxed)
-            + self.attr_bytes.load(AOrd::Relaxed)
     }
 
     pub(crate) fn sync_accounting(&self) {
@@ -973,6 +972,7 @@ impl NativeVector {
         self.live.load(AOrd::Acquire)
     }
 
+    #[cfg(feature = "persistence")]
     pub(crate) fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -985,7 +985,7 @@ impl NativeVector {
             input: self.input_dim,
             count: self.len(),
             level: 1,
-            attrs: LazyLock::get(&self.attrs).map_or(0, DashMap::len),
+            attrs: self.attr_count.load(AOrd::Relaxed),
             uid: self.uid,
             serial: self.serial.load(AOrd::Relaxed),
         }
@@ -1187,8 +1187,7 @@ impl NativeVector {
             None => existing.and_then(|old| self.attr(old).map(|a| a.clone())),
         };
         if let Some(a) = attr {
-            self.attr_bytes.fetch_add(a.len() + 32, AOrd::Relaxed);
-            self.attrs.insert(id, a);
+            self.put_attr(id, a);
         }
         if let Some(old) = existing {
             if !self.replace_flat(member, old, id, &encoded.data, range) {
@@ -1244,11 +1243,25 @@ impl NativeVector {
         LazyLock::get(&self.attrs)?.get(&id)
     }
 
+    fn put_attr(&self, id: u64, attr: Vec<u8>) {
+        let size = attr.len() + 32;
+        let previous = match self.attrs.insert(id, attr) {
+            Some(old) => old.len() + 32,
+            None => {
+                self.attr_count.fetch_add(1, AOrd::Relaxed);
+                0
+            }
+        };
+        self.meta_bytes
+            .fetch_add(size.wrapping_sub(previous), AOrd::Relaxed);
+    }
+
     fn remove_attr(&self, id: u64) {
         if let Some(attrs) = LazyLock::get(&self.attrs)
             && let Some((_, old)) = attrs.remove(&id)
         {
-            self.attr_bytes.fetch_sub(old.len() + 32, AOrd::Relaxed);
+            self.attr_count.fetch_sub(1, AOrd::Relaxed);
+            self.meta_bytes.fetch_sub(old.len() + 32, AOrd::Relaxed);
         }
     }
 
@@ -1283,11 +1296,7 @@ impl NativeVector {
         if attr.is_empty() {
             self.remove_attr(id);
         } else {
-            let new_len = attr.len();
-            if let Some(old) = self.attrs.insert(id, attr.to_vec()) {
-                self.attr_bytes.fetch_sub(old.len() + 32, AOrd::Relaxed);
-            }
-            self.attr_bytes.fetch_add(new_len + 32, AOrd::Relaxed);
+            self.put_attr(id, attr.to_vec());
         }
         self.serial.fetch_add(1, AOrd::Relaxed);
         self.sync_accounting();
@@ -1465,6 +1474,10 @@ impl NativeVector {
         let Some(id) = self.member_id(member) else {
             return Ok(None);
         };
+        // A singleton has no edges. Leave flat storage intact.
+        if self.len() == 1 {
+            return Ok(Some(vec![Vec::new()]));
+        }
         let Some(raw_a) = self.vemb_raw(member)? else {
             return Ok(None);
         };
@@ -1823,7 +1836,7 @@ impl NativeVector {
             serial: self.serial.load(AOrd::Relaxed),
             entry: 0,
             max_level: 0,
-            attrs: LazyLock::get(&self.attrs).map_or(0, DashMap::len),
+            attrs: self.attr_count.load(AOrd::Relaxed),
         };
         let mut image = super::graph::LogicalImage::new(cfg, rows.len(), self.ef)
             .expect("bounded vector count");
@@ -2175,8 +2188,7 @@ impl PendingVectorRestore {
                 ));
             }
             if let Some(a) = attr {
-                nv.attr_bytes.fetch_add(a.len() + 32, AOrd::Relaxed);
-                nv.attrs.insert(id, a);
+                nv.put_attr(id, a);
             }
         }
         nv.next_id.store(max_id + 1, AOrd::Relaxed);

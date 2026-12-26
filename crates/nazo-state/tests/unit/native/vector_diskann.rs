@@ -652,6 +652,7 @@ fn swapped_valid_graph_cannot_replace_logical_vectors() {
     let db = Native::new(&store);
     for (i, key) in keys.iter().enumerate() {
         db.vadd_with(key, b"m", &make_vec(i + 3, 64), opt).unwrap();
+        db.vadd_with(key, b"n", &make_vec(i + 7, 64), opt).unwrap();
     }
     let expected = keys.map(|key| db.vemb_raw(key, b"m").unwrap().unwrap().data);
     for key in keys {
@@ -686,6 +687,7 @@ fn graph_files_follow_the_published_generation() {
     let store = WriteStore::open_with_shards(&dir, 2).unwrap();
     let db = Native::new(&store);
     db.vadd(b"v", b"a", &[1., 2.]).unwrap();
+    db.vadd(b"v", b"c", &[3., 4.]).unwrap();
     assert!(db.vlinks(b"v", b"a").unwrap().is_some());
     store.checkpoint().unwrap();
     let area = dir.join(".nazo-fixed");
@@ -706,7 +708,7 @@ fn graph_files_follow_the_published_generation() {
     assert!(keep.exists());
     drop(store);
     let store = WriteStore::open_with_shards(&dir, 2).unwrap();
-    assert_eq!(Native::new(&store).vcard(b"v").unwrap(), 2);
+    assert_eq!(Native::new(&store).vcard(b"v").unwrap(), 3);
     assert!(store.last_vector_restore_used_graph());
     assert!(keep.exists());
     assert_eq!(
@@ -1576,8 +1578,10 @@ fn retired_slots_survive_bursts_larger_than_the_recycle_queue() {
 #[test]
 fn vectors_without_attributes_keep_the_attribute_table_lazy() {
     let v = [1.0, -2.0, 3.0, -4.0];
-    let nv = super::NativeVector::new(4, 4, 4, 8, Quantization::Q8, &v).unwrap();
+    let nv = super::NativeVector::from_first(&v, 4, 4, 8, Quantization::Q8).unwrap();
     nv.vadd(b"m", &v, None).unwrap();
+    assert!(nv.vlinks(b"m").unwrap().unwrap()[0].is_empty());
+    assert!(nv.index.get().is_none());
     assert_eq!(nv.info().attrs, 0);
     assert_eq!(nv.vgetattr(b"m"), None);
     assert!(nv.vsetattr(b"m", b"").unwrap());
@@ -1587,6 +1591,10 @@ fn vectors_without_attributes_keep_the_attribute_table_lazy() {
     nv.vadd(b"m", &v, Some(b"tag")).unwrap();
     assert_eq!(nv.info().attrs, 1);
     assert_eq!(nv.vgetattr(b"m").unwrap(), b"tag");
+    let before = nv.memory_bytes();
+    nv.vsetattr(b"m", b"x").unwrap();
+    assert_eq!(nv.info().attrs, 1);
+    assert_eq!(nv.memory_bytes(), before - 2);
     assert!(nv.vsetattr(b"m", b"").unwrap());
     assert_eq!(nv.info().attrs, 0);
 }
