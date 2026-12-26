@@ -246,7 +246,9 @@ impl Table {
             Bucket::Long(i) => {
                 let row = &mut self.long.rows.get_bucket_mut(i)?.body;
                 let before = row.footprint();
+                let key_len = row.key().len();
                 let old = row.bytes.detach()?;
+                row.value_len = (row.value_len & PACKED_NO_EVICT) | (row.bytes.len() - key_len);
                 self.long.allocated = self.long.allocated - before + row.footprint();
                 Some(old)
             }
@@ -311,7 +313,9 @@ impl Table {
                     .expect("validated set predecessor")
                     .body;
                 let before = body.footprint();
+                let key_len = body.key().len();
                 let prior = body.bytes.install_container(base);
+                body.value_len = (body.value_len & PACKED_NO_EVICT) | (body.bytes.len() - key_len);
                 bank.allocated = bank.allocated - before + body.footprint();
                 prior
             }

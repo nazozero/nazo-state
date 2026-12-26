@@ -201,9 +201,21 @@ impl Storage for Packed {
         }
     }
     fn value(&self) -> &[u8] {
-        &self.bytes[..self.value_len & !PACKED_NO_EVICT]
+        match &self.bytes {
+            Payload::Raw(bytes) => &bytes[..self.value_len & !PACKED_NO_EVICT],
+            Payload::Native(container) => {
+                // A resident value can grow without updating the packed row.
+                // Only the suffix is invariant across materializations.
+                let image = &*self.bytes;
+                &image[..image.len() - container.suffix().len()]
+            }
+        }
     }
     fn value_mut(&mut self) -> &mut [u8] {
+        debug_assert!(
+            self.raw_storage(),
+            "native payload must be detached before patching"
+        );
         &mut self.bytes[..self.value_len & !PACKED_NO_EVICT]
     }
 }

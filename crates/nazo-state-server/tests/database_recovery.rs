@@ -47,6 +47,46 @@ fn snapshot(runtime: &EmbeddedCommands<'_>) -> Vec<Vec<u8>> {
     result
 }
 
+#[cfg(feature = "vector")]
+#[test]
+fn swap_long_vector_keys_preserves_both_small_and_grown_images() {
+    let directory = Directory::new();
+    let key = b"long-resident-vector-key";
+    {
+        let store = WriteStore::open_with_shards(&directory.0, 4).unwrap();
+        let runtime = EmbeddedCommands::write(&store);
+        let mut c = runtime.connect(RespVersion::Resp2);
+        for (db, count) in [(b"2", 1), (b"3", 32)] {
+            assert_eq!(c.command(&[b"SELECT", db]).unwrap(), b"+OK\r\n");
+            for i in 0..count {
+                let member = i.to_string();
+                let cmd: &[&[u8]] = &[
+                    b"VADD",
+                    key,
+                    b"VALUES",
+                    b"2",
+                    b"1",
+                    b"0",
+                    member.as_bytes(),
+                    b"NOQUANT",
+                ];
+                assert_eq!(c.command(cmd).unwrap(), b":1\r\n");
+            }
+        }
+        assert_eq!(c.command(&[b"SWAPDB", b"2", b"3"]).unwrap(), b"+OK\r\n");
+        assert_eq!(c.command(&[b"VCARD", key]).unwrap(), b":1\r\n");
+        store.durability_barrier().unwrap();
+    }
+    let store = WriteStore::open_with_shards(&directory.0, 4).unwrap();
+    let runtime = EmbeddedCommands::write(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    assert_eq!(c.command(&[b"SELECT", b"2"]).unwrap(), b"+OK\r\n");
+    assert_eq!(c.command(&[b"VCARD", key]).unwrap(), b":32\r\n");
+    assert_eq!(c.command(&[b"VISMEMBER", key, b"31"]).unwrap(), b":1\r\n");
+    assert_eq!(c.command(&[b"SELECT", b"3"]).unwrap(), b"+OK\r\n");
+    assert_eq!(c.command(&[b"VCARD", key]).unwrap(), b":1\r\n");
+}
+
 #[test]
 fn swap_commits_both_namespaces_and_expiration_metadata_in_one_recoverable_frame() {
     let directory = Directory::new();
