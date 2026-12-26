@@ -1474,8 +1474,8 @@
       "sha256": "4ed435a3b11d0f3e03392b235f4e7a0da066fdbba581798731634755b9e51902"
     },
     "crates/nazo-state/src/byte_memory/vector.rs": {
-      "bytes": 19742,
-      "sha256": "4bac5728a608a5368f1391ce0e80136d7c7d7a3fb1ccfbf93cd1898caf1f53e6"
+      "bytes": 19222,
+      "sha256": "e339ec7f453af22ae42ff3508d1106592e2a0d5515dc9924966d4f1a830d69a5"
     },
     "crates/nazo-state/src/byte_memory/watch.rs": {
       "bytes": 9605,
