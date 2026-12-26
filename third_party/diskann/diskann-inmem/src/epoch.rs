@@ -322,7 +322,7 @@ mod internal_docs {
 use std::{
     num::NonZeroUsize,
     sync::{
-        Arc,
+        Arc, OnceLock,
         atomic::{AtomicU64, AtomicUsize, Ordering},
     },
 };
@@ -860,6 +860,15 @@ pub(crate) struct Registry {
     inner: Arc<Inner>,
 }
 
+// Published pages never move or disappear while a guard can reference them.
+// A page is visible before a worker claims one of its slots, so the ordinary
+// worker fence and epoch recheck also cover a concurrent first allocation.
+#[derive(Debug, Default)]
+struct GuardPage {
+    slots: [GuardSlot; 32],
+    next: OnceLock<Box<GuardPage>>,
+}
+
 #[derive(Debug)]
 struct Inner {
     // A record of the active guards.
@@ -869,6 +878,7 @@ struct Inner {
     // * 0 = "available".
     // * Anything else = "guarded".
     guards: Box<[GuardSlot]>,
+    overflow: Option<OnceLock<Box<GuardPage>>>,
 
     // We use four queues for storing retiring items. The rationale is documented below.
     //
@@ -913,6 +923,29 @@ struct Inner {
 }
 
 impl Inner {
+    // All control operations must see the same slots, including overflow.
+    fn all_guards(&self) -> impl Iterator<Item = &GuardSlot> {
+        let first = self.overflow.as_ref().and_then(OnceLock::get);
+        let pages = std::iter::successors(first, |page| page.next.get());
+        self.guards.iter().chain(pages.flat_map(|page| &page.slots))
+    }
+
+    #[cold]
+    fn claim_overflow(&self, epoch: U62, kind: Worker) -> Option<(usize, &GuardSlot)> {
+        let mut next = self.overflow.as_ref()?;
+        let mut offset = self.guards.len();
+        loop {
+            let page = next.get_or_init(Default::default);
+            for (i, slot) in page.slots.iter().enumerate() {
+                if slot.epoch.try_acquire_relaxed(epoch, kind) {
+                    return Some((offset + i, slot));
+                }
+            }
+            offset += page.slots.len();
+            next = &page.next;
+        }
+    }
+
     #[must_use = "this function has no side-effects and is used to justify unsafe code"]
     fn guard_belongs(&self, guard: &ReadGuard<'_>) -> bool {
         std::ptr::eq(self, guard.registry)
@@ -995,8 +1028,20 @@ impl Registry {
     /// Construct a new [`Registry`] with `capacity` guard slots.
     ///
     /// This is the number of [`ReadGuard`]s that can be registered concurrently.
+    #[cfg(test)]
     pub(crate) fn with_capacity(capacity: NonZeroUsize) -> Self {
+        Self::build(capacity, false)
+    }
+
+    /// Keep the ordinary guard array on the hot path. Only when it fills,
+    /// provision reusable pages for the remaining concurrent workers.
+    pub(crate) fn with_overflow(capacity: NonZeroUsize) -> Self {
+        Self::build(capacity, true)
+    }
+
+    fn build(capacity: NonZeroUsize, grow: bool) -> Self {
         let inner = Inner {
+            overflow: grow.then(OnceLock::new),
             guards: std::iter::repeat_with(Default::default)
                 .take(capacity.get())
                 .collect(),
@@ -1079,74 +1124,76 @@ impl Registry {
         let hint = inner.hint.fetch_add(1, Ordering::Relaxed);
         delay.post_guard_check();
         let nguards = inner.guards.len();
-        for i in 0..nguards {
-            let slot = hint.wrapping_add(i) % nguards;
+        let (_slot, guard_slot) = (0..nguards)
+            .find_map(|i| {
+                let slot = hint.wrapping_add(i) % nguards;
+                let guard = &inner.guards[slot];
+                delay.pre_cas();
+                guard
+                    .epoch
+                    .try_acquire_relaxed(epoch, kind)
+                    .then_some((slot, guard))
+            })
+            .or_else(|| inner.claim_overflow(epoch, kind))
+            .ok_or(Unavailable)?;
+        delay.post_cas();
 
-            let guard_slot = &inner.guards[slot];
-            delay.pre_cas();
-            if guard_slot.epoch.try_acquire_relaxed(epoch, kind) {
-                delay.post_cas();
+        let roll_back_and_exit = || -> Unavailable {
+            match guard_slot.epoch.clear_release() {
+                Obligation::None => {}
+                Obligation::Notify => inner.notify(),
+            };
+            Unavailable
+        };
 
-                let roll_back_and_exit = || -> Unavailable {
-                    match guard_slot.epoch.clear_release() {
-                        Obligation::None => {}
-                        Obligation::Notify => inner.notify(),
-                    };
-                    Unavailable
-                };
+        let mut final_epoch = epoch;
+        loop {
+            // WORKER FENCE: See internal docs for meaning.
+            delay.pre_fence();
+            std::sync::atomic::fence(Ordering::SeqCst);
+            delay.post_fence();
 
-                let mut final_epoch = epoch;
-                loop {
-                    // WORKER FENCE: See internal docs for meaning.
-                    delay.pre_fence();
-                    std::sync::atomic::fence(Ordering::SeqCst);
-                    delay.post_fence();
+            // WORKER RECHECK
+            let current = match inner.epoch.read_acquire() {
+                EpochRead::Ready(current) => current,
+                EpochRead::WorkersExcluded => return Err(roll_back_and_exit()),
+                EpochRead::WritersExcluded(current) => match kind {
+                    Worker::Reader => current,
+                    Worker::Writer => return Err(roll_back_and_exit()),
+                },
+            };
 
-                    // WORKER RECHECK
-                    let current = match inner.epoch.read_acquire() {
-                        EpochRead::Ready(current) => current,
-                        EpochRead::WorkersExcluded => return Err(roll_back_and_exit()),
-                        EpochRead::WritersExcluded(current) => match kind {
-                            Worker::Reader => current,
-                            Worker::Writer => return Err(roll_back_and_exit()),
-                        },
-                    };
-
-                    if current == final_epoch {
-                        break;
-                    }
-
-                    final_epoch = current;
-                }
-
-                if epoch != final_epoch {
-                    guard_slot.epoch.update_relaxed(epoch, final_epoch, kind);
-                }
-
-                if cfg!(any(test, feature = "integration-test")) {
-                    let old = guard_slot.references.swap(1, Ordering::Relaxed);
-                    assert_eq!(
-                        old, 0,
-                        "unclaimed guard slots should have zero reference count"
-                    );
-                }
-
-                // Under `test/integration-test` - this redoes work. However, we do want
-                // to make sure we hit it.
-                guard_slot.references.store(1, Ordering::Relaxed);
-
-                return Ok(ReadGuard {
-                    slot: guard_slot,
-                    registry: inner,
-                    #[cfg(test)]
-                    test_epoch: final_epoch,
-                    #[cfg(test)]
-                    test_slot_index: slot,
-                });
+            if current == final_epoch {
+                break;
             }
+
+            final_epoch = current;
         }
 
-        Err(Unavailable)
+        if epoch != final_epoch {
+            guard_slot.epoch.update_relaxed(epoch, final_epoch, kind);
+        }
+
+        if cfg!(any(test, feature = "integration-test")) {
+            let old = guard_slot.references.swap(1, Ordering::Relaxed);
+            assert_eq!(
+                old, 0,
+                "unclaimed guard slots should have zero reference count"
+            );
+        }
+
+        // Under `test/integration-test` - this redoes work. However, we do want
+        // to make sure we hit it.
+        guard_slot.references.store(1, Ordering::Relaxed);
+
+        Ok(ReadGuard {
+            slot: guard_slot,
+            registry: inner,
+            #[cfg(test)]
+            test_epoch: final_epoch,
+            #[cfg(test)]
+            test_slot_index: _slot,
+        })
     }
 
     /// Retire the id `i` at `guard`'s epoch.
@@ -1248,7 +1295,7 @@ impl Registry {
         let current = self.inner.epoch.current_value_relaxed();
         let mut min = current;
 
-        for s in self.inner.guards.iter() {
+        for s in self.inner.all_guards() {
             // SLOT CHECK
             let guarded = s.epoch.current_value_relaxed();
             if guarded != U62::default() {
@@ -1331,7 +1378,7 @@ impl Registry {
         std::sync::atomic::fence(Ordering::SeqCst);
 
         let mut waiters = 0;
-        for s in self.inner.guards.iter() {
+        for s in self.inner.all_guards() {
             if s.epoch.must_notify_relaxed(kind) {
                 waiters += 1;
             }
@@ -1371,7 +1418,7 @@ impl Registry {
 
     #[cfg(test)]
     fn assert_no_workers(&self) {
-        for s in self.inner.guards.iter() {
+        for s in self.inner.all_guards() {
             assert_eq!(s.epoch.current_value_relaxed(), U62::default());
         }
     }

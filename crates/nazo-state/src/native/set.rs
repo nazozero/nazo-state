@@ -511,7 +511,8 @@ pub enum SetView<'a> {
     Scores(&'a dyn super::ScoreView),
     Hash(&'a dyn super::HashView),
     #[cfg(feature = "vector")]
-    Vector(&'a crate::byte_memory::ResidentVector),
+    // Only a physical row owns an image. Transaction overlays expose the type.
+    Vector(Option<&'a crate::byte_memory::ResidentVector>),
     Bytes(Option<&'a [u8]>),
     Resident(&'a super::NativeSet),
     Overlay(
@@ -609,6 +610,9 @@ pub trait SetBackend {
     }
     fn select_rows(&self, _range: std::ops::Range<usize>) {}
     fn staged_members(&self, _key: &[u8]) -> Option<&dyn StagedMembers> {
+        None
+    }
+    fn remove_staged(&self, _key: &[u8]) -> Option<bool> {
         None
     }
     fn pop_staged(

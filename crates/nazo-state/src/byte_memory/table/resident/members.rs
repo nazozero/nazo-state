@@ -541,7 +541,7 @@ impl ByteStore {
         }
         #[cfg(feature = "vector")]
         if let Some(vector) = t.resident_vector(b) {
-            return Some(f(SetView::Vector(vector)));
+            return Some(f(SetView::Vector(Some(vector))));
         }
         let raw = match b {
             Bucket::Heap(i) => t.heap.rows.get_bucket(i)?.body.value(),

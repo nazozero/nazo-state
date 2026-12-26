@@ -60,10 +60,12 @@ impl ContainerDelta {
         usize,
         usize,
         u8,
+        bool,
         Option<Instant>,
         bool,
     )> {
         let Effects::Vector {
+            reset,
             ops,
             dim,
             m,
@@ -74,7 +76,16 @@ impl ContainerDelta {
         else {
             return None;
         };
-        Some((ops, *dim, *m, *ef, *enc, self.deadline, self.protected))
+        Some((
+            ops,
+            *dim,
+            *m,
+            *ef,
+            *enc,
+            *reset,
+            self.deadline,
+            self.protected,
+        ))
     }
     pub(in crate::byte_memory) fn validate(&self, entry: ScopeEntry<'_>) -> io::Result<()> {
         #[cfg(feature = "vector")]
@@ -255,6 +266,7 @@ impl ByteStore {
         let _ = hash;
         #[cfg(feature = "vector")]
         if let Effects::Vector {
+            reset,
             ops,
             dim,
             input_dim,
@@ -268,7 +280,9 @@ impl ByteStore {
             if ops.is_empty() {
                 return Ok(None);
             }
-            let nv = if let Some(bucket) = b
+            let mut retired = None;
+            let nv = if !*reset
+                && let Some(bucket) = b
                 && let Some(rv) = t.resident_vector(bucket)
             {
                 let nv = rv.inner.clone();
@@ -286,6 +300,10 @@ impl ByteStore {
                     crate::native::vector::diskann_store::u8_to_quant(*enc),
                     start_vec,
                 )?;
+                if let Some(bucket) = b {
+                    retired = t.remove(bucket);
+                }
+                t.touch(key);
                 self.install_vector_locked(t, hash, key, nv.clone(), d.deadline, d.protected);
                 nv
             };
@@ -304,7 +322,7 @@ impl ByteStore {
                     }
                 }
             }
-            return Ok(None);
+            return Ok(retired);
         }
         let b = b.expect("validated container");
         if d.previous != d.deadline {

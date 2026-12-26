@@ -45,6 +45,7 @@ pub(super) enum Effects {
     },
     #[cfg(feature = "vector")]
     Vector {
+        reset: bool,
         ops: Vec<crate::native::vector::diskann_store::VectorTxOp>,
         dim: usize,
         input_dim: usize,
@@ -93,7 +94,7 @@ pub enum ScopeEntry<'a> {
     },
     #[cfg(feature = "vector")]
     Vector {
-        base: &'a super::ResidentVector,
+        base: Option<&'a super::ResidentVector>,
         expires_at: Option<Instant>,
         no_evict: bool,
         access: Option<crate::AccessState>,
@@ -180,7 +181,7 @@ impl Table {
             _ => None,
         } {
             return Some(ScopeEntry::Vector {
-                base,
+                base: Some(base),
                 expires_at: self.set_deadline_at(b),
                 no_evict: self.bucket_protected(b),
                 access: store.local_access(self.access_word(b)),
@@ -455,7 +456,7 @@ impl<'a> ScopedSets<'a> {
             self.batch.vectors.push(super::vector_tx::RowPending::new(
                 row,
                 key,
-                Some(&base.inner),
+                base.map(|v| &v.inner),
                 expires_at,
                 no_evict,
                 access,
@@ -871,6 +872,17 @@ impl SetBackend for Batch<'_> {
         view.observe();
         Some(view)
     }
+    fn remove_staged(&self, key: &[u8]) -> Option<bool> {
+        #[cfg(feature = "vector")]
+        if let Some(row) = self.vector_row(key) {
+            let removed = row.state.borrow_mut().remove_key();
+            if removed {
+                row.notify_changed();
+            }
+            return Some(removed);
+        }
+        Some(self.staged_members(key)?.remove_key())
+    }
     fn change_staged_deadline(
         &self,
         k: &[u8],
@@ -891,6 +903,10 @@ impl SetBackend for Batch<'_> {
         Some(true)
     }
     fn staged_set(&self, k: &[u8]) -> Option<(usize, Option<Instant>)> {
+        #[cfg(feature = "vector")]
+        if let Some(row) = self.vector_row(k) {
+            return Some(row.metadata());
+        }
         if let Some(v) = self.active(k) {
             v.observe();
             Some((v.count.get(), v.deadline.get()))
@@ -902,6 +918,15 @@ impl SetBackend for Batch<'_> {
         }
     }
     fn visit_resident(&self, k: &[u8], f: &mut dyn FnMut(SetView)) -> io::Result<()> {
+        #[cfg(feature = "vector")]
+        if let Some(row) = self.vector_row(k) {
+            f(if row.metadata().0 == 0 {
+                SetView::Bytes(None)
+            } else {
+                SetView::Vector(None)
+            });
+            return Ok(());
+        }
         if let Some(z) = self.sequence_row(k) {
             z.metadata();
             z.with(f);

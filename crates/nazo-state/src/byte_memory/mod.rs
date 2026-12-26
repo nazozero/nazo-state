@@ -565,7 +565,9 @@ impl ByteStore {
             }
             crate::native::SetView::Bytes(v) => v.map(<[u8]>::to_vec),
             #[cfg(feature = "vector")]
-            crate::native::SetView::Vector(v) => Some(v.owned_value()),
+            crate::native::SetView::Vector(v) => {
+                Some(v.expect("physical store has no overlays").owned_value())
+            }
             crate::native::SetView::Overlay(..) => unreachable!(),
         })
         .unwrap_or_else(|| self.with_value(key, |v| v.map(<[u8]>::to_vec)))
@@ -801,8 +803,14 @@ impl ByteStore {
         let (hash, shard) = self.write_route(key);
         self.note(&self.shards[shard], key, Some(at));
         let mut table = self.shards[shard].table.get_mut();
-        let bucket = match table.locate(hash, key, clock::fixed(&mono)) {
-            Some((bucket, Some(entry))) if entry.expires_at.is_none_or(|old| at <= old) => bucket,
+        let bucket = match table.find(hash, key) {
+            Some(bucket)
+                if table
+                    .set_deadline_at(bucket)
+                    .is_none_or(|old| mono < old && at <= old) =>
+            {
+                bucket
+            }
             _ => {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
@@ -824,10 +832,19 @@ impl ByteStore {
     ) -> io::Result<bool> {
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.get_mut();
-        let Some((bucket, Some(entry))) = table.locate(hash, key, clock::fixed(&mono)) else {
+        let Some(bucket) = table.find(hash, key) else {
             return Ok(false);
         };
-        if entry.value.len() != value_len {
+        if table.set_deadline_at(bucket).is_some_and(|at| at <= mono) {
+            return Ok(false);
+        }
+        // A deferred vector checkpoint may already include later member edits.
+        // Its serialized length is not the predecessor of this metadata change.
+        #[cfg(feature = "vector")]
+        let check_len = table.resident_vector(bucket).is_none();
+        #[cfg(not(feature = "vector"))]
+        let check_len = true;
+        if check_len && table.physical_entry(bucket).value.len() != value_len {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "renewal length mismatch",

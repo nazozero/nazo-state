@@ -748,7 +748,7 @@ impl<B: NativeBackend> Native<B> {
                 }
                 Ok(())
             };
-            if opt.truth {
+            if opt.truth || v.logical_ef.is_some() {
                 for id in 0..v.count {
                     collect(id, c.rank(&q, &v.row(id)?.embedding))?;
                 }

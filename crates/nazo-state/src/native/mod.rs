@@ -1472,7 +1472,6 @@ pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
         [ESC, b'z', ..] => Ok("zset"),
         [ESC, b'y' | b'Y', ..] => Ok("stream"),
         [ESC, b'v', ..] => Ok("vectorset"),
-        [ESC, b'V', b'D', b'A', ..] => Ok("vectorset"),
         [ESC, b'B', ..] => Ok("MBbloom--"),
         [ESC, b'C', ..] => Ok("MBbloomCF"),
         [ESC, b'M', ..] => Ok("CMSk-TYPE"),

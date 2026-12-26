@@ -124,7 +124,6 @@ impl super::Table {
         use super::{Heap, Packed, SHORT_KEY, Storage};
         let old = self.find(hash, key);
         let word = self.capture_access(old);
-        self.touch(key);
         if let Some(bucket) = old {
             self.remove(bucket);
         }
@@ -147,7 +146,7 @@ impl super::Table {
             body.set_no_evict(protected);
             self.long.insert_body(hasher, hash, body, deadline);
         }
-        self.finish_access(hash, key, word, true);
+        self.finish_access(hash, key, word, old.is_none());
     }
 }
 

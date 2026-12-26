@@ -546,6 +546,18 @@ impl Transaction {
                 for (key, role) in candidates {
                     let joint = *role == super::RowUse::Members;
                     let mut entry = read.scope_entry(key);
+                    #[cfg(feature = "vector")]
+                    if *role == super::RowUse::Vectors
+                        && matches!(entry, ScopeEntry::Bytes(None))
+                        && !read.expired(key)
+                    {
+                        entry = ScopeEntry::Vector {
+                            base: None,
+                            expires_at: None,
+                            no_evict: false,
+                            access: None,
+                        };
+                    }
                     if role.uses_fields() != matches!(entry, ScopeEntry::Hash { .. })
                         || (*role == super::RowUse::Sequences)
                             != matches!(entry, ScopeEntry::Sequences { .. })

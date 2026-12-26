@@ -70,7 +70,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let op = match edit {
                 crate::TransactionEdit::ContainerDelta(d) => {
                     #[cfg(feature = "vector")]
-                    if let Some((vops, .., at, protect)) = d.vector_ops() {
+                    if let Some((vops, .., reset, at, protect)) = d.vector_ops() {
+                        if reset {
+                            operations.push(Operation::Delete { key: Bytes(key) });
+                        }
                         let expires_at = match at {
                             None => None,
                             Some(deadline) => {

@@ -28,6 +28,93 @@ fn vector_graph_and_member_metadata_survive_sync_and_updates() {
 }
 
 #[test]
+#[cfg(feature = "vector")]
+fn vector_exec_tracks_key_lifecycle_and_filters_before_count() {
+    for mode in [None, Some("sync")] {
+        let disk = Directory::new();
+        let path = mode.map(|_| disk.0.as_path());
+        let server = Server::start_mode(path, mode);
+        let mut s = server.connect();
+        expect(
+            &mut s,
+            &[
+                &[b"MULTI"],
+                &[b"VADD", b"k", b"VALUES", b"2", b"1", b"0", b"a"],
+                &[b"VCARD", b"k"],
+                &[b"EXISTS", b"k"],
+                &[b"TYPE", b"k"],
+                &[b"TTL", b"k"],
+                &[b"GET", b"k"],
+                &[b"EXEC"],
+            ],
+            b"+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n\
+              *6\r\n:1\r\n:1\r\n:1\r\n+vectorset\r\n:-1\r\n-WRONGTYPE Operation against a key holding the wrong kind of value\r\n",
+        );
+        expect(
+            &mut s,
+            &[
+                &[b"VADD", b"k", b"VALUES", b"2", b"0", b"1", b"b"],
+                &[b"MULTI"],
+                &[b"VSETATTR", b"k", b"b", br#"{"tag":"hot"}"#],
+                &[
+                    b"VSIM",
+                    b"k",
+                    b"VALUES",
+                    b"2",
+                    b"1",
+                    b"0",
+                    b"COUNT",
+                    b"1",
+                    b"TRUTH",
+                    b"FILTER",
+                    br#".tag == "hot""#,
+                ],
+                &[b"EXEC"],
+            ],
+            b":1\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n:1\r\n*1\r\n$1\r\nb\r\n",
+        );
+        expect(
+            &mut s,
+            &[
+                &[b"MULTI"],
+                &[b"DEL", b"k"],
+                &[b"TYPE", b"k"],
+                &[b"VADD", b"k", b"VALUES", b"2", b"0", b"1", b"c"],
+                &[b"VCARD", b"k"],
+                &[b"EXEC"],
+                &[b"VISMEMBER", b"k", b"a"],
+                &[b"VISMEMBER", b"k", b"b"],
+            ],
+            b"+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*4\r\n:1\r\n+none\r\n:1\r\n:1\r\n:0\r\n:0\r\n",
+        );
+        expect(
+            &mut s,
+            &[
+                &[b"MULTI"],
+                &[b"VREM", b"k", b"c"],
+                &[b"VDIM", b"k"],
+                &[b"VADD", b"k", b"VALUES", b"3", b"1", b"0", b"0", b"d", b"NOQUANT"],
+                &[b"VCARD", b"k"],
+                &[b"EXEC"],
+            ],
+            b"+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*4\r\n:1\r\n-ERR key does not exist\r\n:1\r\n:1\r\n",
+        );
+        let verify: &[&[&[u8]]] = &[
+            &[b"VCARD", b"k"],
+            &[b"VDIM", b"k"],
+            &[b"VISMEMBER", b"k", b"d"],
+        ];
+        expect(&mut s, verify, b":1\r\n:3\r\n:1\r\n");
+        if mode.is_some() {
+            drop(s);
+            drop(server);
+            let reopened = Server::start_mode(path, mode);
+            expect(&mut reopened.connect(), verify, b":1\r\n:3\r\n:1\r\n");
+        }
+    }
+}
+
+#[test]
 fn wide_requests_and_distinct_keys_preserve_pipelining() {
     for mode in [None, Some("sync")] {
         let disk = Directory::new();
@@ -84,4 +171,39 @@ fn wide_requests_and_distinct_keys_preserve_pipelining() {
         let err = super::message(&mut overflow, RespVersion::Resp2);
         assert!(err.starts_with(b"-ERR Protocol error:"));
     }
+}
+
+#[test]
+#[cfg(feature = "vector")]
+fn copied_vector_read_preserves_search_and_watch() {
+    let server = Server::start_mode(None, None);
+    let mut s = server.connect();
+    let mut reader = server.connect();
+    expect(
+        &mut s,
+        &[
+            &[
+                b"VADD", b"src", b"VALUES", b"2", b"1", b"0", b"a", b"NOQUANT",
+            ],
+            &[
+                b"VADD", b"src", b"VALUES", b"2", b"0", b"1", b"b", b"NOQUANT",
+            ],
+            &[b"COPY", b"src", b"dst"],
+            &[b"WATCH", b"dst"],
+        ],
+        b":1\r\n:1\r\n:1\r\n+OK\r\n",
+    );
+    expect(
+        &mut reader,
+        &[
+            &[b"VCARD", b"dst"],
+            &[b"VSIM", b"dst", b"VALUES", b"2", b"0", b"1", b"COUNT", b"2"],
+        ],
+        b":2\r\n*2\r\n$1\r\nb\r\n$1\r\na\r\n",
+    );
+    expect(
+        &mut s,
+        &[&[b"MULTI"], &[b"PING"], &[b"EXEC"]],
+        b"+OK\r\n+QUEUED\r\n*1\r\n+PONG\r\n",
+    );
 }

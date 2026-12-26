@@ -186,6 +186,7 @@ impl ByteStore {
         let target_dim = opt.reduce.unwrap_or(vector.len());
         let nv = NativeVector::from_first(vector, target_dim, opt.m, opt.ef, opt.quantization)?;
         let added = apply(&nv, None, false)?;
+        table.touch(key);
         self.install_vector_locked(&mut table, hash, key, nv, None, false);
         Ok(Some(added))
     }
@@ -368,6 +369,7 @@ impl ByteStore {
                     && let Some(rv) = table.resident_vector(bucket)
                 {
                     let nv = rv.inner.clone();
+                    drop(table.invalidate_vector(bucket));
                     table.set_deadline(bucket, deadline);
                     table.set_no_evict(bucket, no_evict);
                     nv
@@ -393,6 +395,8 @@ impl ByteStore {
                     let _ = nv.vrem(member)?;
                     if nv.is_empty() {
                         let _ = table.remove(bucket);
+                    } else {
+                        drop(table.invalidate_vector(bucket));
                     }
                 }
             }
@@ -401,6 +405,7 @@ impl ByteStore {
                     && let Some(rv) = table.resident_vector(bucket)
                 {
                     let _ = rv.inner.vsetattr(member, attr.unwrap_or(&[]))?;
+                    drop(table.invalidate_vector(bucket));
                 }
             }
             _ => {

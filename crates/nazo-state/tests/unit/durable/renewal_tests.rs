@@ -10,6 +10,114 @@ fn path(name: &str) -> std::path::PathBuf {
     std::env::temp_dir().join(format!("nazo-renew-{name}-{}-{time}", std::process::id()))
 }
 
+#[cfg(feature = "vector")]
+#[test]
+fn vector_checkpoint_can_already_contain_a_post_renewal_member() -> io::Result<()> {
+    use crate::native::Native;
+    let dir = path("vector-cut");
+    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let db = Native::new(&store);
+    let key = Bytes(b"v");
+    db.vadd(key.0, b"a", &[1.; 128])?;
+    db.pexpire(key.0, 3_600_000)?;
+    let value_len = store.read(key.0, |v| v.unwrap().len())?;
+    // Reproduce a deferred export after the stripe cut. The header still
+    // has the old TTL, but the logical rows already include the later VADD.
+    db.vadd(key.0, b"b", &[2.; 128])?;
+    store.checkpoint()?;
+    store.append(&[Operation::Renew {
+        key,
+        value_len,
+        expires_at: None,
+        no_evict: false,
+    }])?;
+    let vector = wire::vector_payload(&[2.; 128], 128, 16, 200, 1)?;
+    store.append(&[Operation::VectorDelta {
+        key,
+        op: 1,
+        member: Bytes(b"b"),
+        vector: Bytes(&vector),
+        attr: None,
+        expires_at: None,
+        no_evict: false,
+    }])?;
+    drop(store);
+    let store = WriteStore::open_with_shards(&dir, 2)?;
+    assert_eq!(store.ttl(key.0)?, Some(None));
+    assert_eq!(Native::new(&store).vcard(key.0)?, 2);
+    drop(store);
+    fs::remove_dir_all(dir)
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn vector_renewal_replays_members_across_expired_wal_and_checkpoint_bases() -> io::Result<()> {
+    use crate::native::Native;
+
+    for checkpoint in [false, true] {
+        let dir = path("vector-renew");
+        let store = WriteStore::open_with_shards(&dir, 2)?;
+        let db = Native::new(&store);
+        let keys: [&[u8]; 3] = [b"persist", b"extend", b"expire"];
+        for key in keys {
+            db.vadd(key, b"a", &[1.; 128])?;
+            db.vadd(key, b"old", &[-1.; 128])?;
+            db.pexpire(key, 3_600_000)?;
+        }
+        if checkpoint {
+            store.checkpoint()?;
+        }
+        for key in keys {
+            db.vadd(key, b"b", &[2.; 128])?;
+            db.vrem(key, b"old")?;
+            db.vsetattr(key, b"a", br#"{"rev":1}"#)?;
+            if key != b"expire" {
+                assert!(db.persist(key)?);
+                db.vadd(key, b"c", &[3.; 128])?;
+                if key == b"extend" {
+                    db.pexpire(key, 14_400_000)?;
+                }
+            }
+        }
+        drop(store);
+
+        for late in [false, true] {
+            let wall = SystemTime::now() + Duration::from_secs(if late { 7200 } else { 0 });
+            let store = WriteStore::open_at(
+                &dir,
+                2,
+                wall,
+                Instant::now(),
+                true,
+                #[cfg(feature = "fixed-clock")]
+                None,
+            )?;
+            let db = Native::new(&store);
+            assert_eq!(store.ttl(b"persist")?, Some(None));
+            assert!(matches!(store.ttl(b"extend")?, Some(Some(_))));
+            for key in keys {
+                if key == b"expire" && late {
+                    assert_eq!(db.vcard(key)?, 0);
+                    continue;
+                }
+                // A byte reader (COPY) must see the same rows as the native index.
+                let image = store.read(key, |v| v.unwrap().to_vec())?;
+                let copy = ByteStore::new(1);
+                copy.put(key, &image, None)?;
+                let copied = Native::new(&copy);
+                let expected = if key == b"expire" { 2 } else { 3 };
+                assert_eq!(db.vcard(key)?, expected);
+                assert_eq!(copied.vcard(key)?, expected);
+                assert!(copied.vismember(key, b"b")?);
+                assert!(!copied.vismember(key, b"old")?);
+                assert_eq!(copied.vgetattr(key, b"a")?.unwrap(), br#"{"rev":1}"#);
+            }
+        }
+        fs::remove_dir_all(dir)?;
+    }
+    Ok(())
+}
+
 #[cfg(feature = "fixed-clock")]
 #[test]
 fn renew_after_expiry_replays_real_fields_across_a_checkpoint_and_torn_tail() -> io::Result<()> {

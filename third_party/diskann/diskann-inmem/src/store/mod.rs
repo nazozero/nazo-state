@@ -118,10 +118,10 @@ impl Lifecycle {
 /// Configuration for the concurrent store.
 #[derive(Debug, Clone)]
 pub struct Config {
-    /// The number of epoch guard slots.
+    /// The number of preallocated epoch guard slots.
     ///
-    /// Increasing this number will increase the number of threads that can work concurrently
-    /// on the index at the cost of longer scan times for epoch advancement.
+    /// Additional slots grow on demand. A larger initial array reduces overflow
+    /// contention at the cost of longer scans for epoch advancement.
     epoch_guard_slots: NonZeroUsize,
 
     /// The capacity of the fast free list.
@@ -138,10 +138,10 @@ impl Config {
         }
     }
 
-    /// Overwrite the number of epoch guard slots.
+    /// Overwrite the number of preallocated epoch guard slots.
     ///
-    /// Increasing this number will increase the number of threads that can work concurrently
-    /// on the index at the cost of longer scan times for epoch advancement.
+    /// Additional slots grow on demand. A larger initial array reduces overflow
+    /// contention at the cost of longer scans for epoch advancement.
     pub fn epoch_guard_slots(&mut self, epoch_guard_slots: NonZeroUsize) -> &mut Self {
         self.epoch_guard_slots = epoch_guard_slots;
         self
@@ -276,7 +276,7 @@ where
             .try_into()
             .map_err(|_| StoreError::too_many_neighbors(max_degree))?;
 
-        let registry = Registry::with_capacity(epoch_guard_slots);
+        let registry = Registry::with_overflow(epoch_guard_slots);
         let tags = tag::Authoritative::new(id_limit);
 
         // SAFETY: `registry.handle()` and `tags` belong to store containing the returned `slots`.
@@ -372,7 +372,7 @@ where
             );
 
             tag.store(Tag::AVAILABLE, Ordering::Release);
-            self.freelist.push(i);
+            self.freelist.reclaim(i);
         }
         Some(items)
     }
@@ -381,7 +381,7 @@ where
     ///
     /// # Errors
     ///
-    /// Returns [`epoch::Unavailable`] if no guard slot is available or workers are excluded.
+    /// Returns [`epoch::Unavailable`] if workers are excluded.
     pub(crate) fn read_guard(&self) -> Result<epoch::ReadGuard<'_>, epoch::Unavailable> {
         self.registry.read_guard()
     }
@@ -390,7 +390,7 @@ where
     ///
     /// # Errors
     ///
-    /// Returns [`epoch::Unavailable`] if no guard slot is available or writers are excluded.
+    /// Returns [`epoch::Unavailable`] if writers are excluded.
     pub(crate) fn write_guard(&self) -> Result<epoch::WriteGuard<'_>, epoch::Unavailable> {
         self.registry.write_guard()
     }

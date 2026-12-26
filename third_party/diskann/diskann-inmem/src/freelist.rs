@@ -13,8 +13,8 @@
 //! ## Recycles
 //!
 //! Previously reclaimed slots can be recycled and are the preferred way of finding slots.
-//! Reclaimed slots IDs live inside an atomic queue and as such, the size of this queue is
-//! bounded to conserve memory.
+//! The bounded queue also accepts speculative scan results. Only IDs returned by epoch
+//! reclamation spill into a segmented queue, so repeated scans cannot multiply entries.
 //!
 //! ## Minted
 //!
@@ -63,7 +63,7 @@ use std::{
     sync::atomic::{AtomicU32, Ordering},
 };
 
-use crossbeam_queue::ArrayQueue;
+use crossbeam_queue::{ArrayQueue, SegQueue};
 use diskann::utils::IntoUsize;
 
 use crate::num::IdLimit;
@@ -80,6 +80,7 @@ const SCAN_SIZE: u32 = 256;
 pub(crate) struct Freelist {
     // Bounded fast queue of retired slots.
     recycled: ArrayQueue<u32>,
+    overflow: std::sync::OnceLock<Box<SegQueue<u32>>>,
 
     // The highest ID the freelist manages. IDs `>= max` are rejected by `push`/`append`
     // and the minting path will not yield them.
@@ -97,10 +98,11 @@ impl Freelist {
     ///
     /// The internal fast recycled list will hold up to `recycled` items.
     ///
-    /// The memory occupied by this struct is `O(recycled)`.
+    /// Extra segments are allocated only for bursts of reclaimed slots.
     pub(crate) fn new(id_limit: IdLimit, recycled: NonZeroU32) -> Self {
         Self {
             recycled: ArrayQueue::new(recycled.get().into_usize()),
+            overflow: std::sync::OnceLock::new(),
             id_limit,
             next: AtomicU32::new(0),
             scan_bucket: AtomicU32::new(0),
@@ -115,7 +117,7 @@ impl Freelist {
     ///
     /// If successful, return [`Id::Found`]. Otherwise, returns [`Id::Scan`].
     pub(crate) fn pop(&self) -> Id {
-        if let Some(id) = self.recycled.pop() {
+        if let Some(id) = self.pop_recycled() {
             return Id::Found(id);
         }
 
@@ -141,7 +143,15 @@ impl Freelist {
     ///
     /// This may be used during scans to retrieve IDs found by other threads.
     pub(crate) fn pop_recycled(&self) -> Option<u32> {
-        self.recycled.pop()
+        self.recycled.pop().or_else(|| self.overflow.get()?.pop())
+    }
+
+    /// Losing a reclaimed ID would force the segmented store to grow until
+    /// the entire logical capacity was minted before a scan could reuse it.
+    pub(crate) fn reclaim(&self, id: u32) {
+        if !self.push(id) && id < self.id_limit.value() {
+            self.overflow.get_or_init(Default::default).push(id);
+        }
     }
 
     /// Return a new [`Scan`] containing a range of IDs to check.
@@ -258,6 +268,20 @@ mod tests {
 
     fn freelist(max: u32, recycled: u32) -> Freelist {
         Freelist::new(IdLimit::new(max), NonZeroU32::new(recycled).unwrap())
+    }
+
+    #[test]
+    fn reclaimed_bursts_are_reused_before_minting() {
+        let fl = freelist(100_000, 1024);
+        let live: HashSet<_> = (0..10_000).map(|_| fl.pop().unwrap()).collect();
+        for _ in 0..10 {
+            for &id in &live {
+                fl.reclaim(id);
+            }
+            let next: HashSet<_> = (0..live.len()).map(|_| fl.pop().unwrap()).collect();
+            assert_eq!(next, live);
+            assert_eq!(fl.high_water(), 10_000);
+        }
     }
 
     //---------//

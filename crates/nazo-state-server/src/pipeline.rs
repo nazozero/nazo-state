@@ -1049,8 +1049,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
 
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        if let Some(view) = self.set.and_then(|s| s.staged_members(key)) {
-            let removed = view.remove_key();
+        if let Some(removed) = self.set.and_then(|s| s.remove_staged(key)) {
             #[cfg(feature = "replication")]
             if removed {
                 self.record(key);
@@ -1118,8 +1117,8 @@ impl<B: Rows> Engine for Staged<'_, B> {
             )?;
         }
         for (index, _key) in indexes {
-            if let Some(view) = self.set.and_then(|s| s.staged_members(_key)) {
-                if view.remove_key() {
+            if let Some(removed) = self.set.and_then(|s| s.remove_staged(_key)) {
+                if removed {
                     count += 1;
                     #[cfg(feature = "replication")]
                     self.record(_key);

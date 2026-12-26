@@ -1423,3 +1423,166 @@ fn colliding_member_stripe_survives_growth_overwrite_and_delete() {
     }
     assert_eq!(nv.vgetattr(&names[0]).unwrap(), b"changed");
 }
+
+#[test]
+fn queued_replacement_keeps_duplicate_rows_out_of_search() {
+    use crate::native::vector::Linkers;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    let (tx, rx) = mpsc::sync_channel(2);
+    let nv = super::NativeVector::new(17, 17, 8, 32, Quantization::Q8, &make_vec(0, 17)).unwrap();
+    let other = nv.clone();
+    let writer = std::thread::spawn(move || {
+        Linkers::new(move || Ok(tx.clone())).install();
+        for i in 0usize..8 {
+            assert!(
+                other
+                    .vadd(&i.to_le_bytes(), &make_vec(i, 17), None)
+                    .unwrap()
+            );
+        }
+        assert!(
+            !other
+                .vadd(&0usize.to_le_bytes(), &make_vec(20, 17), Some(b"new"))
+                .unwrap()
+        );
+    });
+    let timeout = Duration::from_secs(8);
+    let job = rx.recv_timeout(timeout).unwrap();
+    // The queued link holds the writer at the retirement barrier. A search
+    // cannot enter while both physical rows are visible to the index.
+    let blocked = nv.revisions.try_read().is_none();
+    job.run();
+    writer.join().unwrap();
+    assert!(blocked);
+    let hits = nv
+        .vsearch(
+            VectorQuery::Values(&make_vec(0, 17)),
+            &VectorSearch {
+                count: 9,
+                truth: true,
+                attributes: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(hits.len(), 8);
+    let matches: Vec<_> = hits
+        .iter()
+        .filter(|hit| hit.member == 0usize.to_le_bytes())
+        .collect();
+    assert_eq!(matches.len(), 1);
+    assert_eq!(matches[0].attr.as_deref(), Some(b"new".as_slice()));
+}
+
+#[test]
+fn excess_readers_keep_rows_visible_and_delay_slot_reclamation() {
+    let nv = super::NativeVector::new(17, 17, 8, 32, Quantization::Q8, &make_vec(0, 17)).unwrap();
+    for i in 0usize..8 {
+        assert!(nv.vadd(&i.to_le_bytes(), &make_vec(i, 17), None).unwrap());
+    }
+    let graph = nv.graph().unwrap();
+    let pins: Vec<_> = (0..320).map(|_| graph.reader().unwrap()).collect();
+    let scan = || {
+        nv.vsearch(
+            VectorQuery::Values(&make_vec(0, 17)),
+            &VectorSearch {
+                count: 10,
+                truth: true,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .len()
+    };
+    let key = 0usize.to_le_bytes();
+    assert_eq!(scan(), 8);
+    assert!(nv.vemb_raw(&key).unwrap().is_some());
+    assert!(nv.vrem(&key).unwrap());
+    assert!(!nv.vismember(&key));
+    assert_eq!(scan(), 7);
+    let spill = graph.reader().unwrap();
+    drop(pins);
+    let super::VectorIndex::Q8(index) = graph else {
+        unreachable!()
+    };
+    assert_eq!(index.try_reclaim(), Some(0));
+    assert_eq!(index.try_reclaim(), None);
+    drop(spill);
+    assert!(index.try_reclaim().is_some());
+    assert_eq!(index.try_reclaim(), Some(1));
+    assert_eq!(nv.len(), scan());
+}
+
+#[test]
+fn binary_seed_is_charged_even_before_graph_materialization() {
+    let seed = vec![1.0; 65_536];
+    let nv = super::NativeVector::new(seed.len(), seed.len(), 8, 32, Quantization::Binary, &seed)
+        .unwrap();
+    assert!(nv.memory_bytes() >= std::mem::size_of_val(seed.as_slice()));
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn retired_slots_survive_bursts_larger_than_the_recycle_queue() {
+    // Retain a live member across bursts so the container cannot reset.
+    let nv = super::NativeVector::new(8, 8, 4, 8, Quantization::Q8, &make_vec(0, 8)).unwrap();
+    nv.vadd(b"anchor", &make_vec(0, 8), None).unwrap();
+    const N: u32 = 1280;
+    for round in 0..5 {
+        for i in 0..N {
+            nv.vadd(&i.to_le_bytes(), &make_vec(i as usize, 8), None)
+                .unwrap();
+        }
+        if round < 4 {
+            for i in 0..N {
+                assert!(nv.vrem(&i.to_le_bytes()).unwrap());
+            }
+        }
+    }
+    let mut high = 0;
+    let mut live = 0;
+    nv.graph()
+        .unwrap()
+        .export_graph_nodes(|slot, id, _| {
+            if id.is_some() {
+                high = high.max(slot);
+                live += 1;
+            }
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(live, N + 1);
+    // Each burst advances one epoch. The two preceding epochs are
+    // quarantined, so the fourth and fifth bursts must reuse the first two.
+    assert!(
+        high <= N * 3 + 1,
+        "retired slots leaked, highest slot {high}"
+    );
+}
+
+#[test]
+fn equal_vector_overwrites_keep_the_slot_but_not_stale_attributes_or_scale() {
+    for enc in [Quantization::Q8, Quantization::Binary, Quantization::Float] {
+        let v = [1.0, -2.0, 3.0, -4.0];
+        let nv = super::NativeVector::new(4, 4, 4, 8, enc, &v).unwrap();
+        assert!(nv.vadd(b"m", &v, Some(b"initial")).unwrap());
+        let first = nv.member_id(b"m").unwrap();
+        for attr in [None, Some(b"new".as_slice()), Some(b"".as_slice())] {
+            assert!(!nv.vadd(b"m", &v, attr).unwrap());
+            assert_eq!(nv.member_id(b"m"), Some(first));
+            assert_eq!(
+                nv.vgetattr(b"m"),
+                match attr {
+                    None => Some(b"initial".to_vec()),
+                    Some([]) => None,
+                    Some(a) => Some(a.to_vec()),
+                }
+            );
+        }
+        assert!(!nv.vadd(b"m", &v.map(|x| x * 2.0), None).unwrap());
+        assert_ne!(nv.member_id(b"m"), Some(first));
+        assert_eq!(nv.len(), 1);
+    }
+}

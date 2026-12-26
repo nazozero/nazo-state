@@ -33,7 +33,7 @@ pub(super) struct Pending<'a> {
     staged_rems: BTreeSet<Vec<u8>>,
     staged_attrs: BTreeMap<Vec<u8>, Option<Vec<u8>>>,
     pub(super) ops: Vec<VectorTxOp>,
-    pub(super) created: bool,
+    reset: bool,
     pub(super) count: usize,
 }
 
@@ -51,7 +51,7 @@ impl<'a> Pending<'a> {
             staged_rems: BTreeSet::new(),
             staged_attrs: BTreeMap::new(),
             ops: Vec::new(),
-            created: false,
+            reset: false,
             count: nv.len(),
         }
     }
@@ -69,7 +69,7 @@ impl<'a> Pending<'a> {
             staged_rems: BTreeSet::new(),
             staged_attrs: BTreeMap::new(),
             ops: Vec::new(),
-            created: false,
+            reset: false,
             count: 0,
         }
     }
@@ -93,15 +93,11 @@ impl<'a> Pending<'a> {
     }
 
     pub(super) fn vdim(&self) -> usize {
-        if self.count == 0 && !self.created && self.base.is_none() {
-            0
-        } else {
-            self.dim
-        }
+        self.dim
     }
 
     pub(super) fn vinfo(&self) -> Option<VectorInfo> {
-        if self.count == 0 && !self.created && self.base.is_none() {
+        if self.count == 0 {
             return None;
         }
         if let Some(nv) = self.base {
@@ -153,7 +149,6 @@ impl<'a> Pending<'a> {
             self.m = opt.m.max(2);
             self.ef = opt.ef.max(1);
             self.enc = opt.quantization;
-            self.created = true;
         } else {
             crate::native::vector::diskann_store::check_add(
                 self.dim,
@@ -192,11 +187,23 @@ impl<'a> Pending<'a> {
         Ok(!existed)
     }
 
+    pub(super) fn remove_key(&mut self) -> bool {
+        if self.count == 0 {
+            return false;
+        }
+        *self = Self::empty();
+        self.reset = true;
+        true
+    }
+
     pub(super) fn vrem(&mut self, member: &[u8]) -> io::Result<bool> {
         if !self.vismember(member) {
             return Ok(false);
         }
-        self.count = self.count.saturating_sub(1);
+        if self.count == 1 {
+            return Ok(self.remove_key());
+        }
+        self.count -= 1;
         self.staged_adds.remove(member);
         self.staged_attrs.remove(member);
         self.staged_rems.insert(member.to_vec());
@@ -352,26 +359,23 @@ impl<'a> Pending<'a> {
                 ef: opt.ef,
                 truth: opt.truth,
                 epsilon: opt.epsilon,
-                filter: None,
+                filter: opt.filter,
                 filter_ef: opt.filter_ef,
                 attributes: false,
             };
             base_opt.count = base_opt.count.max(1);
-            for h in nv.vsearch(resolved_q, &base_opt)? {
+            // Resolve attribute edits before top-k, including edits that make
+            // an otherwise unranked member the only matching row.
+            for h in nv.vsearch_with_attrs(resolved_q, &base_opt, Some(&self.staged_attrs))? {
                 if self.staged_rems.contains(&h.member) || self.staged_adds.contains_key(&h.member)
                 {
                     continue;
                 }
-                let attr = self.vgetattr(&h.member);
-                if let Some(f) = opt.filter
-                    && !attr.as_deref().is_some_and(|a| f.matches(a))
-                {
-                    continue;
-                }
+                let attr = opt.attributes.then(|| self.vgetattr(&h.member)).flatten();
                 hits.push(VectorHit {
                     member: h.member,
                     score: h.score,
-                    attr: opt.attributes.then_some(attr).flatten(),
+                    attr,
                 });
             }
         }
@@ -444,20 +448,33 @@ impl<'a> RowPending<'a> {
     }
 
     pub(super) fn notify_changed(&self) {
+        if let Some(access) = &self.access {
+            if self.state.borrow().count == 0 {
+                access.reset();
+            } else {
+                access.reference().modified();
+            }
+        }
         (self.changed)(self.key);
+    }
+
+    pub(super) fn metadata(&self) -> (usize, Option<Instant>) {
+        let st = self.state.borrow();
+        (st.count, if st.reset { None } else { self.expires_at })
     }
 
     pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
         let st = self.state.borrow();
-        if st.ops.is_empty() {
+        if st.ops.is_empty() && !st.reset {
             return Ok(None);
         }
-        if st.count == 0 && st.base.is_some() {
+        if st.count == 0 {
             return Ok(Some(crate::TransactionEdit::Value(crate::Change::Delete)));
         }
         Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
             ContainerDelta {
                 effects: Effects::Vector {
+                    reset: st.reset,
                     ops: st.ops.clone(),
                     dim: st.dim,
                     input_dim: st.input_dim,
@@ -467,8 +484,8 @@ impl<'a> RowPending<'a> {
                     start_vec: st.start_vec.clone(),
                 },
                 previous: self.expires_at,
-                deadline: self.expires_at,
-                protected: self.no_evict,
+                deadline: self.metadata().1,
+                protected: !st.reset && self.no_evict,
                 timed: false,
                 len: 0,
                 count: st.count,

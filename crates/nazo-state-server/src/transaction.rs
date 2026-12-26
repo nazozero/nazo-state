@@ -1595,7 +1595,9 @@ fn member_plan(
         }
         #[cfg(feature = "vector")]
         if *role == Vectors {
-            *role = Bytes;
+            if !matches!(kind, Keys::Remove) {
+                *role = Bytes;
+            }
             continue;
         }
         if role.uses_fields() || *role == Scores {
@@ -1629,6 +1631,15 @@ fn member_plan(
     // checked before staging). Metadata, string type checks and SET NX
     // can therefore use its cardinality and deadline in either order.
     for (key, kind) in declarations {
+        #[cfg(feature = "vector")]
+        if matches!(kind, Keys::Store { .. } | Keys::Deadline) {
+            // These can precede the first vector command. A byte replacement
+            // must not leave an independently staged vector on the same key.
+            let role = &mut roles[keys.binary_search(key).ok()?];
+            if *role == Vectors {
+                *role = Bytes;
+            }
+        }
         if !matches!(kind, Keys::Fields(_) | Keys::PurgeFields) && !kind.accepts_field_overlay() {
             let i = keys.binary_search(key).ok()?;
             if ((roles[i].uses_fields() || roles[i] == Scores) && !matches!(kind, Keys::Scores(_)))

@@ -43,8 +43,6 @@ use std::{
     },
 };
 
-const CANONICAL_MAGIC: &[u8; 4] = &[crate::native::ESC, b'V', b'D', b'A'];
-const CANONICAL_VERSION: u8 = 2;
 #[cfg(feature = "persistence")]
 const NZGR_MAGIC: &[u8; 8] = b"NAZOVGR3";
 const MAX_REPLY_BYTES: usize = 64 * 1024 * 1024;
@@ -98,7 +96,7 @@ pub(crate) fn u8_to_quant(v: u8) -> Quantization {
 }
 
 pub(crate) fn is_canonical_vector(bytes: &[u8]) -> bool {
-    bytes.len() >= 13 && &bytes[..4] == CANONICAL_MAGIC
+    super::graph::is_logical(bytes)
 }
 
 pub(crate) fn is_legacy_vector(bytes: &[u8]) -> bool {
@@ -789,6 +787,9 @@ pub(crate) struct NativeVector {
     next_id: AtomicU64,
     serial: AtomicU64,
     members: [MemberStripe; 64],
+    // Searches must never see both physical rows of an overwrite. Appends
+    // do not replace a row and remain independent of this guard.
+    revisions: parking_lot::RwLock<()>,
     live: AtomicUsize,
     id_to_member: DashMap<u64, Member, RandomState>,
     attrs: std::sync::LazyLock<DashMap<u64, Vec<u8>, RandomState>>,
@@ -863,7 +864,7 @@ impl NativeVector {
             .write();
         let added = ids.insert(member.into(), id).is_none();
         if added {
-            self.live.fetch_add(1, AOrd::Relaxed);
+            self.live.fetch_add(1, AOrd::Release);
         }
         added
     }
@@ -930,6 +931,7 @@ impl NativeVector {
             next_id: AtomicU64::new(1),
             serial: AtomicU64::new(0),
             members: std::array::from_fn(|_| MemberStripe::default()),
+            revisions: parking_lot::RwLock::new(()),
             live: AtomicUsize::new(0),
             // Avoid probing CPU quotas on a pinned reactor.
             id_to_member: DashMap::with_hasher_and_shard_amount(RandomState::new(), 16),
@@ -952,6 +954,7 @@ impl NativeVector {
 
     pub(crate) fn memory_bytes(&self) -> usize {
         size_of::<Self>()
+            + self.start_vec.capacity() * size_of::<f32>()
             + self.index.get().map_or(0, VectorIndex::allocated_bytes)
             + self.meta_bytes.load(AOrd::Relaxed)
             + self.attr_bytes.load(AOrd::Relaxed)
@@ -986,7 +989,7 @@ impl NativeVector {
     }
 
     pub(crate) fn len(&self) -> usize {
-        self.live.load(AOrd::Relaxed)
+        self.live.load(AOrd::Acquire)
     }
 
     pub(crate) fn is_empty(&self) -> bool {
@@ -1172,6 +1175,21 @@ impl NativeVector {
         let (l2, range) = (encoded.l2, encoded.range);
 
         let existing = self.member_id(member);
+        // Only a changed embedding needs a new graph node. In particular,
+        // comparing just the sign bits would lose a BIN magnitude update.
+        if let Some(old) = existing
+            && self.id_to_member.get(&old).is_some_and(|m| {
+                m.l2.to_bits() == l2.to_bits() && m.range.to_bits() == range.to_bits()
+            })
+            && self.with_row(old, |row| row == encoded.data.as_ref()) == Some(true)
+        {
+            if let Some(attr) = attr {
+                self.vsetattr(member, attr)?;
+            } else {
+                self.serial.fetch_add(1, AOrd::Relaxed);
+            }
+            return Ok(false);
+        }
         let id = self.next_id.fetch_add(1, AOrd::Relaxed);
         // The graph can discover a new ID as soon as the first back edge
         // is installed. Make that ID resolvable before publishing the row.
@@ -1191,24 +1209,49 @@ impl NativeVector {
             self.attr_bytes.fetch_add(a.len() + 32, AOrd::Relaxed);
             self.attrs.insert(id, a);
         }
-        if let Err(err) = self.insert_row(id, &encoded.data, range) {
-            self.remove_metadata(id);
-            return Err(err);
-        }
-        if existing.is_none() {
+        if let Some(old) = existing {
+            if !self.replace_flat(member, old, id, &encoded.data, range) {
+                // Keep the previous row pinned until publication, then use
+                // the normal link barrier before retiring its slot.
+                let _change = self.revisions.write();
+                if let Err(err) = self.place(id, &encoded.data) {
+                    self.remove_metadata(id);
+                    return Err(err);
+                }
+                self.publish_member(member, id);
+                self.delete_row(old)?;
+            }
+            self.remove_metadata(old);
+        } else {
+            if let Err(err) = self.insert_row(id, &encoded.data, range) {
+                self.remove_metadata(id);
+                return Err(err);
+            }
             self.meta_bytes
                 .fetch_add(member_bytes(member), AOrd::Relaxed);
-        }
-        // The member mapping publishes a fully initialized record. A checkpoint
-        // holding that mapping can still read the old bytes until publication.
-        self.publish_member(member, id);
-        if let Some(old_id) = existing {
-            self.delete_row(old_id)?;
-            self.remove_metadata(old_id);
+            self.publish_member(member, id);
         }
         self.serial.fetch_add(1, AOrd::Relaxed);
         self.sync_accounting();
         Ok(existing.is_none())
+    }
+
+    fn replace_flat(&self, member: &[u8], old: u64, id: u64, raw: &[u8], range: f32) -> bool {
+        if self.phase.load(AOrd::Acquire) == LINKED {
+            return false;
+        }
+        let _change = self.revisions.write();
+        // Checkpoints pin the name before reading its row. Keep that order
+        // and replace the row in the existing allocation under both guards.
+        let mut names = self.stripe(member).ids.get().unwrap().write();
+        let mut flat = self.flat.write();
+        let Some(i) = flat.position(old) else {
+            return false;
+        };
+        flat.remove(i, raw.len());
+        flat.push(id, raw, (self.enc == Quantization::Q8).then_some(range));
+        *names.get_mut(member).unwrap() = id;
+        true
     }
 
     fn remove_metadata(&self, id: u64) {
@@ -1224,13 +1267,15 @@ impl NativeVector {
         let Some(names) = self.stripe(member).ids.get() else {
             return Ok(false);
         };
+        let _change = self.revisions.write();
         let mut ids = names.write();
-        let Some(id) = ids.remove(member) else {
+        let Some(&id) = ids.get(member) else {
             return Ok(false);
         };
-        self.live.fetch_sub(1, AOrd::Relaxed);
-        drop(ids);
         self.delete_row(id)?;
+        ids.remove(member);
+        self.live.fetch_sub(1, AOrd::Release);
+        drop(ids);
         self.remove_metadata(id);
         self.meta_bytes
             .fetch_sub(member_bytes(member), AOrd::Relaxed);
@@ -1282,7 +1327,8 @@ impl NativeVector {
     }
 
     pub(crate) fn vgetattr(&self, member: &[u8]) -> Option<Vec<u8>> {
-        let id = self.member_id(member)?;
+        let ids = self.stripe(member).ids.get()?.read();
+        let id = *ids.get(member)?;
         self.attrs.get(&id).map(|a| a.clone())
     }
 
@@ -1291,7 +1337,11 @@ impl NativeVector {
     }
 
     pub(crate) fn vemb_raw(&self, member: &[u8]) -> io::Result<Option<VectorRaw>> {
-        let Some(id) = self.member_id(member) else {
+        let Some(names) = self.stripe(member).ids.get() else {
+            return Ok(None);
+        };
+        let ids = names.read();
+        let Some(&id) = ids.get(member) else {
             return Ok(None);
         };
         let Some(data) = self.raw_row(id) else {
@@ -1397,6 +1447,7 @@ impl NativeVector {
     }
 
     pub(crate) fn vlinks(&self, member: &[u8]) -> io::Result<Option<VectorNeighbors>> {
+        let _view = self.revisions.read();
         let Some(id) = self.member_id(member) else {
             return Ok(None);
         };
@@ -1420,7 +1471,7 @@ impl NativeVector {
                     truth: true,
                     ..Default::default()
                 };
-                for hit in self.vsearch(VectorQuery::Element(member), &opts)? {
+                for hit in self.search_rows(VectorQuery::Element(member), &opts, None)? {
                     if let Some(other) = self.member_id(&hit.member)
                         && other != id
                     {
@@ -1463,6 +1514,36 @@ impl NativeVector {
         query: VectorQuery<'_>,
         opt: &VectorSearch<'_>,
     ) -> io::Result<Vec<VectorHit>> {
+        self.vsearch_with_attrs(query, opt, None)
+    }
+
+    pub(crate) fn vsearch_with_attrs(
+        &self,
+        query: VectorQuery<'_>,
+        opt: &VectorSearch<'_>,
+        attrs: Option<&std::collections::BTreeMap<Vec<u8>, Option<Vec<u8>>>>,
+    ) -> io::Result<Vec<VectorHit>> {
+        let _view = self.revisions.read();
+        self.search_rows(query, opt, attrs)
+    }
+
+    fn search_rows(
+        &self,
+        query: VectorQuery<'_>,
+        opt: &VectorSearch<'_>,
+        attrs: Option<&std::collections::BTreeMap<Vec<u8>, Option<Vec<u8>>>>,
+    ) -> io::Result<Vec<VectorHit>> {
+        let matches = |id: &u64, filter: &super::VectorFilter| {
+            if let Some(attrs) = attrs
+                && let Some(member) = self.id_to_member.get(id)
+                && let Some(attr) = attrs.get(member.name.as_ref())
+            {
+                return attr.as_deref().is_some_and(|a| filter.matches(a));
+            }
+            self.attrs
+                .get(id)
+                .is_some_and(|a| filter.matches(a.as_slice()))
+        };
         let q_emb = match query {
             VectorQuery::Values(vals) => {
                 let proj = if vals.len() == self.dim {
@@ -1595,11 +1676,8 @@ impl NativeVector {
                 }
             } else {
                 self.for_each_row(|id, raw| {
-                    if let Some(f) = opt.filter {
-                        let attr = self.attrs.get(&id);
-                        if !attr.is_some_and(|a| f.matches(a.as_slice())) {
-                            return;
-                        }
+                    if opt.filter.is_some_and(|f| !matches(&id, f)) {
+                        return;
                     }
                     let cand = self.scoring_embedding(id, raw);
                     let dist = self.enc.distance(self.dim, &q_emb, &cand);
@@ -1650,7 +1728,7 @@ impl NativeVector {
             .reader()
             .ok_or_else(|| io::Error::other("vector read failed"))?;
         let mut raw_hits = if let Some(f) = opt.filter {
-            let pred = |id: &u64| self.attrs.get(id).is_some_and(|a| f.matches(a.as_slice()));
+            let pred = |id: &u64| matches(id, f);
             reader.search_ann(&q_enc, k, l_search, Some(&pred))?
         } else {
             reader.search_ann(&q_enc, k, l_search, None)?
@@ -1712,186 +1790,71 @@ impl NativeVector {
         Ok(hits)
     }
 
-    /// Encode canonical self-contained bytes (used only by explicit `DUMP` / `COPY`).
-    /// Emits Redis-compatible `VectorSnapshot` when within 64 MiB, falling back to unbounded
-    /// `CANONICAL_MAGIC` for huge collections so no 64 MiB set cap is ever re-introduced.
+    /// COPY, transactions and RDB all see the same lossless logical image.
+    /// Called under writers(), so references to member names remain stable.
     pub(crate) fn encode_canonical(&self) -> Vec<u8> {
         self.mark_image_materialized();
-        if self.len() <= 50_000 {
-            type SnapshotRow = (u64, Vec<u8>, Option<Vec<u8>>, Vec<u8>, f32, f32);
-            let mut rows: Vec<SnapshotRow> = Vec::with_capacity(self.len());
-            self.for_each_row(|id, raw| {
-                if let Some(member) = self.id_to_member.get(&id) {
-                    let (l2, range) = (member.l2, member.range);
-                    let attr = self.attrs.get(&id).map(|a| a.clone());
-                    rows.push((id, member.name.to_vec(), attr, raw.to_vec(), l2, range));
-                }
-            });
-            rows.sort_by_key(|r| r.0);
-            let cfg = super::VectorSnapshotConfig {
-                encoding: self.enc,
-                dimensions: self.dim,
-                input_dimensions: if self.input_dim != self.dim {
-                    self.input_dim
-                } else {
-                    0
-                },
-                m: self.m,
-                projection: None,
-            };
-            let nodes: Vec<super::VectorSnapshotNode<'_>> = rows
-                .iter()
-                .map(|(id, m, a, raw, norm, range)| super::VectorSnapshotNode {
-                    id: *id,
-                    member: m.as_slice(),
-                    attributes: a.as_deref(),
-                    vector: raw.as_slice(),
-                    norm: *norm,
-                    range: *range,
-                    links: vec![Vec::new()],
-                })
-                .collect();
-            if let Ok(bytes) = super::encode_vector_snapshot(cfg, &nodes) {
-                return bytes;
-            }
-        }
-        let mut out = Vec::new();
-        out.extend_from_slice(CANONICAL_MAGIC);
-        out.push(CANONICAL_VERSION);
-        out.extend_from_slice(&(self.dim as u32).to_le_bytes());
-        out.extend_from_slice(&(self.input_dim as u32).to_le_bytes());
-        out.extend_from_slice(&(self.m as u32).to_le_bytes());
-        out.extend_from_slice(&(self.ef as u32).to_le_bytes());
-        out.push(quant_to_u8(self.enc));
-        let count_pos = out.len();
-        out.extend_from_slice(&0u32.to_le_bytes());
-        for &x in &self.start_vec {
-            out.extend_from_slice(&x.to_le_bytes());
-        }
-        let mut n = 0u32;
-        self.for_each_row(|id, raw| {
-            let Some(member) = self.id_to_member.get(&id) else {
-                return;
-            };
-            let (l2, range) = (member.l2, member.range);
-            let emb = Embedding {
-                data: Cow::Borrowed(raw),
-                l2,
-                range,
-            };
-            let decoded = self.enc.decode(self.dim, &emb);
-            let attr = self.attrs.get(&id);
-            out.extend_from_slice(&(member.name.len() as u32).to_le_bytes());
-            out.extend_from_slice(&member.name);
-            for x in decoded {
-                out.extend_from_slice(&x.to_le_bytes());
-            }
-            if let Some(a) = attr {
-                out.extend_from_slice(&(a.len() as u32).to_le_bytes());
-                out.extend_from_slice(a.as_slice());
+        let guards: Vec<_> = self.directories().map(|ids| ids.read()).collect();
+        let mut rows: Vec<_> = guards.iter().flat_map(|ids| ids.iter()).collect();
+        rows.sort_unstable_by_key(|(name, _)| *name);
+        let cfg = super::graph::Config {
+            dim: self.dim,
+            input_dim: if self.input_dim == self.dim {
+                0
             } else {
-                out.extend_from_slice(&0u32.to_le_bytes());
-            }
-            n += 1;
-        });
-        out[count_pos..count_pos + 4].copy_from_slice(&n.to_le_bytes());
-        out
+                self.input_dim
+            },
+            enc: self.enc,
+            metric: super::GraphMetric::Cosine,
+            m: self.m,
+            uid: self.uid,
+            serial: self.serial.load(AOrd::Relaxed),
+            entry: 0,
+            max_level: 0,
+            attrs: self.attrs.len(),
+        };
+        let mut image = super::graph::LogicalImage::new(cfg, rows.len(), self.ef)
+            .expect("bounded vector count");
+        for (name, &id) in rows {
+            let meta = self.id_to_member.get(&id).expect("published vector");
+            let attr = self.attrs.get(&id);
+            self.with_row(id, |raw| {
+                let embedding = Embedding {
+                    data: Cow::Borrowed(raw),
+                    l2: meta.l2,
+                    range: meta.range,
+                };
+                image.push(id, name, attr.as_deref().map(Vec::as_slice), &embedding)
+            })
+            .expect("published vector bytes")
+            .expect("bounded member and attribute");
+        }
+        image.finish()
     }
 
     pub(crate) fn decode_canonical(bytes: &[u8]) -> io::Result<Arc<Self>> {
-        if !is_canonical_vector(bytes) || bytes.len() < 26 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "invalid canonical vector header",
-            ));
-        }
-        let ver = bytes[4];
-        if ver != CANONICAL_VERSION {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "unsupported canonical vector version",
-            ));
-        }
-        let dim = u32::from_le_bytes(bytes[5..9].try_into().unwrap()) as usize;
-        let input_dim = u32::from_le_bytes(bytes[9..13].try_into().unwrap()) as usize;
-        let m = u32::from_le_bytes(bytes[13..17].try_into().unwrap()) as usize;
-        let ef = u32::from_le_bytes(bytes[17..21].try_into().unwrap()) as usize;
-        let enc = u8_to_quant(bytes[21]);
-        let count = u32::from_le_bytes(bytes[22..26].try_into().unwrap()) as usize;
-        let mut pos = 26;
-        let sv_bytes = dim * 4;
-        if pos + sv_bytes > bytes.len() {
-            return Err(io::Error::new(
-                io::ErrorKind::UnexpectedEof,
-                "truncated start_vec",
-            ));
-        }
-        let start_vec: Vec<f32> = bytes[pos..pos + sv_bytes]
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|&c| f32::from_le_bytes(c))
-            .collect();
-        pos += sv_bytes;
-        let nv = Self::new(dim, input_dim, m, ef, enc, &start_vec)?;
-        let mut vec_buf = vec![0.0f32; dim];
-        for _ in 0..count {
-            if pos + 4 > bytes.len() {
-                return Err(io::Error::new(
-                    io::ErrorKind::UnexpectedEof,
-                    "eof member len",
-                ));
+        let view = super::graph::View::open(bytes)?;
+        let c = view.config;
+        let ef = view.logical_ef.ok_or_else(super::corrupt)?;
+        let seed = c.enc.decode(c.dim, &view.row(0)?.embedding);
+        let nv = Self::new(c.dim, c.input_dim, c.m, ef, c.enc, &seed)?;
+        nv.phase.store(FLAT, AOrd::Relaxed);
+        let mut max_id = 0;
+        for i in 0..view.count {
+            let row = view.row(i)?;
+            let id = view.node_id(i)?;
+            if id == 0 || id == u64::MAX || nv.id_to_member.contains_key(&id) {
+                return Err(super::corrupt());
             }
-            let mlen = u32::from_le_bytes(bytes[pos..pos + 4].try_into().unwrap()) as usize;
-            pos += 4;
-            if pos + mlen + dim * 4 + 4 > bytes.len() {
-                return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "eof member"));
+            max_id = max_id.max(id);
+            nv.next_id.store(id, AOrd::Relaxed);
+            if !nv.add_encoded(row.member, row.embedding, row.attr)? {
+                return Err(super::corrupt());
             }
-            let member = &bytes[pos..pos + mlen];
-            pos += mlen;
-            for v in &mut vec_buf {
-                *v = f32::from_le_bytes(bytes[pos..pos + 4].try_into().unwrap());
-                pos += 4;
-            }
-            let alen = u32::from_le_bytes(bytes[pos..pos + 4].try_into().unwrap()) as usize;
-            pos += 4;
-            if pos + alen > bytes.len() {
-                return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "eof attr"));
-            }
-            let attr = (alen > 0).then_some(&bytes[pos..pos + alen]);
-            pos += alen;
-            // Insert directly in index space (already projected if input_dim != dim)
-            nv.vadd_projected(member, &vec_buf, attr)?;
         }
+        nv.next_id.store(max_id + 1, AOrd::Relaxed);
+        nv.serial.store(c.serial, AOrd::Relaxed);
         Ok(nv)
-    }
-
-    fn vadd_projected(
-        &self,
-        member: &[u8],
-        projected: &[f32],
-        attr: Option<&[u8]>,
-    ) -> io::Result<()> {
-        let (encoded, l2, range) = encode_vector(self.enc, self.dim, projected)?;
-        let id = self.next_id.fetch_add(1, AOrd::Relaxed);
-        self.graph()?.insert(id, &encoded)?;
-        self.publish_member(member, id);
-        self.id_to_member.insert(
-            id,
-            Member {
-                name: member.into(),
-                l2,
-                range,
-            },
-        );
-        self.meta_bytes
-            .fetch_add(member_bytes(member), AOrd::Relaxed);
-        if let Some(a) = attr {
-            self.attrs.insert(id, a.to_vec());
-            self.attr_bytes.fetch_add(a.len() + 32, AOrd::Relaxed);
-        }
-        self.sync_accounting();
-        Ok(())
     }
 
     /// Stream logical rows into Checkpoint chunks (zero full-set copy) and emit `.nzgr` sidecar.
