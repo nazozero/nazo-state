@@ -1,8 +1,5 @@
 //! Bounded in-memory Lua 5.5 text loading. Host filesystem/package loading remains disabled.
-use super::{
-    strings::Budget,
-    vm::{StaticChunk, invalid},
-};
+use super::{strings::Budget, vm::StaticChunk};
 use omnilua::{Function, Lua, Table, Value, Variadic};
 
 const LOAD: &str = "nazo:lua:load";
@@ -15,12 +12,7 @@ pub(super) fn retain(lua: &Lua, strings: &Table) -> omnilua::Result<()> {
 }
 
 pub(super) fn install(lua: &Lua, budget: &Budget, private: Option<Table>) -> omnilua::Result<()> {
-    let budget = budget.clone();
-    let charge = lua.create_function(move |_, bytes: usize| {
-        budget
-            .charge(bytes)
-            .ok_or_else(|| invalid("Lua loader byte budget exceeded"))
-    })?;
+    let charge = budget.charge_callback(lua, "Lua loader byte budget exceeded")?;
     static FACTORY: StaticChunk = StaticChunk::new(
         br#"
         local type, tostring, error, byte, select = type, tostring, error, string.byte, select

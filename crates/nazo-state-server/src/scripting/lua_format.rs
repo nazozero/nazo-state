@@ -1,7 +1,7 @@
 //! Lua 5.5 formatting uses the VM's standard primitive. Bound guest-controlled
 //! output before it enters the native formatter; do not rewrite its values as
 //! Lua 5.1 did. The pointer conversion is deliberately unavailable in sandbox.
-use super::{strings::Budget, vm::invalid};
+use super::strings::Budget;
 use omnilua::{Function, Lua, Table, Variadic};
 
 const NATIVE: &str = "nazo:strings:format";
@@ -13,12 +13,7 @@ pub(super) fn retain(lua: &Lua, strings: &Table) -> omnilua::Result<()> {
 pub(super) fn install(lua: &Lua, strings: &Table, budget: &Budget) -> omnilua::Result<()> {
     let original: Function = lua.named_registry_value(NATIVE)?;
     lua.unset_named_registry_value(NATIVE)?;
-    let remaining = budget.clone();
-    let charge = lua.create_function(move |_, bytes: usize| {
-        remaining
-            .charge(bytes)
-            .ok_or_else(|| invalid("string.format byte budget exceeded"))
-    })?;
+    let charge = budget.charge_callback(lua, "string.format byte budget exceeded")?;
     static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(br#"
         local kind, tostring, select, error = type, tostring, select, error
         local byte = string.byte

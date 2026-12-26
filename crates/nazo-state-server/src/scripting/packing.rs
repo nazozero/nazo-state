@@ -1,6 +1,6 @@
 //! Lua 5.5 binary string operations retain native format semantics. The
 //! caller charges a conservative bound before the native code allocates.
-use super::{strings::Budget, vm::invalid};
+use super::strings::Budget;
 use omnilua::{Function, Lua, Table};
 
 const NATIVE: &str = "nazo:lua:native-packing";
@@ -17,12 +17,7 @@ pub(super) fn retain(lua: &Lua, strings: &Table) -> omnilua::Result<()> {
 pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
     let native: Table = lua.named_registry_value(NATIVE)?;
     lua.unset_named_registry_value(NATIVE)?;
-    let remaining = budget.clone();
-    let charge = lua.create_function(move |_, bytes: usize| {
-        remaining
-            .charge(bytes)
-            .ok_or_else(|| invalid("string packing work budget exceeded"))
-    })?;
+    let charge = budget.charge_callback(lua, "string packing work budget exceeded")?;
     static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(br#"
         local kind, tostring, select, error, byte = type, tostring, select, error, string.byte
         local function text(s)

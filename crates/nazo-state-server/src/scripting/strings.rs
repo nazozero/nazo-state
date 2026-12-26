@@ -23,6 +23,17 @@ impl Budget {
         Some(())
     }
 
+    pub(super) fn charge_callback(
+        &self,
+        lua: &Lua,
+        message: &'static str,
+    ) -> omnilua::Result<Function> {
+        let budget = self.clone();
+        lua.create_function(move |_, bytes: usize| {
+            budget.charge(bytes).ok_or_else(|| invalid(message))
+        })
+    }
+
     pub(super) fn reset(&self) {
         self.0.set(MAX_BYTES);
     }

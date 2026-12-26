@@ -20,12 +20,7 @@ pub(super) fn retain(lua: &Lua, strings: &Table) -> omnilua::Result<()> {
 pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
     let private: Table = lua.named_registry_value(PRIVATE_MATCHERS)?;
     lua.unset_named_registry_value(PRIVATE_MATCHERS)?;
-    let scan_budget = budget.clone();
-    let charge = lua.create_function(move |_, bytes: usize| {
-        scan_budget
-            .charge(bytes)
-            .ok_or_else(|| invalid("string pattern work budget exceeded"))
-    })?;
+    let charge = budget.charge_callback(lua, "string pattern work budget exceeded")?;
     let template_budget = budget.clone();
     let template = lua.create_function(
         move |_, (value, source, count): (LuaString, usize, usize)| {

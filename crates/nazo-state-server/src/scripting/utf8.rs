@@ -1,5 +1,5 @@
 //! Lua 5.5's native UTF-8 library behind the shared invocation work budget.
-use super::{strings::Budget, vm::invalid};
+use super::strings::Budget;
 use omnilua::{Lua, Table};
 
 const NATIVE: &str = "nazo:lua:native-utf8";
@@ -11,12 +11,7 @@ pub(super) fn retain(lua: &Lua) -> omnilua::Result<()> {
 pub(super) fn install(lua: &Lua, budget: &Budget) -> omnilua::Result<()> {
     let native: Table = lua.named_registry_value(NATIVE)?;
     lua.unset_named_registry_value(NATIVE)?;
-    let remaining = budget.clone();
-    let charge = lua.create_function(move |_, bytes: usize| {
-        remaining
-            .charge(bytes)
-            .ok_or_else(|| invalid("utf8 work budget exceeded"))
-    })?;
+    let charge = budget.charge_callback(lua, "utf8 work budget exceeded")?;
     static FACTORY: super::vm::StaticChunk = super::vm::StaticChunk::new(br#"
         local kind, tostring, tonumber, integer, select, error = type, tostring, tonumber, math.tointeger, select, error
         local function text(s)
