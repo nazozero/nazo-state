@@ -7,19 +7,30 @@ use std::collections::BTreeSet;
 #[derive(Clone, PartialEq)]
 pub(super) struct Pattern {
     raw: Box<[u8]>,
-    glob: ByteGlob,
+    glob: Option<ByteGlob>,
 }
 
 impl Pattern {
     fn new(raw: &[u8]) -> Self {
+        // Successful literal and prefix matches cost at most one step per
+        // pattern byte. Longer rules still need the interpreter's work limit.
+        let literal = raw.strip_suffix(b"*").unwrap_or(raw);
+        let compile =
+            raw.len() > commands::scan::MATCH_WORK || commands::scan::has_glob_meta(literal);
         Self {
             raw: raw.into(),
-            glob: ByteGlob::new(raw),
+            glob: compile.then(|| ByteGlob::new(raw)),
         }
     }
 
     fn matches(&self, value: &[u8]) -> bool {
-        commands::scan::member_matches(&self.glob, value)
+        if let Some(glob) = &self.glob {
+            return commands::scan::member_matches(glob, value);
+        }
+        match self.raw.strip_suffix(b"*") {
+            Some(prefix) => value.starts_with(prefix),
+            None => value == self.raw.as_ref(),
+        }
     }
 
     #[cfg(feature = "search")]

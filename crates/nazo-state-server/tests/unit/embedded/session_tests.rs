@@ -468,6 +468,37 @@ fn jsonpath_scalar_comparisons_preserve_types_and_missing_fields() {
 }
 
 #[test]
+fn acl_distinguishes_literal_prefix_and_escaped_star() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    ask(
+        &mut c,
+        &[
+            b"ACL", b"SETUSER", b"reader", b"on", b"+get", b"~one", b"~two:*", br"~x:\*",
+        ],
+        b"+OK\r\n",
+    );
+    for key in [b"one".as_slice(), b"two:", b"two:\xff", b"x:*"] {
+        ask(
+            &mut c,
+            &[b"ACL", b"DRYRUN", b"reader", b"GET", key],
+            b"+OK\r\n",
+        );
+    }
+    ask(
+        &mut c,
+        &[b"ACL", b"DRYRUN", b"reader", b"GET", b"ones"],
+        b"$55\r\nUser reader has no permissions to access the 'ones' key\r\n",
+    );
+    ask(
+        &mut c,
+        &[b"ACL", b"DRYRUN", b"reader", b"GET", b"x:1"],
+        b"$54\r\nUser reader has no permissions to access the 'x:1' key\r\n",
+    );
+}
+
+#[test]
 fn acl_globs_follow_rule_updates_and_preserve_subscription_identity() {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);

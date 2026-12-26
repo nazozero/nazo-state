@@ -7,13 +7,17 @@ use nazo_state::ByteGlob;
 use std::io;
 
 const SOFT_REPLY_BYTES: usize = 64 * 1024;
-pub(super) const MATCH_WORK: usize = 1 << 20;
+pub(crate) const MATCH_WORK: usize = 1 << 20;
+
+pub(crate) fn has_glob_meta(input: &[u8]) -> bool {
+    input.iter().any(|b| b"*?[\\".contains(b))
+}
 
 pub(crate) fn config_pattern_matches(input: &[u8], key: &[u8]) -> bool {
     if input.eq_ignore_ascii_case(key) {
         return true;
     }
-    if !input.iter().any(|b| b"*?[\\".contains(b)) {
+    if !has_glob_meta(input) {
         return false;
     }
     let lower = input.to_ascii_lowercase();
