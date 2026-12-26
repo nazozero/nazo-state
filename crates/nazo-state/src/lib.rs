@@ -23,6 +23,9 @@ pub use postcard_codec::Postcard;
 mod contract;
 mod database;
 mod engine;
+mod glob;
+#[doc(hidden)]
+pub use glob::ByteGlob;
 pub mod native;
 pub mod pubsub;
 pub use byte_memory::{

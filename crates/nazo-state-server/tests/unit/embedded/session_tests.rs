@@ -409,3 +409,175 @@ fn borrowed_multi_reads_keep_key_order_duplicates_and_binary_values() {
         }
     }
 }
+
+#[test]
+fn argrep_repeated_regex_preserves_boolean_mode_and_validation() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    ask(
+        &mut c,
+        &[b"ARSET", b"a", b"0", b"Foo", b"bar", b"foo\0"],
+        b":3\r\n",
+    );
+    for (mode, reply) in [
+        (b"AND".as_slice(), b"*0\r\n".as_slice()),
+        (b"OR", b"*2\r\n:0\r\n:1\r\n"),
+    ] {
+        ask(
+            &mut c,
+            &[
+                b"ARGREP", b"a", b"-", b"+", b"RE", b"^foo$", b"EXACT", b"bar", b"RE", b"^foo$",
+                mode, b"NOCASE",
+            ],
+            reply,
+        );
+    }
+    let mut args: Vec<&[u8]> = vec![b"ARGREP", b"a", b"-", b"+"];
+    for _ in 0..251 {
+        args.extend([b"RE".as_slice(), b"["]);
+    }
+    ask(
+        &mut c,
+        &args,
+        b"-ERR too many predicates, maximum is 250\r\n",
+    );
+    args.truncate(8);
+    assert!(c.command(&args).unwrap().starts_with(b"-"));
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn jsonpath_scalar_comparisons_preserve_types_and_missing_fields() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    let rows = br#"[{},{"v":null},{"v":"10"},{"v":10},{"v":2}]"#;
+    ask(&mut c, &[b"JSON.SET", b"rows", b"$", rows], b"+OK\r\n");
+    for (path, expected) in [
+        (
+            b"$[?(@.v == null)]".as_slice(),
+            b"$12\r\n[{\"v\":null}]\r\n".as_slice(),
+        ),
+        (b"$[?(@.v == 10)].v", b"$4\r\n[10]\r\n"),
+        (b"$[?(@.v < 10)].v", b"$3\r\n[2]\r\n"),
+        (br#"$[?(@.v < "2")].v"#, b"$6\r\n[\"10\"]\r\n"),
+    ] {
+        ask(&mut c, &[b"JSON.GET", b"rows", path], expected);
+    }
+}
+
+#[test]
+fn acl_distinguishes_literal_prefix_and_escaped_star() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    ask(
+        &mut c,
+        &[
+            b"ACL", b"SETUSER", b"reader", b"on", b"+get", b"~one", b"~two:*", br"~x:\*",
+        ],
+        b"+OK\r\n",
+    );
+    for key in [b"one".as_slice(), b"two:", b"two:\xff", b"x:*"] {
+        ask(
+            &mut c,
+            &[b"ACL", b"DRYRUN", b"reader", b"GET", key],
+            b"+OK\r\n",
+        );
+    }
+    ask(
+        &mut c,
+        &[b"ACL", b"DRYRUN", b"reader", b"GET", b"ones"],
+        b"$55\r\nUser reader has no permissions to access the 'ones' key\r\n",
+    );
+    ask(
+        &mut c,
+        &[b"ACL", b"DRYRUN", b"reader", b"GET", b"x:1"],
+        b"$54\r\nUser reader has no permissions to access the 'x:1' key\r\n",
+    );
+}
+
+#[test]
+fn acl_globs_follow_rule_updates_and_preserve_subscription_identity() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    ask(
+        &mut c,
+        &[
+            b"ACL", b"SETUSER", b"reader", b"on", b"+@all", b"%R~d:*", b"&news:*",
+        ],
+        b"+OK\r\n",
+    );
+    ask(
+        &mut c,
+        &[b"ACL", b"DRYRUN", b"reader", b"GET", b"d:1"],
+        b"+OK\r\n",
+    );
+    let denied = b"$54\r\nUser reader has no permissions to access the 'd:1' key\r\n";
+    ask(
+        &mut c,
+        &[b"ACL", b"DRYRUN", b"reader", b"SET", b"d:1", b"v"],
+        denied,
+    );
+    ask(
+        &mut c,
+        &[b"ACL", b"DRYRUN", b"reader", b"SUBSCRIBE", b"news:x"],
+        b"+OK\r\n",
+    );
+    ask(
+        &mut c,
+        &[b"ACL", b"DRYRUN", b"reader", b"PSUBSCRIBE", b"news:**"],
+        b"$62\r\nUser reader has no permissions to access the 'news:**' channel\r\n",
+    );
+    ask(
+        &mut c,
+        &[
+            b"ACL",
+            b"SETUSER",
+            b"reader",
+            b"resetkeys",
+            b"~x:*",
+            b"resetchannels",
+        ],
+        b"+OK\r\n",
+    );
+    ask(
+        &mut c,
+        &[b"ACL", b"DRYRUN", b"reader", b"GET", b"d:1"],
+        denied,
+    );
+    ask(
+        &mut c,
+        &[b"ACL", b"DRYRUN", b"reader", b"SUBSCRIBE", b"news:x"],
+        b"$61\r\nUser reader has no permissions to access the 'news:x' channel\r\n",
+    );
+}
+
+#[test]
+fn argrep_glob_folds_ascii_only_and_honors_trailing_options() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    ask(
+        &mut c,
+        &[
+            b"ARSET", b"a", b"0", b"Az*\xff", b"az*\xff", b"aA*\xff", b"az*\xfe",
+        ],
+        b":4\r\n",
+    );
+    let pattern = b"A[^A]\\*\xff";
+    ask(
+        &mut c,
+        &[b"ARGREP", b"a", b"-", b"+", b"GLOB", pattern],
+        b"*1\r\n:0\r\n",
+    );
+    ask(
+        &mut c,
+        &[
+            b"ARGREP", b"a", b"-", b"+", b"GLOB", pattern, b"RE", b"^a", b"AND", b"NOCASE",
+        ],
+        b"*2\r\n:0\r\n:1\r\n",
+    );
+}
