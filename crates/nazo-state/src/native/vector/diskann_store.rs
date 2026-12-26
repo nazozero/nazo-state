@@ -88,19 +88,22 @@ pub(crate) fn is_legacy_vector(bytes: &[u8]) -> bool {
 }
 
 /// Shared transaction delta operation for `ContainerDelta(Effects::Vector)`.
+// The ordered edits and the transaction lookup maps share member and attribute bytes.
+pub(crate) type StagedAttrs = std::collections::BTreeMap<Arc<[u8]>, Option<Arc<[u8]>>>;
+
 #[derive(Debug)]
 pub(crate) enum VectorTxOp {
     Add {
-        member: Vec<u8>,
+        member: Arc<[u8]>,
         vector: Vec<f32>,
-        attr: Option<Vec<u8>>,
+        attr: Option<Arc<[u8]>>,
     },
     Rem {
-        member: Vec<u8>,
+        member: Arc<[u8]>,
     },
     SetAttr {
-        member: Vec<u8>,
-        attr: Vec<u8>,
+        member: Arc<[u8]>,
+        attr: Arc<[u8]>,
     },
 }
 
@@ -488,54 +491,41 @@ fn encode_vector(
     Ok((raw_to_encoded(enc, &emb.data)?, emb.l2, emb.range))
 }
 
-/// Shared random sampling helper for both standalone and transactional `VRANDMEMBER`.
-pub(crate) fn sample_members(members: &[Vec<u8>], count: i64) -> io::Result<Vec<Vec<u8>>> {
-    if members.is_empty() || count == 0 {
+fn copy_sample(name: &[u8], charged: &mut usize) -> io::Result<Vec<u8>> {
+    *charged = charged.saturating_add(name.len() + size_of::<Vec<u8>>());
+    if *charged > MAX_REPLY_BYTES {
+        return Err(invalid("ERR reply exceeds service limit"));
+    }
+    Ok(name.to_vec())
+}
+
+/// Partial Fisher-Yates for distinct samples. A negative count draws with replacement.
+pub(crate) fn sample_members(mut members: Vec<&[u8]>, count: i64) -> io::Result<Vec<Vec<u8>>> {
+    let len = members.len();
+    if len == 0 || count == 0 {
         return Ok(Vec::new());
     }
-    let len = members.len();
-    let amount = if count < 0 {
-        usize::try_from(count.unsigned_abs()).unwrap_or(usize::MAX)
-    } else {
-        (count as usize).min(len)
-    };
+    let mut amount = usize::try_from(count.unsigned_abs()).unwrap_or(usize::MAX);
+    if count > 0 {
+        amount = amount.min(len);
+    }
     let mut state = RandomState::new().hash_one(len);
-    let mut next_u64 = || {
-        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
-        state
-    };
     let mut out = Vec::with_capacity(amount.min(1024));
     let mut charged = 0usize;
-    if count < 0 {
-        for _ in 0..amount {
-            let idx = ((u128::from(next_u64()) * len as u128) >> 64) as usize;
-            let m = &members[idx];
-            charged = charged.saturating_add(m.len() + size_of::<Vec<u8>>());
-            if charged > MAX_REPLY_BYTES {
-                return Err(invalid("ERR reply exceeds service limit"));
-            }
-            out.push(m.clone());
-        }
-    } else {
-        let mut indices: Vec<usize> = (0..len).collect();
-        for i in 0..amount {
-            let rem = len - i;
-            let j = i + (((u128::from(next_u64()) * rem as u128) >> 64) as usize);
-            indices.swap(i, j);
-            let m = &members[indices[i]];
-            charged = charged.saturating_add(m.len() + size_of::<Vec<u8>>());
-            if charged > MAX_REPLY_BYTES {
-                return Err(invalid("ERR reply exceeds service limit"));
-            }
-            out.push(m.clone());
+    for i in 0..amount {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let start = if count > 0 { i } else { 0 };
+        let j = start + ((u128::from(state) * (len - start) as u128) >> 64) as usize;
+        out.push(copy_sample(members[j], &mut charged)?);
+        if count > 0 {
+            members.swap(i, j);
         }
     }
     Ok(out)
 }
 
-/// Shared lexicographical range filter for both standalone and transactional `VRANGE`.
 pub(crate) fn filter_range(
-    members: &mut [Vec<u8>],
+    mut members: Vec<&[u8]>,
     start: &[u8],
     end: &[u8],
     count: i64,
@@ -554,21 +544,18 @@ pub(crate) fn filter_range(
             "ERR '-' can only be used as first argument, '+' only as second",
         ));
     }
-    members.sort();
-    let mut out = Vec::new();
-    for name in members.iter() {
-        if count >= 0 && out.len() == count as usize {
-            break;
-        }
-        let s = name.as_slice();
-        if end != b"+" && (s > &end[1..] || (s == &end[1..] && end[0] == b'(')) {
-            break;
-        }
-        if start == b"-" || s > &start[1..] || (s == &start[1..] && start[0] == b'[') {
-            out.push(name.clone());
-        }
+    members.retain(|&s| {
+        (start == b"-" || s > &start[1..] || (s == &start[1..] && start[0] == b'['))
+            && (end == b"+" || s < &end[1..] || (s == &end[1..] && end[0] == b'['))
+    });
+    if let Ok(n) = usize::try_from(count)
+        && n < members.len()
+    {
+        members.select_nth_unstable(n);
+        members.truncate(n);
     }
-    Ok(out)
+    members.sort_unstable();
+    Ok(members.into_iter().map(<[u8]>::to_vec).collect())
 }
 
 // Small live sets keep the encoded rows contiguous. Once the scan budget
@@ -1373,22 +1360,43 @@ impl NativeVector {
         Ok(Some(self.enc.decode(self.dim, &emb)))
     }
 
-    pub(crate) fn all_members(&self) -> Vec<Vec<u8>> {
+    // Pin the directories only while selecting names. Returned rows own their bytes.
+    pub(crate) fn with_members<R>(&self, visit: impl FnOnce(Vec<&[u8]>) -> R) -> R {
+        let guards: Vec<_> = self.directories().map(|ids| ids.read()).collect();
         let mut names = Vec::with_capacity(self.len());
-        for ids in self.directories() {
-            names.extend(ids.read().keys().map(|name| name.to_vec()));
+        for ids in &guards {
+            names.extend(ids.keys().map(Box::as_ref));
         }
-        names
+        visit(names)
     }
 
     pub(crate) fn vrange(&self, start: &[u8], end: &[u8], count: i64) -> io::Result<Vec<Vec<u8>>> {
-        let mut members = self.all_members();
-        filter_range(&mut members, start, end, count)
+        self.with_members(|names| filter_range(names, start, end, count))
     }
 
     pub(crate) fn vrandmember(&self, count: i64) -> io::Result<Vec<Vec<u8>>> {
-        let members = self.all_members();
-        sample_members(&members, count)
+        if count == 0 {
+            return Ok(Vec::new());
+        }
+        if count == 1 || count == -1 {
+            // Pick a uniform rank, not a uniformly random stripe. No full-set scratch.
+            let guards = self
+                .members
+                .each_ref()
+                .map(|s| s.ids.get().map(|ids| ids.read()));
+            let len: usize = guards.iter().flatten().map(|ids| ids.len()).sum();
+            let mut rank =
+                ((u128::from(RandomState::new().hash_one(len)) * len as u128) >> 64) as usize;
+            for ids in guards.iter().flatten() {
+                if rank < ids.len() {
+                    let name = ids.keys().nth(rank).unwrap();
+                    return Ok(vec![copy_sample(name, &mut 0)?]);
+                }
+                rank -= ids.len();
+            }
+            return Ok(Vec::new());
+        }
+        self.with_members(|names| sample_members(names, count))
     }
 
     fn scoring_embedding<'a>(&self, id: u64, raw: &'a [u8]) -> Embedding<'a> {
@@ -1522,7 +1530,7 @@ impl NativeVector {
         &self,
         query: VectorQuery<'_>,
         opt: &VectorSearch<'_>,
-        attrs: Option<&std::collections::BTreeMap<Vec<u8>, Option<Vec<u8>>>>,
+        attrs: Option<&StagedAttrs>,
     ) -> io::Result<Vec<VectorHit>> {
         let _view = self.revisions.read();
         self.search_rows(query, opt, attrs)
@@ -1532,7 +1540,7 @@ impl NativeVector {
         &self,
         query: VectorQuery<'_>,
         opt: &VectorSearch<'_>,
-        attrs: Option<&std::collections::BTreeMap<Vec<u8>, Option<Vec<u8>>>>,
+        attrs: Option<&StagedAttrs>,
     ) -> io::Result<Vec<VectorHit>> {
         let matches = |id: &u64, filter: &super::VectorFilter| {
             if let Some(attrs) = attrs

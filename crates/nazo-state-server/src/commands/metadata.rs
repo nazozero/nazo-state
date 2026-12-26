@@ -56,6 +56,25 @@ pub(crate) struct Metadata {
 }
 
 impl Metadata {
+    /// Internal effects are distinct from the public COMMAND INFO flags:
+    /// PFCOUNT refreshes its persisted cardinality cache; publishing can
+    /// propagate effects. Redis forbids all three in read-only scripts even
+    /// though its exported catalog marks none as a write.
+    #[cfg(feature = "lua")]
+    pub(crate) fn script_writes(&self) -> bool {
+        self.writes || matches!(self.lookup, "pfcount" | "publish" | "spublish")
+    }
+
+    #[cfg(feature = "lua")]
+    pub(crate) fn accepts_arity(&self, argc: usize) -> bool {
+        let argc = argc as i64;
+        if self.arity >= 0 {
+            argc == self.arity
+        } else {
+            argc >= -self.arity
+        }
+    }
+
     pub(crate) fn details(&self) -> &'static Details {
         &DETAILS[self.detail as usize]
     }

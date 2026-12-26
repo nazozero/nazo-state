@@ -14,6 +14,9 @@ use std::{
 pub struct PublishFirstStore<const SYNC: bool>(PersistentStore<SYNC>);
 
 impl<const SYNC: bool> crate::MemoryIntrospection for PublishFirstStore<SYNC> {
+    fn key_shard(&self, key: &[u8]) -> Option<usize> {
+        crate::MemoryIntrospection::key_shard(&self.0, key)
+    }
     fn track_access(&self, word: u32) -> Option<Box<crate::AccessState>> {
         crate::MemoryIntrospection::track_access(&self.0, word)
     }

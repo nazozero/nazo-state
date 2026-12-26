@@ -219,6 +219,7 @@ pub(super) fn run(
             return Err(invalid("ERR syntax error"));
         }
     }
+    let pattern = pattern.map(nazo_state::ByteGlob::new);
     let mut payload = Vec::new();
     let mut returned = 0;
     let mut position = 0usize;
@@ -226,7 +227,12 @@ pub(super) fn run(
     let mut emit = |k: &[u8], v: &[u8]| {
         let i = position;
         position += 1;
-        if i < cursor || i >= stop || pattern.is_some_and(|p| !super::scan::binary_matches(p, k)) {
+        if i < cursor
+            || i >= stop
+            || pattern
+                .as_ref()
+                .is_some_and(|p| !super::scan::member_matches(p, k))
+        {
             return Ok(());
         }
         bulk(&mut payload, Some(k));

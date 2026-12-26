@@ -13,6 +13,7 @@ mod contract;
 mod dispatch;
 mod fast;
 pub(crate) mod multi_set;
+mod observation;
 mod persisted;
 mod strings;
 
@@ -26,6 +27,7 @@ pub(crate) use dispatch::{
     command_word, execute_core_reply, execute_native_unified, execute_observed,
 };
 pub(crate) use fast::{FAST_CMD_COUNT, FAST_CMD_IDS, FastCmd, fast_cmd};
+pub(crate) use observation::observe;
 pub(crate) use persisted::{Persisted, PersistedView};
 #[cfg(test)]
 use strings::INTEGER;

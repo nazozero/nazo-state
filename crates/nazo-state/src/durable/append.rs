@@ -102,7 +102,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                     operations.push(Operation::VectorDelta {
                                         key: Bytes(key),
                                         op: 1,
-                                        member: Bytes(member.as_slice()),
+                                        member: Bytes(member),
                                         vector: Bytes(vb),
                                         attr: attr.as_deref().map(Bytes),
                                         expires_at,
@@ -115,7 +115,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                     operations.push(Operation::VectorDelta {
                                         key: Bytes(key),
                                         op: 2,
-                                        member: Bytes(member.as_slice()),
+                                        member: Bytes(member),
                                         vector: Bytes(&[]),
                                         attr: None,
                                         expires_at,
@@ -129,9 +129,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                     operations.push(Operation::VectorDelta {
                                         key: Bytes(key),
                                         op: 3,
-                                        member: Bytes(member.as_slice()),
+                                        member: Bytes(member),
                                         vector: Bytes(&[]),
-                                        attr: Some(Bytes(attr.as_slice())),
+                                        attr: Some(Bytes(attr)),
                                         expires_at,
                                         no_evict: protect,
                                     });

@@ -1422,7 +1422,13 @@ fn colliding_member_stripe_survives_growth_overwrite_and_delete() {
     );
     assert!(nv.vrem(&names[64]).unwrap());
     assert_eq!(nv.len(), 128);
-    assert_eq!(nv.all_members().len(), 128);
+    assert_eq!(nv.vrange(b"-", b"+", -1).unwrap().len(), 128);
+    for count in [-1, 1] {
+        let sample = nv.vrandmember(count).unwrap();
+        assert_eq!(sample.len(), 1);
+        assert!(nv.vismember(&sample[0]));
+    }
+    assert!(nv.vrandmember(0).unwrap().is_empty());
     for (i, name) in names.iter().enumerate() {
         assert_eq!(nv.vismember(name), i != 64);
     }

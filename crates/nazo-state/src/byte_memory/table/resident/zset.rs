@@ -178,53 +178,6 @@ impl Table {
             },
         }
     }
-    #[cfg(feature = "vector")]
-    pub(in crate::byte_memory) fn resident_vector(
-        &self,
-        b: Bucket,
-    ) -> Option<&super::ResidentVector> {
-        match b {
-            Bucket::Short(_) => None,
-            Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Vector(v) => Some(v),
-                    _ => None,
-                },
-                _ => None,
-            },
-            Bucket::Long(i) => match &self.long.rows.get_bucket(i)?.body.bytes {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Vector(v) => Some(v),
-                    _ => None,
-                },
-                _ => None,
-            },
-        }
-    }
-    #[cfg(feature = "vector")]
-    pub(in crate::byte_memory) fn invalidate_vector(
-        &mut self,
-        b: Bucket,
-    ) -> Option<RetiredPayload> {
-        match b {
-            Bucket::Short(_) => None,
-            Bucket::Heap(i) => match &mut self.heap.rows.get_bucket_mut(i)?.body.data {
-                Payload::Native(c) => match c.as_mut() {
-                    Container::Vector(v) => v.invalidate(),
-                    _ => None,
-                },
-                _ => None,
-            },
-            Bucket::Long(i) => match &mut self.long.rows.get_bucket_mut(i)?.body.bytes {
-                Payload::Native(c) => match c.as_mut() {
-                    Container::Vector(v) => v.invalidate(),
-                    _ => None,
-                },
-                _ => None,
-            },
-        }
-        .map(|bytes| Payload::Raw(bytes.into_vec()))
-    }
 }
 
 impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {

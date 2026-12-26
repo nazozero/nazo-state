@@ -15,8 +15,14 @@ use std::{
     time::Instant,
 };
 
+#[cfg(feature = "lua")]
+mod queued;
 mod scope;
-#[cfg(all(test, feature = "replication"))]
+#[cfg(feature = "lua")]
+mod script_rows;
+#[cfg(feature = "lua")]
+pub(crate) use script_rows::{script_requires_scope, script_rows, script_scope_supports};
+#[cfg(all(test, any(feature = "replication", feature = "lua")))]
 #[path = "../tests/support/transaction/test_support.rs"]
 pub(crate) mod test_support;
 #[cfg(feature = "search")]
@@ -29,6 +35,8 @@ pub(super) struct Transaction {
     commands: Vec<Command>,
     bytes: usize,
     poisoned: bool,
+    #[cfg(feature = "lua")]
+    extensions: queued::Plan,
     client: Option<std::sync::Arc<crate::client::Record>>,
     tracking: Option<crate::client::tracking::Registration>,
     #[cfg(feature = "replication")]
@@ -143,6 +151,7 @@ impl<'a> LockedAttempt<'a> {
         qualified: &[(u64, &[u8])],
         keys: &[&[u8]],
         blocking: &[(usize, u64, Result<Operation, &'static str>)],
+        #[cfg(feature = "lua")] control: impl Fn(&Command, u64, &mut Vec<u8>) -> io::Result<bool>,
         mut rows: AtomicRows<'_>,
     ) -> io::Result<(Vec<TransactionEdit>, Vec<usize>)> {
         let at = rows.at;
@@ -205,6 +214,13 @@ impl<'a> LockedAttempt<'a> {
             if transaction.execute_session_command(args, waiters, &mut self.reply) {
                 continue;
             }
+            #[cfg(feature = "lua")]
+            if control(command, current, &mut self.reply)? {
+                if reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
+                    return Err(io::Error::other("transaction result exceeds service limit"));
+                }
+                continue;
+            }
             let close = if matches!(command.keys, Keys::BlockingList) {
                 match blocking.next().expect("planned blocking operation") {
                     Ok(op) => op.immediate(
@@ -247,6 +263,8 @@ struct Command {
 
 enum Keys {
     Scope,
+    #[cfg(feature = "lua")]
+    Extension(queued::Operation),
     // Discovers index and document keys, never arbitrary Set payloads.
     DocumentQuery,
     HashImport,
@@ -256,6 +274,7 @@ enum Keys {
     Transfer,
 
     None,
+    Stateless,
     One(usize),
     All,
     Alternating,
@@ -310,14 +329,13 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     // Queue-time checks only choose the locked keys and enforce arity.
     // Options, value types and execution semantics stay in the ordinary
     // command evaluator and can fail independently in the EXEC reply.
-    let raw = a.at(0);
-    let mut name = [0; 32];
-    let name = name
-        .get_mut(..raw.len())
-        .ok_or("command not supported in MULTI")?;
-    name.copy_from_slice(raw);
-    name.make_ascii_uppercase();
-    let name: &[u8] = name;
+    let mut word = [0; 32];
+    let name =
+        crate::engine::command_word(a.at(0), &mut word).ok_or("command not supported in MULTI")?;
+    plan_word(a, name, &mut false)
+}
+
+fn plan_word(a: Args<'_>, name: &[u8], nestable: &mut bool) -> Result<Keys, &'static str> {
     let n = a.len();
     if matches!(
         name,
@@ -349,6 +367,11 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         );
     }
     if name == b"BLESS" {
+        *nestable = a.get(1).is_some_and(|sub| {
+            [b"GET".as_slice(), b"SET", b"CLEAR", b"SCAN"]
+                .iter()
+                .any(|verb| sub.eq_ignore_ascii_case(verb))
+        });
         return if !crate::commands::bless::valid_arity(a) {
             Err("wrong number of arguments")
         } else if a
@@ -364,11 +387,45 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     }
     if crate::search::is_command(name) {
         return crate::search::valid_queue_arity(a)
-            .then_some(if name == b"FT.SEARCH" {
-                Keys::DocumentQuery
-            } else {
-                Keys::Scope
-            })
+            .then_some(
+                if matches!(
+                    crate::search::canonical_command(name),
+                    b"FT.SEARCH"
+                        | b"FT.AGGREGATE"
+                        | b"FT.CURSOR"
+                        | b"FT.HYBRID"
+                        | b"FT.GET"
+                        | b"FT.ADD"
+                        | b"FT.SAFEADD"
+                        | b"FT.MGET"
+                        | b"FT.DEL"
+                        | b"FT.TAGVALS"
+                        | b"FT.DICTADD"
+                        | b"FT.DICTDEL"
+                        | b"FT.DICTDUMP"
+                        | b"FT.SPELLCHECK"
+                        | b"FT.SYNDUMP"
+                        | b"FT.ALIASLIST"
+                        | b"FT.INFO"
+                        | b"FT.PROFILE"
+                        | b"FT.EXPLAIN"
+                        | b"FT.EXPLAINCLI"
+                        | b"FT.ALIASADD"
+                        | b"FT.ALIASDEL"
+                        | b"FT.ALIASUPDATE"
+                        | b"FT._LIST"
+                        | b"FT.SYNADD"
+                        | b"FT.CREATE"
+                        | b"FT.ALTER"
+                        | b"FT.DROP"
+                        | b"FT.DROPINDEX"
+                        | b"FT.SYNUPDATE"
+                ) {
+                    Keys::DocumentQuery
+                } else {
+                    Keys::Scope
+                },
+            )
             .ok_or("wrong number of arguments");
     }
     if name == b"CLIENT"
@@ -395,35 +452,50 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
             .then_some(Keys::Scope)
             .ok_or("wrong number of arguments");
     }
+    #[cfg(feature = "lua")]
+    if let Some(op) = queued::Operation::parse(name, a) {
+        return op
+            .arity_error(a)
+            .is_none()
+            .then_some(Keys::Extension(op))
+            .ok_or("wrong number of arguments");
+    }
     let one = Keys::One(1);
+    // Mark commands that can run inside the current native transaction.
+    // Session controls and commands requiring a fresh transaction stay out.
+    let mut nested = |args| {
+        *nestable = true;
+        args
+    };
     let (keys, valid) = match name {
-        b"PUBLISH" | b"SPUBLISH" => (Keys::Scope, n == 3),
+        b"PUBLISH" | b"SPUBLISH" => nested((Keys::Scope, n == 3)),
         b"SUBSCRIBE" | b"PSUBSCRIBE" | b"SSUBSCRIBE" | b"PUBSUB" => (Keys::Scope, n >= 2),
         b"UNSUBSCRIBE" | b"PUNSUBSCRIBE" | b"SUNSUBSCRIBE" => (Keys::Scope, true),
         #[cfg(feature = "search")]
-        b"FT.SUGADD" => (one, (4..=7).contains(&n)),
+        b"FT.SUGADD" => nested((one, (4..=7).contains(&n))),
         #[cfg(feature = "search")]
-        b"FT.SUGGET" => (one, (3..=10).contains(&n)),
+        b"FT.SUGGET" => nested((one, (3..=10).contains(&n))),
         #[cfg(feature = "search")]
-        b"FT.SUGDEL" => (one, n == 3),
+        b"FT.SUGDEL" => nested((one, n == 3)),
         #[cfg(feature = "search")]
-        b"FT.SUGLEN" => (one, n == 2),
+        b"FT.SUGLEN" => nested((one, n == 2)),
         b"FLUSHDB" | b"FLUSHALL" => (Keys::Scope, true),
         b"SWAPDB" => (Keys::Scope, n == 3),
-        b"SORT" | b"SORT_RO" => (Keys::Scope, n >= 2),
-        b"INCRBYFLOAT" => (one, n == 3),
-        b"INCREX" => (one, n >= 2),
-        b"LCS" => (Keys::Pair, n >= 3),
-        b"SUBSTR" => (one, n == 4),
-        b"ARGET" | b"ARSEEK" => (one, n == 3),
-        b"ARLEN" | b"ARCOUNT" | b"ARNEXT" => (one, n == 2),
-        b"ARGETRANGE" => (one, n == 4),
-        b"ARMGET" | b"ARDEL" | b"ARINSERT" | b"ARLASTITEMS" => (one, n >= 3),
-        b"ARSET" | b"ARMSET" | b"ARDELRANGE" | b"ARSCAN" | b"ARRING" => (one, n >= 4),
-        b"AROP" => (one, n >= 5),
-        b"ARGREP" => (one, n >= 6),
-        b"ARINFO" => (one, n >= 2),
-        b"SPOP" => (
+        b"SORT" | b"SORT_RO" => nested((Keys::Scope, n >= 2)),
+        b"INCRBYFLOAT" => nested((one, n == 3)),
+        b"INCREX" => nested((one, n >= 2)),
+        b"LCS" => nested((Keys::Pair, n >= 3)),
+        b"SUBSTR" => nested((one, n == 4)),
+        b"ARGET" | b"ARSEEK" => nested((one, n == 3)),
+        b"ARLEN" | b"ARCOUNT" | b"ARNEXT" => nested((one, n == 2)),
+        b"ARGETRANGE" => nested((one, n == 4)),
+        b"ARMGET" | b"ARDEL" | b"ARINSERT" | b"ARLASTITEMS" => nested((one, n >= 3)),
+        b"ARSET" | b"ARMSET" | b"ARDELRANGE" | b"ARRING" => nested((one, n >= 4)),
+        b"ARSCAN" => nested((one, n >= 4)),
+        b"AROP" => nested((one, n >= 5)),
+        b"ARGREP" => nested((one, n >= 6)),
+        b"ARINFO" => nested((one, n >= 2)),
+        b"SPOP" => nested((
             Keys::Members(if n == 3 {
                 std::str::from_utf8(a.at(2))
                     .ok()
@@ -433,41 +505,42 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
                 1
             }),
             n == 2 || n == 3,
-        ),
-        b"SRANDMEMBER" => (one, n == 2 || n == 3),
-        b"HRANDFIELD" => (Keys::PurgeFields, (2..=4).contains(&n)),
-        b"ZRANDMEMBER" => (one, (2..=4).contains(&n)),
-        b"HSCAN" => (Keys::Fields(0), n >= 3),
-        b"SSCAN" | b"ZSCAN" => (one, n >= 3),
-        b"BITOP" => (Keys::Bitmap, n >= 4),
+        )),
+        b"SRANDMEMBER" => nested((one, n == 2 || n == 3)),
+        b"HRANDFIELD" => nested((Keys::PurgeFields, (2..=4).contains(&n))),
+        b"ZRANDMEMBER" => nested((one, (2..=4).contains(&n))),
+        b"HSCAN" => nested((Keys::Fields(0), n >= 3)),
+        b"SSCAN" | b"ZSCAN" => nested((one, n >= 3)),
+        b"BITOP" => nested((Keys::Bitmap, n >= 4)),
         b"BITROAROP" if crate::replay::replaying() => (Keys::Bitmap, n >= 4),
         b"BITCONVERT" if crate::replay::replaying() => (one, n == 2),
-        b"BITFIELD" | b"BITFIELD_RO" => (one, n >= 2),
-        b"BITCOUNT" => (one, matches!(n, 2 | 4 | 5)),
-        b"BITRANGEINTARRAY" => (one, n >= 4),
-        b"BITPOS" => (one, (3..=6).contains(&n)),
-        b"GEOADD" => (one, n >= 5),
-        b"GEOPOS" | b"GEOHASH" => (one, n >= 2),
-        b"GEODIST" => (one, n == 4 || n == 5),
-        b"GEOSEARCH" => (one, n >= 7),
-        b"GEOSEARCHSTORE" => (Keys::Pair, n >= 8),
-        b"GEORADIUS" | b"GEORADIUS_RO" => (Keys::Geo, n >= 6),
-        b"GEORADIUSBYMEMBER" | b"GEORADIUSBYMEMBER_RO" => (Keys::Geo, n >= 5),
-        b"PFADD" => (one, n >= 2),
+        b"BITFIELD" | b"BITFIELD_RO" => nested((one, n >= 2)),
+        b"BITCOUNT" => nested((one, matches!(n, 2 | 4 | 5))),
+        b"BITRANGEINTARRAY" => nested((one, n >= 4)),
+        b"BITPOS" => nested((one, (3..=6).contains(&n))),
+        b"GEOADD" => nested((one, n >= 5)),
+        b"GEOPOS" | b"GEOHASH" => nested((one, n >= 2)),
+        b"GEODIST" => nested((one, n == 4 || n == 5)),
+        b"GEOSEARCH" => nested((one, n >= 7)),
+        b"GEOSEARCHSTORE" => nested((Keys::Pair, n >= 8)),
+        b"GEORADIUS" | b"GEORADIUS_RO" => nested((Keys::Geo, n >= 6)),
+        b"GEORADIUSBYMEMBER" | b"GEORADIUSBYMEMBER_RO" => nested((Keys::Geo, n >= 5)),
+        b"PFADD" => nested((one, n >= 2)),
         b"PFDEBUG" => (Keys::One(2), n == 3),
         b"MIGRATE" => (Keys::Scope, n >= 6),
         b"TRIMSLOTS" => (Keys::Scope, n >= 5),
-        b"PFCOUNT" | b"PFMERGE" => (Keys::All, n >= 2),
-        b"ZINCRBY" => (Keys::Scores(1), n == 4),
-        b"ZCARD" => (Keys::Scores(0), n == 2),
-        b"ZSCORE" => (Keys::Scores(0), n == 3),
-        b"ZREM" => (Keys::Scores(n.saturating_sub(2)), n >= 3),
-        b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX" | b"ZREMRANGEBYRANK" => {
-            (one, n == 4)
+        b"PFCOUNT" | b"PFMERGE" => nested((Keys::All, n >= 2)),
+        b"ZINCRBY" => nested((Keys::Scores(1), n == 4)),
+        b"ZCARD" => nested((Keys::Scores(0), n == 2)),
+        b"ZSCORE" => nested((Keys::Scores(0), n == 3)),
+        b"ZREM" => nested((Keys::Scores(n.saturating_sub(2)), n >= 3)),
+        b"ZCOUNT" => nested((one, n == 4)),
+        b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX" | b"ZREMRANGEBYRANK" => {
+            nested((one, n == 4))
         }
-        b"ZMSCORE" => (Keys::Scores(0), n >= 3),
-        b"ZRANK" | b"ZREVRANK" => (Keys::Scores(0), n == 3 || n == 4),
-        b"ZPOPMIN" | b"ZPOPMAX" => (
+        b"ZMSCORE" => nested((Keys::Scores(0), n >= 3)),
+        b"ZRANK" | b"ZREVRANK" => nested((Keys::Scores(0), n == 3 || n == 4)),
+        b"ZPOPMIN" | b"ZPOPMAX" => nested((
             Keys::Scores(if n == 2 {
                 1
             } else {
@@ -476,47 +549,51 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
                     .unwrap_or(usize::MAX)
             }),
             n == 2 || n == 3,
-        ),
-        b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE" | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX"
-        | b"ZREVRANGEBYLEX" => (Keys::Scores(0), n >= 4),
-        b"SMOVE" => (Keys::SetMove, n == 4),
-        b"ZRANGESTORE" => (Keys::Pair, n >= 5),
-        b"ZMOVE" => (Keys::Pair, n >= 4),
-        b"ZMOVEMEMBER" => (Keys::Pair, n >= 6),
-        b"ZMPOP" => (Keys::Counted, n >= 4),
-        b"SMISMEMBER" => (Keys::Members(0), n >= 3),
-        b"SINTER" => (Keys::Intersection, n >= 2),
-        b"SUNION" | b"SDIFF" => (Keys::All, n >= 2),
-        b"SINTERSTORE" | b"SUNIONSTORE" | b"SDIFFSTORE" => (Keys::All, n >= 3),
-        b"SINTERCARD" | b"SUNIONCARD" | b"SDIFFCARD" | b"ZUNION" | b"ZINTER" | b"ZDIFF"
-        | b"ZINTERCARD" => (Keys::Counted, n >= 3),
-        b"ZUNIONSTORE" | b"ZINTERSTORE" | b"ZDIFFSTORE" => (Keys::SketchMerge, n >= 4),
+        )),
+        b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE" | b"ZREVRANGEBYSCORE" => {
+            nested((Keys::Scores(0), n >= 4))
+        }
+        b"ZRANGEBYLEX" | b"ZREVRANGEBYLEX" => nested((Keys::Scores(0), n >= 4)),
+        b"SMOVE" => nested((Keys::SetMove, n == 4)),
+        b"ZRANGESTORE" => nested((Keys::Pair, n >= 5)),
+        b"ZMOVE" => nested((Keys::Pair, n >= 4)),
+        b"ZMOVEMEMBER" => nested((Keys::Pair, n >= 6)),
+        b"ZMPOP" => nested((Keys::Counted, n >= 4)),
+        b"SMISMEMBER" => nested((Keys::Members(0), n >= 3)),
+        b"SINTER" => nested((Keys::Intersection, n >= 2)),
+        b"SUNION" | b"SDIFF" => nested((Keys::All, n >= 2)),
+        b"SINTERSTORE" | b"SUNIONSTORE" | b"SDIFFSTORE" => nested((Keys::All, n >= 3)),
+        b"SINTERCARD" | b"SUNIONCARD" | b"SDIFFCARD" => nested((Keys::Counted, n >= 3)),
+        b"ZUNION" | b"ZINTER" | b"ZDIFF" | b"ZINTERCARD" => nested((Keys::Counted, n >= 3)),
+        b"ZUNIONSTORE" | b"ZINTERSTORE" | b"ZDIFFSTORE" => nested((Keys::SketchMerge, n >= 4)),
         b"HIMPORT" => (Keys::HashImport, n >= 2),
-        b"HSTRLEN" | b"HGET" | b"HEXISTS" => (Keys::Fields(1), n == 3),
-        b"HLEN" | b"HGETALL" | b"HKEYS" | b"HVALS" => (Keys::Fields(0), n == 2),
-        b"HMGET" | b"HDEL" => (Keys::Fields(n.saturating_sub(2)), n >= 3),
-        b"HSETNX" | b"HINCRBY" | b"HINCRBYFLOAT" => (Keys::Fields(1), n == 4),
+        b"HSTRLEN" | b"HGET" | b"HEXISTS" => nested((Keys::Fields(1), n == 3)),
+        b"HLEN" | b"HGETALL" | b"HKEYS" | b"HVALS" => nested((Keys::Fields(0), n == 2)),
+        b"HMGET" | b"HDEL" => nested((Keys::Fields(n.saturating_sub(2)), n >= 3)),
+        b"HSETNX" | b"HINCRBY" | b"HINCRBYFLOAT" => nested((Keys::Fields(1), n == 4)),
         b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" => {
-            (Keys::Fields(n), n >= 6)
+            nested((Keys::Fields(n), n >= 6))
         }
-        b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" => (Keys::Members(n), n >= 6),
+        b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" => {
+            nested((Keys::Members(n), n >= 6))
+        }
         b"STTL" | b"SPTTL" | b"SEXPIRETIME" | b"SPEXPIRETIME" | b"SPERSIST" => {
-            (Keys::Members(n), n >= 5)
+            nested((Keys::Members(n), n >= 5))
         }
-        b"SADDEX" => (Keys::Members(n), n >= 5),
+        b"SADDEX" => nested((Keys::Members(n), n >= 5)),
         b"HTTL" | b"HPTTL" | b"HEXPIRETIME" | b"HPEXPIRETIME" | b"HPERSIST" | b"HGETEX"
-        | b"HGETDEL" => (Keys::Fields(n), n >= 5),
-        b"LSET" | b"LRANGE" => (Keys::PagedSequence, n == 4),
-        b"LINDEX" => (Keys::PagedSequence, n == 3),
-        b"LTRIM" | b"LREM" => (one, n == 4),
-        b"LPOS" => (one, n >= 3),
-        b"LINSERT" => (Keys::PagedSequence, n == 5),
-        b"LPOP" | b"RPOP" => (
+        | b"HGETDEL" => nested((Keys::Fields(n), n >= 5)),
+        b"LSET" | b"LRANGE" => nested((Keys::PagedSequence, n == 4)),
+        b"LINDEX" => nested((Keys::PagedSequence, n == 3)),
+        b"LTRIM" | b"LREM" => nested((one, n == 4)),
+        b"LPOS" => nested((one, n >= 3)),
+        b"LINSERT" => nested((Keys::PagedSequence, n == 5)),
+        b"LPOP" | b"RPOP" => nested((
             if n == 2 { Keys::PagedSequence } else { one },
             n == 2 || n == 3,
-        ),
-        b"DELEX" => (one, n >= 2),
-        b"DIGEST" => (one, n == 2),
+        )),
+        b"DELEX" => nested((one, n >= 2)),
+        b"DIGEST" => nested((one, n == 2)),
         #[cfg(feature = "replication")]
         b"REPLICAOF" | b"SLAVEOF" => (Keys::Replica, n == 3),
         b"CONFIG" => (Keys::None, n >= 2),
@@ -529,7 +606,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"REPLCONF" => (Keys::Scope, n >= 1),
         #[cfg(feature = "cluster")]
         b"ASKING" | b"READONLY" | b"READWRITE" => (Keys::Scope, n == 1),
-        b"ECHO" => (Keys::None, n == 2),
+        b"ECHO" => (Keys::Stateless, n == 2),
         b"MONITOR" => (Keys::None, n == 1),
         b"LOLWUT" => (Keys::None, n >= 1),
         b"COMMAND" => (Keys::None, n >= 1),
@@ -541,97 +618,108 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         #[cfg(feature = "timeseries")]
         b"TIMESERIES.CLUSTERSET" | b"TIMESERIES.REFRESHCLUSTER" => (Keys::Scope, n >= 1),
         b"PFSELFTEST" => (Keys::None, n == 1),
-        b"ROLE" | b"DBSIZE" | b"RANDOMKEY" => (Keys::Scope, n == 1),
-        b"KEYS" => (Keys::Scope, n == 2),
+        b"ROLE" => (Keys::Scope, n == 1),
+        b"DBSIZE" | b"RANDOMKEY" => nested((Keys::Scope, n == 1)),
+        b"KEYS" => nested((Keys::Scope, n == 2)),
+        b"SCAN" => nested((Keys::Scope, n >= 2)),
         b"BGSAVE" | b"BGREWRITEAOF" | b"LASTSAVE" | b"BACKUP" | b"MODULE" => (Keys::Scope, true),
         b"UNWATCH" => (Keys::None, n == 1),
-        b"RENAME" | b"RENAMENX" | b"MOVE" => (Keys::Transfer, n == 3),
-        b"COPY" => (Keys::Transfer, n >= 3),
+        b"RENAME" | b"RENAMENX" | b"MOVE" => nested((Keys::Transfer, n == 3)),
+        b"COPY" => nested((Keys::Transfer, n >= 3)),
         b"SELECT" => (Keys::Select, n == 2),
         #[cfg(feature = "json")]
-        b"JSON.MSET" => (Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3)),
+        b"JSON.MSET" => nested((Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3))),
         #[cfg(feature = "json")]
-        b"JSON.DEBUG" => (if n >= 3 { Keys::One(2) } else { Keys::None }, n >= 2),
+        b"JSON.DEBUG" => nested((if n >= 3 { Keys::One(2) } else { Keys::None }, n >= 2)),
         #[cfg(feature = "json")]
-        b"JSON.MGET" => (Keys::AllButLast, n >= 3),
+        b"JSON.MGET" => nested((Keys::AllButLast, n >= 3)),
         #[cfg(feature = "json")]
-        b"JSON.MERGE" => (one, n >= 4),
+        b"JSON.MERGE" => nested((one, n >= 4)),
         #[cfg(feature = "json")]
-        b"JSON.SET" => (one, n >= 4),
+        b"JSON.SET" => nested((one, n >= 4)),
         #[cfg(feature = "json")]
-        b"JSON.OBJKEYS" | b"JSON.RESP" => (one, n >= 2),
+        b"JSON.OBJKEYS" => nested((one, n >= 2)),
         #[cfg(feature = "json")]
-        b"JSON.ARRINDEX" => (one, n >= 4),
+        b"JSON.RESP" => nested((one, n >= 2)),
         #[cfg(feature = "json")]
-        b"JSON.CLEAR" | b"JSON.ARRPOP" => (one, n >= 2),
+        b"JSON.ARRINDEX" => nested((one, n >= 4)),
         #[cfg(feature = "json")]
-        b"JSON.TOGGLE" => (one, n == 3),
+        b"JSON.CLEAR" => nested((one, n >= 2)),
         #[cfg(feature = "json")]
-        b"JSON.STRAPPEND" => (one, n >= 3),
+        b"JSON.ARRPOP" => nested((one, n >= 2)),
         #[cfg(feature = "json")]
-        b"JSON.ARRAPPEND" => (one, n >= 4),
+        b"JSON.TOGGLE" => nested((one, n == 3)),
         #[cfg(feature = "json")]
-        b"JSON.ARRTRIM" | b"JSON.ARRINSERT" => (one, n >= 5),
+        b"JSON.STRAPPEND" => nested((one, n >= 3)),
         #[cfg(feature = "json")]
-        b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" => (one, n == 4),
+        b"JSON.ARRAPPEND" => nested((one, n >= 4)),
         #[cfg(feature = "json")]
-        b"JSON.GET" | b"JSON.DEL" | b"JSON.FORGET" | b"JSON.TYPE" | b"JSON.ARRLEN"
-        | b"JSON.STRLEN" | b"JSON.OBJLEN" => (one, n >= 2),
+        b"JSON.ARRTRIM" | b"JSON.ARRINSERT" => nested((one, n >= 5)),
+        #[cfg(feature = "json")]
+        b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" => nested((one, n == 4)),
+        #[cfg(feature = "json")]
+        b"JSON.GET" | b"JSON.TYPE" | b"JSON.ARRLEN" | b"JSON.STRLEN" | b"JSON.OBJLEN" => {
+            nested((one, n >= 2))
+        }
+        #[cfg(feature = "json")]
+        b"JSON.DEL" | b"JSON.FORGET" => nested((one, n >= 2)),
         b"WAIT" => (Keys::None, n == 3),
         b"WAITAOF" => (Keys::None, n == 4),
-        b"TIME" => (Keys::None, n == 1),
-        b"PING" => (Keys::None, true),
+        b"TIME" => (Keys::Stateless, n == 1),
+        b"PING" => (Keys::Stateless, true),
         b"DEL" | b"UNLINK" => (Keys::Remove, n >= 2),
         b"EXISTS" | b"MGET" => (Keys::Metadata, n >= 2),
-        b"TOUCH" => (Keys::All, n >= 2),
-        b"BZPOPMIN" | b"BZPOPMAX" => (Keys::BlockingList, n >= 3),
-        b"BZMOVE" => (Keys::BlockingList, n >= 5),
-        b"BZMPOP" => (Keys::BlockingList, n >= 5),
-        b"LMPOP" => (Keys::BlockingList, n >= 4),
-        b"BLPOP" | b"BRPOP" => (Keys::BlockingList, n >= 3),
-        b"BLMOVE" => (Keys::BlockingList, n == 6),
-        b"LMOVE" => (Keys::BlockingList, n == 5),
-        b"LMOVEM" => (Keys::BlockingList, n >= 5),
-        b"BLMOVEM" => (Keys::BlockingList, n >= 6),
-        b"BRPOPLPUSH" => (Keys::BlockingList, n == 4),
-        b"RPOPLPUSH" => (Keys::BlockingList, n == 3),
-        b"BLMPOP" => (Keys::BlockingList, n >= 5),
-        b"MSETEX" => (Keys::CountedPairs, n >= 4),
+        b"TOUCH" => nested((Keys::All, n >= 2)),
+        b"BZPOPMIN" | b"BZPOPMAX" => nested((Keys::BlockingList, n >= 3)),
+        b"BZMOVE" => nested((Keys::BlockingList, n >= 5)),
+        b"BZMPOP" => nested((Keys::BlockingList, n >= 5)),
+        b"LMPOP" => nested((Keys::BlockingList, n >= 4)),
+        b"BLPOP" | b"BRPOP" => nested((Keys::BlockingList, n >= 3)),
+        b"BLMOVE" => nested((Keys::BlockingList, n == 6)),
+        b"LMOVE" => nested((Keys::BlockingList, n == 5)),
+        b"LMOVEM" => nested((Keys::BlockingList, n >= 5)),
+        b"BLMOVEM" => nested((Keys::BlockingList, n >= 6)),
+        b"BRPOPLPUSH" => nested((Keys::BlockingList, n == 4)),
+        b"RPOPLPUSH" => nested((Keys::BlockingList, n == 3)),
+        b"BLMPOP" => nested((Keys::BlockingList, n >= 5)),
+        b"MSETEX" => nested((Keys::CountedPairs, n >= 4)),
         b"MSET" | b"MSETNX" => (Keys::Alternating, n >= 3 && !n.is_multiple_of(2)),
-        b"TTL" | b"PTTL" | b"TYPE" | b"EXPIRETIME" | b"PEXPIRETIME" => (Keys::Metadata, n == 2),
-        b"SCARD" | b"SMEMBERS" => (Keys::Members(0), n == 2),
-        b"SISMEMBER" => (Keys::Members(0), n == 3),
+        b"TTL" | b"PTTL" | b"TYPE" => (Keys::Metadata, n == 2),
+        b"SCARD" | b"SMEMBERS" => nested((Keys::Members(0), n == 2)),
+        b"SISMEMBER" => nested((Keys::Members(0), n == 3)),
         b"GET" | b"STRLEN" => (Keys::ReadBytes, n == 2),
         b"GETRANGE" => (Keys::ReadBytes, n == 4),
         b"GETBIT" => (Keys::ReadBytes, n == 3),
-        b"INCR" | b"DECR" | b"GETDEL" => (one, n == 2),
-        b"LLEN" | b"XLEN" => (Keys::PagedSequence, n == 2),
+        b"INCR" | b"DECR" | b"GETDEL" => nested((one, n == 2)),
+        b"LLEN" | b"XLEN" => nested((Keys::PagedSequence, n == 2)),
         #[cfg(feature = "vector")]
-        b"VCARD" | b"VDIM" => (Keys::Vectors(0), n == 2),
-        b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" => (one, n == 3),
+        b"VCARD" | b"VDIM" => nested((Keys::Vectors(0), n == 2)),
+        b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" => nested((one, n == 3)),
         #[cfg(feature = "vector")]
-        b"VREM" => (Keys::Vectors(1), n == 3),
-        b"SETEX" | b"PSETEX" | b"SETRANGE" | b"SETBIT" => (one, n == 4),
+        b"VREM" => nested((Keys::Vectors(1), n == 3)),
+        b"SETEX" | b"PSETEX" | b"SETRANGE" | b"SETBIT" => nested((one, n == 4)),
         b"SET" => (
             Keys::Store {
                 only_if_absent: n == 4 && a.at(3).eq_ignore_ascii_case(b"NX"),
             },
             n >= 3,
         ),
-        b"SADD" | b"SREM" => (Keys::Members(n.saturating_sub(2)), n >= 3),
-        b"LPUSH" | b"RPUSH" | b"LPUSHX" | b"RPUSHX" => (Keys::PagedSequence, n >= 3),
-        b"XDEL" => (Keys::PagedSequence, n >= 3),
-        b"HSET" | b"HMSET" => (
+        b"SADD" | b"SREM" => nested((Keys::Members(n.saturating_sub(2)), n >= 3)),
+        b"LPUSH" | b"RPUSH" | b"LPUSHX" | b"RPUSHX" => nested((Keys::PagedSequence, n >= 3)),
+        b"XDEL" => nested((Keys::PagedSequence, n >= 3)),
+        b"HSET" | b"HMSET" => nested((
             Keys::Fields((n / 2).saturating_sub(1)),
             n >= 4 && n.is_multiple_of(2),
-        ),
-        b"ZADD" => (Keys::Scores(n / 2), n >= 4),
-        b"XRANGE" | b"XREVRANGE" => (Keys::PagedSequence, n >= 4),
+        )),
+        b"ZADD" => nested((Keys::Scores(n / 2), n >= 4)),
+        b"XRANGE" | b"XREVRANGE" => nested((Keys::PagedSequence, n >= 4)),
 
         b"PERSIST" => (Keys::Deadline, n == 2),
-        b"DUMP" => (one, n == 2),
-        b"GETEX" => (one, n >= 2),
-        b"RESTORE" | b"RESTORE-ASKING" => (one, n >= 4),
+        b"DUMP" => nested((one, n == 2)),
+        b"EXPIRETIME" | b"PEXPIRETIME" => nested((Keys::Metadata, n == 2)),
+        b"GETEX" => nested((one, n >= 2)),
+        b"RESTORE" => nested((one, n >= 4)),
+        b"RESTORE-ASKING" => (one, n >= 4),
         b"EXPIRE" | b"PEXPIRE"
             if n >= 3
                 && std::str::from_utf8(a.at(2))
@@ -639,36 +727,40 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
                     .and_then(|s| s.parse::<i64>().ok())
                     .is_some_and(|v| v > 0) =>
         {
-            (Keys::Deadline, true)
+            nested((Keys::Deadline, true))
         }
-        b"EXPIRE" | b"PEXPIRE" | b"EXPIREAT" | b"PEXPIREAT" => (one, n >= 3),
+        b"EXPIRE" | b"PEXPIRE" | b"EXPIREAT" | b"PEXPIREAT" => nested((one, n >= 3)),
         #[cfg(feature = "vector")]
-        b"VADD" => (Keys::Vectors(1), n >= 5),
+        b"VADD" => nested((Keys::Vectors(1), n >= 5)),
         #[cfg(feature = "vector")]
-        b"VSIM" => (Keys::Vectors(0), n >= 4),
+        b"VSIM" => nested((Keys::Vectors(0), n >= 4)),
         #[cfg(feature = "vector")]
-        b"VINFO" => (Keys::Vectors(0), n == 2),
+        b"VINFO" => nested((Keys::Vectors(0), n == 2)),
         #[cfg(feature = "vector")]
-        b"VGETATTR" | b"VISMEMBER" => (Keys::Vectors(0), n == 3),
+        b"VISMEMBER" => nested((Keys::Vectors(0), n == 3)),
         #[cfg(feature = "vector")]
-        b"VSETATTR" => (Keys::Vectors(1), n == 4),
+        b"VGETATTR" => nested((Keys::Vectors(0), n == 3)),
         #[cfg(feature = "vector")]
-        b"VEMB" | b"VLINKS" => (Keys::Vectors(0), n >= 3),
+        b"VSETATTR" => nested((Keys::Vectors(1), n == 4)),
         #[cfg(feature = "vector")]
-        b"VRANDMEMBER" => (Keys::Vectors(0), n >= 2),
+        b"VEMB" => nested((Keys::Vectors(0), n >= 3)),
         #[cfg(feature = "vector")]
-        b"VRANGE" => (Keys::Vectors(0), n >= 4),
-        b"XADD" => (
+        b"VLINKS" => nested((Keys::Vectors(0), n == 3 || n == 4)),
+        #[cfg(feature = "vector")]
+        b"VRANDMEMBER" => nested((Keys::Vectors(0), n == 2 || n == 3)),
+        #[cfg(feature = "vector")]
+        b"VRANGE" => nested((Keys::Vectors(0), n >= 4)),
+        b"XADD" => nested((
             if n >= 5 && (a.at(2) == b"*" || a.at(2).first().is_some_and(u8::is_ascii_digit)) {
                 Keys::PagedSequence
             } else {
                 one
             },
             n >= 5,
-        ),
-        b"XREAD" => (Keys::Streams, n >= 4),
-        b"XREADGROUP" => (Keys::Streams, n >= 7),
-        b"XTRIM" => (
+        )),
+        b"XREAD" => nested((Keys::Streams, n >= 4)),
+        b"XREADGROUP" => nested((Keys::Streams, n >= 7)),
+        b"XTRIM" => nested((
             if !(2..n).any(|i| {
                 a.at(i).eq_ignore_ascii_case(b"ACKED") || a.at(i).eq_ignore_ascii_case(b"DELREF")
             }) {
@@ -677,30 +769,51 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
                 one
             },
             n >= 4,
-        ),
+        )),
         #[cfg(feature = "probabilistic")]
-        b"BF.RESERVE" => (one, n >= 4),
+        b"BF.RESERVE" => nested((one, n >= 4)),
         #[cfg(feature = "probabilistic")]
-        b"BF.ADD" | b"BF.EXISTS" | b"CF.ADD" | b"CF.ADDNX" | b"CF.EXISTS" | b"CF.COUNT"
-        | b"CF.DEL" | b"BF.SCANDUMP" | b"CF.SCANDUMP" => (one, n == 3),
+        b"BF.EXISTS" | b"CF.EXISTS" | b"CF.COUNT" => nested((one, n == 3)),
         #[cfg(feature = "probabilistic")]
-        b"BF.MADD" | b"BF.MEXISTS" | b"CF.MEXISTS" | b"CMS.QUERY" | b"TOPK.ADD" | b"TOPK.QUERY"
-        | b"TOPK.COUNT" => (one, n >= 3),
+        b"BF.ADD" => nested((one, n == 3)),
         #[cfg(feature = "probabilistic")]
-        b"BF.INSERT" | b"CF.INSERT" | b"CF.INSERTNX" => (one, n >= 4),
+        b"CF.ADD" | b"CF.ADDNX" | b"CF.DEL" => nested((one, n == 3)),
         #[cfg(feature = "probabilistic")]
-        b"BF.INFO" => (one, n == 2 || n == 3),
+        b"BF.SCANDUMP" | b"CF.SCANDUMP" => nested((one, n == 3)),
         #[cfg(feature = "probabilistic")]
-        b"BF.CARD" | b"BF.DEBUG" | b"CF.DEBUG" | b"CF.INFO" | b"CF.COMPACT" | b"CMS.INFO"
-        | b"TOPK.INFO" => (one, n == 2),
+        b"BF.MEXISTS" | b"CF.MEXISTS" | b"CMS.QUERY" | b"TOPK.QUERY" | b"TOPK.COUNT" => {
+            nested((one, n >= 3))
+        }
         #[cfg(feature = "probabilistic")]
-        b"BF.LOADCHUNK" | b"CF.LOADCHUNK" => (one, n == 4),
+        b"BF.MADD" => nested((one, n >= 3)),
         #[cfg(feature = "probabilistic")]
-        b"CF.RESERVE" | b"TOPK.RESERVE" => (one, n >= 3),
+        b"TOPK.ADD" => nested((one, n >= 3)),
         #[cfg(feature = "probabilistic")]
-        b"CMS.INITBYDIM" | b"CMS.INITBYPROB" => (one, n == 4 || n == 6),
+        b"BF.INSERT" => nested((one, n >= 4)),
         #[cfg(feature = "probabilistic")]
-        b"CMS.INCRBY" | b"TOPK.INCRBY" => (one, n >= 4 && n.is_multiple_of(2)),
+        b"CF.INSERT" | b"CF.INSERTNX" => nested((one, n >= 4)),
+        #[cfg(feature = "probabilistic")]
+        b"BF.INFO" => nested((one, n == 2 || n == 3)),
+        #[cfg(feature = "probabilistic")]
+        b"BF.CARD" | b"BF.DEBUG" => nested((one, n == 2)),
+        #[cfg(feature = "probabilistic")]
+        b"CF.DEBUG" | b"CF.INFO" | b"CF.COMPACT" => nested((one, n == 2)),
+        #[cfg(feature = "probabilistic")]
+        b"CMS.INFO" => nested((one, n == 2)),
+        #[cfg(feature = "probabilistic")]
+        b"TOPK.INFO" => nested((one, n == 2)),
+        #[cfg(feature = "probabilistic")]
+        b"BF.LOADCHUNK" | b"CF.LOADCHUNK" => nested((one, n == 4)),
+        #[cfg(feature = "probabilistic")]
+        b"CF.RESERVE" => nested((one, n >= 3)),
+        #[cfg(feature = "probabilistic")]
+        b"TOPK.RESERVE" => nested((one, n >= 3)),
+        #[cfg(feature = "probabilistic")]
+        b"CMS.INITBYDIM" | b"CMS.INITBYPROB" => nested((one, n == 4 || n == 6)),
+        #[cfg(feature = "probabilistic")]
+        b"CMS.INCRBY" => nested((one, n >= 4 && n.is_multiple_of(2))),
+        #[cfg(feature = "probabilistic")]
+        b"TOPK.INCRBY" => nested((one, n >= 4 && n.is_multiple_of(2))),
         #[cfg(feature = "probabilistic")]
         b"TOPK._ADD_SEEDED" if crate::replay::replaying() => (one, n >= 4),
         #[cfg(feature = "probabilistic")]
@@ -708,49 +821,63 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
             (one, n >= 5 && !n.is_multiple_of(2))
         }
         #[cfg(feature = "probabilistic")]
-        b"CMS.MERGE" | b"TDIGEST.MERGE" => (Keys::SketchMerge, n >= 4),
+        b"CMS.MERGE" => nested((Keys::SketchMerge, n >= 4)),
         #[cfg(feature = "probabilistic")]
-        b"TOPK.LIST" => (one, n == 2 || n == 3),
+        b"TDIGEST.MERGE" => nested((Keys::SketchMerge, n >= 4)),
         #[cfg(feature = "probabilistic")]
-        b"TDIGEST.CREATE" => (one, n == 2 || n == 4),
+        b"TOPK.LIST" => nested((one, n == 2 || n == 3)),
         #[cfg(feature = "probabilistic")]
-        b"TDIGEST.INFO" | b"TDIGEST.MIN" | b"TDIGEST.MAX" | b"TDIGEST.RESET" => (one, n == 2),
+        b"TDIGEST.CREATE" => nested((one, n == 2 || n == 4)),
+        #[cfg(feature = "probabilistic")]
+        b"TDIGEST.INFO" | b"TDIGEST.MIN" | b"TDIGEST.MAX" | b"TDIGEST.RESET" => {
+            nested((one, n == 2))
+        }
         #[cfg(feature = "probabilistic")]
         b"TDIGEST.ADD" | b"TDIGEST.QUANTILE" | b"TDIGEST.CDF" | b"TDIGEST.RANK"
-        | b"TDIGEST.REVRANK" | b"TDIGEST.BYRANK" | b"TDIGEST.BYREVRANK" => (one, n >= 3),
+        | b"TDIGEST.REVRANK" | b"TDIGEST.BYRANK" | b"TDIGEST.BYREVRANK" => nested((one, n >= 3)),
         #[cfg(feature = "probabilistic")]
-        b"TDIGEST.TRIMMED_MEAN" => (one, n == 4),
+        b"TDIGEST.TRIMMED_MEAN" => nested((one, n == 4)),
         #[cfg(feature = "timeseries")]
-        b"TS.READ" => (one, n >= 3),
+        b"TS.READ" => nested((one, n >= 3)),
         #[cfg(feature = "timeseries")]
-        b"TS.QUERYINDEX" | b"TS.QUERYLABELS" => (Keys::Scope, n >= 2),
+        b"TS.QUERYINDEX" | b"TS.QUERYLABELS" => nested((Keys::Scope, n >= 2)),
         #[cfg(feature = "timeseries")]
-        b"TS.MGET" => (Keys::Scope, n >= 3),
+        b"TS.MGET" => nested((Keys::Scope, n >= 3)),
         #[cfg(feature = "timeseries")]
-        b"TS.MRANGE" | b"TS.MREVRANGE" => (Keys::Scope, n >= 5),
+        b"TS.MRANGE" | b"TS.MREVRANGE" => nested((Keys::Scope, n >= 5)),
         #[cfg(feature = "timeseries")]
-        b"TS.NRANGE" | b"TS.NREVRANGE" => (Keys::Numbered, n >= 5),
+        b"TS.NRANGE" | b"TS.NREVRANGE" => nested((Keys::Numbered, n >= 5)),
         #[cfg(feature = "timeseries")]
-        b"TS.CREATERULE" => (Keys::Pair, n >= 6),
+        b"TS.CREATERULE" => nested((Keys::Pair, n == 6 || n == 7)),
         #[cfg(feature = "timeseries")]
-        b"TS.DELETERULE" => (Keys::Pair, n == 3),
+        b"TS.DELETERULE" => nested((Keys::Pair, n == 3)),
         #[cfg(feature = "timeseries")]
-        b"TS.MADD" => (Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3)),
+        b"TS.MADD" => nested((Keys::Triples, n >= 4 && (n - 1).is_multiple_of(3))),
         #[cfg(feature = "timeseries")]
-        b"TS.CREATE" | b"TS.ALTER" | b"TS.GET" | b"TS.INFO" => (one, n >= 2),
+        b"TS.GET" if n == 2 || n == 3 && a.at(2).eq_ignore_ascii_case(b"LATEST") => {
+            nested((one, true))
+        }
         #[cfg(feature = "timeseries")]
-        b"TS.INCRBY" | b"TS.DECRBY" => (one, n >= 3),
+        b"TS.CREATE" | b"TS.ALTER" => nested((one, n >= 2)),
         #[cfg(feature = "timeseries")]
-        b"TS.ADD" | b"TS.RANGE" | b"TS.REVRANGE" | b"TS.DEL" => (one, n >= 4),
-        b"XSETID" => (one, n >= 3),
-        b"XCFGSET" => (one, n >= 2),
-        b"XIDMPRECORD" => (one, n == 5),
-        b"XACK" => (one, n >= 4),
-        b"XNACK" => (one, n >= 7),
-        b"XACKDEL" => (one, n >= 6),
-        b"XDELEX" => (one, n >= 5),
-        b"XPENDING" => (one, n == 3 || (6..=9).contains(&n)),
-        b"XCLAIM" | b"XAUTOCLAIM" => (one, n >= 6),
+        b"TS.GET" => (one, n >= 2),
+        #[cfg(feature = "timeseries")]
+        b"TS.INFO" => nested((one, n >= 2)),
+        #[cfg(feature = "timeseries")]
+        b"TS.INCRBY" | b"TS.DECRBY" => nested((one, n >= 3)),
+        #[cfg(feature = "timeseries")]
+        b"TS.ADD" | b"TS.DEL" => nested((one, n >= 4)),
+        #[cfg(feature = "timeseries")]
+        b"TS.RANGE" | b"TS.REVRANGE" => nested((one, n >= 4)),
+        b"XSETID" => nested((one, n >= 3)),
+        b"XCFGSET" => nested((one, n >= 2)),
+        b"XIDMPRECORD" => nested((one, n == 5)),
+        b"XACK" => nested((one, n >= 4)),
+        b"XNACK" => nested((one, n >= 7)),
+        b"XACKDEL" => nested((one, n >= 6)),
+        b"XDELEX" => nested((one, n >= 5)),
+        b"XPENDING" => nested((one, n == 3 || (6..=9).contains(&n))),
+        b"XCLAIM" | b"XAUTOCLAIM" => nested((one, n >= 6)),
         b"XINFO" => {
             let subcommand = a.get(1).unwrap_or_default();
             let valid = if subcommand.eq_ignore_ascii_case(b"GROUPS") {
@@ -764,7 +891,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
             } else {
                 return Err("stream info subcommand not supported in MULTI");
             };
-            (Keys::One(2), valid)
+            nested((Keys::One(2), valid))
         }
         b"XGROUP" => {
             let subcommand = a.get(1).unwrap_or_default();
@@ -783,7 +910,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
             } else {
                 return Err("stream group subcommand not supported in MULTI");
             };
-            (Keys::One(2), n_valid)
+            nested((Keys::One(2), n_valid))
         }
         _ => return Err("command not supported in MULTI"),
     };
@@ -807,6 +934,23 @@ fn missing_compaction_target(
 }
 
 impl Transaction {
+    /// Only the TCP EXEC path can mark its aggregate topology check as passed.
+    #[cfg(feature = "lua")]
+    pub(super) fn admit_cluster_lua(&mut self, admitted: bool) {
+        self.extensions.routed = admitted;
+    }
+
+    /// This transaction contains an invocation that may occupy its caller.
+    #[cfg(feature = "lua")]
+    pub(super) fn requires_deferred_execution(&self) -> bool {
+        self.extensions.apply || self.extensions.strict
+    }
+
+    #[cfg(feature = "lua")]
+    pub(super) fn requires_strict_commit(&self) -> bool {
+        self.extensions.strict
+    }
+
     fn apply_deferred(
         &self,
         db: &impl Engine,
@@ -907,7 +1051,11 @@ impl Transaction {
                     }
                 }
                 Keys::DocumentQuery => query_scope = true,
-                Keys::None | Keys::HashImport | Keys::Scope => {}
+                #[cfg(feature = "lua")]
+                Keys::Extension(op) => {
+                    qualified.extend(op.keys(args).tail(0).map(|key| (selected, key)));
+                }
+                Keys::None | Keys::Stateless | Keys::HashImport | Keys::Scope => {}
                 #[cfg(feature = "replication")]
                 Keys::Replica => {}
                 Keys::SketchMerge => {
@@ -1071,10 +1219,24 @@ impl Transaction {
             .iter()
             .any(|command| crate::commands::replica_write(command.args()))
     }
-    pub(super) fn deny_oom(&self) -> bool {
-        self.commands
-            .iter()
-            .any(|command| crate::memory_controls::deny_oom(command.args()))
+    pub(super) fn deny_oom(
+        &self,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))] db: &impl Engine,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))]
+        waiters: &crate::session::Waiters,
+    ) -> io::Result<bool> {
+        for command in &self.commands {
+            if crate::memory_controls::deny_oom(command.args()) {
+                return Ok(true);
+            }
+            #[cfg(feature = "lua")]
+            if matches!(command.keys, Keys::Extension(_))
+                && crate::scripting::command_denies_oom(db, waiters, command.args())?
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
     pub(super) fn poison(&mut self) {
         self.poisoned = true;
@@ -1188,6 +1350,16 @@ impl Transaction {
         let Ok(keys) = plan(args).inspect_err(|reason| {
             self.poisoned = true;
             if *reason == "wrong number of arguments" {
+                #[cfg(feature = "lua")]
+                let mut word = [0; 32];
+                #[cfg(feature = "lua")]
+                if let Some(name) = crate::engine::command_word(args.at(0), &mut word)
+                    .and_then(|word| queued::Operation::parse(word, args))
+                    .and_then(|op| op.arity_error(args))
+                {
+                    resp::wrong_arity(out, name);
+                    return;
+                }
                 if crate::search::is_command(args.at(0)) {
                     crate::search::wrong_arity(args, out);
                 } else {
@@ -1221,6 +1393,10 @@ impl Transaction {
             command.spans.push((from, command.data.len()));
         }
         self.bytes += footprint;
+        #[cfg(feature = "lua")]
+        if let Keys::Extension(op) = command.keys {
+            self.extensions.include(op);
+        }
         self.commands.push(command);
         out.extend_from_slice(b"+QUEUED\r\n");
     }
@@ -1284,12 +1460,24 @@ impl Transaction {
         let replication_scope = crate::replay::replaying() || waiters.primary.active();
         #[cfg(not(feature = "replication"))]
         let replication_scope = crate::replay::replaying();
-        if replication_scope
+        // Dynamic commands must enter the existing native scope before
+        // execution; never replay a script after observing or changing data.
+        #[cfg(feature = "lua")]
+        let dynamic_scope = self.extensions.dynamic;
+        #[cfg(not(feature = "lua"))]
+        let dynamic_scope = false;
+        let whole_scope = replication_scope
+            || dynamic_scope
             || self.commands.iter().any(|command| {
                 matches!(command.keys, Keys::HashImport | Keys::Scope)
                     || crate::persistence::deferred(command.args())
-            })
-        {
+            });
+
+        #[cfg(feature = "lua")]
+        let mut owner = None;
+        #[cfg(feature = "lua")]
+        let mut batch = queued::Batch::prepare(&self, db, waiters, whole_scope, &mut owner)?;
+        if whole_scope {
             return self.execute_scoped(
                 &[],
                 0,
@@ -1303,6 +1491,8 @@ impl Transaction {
                 watches,
                 waiters,
                 subscriptions,
+                #[cfg(feature = "lua")]
+                batch,
                 out,
             );
         }
@@ -1407,7 +1597,16 @@ impl Transaction {
                         .with_tracking(&keys);
                     rows.members = set;
                     let (edits, pushes) = attempt.execute_locked(
-                        &self, db, waiters, ver, &qualified, &keys, &blocking, rows,
+                        &self,
+                        db,
+                        waiters,
+                        ver,
+                        &qualified,
+                        &keys,
+                        &blocking,
+                        #[cfg(feature = "lua")]
+                        |command, current, out| batch.control(command, current, waiters, ver, out),
+                        rows,
                     )?;
                     Ok((edits, (true, pushes)))
                 };
@@ -1492,6 +1691,8 @@ impl Transaction {
                     watches,
                     waiters,
                     subscriptions,
+                    #[cfg(feature = "lua")]
+                    batch,
                     out,
                 );
             }
@@ -1499,6 +1700,13 @@ impl Transaction {
             if let Some(key) = missing {
                 discovered.push(key);
                 continue;
+            }
+            #[cfg(feature = "lua")]
+            {
+                if committed {
+                    batch.publish()?;
+                }
+                drop(batch);
             }
             if committed {
                 waiters.clients.publish_pause(db, attempt.pause);
@@ -1804,14 +2012,13 @@ impl<'a> AtomicRows<'a> {
         ) {
             Ok(op) => {
                 let offset = std::mem::replace(&mut self.offset, 0);
-                let result = op.apply(
+                let result = op.apply_result(
                     self,
                     qualified.binary_search(&op.source).unwrap(),
                     qualified.binary_search(&op.destination).unwrap(),
-                    reply,
                 );
                 self.offset = offset;
-                result?;
+                result?.append(reply);
             }
             Err(e) => error(reply, e),
         }
@@ -1832,6 +2039,25 @@ impl<'a> AtomicRows<'a> {
             changes: (0..original.len()).map(|_| Change::Keep.into()).collect(),
         }
     }
+    #[cfg(all(feature = "lua", feature = "replication"))]
+    fn capture_script_images<'k>(
+        &self,
+        images: &mut crate::replication::effects::ScriptImages,
+        rows: impl IntoIterator<Item = (&'k [u8], usize)>,
+    ) -> io::Result<()> {
+        for (scope_key, index) in rows {
+            if !matches!(
+                self.changes[index],
+                TransactionEdit::Value(Change::Keep)
+                    | TransactionEdit::Touch
+                    | TransactionEdit::Representation { .. }
+            ) {
+                images.push(scope_key, self.entry(index))?;
+            }
+        }
+        Ok(())
+    }
+
     fn take_edit(&mut self, index: usize) -> TransactionEdit {
         let edit = std::mem::replace(&mut self.changes[index], Change::Keep.into());
         match (edit, self.patches.remove(&index)) {
@@ -2267,3 +2493,7 @@ impl Rows for AtomicRows<'_> {
         Ok(())
     }
 }
+
+#[cfg(all(test, feature = "lua"))]
+#[path = "../tests/unit/transaction/script_admission.rs"]
+mod script_admission_tests;

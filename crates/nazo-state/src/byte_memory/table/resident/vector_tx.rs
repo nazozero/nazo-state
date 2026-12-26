@@ -5,7 +5,7 @@ use crate::native::{
     Quantization, VectorAdd, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw,
     VectorSearch,
     vector::diskann_store::{
-        NativeVector, VectorTxOp, filter_range, sample_members, staged_projection,
+        NativeVector, StagedAttrs, VectorTxOp, filter_range, sample_members, staged_projection,
     },
 };
 use std::{
@@ -17,7 +17,7 @@ use std::{
 struct StagedEntry {
     // The append-only operation list owns the input, including pre-REDUCE values.
     add: usize,
-    attr: Option<Vec<u8>>,
+    attr: Option<Arc<[u8]>>,
 }
 
 pub(super) struct Pending<'a> {
@@ -29,9 +29,9 @@ pub(super) struct Pending<'a> {
     pub(super) ef: usize,
     pub(super) enc: Quantization,
     pub(super) start_vec: Vec<f32>,
-    staged_adds: BTreeMap<Vec<u8>, StagedEntry>,
-    staged_rems: BTreeSet<Vec<u8>>,
-    staged_attrs: BTreeMap<Vec<u8>, Option<Vec<u8>>>,
+    staged_adds: BTreeMap<Arc<[u8]>, StagedEntry>,
+    staged_rems: BTreeSet<Arc<[u8]>>,
+    staged_attrs: StagedAttrs,
     pub(super) ops: Vec<VectorTxOp>,
     reset: bool,
     pub(super) count: usize,
@@ -179,27 +179,32 @@ impl<'a> Pending<'a> {
         }
 
         let existed = self.vismember(member);
-        let prior_attr = if opt.attr.is_none() && existed {
-            self.vgetattr(member)
+        let attr = opt.attr.map(Arc::<[u8]>::from);
+        let prior_attr = if attr.is_none() && existed {
+            self.staged_attr(member).map_or_else(
+                || self.base.and_then(|nv| nv.vgetattr(member)).map(Arc::from),
+                |attr| attr.cloned(),
+            )
         } else {
-            opt.attr.filter(|a| !a.is_empty()).map(<[u8]>::to_vec)
+            attr.as_ref().filter(|a| !a.is_empty()).cloned()
         };
         if !existed {
             self.count += 1;
         }
         self.staged_rems.remove(member);
         self.staged_attrs.remove(member);
+        let member = Arc::<[u8]>::from(member);
         self.staged_adds.insert(
-            member.to_vec(),
+            member.clone(),
             StagedEntry {
                 add: self.ops.len(),
                 attr: prior_attr,
             },
         );
         self.ops.push(VectorTxOp::Add {
-            member: member.to_vec(),
+            member,
             vector: vector.to_vec(),
-            attr: opt.attr.map(<[u8]>::to_vec),
+            attr,
         });
         Ok(!existed)
     }
@@ -223,10 +228,9 @@ impl<'a> Pending<'a> {
         self.count -= 1;
         self.staged_adds.remove(member);
         self.staged_attrs.remove(member);
-        self.staged_rems.insert(member.to_vec());
-        self.ops.push(VectorTxOp::Rem {
-            member: member.to_vec(),
-        });
+        let member = Arc::<[u8]>::from(member);
+        self.staged_rems.insert(member.clone());
+        self.ops.push(VectorTxOp::Rem { member });
         Ok(true)
     }
 
@@ -234,30 +238,35 @@ impl<'a> Pending<'a> {
         if !self.vismember(member) {
             return Ok(false);
         }
-        let val = (!attr.is_empty()).then(|| attr.to_vec());
-        if let Some(entry) = self.staged_adds.get_mut(member) {
+        let attr = Arc::<[u8]>::from(attr);
+        let val = (!attr.is_empty()).then(|| attr.clone());
+        let member = Arc::<[u8]>::from(member);
+        if let Some(entry) = self.staged_adds.get_mut(&member) {
             entry.attr = val;
         } else {
-            self.staged_attrs.insert(member.to_vec(), val);
+            self.staged_attrs.insert(member.clone(), val);
         }
-        self.ops.push(VectorTxOp::SetAttr {
-            member: member.to_vec(),
-            attr: attr.to_vec(),
-        });
+        self.ops.push(VectorTxOp::SetAttr { member, attr });
         Ok(true)
     }
 
     pub(super) fn vgetattr(&self, member: &[u8]) -> Option<Vec<u8>> {
-        if let Some(entry) = self.staged_adds.get(member) {
-            return entry.attr.clone();
-        }
         if self.staged_rems.contains(member) {
             return None;
         }
-        if let Some(attr) = self.staged_attrs.get(member) {
-            return attr.clone();
-        }
-        self.base.and_then(|nv| nv.vgetattr(member))
+        self.staged_attr(member).map_or_else(
+            || self.base.and_then(|nv| nv.vgetattr(member)),
+            |attr| attr.map(|bytes| bytes.to_vec()),
+        )
+    }
+
+    // Outer None leaves the base untouched. Inner None explicitly clears an attribute.
+    fn staged_attr(&self, member: &[u8]) -> Option<Option<&Arc<[u8]>>> {
+        self.staged_adds
+            .get(member)
+            .map(|entry| &entry.attr)
+            .or_else(|| self.staged_attrs.get(member))
+            .map(Option::as_ref)
     }
 
     pub(super) fn vemb(&self, member: &[u8]) -> io::Result<Option<Vec<f32>>> {
@@ -309,28 +318,33 @@ impl<'a> Pending<'a> {
         Ok(())
     }
 
-    fn current_members(&self) -> Vec<Vec<u8>> {
-        let mut set: BTreeSet<Vec<u8>> = self
-            .base
-            .map(|nv| nv.all_members().into_iter().collect())
-            .unwrap_or_default();
-        for m in &self.staged_rems {
-            set.remove(m);
+    fn overlay<'m>(&'m self, mut names: Vec<&'m [u8]>) -> Vec<&'m [u8]> {
+        names.retain(|name| {
+            !self.staged_rems.contains(*name) && !self.staged_adds.contains_key(*name)
+        });
+        names.extend(self.staged_adds.keys().map(Arc::as_ref));
+        names
+    }
+
+    fn with_members<R>(&self, visit: impl FnOnce(Vec<&[u8]>) -> R) -> R {
+        match self.base {
+            Some(nv) => nv.with_members(|names| visit(self.overlay(names))),
+            None => visit(self.overlay(Vec::new())),
         }
-        for m in self.staged_adds.keys() {
-            set.insert(m.clone());
-        }
-        set.into_iter().collect()
     }
 
     pub(super) fn vrange(&self, start: &[u8], end: &[u8], count: i64) -> io::Result<Vec<Vec<u8>>> {
-        let mut members = self.current_members();
-        filter_range(&mut members, start, end, count)
+        self.with_members(|names| filter_range(names, start, end, count))
     }
 
     pub(super) fn vrandmember(&self, count: i64) -> io::Result<Vec<Vec<u8>>> {
-        let members = self.current_members();
-        sample_members(&members, count)
+        if self.staged_adds.is_empty()
+            && self.staged_rems.is_empty()
+            && let Some(nv) = self.base
+        {
+            return nv.vrandmember(count);
+        }
+        self.with_members(|names| sample_members(names, count))
     }
 
     pub(super) fn vlinks(&self, member: &[u8]) -> io::Result<Option<VectorNeighbors>> {
@@ -353,7 +367,8 @@ impl<'a> Pending<'a> {
         // nodes of removed or replaced members until the delta is applied.
         for layer in &mut layers {
             layer.retain(|(name, _)| {
-                !self.staged_rems.contains(name) && !self.staged_adds.contains_key(name)
+                !self.staged_rems.contains(name.as_slice())
+                    && !self.staged_adds.contains_key(name.as_slice())
             });
         }
         Ok(Some(layers))
@@ -405,7 +420,8 @@ impl<'a> Pending<'a> {
             // Resolve attribute edits before top-k, including edits that make
             // an otherwise unranked member the only matching row.
             for h in nv.vsearch_with_attrs(resolved_q, &base_opt, Some(&self.staged_attrs))? {
-                if self.staged_rems.contains(&h.member) || self.staged_adds.contains_key(&h.member)
+                if self.staged_rems.contains(h.member.as_slice())
+                    || self.staged_adds.contains_key(h.member.as_slice())
                 {
                     continue;
                 }

@@ -212,57 +212,14 @@ impl ByteStore {
         FDel: Fn() -> io::Result<()>,
         FE: Fn(&io::Error),
     {
-        let (hash, shard) = self.write_route(key);
-        let now = Instant::now();
-        self.promote_canonical_if_needed(shard, hash, key, now)?;
-        let _retired;
-        let mut table = self.shards[shard].table.write();
-        let Some(bucket) = table.find(hash, key) else {
-            return Ok(Some(false));
-        };
-        if table.set_deadline_at(bucket).is_some_and(|at| at <= now) {
-            _retired = self.reclaim_expired_locked(&mut table, key, bucket);
-            return Ok(Some(false));
-        }
-        let Some(rv) = table.resident_vector(bucket) else {
-            if is_legacy_vector(table.physical_entry(bucket).value) {
-                return Ok(None);
+        self.edit_vector_member(key, member, |nv, deadline, protected| {
+            if nv.len() == 1 {
+                commit_delete_key()?;
+            } else {
+                commit_delta(deadline, protected)?;
             }
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "WRONGTYPE Operation against a key holding the wrong kind of value",
-            ));
-        };
-        let nv = &rv.inner;
-        if !nv.vismember(member) {
-            return Ok(Some(false));
-        }
-        let (deadline, no_evict) = (
-            table.set_deadline_at(bucket),
-            table.bucket_protected(bucket),
-        );
-        let is_last = nv.len() <= 1;
-        if is_last {
-            commit_delete_key()?;
-        } else {
-            commit_delta(deadline, no_evict)?;
-        }
-        match nv.vrem(member) {
-            Ok(removed) => {
-                if is_last || nv.is_empty() {
-                    _retired = table.remove(bucket);
-                } else {
-                    _retired = table.invalidate_vector(bucket);
-                    table.modified(bucket);
-                }
-                table.touch(key);
-                Ok(Some(removed))
-            }
-            Err(e) => {
-                on_post_wal_err(&e);
-                Err(e)
-            }
-        }
+            nv.vrem(member).inspect_err(on_post_wal_err)
+        })
     }
 
     pub(crate) fn vec_vsetattr_with_wal<F, FE>(
@@ -277,6 +234,20 @@ impl ByteStore {
         F: Fn(Option<Instant>, bool) -> io::Result<()>,
         FE: Fn(&io::Error),
     {
+        self.edit_vector_member(key, member, |nv, deadline, protected| {
+            commit_wal(deadline, protected)?;
+            nv.vsetattr(member, attr).inspect_err(on_post_wal_err)
+        })
+    }
+
+    // Hold one exclusive guard from membership validation through publication.
+    // The caller commits its specific WAL record before applying the mutation.
+    fn edit_vector_member(
+        &self,
+        key: &[u8],
+        member: &[u8],
+        edit: impl FnOnce(&NativeVector, Option<Instant>, bool) -> io::Result<bool>,
+    ) -> io::Result<Option<bool>> {
         let (hash, shard) = self.write_route(key);
         let now = Instant::now();
         self.promote_canonical_if_needed(shard, hash, key, now)?;
@@ -302,22 +273,19 @@ impl ByteStore {
         if !nv.vismember(member) {
             return Ok(Some(false));
         }
-        commit_wal(
+        let changed = edit(
+            nv,
             table.set_deadline_at(bucket),
             table.bucket_protected(bucket),
         )?;
-        match nv.vsetattr(member, attr) {
-            Ok(ok) => {
-                _retired = table.invalidate_vector(bucket);
-                table.modified(bucket);
-                table.touch(key);
-                Ok(Some(ok))
-            }
-            Err(e) => {
-                on_post_wal_err(&e);
-                Err(e)
-            }
+        if nv.is_empty() {
+            _retired = table.remove(bucket);
+        } else {
+            _retired = table.invalidate_vector(bucket);
+            table.modified(bucket);
         }
+        table.touch(key);
+        Ok(Some(changed))
     }
 
     #[cfg(feature = "persistence")]

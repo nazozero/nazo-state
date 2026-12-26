@@ -53,10 +53,11 @@ A collection belongs to one key. Small values can use a compact encoding. Large 
 
 ## Scripting boundary
 
-Neither the standalone service nor the embedded command API ships a Lua
-interpreter. There is no Cargo feature for scripting. Applications that rely
-on `EVAL`, `EVALSHA`, `FCALL`, their read-only variants, `SCRIPT` or `FUNCTION`
-require a scripting-capable server.
+Default builds of the standalone service and embedded command API do not
+link a Lua interpreter. The optional `lua` feature enables `EVAL`, `EVALSHA`,
+`FCALL`, their read-only variants, `SCRIPT` and `FUNCTION` through the
+shared command service. See [Redis command compatibility](redis-compatibility.md)
+for language, resource-budget and native-architecture boundaries.
 
 ## Transactions and blocking commands
 

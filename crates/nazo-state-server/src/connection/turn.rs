@@ -73,6 +73,11 @@ where
                 return Ok(!self.tx.is_empty());
             }
         }
+        #[cfg(feature = "lua")]
+        let retrying = matches!(
+            self.session.wait.as_deref(),
+            Some(session::Blocked::DeferredBarrier(_))
+        );
         if self.session.wait.is_some() {
             let record = self.session.record.clone();
             let _diagnostics = diagnostics::enter(
@@ -91,19 +96,46 @@ where
                 }
             }
             self.unregister_wait_deadline(delivery, slot);
+            #[cfg(feature = "lua")]
+            let mut completed_deferred = false;
+            #[cfg(not(feature = "lua"))]
+            let completed_deferred = false;
+            #[cfg(feature = "lua")]
+            if let Some(session::Blocked::Deferred(pending)) = self.session.wait.as_deref() {
+                let Some(completion) = pending.take() else {
+                    return Ok(true);
+                };
+                self.session = completion.session;
+                self.session
+                    .record
+                    .waiting
+                    .store(false, std::sync::atomic::Ordering::Release);
+                self.session
+                    .record
+                    .postponed
+                    .store(false, std::sync::atomic::Ordering::Release);
+                self.session
+                    .record
+                    .bind_notification(&delivery.notifier()?, slot);
+                let (reply, quit) = completion.reply?;
+                self.tx.extend_from_slice(&reply);
+                self.closing |= quit;
+                self.buffered = self.decoder.start < self.rx.len();
+                completed_deferred = true;
+            }
             let reply_start = self.tx.len();
             let paused = self
                 .session
                 .wait
                 .as_deref()
                 .is_some_and(session::Blocked::postponed);
-            if !self.session.poll_wait(db, delivery.waiters, &mut self.tx)? {
+            if !completed_deferred && !self.session.poll_wait(db, delivery.waiters, &mut self.tx)? {
                 if let Some(at) = self.session.wait_deadline() {
                     delivery.deadlines.insert((at, slot));
                 }
                 return Ok(true);
             }
-            if !paused {
+            if !paused && !completed_deferred {
                 self.session.finish_command(&mut self.tx, reply_start);
             }
             self.session.wait = None;
@@ -360,25 +392,95 @@ where
                 };
                 if !executed {
                     self.last_cmd_id = u16::MAX;
-                    match step_slow_command(
-                        &self.socket,
-                        &mut self.release_tx,
-                        &mut self.tx,
-                        &mut self.session,
-                        &mut self.buffered,
-                        db,
-                        args,
-                        trailing,
-                        response_start,
-                        delivery,
-                        slot,
-                        #[cfg(all(
-                            target_os = "linux",
-                            feature = "io-uring",
-                            feature = "replication"
-                        ))]
-                        poller,
-                    )? {
+                    #[cfg(feature = "lua")]
+                    let script_requested = self.session.deferrable(args);
+                    #[cfg(feature = "lua")]
+                    let long_running = script_requested
+                        && (E::MAY_BLOCK
+                            || delivery.waiters.modes.raw() != 0
+                            || !crate::scripting::bounded_memory_eval(
+                                &delivery.waiters.scripts,
+                                args,
+                            ));
+                    #[cfg(feature = "lua")]
+                    // The original frame gets one chance to run on a scope change.
+                    // Repeatedly parking it behind newer turns can starve a hot key.
+                    let contended = retrying
+                        && remaining == COMMAND_BUDGET - 1
+                        && !script_requested
+                        && delivery.waiters.modes.raw() & crate::modes::DEFERRED_COMMAND != 0
+                        && self.session.can_run_on_worker(args);
+                    #[cfg(feature = "lua")]
+                    if contended {
+                        self.session.wait = None;
+                    } else if !script_requested
+                        && self.session.wait.is_none()
+                        && self.session.postpone_during_active(args)
+                        && let Some(barrier) =
+                            delivery.waiters.deferred.active_barrier(delivery.waiters)
+                    {
+                        self.session.wait =
+                            Some(Box::new(session::Blocked::DeferredBarrier(barrier)));
+                    }
+                    #[cfg(feature = "lua")]
+                    let deferred = if self.session.wait.is_some() {
+                        self.session.register_wait(args, delivery, slot)?;
+                        self.buffered = false;
+                        Some(SlowOutcome::Break)
+                    } else if script_requested || contended {
+                        match delivery.waiters.deferred.submit(
+                            &mut self.session,
+                            args,
+                            delivery,
+                            slot,
+                            self.socket.tcp(),
+                            long_running,
+                        ) {
+                            Ok(Some(pending)) => {
+                                self.session.wait =
+                                    Some(Box::new(session::Blocked::Deferred(pending)));
+                                Some(SlowOutcome::Executed {
+                                    direct: None,
+                                    borrowed_reply: false,
+                                    control: false,
+                                    quit: false,
+                                })
+                            }
+                            Ok(None) => None,
+                            Err(error) => {
+                                resp::error(&mut self.tx, &format!("-BUSY {error}"));
+                                self.session.finish_command(&mut self.tx, response_start);
+                                Some(SlowOutcome::Continue)
+                            }
+                        }
+                    } else {
+                        None
+                    };
+                    #[cfg(not(feature = "lua"))]
+                    let deferred = None;
+                    let outcome = match deferred {
+                        Some(outcome) => outcome,
+                        None => step_slow_command(
+                            &self.socket,
+                            &mut self.release_tx,
+                            &mut self.tx,
+                            &mut self.session,
+                            &mut self.buffered,
+                            db,
+                            args,
+                            trailing,
+                            response_start,
+                            delivery,
+                            slot,
+                            #[cfg(all(
+                                target_os = "linux",
+                                feature = "io-uring",
+                                feature = "replication"
+                            ))]
+                            poller,
+                        )?,
+                    };
+                    match outcome {
                         SlowOutcome::Continue => {
                             self.decoder.consumed(end);
                             self.buffered = end < self.rx.len();
@@ -602,7 +704,7 @@ where
     }
 
     #[cfg(feature = "replication")]
-    if !session.replica_permits(waiters, args, tx) {
+    if !session.replica_permits(db, waiters, args, tx)? {
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);
     }
@@ -672,15 +774,124 @@ where
         }
     }
 
-    if !session.memory_permits(db, waiters, args, tx)? {
+    #[cfg(feature = "lua")]
+    let debugger = {
+        use crate::scripting::ldb::{Mode, Session as Debugger};
+        let mut debugger = None;
+        let word = args.at(0);
+        // Only debugger activation or invocation needs transport and topology checks.
+        // In particular, getpeername must not run for ordinary data commands.
+        let supported = || {
+            let supported = !waiters.cluster_mode()
+                && socket
+                    .tcp()
+                    .peer_addr()
+                    .is_ok_and(|address| address.ip().is_loopback());
+            #[cfg(feature = "tls")]
+            let supported = supported && socket.tls().is_none();
+            #[cfg(feature = "replication")]
+            let supported = supported && !waiters.primary.active() && !waiters.follower.active();
+            supported
+        };
+        if session.lua_debugger != Mode::Off
+            && (word.eq_ignore_ascii_case(b"AUTH") || word.eq_ignore_ascii_case(b"HELLO"))
+        {
+            session.lua_debugger = Mode::Off;
+        }
+        if args.len() == 3
+            && word.eq_ignore_ascii_case(b"SCRIPT")
+            && args.at(1).eq_ignore_ascii_case(b"DEBUG")
+            && !session.has_transaction()
+        {
+            let mode = args.at(2);
+            if response_start != 0 {
+                resp::error(tx, "-ERR SCRIPT DEBUG must be called outside a pipeline");
+            } else if mode.eq_ignore_ascii_case(b"NO") {
+                session.lua_debugger = Mode::Off;
+                tx.extend_from_slice(resp::OK);
+            } else if mode.eq_ignore_ascii_case(b"YES") || mode.eq_ignore_ascii_case(b"SYNC") {
+                if supported() {
+                    session.lua_debugger = if mode.eq_ignore_ascii_case(b"SYNC") {
+                        Mode::Sync
+                    } else {
+                        Mode::Discard
+                    };
+                    tx.extend_from_slice(resp::OK);
+                } else {
+                    resp::error(
+                        tx,
+                        "-ERR interactive Lua debugging requires standalone plaintext loopback TCP without replication",
+                    );
+                }
+            } else {
+                resp::error(tx, "-ERR Use SCRIPT DEBUG YES/SYNC/NO");
+            }
+            session.finish_command(tx, response_start);
+            return Ok(SlowOutcome::Continue);
+        }
+        if session.lua_debugger != Mode::Off && crate::scripting::is_eval(word) {
+            let mode = std::mem::take(&mut session.lua_debugger);
+            if !word.eq_ignore_ascii_case(b"EVAL")
+                || !trailing
+                || response_start != 0
+                || !supported()
+                || session.has_transaction()
+            {
+                resp::error(
+                    tx,
+                    "-ERR interactive Lua debugging requires a standalone EVAL outside a transaction or pipeline",
+                );
+                session.finish_command(tx, response_start);
+                return Ok(SlowOutcome::Continue);
+            }
+            if args.len() >= 3 && args.at(1).len() <= crate::scripting::SOURCE_LIMIT {
+                debugger = Some(Debugger::start(
+                    socket.tcp().try_clone()?,
+                    mode,
+                    args.at(1),
+                )?);
+            }
+        }
+        debugger
+    };
+    #[cfg(feature = "lua")]
+    if session.lua_interrupt(waiters, args, tx) {
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);
     }
+    #[cfg(feature = "lua")]
+    let pure_control = waiters.modes.raw() & crate::modes::DEFERRED_COMMAND != 0
+        && session.pure_connection_control(args);
+    #[cfg(not(feature = "lua"))]
+    let pure_control = false;
+    #[cfg(feature = "lua")]
+    if session.interrupt_status(args)
+        && let Some(barrier) = waiters.deferred.active_barrier(waiters)
+    {
+        // No active status was available above. Avoid consulting the catalog
+        // through a native/history lock while a deferred turn is preparing.
+        session.wait = Some(Box::new(session::Blocked::DeferredBarrier(barrier)));
+        session.register_wait(args, delivery, slot)?;
+        *buffered = false;
+        return Ok(SlowOutcome::Break);
+    }
+    let Some(_pressure) = (if pure_control {
+        Some(crate::memory_controls::Pressure::default())
+    } else {
+        session.memory_permits(db, waiters, args, tx)?
+    }) else {
+        session.finish_command(tx, response_start);
+        return Ok(SlowOutcome::Continue);
+    };
     let _access = nazo_state::AccessNoTouch::client(
         record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
     );
     #[cfg(feature = "replication")]
-    let history = waiters.history(db, args);
+    let history = if pure_control {
+        None
+    } else {
+        waiters.history(db, args)
+    };
     #[cfg(feature = "cluster")]
     if let Some(cluster) = delivery.waiters.cluster.as_ref()
         && cluster.paused()
@@ -702,14 +913,30 @@ where
         direct: None,
         borrowed_reply: false,
     };
+    #[cfg(feature = "cluster")]
+    let cluster_routed = waiters.cluster.is_some();
+    #[cfg(not(feature = "cluster"))]
+    let cluster_routed = false;
     let (control, quit) = session.run_command(
-        Command { db, args, slot },
+        Command {
+            db,
+            args,
+            slot,
+            cluster_routed,
+        },
         delivery,
         tx,
         #[cfg(feature = "replication")]
         history,
         &mut wire,
     )?;
+    #[cfg(feature = "lua")]
+    let quit = if let Some(debugger) = debugger {
+        debugger.finish()?;
+        quit || debugger.close_after_reply()
+    } else {
+        quit
+    };
     let WireReply {
         direct,
         borrowed_reply,
@@ -726,6 +953,75 @@ where
         control,
         quit,
     })
+}
+
+/// A delayed memory command uses the very same admitted session dispatcher.
+/// No transport write is allowed to escape this execution thread.
+#[cfg(feature = "lua")]
+pub(crate) fn execute_deferred(
+    socket: &TcpStream,
+    session: &mut session::Session,
+    db: &impl Engine,
+    waiters: &session::Waiters,
+    args: resp::Args<'_>,
+    notify: std::sync::Arc<session::Wake>,
+    slot: usize,
+) -> io::Result<(Vec<u8>, bool)> {
+    let mut delivery =
+        session::Delivery::new(&waiters.channels, waiters).with_subscription_target(notify, slot);
+    let mut out = Vec::new();
+    let mut release_tx = false;
+    let mut buffered = false;
+    loop {
+        let outcome = step_slow_command(
+            socket,
+            &mut release_tx,
+            &mut out,
+            session,
+            &mut buffered,
+            db,
+            args,
+            false,
+            0,
+            &mut delivery,
+            0,
+            #[cfg(all(target_os = "linux", feature = "io-uring", feature = "replication"))]
+            None,
+        )?;
+        match outcome {
+            SlowOutcome::Continue => return Ok((out, false)),
+            SlowOutcome::Break => {
+                if session.wait.is_none() {
+                    return Err(io::Error::other("deferred command cannot resume"));
+                }
+                while !session.poll_wait(db, waiters, &mut out)? {
+                    delivery.wait_in_process(session.wait_deadline())?;
+                }
+                session.wait = None;
+            }
+            SlowOutcome::Executed { direct, quit, .. } => {
+                if direct.is_some() {
+                    return Err(io::Error::other(
+                        "deferred command emitted a transport reply",
+                    ));
+                }
+                if session.wait.is_some() {
+                    while !session.poll_wait(db, waiters, &mut out)? {
+                        delivery.wait_in_process(session.wait_deadline())?;
+                    }
+                    session.wait = None;
+                    session.finish_command(&mut out, 0);
+                }
+                return Ok((out, quit));
+            }
+            #[cfg(feature = "replication")]
+            SlowOutcome::Close => {
+                return Err(io::Error::other(
+                    "deferred command cannot hand off transport",
+                ));
+            }
+        }
+    }
 }
 
 #[cfg(test)]

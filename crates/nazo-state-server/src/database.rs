@@ -565,6 +565,22 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn set_stream_config(&self, config: nazo_state::native::StreamConfig) -> io::Result<()> {
         self.engine.set_stream_config(config)
     }
+    fn transfer(
+        &self,
+        op: &crate::transfer::Transfer<'_>,
+    ) -> io::Result<(crate::transfer::Outcome, bool)> {
+        let result = self.engine.transfer(op)?;
+        if result.1
+            && !self.engine.is_staged()
+            && let Some(waiters) = self.waiters
+        {
+            waiters
+                .lists
+                .pushed(DatabaseId(op.destination.0), op.destination.1);
+        }
+        Ok(result)
+    }
+
     fn indexed_move<R>(
         &self,
         keys: &[&[u8]],
@@ -584,6 +600,16 @@ impl<E: Engine> Engine for Database<'_, E> {
     ) -> io::Result<R> {
         self.id
             .with_keys(keys, |keys| self.engine.indexed_rename(keys, run))
+    }
+    fn indexed_copy<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_keys(keys, |keys| self.engine.indexed_copy(keys, run))
     }
     fn flush(&self, selected: Option<DatabaseId>) -> io::Result<()> {
         self.engine.flush(selected.map(|_| self.id))
@@ -625,6 +651,19 @@ impl<E: Engine> Engine for Database<'_, E> {
     ) -> io::Result<R> {
         self.id
             .with_keys(keys, |keys| self.engine.indexed_commit(keys, run))
+    }
+    #[cfg(feature = "search")]
+    fn index_projection_scope<R>(
+        &self,
+        run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
+    ) -> io::Result<R> {
+        self.engine.index_projection_scope(|read| {
+            DatabaseRead {
+                inner: read,
+                id: self.id,
+            }
+            .apply(run)
+        })
     }
     fn indexed_scope<R>(
         &self,
@@ -772,6 +811,15 @@ impl<E: Engine> Engine for Database<'_, E> {
     #[inline]
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.id.with_key(key, |k| self.engine.get(k, read))
+    }
+    #[cfg(feature = "search")]
+    fn index_projection_get<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<&[u8]>) -> R,
+    ) -> io::Result<R> {
+        self.id
+            .with_key(key, |k| self.engine.index_projection_get(k, read))
     }
     fn entry<R>(
         &self,

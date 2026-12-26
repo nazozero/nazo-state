@@ -147,6 +147,6 @@ pub(crate) fn command(
     let args = Args::from_spans(&bytes, &spans);
     let mut delivery = Delivery::new(&waiters.channels, waiters);
     session
-        .transaction(db, args, out, &mut delivery, 0)
+        .transaction(db, args, out, &mut delivery, 0, false)
         .expect("transaction command")
 }

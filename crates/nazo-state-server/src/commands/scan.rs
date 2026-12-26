@@ -3,121 +3,37 @@ use crate::{
     engine::Engine,
     resp::{self, Args, bulk, error},
 };
+use nazo_state::ByteGlob;
 use std::io;
 
 const SOFT_REPLY_BYTES: usize = 64 * 1024;
-const MATCH_WORK: usize = 1 << 20;
+pub(crate) const MATCH_WORK: usize = 1 << 20;
 
-#[derive(Clone, Copy)]
-enum Token {
-    Star,
-    Literal(u8),
-    Any,
-    Class([u64; 4], bool),
-}
-
-fn pattern(mut input: &[u8]) -> Vec<Token> {
-    let mut tokens = Vec::with_capacity(input.len().min(32));
-    while let Some((&first, rest)) = input.split_first() {
-        input = rest;
-        let token = match first {
-            b'*' if matches!(tokens.last(), Some(Token::Star)) => continue,
-            b'*' => Token::Star,
-            b'?' => Token::Any,
-            b'\\' if !input.is_empty() => {
-                let v = input[0];
-                input = &input[1..];
-                Token::Literal(v)
-            }
-            b'[' => {
-                let negated = input.first() == Some(&b'^');
-                if negated {
-                    input = &input[1..];
-                }
-                let mut bits = [0u64; 4];
-                while let Some((&v, rest)) = input.split_first() {
-                    input = rest;
-                    if v == b']' {
-                        break;
-                    }
-                    let (from, to) = match (v, input) {
-                        (b'\\', [v, tail @ ..]) => {
-                            input = tail;
-                            (*v, *v)
-                        }
-                        (start, [b'-', end, tail @ ..]) => {
-                            input = tail;
-                            (start.min(*end), start.max(*end))
-                        }
-                        (v, _) => (v, v),
-                    };
-                    for v in from..=to {
-                        bits[usize::from(v) / 64] |= 1 << (v % 64);
-                    }
-                }
-                Token::Class(bits, negated)
-            }
-            v => Token::Literal(v),
-        };
-        tokens.push(token);
-    }
-    tokens
+pub(crate) fn has_glob_meta(input: &[u8]) -> bool {
+    input.iter().any(|b| b"*?[\\".contains(b))
 }
 
 pub(crate) fn config_pattern_matches(input: &[u8], key: &[u8]) -> bool {
     if input.eq_ignore_ascii_case(key) {
         return true;
     }
-    if !input.iter().any(|b| b"*?[\\".contains(b)) {
+    if !has_glob_meta(input) {
         return false;
     }
     let lower = input.to_ascii_lowercase();
     let mut budget = usize::MAX;
-    matches(&pattern(&lower), key, &mut budget).unwrap_or(false)
+    ByteGlob::new(&lower)
+        .matches_with_budget(key, &mut budget)
+        .unwrap_or(false)
 }
 
-fn matches(pattern: &[Token], key: &[u8], budget: &mut usize) -> io::Result<bool> {
-    let (mut i, mut j) = (0, 0);
-    let mut star = None;
-    while let Some(&v) = key.get(j) {
-        *budget = budget.checked_sub(1).ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "SCAN pattern work exceeds service limit",
-            )
-        })?;
-        match pattern.get(i) {
-            Some(Token::Star) => {
-                i += 1;
-                if i == pattern.len() {
-                    return Ok(true);
-                }
-                star = Some((i, j));
-            }
-            Some(t)
-                if match t {
-                    Token::Any => true,
-                    Token::Literal(c) => *c == v,
-                    Token::Class(bits, negated) => {
-                        ((bits[usize::from(v) / 64] >> (v % 64)) & 1 != 0) != *negated
-                    }
-                    Token::Star => unreachable!(),
-                } =>
-            {
-                i += 1;
-                j += 1;
-            }
-            _ => match star.as_mut() {
-                Some((a, b)) => {
-                    *b += 1;
-                    i = *a;
-                    j = *b;
-                }
-                None => return Ok(false),
-            },
-        }
-    }
-    Ok(pattern[i..].iter().all(|t| matches!(t, Token::Star)))
+fn matches(pattern: &ByteGlob, key: &[u8], budget: &mut usize) -> io::Result<bool> {
+    pattern.matches_with_budget(key, budget).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "SCAN pattern work exceeds service limit",
+        )
+    })
 }
 
 fn unsigned(value: &[u8]) -> Option<u64> {
@@ -152,7 +68,7 @@ pub(crate) fn run(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Resul
             return Ok(());
         };
         if opt.eq_ignore_ascii_case(b"MATCH") && value.len() <= 1024 {
-            filter = (value != b"*").then(|| pattern(value));
+            filter = (value != b"*").then(|| ByteGlob::new(value));
         } else if opt.eq_ignore_ascii_case(b"TYPE") {
             kind = Some(value);
         } else if opt.eq_ignore_ascii_case(b"COUNT") {
@@ -210,13 +126,13 @@ pub(crate) fn run(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Resul
     Ok(())
 }
 
-pub(crate) fn binary_matches(glob: &[u8], key: &[u8]) -> bool {
+pub(crate) fn member_matches(pattern: &ByteGlob, key: &[u8]) -> bool {
     let mut work = MATCH_WORK;
-    matches(&pattern(glob), key, &mut work).unwrap_or(false)
+    pattern.matches_with_budget(key, &mut work).unwrap_or(false)
 }
 
 pub(super) fn all_keys(db: &impl Engine, glob: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
-    let tokens = pattern(glob);
+    let tokens = ByteGlob::new(glob);
     let mut budget = crate::resp::MAX_FRAME.saturating_mul(16);
     let mut array = super::Aggregate::new(out, b'*');
     let mut count = 0;

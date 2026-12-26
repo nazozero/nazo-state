@@ -204,17 +204,26 @@ where
             nazo_state::ByteStore::maintain_buffers(false);
             if sweep
                 && !maintenance_failed
-                && let Some(Err(e)) = waiters.clients.with_maintenance(|| match db.commit_port() {
-                    Some(port) => {
-                        port.turn(
-                            &mut (),
-                            || 0,
-                            |_| crate::runtime::sweep(db, waiters),
-                            |_, _| None,
-                        )
-                        .0
+                && let Some(Err(e)) = waiters.clients.with_maintenance(|| {
+                    // A deferred native turn can hold rows needed by a sweep.
+                    // Check inside the control lock shared with its transition:
+                    // a newly queued turn cannot acquire rows until we release it.
+                    #[cfg(feature = "lua")]
+                    if waiters.modes.raw() & crate::modes::DEFERRED_COMMAND != 0 {
+                        return Ok(());
                     }
-                    None => crate::runtime::sweep(db, waiters),
+                    match db.commit_port() {
+                        Some(port) => {
+                            port.turn(
+                                &mut (),
+                                || 0,
+                                |_| crate::runtime::sweep(db, waiters),
+                                |_, _| None,
+                            )
+                            .0
+                        }
+                        None => crate::runtime::sweep(db, waiters),
+                    }
                 })
             {
                 eprintln!("maintenance: {e}");

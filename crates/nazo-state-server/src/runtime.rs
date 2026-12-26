@@ -31,6 +31,8 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     }
     service.bind_modes();
     let waiters = Arc::new(service);
+    #[cfg(feature = "lua")]
+    waiters.deferred.bind(&db, &waiters);
     #[cfg(feature = "cluster")]
     waiters.follower.bind_service(&waiters)?;
     let _ = waiters.server_info.set((crate::identity::new(), port));

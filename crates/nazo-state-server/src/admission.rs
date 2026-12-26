@@ -441,6 +441,7 @@ fn dispatch<E: Engine>(
 }
 
 #[cfg(any(
+    feature = "lua",
     feature = "vector",
     feature = "timeseries",
     all(feature = "search", feature = "cluster")

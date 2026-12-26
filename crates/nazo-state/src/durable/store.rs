@@ -73,6 +73,9 @@ impl<const SYNC: bool> PersistentPreparedRead<'_, SYNC> {
 }
 
 impl<const SYNC: bool> crate::MemoryIntrospection for PersistentStore<SYNC> {
+    fn key_shard(&self, key: &[u8]) -> Option<usize> {
+        crate::MemoryIntrospection::key_shard(&self.inner, key)
+    }
     fn track_access(&self, word: u32) -> Option<Box<crate::AccessState>> {
         crate::MemoryIntrospection::track_access(&self.inner, word)
     }

@@ -127,3 +127,37 @@ fn unsupported_aof_controls_do_not_activate_history_for_any_native_mode() {
         check_controls(&EmbeddedCommands::sync(&sync), &files, version);
     }
 }
+
+#[cfg(feature = "lua")]
+#[test]
+fn native_modes_reopen_function_catalog_without_rdb() {
+    fn exercise(runtime: &EmbeddedCommands<'_>, load: bool) {
+        let mut client = runtime.connect(RespVersion::Resp3);
+        if load {
+            let library = br"#!lua name=emb
+redis.register_function('mark',function(keys,args)
+    redis.call('SET',keys[1],args[1])
+    return redis.call('GET',keys[1])
+end)";
+            ask(
+                &mut client,
+                &[b"FUNCTION", b"LOAD", library],
+                b"$3\r\nemb\r\n",
+            );
+        } else {
+            ask(&mut client, &[b"GET", b"marker"], b"$5\r\nvalue\r\n");
+        }
+        ask(
+            &mut client,
+            &[b"FCALL", b"mark", b"1", b"marker", b"value"],
+            b"$5\r\nvalue\r\n",
+        );
+    }
+    let root = Directory::new();
+    for load in [true, false] {
+        let write = WriteStore::open(root.0.join("write")).unwrap();
+        exercise(&EmbeddedCommands::write(&write), load);
+        let sync = DurableStore::open(root.0.join("sync")).unwrap();
+        exercise(&EmbeddedCommands::sync(&sync), load);
+    }
+}
