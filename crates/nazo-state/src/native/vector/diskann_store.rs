@@ -592,7 +592,7 @@ pub(crate) fn filter_range(
 
 // Small live sets keep the encoded rows contiguous. Once the scan budget
 // is exceeded, each insert helps move one row into the graph. No full
-// rebuild on the threshold write and no background work after an ACK.
+// rebuild on the threshold write. Only derived edges can lag publication.
 const FLAT: u8 = 0;
 const LINKING: u8 = 1;
 const LINKED: u8 = 2;
@@ -621,6 +621,8 @@ impl Flat {
 
 /// Native DiskANN vector set owned by `Payload::Native(Container::Vector(_))`.
 pub(crate) struct NativeVector {
+    owner: std::sync::Weak<Self>,
+    pub(super) links: super::linking::Pending,
     pub(crate) dim: usize,
     pub(crate) input_dim: usize,
     pub(crate) m: usize,
@@ -733,7 +735,9 @@ impl NativeVector {
         let ef = ef.max(1);
         let index = VectorIndex::new(enc, dim, m, ef, start_vec)?;
         let uid = RandomState::new().hash_one((dim, m, ef));
-        Ok(Arc::new(Self {
+        Ok(Arc::new_cyclic(|owner| Self {
+            owner: owner.clone(),
+            links: super::linking::Pending::default(),
             dim,
             input_dim: if input_dim == 0 { dim } else { input_dim },
             m,
@@ -835,6 +839,31 @@ impl NativeVector {
         }
     }
 
+    pub(super) fn link_slot(&self, slot: u32, values: &[f32]) -> io::Result<()> {
+        let VectorIndex::Float(index) = &self.index else {
+            unreachable!()
+        };
+        index
+            .write()
+            .and_then(|w| w.link(values, slot))
+            .map_err(io::Error::other)
+    }
+
+    fn place(&self, id: u64, raw: &[u8]) -> io::Result<()> {
+        let query = raw_to_encoded(self.enc, raw)?;
+        match (&self.index, query) {
+            (VectorIndex::Float(index), EncodedVec::Float(v)) if self.dim <= 1024 => {
+                let w = index.write().map_err(io::Error::other)?;
+                let slot = w.set(v.as_slice(), id).map_err(io::Error::other)?;
+                if let Err(v) = self.links.offer(&self.owner, slot, v) {
+                    w.link(v.as_slice(), slot).map_err(io::Error::other)?;
+                }
+                Ok(())
+            }
+            (_, query) => self.index.insert(id, &query),
+        }
+    }
+
     fn insert_row(&self, id: u64, raw: &[u8]) -> io::Result<()> {
         let phase = self.phase.load(AOrd::Acquire);
         // A competing linker is already advancing the prefix. Insert this
@@ -861,7 +890,7 @@ impl NativeVector {
                 self.link_rows(&mut flat, 1)?;
             }
         }
-        self.index.insert(id, &raw_to_encoded(self.enc, raw)?)
+        self.place(id, raw)
     }
 
     // The write guard makes moving a row atomic with respect to reads and
@@ -873,11 +902,6 @@ impl NativeVector {
         let width = self.enc.bytes(self.dim);
         let count = budget.min(flat.ids.len());
         let start = flat.ids.len() - count;
-        let insert = |i: usize| {
-            let raw = &flat.bytes[i * width..(i + 1) * width];
-            self.index
-                .insert(flat.ids[i], &raw_to_encoded(self.enc, raw)?)
-        };
         // A pinned reactor may have just one CPU. Avoid spawning a worker
         // on that same CPU, and keep incremental links free of OS probes.
         let threads = if count < 256 {
@@ -888,6 +912,7 @@ impl NativeVector {
                 .min(count / 128)
                 .min(4)
         };
+        let insert = |i: usize| self.place(flat.ids[i], &flat.bytes[i * width..(i + 1) * width]);
         if threads == 1 {
             for i in (start..flat.ids.len()).rev() {
                 if let Err(err) = insert(i) {
@@ -945,7 +970,11 @@ impl NativeVector {
             self.link_rows(&mut self.flat.write(), FLAT_ROWS)?;
             self.sync_accounting();
         }
-        Ok(())
+        if self.links.drain() {
+            Ok(())
+        } else {
+            Err(io::Error::other("vector graph linking failed"))
+        }
     }
 
     fn delete_row(&self, id: u64) -> io::Result<()> {
@@ -956,6 +985,7 @@ impl NativeVector {
                 return Ok(());
             }
         }
+        self.links.drain();
         self.index.delete(id, self.ef)
     }
 
@@ -1002,47 +1032,44 @@ impl NativeVector {
 
         let existing = self.member_to_id.get(member).map(|r| *r);
         let id = self.next_id.fetch_add(1, AOrd::Relaxed);
-        self.insert_row(id, &encoded.data)?;
-
+        // The graph can discover a new ID as soon as the first back edge
+        // is installed. Make that ID resolvable before publishing the row.
+        self.id_to_member.insert(id, member.to_vec());
+        self.scales.insert(id, (l2, range));
+        let attr = match attr {
+            Some(a) => (!a.is_empty()).then(|| a.to_vec()),
+            None => existing.and_then(|old| self.attrs.get(&old).map(|a| a.clone())),
+        };
+        if let Some(a) = attr {
+            self.attr_bytes.fetch_add(a.len() + 32, AOrd::Relaxed);
+            self.attrs.insert(id, a);
+        }
+        if let Err(err) = self.insert_row(id, &encoded.data) {
+            self.remove_metadata(id);
+            return Err(err);
+        }
         if existing.is_none() {
             self.meta_bytes
                 .fetch_add(member.len() * 2 + 80, AOrd::Relaxed);
-        }
-        self.id_to_member.insert(id, member.to_vec());
-        self.scales.insert(id, (l2, range));
-        let inherited = if attr.is_none() {
-            existing.and_then(|old| self.attrs.get(&old).map(|a| a.clone()))
-        } else {
-            None
-        };
-        let attr = attr.or(inherited.as_deref());
-        if let Some(a) = attr {
-            if a.is_empty() {
-                if let Some((_, old)) = self.attrs.remove(&id) {
-                    self.attr_bytes.fetch_sub(old.len() + 32, AOrd::Relaxed);
-                }
-            } else {
-                let new_len = a.len();
-                if let Some(old) = self.attrs.insert(id, a.to_vec()) {
-                    self.attr_bytes.fetch_sub(old.len() + 32, AOrd::Relaxed);
-                }
-                self.attr_bytes.fetch_add(new_len + 32, AOrd::Relaxed);
-            }
         }
         // The member mapping publishes a fully initialized record. A checkpoint
         // holding that mapping can still read the old bytes until publication.
         self.member_to_id.insert(member.to_vec(), id);
         if let Some(old_id) = existing {
             self.delete_row(old_id)?;
-            self.id_to_member.remove(&old_id);
-            self.scales.remove(&old_id);
-            if let Some((_, old)) = self.attrs.remove(&old_id) {
-                self.attr_bytes.fetch_sub(old.len() + 32, AOrd::Relaxed);
-            }
+            self.remove_metadata(old_id);
         }
         self.serial.fetch_add(1, AOrd::Relaxed);
         self.sync_accounting();
         Ok(existing.is_none())
+    }
+
+    fn remove_metadata(&self, id: u64) {
+        self.id_to_member.remove(&id);
+        self.scales.remove(&id);
+        if let Some((_, old)) = self.attrs.remove(&id) {
+            self.attr_bytes.fetch_sub(old.len() + 32, AOrd::Relaxed);
+        }
     }
 
     /// Delete `member`. Strict error propagation — never ignores `inplace_delete` errors.
@@ -1055,13 +1082,9 @@ impl NativeVector {
         drop(id_ref);
         self.member_to_id.remove(member);
         self.delete_row(id)?;
-        self.id_to_member.remove(&id);
-        self.scales.remove(&id);
+        self.remove_metadata(id);
         self.meta_bytes
             .fetch_sub(member.len() * 2 + 80, AOrd::Relaxed);
-        if let Some((_, old)) = self.attrs.remove(&id) {
-            self.attr_bytes.fetch_sub(old.len() + 32, AOrd::Relaxed);
-        }
         self.serial.fetch_add(1, AOrd::Relaxed);
         self.sync_accounting();
         Ok(true)
@@ -1234,7 +1257,11 @@ impl NativeVector {
 
         let min_sim = 1.0 - opt.epsilon;
 
-        if opt.truth || self.phase.load(AOrd::Acquire) != LINKED || opt.count >= self.len() {
+        if opt.truth
+            || self.phase.load(AOrd::Acquire) != LINKED
+            || opt.count >= self.len()
+            || !self.links.drain()
+        {
             // Exact brute-force scan over compressed storage (zero FP32 shadow copy).
             #[derive(PartialEq)]
             struct Cand(f32, u64);
@@ -1332,16 +1359,32 @@ impl NativeVector {
         }
         raw_hits.truncate(opt.count);
         let mut hits = Vec::with_capacity(raw_hits.len());
+        // Rerank with the protocol's exact reduction order. Share one read
+        // epoch and scratch space across the FP32 result set.
+        let reader = match &self.index {
+            VectorIndex::Float(index) => index.read().ok(),
+            _ => None,
+        };
+        let mut values = Vec::new();
+        let mut words = Vec::new();
         for (id, dist) in raw_hits {
             let Some(member) = self.id_to_member.get(&id).map(|r| r.clone()) else {
                 continue;
             };
-            let score = if let Some(raw) = self.index.get_raw_bytes(id) {
-                let cand_emb = self.scoring_embedding(id, &raw);
+            let score = |raw: &[u8]| {
+                let cand_emb = self.scoring_embedding(id, raw);
                 f64::from(self.enc.similarity(self.dim, &q_emb, &cand_emb))
-            } else {
-                1.0 - f64::from(dist) / 2.0
             };
+            let score = if let Some(r) = &reader {
+                r.get_vector_into(&id, &mut values).then(|| {
+                    words.clear();
+                    words.extend(values.iter().map(|x| x.to_le_bytes()));
+                    score(words.as_flattened())
+                })
+            } else {
+                self.index.get_raw_bytes(id).as_deref().map(score)
+            }
+            .unwrap_or_else(|| 1.0 - f64::from(dist) / 2.0);
             if score < min_sim {
                 continue;
             }

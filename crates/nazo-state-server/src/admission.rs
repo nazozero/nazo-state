@@ -144,10 +144,12 @@ fn worker_cpus(count: usize) -> Vec<usize> {
     }
 }
 #[cfg(target_os = "linux")]
-fn bind_worker(cpu: usize) -> bool {
+fn bind_worker(cpus: &[usize]) -> bool {
     let mut mask: libc::cpu_set_t = unsafe { std::mem::zeroed() };
     unsafe {
-        libc::CPU_SET(cpu, &mut mask);
+        for &cpu in cpus {
+            libc::CPU_SET(cpu, &mut mask);
+        }
         libc::sched_setaffinity(0, std::mem::size_of_val(&mask), &mask) == 0
     }
 }
@@ -234,6 +236,24 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
     }
     #[cfg(target_os = "linux")]
     let cpus = worker_cpus(count);
+    #[cfg(feature = "vector")]
+    let linkers = (count >= 3).then(|| {
+        #[cfg(target_os = "linux")]
+        let allowed = cpus.clone();
+        use nazo_state::native::vector::{Link, Linkers};
+        Linkers::new(move || {
+            #[cfg(target_os = "linux")]
+            let allowed = allowed.clone();
+            start_workers("vector-link", 2, 4, move || {
+                // Helpers otherwise inherit just the initiating reactor's CPU.
+                #[cfg(target_os = "linux")]
+                if !allowed.is_empty() {
+                    bind_worker(&allowed);
+                }
+                Link::run
+            })
+        })
+    });
     #[cfg(target_os = "linux")]
     let stop = &listener;
     #[cfg(not(target_os = "linux"))]
@@ -265,13 +285,19 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
             let db = &*db;
             let broker = &broker;
             let waiters = &waiters;
+            #[cfg(feature = "vector")]
+            let linkers = linkers.clone();
             joins.push(
                 thread::Builder::new()
                     .name(format!("nazo-io-{id}"))
                     .spawn_scoped(scope, move || {
                         let _stop = StopAccept(stop);
+                        #[cfg(feature = "vector")]
+                        if let Some(group) = linkers {
+                            group.install();
+                        }
                         #[cfg(target_os = "linux")]
-                        let bound = cpu.is_some_and(bind_worker);
+                        let bound = cpu.is_some_and(|cpu| bind_worker(&[cpu]));
                         db.with_engine(|db| {
                             reactor::run(source, db, broker, waiters, capacity, id == 0, || {
                                 #[cfg(target_os = "linux")]
@@ -401,4 +427,38 @@ fn dispatch<E: Engine>(
             w.wake.write_all(&[1])?;
         }
     }
+}
+
+#[cfg(any(
+    feature = "vector",
+    feature = "timeseries",
+    all(feature = "search", feature = "cluster")
+))]
+/// Each service owns its pool. Release the receiver lock before executing
+/// a task so workers can run concurrently.
+pub(crate) fn start_workers<T: Send + 'static, F: Fn(T)>(
+    name: &str,
+    count: usize,
+    capacity: usize,
+    init: impl FnOnce() -> F + Clone + Send + 'static,
+) -> std::io::Result<std::sync::mpsc::SyncSender<T>> {
+    let (send, receive) = std::sync::mpsc::sync_channel(capacity);
+    let receive = Arc::new(std::sync::Mutex::new(receive));
+    for index in 0..count {
+        let receive = receive.clone();
+        let init = init.clone();
+        std::thread::Builder::new()
+            .name(format!("{name}-{index}"))
+            .spawn(move || {
+                let run = init();
+                loop {
+                    let task = receive.lock().unwrap().recv();
+                    let Ok(task) = task else {
+                        break;
+                    };
+                    run(task);
+                }
+            })?;
+    }
+    Ok(send)
 }

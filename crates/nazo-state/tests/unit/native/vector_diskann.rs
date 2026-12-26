@@ -800,13 +800,22 @@ fn cold_links_keep_every_flat_member_and_release_flat_capacity() {
         }
         let capacity = nv.flat.read().allocated_bytes();
         let before = nv.meta_bytes.load(std::sync::atomic::Ordering::Relaxed);
-        let member = 0usize.to_le_bytes();
-        let links = nv.vlinks(&member).unwrap().unwrap();
-        assert!(!links[0].is_empty());
-        for (neighbor, _) in &links[0] {
-            assert!(nv.vismember(neighbor));
-            assert_ne!(*neighbor, member);
+        // The first vector is also the hidden start point. Depending on
+        // insertion order a member can have only that (non-user) neighbor.
+        // Check the entire directed graph, including reciprocal-edge races.
+        let mut edges = 0;
+        for i in 0..count {
+            let member = i.to_le_bytes();
+            let links = nv.vlinks(&member).unwrap().unwrap();
+            let mut seen = std::collections::HashSet::new();
+            for (neighbor, _) in &links[0] {
+                assert!(nv.vismember(neighbor));
+                assert_ne!(*neighbor, member);
+                assert!(seen.insert(neighbor));
+                edges += 1;
+            }
         }
+        assert!(edges > 0);
         assert_eq!(nv.flat.read().allocated_bytes(), 0);
         assert_eq!(
             nv.meta_bytes.load(std::sync::atomic::Ordering::Relaxed),
@@ -869,4 +878,72 @@ fn graph_search_visits_dense_and_sparse_slots_without_aliasing() {
     ids.sort_unstable();
     assert_eq!(ids, [11, 12]);
     assert_eq!(index.neighbor_ext_ids(11).unwrap(), [12]);
+}
+
+#[test]
+fn queued_edges_keep_rows_visible_and_drain_before_reuse() {
+    use crate::native::vector::Linkers;
+    use std::sync::mpsc;
+    // Keep the mock host local to this worker. No sleeps or CPU affinity
+    // assumptions, even when the test runner is single-threaded.
+    std::thread::spawn(|| {
+        let (tx, rx) = mpsc::sync_channel(2);
+        Linkers::new(move || Ok(tx.clone())).install();
+        let nv =
+            super::NativeVector::new(17, 17, 8, 32, Quantization::Float, &make_vec(0, 17)).unwrap();
+        let insert = |i: usize| {
+            let key = i.to_le_bytes();
+            assert!(nv.vadd(&key, &make_vec(i, 17), None).unwrap());
+            assert!(nv.vemb_raw(&key).unwrap().is_some());
+        };
+        for i in 0..32 {
+            insert(i);
+        }
+        let jobs: Vec<_> = rx.try_iter().collect();
+        assert_eq!(jobs.len(), 2);
+        assert_eq!(nv.len(), 32);
+        let q = make_vec(9, 17);
+        let hits = nv
+            .vsearch(
+                VectorQuery::Values(&q),
+                &VectorSearch {
+                    count: 32,
+                    truth: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(hits.len(), 32);
+        let (done, wait) = mpsc::channel();
+        let other = nv.clone();
+        let deleting = std::thread::spawn(move || {
+            other.finish_graph().unwrap();
+            for i in 0usize..32 {
+                assert!(other.vrem(&i.to_le_bytes()).unwrap());
+            }
+            done.send(()).unwrap();
+        });
+        assert!(wait.try_recv().is_err());
+        for job in jobs.into_iter().rev() {
+            job.run();
+        }
+        wait.recv_timeout(std::time::Duration::from_secs(10))
+            .unwrap();
+        deleting.join().unwrap();
+        assert_eq!(nv.len(), 0);
+        // A consumer between each pair of writes ends the single-writer
+        // burst. Do not offload work only to block the next reader.
+        for i in 0..20 {
+            insert(i);
+            assert!(rx.try_recv().is_err());
+            nv.finish_graph().unwrap();
+        }
+        drop(rx);
+        for i in 20..40 {
+            insert(i);
+        }
+        nv.finish_graph().unwrap();
+    })
+    .join()
+    .unwrap();
 }

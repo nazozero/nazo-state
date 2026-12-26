@@ -1,6 +1,9 @@
 //! A vector set stores its search graph, quantized vectors and member directory
 //! in one value. Reads borrow that image; a mutation publishes it atomically.
 pub(crate) mod diskann_store;
+mod linking;
+#[doc(hidden)]
+pub use linking::{Link, Linkers};
 mod encoding;
 mod filter;
 mod graph;

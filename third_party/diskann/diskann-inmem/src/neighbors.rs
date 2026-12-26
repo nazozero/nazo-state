@@ -359,9 +359,16 @@ impl Lock<'_> {
     /// Returns an error if the concatenated list would exceed [`Self::capacity`] without
     /// modify the adjacency list.
     ///
-    /// This method does not attempt to deduplicate `neighbors`.
+    /// A single reciprocal edge may already have been published by its peer.
     pub(crate) fn append(self, neighbors: &[u32]) -> Result<(), TooLong> {
         let len = self.len();
+        // Two concurrently seeded nodes can select one another. Recheck
+        // under the write lock, after the optimistic read in add_edge_and_prune.
+        if let [id] = neighbors
+            && self.as_slice().contains(id)
+        {
+            return Ok(());
+        }
         let newlen = len.saturating_add(neighbors.len());
         self.counter.fetch_add(
             ((neighbors.len() + 1) * std::mem::size_of::<Id>()) as u64,
@@ -414,7 +421,6 @@ impl Lock<'_> {
         unsafe { self.ptr.write(len as u32) };
     }
 
-    #[cfg(test)]
     fn as_slice(&self) -> &[u32] {
         let len = self.len();
 
@@ -589,6 +595,15 @@ mod tests {
         let mut out = AdjacencyList::with_capacity(6);
         n.get(0, &mut out).unwrap();
         assert_eq!(&*out, &[10, 20, 30, 40, 50]);
+    }
+
+    #[test]
+    fn concurrent_reciprocal_append_is_idempotent() {
+        let n = Neighbors::new(IdLimit::new(4), 4).unwrap();
+        // The peer installed its outgoing edges after our optimistic read.
+        n.set(1, &[3, 0]).unwrap();
+        n.lock(1).unwrap().append(&[3]).unwrap();
+        assert_eq!(n.lock(1).unwrap().as_slice(), &[3, 0]);
     }
 
     #[test]

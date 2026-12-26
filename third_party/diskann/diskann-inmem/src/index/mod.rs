@@ -650,17 +650,18 @@ where
 
     /// Single-copy read of a stored vector by external ID (epoch-protected, zero duplicate storage).
     pub fn get_vector(&self, id: &M) -> Option<Vec<T>> {
-        let internal = self.index.mapping().to_internal(id)?;
         let mut out = Vec::new();
-        if self
-            .index
+        self.get_vector_into(id, &mut out).then_some(out)
+    }
+
+    /// Reuse the caller's buffer when rescoring several hits in one read epoch.
+    pub fn get_vector_into(&self, id: &M, out: &mut Vec<T>) -> bool {
+        let Some(internal) = self.index.mapping().to_internal(id) else {
+            return false;
+        };
+        self.index
             .representation
-            .read_vector(internal, self.guard.share(), &mut out)
-        {
-            Some(out)
-        } else {
-            None
-        }
+            .read_vector(internal, self.guard.share(), out)
     }
 
     /// Iterate all live (external_id, vector) pairs directly from the single-copy store.
@@ -847,7 +848,9 @@ where
     M: Id,
 {
     // FIXME: Add a proper roll-back guard.
-    fn set<'q>(&self, vector: R::Vector<'q>, id: M) -> ANNResult<u32>
+    /// Publish the row and its ID before linking it. The caller must prevent
+    /// deletion of this ID until the corresponding link has completed.
+    pub fn set<'q>(&self, vector: R::Vector<'q>, id: M) -> ANNResult<u32>
     where
         R: repr::Insert,
         'a: 'q,
@@ -890,6 +893,15 @@ where
         //
         // For some quantization schemes, it could avoid compressing the vector twice.
         let internal = self.set(vector, id)?;
+        self.link(vector, internal)
+    }
+
+    /// Connect a row previously published by `set`.
+    pub fn link<'q>(&self, vector: R::Vector<'q>, internal: u32) -> ANNResult<()>
+    where
+        R: repr::Insert,
+        'a: 'q,
+    {
         let mut access = self.insert_access(vector)?;
         if let Some(end) = repr::private::Insert::scan_end(&self.index.representation) {
             use diskann::graph::algorithms::insert::Access;
