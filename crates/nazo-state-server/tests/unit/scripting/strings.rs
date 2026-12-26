@@ -1,5 +1,5 @@
 use super::install;
-use crate::scripting::vm::bootstrap;
+use crate::scripting::vm::tests::bootstrap;
 
 #[test]
 fn repeat_budget_is_shared_by_call_forms_and_resets() {

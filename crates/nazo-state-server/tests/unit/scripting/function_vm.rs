@@ -1,5 +1,82 @@
-use super::LibraryVm;
+use super::{Invocation, LibraryVm, Lua, RespVersion, invalid};
+use crate::scripting::{
+    ScriptReplica,
+    interrupt::{FunctionFrame, Registry},
+    replies::FunctionReply,
+};
 use omnilua::Value;
+
+impl LibraryVm {
+    fn invoke(&self, name: &[u8], keys: &[&[u8]], args: &[&[u8]]) -> omnilua::Result<Value> {
+        self.invoke_scoped(
+            name,
+            keys,
+            args,
+            |_, _, _| Err(invalid("Redis command requires an invocation host")),
+            |_| Err(invalid("ACL check requires an invocation host")),
+            |value, _| Ok(value),
+        )
+    }
+
+    fn invoke_scoped<T>(
+        &self,
+        name: &[u8],
+        keys: &[&[u8]],
+        args: &[&[u8]],
+        call: impl FnMut(&Lua, Vec<Vec<u8>>, RespVersion) -> omnilua::Result<Value>,
+        acl: impl Fn(Vec<Vec<u8>>) -> omnilua::Result<bool>,
+        finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
+    ) -> omnilua::Result<T> {
+        let function = self
+            .functions
+            .get(name)
+            .ok_or_else(|| invalid("Function not found"))?;
+        self.invoke_controlled(None, function, [keys, args], call, acl, finish)
+    }
+}
+
+impl Invocation<'_> {
+    fn call(
+        &self,
+        name: Vec<u8>,
+        keys: Vec<Vec<u8>>,
+        args: Vec<Vec<u8>>,
+        version: RespVersion,
+        read_only: bool,
+        mut host: impl FnMut(
+            &[Vec<u8>],
+            RespVersion,
+            bool,
+        ) -> std::io::Result<Result<Vec<u8>, &'static str>>,
+    ) -> std::io::Result<Result<Vec<u8>, String>> {
+        let registry = Registry::default();
+        let count = keys.len();
+        let verb = if read_only {
+            b"FCALL_RO".to_vec()
+        } else {
+            b"FCALL".to_vec()
+        };
+        let mut argv = vec![verb, name, count.to_string().into_bytes()];
+        argv.extend(keys);
+        argv.extend(args);
+        let invocation = registry
+            .begin_function(FunctionFrame {
+                argv,
+                key_count: count,
+                in_cluster: false,
+                oom: false,
+                replica: ScriptReplica::default(),
+            })
+            .unwrap();
+        self.call_controlled(
+            version,
+            invocation.token().clone(),
+            |args, inner, read_only| {
+                host(args, inner, read_only).map(|result| result.map(FunctionReply::Encoded))
+            },
+        )
+    }
+}
 
 #[test]
 fn function_uses_one_live_library_closure() {
@@ -184,7 +261,13 @@ end)";
                                 return Err(std::io::Error::other("injected store failure"));
                             }
                         }
-                        super::super::execute_nested(&rows, &[b"n"], read_only, args, version)
+                        crate::scripting::host::tests::execute_nested(
+                            &rows,
+                            &[b"n"],
+                            read_only,
+                            args,
+                            version,
+                        )
                     },
                 )
                 .map(|result| result.unwrap_or_else(String::into_bytes))
@@ -634,7 +717,7 @@ fn lua_mget_accounts_for_duplicate_payloads_and_framing_before_serialization() {
         client.command(&[b"EVAL_RO", script, b"1", b"big"]).unwrap(),
         b":1048578\r\n"
     );
-    let large = vec![b'x'; super::super::MAX_REPLY_FRAME / 2];
+    let large = vec![b'x'; crate::resp::MAX_FRAME / 2];
     assert_eq!(
         client.command(&[b"SET", b"big", &large]).unwrap(),
         b"+OK\r\n"

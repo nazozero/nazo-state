@@ -62,7 +62,7 @@ pub(crate) struct Staged<'a> {
 }
 
 impl Cache {
-    pub(super) fn admit(&self) -> io::Result<RwLockReadGuard<'_, ()>> {
+    pub(in crate::scripting) fn admit(&self) -> io::Result<RwLockReadGuard<'_, ()>> {
         self.admission
             .read()
             .map_err(|_| io::Error::other("script cache admission poisoned"))
@@ -116,7 +116,7 @@ impl ExecCache<'_> {
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
         if control.writes()
-            && let Some(reason) = super::unavailable(waiters)
+            && let Some(reason) = crate::scripting::unavailable(waiters)
         {
             crate::resp::error(out, reason);
             return Ok(());
@@ -158,7 +158,7 @@ impl ExecCache<'_> {
     }
 }
 
-pub(super) fn reclaim(scripts: Scripts, asynchronous: bool) {
+pub(in crate::scripting) fn reclaim(scripts: Scripts, asynchronous: bool) {
     if asynchronous {
         retire_scripts(scripts);
     } else {

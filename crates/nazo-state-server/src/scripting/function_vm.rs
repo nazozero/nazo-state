@@ -260,40 +260,6 @@ impl LibraryVm {
         &self.name
     }
 
-    #[cfg(test)]
-    pub(super) fn invoke(
-        &self,
-        name: &[u8],
-        keys: &[&[u8]],
-        args: &[&[u8]],
-    ) -> omnilua::Result<Value> {
-        self.invoke_scoped(
-            name,
-            keys,
-            args,
-            |_, _, _| Err(invalid("Redis command requires an invocation host")),
-            |_| Err(invalid("ACL check requires an invocation host")),
-            |value, _| Ok(value),
-        )
-    }
-
-    #[cfg(test)]
-    fn invoke_scoped<T>(
-        &self,
-        name: &[u8],
-        keys: &[&[u8]],
-        args: &[&[u8]],
-        call: impl FnMut(&Lua, Vec<Vec<u8>>, RespVersion) -> omnilua::Result<Value>,
-        acl: impl Fn(Vec<Vec<u8>>) -> omnilua::Result<bool>,
-        finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
-    ) -> omnilua::Result<T> {
-        let function = self
-            .functions
-            .get(name)
-            .ok_or_else(|| invalid("Function not found"))?;
-        self.invoke_controlled(None, function, [keys, args], call, acl, finish)
-    }
-
     fn invoke_controlled<T, B: AsRef<[u8]>>(
         &self,
         turn: Option<std::sync::Arc<super::interrupt::Turn>>,
@@ -741,49 +707,6 @@ impl Invocation<'_> {
             version,
             reply,
         })
-    }
-
-    #[cfg(test)]
-    pub(super) fn call(
-        &self,
-        name: Vec<u8>,
-        keys: Vec<Vec<u8>>,
-        args: Vec<Vec<u8>>,
-        version: RespVersion,
-        read_only: bool,
-        mut host: impl FnMut(
-            &[Vec<u8>],
-            RespVersion,
-            bool,
-        ) -> std::io::Result<Result<Vec<u8>, &'static str>>,
-    ) -> std::io::Result<Result<Vec<u8>, String>> {
-        let registry = super::interrupt::Registry::default();
-        let count = keys.len();
-        let verb = if read_only {
-            b"FCALL_RO".to_vec()
-        } else {
-            b"FCALL".to_vec()
-        };
-        let mut argv = vec![verb, name, count.to_string().into_bytes()];
-        argv.extend(keys);
-        argv.extend(args);
-        let invocation = registry
-            .begin_function(super::interrupt::FunctionFrame {
-                argv,
-                key_count: count,
-                in_cluster: false,
-                oom: false,
-                replica: super::ScriptReplica::default(),
-            })
-            .unwrap();
-        self.call_controlled(
-            version,
-            invocation.token().clone(),
-            |args, inner, read_only| {
-                host(args, inner, read_only)
-                    .map(|result| result.map(super::replies::FunctionReply::Encoded))
-            },
-        )
     }
 
     pub(super) fn call_controlled(

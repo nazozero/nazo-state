@@ -1,4 +1,4 @@
-use crate::scripting::vm::bootstrap;
+use crate::scripting::vm::tests::bootstrap;
 
 #[test]
 fn lua_55_random_seeds_are_isolated_between_vms_on_the_same_thread() {

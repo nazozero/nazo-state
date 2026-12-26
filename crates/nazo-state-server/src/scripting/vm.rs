@@ -114,11 +114,6 @@ pub(super) fn install_hook(
     })));
 }
 
-#[cfg(test)]
-pub(super) fn bootstrap() -> omnilua::Result<(Lua, omnilua::Sandbox)> {
-    configure(Lua::try_new_versioned(LuaVersion::V55)?)
-}
-
 fn configure(lua: Lua) -> omnilua::Result<(Lua, omnilua::Sandbox)> {
     super::tables::retain(&lua)?;
     super::utf8::retain(&lua)?;
@@ -394,18 +389,6 @@ impl Script {
         DIRECT_VM.with(|entry| entry.replace(Some(self)));
     }
 
-    #[cfg(test)]
-    pub(super) fn run<T>(
-        &self,
-        config: super::cjson::Config,
-        call: impl FnMut(&Lua, &[Vec<u8>], RespVersion) -> omnilua::Result<Value>,
-        finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
-    ) -> omnilua::Result<T> {
-        let registry = super::interrupt::Registry::default();
-        let active = registry.begin(super::interrupt::Kind::Eval).unwrap();
-        self.run_controlled(active.token(), config, call, finish)
-    }
-
     pub(super) fn run_controlled<T>(
         &self,
         turn: &Arc<super::interrupt::Turn>,
@@ -547,7 +530,7 @@ pub(super) fn run_with_hooks<T>(
         redis.raw_set(
             "sha1hex",
             lua.create_function(|lua, value: omnilua::LuaString| {
-                lua.create_string(super::digest(&value.as_bytes()?))
+                lua.create_string(super::cache::digest(&value.as_bytes()?))
             })?,
         )?;
         for (name, key) in [("status_reply", "ok"), ("error_reply", "err")] {
@@ -620,4 +603,4 @@ pub(super) fn check_command_acl(argv: &[Vec<u8>]) -> Result<bool, &'static str> 
 
 #[cfg(test)]
 #[path = "../../tests/unit/scripting/direct_vm_cache.rs"]
-mod direct_vm_cache_tests;
+pub(super) mod tests;

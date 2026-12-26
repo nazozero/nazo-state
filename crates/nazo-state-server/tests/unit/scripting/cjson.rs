@@ -1,5 +1,5 @@
 use super::{MAX_BYTES, install};
-use crate::scripting::vm::bootstrap;
+use crate::scripting::vm::tests::bootstrap;
 
 #[test]
 fn json_budget_is_cumulative_but_resets_for_next_invocation() {

@@ -1,9 +1,12 @@
-//! Server-side routing and bounded script cache.
+//! Route script commands and apply shared host policies.
 mod bit;
+mod cache;
 mod cjson;
 mod coroutines;
+mod eval;
 mod function_commands;
 mod function_vm;
+mod host;
 pub(crate) mod interrupt;
 pub(crate) mod ldb;
 mod loaders;
@@ -14,269 +17,35 @@ mod msgpack;
 mod os_clock;
 mod packing;
 mod patterns;
+mod random;
+mod replies;
+mod scope_proof;
 mod strings;
 mod tables;
-mod transaction_cache;
 mod utf8;
+mod vm;
+
+use crate::{
+    engine::Engine,
+    resp::{self, Args},
+    resp_codec::RespVersion,
+    session::Waiters,
+};
+pub(crate) use cache::{Cache, Control, ExecCache};
+pub(crate) use eval::queued_eval;
 pub(super) use function_commands::{
     Functions, ReadControl as FunctionRead, WriteControl as FunctionWrite, queued as queued_fcall,
 };
 pub(crate) use function_vm::validate_catalog;
 pub(super) use function_vm::{CatalogExec, Invocation, Worker};
-pub(crate) use transaction_cache::{Control, ExecCache};
-mod random;
-mod replies;
-mod scope_proof;
-mod vm;
-use omnilua::{Error, Lua, Value};
+use omnilua::Error;
+use std::io;
 pub(crate) use vm::MAX_BYTES;
-use vm::{MAX_ARGUMENTS, Script, invalid};
+use vm::invalid;
 
-use crate::{
-    engine::{self, Engine, ReadReply},
-    resp::{self, Args},
-    resp_codec::{self, Frame, RespVersion},
-    session::Waiters,
-};
-use sha1::{Digest as _, Sha1};
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    io,
-    sync::{Arc, Mutex, OnceLock, RwLock, mpsc},
-};
-
-const MAX_LOADED: usize = 128;
-const MAX_EVAL: usize = 500;
-use crate::resp::MAX_FRAME as MAX_REPLY_FRAME;
 // Bound conversion work independently of command arity. Charge at least
 // one VM Value per node, including empty strings and nested arrays.
 const MAX_REPLY_NODES: usize = vm::VM_MEMORY / std::mem::size_of::<omnilua::Value>();
-
-type ScriptId = [u8; 40];
-
-#[derive(Clone)]
-struct CachedScript {
-    source: Arc<[u8]>,
-    bounded_read: Option<scope_proof::ReadProof>,
-    // No recency for explicitly loaded scripts.
-    rank: Option<u128>,
-}
-
-#[derive(Default)]
-struct Scripts {
-    json_config: cjson::Config,
-    entries: BTreeMap<ScriptId, CachedScript>,
-    recent: BTreeSet<(u128, ScriptId)>,
-    clock: u128,
-}
-
-#[derive(Clone, Copy)]
-enum Admission {
-    Load,
-    Eval,
-}
-
-impl Scripts {
-    fn find(&self, digest: &[u8]) -> Option<(ScriptId, &CachedScript)> {
-        let mut id: ScriptId = digest.try_into().ok()?;
-        id.make_ascii_lowercase();
-        Some((id, self.entries.get(&id)?))
-    }
-
-    fn refresh(&mut self, id: ScriptId, expected: Option<&Arc<[u8]>>) {
-        let Some(entry) = self.entries.get_mut(&id) else {
-            return;
-        };
-        if expected.is_some_and(|source| !Arc::ptr_eq(source, &entry.source)) {
-            return;
-        }
-        if let Some(rank) = &mut entry.rank {
-            self.recent.remove(&(*rank, id));
-            self.clock += 1;
-            *rank = self.clock;
-            self.recent.insert((*rank, id));
-        }
-    }
-}
-
-#[derive(Default)]
-pub(crate) struct Cache {
-    admission: RwLock<()>,
-    pub(crate) interrupt: interrupt::Registry,
-    state: Mutex<Scripts>,
-    direct_owner: OnceLock<Arc<()>>,
-}
-
-fn retire_scripts(scripts: Scripts) {
-    if scripts.entries.is_empty() {
-        return;
-    }
-    // One process-wide reclaimer, initialized only by an async flush.
-    // If it cannot keep up, release the bounded map on this thread,
-    // never while holding the cache mutex and never grow a backlog.
-    static RECLAIMER: OnceLock<Option<mpsc::SyncSender<Scripts>>> = OnceLock::new();
-    let reclaimer = RECLAIMER.get_or_init(|| {
-        let (tx, rx) = mpsc::sync_channel(1);
-        std::thread::Builder::new()
-            .name("nazo-script-reclaim".into())
-            .spawn(move || {
-                while let Ok(scripts) = rx.recv() {
-                    drop(scripts);
-                }
-            })
-            .ok()
-            .map(|_| tx)
-    });
-    if let Some(reclaimer) = reclaimer {
-        let _ = reclaimer.try_send(scripts);
-    }
-}
-
-fn digest(source: &[u8]) -> [u8; 40] {
-    const HEX: &[u8; 16] = b"0123456789abcdef";
-    let mut digest = [0; 40];
-    for (encoded, byte) in digest
-        .as_chunks_mut::<2>()
-        .0
-        .iter_mut()
-        .zip(Sha1::digest(source))
-    {
-        encoded[0] = HEX[(byte >> 4) as usize];
-        encoded[1] = HEX[(byte & 15) as usize];
-    }
-    digest
-}
-
-impl Cache {
-    fn lock(&self) -> io::Result<std::sync::MutexGuard<'_, Scripts>> {
-        self.state
-            .lock()
-            .map_err(|_| io::Error::other("script cache lock poisoned"))
-    }
-
-    fn put(&self, source: &[u8], admission: Admission) -> io::Result<Option<ScriptId>> {
-        let id = digest(source);
-        let mut scripts = self.lock()?;
-        if scripts.entries.contains_key(&id) {
-            if matches!(admission, Admission::Eval) {
-                scripts.refresh(id, None);
-            }
-            return Ok(Some(id));
-        }
-        let (rank, retired) = match admission {
-            Admission::Load => {
-                if scripts.entries.len() - scripts.recent.len() >= MAX_LOADED {
-                    return Ok(None);
-                }
-                (None, None)
-            }
-            Admission::Eval => {
-                let retired = if scripts.recent.len() == MAX_EVAL {
-                    let (_, oldest) = scripts.recent.pop_first().expect("full script LRU");
-                    scripts.entries.remove(&oldest)
-                } else {
-                    None
-                };
-                scripts.clock += 1;
-                let rank = scripts.clock;
-                scripts.recent.insert((rank, id));
-                (Some(rank), retired)
-            }
-        };
-        scripts.entries.insert(
-            id,
-            CachedScript {
-                source: source.into(),
-                bounded_read: scope_proof::ReadProof::parse(source),
-                rank,
-            },
-        );
-        drop(scripts);
-        drop(retired);
-        Ok(Some(id))
-    }
-
-    pub(super) fn exists(&self, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
-        let scripts = self.lock()?;
-        resp::array(out, a.len() - 2);
-        for digest in a.tail(2) {
-            let exists = scripts.find(digest).is_some();
-            resp::int(out, i64::from(exists));
-        }
-        Ok(())
-    }
-
-    fn command(
-        &self,
-        a: Args<'_>,
-        out: &mut Vec<u8>,
-        reclaim: impl FnOnce(Scripts, bool),
-    ) -> io::Result<()> {
-        let sub = a.get(1).unwrap_or_default();
-        if sub.eq_ignore_ascii_case(b"HELP") && a.len() == 2 {
-            resp::help(
-                out,
-                &[
-                    "SCRIPT <subcommand> [<arg> ...]. Subcommands are:",
-                    "EXISTS <sha1> [<sha1> ...]",
-                    "    Check which digests are present in the script cache.",
-                    "FLUSH [SYNC|ASYNC]",
-                    "    Remove cached scripts; defaults to synchronous reclamation.",
-                    "LOAD <script>",
-                    "    Cache a script without executing it.",
-                    "KILL",
-                    "    Cancel an executing script before it writes.",
-                    "DEBUG NO",
-                    "    Leave interactive debugging disabled.",
-                    "HELP",
-                    "    Print this help.",
-                ],
-            );
-        } else if sub.eq_ignore_ascii_case(b"DEBUG") && a.len() == 3 {
-            let mode = a.at(2);
-            if mode.eq_ignore_ascii_case(b"NO") {
-                out.extend_from_slice(resp::OK);
-            } else if mode.eq_ignore_ascii_case(b"YES") || mode.eq_ignore_ascii_case(b"SYNC") {
-                resp::error(out, "-ERR interactive Lua debugging is not supported");
-            } else {
-                resp::error(out, "-ERR Use SCRIPT DEBUG YES/SYNC/NO");
-            }
-        } else if sub.eq_ignore_ascii_case(b"LOAD") && a.len() == 3 {
-            match Script::compile(a.at(2), &[], &[]) {
-                Ok(_) => {
-                    if let Some(id) = self.put(a.at(2), Admission::Load)? {
-                        resp::bulk(out, Some(&id));
-                    } else {
-                        resp::error(out, "-ERR explicitly loaded script cache is full");
-                    }
-                }
-                Err(error) => script_error(out, &error),
-            }
-        } else if sub.eq_ignore_ascii_case(b"EXISTS") {
-            if a.len() < 3 {
-                resp::wrong_arity(out, b"script|exists");
-            } else {
-                self.exists(a, out)?;
-            }
-        } else if sub.eq_ignore_ascii_case(b"FLUSH") {
-            let asynchronous = match a.len() {
-                2 => false,
-                3 if a.at(2).eq_ignore_ascii_case(b"SYNC") => false,
-                3 if a.at(2).eq_ignore_ascii_case(b"ASYNC") => true,
-                _ => {
-                    resp::error(out, "-ERR SCRIPT FLUSH only support SYNC|ASYNC option");
-                    return Ok(());
-                }
-            };
-            let retired = std::mem::take(&mut *self.lock()?);
-            reclaim(retired, asynchronous);
-            out.extend_from_slice(resp::OK);
-        } else {
-            resp::error(out, "-ERR invalid SCRIPT subcommand or arguments");
-        }
-        Ok(())
-    }
-}
 
 pub(super) fn dispatch(
     db: &impl Engine,
@@ -290,7 +59,7 @@ pub(super) fn dispatch(
     let verb = a.at(0);
     if verb.eq_ignore_ascii_case(b"SCRIPT") {
         let _admission = waiters.scripts.admit()?;
-        return waiters.scripts.command(a, out, transaction_cache::reclaim);
+        return waiters.scripts.command(a, out, cache::reclaim);
     }
 
     if is_fcall(verb) || verb.eq_ignore_ascii_case(b"FUNCTION") {
@@ -311,30 +80,7 @@ pub(super) fn dispatch(
         resp::error(out, reason);
         return Ok(());
     }
-    let _admission = waiters.scripts.admit()?;
-    let Some(eval) = Eval::prepare(&waiters.scripts, a, out, waiters.cluster_mode())? else {
-        return Ok(());
-    };
-    let reply = crate::transaction::script_rows(
-        db,
-        database,
-        waiters,
-        &eval.keys,
-        eval.script.policy.global_scope,
-        |store, query| {
-            eval.run(
-                &waiters.scripts,
-                &waiters.scripts.interrupt,
-                ScriptReplica::capture(waiters),
-                &store,
-                version,
-                query,
-            )
-        },
-    )?;
-    out.extend_from_slice(&reply);
-    eval.script.recycle();
-    Ok(())
+    eval::dispatch(db, database, waiters, version, a, out)
 }
 
 /// A query borrows the already-entered catalog and storage scope. No nested
@@ -371,18 +117,12 @@ pub(super) fn bounded_memory_eval(cache: &Cache, args: Args<'_>) -> bool {
         return false;
     }
     let argv = args.len() - 3 - count;
-    let verb = args.at(0);
-    if is_evalsha(verb) {
-        let Ok(scripts) = cache.state.try_lock() else {
-            return false;
-        };
-        scripts
-            .find(args.at(1))
-            .and_then(|(_, entry)| entry.bounded_read)
-            .is_some_and(|proof| proof.permits(count, argv))
+    let proof = if is_evalsha(args.at(0)) {
+        cache.read_proof(args.at(1))
     } else {
-        scope_proof::ReadProof::parse(args.at(1)).is_some_and(|proof| proof.permits(count, argv))
-    }
+        scope_proof::ReadProof::parse(args.at(1))
+    };
+    proof.is_some_and(|proof| proof.permits(count, argv))
 }
 
 /// Dynamic policy is inspected only when a service constraint requires it.
@@ -574,176 +314,10 @@ fn script_key_count(args: Args<'_>, out: &mut Vec<u8>) -> Option<usize> {
         .ok()
 }
 
-struct Eval<'a> {
-    source_or_digest: &'a [u8],
-    keys: Vec<&'a [u8]>,
-    script: Script,
-    json_config: cjson::Config,
-    cached: Option<(ScriptId, Arc<[u8]>)>,
-    read_only: bool,
-}
-
-impl<'a> Eval<'a> {
-    fn prepare(
-        cache: &Cache,
-        a: Args<'a>,
-        out: &mut Vec<u8>,
-        in_cluster: bool,
-    ) -> io::Result<Option<Self>> {
-        let verb = a.at(0);
-        let Some(count) = script_key_count(a, out) else {
-            return Ok(None);
-        };
-        if a.len() - 3 > MAX_ARGUMENTS {
-            resp::error(out, "-ERR too many script arguments");
-            return Ok(None);
-        }
-        let (cached, json_config) = {
-            let scripts = cache.lock()?;
-            let cached = if is_evalsha(verb) {
-                let Some((id, entry)) = scripts.find(a.at(1)) else {
-                    resp::error(out, "-NOSCRIPT No matching script. Please use EVAL.");
-                    return Ok(None);
-                };
-                Some((id, entry.source.clone()))
-            } else {
-                None
-            };
-            (cached, scripts.json_config.clone())
-        };
-        let source = cached.as_ref().map_or(a.at(1), |(_, s)| s.as_ref());
-        let mut keys: Vec<_> = a.tail(3).take(count).collect();
-        let argv: Vec<_> = a.tail(3 + count).collect();
-        let direct_call = ldb::current().is_none() && scope_proof::fixed_call(source, &keys, &argv);
-        let owner = direct_call.then(|| cache.direct_owner.get_or_init(|| Arc::new(())));
-        let script = match Script::compile_for(source, &keys, &argv, direct_call, owner) {
-            Ok(script) => script,
-            Err(error) => {
-                script_error(out, &error);
-                return Ok(None);
-            }
-        };
-        if let Some(reason) = script.policy.cluster_rejection(in_cluster) {
-            resp::error(out, &format!("-ERR {reason}"));
-            return Ok(None);
-        }
-        let read_only_verb = eval_read_only(verb);
-        if read_only_verb && script.policy.declared && !script.policy.no_writes {
-            resp::error(
-                out,
-                "-ERR Can not execute a script with write flag using *_ro command.",
-            );
-            return Ok(None);
-        }
-        if script.policy.denies_oom() && crate::memory_controls::Pressure::script_oom() {
-            resp::error(
-                out,
-                "-OOM command not allowed when used memory > 'maxmemory'.",
-            );
-            return Ok(None);
-        }
-        if cached.is_none() {
-            cache.put(source, Admission::Eval)?;
-        }
-        let read_only = read_only_verb || script.policy.no_writes;
-        keys.sort_unstable();
-        keys.dedup();
-        Ok(Some(Self {
-            source_or_digest: a.at(1),
-            keys,
-            script,
-            json_config,
-            cached,
-            read_only,
-        }))
-    }
-
-    fn run(
-        &self,
-        cache: &Cache,
-        registry: &interrupt::Registry,
-        replica: ScriptReplica,
-        store: &impl Engine,
-        version: RespVersion,
-        query: Option<&ScriptQuery<'_>>,
-    ) -> io::Result<Vec<u8>> {
-        if let Some(reason) = replica.reject(self.script.policy, self.read_only) {
-            let mut reply = Vec::new();
-            resp::error(&mut reply, reason);
-            return Ok(reply);
-        }
-        let Some(active) = registry.begin(interrupt::Kind::Eval) else {
-            let mut reply = Vec::new();
-            resp::error(&mut reply, interrupt::BUSY);
-            return Ok(reply);
-        };
-        if let Some((id, source)) = &self.cached {
-            cache.lock()?.refresh(*id, Some(source));
-        }
-        let mut reply = Vec::new();
-        let mut host_error = None;
-        let deny_oom =
-            !self.script.policy.allow_oom && crate::memory_controls::Pressure::script_oom();
-        let result = self.script.run_controlled(
-            active.token(),
-            self.json_config.clone(),
-            |lua, args, inner| {
-                if host_error.is_some() {
-                    return Err(invalid("script storage error"));
-                }
-                let response = execute_nested_with(
-                    store,
-                    args,
-                    ScriptExecution {
-                        keys: &self.keys,
-                        read_only: self.read_only,
-                        deny_oom,
-                        replica,
-                        inner,
-                        turn: active.token(),
-                        query,
-                    },
-                    |read, _| replies::read_to_lua(lua, read, inner),
-                    |reply| reply.into_lua(lua, inner),
-                );
-                match response {
-                    Ok(reply) => reply.map_err(invalid)?,
-                    Err(error) => {
-                        host_error = Some(error);
-                        Err(invalid("script storage error"))
-                    }
-                }
-            },
-            |value, inner| replies::write(&mut reply, version, inner, value),
-        );
-        let killed = active.finished_cancelled();
-        if let Some(error) = host_error {
-            return Err(error);
-        }
-        if killed {
-            reply.clear();
-            resp::error(&mut reply, interrupt::KILLED);
-            return Ok(reply);
-        }
-        if ldb::current().is_some_and(|driver| driver.aborted()) {
-            reply.clear();
-            resp::error(&mut reply, "-ERR Lua debugging aborted");
-            return Ok(reply);
-        }
-        if result.is_ok() {
-            self.script.mark_reusable();
-        }
-        if let Err(error) = result {
-            reply.clear();
-            let id = self
-                .cached
-                .as_ref()
-                .map_or_else(|| digest(self.source_or_digest), |(id, _)| *id);
-            let message = runtime_error_message(&error, "user_script", &id);
-            append_runtime_error(&mut reply, &message);
-        }
-        Ok(reply)
-    }
+// Preserve the VM argument order. Only the access set is sorted for binary search.
+fn normalize_keys(keys: &mut Vec<&[u8]>) {
+    keys.sort_unstable();
+    keys.dedup();
 }
 
 pub(super) fn unavailable_for_queued_eval(
@@ -761,42 +335,6 @@ pub(super) struct QueuedScript<'a, 'worker> {
     pub selected: u64,
     pub cluster_routed: bool,
     pub version: RespVersion,
-}
-
-/// Run inside the existing EXEC commit, using the current staged database.
-pub(super) fn queued_eval(
-    store: &impl Engine,
-    cache: &Cache,
-    context: QueuedScript<'_, '_>,
-    out: &mut Vec<u8>,
-    query: Option<&ScriptQuery<'_>>,
-) -> io::Result<()> {
-    let QueuedScript {
-        args: a,
-        waiters,
-        cluster_routed,
-        version,
-        ..
-    } = context;
-    if let Some(reason) = unavailable_for_queued_eval(waiters, cluster_routed) {
-        resp::error(out, reason);
-        return Ok(());
-    }
-    let Some(eval) = Eval::prepare(cache, a, out, waiters.cluster_mode())? else {
-        return Ok(());
-    };
-    if check_queued_keys(store, &eval.keys, out) {
-        out.extend_from_slice(&eval.run(
-            cache,
-            &waiters.scripts.interrupt,
-            ScriptReplica::capture(waiters),
-            store,
-            version,
-            query,
-        )?);
-        eval.script.recycle();
-    }
-    Ok(())
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -835,358 +373,6 @@ fn check_queued_keys(store: &impl Engine, keys: &[&[u8]], out: &mut Vec<u8>) -> 
         return false;
     }
     true
-}
-
-#[cfg(test)]
-fn execute_nested(
-    store: &impl Engine,
-    keys: &[&[u8]],
-    read_only: bool,
-    argv: &[Vec<u8>],
-    inner: RespVersion,
-) -> io::Result<Result<Vec<u8>, &'static str>> {
-    let registry = interrupt::Registry::default();
-    let turn = registry.begin(interrupt::Kind::Eval).unwrap();
-    execute_nested_with(
-        store,
-        argv,
-        ScriptExecution {
-            keys,
-            read_only,
-            deny_oom: false,
-            replica: ScriptReplica::default(),
-            inner,
-            turn: turn.token(),
-            query: None,
-        },
-        |read, size| {
-            let mut out = Vec::with_capacity(size);
-            match read {
-                ReadReply::Array(values) => resp::append_array(&mut out, values, size, inner),
-                value => value.append(&mut out, inner),
-            }
-            out
-        },
-        |reply| match reply {
-            replies::FunctionReply::Encoded(bytes) => bytes,
-            replies::FunctionReply::Packed(data) => data.wire(),
-            _ => unreachable!("test sink serializes scalar reads"),
-        },
-    )
-}
-
-fn execute_nested_controlled(
-    store: &impl Engine,
-    keys: &[&[u8]],
-    read_only: bool,
-    argv: &[Vec<u8>],
-    inner: RespVersion,
-    turn: &interrupt::Turn,
-    query: Option<&ScriptQuery<'_>>,
-) -> io::Result<Result<replies::FunctionReply, &'static str>> {
-    execute_nested_with(
-        store,
-        argv,
-        ScriptExecution {
-            keys,
-            read_only,
-            deny_oom: false, // Function policy is checked on the owning VM before invocation.
-            replica: turn.frame().replica,
-            inner,
-            turn,
-            query,
-        },
-        replies::FunctionReply::from_read,
-        std::convert::identity,
-    )
-}
-
-struct ScriptExecution<'a, 'q> {
-    keys: &'a [&'a [u8]],
-    read_only: bool,
-    deny_oom: bool,
-    replica: ScriptReplica,
-    inner: RespVersion,
-    turn: &'a interrupt::Turn,
-    query: Option<&'a ScriptQuery<'q>>,
-}
-
-/// Consume borrowed reads before releasing their native guard. EVAL can
-/// create Lua values directly, FCALL must send owned data to the VM thread.
-fn execute_nested_with<T>(
-    store: &impl Engine,
-    argv: &[Vec<u8>],
-    execution: ScriptExecution<'_, '_>,
-    emit_read: impl FnOnce(ReadReply<'_>, usize) -> T,
-    finish: impl FnOnce(replies::FunctionReply) -> T,
-) -> io::Result<Result<T, &'static str>> {
-    let ScriptExecution {
-        keys,
-        read_only,
-        deny_oom,
-        replica,
-        inner,
-        turn,
-        query,
-    } = execution;
-    let Some(verb) = argv.first() else {
-        return Ok(Err("missing script command"));
-    };
-    let mut word = [0; 32];
-    let Some(name) = engine::command_word(verb, &mut word) else {
-        return Ok(Err("ERR Unknown Redis command called from script"));
-    };
-    let refs: smallvec::SmallVec<[&[u8]; 8]> = argv.iter().map(Vec::as_slice).collect();
-    let args = Args::Borrowed(&refs);
-    let Some((_, metadata)) = crate::commands::metadata::resolve(args) else {
-        return Ok(Err("ERR Unknown Redis command called from script"));
-    };
-    let read = !metadata.script_writes();
-    if metadata.details().flags().contains(&"noscript") || (!read && read_only) {
-        return Ok(Err("command is not allowed in this script"));
-    }
-    if !crate::transaction::script_scope_supports(args, name) {
-        // Use public arity only to classify a rejected plan. Some legacy
-        // search commands advertise a different arity from their native plan;
-        // do not use metadata to reject any plan that the engine admitted.
-        if !metadata.family && !metadata.accepts_arity(argv.len()) {
-            return Ok(Err(
-                "ERR Wrong number of args calling Redis command from script",
-            ));
-        }
-        return Ok(Err("command is not allowed in this script"));
-    }
-    if replica.stale && !metadata.details().flags().contains(&"stale") {
-        return Ok(Err("ERR Can not execute the command on a stale replica"));
-    }
-    if let Err(error) = crate::commands::visit_keys(args, 0, metadata, |key, flags| {
-        // Sharded pub/sub channels have a routing spec but are not data keys.
-        // ACL still checks the channel. A cluster script must prove that
-        // its declared slot owns the shard publication before effects escape.
-        if flags
-            .as_array()
-            .is_some_and(|flags| flags.iter().any(|flag| flag.as_str() == Some("not_key")))
-        {
-            if !store.cluster_mode()
-                || keys.first().is_some_and(|declared| {
-                    crate::hash_slot::slot(declared) == crate::hash_slot::slot(key)
-                })
-            {
-                return Ok(());
-            }
-            return Err("script shard channel is outside the declared slot");
-        }
-        keys.binary_search(&key)
-            .map(|_| ())
-            .map_err(|_| "script accessed an undeclared key")
-    }) {
-        return Ok(Err(error.strip_prefix('-').unwrap_or(error)));
-    }
-    if !crate::acl::current_allowed(args) {
-        return Ok(Err("ACL denied script command"));
-    }
-    if replica.follower && !read && !read_only {
-        return Ok(Err("READONLY You can't write against a read only replica."));
-    }
-    if deny_oom && metadata.deny_oom && !turn.write_started() {
-        return Ok(Err(
-            "OOM command not allowed when used memory > 'maxmemory'.",
-        ));
-    }
-    if ldb::current().is_some_and(|driver| driver.aborted()) {
-        return Ok(Err("Lua debugging aborted"));
-    }
-    if turn.cancelled() || !read && !turn.start_write() {
-        return Ok(Err("Script killed by user with SCRIPT KILL..."));
-    }
-    let mut reply = Vec::new();
-    // Effects are published by the enclosing staged scope, not this call.
-    // The catalog and database scope were acquired before storage, just as EXEC.
-    let mut packed = None;
-    let mut value = None;
-    let search = crate::search::is_command(name);
-    let result = if search {
-        if let Some(query) = query {
-            query(args, inner, &mut reply)
-        } else {
-            #[cfg(feature = "search")]
-            crate::search::script_without_catalog(store, args, &mut reply);
-            #[cfg(not(feature = "search"))]
-            resp::error(
-                &mut reply,
-                "-ERR search catalog is not available in this script",
-            );
-            Ok(false)
-        }
-    } else {
-        let _clock = crate::command_clock::ensure();
-        let probe = crate::diagnostics::Probe::start(args);
-        let mut direct = 0;
-        // A script cannot park its transaction. Use the normal blocking read's
-        // initial poll, leaving MULTI and TCP blocking policy untouched.
-        let result = match name {
-            #[cfg(feature = "timeseries")]
-            b"TS.READ"
-                if args.len() >= 3 && args.tail(3).any(|s| s.eq_ignore_ascii_case(b"BLOCK")) =>
-            {
-                engine::observe::<false, _>(store, args, &mut reply, inner, |out| {
-                    let request = crate::commands::timeseries::Read::parse(store, args)?;
-                    if !request.render(store, args.at(1), false, out, inner)? {
-                        resp::error(
-                            out,
-                            "-TSDB: blocking TS.READ (with BLOCK) is not allowed inside MULTI, EVAL, or a deny-blocking context",
-                        );
-                    }
-                    Ok(false)
-                })
-            }
-            _ if let Some(sequence) = crate::commands::Sequence::parse(name, args) => {
-                engine::observe::<false, _>(store, args, &mut reply, inner, |_| {
-                    let (data, size) = replies::Packed::collect(sequence, store, inner)?;
-                    direct = size;
-                    packed = Some(data);
-                    Ok(false)
-                })
-            }
-            _ => engine::execute_observed::<false, _>(
-                store,
-                args,
-                Some(name),
-                &mut reply,
-                inner,
-                |out, read| {
-                    if let Some(size) = nested_read_size(out, &read, inner) {
-                        direct = size;
-                        value = Some(emit_read(read, size));
-                    }
-                },
-            ),
-        };
-        probe.finish(args, &reply, direct);
-        result
-    };
-    if let Err(error) = result {
-        if error
-            .get_ref()
-            .is_some_and(|cause| cause.is::<crate::pipeline::UndeclaredKey>())
-        {
-            return Ok(Err("script accessed an undeclared key"));
-        }
-        if matches!(
-            error.kind(),
-            io::ErrorKind::InvalidInput | io::ErrorKind::Unsupported
-        ) {
-            reply.clear();
-            crate::commands::native_error(&mut reply, &error);
-        } else {
-            return Err(error);
-        }
-    } else if reply.is_empty() {
-        if let Some(value) = value {
-            return Ok(Ok(value));
-        }
-        if let Some(data) = packed {
-            return Ok(Ok(finish(replies::FunctionReply::Packed(data))));
-        }
-    }
-    if search && reply.len() > MAX_REPLY_FRAME {
-        return Ok(Err("command reply exceeds budget"));
-    }
-    Ok(Ok(finish(replies::FunctionReply::Encoded(reply))))
-}
-
-fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion) -> Option<usize> {
-    match read {
-        ReadReply::Value { bytes, .. } => Some(bytes.map_or(resp::nil(inner).len(), |v| {
-            v.len() + resp::decimal_digits(v.len()) + 5
-        })),
-        ReadReply::Array(values) if values.len() < MAX_REPLY_NODES => {
-            if let Ok(size) = resp::array_size_version(values, inner)
-                && size <= MAX_REPLY_FRAME
-            {
-                return Some(size);
-            }
-            resp::error(out, "-ERR script reply exceeds limits");
-            None
-        }
-        _ => {
-            resp::error(out, "-ERR script reply exceeds limits");
-            None
-        }
-    }
-}
-fn nested_reply(lua: &Lua, reply: &[u8], inner: RespVersion) -> omnilua::Result<Value> {
-    let limits = resp_codec::Limits {
-        max_frame: MAX_REPLY_FRAME,
-        max_bulk: MAX_BYTES,
-        max_items: MAX_REPLY_NODES,
-    };
-    let Some((frame, _)) = resp_codec::decode(reply, inner, limits)
-        .map_err(|_| invalid("invalid script command reply"))?
-    else {
-        return Err(invalid("incomplete script command reply"));
-    };
-    frame_to_lua(lua, frame, inner)
-}
-
-fn frame_to_lua(lua: &Lua, frame: Frame<'_>, inner: RespVersion) -> omnilua::Result<Value> {
-    match frame {
-        Frame::Integer(n) => Ok(Value::Integer(n)),
-        Frame::Double(n) => nested_double(lua, n),
-        Frame::Bulk(s) => Ok(Value::String(lua.create_string(s)?)),
-        Frame::BigNumber(s) => replies::tag(lua, "big_number", s),
-        Frame::NullBulk | Frame::NullArray | Frame::Null => Ok(nested_null(inner)),
-        Frame::Array(items) => {
-            let table = lua.create_table()?;
-            for (offset, item) in items.into_iter().enumerate() {
-                let item = frame_to_lua(lua, item, inner)?;
-                table.raw_set(offset + 1, item)?;
-            }
-            Ok(Value::Table(table))
-        }
-        Frame::Map(entries) => {
-            let map = lua.create_table()?;
-            for (key, value) in entries {
-                map.raw_set(
-                    frame_to_lua(lua, key, inner)?,
-                    frame_to_lua(lua, value, inner)?,
-                )?;
-            }
-            let reply = lua.create_table()?;
-            reply.raw_set("map", map)?;
-            Ok(Value::Table(reply))
-        }
-        Frame::Set(entries) => {
-            let set = lua.create_table()?;
-            for key in entries {
-                set.raw_set(frame_to_lua(lua, key, inner)?, true)?;
-            }
-            let reply = lua.create_table()?;
-            reply.raw_set("set", set)?;
-            Ok(Value::Table(reply))
-        }
-        Frame::Simple(s) => {
-            let table = lua.create_table()?;
-            table.raw_set("ok", lua.create_string(s)?)?;
-            Ok(Value::Table(table))
-        }
-        Frame::Error(s) => replies::tag(lua, "err", s),
-        _ => Err(invalid("unsupported script command reply")),
-    }
-}
-
-fn nested_double(lua: &Lua, number: f64) -> omnilua::Result<Value> {
-    let table = lua.create_table()?;
-    table.raw_set("double", Value::Number(number))?;
-    Ok(Value::Table(table))
-}
-
-fn nested_null(version: RespVersion) -> Value {
-    if version == RespVersion::Resp3 {
-        Value::Nil
-    } else {
-        Value::Boolean(false)
-    }
 }
 
 fn script_error(out: &mut Vec<u8>, error: &Error) {
@@ -1253,7 +439,3 @@ fn append_runtime_error(out: &mut Vec<u8>, message: &str) {
         message.as_bytes(),
     );
 }
-
-#[cfg(test)]
-#[path = "../tests/unit/scripting_cache.rs"]
-mod tests;

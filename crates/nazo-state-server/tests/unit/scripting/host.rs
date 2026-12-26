@@ -1,49 +1,42 @@
 use super::*;
+use crate::scripting::{cjson, vm::Script};
+use omnilua::Value;
 
-#[test]
-fn explicitly_loaded_scripts_have_a_separate_bounded_budget() {
-    let cache = Cache::default();
-    for n in 0..MAX_LOADED {
-        assert!(
-            cache
-                .put(&n.to_le_bytes(), Admission::Load)
-                .unwrap()
-                .is_some()
-        );
-    }
-    assert!(cache.put(b"overflow", Admission::Load).unwrap().is_none());
-    let loaded = cache
-        .put(&0usize.to_le_bytes(), Admission::Load)
-        .unwrap()
-        .unwrap();
-    for n in 0..=MAX_EVAL {
-        let source = format!("return {n}");
-        assert!(
-            cache
-                .put(source.as_bytes(), Admission::Eval)
-                .unwrap()
-                .is_some()
-        );
-    }
-    let scripts = cache.lock().unwrap();
-    assert_eq!(scripts.entries.len(), MAX_LOADED + MAX_EVAL);
-    assert_eq!(scripts.recent.len(), MAX_EVAL);
-    assert!(scripts.entries.contains_key(&loaded));
-    assert!(!scripts.entries.contains_key(&digest(b"return 0")));
-}
-
-#[test]
-fn an_admitted_old_source_cannot_touch_a_reloaded_generation() {
-    let cache = Cache::default();
-    let id = cache.put(b"return 1", Admission::Eval).unwrap().unwrap();
-    let old = cache.lock().unwrap().find(&id).unwrap().1.source.clone();
-    let retired = std::mem::take(&mut *cache.lock().unwrap());
-    drop(retired);
-    assert_eq!(cache.put(b"return 1", Admission::Eval).unwrap(), Some(id));
-    let mut scripts = cache.lock().unwrap();
-    scripts.refresh(id, Some(&old));
-    assert_eq!(scripts.clock, 1);
-    assert_eq!(old.as_ref(), b"return 1");
+pub(in crate::scripting) fn execute_nested(
+    store: &impl Engine,
+    keys: &[&[u8]],
+    read_only: bool,
+    argv: &[Vec<u8>],
+    inner: RespVersion,
+) -> io::Result<Result<Vec<u8>, &'static str>> {
+    let registry = interrupt::Registry::default();
+    let turn = registry.begin(interrupt::Kind::Eval).unwrap();
+    execute_nested_with(
+        store,
+        argv,
+        ScriptExecution {
+            keys,
+            read_only,
+            deny_oom: false,
+            replica: ScriptReplica::default(),
+            inner,
+            turn: turn.token(),
+            query: None,
+        },
+        |read, size| {
+            let mut out = Vec::with_capacity(size);
+            match read {
+                ReadReply::Array(values) => resp::append_array(&mut out, values, size, inner),
+                value => value.append(&mut out, inner),
+            }
+            out
+        },
+        |reply| match reply {
+            replies::FunctionReply::Encoded(bytes) => bytes,
+            replies::FunctionReply::Packed(data) => data.wire(),
+            _ => unreachable!("test sink serializes scalar reads"),
+        },
+    )
 }
 
 #[test]
@@ -138,30 +131,6 @@ fn acl_probe_and_calls_share_a_single_host_budget() {
         .unwrap();
     assert_eq!(reply, b":1\r\n");
     assert_eq!(executions, 1);
-}
-
-#[test]
-fn staged_cache_requires_successful_publication() {
-    let live = Cache::default();
-    let outside = live.put(b"return 1", Admission::Load).unwrap().unwrap();
-    let candidate = digest(b"return 2");
-    {
-        let txn = live.stage(true).unwrap();
-        assert!(live.admission.try_read().is_err());
-        txn.view().put(b"return 2", Admission::Load).unwrap();
-        assert!(txn.view().lock().unwrap().find(&candidate).is_some());
-        // Bypass admission only in this fixture to inspect the untouched live map.
-        assert!(live.lock().unwrap().find(&candidate).is_none());
-    }
-    assert!(live.lock().unwrap().find(&candidate).is_none());
-    {
-        let txn = live.stage(true).unwrap();
-        txn.view().put(b"return 2", Admission::Load).unwrap();
-        txn.publish().unwrap();
-    }
-    assert!(live.admission.try_read().is_ok());
-    assert!(live.lock().unwrap().find(&outside).is_some());
-    assert!(live.lock().unwrap().find(&candidate).is_some());
 }
 
 #[test]

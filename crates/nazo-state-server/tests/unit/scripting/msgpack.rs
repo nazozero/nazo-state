@@ -1,5 +1,5 @@
 use super::install;
-use crate::scripting::vm::bootstrap;
+use crate::scripting::vm::tests::bootstrap;
 
 #[test]
 fn budget_caps_native_conversion_and_resets_per_invocation() {

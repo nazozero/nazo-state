@@ -1,4 +1,4 @@
-use super::{DIRECT_VM, Script};
+use super::{DIRECT_VM, Lua, LuaVersion, RespVersion, Script, configure};
 use omnilua::Value;
 use std::sync::Arc;
 
@@ -73,4 +73,23 @@ fn direct_vm_reuses_only_complete_proof_and_scrubs_invocation_arguments() {
     })
     .join()
     .unwrap();
+}
+
+pub(in crate::scripting) fn bootstrap() -> omnilua::Result<(Lua, omnilua::Sandbox)> {
+    configure(Lua::try_new_versioned(LuaVersion::V55)?)
+}
+
+impl Script {
+    pub(in crate::scripting) fn run<T>(
+        &self,
+        config: crate::scripting::cjson::Config,
+        call: impl FnMut(&Lua, &[Vec<u8>], RespVersion) -> omnilua::Result<Value>,
+        finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
+    ) -> omnilua::Result<T> {
+        let registry = crate::scripting::interrupt::Registry::default();
+        let active = registry
+            .begin(crate::scripting::interrupt::Kind::Eval)
+            .unwrap();
+        self.run_controlled(active.token(), config, call, finish)
+    }
 }

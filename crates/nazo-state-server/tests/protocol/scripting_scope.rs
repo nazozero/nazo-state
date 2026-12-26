@@ -483,3 +483,38 @@ fn scripting_native_visits_keep_binary_boundaries_across_the_function_worker() {
         );
     }
 }
+
+#[test]
+fn script_access_set_preserves_vm_key_order_and_duplicates() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let library = b"#!lua name=declared\nredis.register_function('ordered', function(keys, args) return keys end)";
+    assert_eq!(
+        request(&mut peer, &[b"FUNCTION", b"LOAD", library]),
+        b"$8\r\ndeclared\r\n"
+    );
+    for (verb, body) in [
+        (b"EVAL".as_slice(), b"return KEYS".as_slice()),
+        (b"FCALL", b"ordered"),
+    ] {
+        assert_eq!(
+            request(&mut peer, &[verb, body, b"3", b"z", b"a", b"z"]),
+            frame(&[b"z", b"a", b"z"])
+        );
+    }
+}
+
+#[test]
+fn eval_and_evalsha_report_the_same_script_identity() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    let source = b"error('identity')";
+    let id = b"68d6f00b7e4b0d76e67d98c348c05eaffd78fd1c";
+    let error = request(&mut peer, &[b"EVAL", source, b"0"]);
+    assert!(error.starts_with(b"-ERR "));
+    assert!(error.windows(id.len()).any(|part| part == id));
+    assert_eq!(
+        request(&mut peer, &[b"EVALSHA", &id.to_ascii_uppercase(), b"0"]),
+        error
+    );
+}

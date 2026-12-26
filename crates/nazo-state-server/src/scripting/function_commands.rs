@@ -9,8 +9,9 @@ use std::io;
 use std::sync::{Arc, Mutex};
 
 use super::{
-    QueuedScript, execute_nested_controlled,
+    QueuedScript,
     function_vm::{CatalogExec, Invocation, Mutation, RestorePolicy, Worker},
+    host::execute_nested_controlled,
     replies, vm,
 };
 
@@ -656,8 +657,7 @@ impl<'a> Call<'a> {
             return None;
         }
         let mut keys: Vec<_> = args.tail(3).take(count).collect();
-        keys.sort_unstable();
-        keys.dedup();
+        super::normalize_keys(&mut keys);
         Some(Self { args, count, keys })
     }
 

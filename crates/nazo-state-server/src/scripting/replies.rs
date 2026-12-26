@@ -1,6 +1,9 @@
 //! Translate script values at the client RESP boundary.
-use super::invalid;
-use crate::{resp, resp_codec::RespVersion};
+use super::{MAX_BYTES, invalid};
+use crate::{
+    resp,
+    resp_codec::{self, Frame, RespVersion},
+};
 use crate::{resp::MAX_FRAME, scripting::MAX_REPLY_NODES};
 use omnilua::{Lua, Value};
 
@@ -50,7 +53,7 @@ impl FunctionReply {
     pub(super) fn into_lua(self, lua: &Lua, inner: RespVersion) -> omnilua::Result<Value> {
         match self {
             Self::Packed(data) => data.into_lua(lua),
-            Self::Encoded(wire) => super::nested_reply(lua, &wire, inner),
+            Self::Encoded(wire) => nested_reply(lua, &wire, inner),
             Self::Bulk(bytes) => read_item(lua, bytes.as_deref(), inner),
             Self::Array(bytes, spans) => read_array(
                 lua,
@@ -74,7 +77,7 @@ pub(super) fn read_to_lua(
 fn read_item(lua: &Lua, bytes: Option<&[u8]>, inner: RespVersion) -> omnilua::Result<Value> {
     match bytes {
         Some(bytes) => lua.create_string(bytes).map(Value::String),
-        None => Ok(super::nested_null(inner)),
+        None => Ok(nested_null(inner)),
     }
 }
 
@@ -328,21 +331,77 @@ impl Packed {
         wrapper.raw_set(if self.marker == b'%' { "map" } else { "set" }, table)?;
         Ok(Value::Table(wrapper))
     }
-    #[cfg(test)]
-    pub(super) fn wire(self) -> Vec<u8> {
-        let mut out = Vec::new();
-        resp::aggregate_header(
-            &mut out,
-            self.marker,
-            if self.marker == b'%' {
-                self.ends.len() / 2
-            } else {
-                self.ends.len()
-            },
-        );
-        for item in self.items() {
-            resp::bulk(&mut out, Some(item));
+}
+fn nested_reply(lua: &Lua, reply: &[u8], inner: RespVersion) -> omnilua::Result<Value> {
+    let limits = resp_codec::Limits {
+        max_frame: MAX_FRAME,
+        max_bulk: MAX_BYTES,
+        max_items: MAX_REPLY_NODES,
+    };
+    let Some((frame, _)) = resp_codec::decode(reply, inner, limits)
+        .map_err(|_| invalid("invalid script command reply"))?
+    else {
+        return Err(invalid("incomplete script command reply"));
+    };
+    frame_to_lua(lua, frame, inner)
+}
+
+fn frame_to_lua(lua: &Lua, frame: Frame<'_>, inner: RespVersion) -> omnilua::Result<Value> {
+    match frame {
+        Frame::Integer(n) => Ok(Value::Integer(n)),
+        Frame::Double(n) => nested_double(lua, n),
+        Frame::Bulk(s) => Ok(Value::String(lua.create_string(s)?)),
+        Frame::BigNumber(s) => tag(lua, "big_number", s),
+        Frame::NullBulk | Frame::NullArray | Frame::Null => Ok(nested_null(inner)),
+        Frame::Array(items) => {
+            let table = lua.create_table()?;
+            for (offset, item) in items.into_iter().enumerate() {
+                let item = frame_to_lua(lua, item, inner)?;
+                table.raw_set(offset + 1, item)?;
+            }
+            Ok(Value::Table(table))
         }
-        out
+        Frame::Map(entries) => {
+            let map = lua.create_table()?;
+            for (key, value) in entries {
+                map.raw_set(
+                    frame_to_lua(lua, key, inner)?,
+                    frame_to_lua(lua, value, inner)?,
+                )?;
+            }
+            let reply = lua.create_table()?;
+            reply.raw_set("map", map)?;
+            Ok(Value::Table(reply))
+        }
+        Frame::Set(entries) => {
+            let set = lua.create_table()?;
+            for key in entries {
+                set.raw_set(frame_to_lua(lua, key, inner)?, true)?;
+            }
+            let reply = lua.create_table()?;
+            reply.raw_set("set", set)?;
+            Ok(Value::Table(reply))
+        }
+        Frame::Simple(s) => tag(lua, "ok", s),
+        Frame::Error(s) => tag(lua, "err", s),
+        _ => Err(invalid("unsupported script command reply")),
     }
 }
+
+fn nested_double(lua: &Lua, number: f64) -> omnilua::Result<Value> {
+    let table = lua.create_table()?;
+    table.raw_set("double", Value::Number(number))?;
+    Ok(Value::Table(table))
+}
+
+fn nested_null(version: RespVersion) -> Value {
+    if version == RespVersion::Resp3 {
+        Value::Nil
+    } else {
+        Value::Boolean(false)
+    }
+}
+
+#[cfg(test)]
+#[path = "../../tests/unit/scripting/replies.rs"]
+mod tests;
