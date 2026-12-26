@@ -1186,7 +1186,10 @@ impl Session {
     }
 
     #[cfg(feature = "lua")]
-    fn interrupt_kind(&self, args: Args<'_>) -> Option<crate::scripting::interrupt::Kind> {
+    pub(super) fn interrupt_kind(
+        &self,
+        args: Args<'_>,
+    ) -> Option<crate::scripting::interrupt::Kind> {
         if self.transaction.is_some()
             || args.len() != 2
             || !args.at(1).eq_ignore_ascii_case(b"KILL")
@@ -1201,23 +1204,6 @@ impl Session {
         } else {
             None
         }
-    }
-
-    #[cfg(feature = "lua")]
-    pub(crate) fn lua_interrupt(
-        &self,
-        waiters: &Waiters,
-        args: Args<'_>,
-        out: &mut Vec<u8>,
-    ) -> bool {
-        if self.interrupt_status(args) {
-            return waiters.scripts.interrupt.active_stats(out, self.version);
-        }
-        let Some(kind) = self.interrupt_kind(args) else {
-            return false;
-        };
-        waiters.scripts.interrupt.kill(kind, out);
-        true
     }
 
     pub(super) fn transaction<E: crate::engine::Engine>(

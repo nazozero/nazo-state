@@ -415,9 +415,9 @@ where
                         self.session.wait = None;
                     } else if !script_requested
                         && self.session.wait.is_none()
-                        && self.session.postpone_during_active(args)
                         && let Some(barrier) =
                             delivery.waiters.deferred.active_barrier(delivery.waiters)
+                        && self.session.postpone_during_active(args)
                     {
                         self.session.wait =
                             Some(Box::new(session::Blocked::DeferredBarrier(barrier)));
@@ -855,7 +855,20 @@ where
         debugger
     };
     #[cfg(feature = "lua")]
-    if session.lua_interrupt(waiters, args, tx) {
+    if session.interrupt_status(args) {
+        if waiters.scripts.interrupt.active_stats(tx, session.version) {
+            session.finish_command(tx, response_start);
+            return Ok(SlowOutcome::Continue);
+        }
+        // Avoid taking native/history locks while a deferred turn is preparing.
+        if let Some(barrier) = waiters.deferred.active_barrier(waiters) {
+            session.wait = Some(Box::new(session::Blocked::DeferredBarrier(barrier)));
+            session.register_wait(args, delivery, slot)?;
+            *buffered = false;
+            return Ok(SlowOutcome::Break);
+        }
+    } else if let Some(kind) = session.interrupt_kind(args) {
+        waiters.scripts.interrupt.kill(kind, tx);
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);
     }
@@ -864,17 +877,6 @@ where
         && session.pure_connection_control(args);
     #[cfg(not(feature = "lua"))]
     let pure_control = false;
-    #[cfg(feature = "lua")]
-    if session.interrupt_status(args)
-        && let Some(barrier) = waiters.deferred.active_barrier(waiters)
-    {
-        // No active status was available above. Avoid consulting the catalog
-        // through a native/history lock while a deferred turn is preparing.
-        session.wait = Some(Box::new(session::Blocked::DeferredBarrier(barrier)));
-        session.register_wait(args, delivery, slot)?;
-        *buffered = false;
-        return Ok(SlowOutcome::Break);
-    }
     let Some(_pressure) = (if pure_control {
         Some(crate::memory_controls::Pressure::default())
     } else {

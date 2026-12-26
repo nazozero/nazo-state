@@ -1574,6 +1574,24 @@ fn retired_slots_survive_bursts_larger_than_the_recycle_queue() {
 }
 
 #[test]
+fn vectors_without_attributes_keep_the_attribute_table_lazy() {
+    let v = [1.0, -2.0, 3.0, -4.0];
+    let nv = super::NativeVector::new(4, 4, 4, 8, Quantization::Q8, &v).unwrap();
+    nv.vadd(b"m", &v, None).unwrap();
+    assert_eq!(nv.info().attrs, 0);
+    assert_eq!(nv.vgetattr(b"m"), None);
+    assert!(nv.vsetattr(b"m", b"").unwrap());
+    assert!(nv.vrem(b"m").unwrap());
+    assert!(std::sync::LazyLock::get(&nv.attrs).is_none());
+
+    nv.vadd(b"m", &v, Some(b"tag")).unwrap();
+    assert_eq!(nv.info().attrs, 1);
+    assert_eq!(nv.vgetattr(b"m").unwrap(), b"tag");
+    assert!(nv.vsetattr(b"m", b"").unwrap());
+    assert_eq!(nv.info().attrs, 0);
+}
+
+#[test]
 fn equal_vector_overwrites_keep_the_slot_but_not_stale_attributes_or_scale() {
     for enc in [Quantization::Q8, Quantization::Binary, Quantization::Float] {
         let v = [1.0, -2.0, 3.0, -4.0];

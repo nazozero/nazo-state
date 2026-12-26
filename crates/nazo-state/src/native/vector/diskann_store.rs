@@ -38,7 +38,7 @@ use std::{
     collections::BinaryHeap,
     io,
     sync::{
-        Arc, OnceLock,
+        Arc, LazyLock, OnceLock,
         atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering as AOrd},
     },
 };
@@ -763,7 +763,7 @@ pub(crate) struct NativeVector {
     revisions: parking_lot::RwLock<()>,
     live: AtomicUsize,
     id_to_member: DashMap<u64, Member, RandomState>,
-    attrs: std::sync::LazyLock<DashMap<u64, Vec<u8>, RandomState>>,
+    attrs: LazyLock<DashMap<u64, Vec<u8>, RandomState>>,
     meta_bytes: AtomicUsize,
     attr_bytes: AtomicUsize,
     totals: OnceLock<Arc<crate::byte_memory::Totals>>,
@@ -918,9 +918,7 @@ impl NativeVector {
             live: AtomicUsize::new(0),
             // Avoid probing CPU quotas on a pinned reactor.
             id_to_member: DashMap::with_hasher_and_shard_amount(RandomState::new(), 16),
-            attrs: std::sync::LazyLock::new(|| {
-                DashMap::with_hasher_and_shard_amount(RandomState::new(), 16)
-            }),
+            attrs: LazyLock::new(|| DashMap::with_hasher_and_shard_amount(RandomState::new(), 16)),
             meta_bytes: AtomicUsize::new(0),
             attr_bytes: AtomicUsize::new(0),
             totals: OnceLock::new(),
@@ -987,7 +985,7 @@ impl NativeVector {
             input: self.input_dim,
             count: self.len(),
             level: 1,
-            attrs: self.attrs.len(),
+            attrs: LazyLock::get(&self.attrs).map_or(0, DashMap::len),
             uid: self.uid,
             serial: self.serial.load(AOrd::Relaxed),
         }
@@ -1186,7 +1184,7 @@ impl NativeVector {
         );
         let attr = match attr {
             Some(a) => (!a.is_empty()).then(|| a.to_vec()),
-            None => existing.and_then(|old| self.attrs.get(&old).map(|a| a.clone())),
+            None => existing.and_then(|old| self.attr(old).map(|a| a.clone())),
         };
         if let Some(a) = attr {
             self.attr_bytes.fetch_add(a.len() + 32, AOrd::Relaxed);
@@ -1239,7 +1237,17 @@ impl NativeVector {
 
     fn remove_metadata(&self, id: u64) {
         self.id_to_member.remove(&id);
-        if let Some((_, old)) = self.attrs.remove(&id) {
+        self.remove_attr(id);
+    }
+
+    fn attr(&self, id: u64) -> Option<dashmap::mapref::one::Ref<'_, u64, Vec<u8>>> {
+        LazyLock::get(&self.attrs)?.get(&id)
+    }
+
+    fn remove_attr(&self, id: u64) {
+        if let Some(attrs) = LazyLock::get(&self.attrs)
+            && let Some((_, old)) = attrs.remove(&id)
+        {
             self.attr_bytes.fetch_sub(old.len() + 32, AOrd::Relaxed);
         }
     }
@@ -1273,9 +1281,7 @@ impl NativeVector {
             return Ok(false);
         };
         if attr.is_empty() {
-            if let Some((_, old)) = self.attrs.remove(&id) {
-                self.attr_bytes.fetch_sub(old.len() + 32, AOrd::Relaxed);
-            }
+            self.remove_attr(id);
         } else {
             let new_len = attr.len();
             if let Some(old) = self.attrs.insert(id, attr.to_vec()) {
@@ -1312,12 +1318,12 @@ impl NativeVector {
     pub(crate) fn vgetattr(&self, member: &[u8]) -> Option<Vec<u8>> {
         let ids = self.stripe(member).ids.get()?.read();
         let id = *ids.get(member)?;
-        self.attrs.get(&id).map(|a| a.clone())
+        self.attr(id).map(|a| a.clone())
     }
 
     pub(crate) fn has_attr(&self, member: &[u8]) -> bool {
         self.member_id(member)
-            .is_some_and(|id| self.attrs.contains_key(&id))
+            .is_some_and(|id| self.attr(id).is_some())
     }
 
     pub(crate) fn vismember(&self, member: &[u8]) -> bool {
@@ -1379,15 +1385,14 @@ impl NativeVector {
             return Ok(Vec::new());
         }
         if count == 1 || count == -1 {
-            // Pick a uniform rank, not a uniformly random stripe. No full-set scratch.
-            let guards = self
-                .members
-                .each_ref()
-                .map(|s| s.ids.get().map(|ids| ids.read()));
-            let len: usize = guards.iter().flatten().map(|ids| ids.len()).sum();
+            // Pin removals so the sampled rank stays reachable. An insert can
+            // only grow the directories. Release each stripe before the next.
+            let _view = self.revisions.read();
+            let len = self.len();
             let mut rank =
                 ((u128::from(RandomState::new().hash_one(len)) * len as u128) >> 64) as usize;
-            for ids in guards.iter().flatten() {
+            for directory in self.directories() {
+                let ids = directory.read();
                 if rank < ids.len() {
                     let name = ids.keys().nth(rank).unwrap();
                     return Ok(vec![copy_sample(name, &mut 0)?]);
@@ -1549,9 +1554,7 @@ impl NativeVector {
             {
                 return attr.as_deref().is_some_and(|a| filter.matches(a));
             }
-            self.attrs
-                .get(id)
-                .is_some_and(|a| filter.matches(a.as_slice()))
+            self.attr(*id).is_some_and(|a| filter.matches(a.as_slice()))
         };
         let q_emb = match query {
             VectorQuery::Values(vals) => {
@@ -1720,7 +1723,7 @@ impl NativeVector {
                     let member = self.id_to_member.get(&id)?.name.to_vec();
                     let attr = opt
                         .attributes
-                        .then(|| self.attrs.get(&id).map(|a| a.clone()))
+                        .then(|| self.attr(id).map(|a| a.clone()))
                         .flatten();
                     Some(VectorHit {
                         member,
@@ -1787,7 +1790,7 @@ impl NativeVector {
             }
             let attr = opt
                 .attributes
-                .then(|| self.attrs.get(&id).map(|a| a.clone()))
+                .then(|| self.attr(id).map(|a| a.clone()))
                 .flatten();
             hits.push(VectorHit {
                 member,
@@ -1820,13 +1823,13 @@ impl NativeVector {
             serial: self.serial.load(AOrd::Relaxed),
             entry: 0,
             max_level: 0,
-            attrs: self.attrs.len(),
+            attrs: LazyLock::get(&self.attrs).map_or(0, DashMap::len),
         };
         let mut image = super::graph::LogicalImage::new(cfg, rows.len(), self.ef)
             .expect("bounded vector count");
         for (name, &id) in rows {
             let meta = self.id_to_member.get(&id).expect("published vector");
-            let attr = self.attrs.get(&id);
+            let attr = self.attr(id);
             self.with_row(id, |raw| {
                 let embedding = Embedding {
                     data: Cow::Borrowed(raw),
@@ -1892,7 +1895,7 @@ impl NativeVector {
                     .get(&id)
                     .map(|r| (r.l2, r.range))
                     .ok_or_else(|| io::Error::other("missing vector scale"))?;
-                let attr = self.attrs.get(&id);
+                let attr = self.attr(id);
                 let attr_slice = attr.as_deref().map(Vec::as_slice).unwrap_or(&[]);
                 buf.extend_from_slice(&id.to_le_bytes());
                 buf.extend_from_slice(&l2.to_le_bytes());
