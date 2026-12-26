@@ -39,12 +39,14 @@ fn inline_admission_checks_each_physical_shard_and_rejects_overlapping_turns() {
     };
     let get = |name: &[u8]| independent(0, FastCmd::Get, &[b"GET", name]);
     let first = ActiveTurn::enter(&waiters, true).unwrap();
+    let preparing = waiters.deferred.active_barrier(&waiters).unwrap();
     assert!(get(key));
     assert!(get(&other));
     waiters
         .deferred
         .reserve_rows(&waiters, &store, Some(&[key]));
     assert!(get(&other));
+    assert!(preparing.poll());
     assert!(!get(key));
     assert!(!get(&collision));
     assert!(independent(0, FastCmd::Set, &[b"SET", &other, key]));

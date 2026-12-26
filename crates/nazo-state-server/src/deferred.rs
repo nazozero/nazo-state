@@ -67,7 +67,7 @@ pub(super) struct Active {
 struct ActiveTurn<'a>(&'a Waiters);
 
 /// A postponed connection keeps its original frame. Retry when the worker
-/// releases its transaction.
+/// publishes its reservation or releases its transaction.
 pub(super) struct Barrier(Arc<AtomicUsize>, usize);
 
 impl Barrier {
@@ -81,12 +81,14 @@ impl<'a> ActiveTurn<'a> {
         // Only one worker can start the transition from idle. Do not hold
         // the scope lock while waiting for in-flight commands to drain.
         let _entry = lock_reply(&waiters.deferred.entering);
+        // Reopen admission only after the reservation lock is released.
+        let _transition;
         let mut active = waiters.deferred.active.write().unwrap();
         if active.is_empty() {
             // Drain in-flight fast commands before acquiring any rows. Publish
             // the worker mode while admission is still closed.
             drop(active);
-            let _transition = waiters.clients.background_transition()?;
+            _transition = waiters.clients.background_transition()?;
             active = waiters.deferred.active.write().unwrap();
             waiters
                 .modes
@@ -163,6 +165,10 @@ impl Coordinator {
             .find(|turn| turn.owner == owner && turn.shards.is_some())
         {
             turn.shards = shards;
+            // A reactor that raced the transition or the write guard could
+            // not inspect the reservation. Let it retry before the VM runs.
+            drop(active);
+            self.notify(waiters);
         }
     }
 

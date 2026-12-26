@@ -186,7 +186,7 @@ prefix escape. ACL and tracking checks still apply. PING and ECHO require
 no row reservation.
 
 Conflicting requests initially wait on their connections and retry when a
-worker completes. A data command still blocked
+worker publishes its reservation or completes. A data command still blocked
 on retry can join the same bounded queue so newer scripts cannot indefinitely
 overtake it. Unknown or global scopes, commands
 outside the core fast path, and modes requiring full admission can still
