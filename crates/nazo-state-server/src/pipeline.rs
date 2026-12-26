@@ -161,8 +161,7 @@ pub(super) enum DeclaredKeys<'a> {
         logical: &'a [&'a [u8]],
     },
     Queued {
-        args: crate::resp::Args<'a>,
-        count: usize,
+        keys: crate::resp::Args<'a>,
         database: Option<nazo_state::DatabaseId>,
     },
 }
@@ -172,18 +171,12 @@ impl DeclaredKeys<'_> {
     fn contains(&self, key: &[u8]) -> bool {
         match *self {
             Self::Scoped { physical: keys, .. } => keys.contains(&key),
-            Self::Queued {
-                args,
-                count,
-                database,
-            } => {
+            Self::Queued { keys, database } => {
                 let logical = match database {
                     Some(database) => database.logical_key(key),
                     None => Some(key),
                 };
-                logical.is_some_and(|logical| {
-                    args.tail(3).take(count).any(|declared| declared == logical)
-                })
+                logical.is_some_and(|logical| keys.tail(0).any(|declared| declared == logical))
             }
         }
     }
@@ -191,10 +184,9 @@ impl DeclaredKeys<'_> {
         match *self {
             Self::Scoped { logical: keys, .. } => keys.contains(&logical),
             Self::Queued {
-                args,
-                count,
+                keys,
                 database: Some(_),
-            } => args.tail(3).take(count).any(|key| key == logical),
+            } => keys.tail(0).any(|key| key == logical),
             _ => false,
         }
     }
@@ -289,10 +281,10 @@ impl<'a, B: Rows> Staged<'a, B> {
     }
 
     #[cfg(feature = "lua")]
-    pub(super) fn with_scope_policy(
+    pub(super) fn with_scope_policy<'p>(
         self,
-        policy: &'a ScopePolicy<'a>,
-    ) -> Staged<'a, B, &'a ScopePolicy<'a>> {
+        policy: &'p ScopePolicy<'p>,
+    ) -> Staged<'a, B, &'p ScopePolicy<'p>> {
         Staged {
             set: self.set,
             memory: self.memory,

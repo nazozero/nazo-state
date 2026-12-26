@@ -225,13 +225,14 @@ fn queued_script_only_sees_its_own_declared_rows() -> io::Result<()> {
         assert!(staged.get(b"outside", |_| ()).is_err());
         staged.put(b"a", b"1234", None)?;
     }
-    // A queued command must further restrict the larger native lock set;
-    {
-        let args = Args::Borrowed(&[b"EVAL", b"ignored", b"1", b"a"]);
+    // The second locked key occurs in ARGV. It must not enter the key slice.
+    for verb in [b"EVAL".as_slice(), b"FCALL"] {
+        let argv = [verb, b"ignored", b"1", b"a", b"b"];
+        let args = Args::Borrowed(&argv);
+        let op = super::queued::Operation::parse(verb, args).unwrap();
         let policy = ScopePolicy {
             declared: Some(DeclaredKeys::Queued {
-                args,
-                count: 1,
+                keys: op.keys(args),
                 database: None,
             }),
             database: 0,

@@ -24,10 +24,6 @@ enum Engine {
 
 impl Expression {
     pub fn compile(pattern: &[u8], nocase: bool) -> io::Result<Self> {
-        Self::compile_bounded(pattern, nocase, 32 << 20)
-    }
-
-    pub fn compile_bounded(pattern: &[u8], nocase: bool, max_nfa_bytes: usize) -> io::Result<Self> {
         if pattern.is_empty() {
             return Err(error("ERR regular expression is empty"));
         }
@@ -38,7 +34,7 @@ impl Expression {
                     thompson::Config::new()
                         .utf8(false)
                         .which_captures(thompson::WhichCaptures::None)
-                        .nfa_size_limit(Some(max_nfa_bytes)),
+                        .nfa_size_limit(Some(32 << 20)),
                 )
                 .build_from_hir(&parsed.hir)
                 .map_err(|_| invalid("Out of memory"))?;
@@ -50,30 +46,13 @@ impl Expression {
                     .configure(
                         Regex::config()
                             .utf8_empty(false)
-                            .nfa_size_limit(Some(max_nfa_bytes)),
+                            .nfa_size_limit(Some(32 << 20)),
                     )
                     .build_from_hir(&parsed.hir)
                     .map_err(|_| invalid("Out of memory"))?,
             )
         };
         Ok(Self(engine))
-    }
-
-    /// Conservative upper bound for a single byte-membership query; the
-    /// assertion engine visits each state at most once per input position.
-    pub fn state_work(&self) -> usize {
-        match &self.0 {
-            Engine::Fast(regex) => regex.memory_usage().max(1),
-            Engine::Assertions { nfa, .. } => nfa.states().len().max(1),
-        }
-    }
-    pub fn memory_usage(&self) -> usize {
-        match &self.0 {
-            Engine::Fast(regex) => regex.memory_usage(),
-            Engine::Assertions { nfa, .. } => nfa
-                .memory_usage()
-                .saturating_add(nfa.states().len().saturating_mul(16)),
-        }
     }
 
     pub fn is_match(&self, value: &[u8]) -> io::Result<bool> {

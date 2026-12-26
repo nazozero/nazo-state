@@ -1,3 +1,5 @@
+#[cfg(all(feature = "lua", feature = "search"))]
+use super::queued::Operation as Queued;
 use super::{AtomicRows, Keys, Transaction, Watches, client_control};
 use crate::{
     blocking_list::Operation,
@@ -522,11 +524,7 @@ impl Transaction {
         watches: Option<&Watches>,
         waiters: &Waiters,
         subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
-        #[cfg(feature = "lua")] invocation: &io::Result<Option<crate::scripting::Invocation<'_>>>,
-        #[cfg(feature = "lua")] scripts: Option<crate::scripting::ExecCache<'_>>,
-        #[cfg(all(feature = "lua", feature = "replication"))] apply: Option<
-            std::sync::MutexGuard<'_, ()>,
-        >,
+        #[cfg(feature = "lua")] mut batch: super::queued::Batch<'_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
         let ConnectionState {
@@ -548,7 +546,7 @@ impl Transaction {
             .iter()
             .any(|command| {
                 #[cfg(all(feature = "lua", feature = "search"))]
-                if matches!(command.keys, Keys::Eval | Keys::Fcall) {
+                if matches!(command.keys, Keys::Extension(Queued::Eval | Queued::Fcall)) {
                     return true;
                 }
                 crate::search::is_command(command.args().at(0))
@@ -574,7 +572,7 @@ impl Transaction {
         let mut cluster_pending = None;
         let _tracking = crate::client::tracking::atomic();
         #[cfg(feature = "lua")]
-        let mut catalog: Option<crate::scripting::CatalogExec<'_>> = None;
+        let mut catalog = None;
         let result = db.command_scope(|read| {
             if watches.is_some_and(|w| w.changed_at(read.command_time())) {
                 return Ok((Vec::new(), (false, Vec::new())));
@@ -753,17 +751,7 @@ impl Transaction {
                     continue;
                 }
                 #[cfg(feature = "lua")]
-                if let Keys::Script(control) = command.keys {
-                    scripts.as_ref().expect("planned script cache")
-                        .control(control, waiters, args, &mut reply)?;
-                    if super::reply_exceeds_limit(&replies, &reply, reply_start) {
-                        return Err(io::Error::other("transaction result exceeds service limit"));
-                    }
-                    continue;
-                }
-                #[cfg(feature = "lua")]
-                if let Keys::FunctionRead(read) = command.keys {
-                    read.queued(waiters, args, version, invocation, &mut reply, self.lua_cluster_admitted && selected == 0)?;
+                if batch.control(command, selected, waiters, version, &mut reply)? {
                     if super::reply_exceeds_limit(&replies, &reply, reply_start) {
                         return Err(io::Error::other("transaction result exceeds service limit"));
                     }
@@ -774,61 +762,24 @@ impl Transaction {
                     .with_publications(&publications)
                     .with_transaction_config(db, waiters);
                 #[cfg(feature = "lua")]
-                if let Keys::FunctionWrite(write) = command.keys {
-                    let _changed = write.queued(&staged, waiters, args, invocation, &mut catalog, &mut reply, self.lua_cluster_admitted && selected == 0)?;
+                if let Keys::Extension(op) = command.keys {
+                    let _changed = batch.execute(
+                        op,
+                        args,
+                        db,
+                        staged,
+                        selected,
+                        version,
+                        waiters,
+                        &mut catalog,
+                        #[cfg(feature = "search")]
+                        search.as_ref(),
+                        !candidates.is_empty(),
+                        &mut reply,
+                    )?;
                     #[cfg(feature = "replication")]
-                    { replicated_script_writes |= _changed; }
-                    if super::reply_exceeds_limit(&replies, &reply, reply_start) {
-                        return Err(io::Error::other("transaction result exceeds service limit"));
-                    }
-                    continue;
-                }
-                #[cfg(feature = "lua")]
-                if matches!(command.keys, Keys::Eval | Keys::Fcall) {
-                    // The generic scope can project indexed document edits.
-                    // Keep the resident-delta path separate until Lua can read
-                    // that overlay through the same native operations.
-                    if !candidates.is_empty() {
-                        resp::error(
-                            &mut reply,
-                            "-ERR scripting is not supported with projected rows in whole-store transactions",
-                        );
-                    } else {
-                        let scope_policy = crate::pipeline::ScopePolicy { declared: Some(crate::pipeline::DeclaredKeys::Queued {args,count: crate::scripting::eval_key_count(args).unwrap_or(0), database:Some(DatabaseId(selected))}), database:selected };
-                        let staged = staged.with_scope_policy(&scope_policy);
-                        let database = Database::new(&staged, selected).with_waiters(waiters);
-                        let indexed = |key: &[u8]| {
-                            !cfg!(feature = "search")
-                                && DatabaseId(selected).with_key(key, |physical| db.search_matches(physical))
-                        };
-                        #[cfg(feature = "search")]
-                        let query = |args: resp::Args<'_>, version: RespVersion, out: &mut Vec<u8>| {
-                            search.as_ref().expect("planned search scope")
-                                .run(&staged, DatabaseId(selected), args, version, out)
-                        };
-                        #[cfg(feature = "search")]
-                        let query: Option<&crate::scripting::ScriptQuery<'_>> = Some(&query);
-                        #[cfg(not(feature = "search"))]
-                        let query = None;
-                        #[cfg(feature = "replication")]
-                        let effects = crate::replication::effects::Command::capture(&database, selected, args);
-                        if matches!(command.keys, Keys::Fcall) {
-                            crate::scripting::queued_fcall(
-                                &database, waiters, version, args, &mut reply, indexed, invocation, self.lua_cluster_admitted && selected == 0, query,
-                            )?;
-                        } else {
-                            crate::scripting::queued_eval(
-                                &database, waiters, crate::scripting::QueuedEval {
-                                    cache: scripts.as_ref().expect("planned script cache").view(),
-                                    version,
-                                    cluster_routed: self.lua_cluster_admitted && selected == 0,
-                                }, args, &mut reply, indexed, query,
-                            )?;
-                        }
-                        #[cfg(feature = "replication")]
-                        if let Some(effects) = effects {
-                            replicated_script_writes |= effects.finish_staged_script(&database)?;
-                        }
+                    {
+                        replicated_script_writes |= _changed;
                     }
                     if super::reply_exceeds_limit(&replies, &reply, reply_start) {
                         return Err(io::Error::other("transaction result exceeds service limit"));
@@ -862,7 +813,9 @@ impl Transaction {
             }
             #[cfg(all(feature = "lua", feature = "replication"))]
             if replicated_script_writes && !publications.can_publish_script_scope() {
-                return Err(io::Error::other(crate::scripting::KeyRejection::ReplicationBudget));
+                return Err(io::Error::other(
+                    crate::scripting::KeyRejection::ReplicationBudget,
+                ));
             }
             sets.finish(|index, edit| rows.rows.changes[index] = edit)?;
             let (edits, wakes) = rows.finish();
@@ -909,19 +862,16 @@ impl Transaction {
                 return Err(error);
             }
         };
-        #[cfg(feature = "lua")]
-        if committed && let Some(catalog) = catalog {
-            catalog.commit()?;
-        }
-        #[cfg(feature = "lua")]
-        if committed && let Some(scripts) = scripts {
-            scripts.publish()?;
-        }
         if committed {
+            #[cfg(feature = "lua")]
+            {
+                catalog.map(|staged| staged.commit()).transpose()?;
+                batch.publish()?;
+            }
             subscriptions.commit();
             publications.commit()?;
-            #[cfg(all(feature = "lua", feature = "replication"))]
-            drop(apply);
+            #[cfg(feature = "lua")]
+            drop(batch);
             waiters.clients.publish_pause(db, pause);
             if let Some(imported) = imported {
                 *fieldsets = imported;

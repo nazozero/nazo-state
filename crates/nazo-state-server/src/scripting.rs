@@ -22,7 +22,7 @@ pub(super) use function_commands::{
     Functions, ReadControl as FunctionRead, WriteControl as FunctionWrite, queued as queued_fcall,
 };
 pub(crate) use function_vm::validate_catalog;
-pub(super) use function_vm::{CatalogExec, Invocation};
+pub(super) use function_vm::{CatalogExec, Invocation, Worker};
 pub(crate) use transaction_cache::{Control, ExecCache};
 mod random;
 mod replies;
@@ -1081,15 +1081,31 @@ fn execute_nested_with(
     let probe = crate::diagnostics::Probe::start(args);
     let mut direct = 0;
     let mut packed = None;
-    let result = if let Some(sequence) = crate::commands::Sequence::parse(name, args) {
-        engine::observe::<false, _>(store, args, &mut reply, inner, |_| {
-            let (data, size) = replies::Packed::collect(sequence, store, inner)?;
-            direct = size;
-            packed = Some(data);
-            Ok(false)
-        })
-    } else {
-        engine::execute_observed::<false, _>(
+    // A script cannot park its transaction. Use the normal blocking read's
+    // initial poll, leaving MULTI and TCP blocking policy untouched.
+    let result = match name {
+        #[cfg(feature = "timeseries")]
+        b"TS.READ" if args.len() >= 3 && args.tail(3).any(|s| s.eq_ignore_ascii_case(b"BLOCK")) => {
+            engine::observe::<false, _>(store, args, &mut reply, inner, |out| {
+                let request = crate::commands::timeseries::Read::parse(store, args)?;
+                if !request.render(store, args.at(1), false, out, inner)? {
+                    resp::error(
+                        out,
+                        "-TSDB: blocking TS.READ (with BLOCK) is not allowed inside MULTI, EVAL, or a deny-blocking context",
+                    );
+                }
+                Ok(false)
+            })
+        }
+        _ if let Some(sequence) = crate::commands::Sequence::parse(name, args) => {
+            engine::observe::<false, _>(store, args, &mut reply, inner, |_| {
+                let (data, size) = replies::Packed::collect(sequence, store, inner)?;
+                direct = size;
+                packed = Some(data);
+                Ok(false)
+            })
+        }
+        _ => engine::execute_observed::<false, _>(
             store,
             args,
             Some(name),
@@ -1098,7 +1114,7 @@ fn execute_nested_with(
             |out, read| {
                 direct = emit_read(out, read);
             },
-        )
+        ),
     };
     probe.finish(args, &reply, direct);
     if let Err(error) = result {

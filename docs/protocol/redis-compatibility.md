@@ -147,6 +147,14 @@ Changing the spelling of the Lua source cannot expand the lock set. Direct
 call recognition only affects VM reuse and worker scheduling. A live search
 catalog or an indexed key can require the index-aware scope. Queued scripts
 reuse the surrounding EXEC scope and retain their own key permissions.
+The queue extracts the declared keys before handing the transaction a borrowed
+slice. ARGV never grants access, even when another command in the same EXEC
+locks a key with that name. Function ownership and cache admission precede
+row acquisition. Staged cache changes publish only after the storage commit.
+
+A nested TS.READ with BLOCK polls the native reader once. It returns available
+samples when the requested minimum is met and otherwise reports a blocking
+error. This does not change standalone or ordinary MULTI behavior.
 
 Zero-key calls use a database-wide scope so they can inspect the keyspace
 (DBSIZE, KEYS, SCAN) or operate on the search catalog. This can block unrelated

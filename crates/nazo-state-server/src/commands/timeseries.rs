@@ -623,14 +623,12 @@ pub(super) fn execute<E: Engine>(
     match verb {
         b"TS.READ" => {
             let request = Read::parse(engine, a)?;
-            if request.block.is_some() && !request.render(engine, key(), false, out, v)? {
+            if request.block.is_some() {
                 return Err(invalid(
                     "TSDB: blocking TS.READ (with BLOCK) is not allowed inside MULTI, EVAL, or a deny-blocking context",
                 ));
             }
-            if request.block.is_none() {
-                request.render(engine, key(), true, out, v)?;
-            }
+            request.render(engine, key(), true, out, v)?;
         }
         b"TS.NRANGE" | b"TS.NREVRANGE" => read::nrange(engine, a, out, v, verb == b"TS.NREVRANGE")?,
         b"TS.CREATERULE" if n == 6 || n == 7 => {

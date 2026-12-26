@@ -697,12 +697,6 @@ fn dispatch<E: Engine>(
     if name.starts_with(b"X") {
         check_stream_arity(a)?;
     }
-    if let Some(sequence) = Sequence::parse(name, a) {
-        let mut reply = Aggregate::new(out, sequence.marker(v));
-        let count = sequence.visit(db, v, |val| reply.bytes(val))?;
-        reply.finish(count)?;
-        return Ok(true);
-    }
     let adapter = Adapter(db);
     let db = Native::new(&adapter);
     let n = a.len();
@@ -854,6 +848,15 @@ fn dispatch<E: Engine>(
         b"HGET" if n == 3 => db.hread(key(), a.at(2), |value| item(out, value, v))?,
         b"HEXISTS" if n == 3 => int(out, i64::from(db.hexists(key(), a.at(2))?)),
         b"HDEL" if n >= 3 => int(out, db.hdel(key(), &tail())? as i64),
+        b"HGETALL" | b"LRANGE" | b"SMEMBERS" => {
+            if let Some(sequence) = Sequence::parse(name, a) {
+                let mut reply = Aggregate::new(out, sequence.marker(v));
+                let count = sequence.visit(adapter.0, v, |val| reply.bytes(val))?;
+                reply.finish(count)?;
+            } else {
+                resp::wrong_arity(out, name);
+            }
+        }
         b"HLEN" if n == 2 => int(out, db.hlen(key())? as i64),
         b"LPUSH" if n >= 3 => {
             let len = db.lpush(key(), &tail())?;
@@ -1149,10 +1152,11 @@ fn dispatch<E: Engine>(
             vector::execute(&db, name, a, out, v)?
         }
         b"APPEND" | b"SETRANGE" | b"GETRANGE" | b"SETNX" | b"XDEL" | b"TYPE" | b"HSET"
-        | b"HMSET" | b"HGET" | b"HEXISTS" | b"HDEL" | b"HLEN" | b"HGETALL" | b"LPUSH"
-        | b"RPUSH" | b"LPOP" | b"RPOP" | b"LLEN" | b"LINDEX" | b"LRANGE" | b"SADD" | b"SREM"
-        | b"SCARD" | b"SISMEMBER" | b"SMEMBERS" | b"ZSCORE" | b"ZCARD" | b"ZREM" | b"XLEN"
-        | b"GETBIT" | b"SETBIT" => resp::wrong_arity(out, name),
+        | b"HMSET" | b"HGET" | b"HEXISTS" | b"HDEL" | b"HLEN" | b"LPUSH" | b"RPUSH" | b"LPOP"
+        | b"RPOP" | b"LLEN" | b"LINDEX" | b"SADD" | b"SREM" | b"SCARD" | b"SISMEMBER"
+        | b"ZSCORE" | b"ZCARD" | b"ZREM" | b"XLEN" | b"GETBIT" | b"SETBIT" => {
+            resp::wrong_arity(out, name)
+        }
         #[cfg(feature = "probabilistic")]
         name if [b"BF.".as_slice(), b"CF.", b"CMS.", b"TOPK.", b"TDIGEST."]
             .iter()

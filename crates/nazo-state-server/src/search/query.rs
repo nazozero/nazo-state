@@ -1252,65 +1252,36 @@ fn execute_mode(
     if clustered && matches!(sort_key, SortKey::None) {
         query_options.scores_requested = true;
     }
-    // INKEYS restricts the domain before top-k. If an excluded neighbour
-    // occupied a slot, widen the ordered candidate prefix on demand. Keep
-    // the original absolute deadline across retries.
-    let mut window = k.unwrap_or_default();
-    let mut postings = 0usize;
-    let report = loop {
-        let query = knn.as_ref().map(|vector| nazo_state::native::search::Knn {
-            count: if k.is_some() { window } else { vector.count },
-            ..*vector
-        });
-        let mut report = match index.query_with_parameters(
-            &filter,
-            query,
-            query_options,
-            &opt.filters,
-            Some(&opt.params),
-        ) {
-            Ok(report) => report,
-            Err(error)
-                if error.kind() == io::ErrorKind::TimedOut
-                    && settings.on_timeout != super::config::TimeoutPolicy::Fail =>
-            {
-                timed_out = true;
-                nazo_state::native::search::QueryResults {
-                    matches: Vec::new(),
-                    prefix_expansions_limited: false,
-                    postings_read: 0,
-                    rank_by_score: false,
-                    text_matches: None,
-                }
+    let report = match index.query_with_parameters(
+        &filter,
+        knn,
+        query_options,
+        &opt.filters,
+        Some(&opt.params),
+    ) {
+        Ok(report) => report,
+        Err(error)
+            if error.kind() == io::ErrorKind::TimedOut
+                && settings.on_timeout != super::config::TimeoutPolicy::Fail =>
+        {
+            timed_out = true;
+            nazo_state::native::search::QueryResults {
+                matches: Vec::new(),
+                prefix_expansions_limited: false,
+                postings_read: 0,
+                rank_by_score: false,
+                text_matches: None,
             }
-            Err(error) => return Err(error),
-        };
-        postings = postings.saturating_add(report.postings_read);
-        if let (Some(keys), Some(requested)) = (&opt.keys, k) {
-            let available = report.matches.len();
-            report.matches.retain(|hit| keys.contains(hit.name));
-            if !timed_out
-                && available == window
-                && window < index.documents()
-                && report.matches.len() < requested
-            {
-                window = window.saturating_mul(2).min(index.documents());
-                continue;
-            }
-            report.matches.truncate(requested);
         }
-        break report;
+        Err(error) => return Err(error),
     };
     if let Some(trace) = profile.as_deref_mut() {
-        trace.index(postings, report.prefix_expansions_limited);
+        trace.index(report.postings_read, report.prefix_expansions_limited);
     }
     let prefix_expansions_limited = report.prefix_expansions_limited;
     let rank_by_score = report.rank_by_score;
     let text_matches = report.text_matches;
     let mut results = report.matches;
-    if k.is_some() {
-        opt.keys = None;
-    }
     filter_and_score(&mut results, &opt, settings);
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Filter and score", results.len());
