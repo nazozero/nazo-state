@@ -1,9 +1,8 @@
 use super::{
-    Id, Native, NativeBackend, StreamFieldsRef, StreamMeta, StreamProducerInfo, StreamRecords,
-    display, first_id,
+    Id, Native, NativeBackend, Pack, StreamFieldsRef, StreamMeta, StreamProducerInfo,
+    StreamRecords, display, first_id,
     groups::{
-        Group, Pending, decode_count, estimate_entries_with_first, missing, open_directory,
-        open_directory_with_remaining, open_directory_with_work, split,
+        Group, Pending, decode_count, estimate_entries_with_first, missing, open_directory, split,
     },
     idempotency, invalid, io, nodes, open,
 };
@@ -42,18 +41,8 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         render: impl FnOnce(StreamInfo<'_>) -> io::Result<T>,
     ) -> io::Result<T> {
-        self.visit_xinfo_stream_with_budget(key, None, render)
-    }
-
-    pub fn visit_xinfo_stream_with_budget<T>(
-        &self,
-        key: &[u8],
-        work: Option<usize>,
-        render: impl FnOnce(StreamInfo<'_>) -> io::Result<T>,
-    ) -> io::Result<T> {
         self.0.native_read(key, |v| {
             let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
-            let remaining = info_work(work, records.count)?;
             let first = StreamRecords::seek(
                 records,
                 ((0, 0), false),
@@ -71,7 +60,7 @@ impl<B: NativeBackend> Native<B> {
             };
             let (base, registry) = nodes::split(records.data)?;
             let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer = idempotency::Registry::information(registry, remaining)?;
+            let producer = idempotency::Registry::decode(registry)?.info();
             render(StreamInfo {
                 nodes: node_info,
                 producer,
@@ -89,27 +78,13 @@ impl<B: NativeBackend> Native<B> {
     pub fn visit_xinfo_groups(
         &self,
         key: &[u8],
-        render: impl FnMut(StreamGroupInfo<'_>) -> io::Result<()>,
-    ) -> io::Result<usize> {
-        self.visit_xinfo_groups_with_budget(key, None, render)
-    }
-
-    pub fn visit_xinfo_groups_with_budget(
-        &self,
-        key: &[u8],
-        work: Option<usize>,
         mut render: impl FnMut(StreamGroupInfo<'_>) -> io::Result<()>,
     ) -> io::Result<usize> {
         self.0.native_read(key, |v| {
             let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
-            if work.is_some_and(|limit| records.count > limit) {
-                return Err(crate::resource_limit("stream info work exceeds budget"));
-            }
-            let groups = open_directory_with_work(split(v)?.1, work)?;
-            let first = first_id(records)?;
+            let groups = open_directory(split(v)?.1)?;
             for (name, state) in &groups {
-                let lag =
-                    lag_with_first(meta, records.count, first, state.last, state.entries_read);
+                let lag = lag(meta, records, state.last, state.entries_read)?;
                 render(StreamGroupInfo {
                     name,
                     last_delivered: display(state.last),
@@ -127,21 +102,11 @@ impl<B: NativeBackend> Native<B> {
         &self,
         key: &[u8],
         group: &[u8],
-        render: impl FnMut(StreamConsumerInfo<'_>) -> io::Result<()>,
-    ) -> io::Result<usize> {
-        self.visit_xinfo_consumers_with_budget(key, group, None, render)
-    }
-
-    pub fn visit_xinfo_consumers_with_budget(
-        &self,
-        key: &[u8],
-        group: &[u8],
-        work: Option<usize>,
         mut render: impl FnMut(StreamConsumerInfo<'_>) -> io::Result<()>,
     ) -> io::Result<usize> {
         self.0.native_read(key, |v| {
             open(Some(v.ok_or_else(no_key)?))?;
-            let groups = open_directory_with_work(split(v)?.1, work)?;
+            let groups = open_directory(split(v)?.1)?;
             let state = groups
                 .get(group)
                 .ok_or_else(|| missing(key, group, "XGROUP"))?;
@@ -167,18 +132,6 @@ impl<B: NativeBackend> Native<B> {
 
 fn no_key() -> io::Error {
     invalid("ERR no such key")
-}
-
-// A live record belongs to exactly one nonempty node. Producer and group
-// entries are independent of the live count; charge them from the same budget
-// before their existing decoders allocate the corresponding containers.
-fn info_work(work: Option<usize>, records: usize) -> io::Result<Option<usize>> {
-    work.map(|limit| {
-        limit
-            .checked_sub(records)
-            .ok_or_else(|| crate::resource_limit("stream info work exceeds budget"))
-    })
-    .transpose()
 }
 
 pub struct StreamFullInfo<'a, 'g> {
@@ -220,6 +173,22 @@ pub struct StreamFullConsumer<'a> {
     pub seen_ms: u64,
     pub active_ms: Option<u64>,
     state: &'a Group,
+}
+
+fn lag(
+    meta: StreamMeta,
+    records: Pack<'_>,
+    last: Id,
+    entries_read: Option<u64>,
+) -> io::Result<Option<i128>> {
+    let first = first_id(records)?;
+    Ok(lag_with_first(
+        meta,
+        records.count,
+        first,
+        last,
+        entries_read,
+    ))
 }
 
 fn lag_with_first(
@@ -322,25 +291,10 @@ impl<B: NativeBackend> Native<B> {
         count: usize,
         render: impl FnOnce(StreamFullInfo<'_, '_>) -> io::Result<T>,
     ) -> io::Result<T> {
-        self.visit_xinfo_stream_full_with_budget(key, count, None, render)
-    }
-
-    pub fn visit_xinfo_stream_full_with_budget<T>(
-        &self,
-        key: &[u8],
-        count: usize,
-        work: Option<usize>,
-        render: impl FnOnce(StreamFullInfo<'_, '_>) -> io::Result<T>,
-    ) -> io::Result<T> {
         self.0.native_read(key, |v| {
             let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
-            let mut remaining = info_work(work, records.count)?;
             let first = first_id(records)?;
-            let raw_groups = split(v)?.1;
-            let directory = match &mut remaining {
-                Some(work) => open_directory_with_remaining(raw_groups, work)?,
-                None => open_directory(raw_groups)?,
-            };
+            let directory = open_directory(split(v)?.1)?;
             let view = StreamRecords::seek(
                 records,
                 ((0, 0), false),
@@ -349,7 +303,7 @@ impl<B: NativeBackend> Native<B> {
             )?;
             let (base, registry) = nodes::split(records.data)?;
             let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer = idempotency::Registry::information(registry, remaining)?;
+            let producer = idempotency::Registry::decode(registry)?.info();
             render(StreamFullInfo {
                 nodes: node_info,
                 producer,

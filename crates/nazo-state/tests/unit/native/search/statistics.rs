@@ -51,11 +51,6 @@ fn invalid_revisions_are_counted_once_and_reclaimed_with_their_sources() {
     };
     refresh(&mut index);
     let empty = index.statistics().memory_bytes();
-    assert!(index.statistics_bounded(0).is_err());
-    assert_eq!(
-        index.statistics_bounded(16_384).unwrap().memory_bytes(),
-        empty
-    );
     native.hset(b"d:bad", b"n", b"not a number").unwrap();
     refresh(&mut index);
     assert_eq!(index.documents(), 0);
@@ -76,11 +71,6 @@ fn invalid_revisions_are_counted_once_and_reclaimed_with_their_sources() {
     native.hset(b"d:bad", b"n", b"42").unwrap();
     refresh(&mut index);
     assert_eq!(index.documents(), 1);
-    let measured = index.statistics();
-    let bounded = index.statistics_bounded(16_384).unwrap();
-    assert_eq!(bounded.documents, measured.documents);
-    assert_eq!(bounded.memory_bytes(), measured.memory_bytes());
-    assert_eq!(bounded.records, measured.records);
     assert!(index.data.rejected.is_empty());
     assert_eq!(index.index_errors().count, 2);
     native.hset(b"d:bad", b"n", b"invalid").unwrap();

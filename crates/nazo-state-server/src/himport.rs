@@ -71,11 +71,7 @@ impl Fieldsets {
         } else if sub.eq_ignore_ascii_case(b"SET") {
             let fieldset = self.0.as_ref().and_then(|sets| sets.get(args.at(3)));
             let values: Vec<_> = args.tail(4).collect();
-            match Native::new(Adapter::new(db)).himport(
-                args.at(2),
-                fieldset.map(Arc::as_ref),
-                &values,
-            ) {
+            match Native::new(Adapter(db)).himport(args.at(2), fieldset.map(Arc::as_ref), &values) {
                 Ok(()) => out.extend_from_slice(resp::OK),
                 Err(error) if error.kind() == io::ErrorKind::InvalidInput => {
                     native_error(out, &error)

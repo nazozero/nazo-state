@@ -47,7 +47,10 @@ use std::{
 
 const MAX_LOADED: usize = 128;
 const MAX_EVAL: usize = 500;
-use crate::script_budget::SCRIPT_FRAME_BYTES as MAX_REPLY_FRAME;
+use crate::resp::MAX_FRAME as MAX_REPLY_FRAME;
+// Bound conversion work independently of command arity. Charge at least
+// one VM Value per node, including empty strings and nested arrays.
+const MAX_REPLY_NODES: usize = vm::VM_MEMORY / std::mem::size_of::<omnilua::Value>();
 
 type ScriptId = [u8; 40];
 
@@ -325,7 +328,7 @@ pub(super) fn dispatch(
         database,
         waiters,
         &eval.keys,
-        eval.scope_required,
+        eval.script.policy.global_scope,
         |store, query| {
             eval.run(
                 &waiters.scripts,
@@ -344,13 +347,8 @@ pub(super) fn dispatch(
 
 /// A query borrows the already-entered catalog and storage scope. No nested
 /// acquisition and no service-path dispatch cost.
-pub(super) type ScriptQuery<'a> = dyn for<'args> Fn(
-        Args<'args>,
-        RespVersion,
-        &mut Vec<u8>,
-        &mut crate::commands::NativeExecution<'_>,
-    ) -> io::Result<bool>
-    + 'a;
+pub(super) type ScriptQuery<'a> =
+    dyn for<'args> Fn(Args<'args>, RespVersion, &mut Vec<u8>) -> io::Result<bool> + 'a;
 
 pub(crate) const SOURCE_LIMIT: usize = vm::MAX_SOURCE;
 
@@ -586,7 +584,6 @@ struct Eval<'a> {
     json_config: cjson::Config,
     cached: Option<(ScriptId, Arc<[u8]>)>,
     read_only: bool,
-    scope_required: bool,
 }
 
 impl<'a> Eval<'a> {
@@ -664,7 +661,6 @@ impl<'a> Eval<'a> {
             cache.put(source, Admission::Eval)?;
         }
         let read_only = read_only_verb || script.policy.no_writes;
-        let scope_required = !direct_call;
         keys.sort_unstable();
         keys.dedup();
         Ok(Some(Self {
@@ -674,7 +670,6 @@ impl<'a> Eval<'a> {
             json_config,
             cached,
             read_only,
-            scope_required,
         }))
     }
 
@@ -1053,24 +1048,17 @@ fn execute_nested_with(
             );
             return Ok(Ok(reply));
         };
-        let mut emit = Some(emit_read);
-        let mut sink = |out: &mut Vec<u8>, read: ReadReply<'_>| {
-            if let Some(emit) = emit.take() {
-                emit(out, read);
-            }
-        };
-        let mut execution = crate::commands::NativeExecution {
-            budget: crate::script_budget::EXECUTION,
-            sink: Some(&mut sink),
-        };
-        if let Err(error) = query(args, inner, &mut reply, &mut execution) {
+        if let Err(error) = query(args, inner, &mut reply) {
             if error
                 .get_ref()
                 .is_some_and(|cause| cause.is::<crate::pipeline::UndeclaredKey>())
             {
                 return Ok(Err("script accessed an undeclared key"));
             }
-            if error.kind() == io::ErrorKind::InvalidInput {
+            if matches!(
+                error.kind(),
+                io::ErrorKind::InvalidInput | io::ErrorKind::Unsupported
+            ) {
                 reply.clear();
                 crate::commands::native_error(&mut reply, &error);
             } else {
@@ -1082,15 +1070,20 @@ fn execute_nested_with(
         }
         return Ok(Ok(reply));
     }
-    let result = engine::execute_version_with::<false, true>(
+    let _clock = crate::command_clock::ensure();
+    let probe = crate::diagnostics::Probe::start(args);
+    let mut direct = 0;
+    let result = engine::execute_observed::<false, _>(
         store,
         args,
         Some(name),
         &mut reply,
         inner,
-        crate::script_budget::EXECUTION,
-        emit_read,
+        |out, read| {
+            direct = emit_read(out, read);
+        },
     );
+    probe.finish(args, &reply, direct);
     if let Err(error) = result {
         if error
             .get_ref()
@@ -1098,7 +1091,10 @@ fn execute_nested_with(
         {
             return Ok(Err("script accessed an undeclared key"));
         }
-        if error.kind() == io::ErrorKind::InvalidInput {
+        if matches!(
+            error.kind(),
+            io::ErrorKind::InvalidInput | io::ErrorKind::Unsupported
+        ) {
             reply.clear();
             crate::commands::native_error(&mut reply, &error);
         } else {
@@ -1108,263 +1104,31 @@ fn execute_nested_with(
     Ok(Ok(reply))
 }
 
-fn integer_reply_size(n: i64) -> usize {
-    n.unsigned_abs().checked_ilog10().unwrap_or(0) as usize + usize::from(n < 0) + 4
-}
-
 fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion) -> Option<usize> {
     match read {
-        ReadReply::Null | ReadReply::Value { bytes: None, .. } => Some(resp::nil(inner).len()),
-        ReadReply::Status(s) => Some(s.len() + 3),
-        ReadReply::Integer(n) => Some(integer_reply_size(*n)),
-        ReadReply::Score(_) => Some(48),
-        ReadReply::Scores(values) if values.len() < MAX_ARGUMENTS => Some(8 + values.len() * 48),
-        ReadReply::RankScore(_, _) => Some(80),
-        ReadReply::Unsigned(n) => Some(if *n <= i64::MAX as u64 {
-            integer_reply_size(*n as i64)
-        } else {
-            30
-        }),
-        ReadReply::BorrowedScores(page) => {
-            page.wire_bound(inner, crate::script_budget::reply_limits())
-        }
-        ReadReply::IndexedValues(page) => page.wire_bound(crate::script_budget::reply_limits()),
-        ReadReply::Coordinates(points)
-            if 1 + points.len() + 2 * points.iter().flatten().count() <= MAX_ARGUMENTS =>
-        {
-            Some(8 + points.len() * 80)
-        }
-        ReadReply::GeoHits(page) => page.wire_bound(crate::script_budget::reply_limits()),
-        ReadReply::NumericFields(fields) if fields.len() * 2 < MAX_ARGUMENTS => Some(
-            8 + fields
-                .iter()
-                .map(|(name, _)| name.len() + 48)
-                .sum::<usize>(),
-        ),
-        ReadReply::Selection(page) => crate::engine::selection::selection_bound(
-            page.key,
-            page.rows.view(),
-            inner,
-            crate::script_budget::reply_limits(),
-        ),
-
-        ReadReply::OptionalIntegers(values) if values.len() < MAX_ARGUMENTS => Some(
-            3 + resp::decimal_digits(values.len())
-                + values
-                    .iter()
-                    .map(|v| v.map_or(resp::nil(inner).len(), integer_reply_size))
-                    .sum::<usize>(),
-        ),
-        #[cfg(feature = "json")]
-        ReadReply::JsonValues(page) => Some(page.wire_bound),
-        #[cfg(feature = "json")]
-        ReadReply::JsonRead(page) => Some(page.wire_bound),
-        #[cfg(feature = "json")]
-        ReadReply::JsonDocument(page) => Some(page.wire_bound),
-        #[cfg(any(feature = "probabilistic", feature = "vector"))]
-        ReadReply::Boolean(_) => Some(4),
-        #[cfg(feature = "vector")]
-        ReadReply::VectorInfo(_) => Some(512),
-        #[cfg(feature = "vector")]
-        ReadReply::VectorHits(page) => page.wire_bound(inner, crate::script_budget::reply_limits()),
-        #[cfg(feature = "vector")]
-        ReadReply::VectorEmbedding(values) => Some(8 + values.len() * 40),
-        #[cfg(feature = "vector")]
-        ReadReply::VectorRaw(raw) => Some(128 + raw.data.len()),
-        #[cfg(feature = "vector")]
-        ReadReply::VectorLinks(page) => {
-            page.wire_bound(inner, crate::script_budget::reply_limits())
-        }
-        // Fixed-size response: at most two numbers, regardless of series size.
-        #[cfg(feature = "timeseries")]
-        ReadReply::IntegerDouble(_) => Some(64),
-        #[cfg(feature = "timeseries")]
-        ReadReply::SeriesRows(rows) if rows.len() * 3 < MAX_ARGUMENTS => Some(8 + rows.len() * 64),
-        #[cfg(feature = "timeseries")]
-        ReadReply::SeriesAligned(page) => page.wire_bound(crate::script_budget::reply_limits()),
-        #[cfg(feature = "timeseries")]
-        ReadReply::SeriesQuery(page) => page.wire_bound(crate::script_budget::reply_limits()),
-        #[cfg(feature = "timeseries")]
-        ReadReply::SeriesInfo(page) => page
-            .as_ref()?
-            .wire_bound(crate::script_budget::reply_limits()),
-        #[cfg(feature = "probabilistic")]
-        ReadReply::SketchFlags { values, .. } if values.len() < MAX_ARGUMENTS => Some(
-            8 + values
-                .iter()
-                .map(|value| {
-                    value
-                        .as_ref()
-                        .map_or_else(|e| e.to_string().len() + 3, |_| 4)
-                })
-                .sum::<usize>(),
-        ),
-        #[cfg(any(feature = "probabilistic", feature = "timeseries"))]
-        ReadReply::IntegerResults { values, .. } if values.len() < MAX_ARGUMENTS => Some(
-            8 + values
-                .iter()
-                .map(|value| {
-                    value
-                        .as_ref()
-                        .map_or_else(|e| e.to_string().len() + 8, |_| 24)
-                })
-                .sum::<usize>(),
-        ),
-        #[cfg(feature = "probabilistic")]
-        ReadReply::SketchItems(rows) if rows.len() < MAX_ARGUMENTS => {
-            let size = rows.iter().try_fold(8usize, |size, row| {
-                let len = match row {
-                    Ok(Some(item)) => crate::commands::probabilistic::topk_member(item).len() + 16,
-                    Ok(None) => 8,
-                    Err(e) => e.to_string().len() + 3,
-                };
-                size.checked_add(len)
-            })?;
-            (size <= MAX_REPLY_FRAME).then_some(size)
-        }
-        #[cfg(feature = "probabilistic")]
-        ReadReply::SketchList { rows, with_count }
-            if rows.len() * if *with_count { 2 } else { 1 } < MAX_ARGUMENTS =>
-        {
-            let size = rows.iter().try_fold(8usize, |size, (item, _)| {
-                size.checked_add(
-                    crate::commands::probabilistic::topk_member(item).len()
-                        + 16
-                        + if *with_count { 24 } else { 0 },
-                )
-            })?;
-            (size <= MAX_REPLY_FRAME).then_some(size)
-        }
-        #[cfg(feature = "probabilistic")]
-        ReadReply::SketchChunk(chunk) => Some(40 + chunk.data.map_or(0, <[u8]>::len)),
-        #[cfg(feature = "probabilistic")]
-        ReadReply::SketchDouble(_) => Some(40),
-        #[cfg(feature = "probabilistic")]
-        ReadReply::SketchDoubles(values) if values.len() < MAX_ARGUMENTS => {
-            Some(8 + 40 * values.len())
-        }
-        #[cfg(feature = "probabilistic")]
-        ReadReply::SketchInfo { fields, .. } if fields.len() * 2 < MAX_ARGUMENTS => Some(
-            8 + fields
-                .iter()
-                .map(|(name, _)| name.len() + 32)
-                .sum::<usize>(),
-        ),
-        ReadReply::StreamRange(page) => Some(page.wire_bound()),
-        ReadReply::StreamBatch(page) => Some(page.wire_bound()),
-        ReadReply::GroupRead(page) => Some(page.as_ref().expect("reply present").wire_bound()),
-        ReadReply::ClaimRead(page) => Some(page.as_ref().expect("reply present").wire_bound()),
-        ReadReply::StreamInfo(page) => Some(page.as_ref().expect("reply present").wire_bound()),
-        ReadReply::Scan(page) => Some(page.wire_bound()),
-        ReadReply::Collection(page) => Some(page.as_ref()?.wire_bound()),
-        ReadReply::HashPairs(page) => Some(page.bound),
-        #[cfg(feature = "search")]
-        ReadReply::Suggestion(page) => Some(page.bound),
-        ReadReply::DecimalPair(values) => {
-            Some(8 + values.iter().map(|v| v.len() + 16).sum::<usize>())
-        }
-        ReadReply::Lcs(page, _) => {
-            Some(64 + page.as_ref().expect("reply present").matches.len() * 128)
-        }
-        ReadReply::PendingSummary(_, bound) | ReadReply::PendingRows(_, bound) => Some(*bound),
-        ReadReply::Numbers { values, boolean } if values.len() < MAX_ARGUMENTS => Some(
-            3 + resp::decimal_digits(values.len())
-                + if *boolean {
-                    values.len() * 4
-                } else {
-                    values
-                        .iter()
-                        .copied()
-                        .map(integer_reply_size)
-                        .sum::<usize>()
-                },
-        ),
-        ReadReply::Value {
-            bytes: Some(bytes), ..
-        } if bytes.len() <= MAX_BYTES => Some(bytes.len() + resp::decimal_digits(bytes.len()) + 5),
-        #[cfg(feature = "search")]
-        ReadReply::SearchAggregate(page) => Some(page.as_ref().expect("reply present").bound),
-        #[cfg(feature = "search")]
-        ReadReply::Hybrid(page) => Some(page.as_ref().expect("reply present").bound),
-        #[cfg(feature = "search")]
-        ReadReply::LegacyDocuments(page) => Some(page.as_ref().expect("reply present").bound),
-        #[cfg(feature = "search")]
-        ReadReply::Spell(page) => Some(page.bound),
-        #[cfg(feature = "search")]
-        ReadReply::SearchProjection(page) => Some(page.as_ref().expect("reply present").bound()),
-        #[cfg(feature = "search")]
-        ReadReply::SearchProfile(page) => Some(page.bound),
-        #[cfg(feature = "search")]
-        ReadReply::SearchStatusNames(names) => Some(
-            names
-                .iter()
-                .fold(16usize, |sum, name| sum.saturating_add(name.len() + 8)),
-        ),
-        #[cfg(feature = "search")]
-        ReadReply::SearchPlan(text, lines) => {
-            Some(text.len().saturating_mul(2).saturating_add(if *lines {
-                text.split('\n').count() * 3 + 8
-            } else {
-                16
-            }))
-        }
-        #[cfg(feature = "search")]
-        ReadReply::SearchSynonyms(terms) => {
-            Some(terms.iter().fold(32usize, |sum, (term, groups)| {
-                groups
-                    .iter()
-                    .fold(sum.saturating_add(term.len() + 32), |sum, group| {
-                        sum.saturating_add(group.len() + 16)
-                    })
-            }))
-        }
-        #[cfg(feature = "search")]
-        ReadReply::SearchFields(page) => {
-            match page.wire_bound(inner, crate::script_budget::reply_limits()) {
-                Some(size) => Some(size),
-                None => {
-                    resp::error(out, "-ERR command reply exceeds budget");
-                    None
-                }
+        ReadReply::Value { bytes, .. } => Some(bytes.map_or(resp::nil(inner).len(), |v| {
+            v.len() + resp::decimal_digits(v.len()) + 5
+        })),
+        ReadReply::Array(values) if values.len() < MAX_REPLY_NODES => {
+            if let Ok(size) = resp::array_size_version(values, inner)
+                && size <= MAX_REPLY_FRAME
+            {
+                return Some(size);
             }
-        }
-        #[cfg(feature = "search")]
-        ReadReply::SearchIds(page) => {
-            match page.wire_bound(inner, crate::script_budget::reply_limits()) {
-                Some(size) => Some(size),
-                None => {
-                    resp::error(out, "-ERR command reply exceeds budget");
-                    None
-                }
-            }
-        }
-        ReadReply::Array(values) | ReadReply::Set(values)
-            if values.len() < MAX_ARGUMENTS
-                && values
-                    .iter()
-                    .flatten()
-                    .all(|bytes| bytes.len() <= MAX_BYTES) =>
-        {
-            match resp::array_size_version(values, inner) {
-                Ok(size) if size <= MAX_REPLY_FRAME => Some(size),
-                _ => {
-                    resp::error(out, "-ERR command reply exceeds budget");
-                    None
-                }
-            }
+            resp::error(out, "-ERR script reply exceeds limits");
+            None
         }
         _ => {
-            resp::error(out, "-ERR command reply exceeds budget");
+            resp::error(out, "-ERR script reply exceeds limits");
             None
         }
     }
 }
-
 fn nested_reply(lua: &Lua, reply: &[u8], inner: RespVersion) -> omnilua::Result<Value> {
     let limits = resp_codec::Limits {
         max_frame: MAX_REPLY_FRAME,
         max_bulk: MAX_BYTES,
-        max_items: MAX_ARGUMENTS,
+        max_items: MAX_REPLY_NODES,
     };
     let Some((frame, _)) = resp_codec::decode(reply, inner, limits)
         .map_err(|_| invalid("invalid script command reply"))?

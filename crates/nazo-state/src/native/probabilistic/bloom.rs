@@ -52,7 +52,7 @@ fn ratio(value: f64) -> String {
     }
 }
 impl<'a> BloomFilter<'a> {
-    fn layout(mut capacity: u64, error: f64, options: u32) -> io::Result<(u64, f64, u8, usize)> {
+    fn new(mut capacity: u64, error: f64, options: u32) -> io::Result<Self> {
         if capacity == 0 {
             return Err(invalid("ERR capacity must be greater than 0"));
         }
@@ -96,19 +96,6 @@ impl<'a> BloomFilter<'a> {
             .and_then(|bits| bits.checked_add(63))
             .and_then(|bits| (bits / 64).checked_mul(8))
             .ok_or_else(|| invalid("ERR allocation failed"))?;
-        Ok((capacity, per, power, bytes))
-    }
-
-    fn new<const BOUNDED: bool>(
-        capacity: u64,
-        error: f64,
-        options: u32,
-        byte_limit: usize,
-    ) -> io::Result<Self> {
-        let (capacity, per, power, bytes) = Self::layout(capacity, error, options)?;
-        if BOUNDED && bytes > byte_limit {
-            return Err(crate::resource_limit("sketch exceeds value budget"));
-        }
         Ok(Self {
             capacity,
             error,
@@ -165,40 +152,22 @@ impl<'a> BloomFilter<'a> {
     }
 }
 impl<'a> Bloom<'a> {
-    fn initial_scalable(capacity: u64, expansion: u32, scalable: bool) -> io::Result<bool> {
+    pub fn new(capacity: u64, error: f64, expansion: u32, scalable: bool) -> io::Result<Self> {
         if capacity == 0 || capacity > 1_073_741_824 {
             return Err(invalid("ERR capacity must be in the range [1, 1073741824]"));
         }
         if expansion > 32768 {
             return Err(invalid("ERR expansion must be in the range [0, 32768]"));
         }
-        Ok(scalable && expansion != 0)
-    }
-
-    /// Initial filter footprint in the same accounting units as info().
-    pub fn initial_memory_usage(
-        capacity: u64,
-        error: f64,
-        expansion: u32,
-        scalable: bool,
-    ) -> io::Result<usize> {
-        let scalable = Self::initial_scalable(capacity, expansion, scalable)?;
-        let (_, _, _, bytes) =
-            BloomFilter::layout(capacity, error * if scalable { 0.5 } else { 1. }, 5)?;
-        Ok(bytes.saturating_add(96))
-    }
-
-    pub fn new(capacity: u64, error: f64, expansion: u32, scalable: bool) -> io::Result<Self> {
-        let scalable = Self::initial_scalable(capacity, expansion, scalable)?;
+        let scalable = scalable && expansion != 0;
         Ok(Self {
             expansion,
             scalable,
             options: 5,
-            filters: vec![BloomFilter::new::<false>(
+            filters: vec![BloomFilter::new(
                 capacity,
                 error * if scalable { 0.5 } else { 1. },
                 5,
-                0,
             )?],
         })
     }
@@ -258,16 +227,6 @@ impl<'a> Bloom<'a> {
         self.filters.iter().rev().any(|f| f.contains(hash))
     }
     pub fn add(&mut self, item: &[u8]) -> io::Result<bool> {
-        self.add_impl::<false>(item, 0)
-    }
-    pub fn add_bounded(&mut self, item: &[u8], byte_limit: usize) -> io::Result<bool> {
-        self.add_impl::<true>(item, byte_limit)
-    }
-    fn add_impl<const BOUNDED: bool>(
-        &mut self,
-        item: &[u8],
-        byte_limit: usize,
-    ) -> io::Result<bool> {
         let hash = self.hash(item);
         if self.filters.iter().rev().any(|f| f.contains(hash)) {
             return Ok(false);
@@ -281,19 +240,8 @@ impl<'a> Bloom<'a> {
                 .capacity
                 .checked_mul(u64::from(self.expansion))
                 .ok_or_else(|| invalid("ERR allocation failed"))?;
-            let remaining = if BOUNDED {
-                byte_limit
-                    .checked_sub(self.info().bytes.saturating_add(64))
-                    .ok_or_else(|| crate::resource_limit("sketch exceeds value budget"))?
-            } else {
-                0
-            };
-            self.filters.push(BloomFilter::new::<BOUNDED>(
-                capacity,
-                last.error * 0.5,
-                self.options,
-                remaining,
-            )?);
+            self.filters
+                .push(BloomFilter::new(capacity, last.error * 0.5, self.options)?);
         }
         self.filters.last_mut().expect("first filter").add(hash);
         Ok(true)
@@ -421,15 +369,6 @@ impl Bloom<'_> {
         (0, Cow::Borrowed(&[]))
     }
     pub fn from_dump(bytes: &[u8]) -> io::Result<Bloom<'static>> {
-        Self::from_dump_impl::<false>(bytes, 0)
-    }
-    pub fn from_dump_bounded(bytes: &[u8], byte_limit: usize) -> io::Result<Bloom<'static>> {
-        Self::from_dump_impl::<true>(bytes, byte_limit)
-    }
-    fn from_dump_impl<const BOUNDED: bool>(
-        bytes: &[u8],
-        byte_limit: usize,
-    ) -> io::Result<Bloom<'static>> {
         let bad = || invalid("ERR received bad data");
         let mut rd = Reader(bytes);
         let items = rd.u64().map_err(|_| bad())?;
@@ -440,7 +379,6 @@ impl Bloom<'_> {
             return Err(bad());
         }
         let mut filters = Vec::new();
-        let mut allocated = 32usize;
         for _ in 0..n {
             let bytes = usize::try_from(rd.u64()?).map_err(|_| bad())?;
             let bits = rd.u64()?;
@@ -463,12 +401,6 @@ impl Bloom<'_> {
                 data: Cow::Borrowed(&[]),
             };
             filter.validate_size(bytes).map_err(|_| bad())?;
-            if BOUNDED {
-                allocated = allocated.saturating_add(bytes).saturating_add(64);
-                if allocated > byte_limit {
-                    return Err(crate::resource_limit("sketch exceeds value budget"));
-                }
-            }
             filter.data = Cow::Owned(zeros(bytes)?);
             filters.push(filter);
         }

@@ -165,13 +165,15 @@ fn staged_cache_requires_successful_publication() {
 }
 
 #[test]
-fn core_script_success_is_projected_without_internal_resp() {
+fn script_calls_use_native_reads_and_preserve_service_replies() {
     let db = crate::memory::Memory::new(2);
     for inner in [RespVersion::Resp2, RespVersion::Resp3] {
         let registry = interrupt::Registry::default();
         let turn = registry.begin(interrupt::Kind::Eval).unwrap();
         let cases: &[&[&[u8]]] = &[
             &[b"SET", b"a", b"1"],
+            &[b"GET", b"a"],
+            &[b"MGET", b"a", b"a"],
             &[b"SET", b"a", b"2", b"XX", b"GET"],
             &[b"GETSET", b"a", b"3"],
             &[b"INCR", b"a"],
@@ -263,13 +265,11 @@ fn core_script_success_is_projected_without_internal_resp() {
             )
             .unwrap()
             .unwrap_or_else(|error| panic!("{args:?}: {error}"));
-            assert!(
-                wire.is_empty(),
-                "{:?}: {:?}",
-                args,
-                String::from_utf8_lossy(&wire)
-            );
-            let reply = projected.expect("native reply projection");
+            if matches!(args[0], b"GET" | b"MGET" | b"GETDEL") {
+                assert!(projected.is_some(), "{args:?} must borrow its result");
+            }
+            assert_eq!(projected.is_some(), wire.is_empty(), "{args:?}");
+            let reply = projected.unwrap_or(wire);
             assert!(!reply.starts_with(b"-"), "{:?}: {:?}", args, reply);
         }
     }

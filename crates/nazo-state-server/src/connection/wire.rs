@@ -48,8 +48,6 @@ pub(super) fn emit_wire_reply(
                 resp::bulk(out, value);
             }
         }
-        #[cfg(feature = "lua")]
-        scalar => scalar.append(out, version),
     }
     direct_reply_bytes
 }

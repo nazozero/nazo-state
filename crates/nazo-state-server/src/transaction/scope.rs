@@ -245,21 +245,18 @@ pub(super) fn run_scoped_script(
     let search = waiters.search.scope(waiters.search_distributed());
     db.command_scope(|read| {
         let mut rows = ScopeRows::new(read);
-        let scope_policy = crate::script_budget::transaction_scope(
-            Some(crate::pipeline::DeclaredKeys::Scoped { physical, logical }),
+        let scope_policy = crate::pipeline::ScopePolicy {
+            declared: Some(crate::pipeline::DeclaredKeys::Scoped { physical, logical }),
             database,
-        );
+        };
         let engine = Staged::new(&[], &mut rows)
             .with_transaction_config(db, waiters)
             .with_publications(publications)
             .with_scope_policy(&scope_policy);
         let scoped = Database::new(&engine, database).with_waiters(waiters);
         #[cfg(feature = "search")]
-        let query = |args: resp::Args<'_>,
-                     version: RespVersion,
-                     out: &mut Vec<u8>,
-                     execution: &mut crate::commands::NativeExecution<'_>| {
-            search.run_with_budget(&engine, DatabaseId(database), args, version, out, execution)
+        let query = |args: resp::Args<'_>, version: RespVersion, out: &mut Vec<u8>| {
+            search.run(&engine, DatabaseId(database), args, version, out)
         };
         let reply = run(
             crate::engine::DynEngineRef(&scoped),
@@ -797,7 +794,7 @@ impl Transaction {
                             "-ERR scripting is not supported with projected rows in whole-store transactions",
                         );
                     } else {
-                        let scope_policy = crate::script_budget::queued_scope(args, Some(DatabaseId(selected)), selected);
+                        let scope_policy = crate::pipeline::ScopePolicy { declared: Some(crate::pipeline::DeclaredKeys::Queued {args,count: crate::scripting::eval_key_count(args).unwrap_or(0), database:Some(DatabaseId(selected))}), database:selected };
                         let staged = staged.with_scope_policy(&scope_policy);
                         let database = Database::new(&staged, selected).with_waiters(waiters);
                         let indexed = |key: &[u8]| {
@@ -805,9 +802,9 @@ impl Transaction {
                                 && DatabaseId(selected).with_key(key, |physical| db.search_matches(physical))
                         };
                         #[cfg(feature = "search")]
-                        let query = |args: resp::Args<'_>, version: RespVersion, out: &mut Vec<u8>, execution: &mut crate::commands::NativeExecution<'_>| {
+                        let query = |args: resp::Args<'_>, version: RespVersion, out: &mut Vec<u8>| {
                             search.as_ref().expect("planned search scope")
-                                .run_with_budget(&staged, DatabaseId(selected), args, version, out, execution)
+                                .run(&staged, DatabaseId(selected), args, version, out)
                         };
                         #[cfg(feature = "search")]
                         let query: Option<&crate::scripting::ScriptQuery<'_>> = Some(&query);
@@ -850,7 +847,7 @@ impl Transaction {
                     reply_start,
                 )?;
                 #[cfg(feature = "search")]
-                sets.project_documents(&crate::commands::Adapter::new(&staged))?;
+                sets.project_documents(&crate::commands::Adapter(&staged))?;
                 if super::reply_exceeds_limit(&replies, &reply, reply_start) {
                     return Err(io::Error::other("transaction result exceeds service limit"));
                 }

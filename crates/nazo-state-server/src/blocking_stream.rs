@@ -144,7 +144,7 @@ impl Block {
         db: &impl Engine,
     ) -> io::Result<Self> {
         let store = Database::new(db, database.0);
-        let native = nazo_state::native::Native::new(commands::Adapter::new(&store));
+        let native = nazo_state::native::Native::new(commands::Adapter(&store));
         let ids = native.xread_cursors(&request.keys, &request.ids)?;
         let spec = groups::Delivery {
             group: &[],
@@ -358,7 +358,7 @@ impl Block {
         }
         if let Some(ids) = &self.plain {
             let store = Database::new(db, self.db.0);
-            let native = nazo_state::native::Native::new(commands::Adapter::new(&store));
+            let native = nazo_state::native::Native::new(commands::Adapter(&store));
             let keys: Vec<_> = self.keys.iter().map(|(key, _)| key.as_slice()).collect();
             let ids: Vec<_> = ids.iter().map(Vec::as_slice).collect();
             let start = out.len();

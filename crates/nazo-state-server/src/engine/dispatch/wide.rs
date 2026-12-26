@@ -18,7 +18,7 @@ fn unique<'a>(keys: impl Iterator<Item = &'a [u8]>) -> DistinctKeys<'a> {
     (names, index)
 }
 
-pub(super) fn read<const TYPED: bool, E: Engine>(
+pub(super) fn read<E: Engine>(
     db: &E,
     a: Args<'_>,
     out: &mut Vec<u8>,
@@ -26,39 +26,23 @@ pub(super) fn read<const TYPED: bool, E: Engine>(
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     if !mget && db.is_staged() && db.set_backend().is_some() {
-        let count = super::exists(db, a)?;
-        #[cfg(feature = "lua")]
-        if TYPED {
-            emit(out, ReadReply::Integer(count));
-            return Ok(());
-        }
-        int(out, count);
+        int(out, super::exists(db, a)?);
         return Ok(());
     }
     let (names, index) = unique(a.tail(1));
     if mget {
-        Native::new(crate::commands::Adapter::new(db)).mread(&names, |rows| {
+        Native::new(crate::commands::Adapter(db)).mread(&names, |rows| {
             let expanded: Vec<_> = a.tail(1).map(|k| rows[index[k]]).collect();
             emit(out, ReadReply::Array(&expanded));
         })
     } else {
         db.read_many_dyn(&names, |rows| {
             let count = a.tail(1).filter(|k| rows[index[k]].is_some()).count();
-            #[cfg(feature = "lua")]
-            if TYPED {
-                emit(out, ReadReply::Integer(count as i64));
-                return;
-            }
             int(out, count as i64);
         })
     }
 }
-pub(super) fn remove<const TYPED: bool>(
-    db: &impl Engine,
-    a: Args<'_>,
-    out: &mut Vec<u8>,
-    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
-) -> io::Result<()> {
+pub(super) fn remove(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     let (names, _) = unique(a.tail(1));
     let count = db.indexed_commit(&names, |original| {
         let count = original.iter().filter(|row| row.is_some()).count();
@@ -75,33 +59,16 @@ pub(super) fn remove<const TYPED: bool>(
             .collect();
         Ok((changes, count))
     })?;
-    #[cfg(feature = "lua")]
-    if TYPED {
-        emit(out, ReadReply::Integer(count as i64));
-        return Ok(());
-    }
-    let _ = emit;
     int(out, count as i64);
     Ok(())
 }
-pub(super) fn set<const TYPED: bool>(
-    db: &impl Engine,
-    a: Args<'_>,
-    out: &mut Vec<u8>,
-    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
-) -> io::Result<()> {
+pub(super) fn set(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     let (names, index) = unique(a.tail(1).step_by(2));
     let mut pairs: Vec<_> = names.into_iter().map(|name| (name, &[][..])).collect();
     for i in (1..a.len()).step_by(2) {
         pairs[index[a.at(i)]].1 = a.at(i + 1);
     }
-    Native::new(crate::commands::Adapter::new(db)).mset(&pairs)?;
-    #[cfg(feature = "lua")]
-    if TYPED {
-        emit(out, ReadReply::Status(b"OK"));
-        return Ok(());
-    }
-    let _ = emit;
+    Native::new(crate::commands::Adapter(db)).mset(&pairs)?;
     out.extend_from_slice(OK);
     Ok(())
 }

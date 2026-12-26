@@ -207,40 +207,23 @@ impl Index {
     }
     /// Live tree objects and coordinate payloads; allocator bookkeeping and
     /// opaque spare capacity of the dependency's branch vectors are excluded.
-    pub(super) fn bytes_with_work<const BOUNDED: bool>(
-        &self,
-        work: &mut super::statistics::StatisticsWork<BOUNDED>,
-    ) -> std::io::Result<usize> {
-        fn node<const BOUNDED: bool>(
-            value: &RTreeNode<Entry>,
-            work: &mut super::statistics::StatisticsWork<BOUNDED>,
-        ) -> std::io::Result<usize> {
-            work.charge(1)?;
-            Ok(match value {
+    pub fn bytes(&self) -> usize {
+        fn node(value: &RTreeNode<Entry>) -> usize {
+            match value {
                 RTreeNode::Leaf(entry) => {
-                    if let Kind::Polygon(polygon) = &entry.shape.kind {
-                        work.charge(polygon.interiors().len())?;
-                    }
                     size_of::<RTreeNode<Entry>>()
                         + entry.name.capacity()
                         + entry.shape.bytes()
                         + 2 * size_of::<usize>()
                 }
                 RTreeNode::Parent(parent) => {
-                    let mut bytes = size_of::<RTreeNode<Entry>>();
-                    for child in parent.children() {
-                        bytes += node(child, work)?;
-                    }
-                    bytes
+                    size_of::<RTreeNode<Entry>>()
+                        + parent.children().iter().map(node).sum::<usize>()
                 }
-            })
+            }
         }
-        work.charge(self.empty.len())?;
-        let mut bytes = size_of::<Self>();
-        for child in self.tree.root().children() {
-            bytes += node(child, work)?;
-        }
-        Ok(bytes
+        size_of::<Self>()
+            + self.tree.root().children().iter().map(node).sum::<usize>()
             + self
                 .empty
                 .iter()
@@ -250,7 +233,7 @@ impl Index {
                         + size_of::<Shape>()
                         + 2 * size_of::<usize>()
                 })
-                .sum::<usize>())
+                .sum::<usize>()
     }
 }
 fn geoid() -> &'static Geodesic {

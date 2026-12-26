@@ -133,16 +133,27 @@ rejected.
 
 ### Command execution and resource boundaries
 
-A nested script command resolves the ordinary command metadata and key specs,
-then uses the existing transaction planner. The invocation supplies its
-declared keys, read-only state, current ACL, cancellation and native work
-budget. It does not have a second argument parser or a second data store.
-Native replies are projected directly to Lua values (including RESP2 and
-RESP3 null, status/error tags, maps, sets, scores, stream replies and module
-results). The TCP and embedded command paths retain their native reply
-encoding; neither must pass through a Lua VM to execute an ordinary command.
-Unrestricted command and transaction instantiations carry zero-sized resource
-policies; a bounded caller supplies limits to the same native algorithms.
+The invocation resolves the ordinary command metadata, key specs, ACLs and
+EXEC plan. It holds one transaction for the entire script. GET, MGET and
+GETDEL can return borrowed native values to the VM. FCALL owns the values
+that cross its worker boundary. Commands whose service handler only emits
+RESP use the in-process frame decoder. Neither path opens a loopback socket.
+
+EVAL and FCALL with declared keys use the fixed-row transaction by default.
+Changing the spelling of the Lua source cannot expand the lock set. Direct
+call recognition only affects VM reuse and worker scheduling. A live search
+catalog or an indexed key can require the index-aware scope. Queued scripts
+reuse the surrounding EXEC scope and retain their own key permissions.
+
+Zero-key calls use a database-wide scope so they can inspect the keyspace
+(DBSIZE, KEYS, SCAN) or operate on the search catalog. This can block unrelated
+keys even if the call only performs arithmetic. With declared keys, request
+the broader scope explicitly for cross-database MOVE or COPY, BLESS SCAN,
+or a time-series label scan. Use the Nazo-State extension
+`#!lua flags=global-scope` or register the function with
+`flags={'global-scope'}`. For read-only calls also specify `no-writes`.
+Scope selection precedes execution. A call never retries after a side effect.
+The flag grants no additional key or ACL permissions.
 
 The TCP transport lazily schedules an executing EVAL, FCALL or an EXEC
 containing a script through its bounded command work queue. The worker owns
@@ -164,7 +175,8 @@ Covered command families include:
   random-key selection; eviction protection (BLESS GET/SET/CLEAR and
   SCAN over declared rows); DUMP/RESTORE, COPY, MOVE and RENAME. Cross-database
   transfers use the existing scoped transaction, declare their logical keys
-  and propagate the actual database-qualified mutations. Cluster routing
+  and propagate the actual database-qualified mutations. Outside EXEC,
+  declare `global-scope` for a cross-database transfer. Cluster routing
   restrictions remain authoritative.
 - Hashes (including field expiration and field scans), lists and non-waiting
   blocking-list forms, sets (including expiry, algebra and random selection),
@@ -190,27 +202,15 @@ declared. BLESS SCAN does not authorize access to undeclared key metadata;
 before any deletion publishes. Internal migration commands such as
 RESTORE-ASKING, global destructive administrative operations, connection
 control and Redis-specific persistence mechanisms are outside the ordinary
-script data contract. FT.INFO now shares its native index-statistics
-projection with ordinary clients. A script accounts for the actual traversal
-of the bounded index snapshot, and directly projects the diagnostic's
-structured reply to Lua, including inside FCALL and scoped EXEC. Nazo-State
-reports its own synchronous indexing state and memory statistics; these
-need not match Redis's asynchronous indexing counters or allocation sizes.
-FT.PROFILE SEARCH, AGGREGATE and HYBRID compose their native bounded
-query result with the same diagnostic projection for EVAL, FCALL and scoped
-EXEC, without an internal RESP round trip. Decorated FT.SEARCH and its
-profile share the native row/field projection with the wire path, including
-scores and explanations, sort keys, payloads and structured FORMAT EXPAND
-values. Ordinary searches do not allocate a script projection page.
-Trace timing and native execution phase labels describe this engine rather
-than simulating Redis internals.
+script data contract. FT.INFO and FT.PROFILE share the ordinary service's
+diagnostics, timing and memory statistics.
+
 Lua and registered functions inherit the existing maxmemory admission
 result at the enclosing command or EXEC boundary. Older scripts reject a
 memory-growing command under pressure before their first write, while a
 declared writable script or function requires the explicit allow-oom flag
 to start over the configured limit. Read-only scripts can still compute
-and query. This does not disable native script work, value, transaction
-or durability limits.
+and query. Transaction and durability limits still apply.
 Function source catalogs participate in the same replication publication
 coverage as ordinary committed rows. A catalog update overlapping the
 first replica's snapshot is represented by the protected committed source
@@ -226,19 +226,22 @@ contract: dynamically accessed undeclared keys are rejected, and explicit
 cross-slot key declarations still route as CROSSSLOT. This is deliberately
 not Redis's permission to introduce local undeclared keys across slots.
 
-The script-only native work bounds include a 1 MiB value limit,
-16,384 collection work items and a 128-item structured reply budget.
-The search diagnostic projection allows up to 128 children per aggregate and bounds
-the total typed events by the same collection-work limit and the reply-frame
-budget. It does not change the default limits for other operations.
-Commands that would exceed their actual work or resulting value budget
-reject the command before publishing its edits. Ordinary TCP and embedded
-data commands do not use these script budgets. Queries requiring an index
-refresh within the staged script currently bound actual traversal of the
-private store view; an index query on a larger view can be rejected even
-when its returned page is small. This is a resource boundary of the current
-scoped snapshot, not a permanent data model limit. Successful earlier script
-commands remain committed if a later command returns a script error.
+The Lua sandbox meters 100,000 instructions and 4 MiB of VM memory.
+The host limits nested calls to 256 and arguments to 128 per call. These
+counts do not cap database cardinality. Native commands use the service's
+ordinary limits, including its 64 MiB bulk limit and separate frame allowance.
+Conversion limits nesting to 16 levels on output and charges at least one
+VM value per reply node against a separate 4 MiB node allowance. A repeated
+value consumes frame space each time it is returned.
+
+An instruction hook observes cancellation. An active native operation runs to
+completion or reports its own failure before the VM can stop. The instruction
+meter is not a wall-clock deadline. Native scratch buffers, encoded replies,
+and database allocations live outside the VM heap. A single expensive native
+operation can hold locks for its duration, as it can in EXEC. The in-process
+sandbox cannot contain a process abort, native crash or system OOM kill.
+An unsuccessful EVAL VM is excluded from the reuse cache. Function invocations
+reset sandbox counters while retaining registered library state.
 
 Expiration conditions use the ordinary parser. SET qualifies NX, XX, GET,
 KEEPTTL and EX, PX, EXAT or PXAT. Every key must be declared, including all
@@ -254,15 +257,12 @@ error. The check shares the command and argument-byte budgets with `redis.call`
 and `redis.pcall`; an allowed result does not override scripting admission,
 declared-key boundaries or read-only mode.
 
-The bridge uses the existing bounded command transaction path. A Lua error preserves a
-successful write prefix; a failed storage commit is not acknowledged.
-Declaring a large key alone does not read or copy its value. Unused keys,
-metadata reads and bounded slices of large values retain their lazy path;
-a command that needs an over-budget whole value or would produce an
-over-budget edit returns a script error without closing the connection.
+A script error, including a conversion error after a successful write,
+preserves completed operations. A storage commit failure is propagated to
+the caller. Declaring a large key alone does not copy its value.
 In search-enabled builds, indexed document edits use the existing index-aware write scope.
 Successful edits and their index updates publish together, even when a later
-Lua command returns an error. Bounded native search queries observe the
+Lua command returns an error. Native search queries observe the
 same scoped document/index state during the invocation.
 EVAL, EVAL_RO, EVALSHA, EVALSHA_RO, FCALL and FCALL_RO may queue in scoped-key MULTI/EXEC.
 They share the queued transaction's atomic write scope and database selection.

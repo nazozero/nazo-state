@@ -545,24 +545,12 @@ struct Walk {
     accepted: bool,
     frozen: bool,
 }
-fn query(
-    trie: Trie<'_>,
-    prefix: &[u8],
-    options: SuggestionQuery,
-    work_limit: usize,
-    result_limit: usize,
-) -> io::Result<Vec<Hit>> {
+fn query(trie: Trie<'_>, prefix: &[u8], options: SuggestionQuery) -> io::Result<Vec<Hit>> {
     let prefix_runes = runes(prefix, true)?;
     if prefix_runes.len() > 100 {
         return Err(invalid("Invalid query"));
     }
-    // Keep one extra match to distinguish a legitimate small result from
-    // an over-budget result. TRIM is applied before checking the latter.
-    let limit = options
-        .limit
-        .min(trie.entries)
-        .min(i32::MAX as usize)
-        .min(result_limit.saturating_add(1));
+    let limit = options.limit.min(trie.entries).min(i32::MAX as usize);
     if limit == 0 {
         return Ok(Vec::new());
     }
@@ -596,11 +584,6 @@ fn query(
         visited += 1;
         if visited > trie.nodes {
             return Err(corrupt());
-        }
-        if visited > work_limit {
-            return Err(crate::resource_limit(
-                "suggestion query exceeds work budget",
-            ));
         }
         let node = trie.node(path.node)?;
         if path.node != 0 {
@@ -667,16 +650,6 @@ fn query(
         if node.children.len() > trie.nodes - stack.len() {
             return Err(corrupt());
         }
-        if stack
-            .len()
-            .saturating_add(node.children.len())
-            .saturating_add(visited)
-            > work_limit
-        {
-            return Err(crate::resource_limit(
-                "suggestion query exceeds work budget",
-            ));
-        }
         for child in node.children.rev() {
             stack.push(Walk {
                 node: child,
@@ -706,9 +679,6 @@ fn query(
             })
             .count();
         results.truncate(keep);
-    }
-    if results.len() > result_limit {
-        return Err(crate::resource_limit("command reply exceeds budget"));
     }
     Ok(results)
 }
@@ -782,18 +752,6 @@ impl<B: NativeBackend> Native<B> {
         increment: bool,
         payload: Option<&[u8]>,
     ) -> io::Result<usize> {
-        self.suggestion_add_bounded(key, text, score, increment, payload, usize::MAX)
-    }
-
-    pub fn suggestion_add_bounded(
-        &self,
-        key: &[u8],
-        text: &[u8],
-        score: f64,
-        increment: bool,
-        payload: Option<&[u8]>,
-        work_bytes: usize,
-    ) -> io::Result<usize> {
         // A module write-open invalidates WATCH even when type/score admission
         // fails or the requested mutation changes no stored bytes.
         self.invalidate_observers(key)?;
@@ -801,14 +759,6 @@ impl<B: NativeBackend> Native<B> {
             let trie = Trie::open(raw)?;
             if score.is_nan() {
                 return Err(invalid("ERR invalid score"));
-            }
-            if raw
-                .map_or(0, <[u8]>::len)
-                .saturating_add(text.len())
-                .saturating_add(payload.map_or(0, <[u8]>::len))
-                > work_bytes
-            {
-                return Err(crate::resource_limit("suggestion edit exceeds work budget"));
             }
             let mut edit = trie.owned()?;
             if text.len() <= 512 {
@@ -843,21 +793,9 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn suggestion_delete(&self, key: &[u8], text: &[u8]) -> io::Result<bool> {
-        self.suggestion_delete_bounded(key, text, usize::MAX)
-    }
-
-    pub fn suggestion_delete_bounded(
-        &self,
-        key: &[u8],
-        text: &[u8],
-        work_bytes: usize,
-    ) -> io::Result<bool> {
         self.invalidate_observers(key)?;
         self.edit(key, |raw| {
             let trie = Trie::open(raw)?;
-            if raw.map_or(0, <[u8]>::len).saturating_add(text.len()) > work_bytes {
-                return Err(crate::resource_limit("suggestion edit exceeds work budget"));
-            }
             let mut edit = trie.owned()?;
             let characters = runes(text, false)?;
             let removed = characters.len() <= 256 && edit.delete(&characters);
@@ -882,18 +820,6 @@ impl<B: NativeBackend> Native<B> {
         options: SuggestionQuery,
         emit: impl FnOnce(&[Suggestion<'_>]) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.suggestion_query_bounded(key, prefix, options, usize::MAX, usize::MAX, emit)
-    }
-
-    pub fn suggestion_query_bounded<R>(
-        &self,
-        key: &[u8],
-        prefix: &[u8],
-        options: SuggestionQuery,
-        work_limit: usize,
-        result_limit: usize,
-        emit: impl FnOnce(&[Suggestion<'_>]) -> io::Result<R>,
-    ) -> io::Result<R> {
         if prefix.len() > 200 {
             return Err(invalid("Invalid query length"));
         }
@@ -902,7 +828,7 @@ impl<B: NativeBackend> Native<B> {
             if raw.is_none() {
                 return emit(&[]);
             }
-            let hits = query(trie, prefix, options, work_limit, result_limit)?;
+            let hits = query(trie, prefix, options)?;
             let values = hits
                 .iter()
                 .map(|hit| {

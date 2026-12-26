@@ -1,6 +1,6 @@
 //! Translate wire arguments and replies; all data operations run in the native API.
 use crate::{
-    engine::{Engine, ReadReply},
+    engine::Engine,
     resp::{self, Args, bulk, error, int},
     resp_codec::RespVersion,
 };
@@ -17,225 +17,46 @@ mod array;
 mod bitmap;
 pub(crate) mod bless;
 mod catalog;
-pub(crate) mod collections;
-fn write_range_offset(arg: &[u8]) -> io::Result<usize> {
-    usize::try_from(integer::<i64>(arg)?).map_err(|_| invalid("ERR offset is out of range"))
-}
-
-fn setbit(
-    db: &Native<impl NativeBackend>,
-    args: Args<'_>,
-    out: &mut Vec<u8>,
-    limit: usize,
-    sink: &mut ReplySink<'_>,
-) -> io::Result<()> {
-    let offset = bitmap::offset(args.at(2), limit)?;
-    let bit = match args.at(3) {
-        b"0" => false,
-        b"1" => true,
-        _ => return Err(invalid("ERR bit is not an integer or out of range")),
-    };
-    let limit = if crate::replay::replaying() {
-        usize::MAX
-    } else {
-        limit
-    };
-    let previous = db.setbit_bounded(args.at(1), offset, bit, limit)?;
-    scalar_integer(sink, out, i64::from(previous));
-    Ok(())
-}
-
-/// Limits for a reply tree, including its root node.
-#[derive(Clone, Copy)]
-pub(crate) struct ReplyLimits {
-    pub(crate) nodes: usize,
-    pub(crate) value_bytes: usize,
-    pub(crate) frame_bytes: usize,
-}
-#[cfg(feature = "lua")]
-impl ReplyLimits {
-    pub(crate) const SERVICE: Self = Self {
-        nodes: usize::MAX,
-        value_bytes: resp::MAX_BULK,
-        frame_bytes: resp::MAX_FRAME,
-    };
-}
-
-/// Concrete operation policy; no command needs to know which entrypoint supplied it.
-#[derive(Clone, Copy)]
-pub(crate) struct ExecutionLimits {
-    pub(crate) collection_work: usize,
-    pub(crate) reply: ReplyLimits,
-    pub(crate) canonical_set_order: bool,
-    pub(crate) pattern_bytes: usize,
-    #[cfg(feature = "vector")]
-    pub(crate) vector_work: usize,
-    #[cfg(feature = "vector")]
-    pub(crate) vector_filter_bytes: usize,
-    #[cfg(feature = "search")]
-    pub(crate) search_timeout: std::time::Duration,
-    #[cfg(feature = "search")]
-    pub(crate) aggregation_bytes: usize,
-    #[cfg(feature = "search")]
-    pub(crate) spelling_work: usize,
-}
-
-#[cfg(any(feature = "lua", feature = "search", feature = "timeseries"))]
-#[derive(Clone, Copy)]
-pub(crate) enum ExecutionBudget {
-    #[cfg(any(feature = "search", feature = "timeseries", all(test, feature = "lua")))]
-    Service,
-    #[cfg(feature = "lua")]
-    Limited(&'static ExecutionLimits),
-}
-
-/// Ordinary service operations carry no caller-specific budget.
-#[derive(Clone, Copy)]
-pub(crate) struct ServiceBudget;
-
-#[cfg(not(any(feature = "lua", feature = "search", feature = "timeseries")))]
-pub(crate) type ExecutionBudget = ServiceBudget;
-
-/// Shared bounded/unbounded command policy. A service command instantiates the
-/// same handler with the zero-sized policy, so resource checks are removable
-/// at compile time instead of inspecting a script mode on every operation.
-pub(crate) trait CommandBudget: Copy {
-    fn limits(self) -> Option<&'static ExecutionLimits>;
-    #[inline]
-    fn collection_work(self) -> Option<usize> {
-        self.limits().map(|limits| limits.collection_work)
-    }
-    #[inline]
-    fn canonical_set_order(self) -> bool {
-        self.limits()
-            .is_some_and(|limits| limits.canonical_set_order)
-    }
-    #[inline]
-    fn pattern_bytes(self) -> Option<usize> {
-        self.limits().map(|limits| limits.pattern_bytes)
-    }
-    #[cfg(feature = "search")]
-    #[inline]
-    fn search_timeout(self) -> Option<std::time::Duration> {
-        self.limits().map(|limits| limits.search_timeout)
-    }
-    #[cfg(feature = "search")]
-    #[inline]
-    fn aggregation_bytes(self) -> usize {
-        self.limits()
-            .map_or(256 * 1024 * 1024, |limits| limits.aggregation_bytes)
-    }
-    #[cfg(feature = "search")]
-    #[inline]
-    fn spelling_work(self) -> usize {
-        self.limits()
-            .map_or(16 * 1024 * 1024, |limits| limits.spelling_work)
-    }
-    #[inline]
-    fn reply_items(self) -> Option<usize> {
-        self.reply_limits()
-            .map(|limits| limits.nodes.saturating_sub(1))
-    }
-    #[inline]
-    fn reply_limits(self) -> Option<ReplyLimits> {
-        self.limits().map(|limits| limits.reply)
-    }
-
-    #[inline]
-    fn max_value_bytes(self) -> Option<usize> {
-        self.reply_limits().map(|limits| limits.value_bytes)
-    }
-
-    #[inline]
-    fn reply_frame(self) -> Option<usize> {
-        self.reply_limits().map(|limits| limits.frame_bytes)
-    }
-
-    #[inline]
-    fn value_bytes(self, service_limit: usize) -> usize {
-        self.max_value_bytes()
-            .map_or(service_limit, |limit| service_limit.min(limit))
-    }
-}
-
-impl CommandBudget for ServiceBudget {
-    #[inline(always)]
-    fn limits(self) -> Option<&'static ExecutionLimits> {
-        None
-    }
-}
-
-#[cfg(any(feature = "lua", feature = "search", feature = "timeseries"))]
-impl CommandBudget for ExecutionBudget {
-    #[inline(always)]
-    fn limits(self) -> Option<&'static ExecutionLimits> {
-        match self {
-            #[cfg(any(feature = "search", feature = "timeseries", all(test, feature = "lua")))]
-            Self::Service => None,
-            #[cfg(feature = "lua")]
-            Self::Limited(limits) => Some(limits),
-        }
-    }
-}
+mod collections;
 
 pub(crate) use catalog::acl_metadata;
-#[cfg(feature = "lua")]
-pub(crate) use catalog::visit_keys;
 pub(super) use catalog::{key_arguments, replica_write, validate_family};
 
 pub(crate) mod geo;
 pub(crate) mod groups;
 mod help;
 mod hfield;
-#[cfg(feature = "lua")]
-pub(crate) mod stream_range;
 pub(crate) use help::{run as builtin_help, validate as validate_builtin_help};
 mod hll;
-pub(crate) mod iterate;
+mod iterate;
 #[cfg(feature = "json")]
-pub(crate) mod json;
+mod json;
 #[cfg(feature = "json")]
-pub(crate) mod json_edit;
+mod json_edit;
 #[cfg(feature = "json")]
-pub(crate) mod json_get;
-#[cfg(all(feature = "lua", feature = "json"))]
-mod json_reply;
+mod json_get;
 pub(crate) mod metadata;
 pub(crate) mod migrate;
 #[cfg(any(feature = "timeseries", feature = "probabilistic"))]
-pub(crate) mod module_number;
+mod module_number;
 mod multi_sorted;
 #[cfg(feature = "probabilistic")]
-pub(crate) mod probabilistic;
+mod probabilistic;
 pub(super) mod scan;
 mod sets;
 mod smember;
 mod sort;
 mod sorted;
 mod sorted_transfer;
-pub(crate) mod strings;
+mod strings;
 #[cfg(feature = "search")]
-pub(crate) mod suggest;
+mod suggest;
 #[cfg(feature = "timeseries")]
 pub(crate) mod timeseries;
 #[cfg(feature = "vector")]
-pub(crate) mod vector;
+mod vector;
 
-pub(super) struct Adapter<'a, E, const PROJECTED: bool = false>(pub(super) &'a E);
-
-impl<'a, E> Adapter<'a, E, false> {
-    pub(super) const fn new(engine: &'a E) -> Self {
-        Self(engine)
-    }
-}
-
-impl<'a, E> Adapter<'a, E, true> {
-    /// Select a borrowed projection only for handlers that bound the actual
-    /// work and result, rather than the size of the entire source value.
-    pub(super) const fn projected(engine: &'a E) -> Self {
-        Self(engine)
-    }
-}
+pub(super) struct Adapter<'a, E>(pub(super) &'a E);
 
 // Keep command-specific closures and their return values out of the storage
 // engine's generic transaction, search and WAL paths. Only the editor crosses
@@ -276,7 +97,7 @@ fn transaction_result<R>(
     Ok(result.unwrap())
 }
 
-impl<E: Engine, const PROJECTED: bool> NativeBackend for Adapter<'_, E, PROJECTED> {
+impl<E: Engine> NativeBackend for Adapter<'_, E> {
     fn native_set_store(&self) -> Option<&dyn nazo_state::native::SetBackend> {
         self.0.set_backend()
     }
@@ -399,11 +220,7 @@ impl<E: Engine, const PROJECTED: bool> NativeBackend for Adapter<'_, E, PROJECTE
             .expire_if(key, at, |old| at.is_some() || old.is_some())
     }
     fn native_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-        if PROJECTED {
-            self.0.get_projected(key, f)
-        } else {
-            self.0.get(key, f)
-        }
+        self.0.get(key, f)
     }
     fn native_indexed_byte_edit<R>(
         &self,
@@ -455,25 +272,7 @@ fn score(v: &[u8]) -> io::Result<f64> {
     nazo_state::native::parse_float(v)
 }
 use crate::resp::aggregate_header as count;
-pub(crate) fn wire_coordinates(
-    out: &mut Vec<u8>,
-    points: &[Option<nazo_state::native::GeoPoint>],
-    ver: RespVersion,
-) {
-    count(out, b'*', points.len());
-    for &point in points {
-        if let Some(p) = point {
-            geo::position(out, p, ver);
-        } else {
-            out.extend_from_slice(if ver == RespVersion::Resp2 {
-                b"*-1\r\n"
-            } else {
-                resp::nil(ver)
-            });
-        }
-    }
-}
-pub(crate) fn float(out: &mut Vec<u8>, v: f64, ver: RespVersion) {
+fn float(out: &mut Vec<u8>, v: f64, ver: RespVersion) {
     let text = nazo_state::native::format_float(v);
     if ver == RespVersion::Resp3 {
         out.push(b',');
@@ -582,356 +381,6 @@ impl<'a> Aggregate<'a> {
     }
 }
 
-/// Extended handlers can emit a bounded native result directly to a caller
-/// that consumes it now. Wire callers keep their existing output path.
-type ReplySink<'a> = Option<&'a mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>)>;
-
-pub(crate) struct NativeExecution<'a, B: CommandBudget = ExecutionBudget> {
-    pub(crate) budget: B,
-    pub(crate) sink: ReplySink<'a>,
-}
-
-fn optional_integers(
-    sink: &mut ReplySink<'_>,
-    out: &mut Vec<u8>,
-    values: &[Option<i64>],
-    version: RespVersion,
-) {
-    #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        emit(out, ReadReply::OptionalIntegers(values));
-        return;
-    }
-    let _ = sink;
-    wire_optional_integers(out, values, version);
-}
-
-pub(crate) fn wire_optional_integers(
-    out: &mut Vec<u8>,
-    values: &[Option<i64>],
-    version: RespVersion,
-) {
-    count(out, b'*', values.len());
-    for &item in values {
-        match item {
-            Some(value) => int(out, value),
-            None => out.extend_from_slice(resp::nil(version)),
-        }
-    }
-}
-
-fn random_key<const BOUNDED: bool>(
-    db: &impl Engine,
-    max_work: usize,
-    max_bytes: usize,
-) -> io::Result<Option<(u64, Vec<u8>)>> {
-    use std::hash::BuildHasher;
-    let random = std::hash::RandomState::new();
-    let mut chosen = None::<(u64, Vec<u8>)>;
-    let mut visited = 0usize;
-    let mut oversized = false;
-    db.visit_live_rows(&mut |key, _| {
-        if BOUNDED {
-            visited += 1;
-            if visited > max_work {
-                return Err(invalid("ERR script keyspace scan exceeds work budget"));
-            }
-        }
-        let rank = random.hash_one(key);
-        if chosen.as_ref().is_none_or(|(best, _)| rank < *best) {
-            if BOUNDED && key.len() > max_bytes {
-                oversized = true;
-                chosen = Some((rank, Vec::new()));
-            } else {
-                oversized = false;
-                chosen = Some((rank, key.to_vec()));
-            }
-        }
-        Ok(())
-    })?;
-    if oversized {
-        return Err(invalid("ERR command reply exceeds budget"));
-    }
-    Ok(chosen)
-}
-
-fn scored_selection(
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
-    out: &mut Vec<u8>,
-    key: Option<&[u8]>,
-    rows: Vec<(Vec<u8>, f64)>,
-    flat: bool,
-    version: RespVersion,
-) -> io::Result<()> {
-    use crate::engine::selection::{SelectionRows, selection_bound, write_selection};
-    if let Some(limits) = exec.budget.reply_limits()
-        && selection_bound(
-            key,
-            SelectionRows::Scores {
-                values: &rows,
-                flat,
-            },
-            version,
-            limits,
-        )
-        .is_none()
-    {
-        return Err(invalid("ERR command reply exceeds budget"));
-    }
-    #[cfg(feature = "lua")]
-    if let Some(emit) = exec.sink.as_deref_mut() {
-        let mut page = crate::engine::SelectionPage {
-            key,
-            rows: crate::engine::selection::OwnedSelection::Scores { values: rows, flat },
-        };
-        emit(out, ReadReply::Selection(&mut page));
-        return Ok(());
-    }
-    write_selection(
-        out,
-        key,
-        SelectionRows::Scores {
-            values: &rows,
-            flat,
-        },
-        version,
-    );
-    Ok(())
-}
-
-fn selection_empty(
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
-    out: &mut Vec<u8>,
-    version: RespVersion,
-) {
-    #[cfg(feature = "lua")]
-    if let Some(emit) = exec.sink.as_deref_mut() {
-        emit(out, ReadReply::Null);
-        return;
-    }
-    let _ = exec;
-    out.extend_from_slice(if version == RespVersion::Resp2 {
-        b"*-1\r\n"
-    } else {
-        resp::nil(version)
-    });
-}
-
-fn scalar_score(sink: &mut ReplySink<'_>, out: &mut Vec<u8>, score: f64, v: RespVersion) {
-    #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        emit(out, ReadReply::Score(score));
-        return;
-    }
-    let _ = sink;
-    float(out, score, v);
-}
-
-fn scalar_status(sink: &mut ReplySink<'_>, out: &mut Vec<u8>, status: &'static [u8]) {
-    #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        emit(out, ReadReply::Status(status));
-        return;
-    }
-    let _ = sink;
-    out.push(b'+');
-    out.extend_from_slice(status);
-    out.extend_from_slice(b"\r\n");
-}
-
-fn scalar_ok(sink: &mut ReplySink<'_>, out: &mut Vec<u8>) {
-    #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        emit(out, ReadReply::Status(b"OK"));
-        return;
-    }
-    let _ = sink;
-    out.extend_from_slice(resp::OK);
-}
-
-pub(crate) fn wire_unsigned(out: &mut Vec<u8>, number: u64, ver: RespVersion) {
-    if let Ok(number) = i64::try_from(number) {
-        int(out, number);
-    } else if ver == RespVersion::Resp2 {
-        bulk(out, Some(number.to_string().as_bytes()));
-    } else {
-        out.push(b'(');
-        out.extend_from_slice(number.to_string().as_bytes());
-        out.extend_from_slice(b"\r\n");
-    }
-}
-fn scalar_unsigned(sink: &mut ReplySink<'_>, out: &mut Vec<u8>, value: u64, version: RespVersion) {
-    #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        emit(out, ReadReply::Unsigned(value));
-        return;
-    }
-    let _ = sink;
-    wire_unsigned(out, value, version);
-}
-
-fn scalar_integer(sink: &mut ReplySink<'_>, out: &mut Vec<u8>, value: i64) {
-    #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        emit(out, ReadReply::Integer(value));
-        return;
-    }
-    let _ = sink;
-    int(out, value);
-}
-
-pub(super) fn wire_boolean(out: &mut Vec<u8>, value: bool, version: RespVersion) {
-    match version {
-        RespVersion::Resp2 => int(out, i64::from(value)),
-        RespVersion::Resp3 => out.extend_from_slice(if value { b"#t\r\n" } else { b"#f\r\n" }),
-    }
-}
-
-#[cfg(any(feature = "probabilistic", feature = "vector"))]
-fn scalar_boolean(sink: &mut ReplySink<'_>, out: &mut Vec<u8>, value: bool, v: RespVersion) {
-    #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        emit(out, ReadReply::Boolean(value));
-        return;
-    }
-    let _ = sink;
-    wire_boolean(out, value, v);
-}
-
-fn numeric_slice(
-    sink: &mut ReplySink<'_>,
-    out: &mut Vec<u8>,
-    values: &[i64],
-    version: RespVersion,
-) {
-    #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        emit(
-            out,
-            ReadReply::Numbers {
-                values,
-                boolean: false,
-            },
-        );
-        return;
-    }
-    let _ = sink;
-    wire_numbers(out, values.iter().copied(), false, version);
-}
-
-pub(crate) fn wire_numbers(
-    out: &mut Vec<u8>,
-    values: impl ExactSizeIterator<Item = i64>,
-    boolean: bool,
-    version: RespVersion,
-) {
-    count(out, b'*', values.len());
-    for value in values {
-        if boolean {
-            wire_boolean(out, value != 0, version);
-        } else {
-            int(out, value);
-        }
-    }
-}
-
-fn projected_array(
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
-    out: &mut Vec<u8>,
-    values: &[Option<&[u8]>],
-    version: RespVersion,
-) -> io::Result<()> {
-    projected_items(exec, out, values, version, false)
-}
-
-fn projected_items(
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
-    out: &mut Vec<u8>,
-    values: &[Option<&[u8]>],
-    version: RespVersion,
-    set: bool,
-) -> io::Result<()> {
-    if exec
-        .budget
-        .reply_items()
-        .is_some_and(|max| values.len() > max)
-        || exec
-            .budget
-            .max_value_bytes()
-            .is_some_and(|max| values.iter().flatten().any(|value| value.len() > max))
-        || exec.budget.reply_frame().is_some_and(|max| {
-            resp::array_size_version(values, version).map_or(true, |size| size > max)
-        })
-    {
-        return Err(invalid("ERR command reply exceeds budget"));
-    }
-    #[cfg(feature = "lua")]
-    if let Some(emit) = exec.sink.as_deref_mut() {
-        emit(
-            out,
-            if set {
-                ReadReply::Set(values)
-            } else {
-                ReadReply::Array(values)
-            },
-        );
-        return Ok(());
-    }
-    count(
-        out,
-        if set && version == RespVersion::Resp3 {
-            b'~'
-        } else {
-            b'*'
-        },
-        values.len(),
-    );
-    for &value in values {
-        item(out, value, version);
-    }
-    Ok(())
-}
-
-#[cfg(feature = "probabilistic")]
-fn numeric_list(
-    sink: &mut ReplySink<'_>,
-    out: &mut Vec<u8>,
-    values: impl ExactSizeIterator<Item = i64>,
-    boolean: bool,
-    v: RespVersion,
-) {
-    #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        let values: smallvec::SmallVec<[i64; 8]> = values.collect();
-        emit(
-            out,
-            ReadReply::Numbers {
-                values: &values,
-                boolean,
-            },
-        );
-        return;
-    }
-    let _ = sink;
-    wire_numbers(out, values, boolean, v);
-}
-
-fn scalar_item(sink: &mut ReplySink<'_>, out: &mut Vec<u8>, value: Option<&[u8]>, v: RespVersion) {
-    #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        emit(
-            out,
-            value.map_or(ReadReply::Null, |bytes| ReadReply::Value {
-                bytes: Some(bytes),
-                detached: false,
-            }),
-        );
-        return;
-    }
-    let _ = sink;
-    item(out, value, v);
-}
-
 // The engine supplies the already ASCII-folded command word. Keep the original
 // arguments for command-specific parsing and protocol error text.
 pub(crate) fn execute(
@@ -940,9 +389,8 @@ pub(crate) fn execute(
     args: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
-    execute_dyn(&crate::engine::DynEngineRef(db), name, args, out, ver, exec)
+    execute_dyn(&crate::engine::DynEngineRef(db), name, args, out, ver)
 }
 
 #[cold]
@@ -953,13 +401,12 @@ fn execute_dyn(
     args: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     if builtin_help(args, out) {
         return Ok(true);
     }
     let start = out.len();
-    let result = dispatch(db, name, args, out, ver, exec);
+    let result = dispatch(db, name, args, out, ver);
     if out.len() - start > resp::MAX_FRAME {
         out.truncate(start);
         error(out, "-ERR reply exceeds service limit");
@@ -974,56 +421,23 @@ fn execute_dyn(
     }
 }
 
-fn native_error_prefix(msg: &str) -> &'static str {
-    if [
-        "WRONGTYPE ",
-        "ERR ",
-        "NOGROUP ",
-        "BUSYGROUP ",
-        "TSDB: ",
-        "INVALIDOBJ ",
-    ]
-    .iter()
-    .any(|prefix| msg.starts_with(prefix))
-    {
-        ""
-    } else {
-        "ERR "
-    }
-}
 pub(crate) fn native_error(out: &mut Vec<u8>, e: &io::Error) {
     let msg = e.to_string();
-    out.push(b'-');
-    out.extend_from_slice(native_error_prefix(&msg).as_bytes());
-    error(out, &msg);
-}
-#[cfg(all(
-    feature = "lua",
-    any(feature = "probabilistic", feature = "timeseries")
-))]
-pub(crate) fn integer_result_error(e: &io::Error, module: bool) -> String {
-    let msg = e.to_string();
-    if module && e.kind() == io::ErrorKind::InvalidInput || native_error_prefix(&msg).is_empty() {
-        msg
+    if msg.starts_with("WRONGTYPE ") {
+        out.push(b'-');
+        error(out, &msg);
     } else {
-        format!("ERR {msg}")
-    }
-}
-#[cfg(any(
-    feature = "probabilistic",
-    all(feature = "lua", feature = "timeseries")
-))]
-pub(crate) fn wire_integer_results(out: &mut Vec<u8>, values: &[io::Result<u64>], module: bool) {
-    count(out, b'*', values.len());
-    for value in values {
-        match value {
-            Ok(n) => int(out, *n as i64),
-            Err(e) if module && e.kind() == io::ErrorKind::InvalidInput => {
-                out.push(b'-');
-                error(out, &e.to_string());
-            }
-            Err(e) => native_error(out, e),
-        }
+        out.extend_from_slice(
+            if ["ERR ", "NOGROUP ", "BUSYGROUP ", "TSDB: ", "INVALIDOBJ "]
+                .iter()
+                .any(|prefix| msg.starts_with(prefix))
+            {
+                b"-"
+            } else {
+                b"-ERR "
+            },
+        );
+        error(out, &msg);
     }
 }
 
@@ -1062,14 +476,10 @@ impl StreamLimits {
     // An unfinished aggregate's placeholder is absent from Redis's running
     // byte counter. Completed subarrays include their final length headers.
     fn exhausted(self, reply: &Aggregate<'_>, emitted: usize, pending_headers: usize) -> bool {
-        emitted != 0
-            && self.exhausted_bytes(emitted, reply.out.len() - reply.start - 4 * pending_headers)
-    }
-
-    fn exhausted_bytes(self, emitted: usize, bytes: usize) -> bool {
         emitted > 0
             && (self.max_count != 0 && emitted >= self.max_count
-                || self.max_size != 0 && bytes >= self.max_size)
+                || self.max_size != 0
+                    && reply.out.len() - reply.start - 4 * pending_headers >= self.max_size)
     }
 }
 pub(super) struct PlainRead<'a> {
@@ -1232,13 +642,11 @@ fn dispatch<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    mut exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
-    let budget = exec.budget;
     if name.starts_with(b"X") {
         check_stream_arity(a)?;
     }
-    let adapter = Adapter::new(db);
+    let adapter = Adapter(db);
     let db = Native::new(&adapter);
     let n = a.len();
     let key = || a.at(1);
@@ -1250,42 +658,27 @@ fn dispatch<E: Engine>(
     // family-prefix fallbacks after the exact verbs for unknown family members.
     match name {
         b"SRANDMEMBER" | b"SPOP" | b"HRANDFIELD" | b"ZRANDMEMBER" | b"HSCAN" | b"SSCAN"
-        | b"ZSCAN" => return iterate::run(&db, name, a, out, v, exec),
+        | b"ZSCAN" => return iterate::run(&db, name, a, out, v),
         b"INCRBYFLOAT" | b"INCREX" | b"SUBSTR" | b"LCS" | b"FLUSHALL" | b"FLUSHDB" | b"SWAPDB" => {
-            return strings::run(adapter.0, name, a, out, v, &mut exec);
+            return strings::run(adapter.0, name, a, out, v);
         }
-        b"SORT" | b"SORT_RO" => return sort::run(adapter.0, name, a, out, v, exec),
+        b"SORT" | b"SORT_RO" => return sort::run(adapter.0, name, a, out, v),
         b"ARGET" | b"ARSEEK" | b"ARLEN" | b"ARCOUNT" | b"ARNEXT" | b"ARGETRANGE" | b"ARMGET"
         | b"ARDEL" | b"ARINSERT" | b"ARLASTITEMS" | b"ARSET" | b"ARMSET" | b"ARDELRANGE"
         | b"ARSCAN" | b"ARRING" | b"AROP" | b"ARGREP" | b"ARINFO" => {
-            return array::run(
-                &Native::new(Adapter::projected(adapter.0)),
-                name,
-                a,
-                out,
-                v,
-                exec,
-            );
+            return array::run(&db, name, a, out, v);
         }
         b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" | b"HTTL"
         | b"HPTTL" | b"HEXPIRETIME" | b"HPEXPIRETIME" | b"HPERSIST" | b"HGETEX" | b"HGETDEL" => {
-            return hfield::run(&db, name, a, out, v, exec);
+            return hfield::run(&db, name, a, out, v);
         }
         b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" | b"STTL" | b"SPTTL"
         | b"SEXPIRETIME" | b"SPEXPIRETIME" | b"SPERSIST" | b"SADDEX" => {
-            return smember::run(&db, name, a, out, v, exec);
+            return smember::run(&db, name, a, out);
         }
         b"BITCONVERT" | b"BITRANGEINTARRAY" | b"BITFIELD" | b"BITFIELD_RO" | b"BITCOUNT"
         | b"BITPOS" | b"BITOP" | b"BITROAROP" => {
-            return bitmap::run(
-                &Native::new(Adapter::projected(adapter.0)),
-                adapter.0,
-                name,
-                a,
-                out,
-                v,
-                exec,
-            );
+            return bitmap::run(&db, adapter.0, name, a, out, v);
         }
         b"GEOADD"
         | b"GEOPOS"
@@ -1297,7 +690,7 @@ fn dispatch<E: Engine>(
         | b"GEORADIUS_RO"
         | b"GEORADIUSBYMEMBER"
         | b"GEORADIUSBYMEMBER_RO" => {
-            let handled = geo::run(adapter.0, name, a, out, v, &mut exec)?;
+            let handled = geo::run(adapter.0, name, a, out, v)?;
             if handled
                 && name == b"GEOADD"
                 && let Some(key) = a.get(1)
@@ -1307,13 +700,13 @@ fn dispatch<E: Engine>(
             return Ok(handled);
         }
         b"PFSELFTEST" | b"PFDEBUG" | b"PFADD" | b"PFCOUNT" | b"PFMERGE" => {
-            return hll::run(adapter.0, name, a, out, &mut exec.sink);
+            return hll::run(adapter.0, name, a, out);
         }
         b"ZADD" | b"ZINCRBY" | b"ZMSCORE" | b"ZRANK" | b"ZREVRANK" | b"ZPOPMIN" | b"ZPOPMAX"
         | b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX"
         | b"ZREMRANGEBYRANK" | b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE"
         | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX" | b"ZREVRANGEBYLEX" => {
-            let handled = sorted::run(&db, name, a, out, v, &mut exec)?;
+            let handled = sorted::run(&db, name, a, out, v)?;
             if handled
                 && matches!(name, b"ZADD" | b"ZINCRBY")
                 && let Some(key) = a.get(1)
@@ -1323,89 +716,66 @@ fn dispatch<E: Engine>(
             return Ok(handled);
         }
         b"ZUNION" | b"ZINTER" | b"ZDIFF" | b"ZUNIONSTORE" | b"ZINTERSTORE" | b"ZDIFFSTORE"
-        | b"ZINTERCARD" => return multi_sorted::run(adapter.0, name, a, out, v, exec),
+        | b"ZINTERCARD" => return multi_sorted::run(adapter.0, name, a, out, v),
         b"ZRANGESTORE" | b"ZMOVE" | b"ZMPOP" | b"ZMOVEMEMBER" => {
-            return sorted_transfer::run(adapter.0, name, a, out, v, exec);
+            return sorted_transfer::run(adapter.0, name, a, out, v);
         }
         b"SMISMEMBER" | b"SMOVE" | b"SUNION" | b"SINTER" | b"SDIFF" | b"SUNIONSTORE"
         | b"SINTERSTORE" | b"SDIFFSTORE" | b"SINTERCARD" | b"SUNIONCARD" | b"SDIFFCARD" => {
-            return sets::run(adapter.0, name, a, out, v, exec);
+            return sets::run(adapter.0, name, a, out, v);
         }
         b"HMGET" | b"HKEYS" | b"HVALS" | b"HSTRLEN" | b"HSETNX" | b"HINCRBY" | b"HINCRBYFLOAT"
         | b"LPUSHX" | b"RPUSHX" | b"LSET" | b"LTRIM" | b"LREM" | b"LINSERT" | b"LPOS" => {
-            return collections::run(&db, adapter.0, name, a, out, v, &mut exec);
+            return collections::run(&db, adapter.0, name, a, out, v);
         }
         b"LPOP" | b"RPOP" if n == 3 => {
-            return collections::run(&db, adapter.0, name, a, out, v, &mut exec);
+            return collections::run(&db, adapter.0, name, a, out, v);
         }
-        b"BLESS" => bless::run(adapter.0, a, out, v, &mut exec)?,
+        b"BLESS" => bless::run(adapter.0, a, out)?,
         b"MIGRATE" => migrate::run(adapter.0, a, out)?,
         b"TRIMSLOTS" => migrate::trim(adapter.0, a, out)?,
         b"COMMAND" => catalog::run(a, out, v),
         #[cfg(feature = "json")]
-        b"JSON.MSET" => return json::mset(adapter.0, a, out, v, &mut exec),
-        b"KEYS" if n == 2 => scan::all_keys(adapter.0, key(), out, &mut exec, v)?,
+        b"JSON.MSET" => return json::mset(adapter.0, a, out, v),
+        b"KEYS" if n == 2 => scan::all_keys(adapter.0, key(), out)?,
         b"RANDOMKEY" if n == 1 => {
-            let chosen = match exec.budget.collection_work() {
-                Some(max_work) => random_key::<true>(
-                    adapter.0,
-                    max_work,
-                    exec.budget.max_value_bytes().unwrap_or(usize::MAX),
-                )?,
-                None => random_key::<false>(adapter.0, usize::MAX, usize::MAX)?,
-            };
-            scalar_item(
-                &mut exec.sink,
-                out,
-                chosen.as_ref().map(|(_, key)| key.as_slice()),
-                v,
-            );
+            use std::hash::BuildHasher;
+            let random = std::hash::RandomState::new();
+            let mut chosen = None::<(u64, Vec<u8>)>;
+            adapter.0.visit_live_rows(&mut |key, _| {
+                let rank = random.hash_one(key);
+                if chosen.as_ref().is_none_or(|(best, _)| rank < *best) {
+                    chosen = Some((rank, key.to_vec()));
+                }
+                Ok(())
+            })?;
+            item(out, chosen.as_ref().map(|(_, key)| key.as_slice()), v);
         }
         b"KEYS" | b"RANDOMKEY" => resp::wrong_arity(out, name),
-        b"APPEND" if n == 3 => scalar_integer(
-            &mut exec.sink,
+        b"APPEND" if n == 3 => int(
             out,
-            db.write_range_bounded(key(), None, a.at(2), budget.value_bytes(resp::MAX_BULK))?
-                as i64,
+            db.write_range_bounded(key(), None, a.at(2), resp::MAX_BULK)? as i64,
         ),
         b"SETRANGE" if n == 4 => {
-            let offset = write_range_offset(a.at(2))?;
-            scalar_integer(
-                &mut exec.sink,
+            let offset = usize::try_from(integer::<i64>(a.at(2))?)
+                .map_err(|_| invalid("ERR offset is out of range"))?;
+            int(
                 out,
-                db.write_range_bounded(
-                    key(),
-                    Some(offset),
-                    a.at(3),
-                    budget.value_bytes(resp::MAX_BULK),
-                )? as i64,
+                db.write_range_bounded(key(), Some(offset), a.at(3), resp::MAX_BULK)? as i64,
             )
         }
-        b"GETRANGE" if n == 4 => Native::new(Adapter::projected(adapter.0)).read_range(
-            key(),
-            integer(a.at(2))?,
-            integer(a.at(3))?,
-            |value| scalar_item(&mut exec.sink, out, Some(value), v),
-        )?,
-        b"SETNX" if n == 3 => {
-            scalar_integer(&mut exec.sink, out, i64::from(db.set_nx(key(), a.at(2))?))
+        b"GETRANGE" if n == 4 => {
+            db.read_range(key(), integer(a.at(2))?, integer(a.at(3))?, |value| {
+                item(out, Some(value), v)
+            })?
         }
-        b"XDEL" if n >= 3 => {
-            if let Some(max_work) = budget.collection_work()
-                && db.xlen(key())? > max_work
-            {
-                return Err(invalid("ERR script stream delete exceeds work budget"));
-            }
-            let removed = if n == 3 {
-                db.xdel(key(), &[a.at(2)])?
-            } else {
-                db.xdel(key(), &tail())?
-            };
-            scalar_integer(&mut exec.sink, out, removed as i64);
-        }
+        b"SETNX" if n == 3 => int(out, i64::from(db.set_nx(key(), a.at(2))?)),
+        b"XDEL" if n == 3 => int(out, db.xdel(key(), &[a.at(2)])? as i64),
+        b"XDEL" if n > 3 => int(out, db.xdel(key(), &tail())? as i64),
         b"TYPE" if n == 2 => {
             let _peek = nazo_state::AccessNoTouch::enter();
-            scalar_status(&mut exec.sink, out, db.key_type(key())?.as_bytes());
+            out.push(b'+');
+            error(out, db.key_type(key())?);
         }
         b"HSET" | b"HMSET" if n >= 4 && n.is_multiple_of(2) => {
             let changed = if n == 4 {
@@ -1419,71 +789,68 @@ fn dispatch<E: Engine>(
                 result?
             };
             if name == b"HMSET" {
-                scalar_ok(&mut exec.sink, out)
+                out.extend_from_slice(resp::OK)
             } else {
-                scalar_integer(&mut exec.sink, out, changed as i64)
+                int(out, changed as i64)
             }
         }
-        b"HGET" if n == 3 => db.hread(key(), a.at(2), |value| {
-            scalar_item(&mut exec.sink, out, value, v);
-        })?,
-        b"HEXISTS" if n == 3 => {
-            scalar_integer(&mut exec.sink, out, i64::from(db.hexists(key(), a.at(2))?));
+        b"HGET" if n == 3 => db.hread(key(), a.at(2), |value| item(out, value, v))?,
+        b"HEXISTS" if n == 3 => int(out, i64::from(db.hexists(key(), a.at(2))?)),
+        b"HDEL" if n >= 3 => int(out, db.hdel(key(), &tail())? as i64),
+        b"HLEN" if n == 2 => int(out, db.hlen(key())? as i64),
+        b"HGETALL" if n == 2 => {
+            let mut reply = Aggregate::new(out, if resp3 { b'%' } else { b'*' });
+            let count = db.visit_hgetall(key(), |field, value| {
+                reply.bytes(field)?;
+                reply.bytes(value)
+            })?;
+            reply.finish(if resp3 { count } else { 2 * count })?;
         }
-        b"HDEL" if n >= 3 => scalar_integer(&mut exec.sink, out, db.hdel(key(), &tail())? as i64),
-        b"HLEN" if n == 2 => scalar_integer(&mut exec.sink, out, db.hlen(key())? as i64),
-        b"HGETALL" if n == 2 => collections::read_scoped(&db, name, a, out, v, &mut exec)?,
         b"LPUSH" if n >= 3 => {
             let len = db.lpush(key(), &tail())?;
             adapter.0.list_pushed(key());
-            scalar_integer(&mut exec.sink, out, len as i64);
+            int(out, len as i64);
         }
         b"RPUSH" if n >= 3 => {
             let len = db.rpush(key(), &tail())?;
             adapter.0.list_pushed(key());
-            scalar_integer(&mut exec.sink, out, len as i64);
+            int(out, len as i64);
         }
-        b"LPOP" if n == 2 => scalar_item(
-            &mut exec.sink,
-            out,
-            db.lpop_bounded(key(), budget.value_bytes(resp::MAX_BULK))?
-                .as_deref(),
-            v,
-        ),
-        b"RPOP" if n == 2 => scalar_item(
-            &mut exec.sink,
-            out,
-            db.rpop_bounded(key(), budget.value_bytes(resp::MAX_BULK))?
-                .as_deref(),
-            v,
-        ),
+        b"LPOP" if n == 2 => item(out, db.lpop_bounded(key(), resp::MAX_BULK)?.as_deref(), v),
+        b"RPOP" if n == 2 => item(out, db.rpop_bounded(key(), resp::MAX_BULK)?.as_deref(), v),
         b"LINDEX" if n == 3 => {
             let index = integer(a.at(2))?;
             let count = db.visit_lrange(key(), index, index, |val| {
-                scalar_item(&mut exec.sink, out, Some(val), v);
+                item(out, Some(val), v);
                 Ok(())
             })?;
             if count == 0 {
-                scalar_item(&mut exec.sink, out, None, v);
+                item(out, None, v);
             }
         }
-        b"LLEN" if n == 2 => scalar_integer(&mut exec.sink, out, db.llen(key())? as i64),
-        b"LRANGE" if n == 4 => collections::read_scoped(&db, name, a, out, v, &mut exec)?,
-        b"SADD" if n >= 3 => scalar_integer(&mut exec.sink, out, db.sadd(key(), &tail())? as i64),
-        b"SREM" if n >= 3 => scalar_integer(&mut exec.sink, out, db.srem(key(), &tail())? as i64),
-        b"SCARD" if n == 2 => scalar_integer(&mut exec.sink, out, db.scard(key())? as i64),
-        b"SISMEMBER" if n == 3 => scalar_integer(
-            &mut exec.sink,
-            out,
-            i64::from(db.sismember(key(), a.at(2))?),
-        ),
-        b"SMEMBERS" if n == 2 => collections::read_scoped(&db, name, a, out, v, &mut exec)?,
+        b"LLEN" if n == 2 => int(out, db.llen(key())? as i64),
+        b"LRANGE" if n == 4 => {
+            let mut reply = Aggregate::new(out, b'*');
+            let n = db.visit_lrange(key(), integer(a.at(2))?, integer(a.at(3))?, |val| {
+                reply.bytes(val)
+            })?;
+            reply.finish(n)?;
+        }
+        b"SADD" if n >= 3 => int(out, db.sadd(key(), &tail())? as i64),
+        b"SREM" if n >= 3 => int(out, db.srem(key(), &tail())? as i64),
+        b"SCARD" if n == 2 => int(out, db.scard(key())? as i64),
+        b"SISMEMBER" if n == 3 => int(out, i64::from(db.sismember(key(), a.at(2))?)),
+        b"SMEMBERS" if n == 2 => {
+            let mut reply = Aggregate::new(out, if resp3 { b'~' } else { b'*' });
+            let n = db.visit_smembers(key(), |val| reply.bytes(val))?;
+            reply.finish(n)?;
+        }
         b"ZSCORE" if n == 3 => match db.zscore(key(), a.at(2))? {
-            Some(score) => scalar_score(&mut exec.sink, out, score, v),
-            None => scalar_item(&mut exec.sink, out, None, v),
+            Some(s) => float(out, s, v),
+            None => item(out, None, v),
         },
-        b"ZCARD" if n == 2 => scalar_integer(&mut exec.sink, out, db.zcard(key())? as i64),
-        b"ZREM" if n >= 3 => scalar_integer(&mut exec.sink, out, db.zrem(key(), &tail())? as i64),
+        b"ZCARD" if n == 2 => int(out, db.zcard(key())? as i64),
+        b"ZREM" if n >= 3 => int(out, db.zrem(key(), &tail())? as i64),
         b"XADD" | b"XTRIM" => {
             use nazo_state::native::{StreamDeletePolicy, StreamThreshold, StreamTrim};
             let adding = name == b"XADD";
@@ -1591,55 +958,23 @@ fn dispatch<E: Engine>(
                     .step_by(2)
                     .map(|i| (a.at(i), a.at(i + 1)))
                     .collect();
-                // A limited caller already holds the same staged snapshot.
-                // Charge the live rows before appending, then let the native
-                // decoders spend the remaining producer/group work once.
-                let mut directory_work = None;
-                if let Some(max_work) = budget.collection_work() {
-                    let remaining = max_work
-                        .checked_sub(db.xlen(key())?)
-                        .ok_or_else(|| invalid("ERR stream append exceeds work budget"))?;
-                    if producer.is_some()
-                        || (target.is_some()
-                            && !matches!(policy, StreamDeletePolicy::KeepReferences))
-                    {
-                        directory_work = Some(remaining);
-                    }
-                }
-                let options = nazo_state::native::StreamAddOptions {
-                    no_create,
-                    trim: target,
-                    policy,
-                    producer,
-                };
-                let result = match directory_work {
-                    Some(work) => {
-                        db.xadd_with_directory_work_limit(key(), a.at(at), &fields, options, work)?
-                    }
-                    None => db.xadd_options(key(), a.at(at), &fields, options)?,
-                };
-                scalar_item(&mut exec.sink, out, result.as_deref(), v);
+                let result = db.xadd_options(
+                    key(),
+                    a.at(at),
+                    &fields,
+                    nazo_state::native::StreamAddOptions {
+                        no_create,
+                        trim: target,
+                        policy,
+                        producer,
+                    },
+                )?;
+                item(out, result.as_deref(), v);
             } else {
                 let target = target.ok_or_else(|| {
                     invalid("ERR syntax error, XTRIM must be called with a trimming strategy")
                 })?;
-                let removed = match budget.collection_work() {
-                    Some(work) if matches!(policy, StreamDeletePolicy::KeepReferences) => {
-                        // The bounded caller already holds a staged transaction.
-                        // KEEPref needs no group traversal; preflight the native
-                        // constant-time length before invoking the ordinary trim.
-                        let count = db.xlen(key())?;
-                        if count > work
-                            && !matches!(target.threshold, StreamThreshold::MaxLen(max) if max >= count)
-                        {
-                            return Err(invalid("ERR stream trim exceeds work budget"));
-                        }
-                        db.xtrim(key(), target, policy)?
-                    }
-                    Some(work) => db.xtrim_with_budget(key(), target, policy, work)?,
-                    None => db.xtrim(key(), target, policy)?,
-                };
-                scalar_integer(&mut exec.sink, out, removed as i64);
+                int(out, db.xtrim(key(), target, policy)? as i64);
             }
         }
         b"XCFGSET" if n >= 2 => {
@@ -1663,12 +998,12 @@ fn dispatch<E: Engine>(
                 }
                 i += 2;
             }
-            db.xcfgset_with_work_limit(key(), duration, size, budget.collection_work())?;
-            scalar_ok(&mut exec.sink, out);
+            db.xcfgset(key(), duration, size)?;
+            out.extend_from_slice(resp::OK);
         }
         b"XIDMPRECORD" if n == 5 => {
-            db.xidmprecord_with_budget(key(), a.at(2), a.at(3), a.at(4), budget.collection_work())?;
-            scalar_ok(&mut exec.sink, out);
+            db.xidmprecord(key(), a.at(2), a.at(3), a.at(4))?;
+            out.extend_from_slice(resp::OK);
         }
         b"XSETID" if n >= 3 => {
             let mut added = None;
@@ -1689,16 +1024,10 @@ fn dispatch<E: Engine>(
                 }
                 i += 2;
             }
-            db.xsetid_with_budget(
-                key(),
-                a.at(2),
-                added,
-                deleted,
-                exec.budget.collection_work(),
-            )?;
-            scalar_ok(&mut exec.sink, out);
+            db.xsetid(key(), a.at(2), added, deleted)?;
+            out.extend_from_slice(resp::OK);
         }
-        b"XLEN" if n == 2 => scalar_integer(&mut exec.sink, out, db.xlen(key())? as i64),
+        b"XLEN" if n == 2 => int(out, db.xlen(key())? as i64),
         b"XRANGE" | b"XREVRANGE" => {
             let descending = name == b"XREVRANGE";
             if n < 4 {
@@ -1724,29 +1053,6 @@ fn dispatch<E: Engine>(
                 let count = integer::<i64>(raw)?.max(0);
                 limit = Some(usize::try_from(count).unwrap_or(usize::MAX));
             }
-            #[cfg(feature = "lua")]
-            if let Some(limits) = budget
-                .reply_limits()
-                .or_else(|| exec.sink.is_some().then_some(ReplyLimits::SERVICE))
-            {
-                return db.with_stream_range(key(), range, limit, descending, |view| {
-                    let page = stream_range::StreamPage::read(view, limits)?;
-                    let projection = page.as_ref().map(stream_range::StreamPage::view);
-                    if let Some(emit) = exec.sink.as_deref_mut() {
-                        emit(
-                            out,
-                            projection
-                                .as_ref()
-                                .map_or(ReadReply::Null, ReadReply::StreamRange),
-                        );
-                    } else if let Some(page) = projection {
-                        page.append(out);
-                    } else {
-                        out.extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
-                    }
-                    Ok(true)
-                });
-            }
             let mut reply = Aggregate::new(out, b'*');
             let count = db.visit_stream_range(key(), range, limit, descending, |id, fields| {
                 reply.stream_entry(id, fields)
@@ -1762,29 +1068,6 @@ fn dispatch<E: Engine>(
         }
         b"XREAD" => {
             let request = PlainRead::parse(a)?;
-            #[cfg(feature = "lua")]
-            if let Some(limits) = budget
-                .reply_limits()
-                .or_else(|| exec.sink.is_some().then_some(ReplyLimits::SERVICE))
-            {
-                return db.with_xread(&request.keys, &request.ids, request.count, |view| {
-                    let page = stream_range::StreamBatch::read(view, request.limits, v, limits)?;
-                    let projection = page.as_ref().map(stream_range::StreamBatch::view);
-                    if let Some(emit) = exec.sink.as_deref_mut() {
-                        emit(
-                            out,
-                            projection
-                                .as_ref()
-                                .map_or(ReadReply::Null, ReadReply::StreamBatch),
-                        );
-                    } else if let Some(page) = projection {
-                        page.append(out, v);
-                    } else {
-                        out.extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
-                    }
-                    Ok(true)
-                });
-            }
             render_xread(
                 &db,
                 &request.keys,
@@ -1797,35 +1080,36 @@ fn dispatch<E: Engine>(
         }
         b"GETBIT" if n == 3 => {
             let offset = bitmap::offset(a.at(2), adapter.0.bitmap_max_bytes())?;
-            scalar_integer(
-                &mut exec.sink,
-                out,
-                i64::from(Native::new(Adapter::projected(adapter.0)).getbit(key(), offset)?),
-            );
+            int(out, i64::from(db.getbit(key(), offset)?));
         }
         b"SETBIT" if n == 4 => {
-            setbit(
-                &db,
-                a,
+            let offset = bitmap::offset(a.at(2), adapter.0.bitmap_max_bytes())?;
+            let bit = match a.at(3) {
+                b"0" => false,
+                b"1" => true,
+                _ => return Err(invalid("ERR bit is not an integer or out of range")),
+            };
+            int(
                 out,
-                budget.value_bytes(adapter.0.bitmap_max_bytes()),
-                &mut exec.sink,
-            )?;
+                i64::from(db.setbit_bounded(
+                    key(),
+                    offset,
+                    bit,
+                    if crate::replay::replaying() {
+                        usize::MAX
+                    } else {
+                        adapter.0.bitmap_max_bytes()
+                    },
+                )?),
+            );
         }
-        b"XREADGROUP" => groups::read(adapter.0, a, out, v, &mut exec)?,
+        b"XREADGROUP" => groups::read(adapter.0, a, out, v)?,
         b"XGROUP" | b"XACK" | b"XNACK" | b"XACKDEL" | b"XDELEX" | b"XPENDING" | b"XCLAIM"
-        | b"XAUTOCLAIM" | b"XINFO" => groups::execute(adapter.0, name, a, out, v, &mut exec)?,
+        | b"XAUTOCLAIM" | b"XINFO" => groups::execute(adapter.0, name, a, out, v)?,
         #[cfg(feature = "vector")]
         b"VADD" | b"VREM" | b"VCARD" | b"VDIM" | b"VSIM" | b"VISMEMBER" | b"VGETATTR"
         | b"VSETATTR" | b"VINFO" | b"VEMB" | b"VRANGE" | b"VRANDMEMBER" | b"VLINKS" => {
-            vector::execute(
-                &Native::new(Adapter::projected(adapter.0)),
-                name,
-                a,
-                out,
-                v,
-                &mut exec,
-            )?
+            vector::execute(&db, name, a, out, v)?
         }
         b"APPEND" | b"SETRANGE" | b"GETRANGE" | b"SETNX" | b"XDEL" | b"TYPE" | b"HSET"
         | b"HMSET" | b"HGET" | b"HEXISTS" | b"HDEL" | b"HLEN" | b"HGETALL" | b"LPUSH"
@@ -1837,22 +1121,13 @@ fn dispatch<E: Engine>(
             .iter()
             .any(|prefix| name.starts_with(prefix)) =>
         {
-            return probabilistic::execute(adapter.0, name, a, out, v, &mut exec);
+            return probabilistic::execute(adapter.0, name, a, out, v);
         }
         #[cfg(feature = "search")]
-        name if name.starts_with(b"FT.SUG") => {
-            return suggest::run(
-                &Native::new(Adapter::projected(adapter.0)),
-                name,
-                a,
-                out,
-                v,
-                exec,
-            );
-        }
+        name if name.starts_with(b"FT.SUG") => return suggest::run(&db, name, a, out, v),
         #[cfg(feature = "timeseries")]
         name if name.starts_with(b"TS.") => {
-            return timeseries::execute(adapter.0, name, a, out, v, &mut exec);
+            return timeseries::execute(adapter.0, name, a, out, v);
         }
         #[cfg(feature = "timeseries")]
         name if name.starts_with(b"TIMESERIES.") => {
@@ -1867,9 +1142,7 @@ fn dispatch<E: Engine>(
             return Ok(coordinator.command(a, out, blocked));
         }
         #[cfg(feature = "json")]
-        name if name.starts_with(b"JSON.") => {
-            return json::execute(&db, name, a, out, v, &mut exec);
-        }
+        name if name.starts_with(b"JSON.") => return json::execute(&db, name, a, out, v),
         _ => return Ok(false),
     }
     Ok(true)
@@ -1878,3 +1151,5 @@ fn dispatch<E: Engine>(
 #[cfg(test)]
 #[path = "../tests/unit/commands.rs"]
 mod tests;
+#[cfg(feature = "lua")]
+pub(crate) use catalog::visit_keys;

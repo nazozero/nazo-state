@@ -12,7 +12,7 @@ pub(super) const MODULE: Module = Module("vectorset", ID);
 const ID: u64 = 0xbde7_2da2_bb1e_b400;
 const MAX_PARAMS: usize = 2 + 17 * (2 + 4096 * 4 + 1) + 1;
 
-pub(super) fn save(raw: &[u8], out: &mut Vec<u8>, max_output: usize) -> io::Result<()> {
+pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     let snapshot = VectorSnapshot::open(raw)?;
     let config = snapshot.config();
     let info = snapshot.info();
@@ -40,9 +40,6 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>, max_output: usize) -> io::Resu
             }
             len(out, 5);
             len(out, size as u64);
-            if size > max_output.saturating_sub(out.len()) {
-                return Err(io::Error::other("script dump exceeds reply budget"));
-            }
             out.try_reserve(size).map_err(io::Error::other)?;
             let scale = (1.0 / (config.input_dimensions as f64).sqrt()) as f32;
             for i in 0..config.dimensions {

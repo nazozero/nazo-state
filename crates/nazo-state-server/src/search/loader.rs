@@ -24,24 +24,9 @@ pub(super) fn read(
     kind: DocumentKind,
     name: &[u8],
 ) -> io::Result<Option<Fields>> {
-    read_bounded(db, id, kind, name, usize::MAX)
-}
-
-pub(super) fn read_bounded(
-    db: &impl Engine,
-    id: DatabaseId,
-    kind: DocumentKind,
-    name: &[u8],
-    max_bytes: usize,
-) -> io::Result<Option<Fields>> {
     let now = at(db);
     id.with_key(name, |physical| {
         db.index_projection_get(physical, |raw| {
-            if raw.is_some_and(|raw| raw.len() > max_bytes) {
-                return Err(super::invalid(
-                    "ERR script document read exceeds work budget",
-                ));
-            }
             raw.map(|raw| document_fields(kind, raw, now))
                 .transpose()
                 .map(Option::flatten)

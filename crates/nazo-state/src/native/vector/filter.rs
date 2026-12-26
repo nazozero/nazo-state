@@ -152,9 +152,6 @@ impl VectorFilter {
         Ok(Self(output))
     }
 
-    pub(super) fn work_bound(&self, attr_len: usize) -> usize {
-        self.0.len().saturating_mul(attr_len.saturating_add(1))
-    }
     pub fn matches(&self, attr: &[u8]) -> bool {
         let mut stack = Vec::new();
         let doc = std::cell::OnceCell::new();

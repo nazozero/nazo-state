@@ -1,5 +1,5 @@
-//! An optional proof for a complete, direct call. Not an admission rule:
-//! anything outside this tiny syntax takes the existing scope transaction.
+//! Recognize direct calls for VM reuse and transport scheduling only.
+//! Lock selection never depends on this optimization.
 use crate::resp::Args;
 
 fn eat(input: &mut &[u8], token: &[u8]) -> Option<()> {

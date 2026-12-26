@@ -1,5 +1,5 @@
 use super::{Args, Engine, WRONGTYPE, is};
-use crate::resp::{error, wrong_arity};
+use crate::resp::{bulk, error, int, wrong_arity};
 use nazo_state::{
     Change,
     native::{decode_string, string_digest},
@@ -50,31 +50,21 @@ impl Comparison {
     }
 }
 
-pub(super) fn digest(
-    db: &impl Engine,
-    key: &[u8],
-    out: &mut Vec<u8>,
-    emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
-) -> io::Result<()> {
+pub(super) fn digest(db: &impl Engine, key: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     db.get(key, |value| match value.map(decode_string).transpose() {
         Ok(Some(bytes)) => {
-            emit(out, Some(&string_digest(bytes)));
+            bulk(out, Some(&string_digest(bytes)));
         }
         Ok(None) => {
-            emit(out, None);
+            bulk(out, None);
         }
         Err(_) => error(out, WRONGTYPE),
     })
 }
 
-pub(super) fn delete(
-    db: &impl Engine,
-    a: Args<'_>,
-    out: &mut Vec<u8>,
-    emit: impl FnOnce(&mut Vec<u8>, i64),
-) -> io::Result<()> {
+pub(super) fn delete(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     if a.len() == 2 {
-        emit(out, db.delete(a.at(1))? as i64);
+        int(out, db.delete(a.at(1))? as i64);
         return Ok(());
     }
     if a.len() != 4 {
@@ -91,17 +81,15 @@ pub(super) fn delete(
                 .ok_or("-ERR Invalid condition. Use IFEQ, IFNE, IFDEQ, or IFDNE")
                 .and_then(|cmp| cmp.accepts(Some(e.value), a.at(3))),
         };
-        (
-            if answer == Ok(true) {
-                Change::Delete
-            } else {
-                Change::Keep
-            },
-            answer,
-        )
-    })
-    .map(|answer| match answer {
-        Ok(ok) => emit(out, i64::from(ok)),
-        Err(e) => error(out, e),
+        match answer {
+            Ok(ok) => {
+                int(out, ok as i64);
+                (if ok { Change::Delete } else { Change::Keep }, ())
+            }
+            Err(e) => {
+                error(out, e);
+                (Change::Keep, ())
+            }
+        }
     })
 }

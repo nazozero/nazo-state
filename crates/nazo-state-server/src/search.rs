@@ -1,7 +1,6 @@
 //! Query Engine index catalog and RESP command admission. Only FT commands take
 //! the catalog lock. Schemas live in the same WAL as their source documents.
-use crate::commands::CommandBudget as _;
-pub(crate) mod aggregate;
+mod aggregate;
 pub(crate) use aggregate::distributed;
 mod catalog;
 pub(crate) mod config;
@@ -9,16 +8,15 @@ mod cursor;
 mod debug;
 mod definition;
 mod expression;
-pub(crate) mod hybrid;
-pub(crate) mod info;
-pub(crate) mod language;
-pub(crate) mod legacy;
+mod hybrid;
+mod info;
+mod language;
+mod legacy;
 mod legacy_add;
 mod loader;
 mod presentation;
-pub(crate) mod profile;
-pub(crate) mod projection;
-pub(crate) mod query;
+mod profile;
+mod query;
 pub(crate) use catalog::new_identity;
 
 use crate::{
@@ -200,28 +198,6 @@ impl Scope<'_> {
         version: RespVersion,
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
-        self.run_with_budget(
-            db,
-            id,
-            a,
-            version,
-            out,
-            &mut crate::commands::NativeExecution {
-                budget: crate::commands::ExecutionBudget::Service,
-                sink: None,
-            },
-        )
-    }
-
-    pub(super) fn run_with_budget(
-        &self,
-        db: &impl Engine,
-        id: DatabaseId,
-        a: Args<'_>,
-        version: RespVersion,
-        out: &mut Vec<u8>,
-        execution: &mut crate::commands::NativeExecution<'_>,
-    ) -> io::Result<bool> {
         if !is_command(a.at(0)) {
             return Ok(false);
         }
@@ -245,7 +221,6 @@ impl Scope<'_> {
             None,
             self.settings,
             None,
-            execution,
         )
     }
 }
@@ -267,18 +242,12 @@ pub(crate) fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.into())
 }
 
-fn application_error(error: &io::Error) -> bool {
-    matches!(
-        error.kind(),
-        io::ErrorKind::InvalidInput | io::ErrorKind::InvalidData
-    ) || error
-        .get_ref()
-        .is_some_and(|cause| cause.is::<nazo_state::native::search::QueryTimeout>())
-}
-
 pub(crate) fn error_reply(out: &mut Vec<u8>, error: &io::Error) {
     out.push(b'-');
-    if !application_error(error) {
+    if !matches!(
+        error.kind(),
+        io::ErrorKind::InvalidInput | io::ErrorKind::InvalidData
+    ) {
         out.extend_from_slice(b"ERR ");
     }
     out.extend(
@@ -343,96 +312,6 @@ impl<'a> Cursor<'a> {
     }
 }
 use crate::resp::aggregate_header as header;
-/// An empty cache has no catalog to query. A late publication is not
-/// permission to acquire the catalog mutex while holding fixed-row locks.
-#[cfg(feature = "lua")]
-pub(super) fn script_catalog_present(db: &impl Engine) -> bool {
-    db.search_cache()
-        .is_none_or(|cache| cache.generation() != 0)
-}
-
-#[cfg(feature = "lua")]
-pub(super) fn script_without_catalog(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) {
-    if script_catalog_present(db) {
-        resp::error(out, "-TRYAGAIN Search catalog changed during script");
-    } else {
-        error_reply(
-            out,
-            &missing(args.at(if args.at(0).eq_ignore_ascii_case(b"FT.CURSOR") {
-                2
-            } else {
-                1
-            })),
-        );
-    }
-}
-
-fn catalog_status(out: &mut Vec<u8>, execution: &mut crate::commands::NativeExecution<'_>) {
-    #[cfg(feature = "lua")]
-    if let Some(emit) = execution.sink.as_deref_mut() {
-        emit(out, crate::engine::ReadReply::Status(b"OK"));
-        return;
-    }
-    #[cfg(not(feature = "lua"))]
-    let _ = execution;
-    out.extend_from_slice(resp::OK);
-}
-
-pub(crate) fn wire_status_names<'a>(
-    out: &mut Vec<u8>,
-    v: RespVersion,
-    names: impl ExactSizeIterator<Item = &'a [u8]>,
-) {
-    header(
-        out,
-        if v == RespVersion::Resp3 { b'~' } else { b'*' },
-        names.len(),
-    );
-    for name in names {
-        out.push(b'+');
-        out.extend(
-            name.iter()
-                .map(|&c| if matches!(c, b'\r' | b'\n') { b' ' } else { c }),
-        );
-        out.extend_from_slice(b"\r\n");
-    }
-}
-
-// The bounded projection admits actual borrowed names before any reply allocation.
-// Ordinary service calls have no extra traversal.
-fn check_name_reply<'a>(
-    names: impl IntoIterator<Item = &'a [u8]>,
-    count: usize,
-    budget: crate::commands::ExecutionBudget,
-    status: bool,
-) -> io::Result<()> {
-    let Some(limits) = budget.reply_limits() else {
-        return Ok(());
-    };
-    let error = || invalid("ERR search reply exceeds budget");
-    if count.saturating_add(1) > limits.nodes {
-        return Err(error());
-    }
-    let mut remaining = limits
-        .frame_bytes
-        .checked_sub(3 + count.checked_ilog10().map_or(1, |n| n as usize + 1))
-        .ok_or_else(error)?;
-    for name in names {
-        if name.len() > limits.value_bytes {
-            return Err(error());
-        }
-        let overhead = if status {
-            3
-        } else {
-            5 + name.len().checked_ilog10().map_or(1, |n| n as usize + 1)
-        };
-        remaining = remaining
-            .checked_sub(name.len().saturating_add(overhead))
-            .ok_or_else(error)?;
-    }
-    Ok(())
-}
-
 fn missing(name: &[u8]) -> io::Error {
     invalid(format!(
         "SEARCH_INDEX_NOT_FOUND Index not found: {}",
@@ -446,18 +325,6 @@ fn permitted(state: &catalog::State, args: Args<'_>) -> bool {
             || [
                 b"FT.SEARCH".as_slice(),
                 b"FT.AGGREGATE",
-                b"FT.CURSOR",
-                b"FT.GET",
-                b"FT.ADD",
-                b"FT.SAFEADD",
-                b"FT.MGET",
-                b"FT.DEL",
-                b"FT.TAGVALS",
-                b"FT.SPELLCHECK",
-                b"FT.ALIASLIST",
-                b"FT.EXPLAIN",
-                b"FT.EXPLAINCLI",
-                b"FT.SYNDUMP",
                 b"FT.PROFILE",
                 b"FT.HYBRID",
             ]
@@ -468,7 +335,6 @@ fn permitted(state: &catalog::State, args: Args<'_>) -> bool {
     }
     let name = if verb.eq_ignore_ascii_case(b"FT.ALIASADD")
         || verb.eq_ignore_ascii_case(b"FT.ALIASUPDATE")
-        || verb.eq_ignore_ascii_case(b"FT.CURSOR")
     {
         args.get(2)
     } else {
@@ -489,7 +355,6 @@ fn execute<E: Engine>(
     settings: &Mutex<config::Settings>,
     #[cfg(feature = "replication")] primary: Option<&crate::replication::primary::Primary>,
     shard: Option<&mut crate::search_cluster::query::Batch>,
-    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
     let original = a.at(0);
     let verb = legacy::canonical(original);
@@ -532,31 +397,9 @@ fn execute<E: Engine>(
         )?;
     }
     if verb.eq_ignore_ascii_case(b"FT.CURSOR") {
-        return cursor::command(db, id, state, cursors, a, v, out, execution);
+        return cursor::command(db, id, state, cursors, a, v, out);
     }
-    let scan_limits = execution
-        .budget
-        .collection_work()
-        .zip(execution.budget.max_value_bytes());
-    if let Some((_, bytes)) = scan_limits
-        && [
-            b"FT.CREATE".as_slice(),
-            b"FT.ALTER",
-            b"FT.DROP",
-            b"FT.DROPINDEX",
-            b"FT.SYNUPDATE",
-            b"FT.DICTADD",
-            b"FT.DICTDEL",
-            b"FT.ALIASADD",
-            b"FT.ALIASDEL",
-            b"FT.ALIASUPDATE",
-        ]
-        .iter()
-        .any(|name| verb.eq_ignore_ascii_case(name))
-    {
-        state.check_mutation_size(a, bytes)?;
-    }
-    if language::dictionary(db, a, v, state, out, execution)? {
+    if language::dictionary(db, a, v, state, out)? {
         return Ok(());
     }
     if verb.eq_ignore_ascii_case(b"FT._LIST") {
@@ -565,19 +408,19 @@ fn execute<E: Engine>(
                 "ERR wrong number of arguments for 'ft._list' command",
             ));
         }
-        check_name_reply(
-            state.indices.keys().map(Vec::as_slice),
+        header(
+            out,
+            if v == RespVersion::Resp3 { b'~' } else { b'*' },
             state.indices.len(),
-            execution.budget,
-            true,
-        )?;
-        #[cfg(feature = "lua")]
-        if let Some(emit) = execution.sink.as_deref_mut() {
-            let names: Vec<_> = state.indices.keys().map(Vec::as_slice).collect();
-            emit(out, crate::engine::ReadReply::SearchStatusNames(&names));
-            return Ok(());
+        );
+        for name in state.indices.keys() {
+            out.push(b'+');
+            out.extend(
+                name.iter()
+                    .map(|&c| if matches!(c, b'\r' | b'\n') { b' ' } else { c }),
+            );
+            out.extend_from_slice(b"\r\n");
         }
-        wire_status_names(out, v, state.indices.keys().map(Vec::as_slice));
     } else {
         let Some(name) = a.get(1) else {
             resp::wrong_arity(out, verb);
@@ -586,7 +429,7 @@ fn execute<E: Engine>(
         if verb.eq_ignore_ascii_case(b"FT.CREATE") {
             if original.eq_ignore_ascii_case(b"FT._CREATEIFNX") && state.indices.contains_key(name)
             {
-                catalog_status(out, execution);
+                out.extend_from_slice(resp::OK);
                 return Ok(());
             }
             if id.0 != 0 {
@@ -603,7 +446,6 @@ fn execute<E: Engine>(
                 None,
                 &aliases,
                 catalog::SaveOptions {
-                    scan_limits,
                     scan: if index.schema().options.skip_initial_scan {
                         catalog::Scan::Skip
                     } else {
@@ -612,11 +454,9 @@ fn execute<E: Engine>(
                     ..Default::default()
                 },
             )?;
-            if scan_limits.is_none() {
-                index.refresh(|s, visit| db.index_snapshot(s, visit))?;
-            }
+            index.refresh(|s, visit| db.index_snapshot(s, visit))?;
             state.indices.insert(name.to_vec(), index);
-            catalog_status(out, execution);
+            out.extend_from_slice(resp::OK);
         } else if verb.eq_ignore_ascii_case(b"FT.DROPINDEX")
             || verb.eq_ignore_ascii_case(b"FT.DROP")
         {
@@ -625,7 +465,7 @@ fn execute<E: Engine>(
                 if original.eq_ignore_ascii_case(b"FT._DROPIFX")
                     || original.eq_ignore_ascii_case(b"FT._DROPINDEXIFX")
                 {
-                    catalog_status(out, execution);
+                    out.extend_from_slice(resp::OK);
                     return Ok(());
                 }
                 return Err(missing(name));
@@ -651,7 +491,6 @@ fn execute<E: Engine>(
                 Some(&canonical),
                 &aliases,
                 catalog::SaveOptions {
-                    scan_limits,
                     delete_documents: delete_documents.then_some(id),
                     ..Default::default()
                 },
@@ -660,7 +499,7 @@ fn execute<E: Engine>(
             #[cfg(feature = "replication")]
             crate::replication::effects::drop_index(&canonical);
             state.aliases = aliases;
-            catalog_status(out, execution);
+            out.extend_from_slice(resp::OK);
         } else if verb.eq_ignore_ascii_case(b"FT.ALIASADD")
             || verb.eq_ignore_ascii_case(b"FT.ALIASUPDATE")
             || verb.eq_ignore_ascii_case(b"FT.ALIASDEL")
@@ -678,7 +517,7 @@ fn execute<E: Engine>(
                         ));
                     }
                     if original.eq_ignore_ascii_case(b"FT._ALIASDELIFX") {
-                        catalog_status(out, execution);
+                        out.extend_from_slice(resp::OK);
                         return Ok(());
                     }
                     return Err(invalid("Alias does not exist"));
@@ -713,26 +552,16 @@ fn execute<E: Engine>(
                     && let Some(existing) = aliases.get(name)
                 {
                     if original.eq_ignore_ascii_case(b"FT._ALIASADDIFNX") && existing == target {
-                        catalog_status(out, execution);
+                        out.extend_from_slice(resp::OK);
                         return Ok(());
                     }
                     return Err(invalid("SEARCH_INDEX_EXISTS Alias already exists"));
                 }
                 aliases.insert(name.to_vec(), target.to_vec());
             }
-            state.save(
-                db,
-                None,
-                None,
-                &aliases,
-                catalog::SaveOptions {
-                    scan_limits,
-                    scan: catalog::Scan::Skip,
-                    ..Default::default()
-                },
-            )?;
+            state.save(db, None, None, &aliases, Default::default())?;
             state.aliases = aliases;
-            catalog_status(out, execution);
+            out.extend_from_slice(resp::OK);
         } else {
             let canonical = state.resolve(name).to_vec();
             state.touch(&canonical);
@@ -752,18 +581,11 @@ fn execute<E: Engine>(
                 if !state.indices.contains_key(&canonical) {
                     return Err(missing(name));
                 }
-                return legacy_add::execute(db, id, state, &canonical, a, out, execution);
+                return legacy_add::execute(db, id, state, &canonical, a, out);
             }
             if verb.eq_ignore_ascii_case(b"FT.ALIASLIST") {
                 if !state.indices.contains_key(name) {
                     return Err(missing(name));
-                }
-                if execution
-                    .budget
-                    .collection_work()
-                    .is_some_and(|work| state.aliases.len() > work)
-                {
-                    return Err(invalid("ERR script alias enumeration exceeds work budget"));
                 }
                 let aliases: Vec<_> = state
                     .aliases
@@ -771,21 +593,6 @@ fn execute<E: Engine>(
                     .filter(|(_, target)| target.as_slice() == name)
                     .map(|(alias, _)| alias)
                     .collect();
-                check_name_reply(
-                    aliases.iter().map(|alias| alias.as_slice()),
-                    aliases.len(),
-                    execution.budget,
-                    false,
-                )?;
-                #[cfg(feature = "lua")]
-                if let Some(emit) = execution.sink.as_deref_mut() {
-                    let aliases: Vec<_> = aliases
-                        .into_iter()
-                        .map(|alias| Some(alias.as_slice()))
-                        .collect();
-                    emit(out, crate::engine::ReadReply::Set(&aliases));
-                    return Ok(());
-                }
                 header(
                     out,
                     if v == RespVersion::Resp3 { b'~' } else { b'*' },
@@ -829,7 +636,6 @@ fn execute<E: Engine>(
                     Some(&canonical),
                     &aliases,
                     catalog::SaveOptions {
-                        scan_limits,
                         scan: if skip_scan {
                             catalog::Scan::Skip
                         } else {
@@ -842,7 +648,7 @@ fn execute<E: Engine>(
                 let mut replacement = replacement;
                 replacement.retain_documents(previous);
                 state.indices.insert(canonical, replacement);
-                catalog_status(out, execution);
+                out.extend_from_slice(resp::OK);
                 return Ok(());
             }
             if verb.eq_ignore_ascii_case(b"FT.SYNDUMP") {
@@ -850,7 +656,7 @@ fn execute<E: Engine>(
                     resp::wrong_arity(out, verb);
                     return Ok(());
                 }
-                language::syndump(index, v, out, execution)?;
+                language::syndump(index, v, out);
                 return Ok(());
             }
             if verb.eq_ignore_ascii_case(b"FT.ALTER") {
@@ -875,7 +681,7 @@ fn execute<E: Engine>(
                             .iter()
                             .any(|existing| existing.name == field)
                     }) {
-                        catalog_status(out, execution);
+                        out.extend_from_slice(resp::OK);
                         return Ok(());
                     }
                 }
@@ -889,7 +695,6 @@ fn execute<E: Engine>(
                     Some(&canonical),
                     &aliases,
                     catalog::SaveOptions {
-                        scan_limits,
                         scan: if skip_scan {
                             catalog::Scan::Skip
                         } else {
@@ -902,7 +707,7 @@ fn execute<E: Engine>(
                 let mut replacement = replacement;
                 replacement.retain_documents(previous);
                 state.indices.insert(canonical, replacement);
-                catalog_status(out, execution);
+                out.extend_from_slice(resp::OK);
                 return Ok(());
             }
             index.refresh(|s, visit| db.index_snapshot(s, visit))?;
@@ -921,16 +726,7 @@ fn execute<E: Engine>(
             }
             if index.calibration_dirty() {
                 let aliases = state.aliases.clone();
-                if let Err(e) = state.save(
-                    db,
-                    None,
-                    None,
-                    &aliases,
-                    catalog::SaveOptions {
-                        scan_limits,
-                        ..Default::default()
-                    },
-                ) {
+                if let Err(e) = state.save(db, None, None, &aliases, Default::default()) {
                     *state = Default::default();
                     return Err(e);
                 }
@@ -942,13 +738,12 @@ fn execute<E: Engine>(
                     Cursor { a, i: 2 },
                     v,
                     out,
-                    execution,
                 );
             }
             let instance = state.instance(&canonical).unwrap();
             let index = state.indices.get_mut(&canonical).unwrap();
             index.calibration_saved();
-            if legacy::execute(db, id, index, a, v, out, execution)? {
+            if legacy::execute(db, id, index, a, v, out)? {
                 return Ok(());
             }
             if verb.eq_ignore_ascii_case(b"FT.INFO") {
@@ -960,29 +755,17 @@ fn execute<E: Engine>(
                     .lock()
                     .unwrap_or_else(|p| p.into_inner())
                     .statistics(&canonical, instance);
-                let context = info::Context {
-                    global_cursors,
-                    index_cursors,
-                    cursor_limit: settings.cursor_limit,
-                };
-                #[cfg(feature = "lua")]
-                if execution.sink.is_some() || execution.budget.reply_limits().is_some() {
-                    let mut page = Some(info::bounded_page(
-                        index,
-                        &canonical,
-                        context,
-                        v,
-                        execution.budget,
-                    )?);
-                    let read = crate::engine::ReadReply::SearchProjection(&mut page);
-                    if let Some(emit) = execution.sink.as_deref_mut() {
-                        emit(out, read);
-                    } else {
-                        read.append(out, v);
-                    }
-                    return Ok(());
-                }
-                info::write(index, &canonical, context, v, out);
+                info::write(
+                    index,
+                    &canonical,
+                    info::Context {
+                        global_cursors,
+                        index_cursors,
+                        cursor_limit: settings.cursor_limit,
+                    },
+                    v,
+                    out,
+                );
                 return Ok(());
             }
             if verb.eq_ignore_ascii_case(b"FT.TAGVALS") {
@@ -990,17 +773,7 @@ fn execute<E: Engine>(
                     resp::wrong_arity(out, verb);
                     return Ok(());
                 }
-                let tags = index.tags_bounded(
-                    a.at(2),
-                    execution.budget.reply_items().unwrap_or(usize::MAX),
-                )?;
-                check_name_reply(tags.iter().copied(), tags.len(), execution.budget, false)?;
-                #[cfg(feature = "lua")]
-                if let Some(emit) = execution.sink.as_deref_mut() {
-                    let tags: Vec<_> = tags.into_iter().map(Some).collect();
-                    emit(out, crate::engine::ReadReply::Set(&tags));
-                    return Ok(());
-                }
+                let tags = index.tags(a.at(2))?;
                 header(
                     out,
                     if v == RespVersion::Resp3 { b'~' } else { b'*' },
@@ -1012,16 +785,7 @@ fn execute<E: Engine>(
                 return Ok(());
             }
             if verb.eq_ignore_ascii_case(b"FT.PROFILE") {
-                profile::execute(
-                    db,
-                    id,
-                    index,
-                    Cursor { a, i: 2 },
-                    v,
-                    out,
-                    &settings,
-                    execution,
-                )?;
+                profile::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
             } else if verb.eq_ignore_ascii_case(b"FT.EXPLAIN")
                 || verb.eq_ignore_ascii_case(b"FT.EXPLAINCLI")
             {
@@ -1031,20 +795,9 @@ fn execute<E: Engine>(
                     verb.eq_ignore_ascii_case(b"FT.EXPLAINCLI"),
                     out,
                     &settings,
-                    execution,
                 )?;
             } else if verb.eq_ignore_ascii_case(b"FT.HYBRID") {
-                hybrid::execute_with_budget(
-                    db,
-                    id,
-                    index,
-                    Cursor { a, i: 2 },
-                    v,
-                    out,
-                    &settings,
-                    None,
-                    execution,
-                )?;
+                hybrid::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
             } else if verb.eq_ignore_ascii_case(b"FT.AGGREGATE") {
                 if let Some(batch) = shard {
                     return distributed::shard(
@@ -1057,15 +810,7 @@ fn execute<E: Engine>(
                         out,
                     );
                 }
-                let result = aggregate::execute_with_budget(
-                    db,
-                    id,
-                    index,
-                    Cursor { a, i: 2 },
-                    &settings,
-                    None,
-                    execution.budget,
-                )?;
+                let result = aggregate::execute(db, id, index, Cursor { a, i: 2 }, &settings)?;
                 cursor::start(
                     cursor::Context { db, id, index },
                     cursors,
@@ -1074,7 +819,6 @@ fn execute<E: Engine>(
                     result,
                     v,
                     out,
-                    execution,
                 )?;
             } else {
                 if let Some(batch) = shard {
@@ -1089,16 +833,7 @@ fn execute<E: Engine>(
                         batch,
                     )?;
                 } else {
-                    query::execute_with_budget(
-                        db,
-                        id,
-                        index,
-                        Cursor { a, i: 2 },
-                        v,
-                        out,
-                        &settings,
-                        execution,
-                    )?;
+                    query::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
                 }
             }
         }
@@ -1154,10 +889,6 @@ pub(super) fn is_command(verb: &[u8]) -> bool {
         .any(|s| verb.eq_ignore_ascii_case(s))
 }
 
-pub(super) fn canonical_command(name: &[u8]) -> &[u8] {
-    legacy::canonical(name)
-}
-
 pub(super) fn valid_queue_arity(a: Args<'_>) -> bool {
     let Some((_, row)) = crate::commands::acl_metadata(a) else {
         return false;
@@ -1196,10 +927,6 @@ pub(super) fn run(
         Some(primary),
         &catalog.settings,
         None,
-        &mut crate::commands::NativeExecution {
-            budget: crate::commands::ExecutionBudget::Service,
-            sink: None,
-        },
     )
 }
 
@@ -1228,10 +955,6 @@ pub(crate) fn run_shard(
         Some(primary),
         &catalog.settings,
         Some(batch),
-        &mut crate::commands::NativeExecution {
-            budget: crate::commands::ExecutionBudget::Service,
-            sink: None,
-        },
     )?;
     Ok(())
 }
@@ -1250,7 +973,6 @@ fn run_in(
     #[cfg(feature = "replication")] primary: Option<&crate::replication::primary::Primary>,
     settings: &Mutex<config::Settings>,
     mut shard: Option<&mut crate::search_cluster::query::Batch>,
-    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<bool> {
     if !valid_queue_arity(a) {
         wrong_arity(a, out);
@@ -1288,7 +1010,6 @@ fn run_in(
             #[cfg(feature = "replication")]
             primary,
             shard.as_deref_mut(),
-            execution,
         ) {
             out.truncate(start);
             if e.kind() == io::ErrorKind::WouldBlock {
@@ -1299,7 +1020,7 @@ fn run_in(
                 retries += 1;
                 continue;
             }
-            if !application_error(&e) {
+            if e.kind() != io::ErrorKind::InvalidInput && e.kind() != io::ErrorKind::InvalidData {
                 return Err(e);
             }
             error_reply(out, &e);
@@ -1315,4 +1036,28 @@ fn run_in(
         effects.finish_to(db, id.0, a, &out[effect_start..], primary);
     }
     result
+}
+#[cfg(feature = "lua")]
+pub(super) fn script_catalog_present(db: &impl Engine) -> bool {
+    db.search_cache()
+        .is_none_or(|cache| cache.generation() != 0)
+}
+
+#[cfg(feature = "lua")]
+pub(super) fn script_without_catalog(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) {
+    if script_catalog_present(db) {
+        resp::error(out, "-TRYAGAIN Search catalog changed during script");
+    } else {
+        error_reply(
+            out,
+            &missing(args.at(if args.at(0).eq_ignore_ascii_case(b"FT.CURSOR") {
+                2
+            } else {
+                1
+            })),
+        );
+    }
+}
+pub(super) fn canonical_command(name: &[u8]) -> &[u8] {
+    legacy::canonical(name)
 }

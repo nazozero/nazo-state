@@ -392,19 +392,6 @@ impl<'a> Iterator for StreamRecords<'a> {
     }
 }
 impl<'a> StreamRecords<'a> {
-    pub fn visit(
-        mut self,
-        mut visit: impl FnMut(&[u8], StreamFieldsRef<'a>) -> io::Result<bool>,
-    ) -> io::Result<()> {
-        while let Some(row) = self.next_raw() {
-            let (id, fields) = row?;
-            if !visit(id_bytes(id, &mut [0; 41]), fields)? {
-                break;
-            }
-        }
-        Ok(())
-    }
-
     fn next_raw(&mut self) -> Option<io::Result<(Id, StreamFieldsRef<'a>)>> {
         if self.pack.count == 0 {
             return None;
@@ -462,7 +449,6 @@ fn trim(
     value: Option<&[u8]>,
     target: StreamTrim,
     policy: StreamDeletePolicy,
-    work: Option<usize>,
 ) -> io::Result<(Option<Vec<u8>>, usize)> {
     let (meta, records) = open(value)?;
     if records.count == 0
@@ -471,21 +457,11 @@ fn trim(
         return Ok((None, 0));
     }
     let dir = groups::split(value)?.1;
-    let mut remaining = work;
     let mut state = if matches!(policy, StreamDeletePolicy::KeepReferences) {
         None
     } else {
-        Some(match &mut remaining {
-            Some(remaining) => groups::open_directory_with_remaining(dir, remaining)?,
-            None => groups::open_directory(dir)?,
-        })
+        Some(groups::open_directory(dir)?)
     };
-    if let Some(limit) = remaining {
-        let groups = state.as_ref().map_or(0, |g| g.len());
-        if records.count.saturating_mul(groups.saturating_add(1)) > limit {
-            return Err(crate::resource_limit("stream trim exceeds work budget"));
-        }
-    }
     let mut remaining = records.count;
     let mut current = None;
     let mut stopped = false;
@@ -542,155 +518,6 @@ fn trim(
     Ok((output, removed))
 }
 
-/// One multi-key native read snapshot. Keys and record fields are borrowed
-/// for the duration of the projection.
-pub struct StreamReadView<'a> {
-    keys: &'a [&'a [u8]],
-    ids: &'a [&'a [u8]],
-    values: &'a [Option<&'a [u8]>],
-    count: Option<usize>,
-}
-impl<'a> StreamReadView<'a> {
-    pub fn visit(
-        self,
-        mut visit: impl FnMut(&'a [u8], StreamRecords<'a>) -> io::Result<()>,
-    ) -> io::Result<usize> {
-        let Self {
-            keys,
-            ids,
-            values,
-            count,
-        } = self;
-        // Validate all key types and IDs before passing any stream to the visitor.
-        let mut streams = smallvec::SmallVec::<[_; 4]>::new();
-        for ((&key, &requested), &value) in keys.iter().zip(ids).zip(values) {
-            let (last, pack) = open(value)?;
-            let after = match requested {
-                b"$" => continue,
-                b"+" => None,
-                b">" => {
-                    return Err(invalid(
-                        "ERR The > ID can be specified only when calling XREADGROUP using the GROUP <group> <consumer> option.",
-                    ));
-                }
-                _ => Some(parse(requested, 0)?),
-            };
-            if pack.count != 0 && after.is_none_or(|id| id < last.last) {
-                streams.push((key, pack, after));
-            }
-        }
-        let mut served = 0;
-        for (key, pack, after) in streams {
-            let records = if let Some(id) = after {
-                StreamRecords::seek(
-                    pack,
-                    (id, true),
-                    ((u64::MAX, u64::MAX), false),
-                    count.filter(|&n| n != 0),
-                )?
-            } else {
-                // '+' ignores COUNT and reads the last surviving entry,
-                // even if the last generated ID has since been deleted.
-                StreamRecords::last(pack)?
-            };
-            if records.pack.count != 0 {
-                visit(key, records)?;
-                served += 1;
-            }
-        }
-        Ok(served)
-    }
-}
-
-pub struct StreamRangeView<'a> {
-    source: super::SetView<'a>,
-    range: StreamRange,
-    count: Option<usize>,
-    descending: bool,
-}
-impl<'a> StreamRangeView<'a> {
-    pub fn visit(
-        self,
-        mut visit: impl FnMut(&[u8], StreamFieldsRef<'a>) -> io::Result<()>,
-    ) -> io::Result<Option<usize>> {
-        let Self {
-            source,
-            range,
-            count,
-            descending,
-        } = self;
-        let v = match source {
-            super::SetView::Stream(x) => return x.range(range, count, descending, &mut visit),
-            super::SetView::Bytes(b) => b,
-            _ => return Err(super::wrong_type()),
-        };
-        let (_, pack) = open(v)?;
-        if count == Some(0) {
-            return Ok(v.is_none().then_some(0));
-        }
-        if !descending {
-            let mut visited = 0;
-            let mut records = StreamRecords::seek(pack, range.low, range.high, count)?;
-            while let Some(record) = records.next_raw() {
-                let (id, fields) = record?;
-                visit(id_bytes(id, &mut [0; 41]), fields)?;
-                visited += 1;
-            }
-            return Ok(Some(visited));
-        }
-
-        // Walk the node directory backward using each node's physical byte
-        // span so tail XREVRANGE never scans unrelated earlier nodes.
-        let cap = count.unwrap_or(usize::MAX);
-        if pack.count == 0 {
-            return Ok(Some(0));
-        }
-        let (base, _) = nodes::split(pack.data)?;
-        let (body, layout) = nodes::split(base)?;
-        let mut visited = 0usize;
-        let mut node_end = layout.len();
-        let mut body_end = body.len();
-        let mut node_records = smallvec::SmallVec::<[(Id, &[u8]); 64]>::new();
-        while node_end != 0 && visited < cap {
-            let span = nodes::peek_backward(layout, node_end)?;
-            let body_start = body_end.checked_sub(span.body_bytes).ok_or_else(corrupt)?;
-            node_end = span.pos;
-            if span.last < range.low.0 || (range.low.1 && span.last == range.low.0) {
-                break;
-            }
-            if span.first > range.high.0 || (range.high.1 && span.first == range.high.0) {
-                body_end = body_start;
-                continue;
-            }
-            node_records.clear();
-            let mut slice = Pack {
-                count: span.live,
-                data: &body[body_start..body_end],
-            };
-            for _ in 0..span.live {
-                let id = read_id(&mut slice.data)?;
-                if id > range.high.0 || (range.high.1 && id == range.high.0) {
-                    break;
-                }
-                let record = slice.one()?;
-                if id < range.low.0 || (range.low.1 && id == range.low.0) {
-                    continue;
-                }
-                node_records.push((id, record));
-            }
-            for &(id, record) in node_records.iter().rev() {
-                visit(id_bytes(id, &mut [0; 41]), stream_fields(record)?)?;
-                visited += 1;
-                if visited == cap {
-                    break;
-                }
-            }
-            body_end = body_start;
-        }
-        Ok(Some(visited))
-    }
-}
-
 impl<B: NativeBackend> Native<B> {
     pub fn xadd(&self, key: &[u8], id: &[u8], fields: &[(&[u8], &[u8])]) -> io::Result<Vec<u8>> {
         self.xadd_options(key, id, fields, StreamAddOptions::default())?
@@ -715,62 +542,17 @@ impl<B: NativeBackend> Native<B> {
         {
             return r.map(|_| count);
         }
-        self.trim_rows(key, target, policy, None)
-    }
-
-    pub fn xtrim_with_budget(
-        &self,
-        key: &[u8],
-        target: StreamTrim,
-        policy: StreamDeletePolicy,
-        work: usize,
-    ) -> io::Result<usize> {
-        self.trim_rows(key, target, policy, Some(work))
-    }
-
-    fn trim_rows(
-        &self,
-        key: &[u8],
-        target: StreamTrim,
-        policy: StreamDeletePolicy,
-        work: Option<usize>,
-    ) -> io::Result<usize> {
         self.edit(key, |v| {
-            let (out, removed) = trim(v, target, policy, work)?;
+            let (out, removed) = trim(v, target, policy)?;
             Ok((out.map_or(Change::Keep, Change::set), removed))
         })
     }
-    #[inline]
     pub fn xadd_options(
         &self,
         key: &[u8],
         id: &[u8],
         fields: &[(&[u8], &[u8])],
         options: StreamAddOptions<'_>,
-    ) -> io::Result<Option<Vec<u8>>> {
-        self.xadd_options_impl(key, id, fields, options, None)
-    }
-
-    /// Limit the producer and group-directory work of one atomic append. The
-    /// same decoder spends the supplied work only when it visits those records.
-    pub fn xadd_with_directory_work_limit(
-        &self,
-        key: &[u8],
-        id: &[u8],
-        fields: &[(&[u8], &[u8])],
-        options: StreamAddOptions<'_>,
-        work: usize,
-    ) -> io::Result<Option<Vec<u8>>> {
-        self.xadd_options_impl(key, id, fields, options, Some(work))
-    }
-
-    fn xadd_options_impl(
-        &self,
-        key: &[u8],
-        id: &[u8],
-        fields: &[(&[u8], &[u8])],
-        options: StreamAddOptions<'_>,
-        mut work: Option<usize>,
     ) -> io::Result<Option<Vec<u8>>> {
         if fields.is_empty() {
             return Err(invalid("XADD requires at least one field and value"));
@@ -800,10 +582,7 @@ impl<B: NativeBackend> Native<B> {
                         let token = options.producer.map(|p| p.token(fields)).transpose()?;
                         let mut registry = None;
                         if let Some((producer, token)) = options.producer.zip(token.as_deref()) {
-                            let mut state = idempotency::Registry::decode_with_work(
-                                view.registry(),
-                                &mut work,
-                            )?;
+                            let mut state = idempotency::Registry::decode(view.registry())?;
                             if let Some(old) = state.lookup(producer.producer, token) {
                                 state.duplicates = state.duplicates.saturating_add(1);
                                 result = Some(display(old));
@@ -840,7 +619,7 @@ impl<B: NativeBackend> Native<B> {
                 let mut state = if v.is_none() {
                     idempotency::Registry::configured(config)
                 } else {
-                    idempotency::Registry::decode_with_work(raw_registry, &mut work)?
+                    idempotency::Registry::decode(raw_registry)?
                 };
                 if let Some(old) = state.lookup(producer.producer, token) {
                     state.duplicates = state.duplicates.saturating_add(1);
@@ -953,40 +732,19 @@ impl<B: NativeBackend> Native<B> {
                 out.resize(out.len() + spare, 0);
             }
             groups::suffix(&mut out, groups);
-            if let Some(target) = options.trim {
-                let group_trim_work =
-                    if matches!(options.policy, StreamDeletePolicy::KeepReferences) {
-                        None
-                    } else {
-                        work
-                    };
-                if let (Some(trimmed), _) =
-                    trim(Some(&out), target, options.policy, group_trim_work)?
-                {
-                    out = trimmed;
-                }
+            if let Some(target) = options.trim
+                && let (Some(trimmed), _) = trim(Some(&out), target, options.policy)?
+            {
+                out = trimmed;
             }
             Ok((Change::set(out).into(), Some(display(next))))
         })
     }
-    #[inline]
     pub fn xcfgset(
         &self,
         key: &[u8],
         duration: Option<u64>,
         max_size: Option<usize>,
-    ) -> io::Result<()> {
-        self.xcfgset_with_work_limit(key, duration, max_size, None)
-    }
-
-    /// Change the producer configuration without materializing mappings that
-    /// are about to be discarded. The optional bound applies to validation.
-    pub fn xcfgset_with_work_limit(
-        &self,
-        key: &[u8],
-        duration: Option<u64>,
-        max_size: Option<usize>,
-        work: Option<usize>,
     ) -> io::Result<()> {
         self.edit(key, |v| {
             let (meta, pack) = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
@@ -994,28 +752,20 @@ impl<B: NativeBackend> Native<B> {
                 return Err(invalid("ERR At least one parameter must be specified"));
             }
             if duration.is_some_and(|n| !(1..=86400).contains(&n)) {
-                return Err(invalid(
-                    "ERR IDMP-DURATION must be between 1 and 86400 seconds",
-                ));
+                return Err(invalid("ERR IDMP-DURATION must be between 1 and 86400"));
             }
             if max_size.is_some_and(|n| !(1..=10000).contains(&n)) {
-                return Err(invalid(
-                    "ERR IDMP-MAXSIZE must be between 1 and 10000 entries",
-                ));
+                return Err(invalid("ERR IDMP-MAXSIZE must be between 1 and 10000"));
             }
-            let info = idempotency::Registry::information(nodes::split(pack.data)?.1, work)?;
-            let duration = duration.unwrap_or(info.duration);
-            let size = max_size.unwrap_or(info.max_size);
-            if duration == info.duration && size == info.max_size {
+            let mut registry = idempotency::Registry::decode(nodes::split(pack.data)?.1)?;
+            let duration = duration.unwrap_or(registry.duration);
+            let size = max_size.unwrap_or(registry.max_size);
+            if duration == registry.duration && size == registry.max_size {
                 return Ok((Change::Keep, ()));
             }
-            let mut registry = idempotency::Registry::configured(StreamConfig {
-                idmp_duration: duration,
-                idmp_max_size: size,
-                ..Default::default()
-            });
-            registry.added = info.added;
-            registry.duplicates = info.duplicates;
+            registry.duration = duration;
+            registry.max_size = size;
+            registry.producers.clear();
             Ok((
                 Change::set(idempotency::replace(
                     meta,
@@ -1034,16 +784,6 @@ impl<B: NativeBackend> Native<B> {
         token: &[u8],
         id: &[u8],
     ) -> io::Result<()> {
-        self.xidmprecord_with_budget(key, producer, token, id, None)
-    }
-    pub fn xidmprecord_with_budget(
-        &self,
-        key: &[u8],
-        producer: &[u8],
-        token: &[u8],
-        id: &[u8],
-        work: Option<usize>,
-    ) -> io::Result<()> {
         let id = parse(id, 0)?;
         if producer.is_empty() {
             return Err(invalid("ERR producer ID must be non-empty"));
@@ -1053,24 +793,11 @@ impl<B: NativeBackend> Native<B> {
         }
         self.edit(key, |v| {
             let (meta, pack) = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
-            let remaining = work
-                .map(|limit| {
-                    limit.checked_sub(pack.count).ok_or_else(|| {
-                        crate::resource_limit("stream record lookup exceeds work budget")
-                    })
-                })
-                .transpose()?;
             let mut cursor = pack;
             if groups::fields_at(&mut cursor, id)?.is_none() {
                 return Err(invalid("ERR No such message in stream"));
             }
-            let raw = nodes::split(pack.data)?.1;
-            let mut registry = match remaining {
-                Some(mut remaining) => {
-                    idempotency::Registry::decode_with_remaining(raw, &mut remaining)?
-                }
-                None => idempotency::Registry::decode(raw)?,
-            };
+            let mut registry = idempotency::Registry::decode(nodes::split(pack.data)?.1)?;
             if let Some(old) = registry.lookup(producer, token) {
                 return if old == id {
                     Ok((Change::Keep, ()))
@@ -1098,17 +825,6 @@ impl<B: NativeBackend> Native<B> {
         last: &[u8],
         entries_added: Option<u64>,
         max_deleted: Option<&[u8]>,
-    ) -> io::Result<()> {
-        self.xsetid_with_budget(key, last, entries_added, max_deleted, None)
-    }
-
-    pub fn xsetid_with_budget(
-        &self,
-        key: &[u8],
-        last: &[u8],
-        entries_added: Option<u64>,
-        max_deleted: Option<&[u8]>,
-        work: Option<usize>,
     ) -> io::Result<()> {
         let last = parse(last, 0)?;
         let deleted = max_deleted
@@ -1140,10 +856,7 @@ impl<B: NativeBackend> Native<B> {
                 ));
             }
 
-            let mut directory = groups::open_directory_with_work(groups::split(v)?.1, work)?;
-            if work.is_some() {
-                groups::check_work(&directory, work, records.count)?;
-            }
+            let mut directory = groups::open_directory(groups::split(v)?.1)?;
             if let Some(added) = entries_added {
                 meta.added = added;
                 for group in directory.values_mut() {
@@ -1191,29 +904,78 @@ impl<B: NativeBackend> Native<B> {
         descending: bool,
         mut visit: impl FnMut(&[u8], StreamFieldsRef<'_>) -> io::Result<()>,
     ) -> io::Result<Option<usize>> {
-        self.with_stream_range(key, range, count, descending, |view| view.visit(&mut visit))
-    }
-
-    /// Project a range while the native read guard is held. All field slices
-    /// borrowed from the view remain valid until the projection returns.
-    pub fn with_stream_range<R>(
-        &self,
-        key: &[u8],
-        range: StreamRange,
-        count: Option<usize>,
-        descending: bool,
-        mut project: impl FnMut(StreamRangeView<'_>) -> io::Result<R>,
-    ) -> io::Result<R> {
         self.0.native_set_read(key, |source| {
-            project(StreamRangeView {
-                source,
-                range,
-                count,
-                descending,
-            })
+            let v = match source {
+                super::SetView::Stream(x) => return x.range(range, count, descending, &mut visit),
+                super::SetView::Bytes(b) => b,
+                _ => return Err(super::wrong_type()),
+            };
+            let (_, pack) = open(v)?;
+            if count == Some(0) {
+                return Ok(v.is_none().then_some(0));
+            }
+            if !descending {
+                let mut visited = 0;
+                let mut records = StreamRecords::seek(pack, range.low, range.high, count)?;
+                while let Some(record) = records.next_raw() {
+                    let (id, fields) = record?;
+                    visit(id_bytes(id, &mut [0; 41]), fields)?;
+                    visited += 1;
+                }
+                return Ok(Some(visited));
+            }
+
+            // Walk the node directory backward using each node's physical byte
+            // span so tail XREVRANGE never scans unrelated earlier nodes.
+            let cap = count.unwrap_or(usize::MAX);
+            if pack.count == 0 {
+                return Ok(Some(0));
+            }
+            let (base, _) = nodes::split(pack.data)?;
+            let (body, layout) = nodes::split(base)?;
+            let mut visited = 0usize;
+            let mut node_end = layout.len();
+            let mut body_end = body.len();
+            let mut node_records = smallvec::SmallVec::<[(Id, &[u8]); 64]>::new();
+            while node_end != 0 && visited < cap {
+                let span = nodes::peek_backward(layout, node_end)?;
+                let body_start = body_end.checked_sub(span.body_bytes).ok_or_else(corrupt)?;
+                node_end = span.pos;
+                if span.last < range.low.0 || (range.low.1 && span.last == range.low.0) {
+                    break;
+                }
+                if span.first > range.high.0 || (range.high.1 && span.first == range.high.0) {
+                    body_end = body_start;
+                    continue;
+                }
+                node_records.clear();
+                let mut slice = Pack {
+                    count: span.live,
+                    data: &body[body_start..body_end],
+                };
+                for _ in 0..span.live {
+                    let id = read_id(&mut slice.data)?;
+                    if id > range.high.0 || (range.high.1 && id == range.high.0) {
+                        break;
+                    }
+                    let record = slice.one()?;
+                    if id < range.low.0 || (range.low.1 && id == range.low.0) {
+                        continue;
+                    }
+                    node_records.push((id, record));
+                }
+                for &(id, record) in node_records.iter().rev() {
+                    visit(id_bytes(id, &mut [0; 41]), stream_fields(record)?)?;
+                    visited += 1;
+                    if visited == cap {
+                        break;
+                    }
+                }
+                body_end = body_start;
+            }
+            Ok(Some(visited))
         })
     }
-
     pub fn xrange(
         &self,
         key: &[u8],
@@ -1259,26 +1021,44 @@ impl<B: NativeBackend> Native<B> {
         count: Option<usize>,
         mut visit: impl FnMut(&[u8], StreamRecords<'_>) -> io::Result<()>,
     ) -> io::Result<usize> {
-        self.with_xread(keys, ids, count, |view| view.visit(&mut visit))
-    }
-
-    pub fn with_xread<R>(
-        &self,
-        keys: &[&[u8]],
-        ids: &[&[u8]],
-        count: Option<usize>,
-        project: impl FnOnce(StreamReadView<'_>) -> io::Result<R>,
-    ) -> io::Result<R> {
         if keys.is_empty() || keys.len() != ids.len() {
             return Err(invalid("XREAD requires one ID per key"));
         }
         self.0.native_read_many(keys, |values| {
-            project(StreamReadView {
-                keys,
-                ids,
-                values,
-                count,
-            })
+            // Validate all key types and IDs before passing any stream to the visitor.
+            let mut streams = smallvec::SmallVec::<[_; 4]>::new();
+            for ((&key, &requested), &value) in keys.iter().zip(ids).zip(values) {
+                let (last, pack) = open(value)?;
+                let after = match requested {
+                    b"$" => continue,
+                    b"+" => None,
+                    b">" => return Err(invalid("ERR The > ID can be specified only when calling XREADGROUP using the GROUP <group> <consumer> option.")),
+                    _ => Some(parse(requested, 0)?),
+                };
+                if pack.count != 0 && after.is_none_or(|id| id < last.last) {
+                    streams.push((key, pack, after));
+                }
+            }
+            let mut served = 0;
+            for (key, pack, after) in streams {
+                let records = if let Some(id) = after {
+                    StreamRecords::seek(
+                        pack,
+                        (id, true),
+                        ((u64::MAX, u64::MAX), false),
+                        count.filter(|&n| n != 0),
+                    )?
+                } else {
+                    // '+' ignores COUNT and reads the last surviving entry,
+                    // even if the last generated ID has since been deleted.
+                    StreamRecords::last(pack)?
+                };
+                if records.pack.count != 0 {
+                    visit(key, records)?;
+                    served += 1;
+                }
+            }
+            Ok(served)
         })?
     }
     pub fn xread(&self, keys: &[&[u8]], ids: &[&[u8]]) -> io::Result<StreamRead> {

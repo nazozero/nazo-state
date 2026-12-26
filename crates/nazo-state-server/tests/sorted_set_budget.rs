@@ -1,7 +1,7 @@
 #![cfg(feature = "lua")]
 
 #[test]
-fn sorted_source_cardinality_is_checked_before_map_construction() {
+fn large_sorted_and_plain_sources_match_native_union_store() {
     use nazo_state::{
         ByteStore,
         native::{NativeBackend, encode_set, encode_sorted_set},
@@ -19,15 +19,8 @@ fn sorted_source_cardinality_is_checked_before_map_construction() {
     for key in [b"s".as_slice(), b"z"] {
         assert_eq!(conn.command(&[b"SET", b"dst", b"old"]).unwrap(), b"+OK\r\n");
         let result = conn.command(&[b"EVAL", code, b"2", key, b"dst"]).unwrap();
-        assert!(
-            result.starts_with(b"-ERR")
-                && result
-                    .windows(b"work budget".len())
-                    .any(|w| w == b"work budget"),
-            "{}",
-            String::from_utf8_lossy(&result)
-        );
-        assert_eq!(conn.command(&[b"GET", b"dst"]).unwrap(), b"$3\r\nold\r\n");
+        assert_eq!(result, b":16385\r\n");
+        assert_eq!(conn.command(&[b"ZCARD", b"dst"]).unwrap(), result);
         assert_eq!(
             conn.command(&[b"ZUNIONSTORE", b"dst", b"1", key]).unwrap(),
             b":16385\r\n"

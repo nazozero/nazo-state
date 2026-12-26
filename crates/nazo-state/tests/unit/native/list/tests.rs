@@ -419,38 +419,3 @@ fn bulk_creation_and_direct_push_share_list_order_and_raw_access() -> io::Result
     }
     Ok(())
 }
-
-#[test]
-fn directional_borrowed_list_visit_supports_early_stop_and_errors() -> io::Result<()> {
-    let db = Native::new(ByteStore::new(4));
-    db.rpush(b"list", &[b"a", b"b", b"a", b"c", b"a"])?;
-    for (left, expected) in [
-        (true, vec![(0, b'a'), (1, b'b'), (2, b'a')]),
-        (false, vec![(4, b'a'), (3, b'c'), (2, b'a')]),
-    ] {
-        let mut selected = Vec::new();
-        db.visit_list_direction(b"list", left, 3, |index, value| {
-            selected.push((index, value[0]));
-            Ok(true)
-        })?;
-        assert_eq!(selected, expected);
-        let mut n = 0;
-        db.visit_list_direction(b"list", left, usize::MAX, |index, _| {
-            assert_eq!(index, expected[0].0);
-            n += 1;
-            Ok(false)
-        })?;
-        assert_eq!(n, 1);
-        let mut n = 0;
-        let error = db
-            .visit_list_direction(b"list", left, usize::MAX, |_, _| {
-                n += 1;
-                Err(io::Error::other("stop"))
-            })
-            .unwrap_err();
-        assert_eq!(n, 1);
-        assert_eq!(error.to_string(), "stop");
-    }
-    db.visit_list_direction(b"missing", true, usize::MAX, |_, _| panic!("missing list"))?;
-    Ok(())
-}

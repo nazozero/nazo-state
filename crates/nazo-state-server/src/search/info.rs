@@ -1,60 +1,57 @@
 //! Schema and live index statistics. Index refresh is synchronous.
-#[cfg(feature = "lua")]
-use super::projection::ProjectionPage;
-use super::projection::Sink;
-#[cfg(feature = "lua")]
-use crate::commands::CommandBudget as _;
-use crate::resp_codec::RespVersion;
+use super::header;
+use crate::{
+    resp::{bulk, int},
+    resp_codec::RespVersion,
+};
 use nazo_state::native::search::{
-    Algorithm, DocumentKind, FieldKind, IndexErrors, IndexStatistics, Metric, Precision,
-    SearchIndex,
+    Algorithm, DocumentKind, FieldKind, IndexErrors, Metric, Precision, SearchIndex,
 };
 
-fn simple(out: &mut impl Sink, value: &[u8]) {
-    out.text(b'+', value);
+fn simple(out: &mut Vec<u8>, value: &[u8]) {
+    out.push(b'+');
+    out.extend(
+        value
+            .iter()
+            .map(|&c| if matches!(c, b'\r' | b'\n') { b' ' } else { c }),
+    );
+    out.extend_from_slice(b"\r\n");
 }
-fn bulk(out: &mut impl Sink, value: Option<&[u8]>) {
-    out.text(b'$', value.expect("info never emits a null bulk"));
-}
-fn int(out: &mut impl Sink, value: i64) {
-    out.integer(value);
-}
-fn header(out: &mut impl Sink, kind: u8, count: usize) {
-    out.aggregate(kind, count);
-}
-fn pair(out: &mut impl Sink, key: &[u8], value: &[u8]) {
+fn pair(out: &mut Vec<u8>, key: &[u8], value: &[u8]) {
     simple(out, key);
     simple(out, value);
 }
-fn number(out: &mut impl Sink, key: &[u8], value: usize) {
+fn number(out: &mut Vec<u8>, key: &[u8], value: usize) {
     simple(out, key);
     int(out, value.min(i64::MAX as usize) as i64);
 }
-fn counter(out: &mut impl Sink, key: &[u8], value: u64) {
+fn counter(out: &mut Vec<u8>, key: &[u8], value: u64) {
     simple(out, key);
     int(out, value.min(i64::MAX as u64) as i64);
 }
-fn map(out: &mut impl Sink, modern: bool, pairs: usize) {
+fn map(out: &mut Vec<u8>, modern: bool, pairs: usize) {
     header(
         out,
         if modern { b'%' } else { b'*' },
         if modern { pairs } else { pairs * 2 },
     );
 }
-fn floating(out: &mut impl Sink, modern: bool, value: f64) {
+fn floating(out: &mut Vec<u8>, modern: bool, value: f64) {
     let value = if value.is_nan() {
         "nan".to_owned()
     } else {
         super::query::score(value)
     };
     if modern {
-        out.text(b',', value.as_bytes());
+        out.push(b',');
+        out.extend_from_slice(value.as_bytes());
+        out.extend_from_slice(b"\r\n");
     } else {
         bulk(out, Some(value.as_bytes()));
     }
 }
 
-fn errors(out: &mut impl Sink, modern: bool, errors: Option<&IndexErrors>, background: bool) {
+fn errors(out: &mut Vec<u8>, modern: bool, errors: Option<&IndexErrors>, background: bool) {
     map(out, modern, 3 + usize::from(background));
     counter(
         out,
@@ -86,17 +83,6 @@ pub(super) fn write(
     context: Context,
     v: RespVersion,
     out: &mut Vec<u8>,
-) {
-    project(index, name, context, v, &index.statistics(), out);
-}
-
-fn project(
-    index: &SearchIndex,
-    name: &[u8],
-    context: Context,
-    v: RespVersion,
-    stats: &IndexStatistics,
-    out: &mut impl Sink,
 ) {
     let modern = v == RespVersion::Resp3;
     let schema = index.schema();
@@ -206,7 +192,9 @@ fn project(
                 simple(out, b"WEIGHT");
                 let weight = super::query::score(f.options.weight);
                 if modern {
-                    out.text(b',', weight.as_bytes());
+                    out.push(b',');
+                    out.extend_from_slice(weight.as_bytes());
+                    out.extend_from_slice(b"\r\n");
                 } else {
                     bulk(out, Some(weight.as_bytes()));
                 }
@@ -299,6 +287,7 @@ fn project(
             simple(out, flag);
         }
     }
+    let stats = index.statistics();
     number(out, b"num_docs", stats.documents);
     counter(out, b"max_doc_id", stats.max_document_id);
     number(out, b"num_terms", stats.terms);
@@ -411,18 +400,4 @@ fn project(
             bulk(out, Some(word));
         }
     }
-}
-
-#[cfg(feature = "lua")]
-pub(super) fn bounded_page(
-    index: &SearchIndex,
-    name: &[u8],
-    context: Context,
-    version: RespVersion,
-    budget: crate::commands::ExecutionBudget,
-) -> std::io::Result<ProjectionPage> {
-    let stats = index.statistics_bounded(budget.collection_work().unwrap_or(usize::MAX))?;
-    let mut page = ProjectionPage::diagnostic(budget);
-    project(index, name, context, version, &stats, &mut page);
-    page.finish()
 }

@@ -47,8 +47,6 @@ mod resp;
 pub mod resp_codec;
 mod runtime;
 #[cfg(feature = "lua")]
-mod script_budget;
-#[cfg(feature = "lua")]
 mod scripting;
 pub use embedded::{EmbeddedCommands, EmbeddedConnection};
 

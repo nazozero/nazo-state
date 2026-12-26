@@ -1,9 +1,8 @@
 use super::{
-    Args, Change, Engine, GeoPoint, RespVersion, integer, invalid, io, point, resp, score, unit,
+    Args, Change, Engine, GeoPoint, RespVersion, bulk, count, int, integer, invalid, io, point,
+    position, resp, score, unit,
 };
-use crate::commands::NativeExecution;
-use crate::engine::selection::{GeoHit, GeoOptions};
-use nazo_state::native::{SortedSetIter, encode_sorted_set, sorted_set_stream};
+use nazo_state::native::{encode_sorted_set, sorted_set_rows};
 
 pub(crate) fn destination<'a>(name: &[u8], a: Args<'a>) -> Option<&'a [u8]> {
     if name.eq_ignore_ascii_case(b"GEOSEARCHSTORE") {
@@ -38,7 +37,6 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let minimum = match name {
         b"GEOSEARCH" => 7,
@@ -52,9 +50,6 @@ pub(super) fn run(
         return Ok(true);
     }
     let source = a.at(if name == b"GEOSEARCHSTORE" { 2 } else { 1 });
-    let work_limit = exec.budget.collection_work();
-    #[cfg(feature = "lua")]
-    let reply_limits = exec.budget.reply_limits();
     if let Some(target) = destination(name, a) {
         let mut keys = vec![source, target];
         keys.sort_unstable();
@@ -62,12 +57,7 @@ pub(super) fn run(
         let source_index = keys.binary_search(&source).unwrap();
         let target_index = keys.binary_search(&target).unwrap();
         let size = engine.indexed_commit(&keys, |entries| {
-            let value = entries[source_index].map(|entry| entry.value);
-            let result = if let Some(work) = work_limit {
-                select::<true>(value, name, a, work)?
-            } else {
-                select::<false>(value, name, a, 0)?
-            };
+            let result = select(entries[source_index].map(|entry| entry.value), name, a)?;
             let size = result.hits.len();
             let mut edits: Vec<nazo_state::TransactionEdit> =
                 keys.iter().map(|_| Change::Keep.into()).collect();
@@ -93,50 +83,54 @@ pub(super) fn run(
         if size > 0 {
             engine.list_pushed(target);
         }
-        crate::commands::scalar_integer(&mut exec.sink, out, size as i64);
+        int(out, size as i64);
     } else {
-        let read = |value: Option<&[u8]>| -> io::Result<()> {
-            let result = if let Some(work) = work_limit {
-                select::<true>(value, name, a, work)?
-            } else {
-                select::<false>(value, name, a, 0)?
-            };
-            #[cfg(feature = "lua")]
-            if let Some(emit) = exec.sink.as_deref_mut() {
-                let reply = crate::engine::selection::GeoHits {
-                    rows: &result.hits,
-                    scale: result.scale,
-                    options: result.options,
-                };
-                if reply_limits.is_some_and(|limits| reply.wire_bound(limits).is_none()) {
-                    return Err(invalid("ERR command reply exceeds budget"));
+        engine.get(source, |value| -> io::Result<()> {
+            let result = select(value, name, a)?;
+            count(out, b'*', result.hits.len());
+            for hit in result.hits {
+                if result.withdist || result.withhash || result.withcoord {
+                    count(
+                        out,
+                        b'*',
+                        1 + usize::from(result.withdist)
+                            + usize::from(result.withhash)
+                            + usize::from(result.withcoord),
+                    );
                 }
-                emit(out, crate::engine::ReadReply::GeoHits(&reply));
-                return Ok(());
+                bulk(out, Some(hit.member));
+                if result.withdist {
+                    bulk(
+                        out,
+                        Some(format!("{:.4}", hit.distance / result.scale).as_bytes()),
+                    );
+                }
+                if result.withhash {
+                    int(out, hit.score as i64);
+                }
+                if result.withcoord {
+                    position(out, hit.point, ver);
+                }
             }
-            crate::engine::selection::write_geo_hits(
-                out,
-                &result.hits,
-                result.scale,
-                result.options,
-                ver,
-            );
             Ok(())
-        };
-        if work_limit.is_some() {
-            engine.get_projected(source, read)??;
-        } else {
-            engine.get(source, read)??;
-        }
+        })??;
     }
     Ok(true)
 }
 
+struct Hit<'a> {
+    member: &'a [u8],
+    score: f64,
+    point: GeoPoint,
+    distance: f64,
+}
 struct Selected<'a> {
-    hits: Vec<GeoHit<&'a [u8]>>,
+    hits: Vec<Hit<'a>>,
     scale: f64,
     storedist: bool,
-    options: GeoOptions,
+    withdist: bool,
+    withhash: bool,
+    withcoord: bool,
 }
 fn radius(raw: &[u8], units: &[u8]) -> io::Result<(f64, Option<f64>, f64)> {
     let radius = score(raw).map_err(|_| invalid("ERR need numeric radius"))?;
@@ -146,31 +140,24 @@ fn radius(raw: &[u8], units: &[u8]) -> io::Result<(f64, Option<f64>, f64)> {
     let scale = unit(units)?;
     Ok((radius * scale, None, scale))
 }
-fn member<const BOUNDED: bool>(
-    points: SortedSetIter<'_>,
-    name: &[u8],
-    work: &mut usize,
-) -> io::Result<GeoPoint> {
-    points
-        .score_with_budget::<BOUNDED>(name, work)?
-        .map(GeoPoint::decode)
+fn member(rows: &[(&[u8], f64)], name: &[u8]) -> io::Result<GeoPoint> {
+    rows.iter()
+        .find(|(m, _)| *m == name)
+        .map(|(_, s)| GeoPoint::decode(*s))
         .ok_or_else(|| invalid("ERR could not decode requested zset member"))
 }
-fn select<'a, const BOUNDED: bool>(
-    value: Option<&'a [u8]>,
-    name: &[u8],
-    a: Args<'_>,
-    mut work: usize,
-) -> io::Result<Selected<'a>> {
+fn select<'a>(value: Option<&'a [u8]>, name: &[u8], a: Args<'_>) -> io::Result<Selected<'a>> {
     // Type precedence and all membership reads refer to this same snapshot.
-    let points = sorted_set_stream(value)?;
+    let points = sorted_set_rows(value)?;
     let search = name == b"GEOSEARCH" || name == b"GEOSEARCHSTORE";
     let store = destination(name, a).is_some();
     let mut result = Selected {
         hits: Vec::new(),
         scale: 1.,
         storedist: false,
-        options: GeoOptions::default(),
+        withdist: false,
+        withhash: false,
+        withcoord: false,
     };
     let (mut center, mut shape) = (None, None);
     let (mut frommember, mut fromloc, mut byradius, mut bybox) = (false, false, false, false);
@@ -179,7 +166,7 @@ fn select<'a, const BOUNDED: bool>(
         if store { 3 } else { 2 }
     } else if name.starts_with(b"GEORADIUSBYMEMBER") {
         if value.is_some() {
-            center = Some(member::<BOUNDED>(points, a.at(2), &mut work)?);
+            center = Some(member(&points, a.at(2))?);
             shape = Some(radius(a.at(3), a.at(4))?);
         }
         5
@@ -192,11 +179,11 @@ fn select<'a, const BOUNDED: bool>(
         let token = a.at(i);
         i += 1;
         if token.eq_ignore_ascii_case(b"WITHDIST") {
-            result.options.withdist = true;
+            result.withdist = true;
         } else if token.eq_ignore_ascii_case(b"WITHHASH") {
-            result.options.withhash = true;
+            result.withhash = true;
         } else if token.eq_ignore_ascii_case(b"WITHCOORD") {
-            result.options.withcoord = true;
+            result.withcoord = true;
         } else if token.eq_ignore_ascii_case(b"ANY") {
             any = true;
         } else if token.eq_ignore_ascii_case(b"ASC") {
@@ -221,7 +208,7 @@ fn select<'a, const BOUNDED: bool>(
             result.storedist = true;
         } else if token.eq_ignore_ascii_case(b"FROMMEMBER") && search && !fromloc && i < a.len() {
             if value.is_some() {
-                center = Some(member::<BOUNDED>(points, a.at(i), &mut work)?);
+                center = Some(member(&points, a.at(i))?);
             }
             frommember = true;
             i += 1;
@@ -251,7 +238,7 @@ fn select<'a, const BOUNDED: bool>(
             return Err(invalid("ERR syntax error"));
         }
     }
-    if store && (result.options.withdist || result.options.withhash || result.options.withcoord) {
+    if store && (result.withdist || result.withhash || result.withcoord) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             format!(
@@ -288,17 +275,13 @@ fn select<'a, const BOUNDED: bool>(
     let (width, height, scale) = shape.unwrap();
     result.scale = scale;
     'cells: for (lower, upper) in center.query_ranges(width, height).into_iter().flatten() {
-        let mut window = points.score_window::<BOUNDED>(lower, upper, &mut work)?;
-        while let Some((member, score)) = window.next_entry()? {
-            if BOUNDED {
-                work = work
-                    .checked_sub(1)
-                    .ok_or_else(|| invalid("ERR collection work exceeds budget"))?;
-            }
+        let start = points.partition_point(|(_, score)| *score < lower);
+        let end = points.partition_point(|(_, score)| *score < upper);
+        for &(member, score) in &points[start..end] {
             let point = GeoPoint::decode(score);
             let distance = center.distance(point);
             if height.map_or(distance <= width, |h| center.within_box(point, width, h)) {
-                result.hits.push(GeoHit {
+                result.hits.push(Hit {
                     member,
                     score,
                     point,

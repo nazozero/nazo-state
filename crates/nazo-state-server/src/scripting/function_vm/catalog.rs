@@ -244,7 +244,8 @@ pub(super) fn list(
                     + usize::from(function.policy.no_cluster)
                     + usize::from(function.policy.allow_oom)
                     + usize::from(function.policy.allow_stale)
-                    + usize::from(function.policy.allow_cross_slot),
+                    + usize::from(function.policy.allow_cross_slot)
+                    + usize::from(function.policy.global_scope),
             );
             if function.policy.no_writes {
                 out.extend_from_slice(b"+no-writes\r\n");
@@ -257,6 +258,9 @@ pub(super) fn list(
             }
             if function.policy.no_cluster {
                 out.extend_from_slice(b"+no-cluster\r\n");
+            }
+            if function.policy.global_scope {
+                out.extend_from_slice(b"+global-scope\r\n");
             }
             if function.policy.allow_cross_slot {
                 out.extend_from_slice(b"+allow-cross-slot-keys\r\n");

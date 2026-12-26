@@ -1,18 +1,8 @@
 //! Suggestion dictionaries use native values, including inside EXEC.
-use super::{
-    Aggregate, Args, Native, NativeBackend, NativeExecution, RespVersion, invalid, io, resp,
-};
+use super::{Aggregate, Args, Native, NativeBackend, RespVersion, int, invalid, io, resp};
 use nazo_state::native::SuggestionQuery;
 
 use crate::search::invalid as argument_error;
-
-#[cfg(feature = "lua")]
-pub struct SuggestionPage<'a> {
-    pub(crate) hits: &'a [nazo_state::native::Suggestion<'a>],
-    pub(crate) scores: bool,
-    pub(crate) payloads: bool,
-    pub(crate) bound: usize,
-}
 
 fn maximum(value: &[u8]) -> io::Result<usize> {
     let number = nazo_state::native::parse_float(value).map_err(|_| {
@@ -33,7 +23,6 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    mut exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let valid = match name {
         b"FT.SUGADD" => (4..=7).contains(&a.len()),
@@ -47,7 +36,7 @@ pub(super) fn run(
         return Ok(true);
     }
     let start = out.len();
-    match execute(db, name, a, out, ver, &mut exec) {
+    match execute(db, name, a, out, ver) {
         Err(error) if error.kind() == io::ErrorKind::InvalidInput => {
             out.truncate(start);
             out.push(b'-');
@@ -64,10 +53,8 @@ fn execute(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let key = a.at(1);
-    let work_bytes = exec.budget.value_bytes(usize::MAX);
     match name {
         b"FT.SUGADD" => {
             let mut increment = false;
@@ -91,15 +78,13 @@ fn execute(
             }
             // Native admission checks the existing value's type before score.
             let score = nazo_state::native::parse_float(a.at(3)).unwrap_or(f64::NAN);
-            let length =
-                db.suggestion_add_bounded(key, a.at(2), score, increment, payload, work_bytes)?;
-            super::scalar_integer(&mut exec.sink, out, length as i64);
+            int(
+                out,
+                db.suggestion_add(key, a.at(2), score, increment, payload)? as i64,
+            );
         }
-        b"FT.SUGDEL" => {
-            let removed = db.suggestion_delete_bounded(key, a.at(2), work_bytes)?;
-            super::scalar_integer(&mut exec.sink, out, i64::from(removed));
-        }
-        b"FT.SUGLEN" => super::scalar_integer(&mut exec.sink, out, db.suggestion_len(key)? as i64),
+        b"FT.SUGDEL" => int(out, i64::from(db.suggestion_delete(key, a.at(2))?)),
+        b"FT.SUGLEN" => int(out, db.suggestion_len(key)? as i64),
         b"FT.SUGGET" => {
             let prefix = a.at(2);
             if prefix.len() > 200 {
@@ -134,80 +119,26 @@ fn execute(
                     )));
                 }
             }
-            let width = 1 + usize::from(scores) + usize::from(payloads);
-            let work_limit = exec.budget.collection_work().unwrap_or(usize::MAX);
-            let result_limit = exec
-                .budget
-                .reply_items()
-                .map_or(usize::MAX, |items| items / width);
-            db.suggestion_query_bounded(key, prefix, options, work_limit, result_limit, |hits| {
-                let measure = |limits: super::ReplyLimits| {
-                    hits.iter()
-                        .try_fold(8usize, |n, hit| {
-                            let bytes = hit.text.len();
-                            let payload = if payloads {
-                                hit.payload.map_or(0, <[u8]>::len)
-                            } else {
-                                0
-                            };
-                            if bytes > limits.value_bytes || payload > limits.value_bytes {
-                                return None;
-                            }
-                            n.checked_add(bytes + payload + 64)
-                        })
-                        .filter(|&n| n <= limits.frame_bytes)
-                        .ok_or_else(|| invalid("ERR command reply exceeds budget"))
-                };
-                // Resource admission is independent of the reply consumer.
-                let bound = exec.budget.reply_limits().map(measure).transpose()?;
-                #[cfg(feature = "lua")]
-                if let Some(emit) = exec.sink.as_deref_mut() {
-                    let bound = match bound {
-                        Some(bound) => bound,
-                        None => measure(super::ReplyLimits::SERVICE)?,
-                    };
-                    emit(
-                        out,
-                        crate::engine::ReadReply::Suggestion(&SuggestionPage {
-                            hits,
-                            scores,
-                            payloads,
-                            bound,
-                        }),
-                    );
-                    return Ok(());
+            db.suggestion_query(key, prefix, options, |hits| {
+                let mut result = Aggregate::new(out, b'*');
+                for hit in hits {
+                    result.bytes(hit.text)?;
+                    if scores {
+                        result.score(hit.score, ver)?;
+                    }
+                    if payloads {
+                        if let Some(payload) = hit.payload {
+                            result.bytes(payload)?;
+                        } else {
+                            result.room(5)?;
+                            result.out.extend_from_slice(resp::nil(ver));
+                        }
+                    }
                 }
-                let _ = bound;
-                wire_suggestions(out, hits, scores, payloads, ver)
+                result.finish(hits.len() * (1 + usize::from(scores) + usize::from(payloads)))
             })?;
         }
         _ => unreachable!(),
     }
     Ok(())
-}
-
-pub(crate) fn wire_suggestions(
-    out: &mut Vec<u8>,
-    hits: &[nazo_state::native::Suggestion<'_>],
-    scores: bool,
-    payloads: bool,
-    ver: RespVersion,
-) -> io::Result<()> {
-    let width = 1 + usize::from(scores) + usize::from(payloads);
-    let mut result = Aggregate::new(out, b'*');
-    for hit in hits {
-        result.bytes(hit.text)?;
-        if scores {
-            result.score(hit.score, ver)?;
-        }
-        if payloads {
-            if let Some(payload) = hit.payload {
-                result.bytes(payload)?;
-            } else {
-                result.room(5)?;
-                result.out.extend_from_slice(resp::nil(ver));
-            }
-        }
-    }
-    result.finish(hits.len() * width)
 }

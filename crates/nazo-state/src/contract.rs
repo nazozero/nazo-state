@@ -1,35 +1,5 @@
 use std::{fmt, time::Instant};
 
-/// A caller-supplied work, value or reply limit prevented an operation.
-/// Detect this through the attached error rather than matching a message.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ResourceLimitExceeded {
-    reason: &'static str,
-}
-
-impl ResourceLimitExceeded {
-    pub const fn reason(self) -> &'static str {
-        self.reason
-    }
-}
-
-impl fmt::Display for ResourceLimitExceeded {
-    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(out, "ERR {}", self.reason)
-    }
-}
-
-impl std::error::Error for ResourceLimitExceeded {}
-
-#[cold]
-#[inline(never)]
-pub(crate) fn resource_limit(reason: &'static str) -> std::io::Error {
-    std::io::Error::new(
-        std::io::ErrorKind::InvalidInput,
-        ResourceLimitExceeded { reason },
-    )
-}
-
 /// An immutable entry observed by an update or transaction.
 pub struct EntryRef<'a, V: ?Sized> {
     /// Storage bytes backing this view: its occupied row/slot and owned buffer

@@ -1,13 +1,8 @@
 //! Time-series argument and wire conventions differ from core numeric commands.
 use super::module_number::number_text;
 mod query;
-#[cfg(feature = "lua")]
-pub use query::{QueryPage, QuerySamples};
 mod read;
-use super::{
-    Adapter, Args, ExecutionBudget, Native, NativeBackend, NativeExecution, ReplyLimits,
-    RespVersion, bulk, count, int, invalid, resp,
-};
+use super::{Adapter, Args, Native, NativeBackend, RespVersion, bulk, count, int, invalid, resp};
 use crate::{engine::Engine, pipeline::Staged, transaction::AtomicRows};
 use nazo_state::native::timeseries::aggregate::{aggregate_samples, weighted_average};
 use nazo_state::native::timeseries::{Duplicate, Sample, SeriesOptions, SeriesWrite, TimeSeries};
@@ -65,7 +60,7 @@ fn numeric(out: &mut Vec<u8>, value: f64, ver: RespVersion) {
     out.extend_from_slice(b"\r\n");
 }
 use crate::resp::simple;
-pub(crate) fn sample(out: &mut Vec<u8>, value: Option<Sample>, v: RespVersion) {
+fn sample(out: &mut Vec<u8>, value: Option<Sample>, v: RespVersion) {
     if let Some((t, n)) = value {
         count(out, b'*', 2);
         int(out, t as i64);
@@ -159,247 +154,70 @@ fn labels(out: &mut Vec<u8>, labels: &[(&[u8], &[u8])], ver: RespVersion) {
     }
 }
 
-pub struct SeriesRule<B> {
-    pub(crate) dest: B,
-    pub(crate) aggregation: B,
-    pub(crate) width: u64,
-    pub(crate) align: u64,
-}
-pub struct SeriesChunk {
-    pub(crate) numbers: [i64; 4],
-    pub(crate) ratio: f64,
-}
-pub struct SeriesInfo<B> {
-    pub(crate) numbers: [u64; 7],
-    pub(crate) compressed: bool,
-    pub(crate) duplicate: Option<&'static str>,
-    pub(crate) labels: Vec<(B, B)>,
-    pub(crate) source: Option<B>,
-    pub(crate) rules: Vec<SeriesRule<B>>,
-    pub(crate) ignore: (u64, f64),
-    pub(crate) debug: Option<(B, Vec<SeriesChunk>)>,
-}
-pub(crate) const SERIES_INFO_NUMBERS: [&str; 7] = [
-    "totalSamples",
-    "memoryUsage",
-    "firstTimestamp",
-    "lastTimestamp",
-    "retentionTime",
-    "chunkCount",
-    "chunkSize",
-];
-pub(crate) const SERIES_CHUNK_NUMBERS: [&str; 4] =
-    ["startTimestamp", "endTimestamp", "samples", "size"];
-
-impl<B> SeriesInfo<B> {
-    #[cfg(feature = "lua")]
-    pub(crate) fn map_bytes<T>(self, mut map: impl FnMut(B) -> T) -> SeriesInfo<T> {
-        SeriesInfo {
-            numbers: self.numbers,
-            compressed: self.compressed,
-            duplicate: self.duplicate,
-            labels: self
-                .labels
-                .into_iter()
-                .map(|(k, v)| (map(k), map(v)))
-                .collect(),
-            source: self.source.map(&mut map),
-            rules: self
-                .rules
-                .into_iter()
-                .map(|r| SeriesRule {
-                    dest: map(r.dest),
-                    aggregation: map(r.aggregation),
-                    width: r.width,
-                    align: r.align,
-                })
-                .collect(),
-            ignore: self.ignore,
-            debug: self.debug.map(|(key, chunks)| (map(key), chunks)),
-        }
-    }
-}
-impl SeriesInfo<&[u8]> {
-    pub(crate) fn wire_bound(&self, limits: ReplyLimits) -> Option<usize> {
-        let items = 29usize
-            .saturating_add(self.labels.len().saturating_mul(3))
-            .saturating_add(self.rules.len().saturating_mul(5))
-            .saturating_add(
-                self.debug
-                    .as_ref()
-                    .map_or(0, |(_, c)| 4 + c.len().saturating_mul(11)),
-            );
-        if items > limits.nodes
-            || self.labels.iter().any(|(key, value)| {
-                key.len() > limits.value_bytes || value.len() > limits.value_bytes
-            })
-            || self
-                .source
-                .is_some_and(|source| source.len() > limits.value_bytes)
-            || self.rules.iter().any(|rule| {
-                rule.dest.len() > limits.value_bytes || rule.aggregation.len() > limits.value_bytes
-            })
-            || self
-                .debug
-                .as_ref()
-                .is_some_and(|(key, _)| key.len() > limits.value_bytes)
-        {
-            return None;
-        }
-        let bytes = self
-            .labels
-            .iter()
-            .map(|(k, v)| k.len().saturating_add(v.len()))
-            .sum::<usize>()
-            .saturating_add(self.source.map_or(0, <[u8]>::len))
-            .saturating_add(
-                self.rules
-                    .iter()
-                    .map(|r| r.dest.len().saturating_add(r.aggregation.len()))
-                    .sum(),
-            )
-            .saturating_add(self.debug.as_ref().map_or(0, |(key, _)| key.len()))
-            .saturating_add(items.saturating_mul(40));
-        (bytes <= limits.frame_bytes).then_some(bytes)
-    }
-}
-fn info_page<'a>(
-    view: TimeSeries<'a>,
-    key: &'a [u8],
+fn info(
+    out: &mut Vec<u8>,
+    view: TimeSeries<'_>,
+    key: &[u8],
     debug: bool,
-    work: Option<&RangeBudget>,
-    limits: Option<ReplyLimits>,
-) -> io::Result<SeriesInfo<&'a [u8]>> {
-    let floor = view.cutoff();
-    let mut visible = 0u64;
-    let mut first = 0;
-    for chunk in &view.chunks {
-        if let Some(work) = work {
-            work.charge(1)?;
-        }
-        if chunk.last().is_none_or(|s| s.0 < floor) {
-            continue;
-        }
-        if chunk.first() >= floor {
-            if visible == 0 {
-                first = chunk.first();
-            }
-            visible += chunk.count();
-            continue;
-        }
-        for sample in chunk.samples() {
-            if let Some(work) = work {
-                work.charge(1)?;
-            }
-            let (ts, _) = sample?;
-            if ts >= floor {
-                if visible == 0 {
-                    first = ts;
-                }
-                visible += 1;
-            }
-        }
-    }
-    let m = view.meta;
-    if let Some(limits) = limits {
-        let nodes = 29usize
-            .saturating_add(m.labels.len().saturating_mul(3))
-            .saturating_add(m.rules.len().saturating_mul(5))
-            .saturating_add(if debug {
-                4 + view.chunks.len().saturating_mul(11)
-            } else {
-                0
-            });
-        if nodes > limits.nodes {
-            return Err(invalid("ERR command reply exceeds budget"));
-        }
-    }
-    Ok(SeriesInfo {
-        numbers: [
-            visible,
-            view.physical_bytes as u64,
-            first,
-            view.last.map_or(0, |s| s.0),
-            m.retention,
-            view.chunks.len() as u64,
-            u64::from(m.chunk_size),
-        ],
-        compressed: m.compressed,
-        duplicate: m.duplicate_explicit.then(|| m.duplicate.name()),
-        labels: m.labels,
-        source: m.source,
-        rules: m
-            .rules
-            .into_iter()
-            .map(|r| SeriesRule {
-                dest: r.dest,
-                aggregation: r.aggregation,
-                width: r.width,
-                align: r.align,
-            })
-            .collect(),
-        ignore: m.ignore,
-        debug: debug.then(|| {
-            (
-                key,
-                view.chunks
-                    .iter()
-                    .map(|c| SeriesChunk {
-                        numbers: [
-                            if c.count() == 0 { -1 } else { c.first() as i64 },
-                            c.last().map_or(-1, |s| s.0 as i64),
-                            c.count() as i64,
-                            c.size() as i64,
-                        ],
-                        ratio: if c.count() == 0 {
-                            0.
-                        } else {
-                            f64::from(c.size() as f32 / c.count() as f32)
-                        },
-                    })
-                    .collect(),
-            )
-        }),
-    })
-}
-
-pub(crate) fn wire_series_info(out: &mut Vec<u8>, page: &SeriesInfo<&[u8]>, v: RespVersion) {
+    v: RespVersion,
+) -> io::Result<()> {
     let resp3 = v == RespVersion::Resp3;
     count(
         out,
         if resp3 { b'%' } else { b'*' },
-        (14 + usize::from(page.debug.is_some()) * 2) * if resp3 { 1 } else { 2 },
+        (14 + usize::from(debug) * 2) * if resp3 { 1 } else { 2 },
     );
-    for (name, n) in SERIES_INFO_NUMBERS.into_iter().zip(page.numbers) {
+    let floor = view.cutoff();
+    let mut visible = 0;
+    let mut first = 0;
+    for row in view.samples() {
+        let (ts, _) = row?;
+        if ts >= floor {
+            if visible == 0 {
+                first = ts;
+            }
+            visible += 1;
+        }
+    }
+    let m = &view.meta;
+    for (name, n) in [
+        ("totalSamples", visible),
+        ("memoryUsage", view.physical_bytes as u64),
+        ("firstTimestamp", first),
+        ("lastTimestamp", view.last.map_or(0, |s| s.0)),
+        ("retentionTime", m.retention),
+        ("chunkCount", view.chunks.len() as u64),
+        ("chunkSize", u64::from(m.chunk_size)),
+    ] {
         simple(out, name);
         int(out, n as i64);
     }
     simple(out, "chunkType");
     simple(
         out,
-        if page.compressed {
+        if m.compressed {
             "compressed"
         } else {
             "uncompressed"
         },
     );
     simple(out, "duplicatePolicy");
-    if let Some(policy) = page.duplicate {
-        simple(out, policy);
+    if m.duplicate_explicit {
+        simple(out, m.duplicate.name());
     } else {
         out.extend_from_slice(resp::nil(v));
     }
     simple(out, "labels");
-    labels(out, &page.labels, v);
+    labels(out, &m.labels, v);
     simple(out, "sourceKey");
-    if let Some(source) = page.source {
+    if let Some(source) = m.source {
         bulk(out, Some(source));
     } else {
         out.extend_from_slice(resp::nil(v));
     }
     simple(out, "rules");
-    count(out, if resp3 { b'%' } else { b'*' }, page.rules.len());
-    for rule in &page.rules {
+    count(out, if resp3 { b'%' } else { b'*' }, m.rules.len());
+    for rule in &m.rules {
         if !resp3 {
             count(out, b'*', 4);
         }
@@ -414,39 +232,54 @@ pub(crate) fn wire_series_info(out: &mut Vec<u8>, page: &SeriesInfo<&[u8]>, v: R
         int(out, rule.align as i64);
     }
     simple(out, "ignoreMaxTimeDiff");
-    int(out, page.ignore.0 as i64);
+    int(out, m.ignore.0 as i64);
     simple(out, "ignoreMaxValDiff");
     if resp3 {
-        numeric(out, page.ignore.1, v);
+        numeric(out, m.ignore.1, v);
     } else {
-        bulk(out, Some(page.ignore.1.to_string().as_bytes()));
+        bulk(out, Some(m.ignore.1.to_string().as_bytes()));
     }
-    if let Some((key, chunks)) = &page.debug {
+    if debug {
         simple(out, "keySelfName");
         bulk(out, Some(key));
         simple(out, "Chunks");
-        count(out, b'*', chunks.len());
-        for chunk in chunks {
+        count(out, b'*', view.chunks.len());
+        for chunk in &view.chunks {
             count(
                 out,
                 if resp3 { b'%' } else { b'*' },
                 if resp3 { 5 } else { 10 },
             );
-            for (field, value) in SERIES_CHUNK_NUMBERS.into_iter().zip(chunk.numbers) {
+            for (field, value) in [
+                (
+                    "startTimestamp",
+                    if chunk.count() == 0 {
+                        -1
+                    } else {
+                        chunk.first() as i64
+                    },
+                ),
+                ("endTimestamp", chunk.last().map_or(-1, |s| s.0 as i64)),
+                ("samples", chunk.count() as i64),
+                ("size", chunk.size() as i64),
+            ] {
                 simple(out, field);
                 int(out, value);
             }
             simple(out, "bytesPerSample");
-            if resp3 {
-                numeric(out, chunk.ratio, v);
+            let ratio = if chunk.count() == 0 {
+                0.
             } else {
-                bulk(
-                    out,
-                    Some(number_text(chunk.ratio, RespVersion::Resp3).as_bytes()),
-                );
+                f64::from(chunk.size() as f32 / chunk.count() as f32)
+            };
+            if resp3 {
+                numeric(out, ratio, v);
+            } else {
+                bulk(out, Some(number_text(ratio, RespVersion::Resp3).as_bytes()));
             }
         }
     }
+    Ok(())
 }
 
 #[derive(Clone, Default)]
@@ -540,15 +373,9 @@ impl Selection {
         }
         Ok(s)
     }
-    fn columns_with_budget(
-        &self,
-        view: &TimeSeries<'_>,
-        lo: u64,
-        hi: u64,
-        work: Option<&RangeBudget>,
-    ) -> io::Result<Vec<Vec<Sample>>> {
+    fn columns(&self, view: &TimeSeries<'_>, lo: u64, hi: u64) -> io::Result<Vec<Vec<Sample>>> {
         let Some((names, width)) = &self.agg else {
-            return Ok(vec![self.rows_with_budget(view, lo, hi, false, work)?]);
+            return Ok(vec![self.rows(view, lo, hi, false)?]);
         };
         let mut columns = Vec::new();
         let mut budget = crate::timeseries_cluster::QueryBudget::default();
@@ -556,7 +383,7 @@ impl Selection {
             let mut one = self.clone();
             one.agg = Some((name.to_vec(), *width));
             one.count = None;
-            let rows = one.rows_with_budget(view, lo, hi, false, work)?;
+            let rows = one.rows(view, lo, hi, false)?;
             budget.charge(
                 rows.capacity()
                     .saturating_mul(std::mem::size_of::<Sample>())
@@ -566,31 +393,11 @@ impl Selection {
         }
         Ok(columns)
     }
-    fn rows_with_budget(
-        &self,
-        view: &TimeSeries<'_>,
-        lo: u64,
-        hi: u64,
-        rev: bool,
-        work: Option<&RangeBudget>,
-    ) -> io::Result<Vec<Sample>> {
+    fn rows(&self, view: &TimeSeries<'_>, lo: u64, hi: u64, rev: bool) -> io::Result<Vec<Sample>> {
         let floor = lo.max(view.cutoff());
         let mut rows = Vec::new();
         let latest = if self.latest { view.meta.latest } else { None };
-        let chunks = view.chunks.iter().filter(|chunk| {
-            self.agg.is_some()
-                || chunk.first() <= hi && chunk.last().is_some_and(|row| row.0 >= floor)
-        });
-        if self.count == Some(0) {
-            return Ok(rows);
-        }
-        for row in chunks
-            .flat_map(|chunk| chunk.samples())
-            .chain(latest.map(Ok))
-        {
-            if let Some(work) = work {
-                work.charge(1)?;
-            }
+        for row in view.samples().chain(latest.map(Ok)) {
             let (ts, val) = row?;
             if ts < view.cutoff()
                 || self.range.is_some_and(|(lo, hi)| !(lo <= val && val <= hi))
@@ -603,17 +410,13 @@ impl Selection {
                     return Err(invalid("ERR reply exceeds service limit"));
                 }
                 rows.push((ts, val));
-                if self.agg.is_none() && !rev && self.count.is_some_and(|count| rows.len() >= count)
-                {
-                    break;
-                }
             }
         }
         if let Some((name, width)) = &self.agg {
             if latest.is_some() {
                 rows.sort_by_key(|s| s.0);
             }
-            rows = self.aggregate(&rows, floor, hi, name, *width, work)?;
+            rows = self.aggregate(&rows, floor, hi, name, *width)?;
         }
         if rev {
             rows.reverse();
@@ -630,11 +433,7 @@ impl Selection {
         hi: u64,
         name: &[u8],
         width: u64,
-        work: Option<&RangeBudget>,
     ) -> io::Result<Vec<Sample>> {
-        if let Some(work) = work {
-            work.charge(rows.len())?;
-        }
         let (Some(first), Some(last)) = (rows.first(), rows.last()) else {
             return Ok(Vec::new());
         };
@@ -668,9 +467,6 @@ impl Selection {
             .find(|s| !s.1.is_nan())
             .map_or(f64::NAN, |s| s.1);
         while slot <= end {
-            if let Some(work) = work {
-                work.charge(1)?;
-            }
             if !self.empty {
                 if i == limit {
                     break;
@@ -724,92 +520,7 @@ impl Selection {
     }
 }
 
-pub(super) struct RangeBudget(std::cell::Cell<usize>);
-impl RangeBudget {
-    fn new(work: usize) -> Self {
-        Self(std::cell::Cell::new(work))
-    }
-    fn open<'a>(work: Option<&Self>, row: &'a [u8]) -> io::Result<TimeSeries<'a>> {
-        TimeSeries::open_with_work(row, work.map(|work| &work.0))
-    }
-    fn charge(&self, n: usize) -> io::Result<()> {
-        let remaining = self
-            .0
-            .get()
-            .checked_sub(n)
-            .ok_or_else(|| invalid("ERR time-series work exceeds budget"))?;
-        self.0.set(remaining);
-        Ok(())
-    }
-}
-
-#[derive(Default)]
-pub struct AlignedPage {
-    pub(crate) rows: std::collections::BTreeMap<u64, Vec<f64>>,
-    pub(crate) reverse: bool,
-    pub(crate) limit: Option<usize>,
-    pub(crate) nested: bool,
-}
-impl AlignedPage {
-    pub(crate) fn wire_bound(&self, limits: ReplyLimits) -> Option<usize> {
-        let mut items = 1usize;
-        let limit = self.limit.unwrap_or(usize::MAX).min(self.rows.len());
-        let values = self.rows.values().take(limit);
-        for row in values {
-            items = items.checked_add(row.len() + 2 + usize::from(self.nested))?;
-            if items > limits.nodes {
-                return None;
-            }
-        }
-        let bytes = items.checked_mul(40)?.checked_add(8)?;
-        (bytes <= limits.frame_bytes).then_some(bytes)
-    }
-    pub(crate) fn wire(&self, out: &mut Vec<u8>, v: RespVersion) -> io::Result<()> {
-        read::emit_aligned(out, &self.rows, self.reverse, self.limit, self.nested, v)
-    }
-}
-pub(crate) fn emit_sample_rows(
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
-    out: &mut Vec<u8>,
-    rows: Vec<Sample>,
-    v: RespVersion,
-) -> io::Result<()> {
-    if let Some(limits) = exec.budget.reply_limits()
-        && (1 + rows.len().saturating_mul(3) > limits.nodes
-            || 8usize.saturating_add(rows.len().saturating_mul(64)) > limits.frame_bytes)
-    {
-        return Err(invalid("ERR command reply exceeds budget"));
-    }
-    #[cfg(feature = "lua")]
-    if let Some(emit) = exec.sink.as_deref_mut() {
-        let mut rows = rows;
-        emit(out, crate::engine::ReadReply::SeriesRows(&mut rows));
-        return Ok(());
-    }
-    emit_rows(out, &rows, v)
-}
-pub(crate) fn emit_sample_aligned(
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
-    out: &mut Vec<u8>,
-    page: AlignedPage,
-    v: RespVersion,
-) -> io::Result<()> {
-    if exec
-        .budget
-        .reply_limits()
-        .is_some_and(|limits| page.wire_bound(limits).is_none())
-    {
-        return Err(invalid("ERR command reply exceeds budget"));
-    }
-    #[cfg(feature = "lua")]
-    if let Some(emit) = exec.sink.as_deref_mut() {
-        let mut page = page;
-        emit(out, crate::engine::ReadReply::SeriesAligned(&mut page));
-        return Ok(());
-    }
-    page.wire(out, v)
-}
-pub(crate) fn emit_rows(out: &mut Vec<u8>, rows: &[Sample], v: RespVersion) -> io::Result<()> {
+fn emit_rows(out: &mut Vec<u8>, rows: &[Sample], v: RespVersion) -> io::Result<()> {
     count(out, b'*', rows.len());
     for &row in rows {
         sample(out, Some(row), v);
@@ -819,66 +530,18 @@ pub(crate) fn emit_rows(out: &mut Vec<u8>, rows: &[Sample], v: RespVersion) -> i
     }
     Ok(())
 }
-fn madd_timestamp(raw: &[u8]) -> io::Result<u64> {
-    if raw == b"*" {
-        return timestamp(raw);
-    }
-    let value: i64 = super::integer(raw).map_err(|_| invalid("ERR TSDB: invalid timestamp"))?;
-    u64::try_from(value)
-        .map_err(|_| invalid("ERR TSDB: invalid timestamp, must be a nonnegative integer"))
-}
-
-fn madd<B: NativeBackend>(
-    db: &Native<B>,
-    a: Args<'_>,
-    out: &mut Vec<u8>,
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
-) -> io::Result<()> {
-    #[cfg(feature = "lua")]
-    let sink = &mut exec.sink;
-    let amount = (a.len() - 1) / 3;
-    let work = exec
-        .budget
-        .collection_work()
-        .map(|work| work / amount.max(1));
-    if exec
-        .budget
-        .reply_items()
-        .is_some_and(|limit| amount > limit)
-    {
-        return Err(invalid("ERR command reply exceeds budget"));
-    }
-    let results = (1..a.len()).step_by(3).map(|i| {
-        db.ts_add_with_budget(
-            a.at(i),
-            (madd_timestamp(a.at(i + 1))?, num(a.at(i + 2))?),
-            &SeriesOptions::default(),
-            None,
-            SeriesWrite::Existing,
-            work,
-        )
-    });
-    #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        let mut values: smallvec::SmallVec<[io::Result<u64>; 8]> =
-            smallvec::SmallVec::with_capacity(amount);
-        for result in results {
-            match result {
-                Err(e) if e.kind() != io::ErrorKind::InvalidInput => return Err(e),
-                other => values.push(other),
-            }
-        }
-        emit(
-            out,
-            crate::engine::ReadReply::IntegerResults {
-                values: &values,
-                module: false,
-            },
-        );
-        return Ok(());
-    }
-    count(out, b'*', amount);
-    for result in results {
+fn madd<B: NativeBackend>(db: &Native<B>, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
+    count(out, b'*', (a.len() - 1) / 3);
+    for i in (1..a.len()).step_by(3) {
+        let result = (|| {
+            db.ts_add(
+                a.at(i),
+                (timestamp(a.at(i + 1))?, num(a.at(i + 2))?),
+                &SeriesOptions::default(),
+                None,
+                SeriesWrite::Existing,
+            )
+        })();
         match result {
             Ok(t) => int(out, t as i64),
             Err(e) if e.kind() == io::ErrorKind::InvalidInput => super::native_error(out, &e),
@@ -894,24 +557,6 @@ pub(crate) fn multi_query<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-) -> io::Result<()> {
-    multi_query_with(
-        engine,
-        a,
-        out,
-        v,
-        &mut NativeExecution {
-            budget: ExecutionBudget::Service,
-            sink: None,
-        },
-    )
-}
-fn multi_query_with<E: Engine>(
-    engine: &E,
-    a: Args<'_>,
-    out: &mut Vec<u8>,
-    v: RespVersion,
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let mut name = [0; 16];
     let Some(verb) = name.get_mut(..a.at(0).len()) else {
@@ -932,9 +577,9 @@ fn multi_query_with<E: Engine>(
     }
     let start = out.len();
     let result = if verb == b"TS.QUERYLABELS" {
-        query::label_values(engine, a, out, v, exec)
+        query::label_values(engine, a, out, v)
     } else {
-        query::execute(engine, verb, a, out, v, exec)
+        query::execute(engine, verb, a, out, v)
     };
     if out.len() - start > resp::MAX_FRAME {
         out.truncate(start);
@@ -956,16 +601,12 @@ pub(super) fn execute<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
-    let policy = exec.budget;
-    let work = policy.collection_work();
-    let sink = &mut exec.sink;
     if crate::timeseries_cluster::query(verb) {
-        multi_query_with(engine, a, out, v, exec)?;
+        multi_query(engine, a, out, v)?;
         return Ok(true);
     }
-    let db = Native::new(Adapter::new(engine));
+    let db = Native::new(Adapter(engine));
     let n = a.len();
     let minimum = match verb {
         b"TS.CREATE" | b"TS.ALTER" | b"TS.GET" | b"TS.INFO" => 2,
@@ -981,25 +622,17 @@ pub(super) fn execute<E: Engine>(
     let key = || a.at(1);
     match verb {
         b"TS.READ" => {
-            let budget = work.map(RangeBudget::new);
-            let request = Read::parse_with_work(engine, a, budget.as_ref())?;
-            if !request.render_with(
-                engine,
-                key(),
-                request.block.is_none(),
-                out,
-                v,
-                exec,
-                budget.as_ref(),
-            )? {
+            let request = Read::parse(engine, a)?;
+            if request.block.is_some() && !request.render(engine, key(), false, out, v)? {
                 return Err(invalid(
                     "TSDB: blocking TS.READ (with BLOCK) is not allowed inside MULTI, EVAL, or a deny-blocking context",
                 ));
             }
+            if request.block.is_none() {
+                request.render(engine, key(), true, out, v)?;
+            }
         }
-        b"TS.NRANGE" | b"TS.NREVRANGE" => {
-            read::nrange(engine, a, out, v, verb == b"TS.NREVRANGE", exec)?
-        }
+        b"TS.NRANGE" | b"TS.NREVRANGE" => read::nrange(engine, a, out, v, verb == b"TS.NREVRANGE")?,
         b"TS.CREATERULE" if n == 6 || n == 7 => {
             if !eq(a.at(3), b"AGGREGATION") {
                 return Err(syntax());
@@ -1013,29 +646,27 @@ pub(super) fn execute<E: Engine>(
                     a.get(6).map(unsigned).transpose()?.unwrap_or(0),
                 )),
             )?;
-            super::scalar_ok(sink, out);
+            out.extend_from_slice(resp::OK);
         }
         b"TS.DELETERULE" if n == 3 => {
             db.ts_rule(key(), a.at(2), None)?;
-            super::scalar_ok(sink, out);
+            out.extend_from_slice(resp::OK);
         }
         b"TS.CREATE" | b"TS.ALTER" if n >= 2 => {
             let options = options(a, OptionMode::Configure)?;
             db.ts_configure(key(), &options.series, verb == b"TS.CREATE")?;
-            super::scalar_ok(sink, out);
+            out.extend_from_slice(resp::OK);
         }
         b"TS.ADD" if n >= 4 => {
             let options = options(a, OptionMode::Add)?;
-            super::scalar_integer(
-                sink,
+            int(
                 out,
-                db.ts_add_with_budget(
+                db.ts_add(
                     key(),
                     (timestamp(a.at(2))?, num(a.at(3))?),
                     &options.series,
                     options.policy,
                     SeriesWrite::Add,
-                    work,
                 )? as i64,
             );
         }
@@ -1051,16 +682,14 @@ pub(super) fn execute<E: Engine>(
                 Some(timestamp) => timestamp,
                 None => timestamp(b"*")?,
             };
-            super::scalar_integer(
-                sink,
+            int(
                 out,
-                db.ts_add_with_budget(
+                db.ts_add(
                     key(),
                     (timestamp_ms, delta),
                     &options.series,
                     None,
                     SeriesWrite::Increment,
-                    work,
                 )? as i64,
             );
         }
@@ -1094,13 +723,9 @@ pub(super) fn execute<E: Engine>(
                         }
                         let mut rows = AtomicRows::new(entries, engine.command_time());
                         madd(
-                            &Native::new(Adapter::new(&Staged::new(&keys, &mut rows))),
+                            &Native::new(Adapter(&Staged::new(&keys, &mut rows))),
                             a,
                             out,
-                            &mut NativeExecution {
-                                budget: ExecutionBudget::Service,
-                                sink: None,
-                            },
                         )?;
                         Ok((rows.changes, extra))
                     })?;
@@ -1110,112 +735,53 @@ pub(super) fn execute<E: Engine>(
                     dependencies.extend(missing);
                 }
             } else {
-                madd(&db, a, out, exec)?;
+                madd(&db, a, out)?;
             }
         }
         b"TS.GET" if n == 2 || n == 3 && eq(a.at(2), b"LATEST") => {
-            let value = if let Some(work) = work {
-                let work = std::cell::Cell::new(work);
-                Native::new(Adapter::projected(engine)).ts_read_range(
-                    key(),
-                    n == 3,
-                    Some(&work),
-                    |s| {
-                        Ok(if n == 3 {
-                            s.meta.latest.or(s.last)
-                        } else {
-                            s.last
-                        })
-                    },
-                )?
-            } else if n == 2 {
-                db.ts_read_samples(key(), |s| Ok(s.last))?
+            if n == 2 {
+                db.ts_read_samples(key(), |s| {
+                    sample(out, s.last, v);
+                    Ok(())
+                })?;
             } else {
-                db.ts_latest_sample(key())?
-            };
-            #[cfg(feature = "lua")]
-            if let Some(emit) = sink.as_deref_mut() {
-                use crate::engine::{IntegerDouble, ReadReply};
-                if let Some((timestamp, value)) = value {
-                    emit(
-                        out,
-                        ReadReply::IntegerDouble(&IntegerDouble {
-                            integer: timestamp as i64,
-                            double: value,
-                        }),
-                    );
-                } else {
-                    emit(out, ReadReply::Array(&[]));
-                }
-                return Ok(true);
+                db.ts_read(key(), |s| {
+                    sample(out, s.meta.latest.or(s.last), v);
+                    Ok(())
+                })?;
             }
-            sample(out, value, v);
         }
-        b"TS.INFO" if n >= 2 => {
-            let budget = work.map(RangeBudget::new);
-            db.ts_read_with_work(key(), budget.as_ref().map(|work| &work.0), |s| {
-                let page = info_page(
-                    s,
-                    key(),
-                    a.tail(2).any(|t| eq(t, b"DEBUG")),
-                    budget.as_ref(),
-                    policy.reply_limits(),
-                )?;
-                if policy
-                    .reply_limits()
-                    .is_some_and(|limits| page.wire_bound(limits).is_none())
-                {
-                    return Err(invalid("ERR command reply exceeds budget"));
-                }
-                #[cfg(feature = "lua")]
-                if let Some(emit) = sink.as_deref_mut() {
-                    let mut page = Some(page);
-                    emit(out, crate::engine::ReadReply::SeriesInfo(&mut page));
-                    return Ok(());
-                }
-                wire_series_info(out, &page, v);
-                Ok(())
-            })?;
-        }
-        b"TS.DEL" if n == 4 => super::scalar_integer(
-            sink,
+        b"TS.INFO" if n >= 2 => db.ts_read(key(), |s| {
+            info(out, s, key(), a.tail(2).any(|t| eq(t, b"DEBUG")), v)
+        })?,
+        b"TS.DEL" if n == 4 => int(
             out,
-            db.ts_del_with_budget(key(), bound(a.at(2))?, bound(a.at(3))?, work)? as i64,
+            db.ts_del(key(), bound(a.at(2))?, bound(a.at(3))?)? as i64,
         ),
         b"TS.RANGE" | b"TS.REVRANGE" if n >= 4 => {
             let lo = bound(a.at(2))?;
             let hi = bound(a.at(3))?;
             let s = Selection::parse_options(&a.tail(4).collect::<Vec<_>>(), lo, hi)?;
-            let reverse = verb == b"TS.REVRANGE";
-            let budget = work.map(RangeBudget::new);
-            Native::new(Adapter::projected(engine)).ts_read_range(
-                key(),
-                s.latest,
-                budget.as_ref().map(|work| &work.0),
-                |view| {
-                    if s.agg.as_ref().is_some_and(|(name, _)| name.contains(&b',')) {
-                        let columns = s.columns_with_budget(&view, lo, hi, budget.as_ref())?;
-                        emit_sample_aligned(
-                            exec,
-                            out,
-                            AlignedPage {
-                                rows: read::aligned_with_budget(&columns, budget.as_ref())?,
-                                reverse,
-                                limit: s.count,
-                                nested: false,
-                            },
-                            v,
-                        )
-                    } else {
-                        emit_sample_rows(
-                            exec,
-                            out,
-                            s.rows_with_budget(&view, lo, hi, reverse, budget.as_ref())?,
-                            v,
-                        )
-                    }
-                },
-            )?;
+            let render = |view: TimeSeries<'_>| {
+                if s.agg.as_ref().is_some_and(|(name, _)| name.contains(&b',')) {
+                    let columns = s.columns(&view, lo, hi)?;
+                    read::emit_aligned(
+                        out,
+                        &read::aligned(&columns),
+                        verb == b"TS.REVRANGE",
+                        s.count,
+                        false,
+                        v,
+                    )
+                } else {
+                    emit_rows(out, &s.rows(&view, lo, hi, verb == b"TS.REVRANGE")?, v)
+                }
+            };
+            if s.latest {
+                db.ts_read(key(), render)?;
+            } else {
+                db.ts_read_samples(key(), render)?;
+            }
         }
         _ => return Ok(false),
     }

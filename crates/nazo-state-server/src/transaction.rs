@@ -379,14 +379,13 @@ pub(super) fn script_requires_scope(args: Args<'_>) -> bool {
 
 #[cfg(feature = "lua")]
 pub(super) fn script_scope_supports(args: Args<'_>, name: &[u8]) -> bool {
-    // These existing EXEC classes use only declared rows and have bounded
-    // replies or effects in the native handler. Do not equate all fixed-key
-    // commands with this guarantee: a single key can entail unbounded work.
-    let mut bounded_handler = false;
-    let Ok(keys) = plan_word(args, name, &mut bounded_handler) else {
+    // Admission shares the EXEC planner. Queueable connection and control
+    // operations cannot run inside a nested command.
+    let mut scriptable = false;
+    let Ok(keys) = plan_word(args, name, &mut scriptable) else {
         return false;
     };
-    bounded_handler
+    scriptable
         || matches!(
             keys,
             Keys::Stateless
@@ -410,7 +409,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     plan_word(a, name, &mut false)
 }
 
-fn plan_word(a: Args<'_>, name: &[u8], bounded_handler: &mut bool) -> Result<Keys, &'static str> {
+fn plan_word(a: Args<'_>, name: &[u8], scriptable: &mut bool) -> Result<Keys, &'static str> {
     let n = a.len();
     if matches!(
         name,
@@ -442,7 +441,7 @@ fn plan_word(a: Args<'_>, name: &[u8], bounded_handler: &mut bool) -> Result<Key
         );
     }
     if name == b"BLESS" {
-        *bounded_handler = a.get(1).is_some_and(|sub| {
+        *scriptable = a.get(1).is_some_and(|sub| {
             [b"GET".as_slice(), b"SET", b"CLEAR", b"SCAN"]
                 .iter()
                 .any(|verb| sub.eq_ignore_ascii_case(verb))
@@ -557,7 +556,7 @@ fn plan_word(a: Args<'_>, name: &[u8], bounded_handler: &mut bool) -> Result<Key
     // currently honors the script work and reply budget. Keep the capability
     // with the existing plan arm, rather than asking a second router about it.
     let mut bounded = |args| {
-        *bounded_handler = true;
+        *scriptable = true;
         args
     };
     let (keys, valid) = match name {
@@ -2657,7 +2656,7 @@ pub(super) fn script_rows(
     database: u64,
     waiters: &crate::session::Waiters,
     keys: &[&[u8]],
-    scope_required: bool,
+    global_scope: bool,
     run: impl FnOnce(
         crate::engine::DynEngineRef<'_>,
         Option<&crate::scripting::ScriptQuery<'_>>,
@@ -2679,7 +2678,7 @@ pub(super) fn script_rows(
         let indexed = crate::search::script_catalog_present(db);
         #[cfg(not(feature = "search"))]
         let indexed = false;
-        let fixed = (!indexed && !scope_required).then(|| {
+        let fixed = (!indexed && !global_scope && !keys.is_empty()).then(|| {
             db.commit_lookup(physical, |original, expired| {
                 // Recheck before executing the VM, never retry a script after effects.
                 #[cfg(feature = "search")]
@@ -2692,7 +2691,10 @@ pub(super) fn script_rows(
                 let mut rows = AtomicRows::new(original, at)
                     .with_observed_expiry(expired)
                     .with_tracking(keys);
-                let scope_policy = crate::script_budget::transaction_scope(None, database);
+                let scope_policy = crate::pipeline::ScopePolicy {
+                    declared: None,
+                    database,
+                };
                 let staged = Staged::new(keys, &mut rows)
                     .with_transaction_config(db, waiters)
                     .with_publications(&publications)

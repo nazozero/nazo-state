@@ -1,6 +1,5 @@
 //! Suspended row-local processors after the last materializing stage.
-use super::{Budget, Expr, Row, Schema, Step, Value, Values, charge, invalid, projected};
-use crate::commands::CommandBudget as _;
+use super::{Expr, Row, Schema, Step, Value, Values, charge, invalid, projected};
 use crate::engine::Engine;
 use nazo_state::{DatabaseId, native::search::SearchIndex};
 use std::{
@@ -201,21 +200,12 @@ impl Continuation {
         id: DatabaseId,
         index: &SearchIndex,
         count: usize,
-        budget: crate::commands::ExecutionBudget,
     ) -> io::Result<(Vec<Values>, usize, bool)> {
         let mut total = std::mem::take(&mut self.total);
         let mut result = Vec::new();
-        let mut charged = Budget::new(budget.aggregation_bytes());
-        let mut visited = 0usize;
+        let mut charged = 0;
         let mut exhausted = false;
         'rows: while result.len() < count {
-            visited += 1;
-            if budget
-                .collection_work()
-                .is_some_and(|limit| visited.saturating_mul(self.steps.len().max(1)) > limit)
-            {
-                return Err(invalid("ERR script aggregation cursor exceeds work budget"));
-            }
             if self
                 .steps
                 .iter()

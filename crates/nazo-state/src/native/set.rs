@@ -415,46 +415,7 @@ impl<B: NativeBackend> Native<B> {
                 return Ok(if r? == 0 { Vec::new() } else { vec![value] });
             }
         }
-        self.spop_edit(key, count, random, None)
-    }
-
-    /// Checked removal over the existing byte-row transaction. An arbitrary
-    /// resident backend could materialize a whole image before the edit runs;
-    /// only a byte-row backend can guarantee this preflight.
-    pub fn spop_count_bounded(
-        &self,
-        key: &[u8],
-        count: usize,
-        random: impl FnMut(usize) -> usize,
-        budget: &mut SetPopBudget,
-    ) -> io::Result<Vec<Vec<u8>>> {
-        if self.0.native_set_store().is_some() {
-            return Err(invalid(
-                "ERR bounded set removal requires a byte-row transaction",
-            ));
-        }
-        self.spop_edit(key, count, random, Some(budget))
-    }
-
-    fn spop_edit(
-        &self,
-        key: &[u8],
-        count: usize,
-        mut random: impl FnMut(usize) -> usize,
-        mut budget: Option<&mut SetPopBudget>,
-    ) -> io::Result<Vec<Vec<u8>>> {
         self.edit(key, |raw| {
-            if let Some(budget) = budget.as_deref() {
-                budget.check_input(raw.map_or(0, <[u8]>::len))?;
-                let stored = expiry::stored_count(raw)?;
-                // Zero removals do not traverse or materialize the collection.
-                if count == 0 {
-                    return Ok((Change::Keep, Vec::new()));
-                }
-                // Charge the stored cardinality, not merely live members after
-                // constructing the member tree and filtering expired ones.
-                budget.check_work(stored)?;
-            }
             if expiry::timed(raw) {
                 let mut members = expiry::set_expirations(raw)?;
                 if count == 0 {
@@ -468,18 +429,12 @@ impl<B: NativeBackend> Native<B> {
                 members.retain(|_, at| *at == 0 || *at >= now);
                 let mut values: Vec<_> = members.keys().copied().collect();
                 let count = count.min(values.len());
-                if let Some(budget) = budget.as_deref() {
-                    budget.check_take(count, values.len())?;
-                }
                 for i in 0..count {
                     let next = i + random(values.len() - i);
                     values.swap(i, next);
                 }
                 let mut result = Vec::with_capacity(count);
                 for &member in &values[..count] {
-                    if let Some(budget) = budget.as_deref_mut() {
-                        budget.member(member)?;
-                    }
                     result.push(member.to_vec());
                     members.remove(member);
                 }
@@ -488,19 +443,11 @@ impl<B: NativeBackend> Native<B> {
             let members = set_members(raw)?;
             let mut values: Vec<_> = members.iter().copied().collect();
             let count = count.min(values.len());
-            if let Some(budget) = budget.as_deref() {
-                budget.check_take(count, values.len())?;
-            }
             for i in 0..count {
                 let next = i + random(values.len() - i);
                 values.swap(i, next);
             }
             let chosen = &values[..count];
-            if let Some(budget) = budget {
-                for member in chosen {
-                    budget.member(member)?;
-                }
-            }
             let result = chosen.iter().map(|v| v.to_vec()).collect();
             let kept = values[count..].iter().copied().collect();
             Ok((
@@ -512,48 +459,6 @@ impl<B: NativeBackend> Native<B> {
                 result,
             ))
         })
-    }
-}
-
-/// Logical bounds on a random removal. Validation precedes publishing the edit.
-pub struct SetPopBudget {
-    pub max_items: usize,
-    pub max_input_bytes: usize,
-    pub max_work: usize,
-    pub remaining_bytes: usize,
-}
-
-impl SetPopBudget {
-    pub(crate) fn check_input(&self, bytes: usize) -> io::Result<()> {
-        if bytes > self.max_input_bytes {
-            return Err(crate::resource_limit("set scan exceeds work budget"));
-        }
-        Ok(())
-    }
-
-    pub(crate) fn check_take(&self, count: usize, work: usize) -> io::Result<()> {
-        if count > self.max_items {
-            return Err(crate::resource_limit("command reply exceeds budget"));
-        }
-        if count != 0 {
-            self.check_work(work)?;
-        }
-        Ok(())
-    }
-
-    pub(crate) fn check_work(&self, work: usize) -> io::Result<()> {
-        if work > self.max_work {
-            return Err(crate::resource_limit("set scan exceeds work budget"));
-        }
-        Ok(())
-    }
-
-    pub(crate) fn member(&mut self, member: &[u8]) -> io::Result<()> {
-        self.remaining_bytes = self
-            .remaining_bytes
-            .checked_sub(member.len())
-            .ok_or_else(|| crate::resource_limit("command reply exceeds budget"))?;
-        Ok(())
     }
 }
 

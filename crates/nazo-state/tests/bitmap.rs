@@ -293,30 +293,3 @@ fn bitpos_normalizes_inverted_negative_bounds_before_comparing() -> io::Result<(
     }
     Ok(())
 }
-
-#[test]
-fn bounded_bitmap_operation_reports_typed_resource_limit_to_native_callers() {
-    use nazo_state::{ResourceLimitExceeded, native::bitmap_operation_bounded};
-    let inputs = [Some(b"ab".as_slice()), Some(b"cd".as_slice())];
-    let error = bitmap_operation_bounded(&inputs, b"OR", false, 1024, 1).unwrap_err();
-    assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
-    let limit = error
-        .get_ref()
-        .unwrap()
-        .downcast_ref::<ResourceLimitExceeded>()
-        .unwrap();
-    assert_eq!(limit.reason(), "bitmap operation exceeds work budget");
-    assert!(!error.to_string().contains("script"));
-    let error = bitmap_operation_bounded(&inputs, b"unknown", false, 1024, 1).unwrap_err();
-    assert!(
-        error
-            .get_ref()
-            .and_then(|e| e.downcast_ref::<ResourceLimitExceeded>())
-            .is_none()
-    );
-    assert!(
-        bitmap_operation_bounded(&inputs, b"OR", false, 1024, 4)
-            .unwrap()
-            .is_some()
-    );
-}

@@ -522,6 +522,16 @@ impl<E: Engine> Engine for Database<'_, E> {
         })
     }
 
+    fn indexed_commit<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_keys(keys, |keys| self.engine.indexed_commit(keys, run))
+    }
     #[cfg(feature = "search")]
     fn index_projection_scope<R>(
         &self,
@@ -534,17 +544,6 @@ impl<E: Engine> Engine for Database<'_, E> {
             }
             .apply(run)
         })
-    }
-
-    fn indexed_commit<R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(
-            &[Option<EntryRef<'_, [u8]>>],
-        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        self.id
-            .with_keys(keys, |keys| self.engine.indexed_commit(keys, run))
     }
     fn indexed_scope<R>(
         &self,
@@ -693,10 +692,6 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.id.with_key(key, |k| self.engine.get(k, read))
     }
-    fn get_projected<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-        self.id
-            .with_key(key, |k| self.engine.get_projected(k, read))
-    }
     #[cfg(feature = "search")]
     fn index_projection_get<R>(
         &self,
@@ -780,24 +775,16 @@ impl<E: Engine> Engine for Database<'_, E> {
         self.id
             .with_key(key, |k| self.engine.expire_if(k, at, accept))
     }
-    fn getex(
-        &self,
-        key: &[u8],
-        at: Option<Instant>,
-        out: &mut Vec<u8>,
-        reply: impl FnOnce(&mut Vec<u8>, Option<&[u8]>) -> bool,
-    ) -> io::Result<()> {
-        self.id
-            .with_key(key, |k| self.engine.getex(k, at, out, reply))
+    fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
+        self.id.with_key(key, |k| self.engine.getex(k, at, out))
     }
-    fn getdel<const TYPED: bool>(
+    fn getdel(
         &self,
         key: &[u8],
         out: &mut Vec<u8>,
         emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
     ) -> io::Result<()> {
-        self.id
-            .with_key(key, |k| self.engine.getdel::<TYPED>(k, out, emit))
+        self.id.with_key(key, |k| self.engine.getdel(k, out, emit))
     }
     fn read_many_dyn<R>(
         &self,

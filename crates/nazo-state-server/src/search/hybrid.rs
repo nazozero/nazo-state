@@ -5,7 +5,6 @@ use super::{
     expression::{Emit, Value},
     header, invalid, query,
 };
-use crate::commands::CommandBudget as _;
 use crate::{resp, resp_codec::RespVersion};
 use nazo_state::native::search::{Algorithm, FieldKind, Knn, Metric, SearchIndex, SearchMatch};
 use std::{
@@ -378,8 +377,19 @@ fn similarity(metric: Metric, distance: f64) -> f64 {
         Metric::Ip => (1. + distance) / 2.,
     }
 }
+pub(super) fn execute(
+    db: &impl crate::engine::Engine,
+    id: nazo_state::DatabaseId,
+    index: &SearchIndex,
+    c: Cursor<'_>,
+    version: RespVersion,
+    out: &mut Vec<u8>,
+    settings: &super::config::Settings,
+) -> io::Result<()> {
+    execute_profile(db, id, index, c, version, out, settings, None)
+}
 #[allow(clippy::too_many_arguments)]
-pub(super) fn execute_with_budget(
+pub(super) fn execute_profile(
     db: &impl crate::engine::Engine,
     id: nazo_state::DatabaseId,
     index: &SearchIndex,
@@ -388,7 +398,6 @@ pub(super) fn execute_with_budget(
     out: &mut Vec<u8>,
     settings: &super::config::Settings,
     mut profile: Option<&mut super::profile::Trace>,
-    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
     let started = Instant::now();
     let mut opt = parse_prefix(&mut c)?;
@@ -523,15 +532,6 @@ pub(super) fn execute_with_budget(
         ));
     }
     let mut query_options = settings.query(Some(settings.dialect.max(2)));
-    let work_limit = execution.budget.collection_work();
-    if let Some(maximum) = execution.budget.search_timeout() {
-        let timeout = opt
-            .timeout
-            .filter(|&timeout| timeout > 0)
-            .map(|timeout| std::time::Duration::from_millis(timeout as u64))
-            .map_or(maximum, |timeout| timeout.min(maximum));
-        query_options.deadline = Some(started + timeout);
-    }
     // Hybrid reports text query errors before an unknown scorer.
     let scorer = opt
         .scorer
@@ -551,9 +551,6 @@ pub(super) fn execute_with_budget(
         );
     }
     let mut text = text_report.matches;
-    if work_limit.is_some_and(|limit| text.len() > limit) {
-        return Err(invalid("ERR script hybrid query exceeds work budget"));
-    }
     query::apply_scorer(&mut text, scorer?, settings);
     text.sort_by(|a, b| b.score.total_cmp(&a.score));
     text.truncate(opt.window);
@@ -587,9 +584,6 @@ pub(super) fn execute_with_budget(
         trace.mark("Vector query", vector_report.matches.len());
     }
     let vectors = vector_report.matches;
-    if work_limit.is_some_and(|limit| text.len().saturating_add(vectors.len()) > limit) {
-        return Err(invalid("ERR script hybrid query exceeds work budget"));
-    }
     let mut fused = BTreeMap::<&[u8], Ranked<'_>>::new();
     for (rank, hit) in text.into_iter().enumerate() {
         let score = hit.score;
@@ -618,9 +612,6 @@ pub(super) fn execute_with_budget(
         }
     }
     let mut fused: Vec<_> = fused.into_values().collect();
-    if work_limit.is_some_and(|limit| fused.len().saturating_mul(steps.len().max(1)) > limit) {
-        return Err(invalid("ERR script hybrid query exceeds work budget"));
-    }
     for row in &mut fused {
         row.hit.score = match opt.fusion {
             Fusion::Rrf(constant) => {
@@ -708,11 +699,7 @@ pub(super) fn execute_with_budget(
             dialect: settings.dialect,
             prefix_expansions_limited: text_report.prefix_expansions_limited
                 || vector_report.prefix_expansions_limited,
-            memory_bytes: execution.budget.aggregation_bytes(),
-            group_limit: execution
-                .budget
-                .collection_work()
-                .map_or(settings.max_groups, |limit| settings.max_groups.min(limit)),
+            settings,
         },
     )?;
     let count = result.rows.len();
@@ -725,92 +712,17 @@ pub(super) fn execute_with_budget(
     {
         return Err(invalid("SEARCH_TIMEDOUT Timeout limit was reached"));
     }
-    #[cfg(feature = "lua")]
-    if execution.sink.is_some() || execution.budget.reply_limits().is_some() {
-        let bound = aggregate::reply_bound(
-            &result.rows,
-            version,
-            false,
-            execution
-                .budget
-                .reply_limits()
-                .unwrap_or(crate::commands::ReplyLimits::SERVICE),
-        )?;
-        let mut page = Some(HybridPage {
-            rows: result.rows,
-            total: result.total,
-            limited: result.prefix_expansions_limited,
-            expand: opt.expand,
-            elapsed: started.elapsed().as_secs_f64() * 1000.,
-            bound,
-        });
-        let read = crate::engine::ReadReply::Hybrid(&mut page);
-        if let Some(trace) = profile.as_deref_mut() {
-            trace.mark("Project", count);
-            return super::profile::emit_projected(trace, true, version, out, read, execution);
-        }
-        if let Some(project) = execution.sink.as_deref_mut() {
-            project(out, read);
-        } else {
-            read.append(out, version);
-        }
-        return Ok(());
-    }
     emit(result, opt.expand, version, started, out)?;
     if let Some(trace) = profile {
         trace.mark("Serialize", count);
     }
     Ok(())
 }
-#[cfg(feature = "lua")]
-pub struct HybridPage {
-    pub(crate) rows: Vec<aggregate::Values>,
-    pub(crate) total: usize,
-    pub(crate) limited: bool,
-    pub(crate) expand: bool,
-    pub(crate) elapsed: f64,
-    pub(crate) bound: usize,
-}
-#[cfg(feature = "lua")]
-impl HybridPage {
-    pub(crate) fn append(&self, out: &mut Vec<u8>, version: RespVersion) -> io::Result<()> {
-        wire_hybrid(
-            &self.rows,
-            self.total,
-            self.limited,
-            self.expand,
-            version,
-            || self.elapsed,
-            out,
-        )
-    }
-}
-
 fn emit(
     result: aggregate::Results,
     expand: bool,
     version: RespVersion,
     started: Instant,
-    out: &mut Vec<u8>,
-) -> io::Result<()> {
-    wire_hybrid(
-        &result.rows,
-        result.total,
-        result.prefix_expansions_limited,
-        expand,
-        version,
-        || started.elapsed().as_secs_f64() * 1000.,
-        out,
-    )
-}
-
-fn wire_hybrid(
-    rows: &[aggregate::Values],
-    total: usize,
-    limited: bool,
-    expand: bool,
-    version: RespVersion,
-    elapsed: impl FnOnce() -> f64,
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
     let modern = version == RespVersion::Resp3;
@@ -820,10 +732,10 @@ fn wire_hybrid(
         if modern { 4 } else { 8 },
     );
     out.extend_from_slice(b"+total_results\r\n");
-    resp::int(out, total as i64);
+    resp::int(out, result.total as i64);
     out.extend_from_slice(b"+results\r\n");
-    header(out, b'*', rows.len());
-    for row in rows {
+    header(out, b'*', result.rows.len());
+    for row in result.rows {
         header(
             out,
             if modern { b'%' } else { b'*' },
@@ -838,14 +750,14 @@ fn wire_hybrid(
             {
                 return Err(invalid("ERR search reply exceeds service limit"));
             }
-            resp::bulk(out, Some(name));
+            resp::bulk(out, Some(&name));
             value.emit(out, version, expand)?;
         }
     }
     out.extend_from_slice(b"+warnings\r\n");
-    query::emit_warnings(out, limited);
+    query::emit_warnings(out, result.prefix_expansions_limited);
     out.extend_from_slice(b"+execution_time\r\n");
-    let elapsed = nazo_state::native::format_float(elapsed());
+    let elapsed = nazo_state::native::format_float(started.elapsed().as_secs_f64() * 1000.);
     if modern {
         out.push(b',');
         out.extend_from_slice(elapsed.as_bytes());

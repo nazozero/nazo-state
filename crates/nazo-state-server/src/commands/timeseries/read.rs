@@ -1,6 +1,6 @@
 use super::{
-    Args, Engine, RangeBudget, RespVersion, Sample, Selection, TimeSeries, bound, count,
-    emit_sample_rows, eq, int, invalid, io, numeric, resp,
+    Args, Engine, RespVersion, Sample, Selection, TimeSeries, bound, count, emit_rows, eq, int,
+    invalid, io, numeric, resp,
 };
 use std::collections::BTreeMap;
 
@@ -13,13 +13,6 @@ pub(crate) struct Read {
 }
 impl Read {
     pub(crate) fn parse(engine: &impl Engine, a: Args<'_>) -> io::Result<Self> {
-        Self::parse_with_work(engine, a, None)
-    }
-    pub(super) fn parse_with_work(
-        engine: &impl Engine,
-        a: Args<'_>,
-        budget: Option<&RangeBudget>,
-    ) -> io::Result<Self> {
         let wrong = || {
             io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -64,33 +57,15 @@ impl Read {
         }
         read.cursor = match a.at(2) {
             b"-" => 0,
-            b"+" | b"$" => {
-                let project = |value: Option<&[u8]>| -> io::Result<u64> {
-                    let Some(value) = value else { return Ok(0) };
-                    let view = if let Some(work) = budget {
-                        if !value.starts_with(&[0xff, nazo_state::native::timeseries::TAG]) {
-                            return Err(invalid(
-                                "WRONGTYPE Operation against a key holding the wrong kind of value",
-                            ));
-                        }
-                        RangeBudget::open(Some(work), value)?
-                    } else {
-                        TimeSeries::open(value).map_err(|_| {
-                            invalid(
-                                "WRONGTYPE Operation against a key holding the wrong kind of value",
-                            )
-                        })?
-                    };
-                    Ok(view
-                        .last
-                        .map_or(0, |s| s.0.saturating_add(u64::from(a.at(2) == b"$"))))
-                };
-                if budget.is_some() {
-                    engine.get_projected(a.at(1), project)??
-                } else {
-                    engine.get(a.at(1), project)??
-                }
-            }
+            b"+" | b"$" => engine.get(a.at(1), |value| -> io::Result<u64> {
+                let Some(value) = value else { return Ok(0) };
+                let view = TimeSeries::open(value).map_err(|_| {
+                    invalid("WRONGTYPE Operation against a key holding the wrong kind of value")
+                })?;
+                Ok(view
+                    .last
+                    .map_or(0, |s| s.0.saturating_add(u64::from(a.at(2) == b"$"))))
+            })??,
             raw => super::super::integer(raw).map_err(|_| invalid("TSDB: invalid timestamp"))?,
         };
         Ok(read)
@@ -103,53 +78,17 @@ impl Read {
         out: &mut Vec<u8>,
         v: RespVersion,
     ) -> io::Result<bool> {
-        self.render_with(
-            engine,
-            key,
-            flush,
-            out,
-            v,
-            &mut super::NativeExecution {
-                budget: super::ExecutionBudget::Service,
-                sink: None,
-            },
-            None,
-        )
-    }
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn render_with(
-        self,
-        engine: &impl Engine,
-        key: &[u8],
-        flush: bool,
-        out: &mut Vec<u8>,
-        v: RespVersion,
-        exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
-        budget: Option<&RangeBudget>,
-    ) -> io::Result<bool> {
-        let policy = exec.budget;
-        let mut read = |value: Option<&[u8]>| -> io::Result<bool> {
+        engine.get(key, |value| -> io::Result<bool> {
             let mut rows = Vec::new();
             if let Some(value) = value {
-                let view = RangeBudget::open(budget, value)?;
+                let view = TimeSeries::open(value).map_err(|_| {
+                    invalid("WRONGTYPE Operation against a key holding the wrong kind of value")
+                })?;
                 let floor = self.cursor.max(view.cutoff());
-                let chunks = view
-                    .chunks
-                    .iter()
-                    .filter(|chunk| chunk.last().is_some_and(|row| row.0 >= floor));
-                for row in chunks.flat_map(|chunk| chunk.samples()) {
-                    if let Some(work) = budget {
-                        work.charge(1)?;
-                    }
+                for row in view.samples() {
                     let row = row?;
                     if row.0 < floor {
                         continue;
-                    }
-                    if policy
-                        .reply_items()
-                        .is_some_and(|limit| rows.len() >= limit / 3)
-                    {
-                        return Err(invalid("ERR command reply exceeds budget"));
                     }
                     rows.push(row);
                     if rows.len() >= self.max.unwrap_or(usize::MAX) {
@@ -160,14 +99,9 @@ impl Read {
             if !flush && rows.len() < self.min {
                 return Ok(false);
             }
-            emit_sample_rows(exec, out, rows, v)?;
+            emit_rows(out, &rows, v)?;
             Ok(true)
-        };
-        if budget.is_some() {
-            engine.get_projected(key, &mut read)?
-        } else {
-            engine.get(key, read)?
-        }
+        })?
     }
 }
 
@@ -177,9 +111,7 @@ pub(super) fn nrange(
     out: &mut Vec<u8>,
     v: RespVersion,
     reverse: bool,
-    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
-    let budget = exec.budget.collection_work().map(RangeBudget::new);
     let n = super::super::integer::<usize>(a.at(1))
         .ok()
         .filter(|n| *n > 0)
@@ -223,10 +155,7 @@ pub(super) fn nrange(
             let mut views = values[..n]
                 .iter()
                 .map(|v| {
-                    RangeBudget::open(
-                        budget.as_ref(),
-                        v.ok_or_else(|| invalid("ERR TSDB: the key does not exist"))?,
-                    )
+                    TimeSeries::open(v.ok_or_else(|| invalid("ERR TSDB: the key does not exist"))?)
                 })
                 .collect::<io::Result<Vec<_>>>()?;
             let mut more = Vec::new();
@@ -235,16 +164,17 @@ pub(super) fn nrange(
                     && let Some(source) = view.meta.source
                 {
                     if let Some(pos) = keys.iter().position(|k| *k == source) {
-                        view.meta.latest = values[pos]
-                            .map(|row| RangeBudget::open(budget.as_ref(), row))
-                            .transpose()?
-                            .and_then(|s| {
-                                s.meta
-                                    .rules
-                                    .iter()
-                                    .find(|r| r.dest == keys[index])
-                                    .and_then(|r| r.latest())
-                            });
+                        view.meta.latest =
+                            values[pos]
+                                .map(TimeSeries::open)
+                                .transpose()?
+                                .and_then(|s| {
+                                    s.meta
+                                        .rules
+                                        .iter()
+                                        .find(|r| r.dest == keys[index])
+                                        .and_then(|r| r.latest())
+                                });
                     } else {
                         more.push(source.to_vec());
                     }
@@ -257,20 +187,10 @@ pub(super) fn nrange(
             for (view, selection) in views.iter().zip(&selections) {
                 let mut selection = selection.clone();
                 selection.count = None;
-                columns.extend(selection.columns_with_budget(view, lo, hi, budget.as_ref())?);
+                columns.extend(selection.columns(view, lo, hi)?);
             }
-            let rows = aligned_with_budget(&columns, budget.as_ref())?;
-            super::emit_sample_aligned(
-                exec,
-                out,
-                super::AlignedPage {
-                    rows,
-                    reverse,
-                    limit: selections[0].count,
-                    nested: true,
-                },
-                v,
-            )?;
+            let rows = aligned(&columns);
+            emit_aligned(out, &rows, reverse, selections[0].count, true, v)?;
             Ok(more)
         })??;
         if more.is_empty() {
@@ -280,29 +200,14 @@ pub(super) fn nrange(
     }
 }
 pub(super) fn aligned(columns: &[Vec<Sample>]) -> BTreeMap<u64, Vec<f64>> {
-    aligned_with_budget(columns, None).expect("unbounded alignment has no budget error")
-}
-pub(super) fn aligned_with_budget(
-    columns: &[Vec<Sample>],
-    work: Option<&RangeBudget>,
-) -> io::Result<BTreeMap<u64, Vec<f64>>> {
-    use std::collections::btree_map::Entry;
     let mut rows = BTreeMap::new();
     for (i, col) in columns.iter().enumerate() {
         for &(t, value) in col {
-            let row = match rows.entry(t) {
-                Entry::Occupied(entry) => entry.into_mut(),
-                Entry::Vacant(entry) => {
-                    if let Some(work) = work {
-                        work.charge(columns.len())?;
-                    }
-                    entry.insert(vec![f64::NAN; columns.len()])
-                }
-            };
-            row[i] = value;
+            rows.entry(t)
+                .or_insert_with(|| vec![f64::NAN; columns.len()])[i] = value;
         }
     }
-    Ok(rows)
+    rows
 }
 pub(super) fn emit_aligned(
     out: &mut Vec<u8>,

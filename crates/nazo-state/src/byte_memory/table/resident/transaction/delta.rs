@@ -8,16 +8,6 @@ use super::{Instant, MemberEdit, MemberGroup, hash};
 #[cfg(feature = "persistence")]
 type JournalEdits<'a, T> = (&'a [T], usize, usize, Option<Instant>, bool);
 impl ContainerDelta {
-    /// Encoded logical size after this prepared native edit, without rebuilding
-    /// its predecessor. The owning transaction still validates the predecessor.
-    pub fn encoded_len_after(&self) -> usize {
-        match &self.effects {
-            Effects::Sequence(patch) => patch.len(),
-            Effects::Scores { after, .. } | Effects::Fields { after, .. } => *after,
-            Effects::Members(edits) => edits.last().map_or(self.len, |edit| edit.after),
-        }
-    }
-
     pub(in crate::byte_memory::table::resident) fn members(&self) -> &[Effect] {
         let Effects::Members(ops) = &self.effects else {
             unreachable!()

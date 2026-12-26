@@ -48,8 +48,6 @@ pub(super) struct SaveOptions<'a> {
     pub dictionaries: Option<&'a Dictionaries>,
     pub delete_documents: Option<DatabaseId>,
     pub scan: Scan,
-    /// Optional limits for actual planner visits and bytes read.
-    pub scan_limits: Option<(usize, usize)>,
 }
 
 #[derive(Default)]
@@ -73,101 +71,6 @@ impl Idle {
             self.seconds.wrapping_mul(1000).max(0) as u64,
         ));
     }
-}
-
-/// Bounds on the native planner's actual borrowed visits. No
-/// extra keyspace scan or copy is needed to estimate catalog work.
-struct CatalogBudget<'a> {
-    read: &'a dyn nazo_state::TransactionRead,
-    remaining: std::cell::Cell<usize>,
-    bytes: std::cell::Cell<usize>,
-    exhausted: std::cell::Cell<bool>,
-}
-impl<'a> CatalogBudget<'a> {
-    fn new(read: &'a dyn nazo_state::TransactionRead, (visits, bytes): (usize, usize)) -> Self {
-        Self {
-            read,
-            remaining: std::cell::Cell::new(visits),
-            bytes: std::cell::Cell::new(bytes),
-            exhausted: std::cell::Cell::new(false),
-        }
-    }
-    fn charge(&self, bytes: usize) -> io::Result<()> {
-        if let (Some(work), Some(bytes)) = (
-            self.remaining.get().checked_sub(1),
-            self.bytes.get().checked_sub(bytes),
-        ) {
-            self.remaining.set(work);
-            self.bytes.set(bytes);
-            Ok(())
-        } else {
-            self.exhausted.set(true);
-            Err(invalid("ERR script search catalog exceeds work budget"))
-        }
-    }
-}
-impl nazo_state::TransactionRead for CatalogBudget<'_> {
-    fn entry(&self, key: &[u8]) -> Option<nazo_state::EntryRef<'_, [u8]>> {
-        let row = self.read.entry(key);
-        self.charge(
-            key.len()
-                .saturating_add(row.map_or(0, |entry| entry.value.len())),
-        )
-        .ok()?;
-        row
-    }
-    fn command_time(&self) -> Instant {
-        self.read.command_time()
-    }
-    fn visit(&self, visitor: &mut nazo_state::TransactionVisitor<'_>) -> io::Result<()> {
-        self.read.visit(&mut |key, entry| {
-            self.charge(key.len().saturating_add(entry.value.len()))?;
-            visitor(key, entry)
-        })
-    }
-    fn visit_stored_keys(
-        &self,
-        visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>,
-    ) -> io::Result<()> {
-        self.read.visit_stored_keys(&mut |key| {
-            self.charge(key.len())?;
-            visitor(key)
-        })
-    }
-}
-
-fn serialize_bounded(value: &impl serde::Serialize, limit: usize) -> io::Result<Vec<u8>> {
-    struct Image {
-        bytes: Vec<u8>,
-        limit: usize,
-    }
-    impl io::Write for Image {
-        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-            if bytes.len() > self.limit.saturating_sub(self.bytes.len()) {
-                return Err(invalid("ERR script search catalog exceeds work budget"));
-            }
-            self.bytes.extend_from_slice(bytes);
-            Ok(bytes.len())
-        }
-        fn flush(&mut self) -> io::Result<()> {
-            Ok(())
-        }
-    }
-    let mut image = Image {
-        bytes: Vec::new(),
-        limit,
-    };
-    serde_json::to_writer(&mut image, value).map_err(|error| {
-        // The only writer failure is a checked resource bound. Preserve
-        // its command-error kind so pcall can observe it, not lose the TCP
-        // connection due to an apparent backend failure.
-        if error.is_io() {
-            invalid("ERR script search catalog exceeds work budget")
-        } else {
-            io::Error::other(error)
-        }
-    })?;
-    Ok(image.bytes)
 }
 
 impl State {
@@ -262,22 +165,6 @@ impl State {
         }
         Ok(())
     }
-    pub(super) fn check_mutation_size(
-        &self,
-        args: crate::resp::Args<'_>,
-        max_bytes: usize,
-    ) -> io::Result<()> {
-        let bytes = args
-            .tail(0)
-            .fold(self.image.as_ref().map_or(0, Vec::len), |sum, word| {
-                sum.saturating_add(word.len() + 32)
-            });
-        if bytes > max_bytes {
-            return Err(invalid("ERR script search catalog exceeds work budget"));
-        }
-        Ok(())
-    }
-
     pub fn save<E: Engine>(
         &mut self,
         db: &E,
@@ -301,12 +188,9 @@ impl State {
         };
         let image = {
             let aliases = aliases.iter().collect::<Vec<_>>();
-            let value = (schemas, aliases, dicts.iter().collect::<Vec<_>>(), epoch);
-            let bytes = if let Some((_, max_bytes)) = options.scan_limits {
-                serialize_bounded(&value, max_bytes.min(crate::limits::MAX_BULK))?
-            } else {
-                serde_json::to_vec(&value).map_err(io::Error::other)?
-            };
+            let bytes =
+                serde_json::to_vec(&(schemas, aliases, dicts.iter().collect::<Vec<_>>(), epoch))
+                    .map_err(io::Error::other)?;
             if bytes.len() > crate::limits::MAX_BULK {
                 return Err(invalid("ERR search catalog exceeds limit"));
             }
@@ -317,56 +201,37 @@ impl State {
         if !changed && !force_scan {
             return Ok(());
         }
-        let defer_scan = db.is_staged() && options.scan_limits.is_none();
         let committed = db.index_projection_scope(|read| {
             if read.entry(CATALOG).map(|v| v.value) != self.image.as_deref() {
                 return Ok((Vec::new(), false));
             }
-            let budget = options
-                .scan_limits
-                .map(|limits| CatalogBudget::new(read, limits));
-            let read: &dyn nazo_state::TransactionRead =
-                budget.as_ref().map_or(read, |budget| budget);
-            let changes = (|| -> io::Result<_> {
-                Ok(
-                    if let Some(database) = options.delete_documents
-                        && let Some(name) = drop
-                    {
-                        order::drop_index_changes(read, image.as_deref().unwrap(), name, database)?
-                    } else if !changed {
-                        if defer_scan {
-                            Vec::new()
-                        } else {
-                            order::rescan(
-                                read,
-                                &BTreeSet::from([add.unwrap().0.to_vec()]),
-                                db.search_indexing_options(),
-                            )?
-                        }
-                    } else if defer_scan || options.scan == Scan::Skip {
-                        order::catalog_changes_without_scan(read, image.as_deref())?
-                    } else if force_scan {
-                        order::catalog_changes_rescan(
-                            read,
-                            image.as_deref().unwrap(),
-                            add.unwrap().0,
-                            db.search_indexing_options(),
-                        )?
-                    } else {
-                        order::catalog_changes(
-                            read,
-                            image.as_deref(),
-                            db.search_indexing_options(),
-                        )?
-                    },
-                )
-            })();
-            if budget.as_ref().is_some_and(|budget| budget.exhausted.get()) {
-                return Err(invalid("ERR script search catalog exceeds work budget"));
-            }
-            // The transaction owner checks authority on any derived public
-            // edits before publication; the planner need not identify callers.
-            Ok((changes?, true))
+            let changes = if let Some(database) = options.delete_documents
+                && let Some(name) = drop
+            {
+                order::drop_index_changes(read, image.as_deref().unwrap(), name, database)?
+            } else if !changed {
+                if db.is_staged() {
+                    Vec::new()
+                } else {
+                    order::rescan(
+                        read,
+                        &BTreeSet::from([add.unwrap().0.to_vec()]),
+                        db.search_indexing_options(),
+                    )?
+                }
+            } else if db.is_staged() || options.scan == Scan::Skip {
+                order::catalog_changes_without_scan(read, image.as_deref())?
+            } else if force_scan {
+                order::catalog_changes_rescan(
+                    read,
+                    image.as_deref().unwrap(),
+                    add.unwrap().0,
+                    db.search_indexing_options(),
+                )?
+            } else {
+                order::catalog_changes(read, image.as_deref(), db.search_indexing_options())?
+            };
+            Ok((changes, true))
         })?;
         if !committed {
             return Err(io::ErrorKind::WouldBlock.into());
@@ -392,7 +257,7 @@ impl State {
         {
             self.pending_scans.remove(name);
         }
-        if defer_scan
+        if db.is_staged()
             && options.scan != Scan::Skip
             && let Some((name, _)) = add
         {

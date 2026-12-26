@@ -10,8 +10,9 @@ use std::{
 pub(super) const MAX_SOURCE: usize = 32 * 1024;
 const MAX_COMMANDS: usize = 256;
 const SETRESP: &str = "nazo:redis:setresp";
-pub(super) use crate::script_budget::SCRIPT_ITEMS as MAX_ARGUMENTS;
-pub(crate) use crate::script_budget::SCRIPT_VALUE_BYTES as MAX_BYTES;
+pub(super) const MAX_ARGUMENTS: usize = 128;
+pub(super) const VM_MEMORY: usize = 4 * 1024 * 1024;
+pub(crate) use crate::resp::MAX_BULK as MAX_BYTES;
 
 /// Trusted source shipped in the server binary. Cache only compiled bytes;
 /// closures, globals and budgets are always bound to the calling VM.
@@ -123,7 +124,7 @@ fn configure(lua: Lua) -> omnilua::Result<(Lua, omnilua::Sandbox)> {
     super::utf8::retain(&lua)?;
     let mut limits = SandboxConfig::strict();
     limits.instruction_limit = Some(100_000);
-    limits.memory_limit_bytes = Some(4 * MAX_BYTES);
+    limits.memory_limit_bytes = Some(VM_MEMORY);
     limits.check_interval = 128;
     // Do not expose libraries that can perform unmetered host work.
     limits.remove_globals.extend(
@@ -187,11 +188,13 @@ pub(super) struct Policy {
     pub(super) allow_oom: bool,
     pub(super) allow_stale: bool,
     pub(super) allow_cross_slot: bool,
+    pub(super) global_scope: bool,
 }
 
 impl Policy {
     pub(super) fn set_flag(&mut self, flag: &[u8]) -> bool {
         match flag {
+            b"global-scope" => self.global_scope = true,
             b"no-writes" => self.no_writes = true,
             b"no-cluster" => self.no_cluster = true,
             b"allow-oom" => self.allow_oom = true,

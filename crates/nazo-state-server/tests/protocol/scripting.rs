@@ -573,7 +573,7 @@ redis.register_function{function_name='vector_meta',flags={'no-writes'},callback
 }
 
 #[test]
-fn scripting_hash_borrowed_reply_rejects_oversized_aggregate_without_affecting_tcp() {
+fn scripting_hash_repeated_fields_cross_one_mib() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let big = vec![b'v'; 270_000];
@@ -587,7 +587,7 @@ fn scripting_hash_borrowed_reply_rejects_oversized_aggregate_without_affecting_t
         ";
         assert_eq!(
             req(&[b"EVAL_RO", script, b"1", b"hash"]),
-            b"*4\r\n$6\r\nstring\r\n:270000\r\n:0\r\n:1\r\n"
+            b"*4\r\n$3\r\nnil\r\n:270000\r\n:0\r\n:1\r\n"
         );
         let wire = req(&[
             b"HMGET", b"hash", b"present", b"present", b"present", b"present",
@@ -599,7 +599,7 @@ fn scripting_hash_borrowed_reply_rejects_oversized_aggregate_without_affecting_t
 
 #[cfg(feature = "probabilistic")]
 #[test]
-fn scripting_sketch_work_budget_does_not_limit_tcp() {
+fn scripting_sketch_queries_share_tcp_cardinality() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let v = RespVersion::Resp2;
@@ -633,7 +633,7 @@ fn scripting_sketch_work_budget_does_not_limit_tcp() {
     ] {
         assert_eq!(
             request(&mut peer, v, &invocation),
-            b"*2\r\n$6\r\nstring\r\n:0\r\n"
+            b"*2\r\n$3\r\nnil\r\n:0\r\n"
         );
     }
     let large = vec![b'x'; 32 * 1024];
@@ -647,13 +647,13 @@ fn scripting_sketch_work_budget_does_not_limit_tcp() {
             v,
             &[b"EVAL_RO", repeated_hash, b"1", key, &large]
         ),
-        b"$6\r\nstring\r\n"
+        b"$3\r\nnil\r\n"
     );
 }
 
 #[cfg(feature = "json")]
 #[test]
-fn scripting_json_borrows_root_and_bounds_path_work_without_changing_tcp() {
+fn scripting_json_root_and_recursive_paths_match_tcp() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let key = b"plain-json";
@@ -686,12 +686,15 @@ fn scripting_json_borrows_root_and_bounds_path_work_without_changing_tcp() {
         assert_eq!(req(&[b"JSON.SET", key, b"$", large.as_bytes()]), b"+OK\r\n");
         let refused = b"return redis.pcall('JSON.GET',KEYS[1],'$..missing').err";
         let error = req(&[b"EVAL_RO", refused, b"1", key]);
-        assert!(
-            error
-                .windows(b"work budget".len())
-                .any(|w| w == b"work budget"),
-            "{error:?}"
+        assert_eq!(
+            error,
+            if v == RespVersion::Resp2 {
+                b"$-1\r\n".as_slice()
+            } else {
+                b"_\r\n"
+            }
         );
+
         assert_eq!(req(&[b"JSON.GET", key, b"$..missing"]), b"$2\r\n[]\r\n");
         let repeated = serde_json::json!({"x": "a".repeat(300_000)}).to_string();
         assert_eq!(
@@ -700,12 +703,15 @@ fn scripting_json_borrows_root_and_bounds_path_work_without_changing_tcp() {
         );
         let refused = br#"return redis.pcall('JSON.GET',KEYS[1],"$['x','x','x','x']").err"#;
         let error = req(&[b"EVAL_RO", refused, b"1", key]);
-        assert!(
-            error
-                .windows(b"JSON output exceeds limit".len())
-                .any(|w| w == b"JSON output exceeds limit"),
-            "{error:?}"
+        assert_eq!(
+            error,
+            if v == RespVersion::Resp2 {
+                b"$-1\r\n".as_slice()
+            } else {
+                b"_\r\n"
+            }
         );
+
         assert!(req(&[b"JSON.GET", key, b"$['x','x','x','x']"]).len() > 1_000_000);
     }
 }
@@ -782,7 +788,7 @@ fn scripting_timeseries_latest_obeys_staged_compaction_source() {
     assert_eq!(req(&[b"TS.ADD", raw, b"11", b"5"]), b":11\r\n");
     let latest = b"return redis.call('TS.GET',KEYS[#KEYS],'LATEST')";
     assert_eq!(
-        req(&[b"EVAL_RO", latest, b"1", raw]),
+        req(&[b"EVAL_RO", latest, b"2", rollup, raw]),
         b"*2\r\n:11\r\n+5\r\n"
     );
     assert_eq!(
@@ -995,7 +1001,7 @@ fn scripting_search_observes_indexed_writes_in_the_same_scope() {
 
 #[cfg(feature = "json")]
 #[test]
-fn scripting_json_writes_use_the_native_staged_value_budget() {
+fn scripting_json_large_writes_publish_all_fields() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -1030,17 +1036,13 @@ fn scripting_json_writes_use_the_native_staged_value_budget() {
     let new = format!("\"{}\"", "b".repeat(600_000));
     let prefix = b"redis.call('JSON.SET',KEYS[1],'$.state','\"new\"'); return redis.pcall('JSON.SET',KEYS[1],'$.b',ARGV[1]).err";
     let response = req(&[b"EVAL", prefix, b"1", b"doc:one", new.as_bytes()]);
-    assert!(
-        response
-            .windows(b"value exceeds budget".len())
-            .any(|w| w == b"value exceeds budget"),
-        "{response:?}"
-    );
+    assert_eq!(response, b"$-1\r\n");
+
     assert_eq!(
         req(&[b"JSON.GET", b"doc:one", b"$.state"]),
         b"$7\r\n[\"new\"]\r\n"
     );
-    assert_eq!(req(&[b"JSON.GET", b"doc:one", b"$.b"]), b"$2\r\n[]\r\n");
+    assert!(req(&[b"JSON.GET", b"doc:one", b"$.b"]).len() > 600_000);
     #[cfg(feature = "search")]
     {
         assert_eq!(
@@ -1056,7 +1058,7 @@ fn scripting_json_writes_use_the_native_staged_value_budget() {
 
 #[cfg(feature = "json")]
 #[test]
-fn scripting_json_batch_rejects_oversize_without_partial_writes() {
+fn scripting_json_batch_publishes_large_edits_together() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -1072,18 +1074,14 @@ fn scripting_json_batch_rejects_oversize_without_partial_writes() {
     let new = format!("\"{}\"", "b".repeat(600_000));
     let command = b"return redis.pcall('JSON.MSET',KEYS[1],'$.n','2',KEYS[2],'$.b',ARGV[1]).err";
     let error = req(&[b"EVAL", command, b"2", b"doc:a", b"doc:b", new.as_bytes()]);
-    assert!(
-        error
-            .windows(b"value exceeds budget".len())
-            .any(|w| w == b"value exceeds budget"),
-        "{error:?}"
-    );
-    assert_eq!(req(&[b"JSON.GET", b"doc:a", b"$.n"]), b"$3\r\n[1]\r\n");
-    assert_eq!(req(&[b"JSON.GET", b"doc:b", b"$.b"]), b"$2\r\n[]\r\n");
+    assert_eq!(error, b"$-1\r\n");
+
+    assert_eq!(req(&[b"JSON.GET", b"doc:a", b"$.n"]), b"$3\r\n[2]\r\n");
+    assert!(req(&[b"JSON.GET", b"doc:b", b"$.b"]).len() > 600_000);
     let mget = b"return redis.call('JSON.MGET',KEYS[1],KEYS[2],'$.n')";
     assert_eq!(
         req(&[b"EVAL_RO", mget, b"2", b"doc:a", b"doc:b"]),
-        b"*2\r\n$3\r\n[1]\r\n$2\r\n[]\r\n"
+        b"*2\r\n$3\r\n[2]\r\n$2\r\n[]\r\n"
     );
 }
 
@@ -1545,7 +1543,7 @@ fn scripting_sorted_set_rank_and_score_ranges() {
 }
 
 #[test]
-fn scripting_sorted_set_range_checks_reply_budget_and_key_scope() {
+fn scripting_sorted_set_range_matches_tcp_and_checks_key_scope() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -1561,12 +1559,8 @@ fn scripting_sorted_set_range_checks_reply_budget_and_key_scope() {
     };
     let all = b"return redis.call('ZRANGE',KEYS[1],0,-1)";
     let reply = req(&[b"EVAL_RO", all, b"1", key]);
-    assert_script_error(all, &reply);
-    assert!(
-        reply
-            .windows(b"exceeds budget".len())
-            .any(|w| w == b"exceeds budget")
-    );
+    assert_eq!(reply, req(&[b"ZRANGE", key, b"0", b"-1"]));
+
     assert_eq!(
         req(&[
             b"EVAL_RO",
@@ -1588,7 +1582,7 @@ fn scripting_sorted_set_range_checks_reply_budget_and_key_scope() {
 }
 
 #[test]
-fn scripting_declared_keys_are_lazy_and_actual_oversized_edits_are_bounded() {
+fn scripting_declared_keys_are_lazy_and_large_edits_commit() {
     use super::Directory;
 
     let root = Directory::new();
@@ -1625,16 +1619,13 @@ fn scripting_declared_keys_are_lazy_and_actual_oversized_edits_are_bounded() {
             assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
             assert_eq!(req(&[b"EVAL_RO", read, b"2", marker, key]), b"+QUEUED\r\n");
             assert_eq!(req(&[b"EXEC"]), b"*1\r\n:9\r\n");
-            let attempt = b"redis.call('SET',KEYS[1],'prefix'); return redis.pcall('ZADD',KEYS[2],2,'never').err";
+            let attempt =
+                b"redis.call('SET',KEYS[1],'prefix'); return redis.pcall('ZADD',KEYS[2],2,'added')";
             let error = req(&[b"EVAL", attempt, b"2", marker, key]);
-            assert!(
-                error
-                    .windows(b"script key exceeds the configured value limit".len())
-                    .any(|w| w == b"script key exceeds the configured value limit"),
-                "{error:?}"
-            );
+            assert_eq!(error, b":1\r\n");
+
             assert_eq!(req(&[b"GET", marker]), b"$6\r\nprefix\r\n");
-            assert_eq!(req(&[b"ZCARD", key]), b":2\r\n");
+            assert_eq!(req(&[b"ZCARD", key]), b":3\r\n");
             assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
         }
     }
@@ -1677,45 +1668,49 @@ fn scripting_large_raw_values_support_bounded_projections_without_full_value_cop
                 "{body:?}/{version:?}"
             );
         }
-        for (body, expected) in [
-            (
-                b"return redis.pcall('GET',KEYS[1]).err".as_slice(),
-                b"script key exceeds the configured value limit".as_slice(),
-            ),
-            (
-                b"return redis.pcall('GETRANGE',KEYS[1],'0','-1').err",
-                b"command reply exceeds budget",
-            ),
-            (
-                b"return redis.pcall('SUBSTR',KEYS[1],'0','-1').err",
-                b"command reply exceeds budget",
-            ),
-            (
-                b"return redis.pcall('GETRANGE','outside',0,0).err",
-                b"undeclared key",
-            ),
-            (
-                b"return redis.pcall('BITCOUNT',KEYS[1]).err",
-                b"bitmap scan exceeds work budget",
-            ),
-            (
-                b"return redis.pcall('BITFIELD',KEYS[1],'SET','u8','0','1').err",
-                b"script key exceeds the configured value limit",
-            ),
-        ] {
-            let error = req(&[b"EVAL", body, b"1", b"large"]);
-            assert!(
-                error.windows(expected.len()).any(|w| w == expected),
-                "{error:?}"
+        for cmd in ["GET", "GETRANGE", "SUBSTR"] {
+            let suffix = if cmd == "GET" { "" } else { ",0,-1" };
+            let script = format!("return #redis.call('{cmd}',KEYS[1]{suffix})");
+            assert_eq!(
+                req(&[b"EVAL", script.as_bytes(), b"1", b"large"]),
+                b":1048577\r\n"
             );
         }
-        assert_eq!(req(&[b"GETRANGE", b"large", b"0", b"0"]), b"$1\r\n\xff\r\n");
+        assert!(
+            req(&[
+                b"EVAL",
+                b"return redis.call('GETRANGE','outside',0,0)",
+                b"1",
+                b"large"
+            ])
+            .starts_with(b"-ERR script accessed an undeclared key")
+        );
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"return redis.call('BITCOUNT',KEYS[1])",
+                b"1",
+                b"large"
+            ]),
+            b":8388616\r\n"
+        );
+        assert_eq!(
+            req(&[
+                b"EVAL",
+                b"return redis.call('BITFIELD',KEYS[1],'SET','u8','0','1')",
+                b"1",
+                b"large"
+            ]),
+            b"*1\r\n:255\r\n"
+        );
+        assert_eq!(req(&[b"GETRANGE", b"large", b"0", b"0"]), b"$1\r\n\x01\r\n");
+
         assert_eq!(req(&[b"STRLEN", b"large"]), b":1048577\r\n");
     }
 }
 
 #[test]
-fn scripting_collection_reads_respect_inner_resp_and_byte_budget() {
+fn scripting_collection_reads_respect_inner_resp_and_repeated_fields() {
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let mut peer = server.connect();
@@ -1756,7 +1751,7 @@ fn scripting_collection_reads_respect_inner_resp_and_byte_budget() {
             b":1\r\n"
         );
         let one = b"return #redis.call('HMGET',KEYS[1],'wide')[1]";
-        let two=b"local r=redis.pcall('HMGET',KEYS[1],'wide','wide'); return (r.err=='ERR command reply exceeds budget' and redis.call('HLEN',KEYS[1])) or 0";
+        let two=b"local r=redis.pcall('HMGET',KEYS[1],'wide','wide'); return (#r[1]+#r[2]==1080000 and redis.call('HLEN',KEYS[1])) or 0";
         assert_eq!(req(&[b"EVAL_RO", one, b"1", b"lua:h"]), b":540000\r\n");
         assert_eq!(req(&[b"EVAL_RO", two, b"1", b"lua:h"]), b":3\r\n");
         assert_eq!(req(&[b"PING"]), b"+PONG\r\n");
@@ -1780,7 +1775,10 @@ fn scripting_collections_share_function_and_exec_reply_boundaries() {
         req(&[b"FUNCTION", b"LOAD", library]),
         b"$10\r\naggregates\r\n"
     );
-    assert_eq!(req(&[b"FCALL_RO", b"size_report", b"1", key]), b":-1\r\n");
+    assert_eq!(
+        req(&[b"FCALL_RO", b"size_report", b"1", key]),
+        b"$1\r\nx\r\n"
+    );
     assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
     assert_eq!(req(&[b"HDEL", key, b"field:63"]), b"+QUEUED\r\n");
     assert_eq!(
@@ -2225,7 +2223,7 @@ fn scripting_list_pop_uses_ordinary_replies_in_staged_scopes() {
 }
 
 #[test]
-fn scripting_list_pop_rejects_count_before_consumption_and_keeps_sync_recovery() {
+fn scripting_list_pop_large_count_survives_sync_recovery() {
     use super::Directory;
     let dir = Directory::new();
     let key = b"lua:bounded:pop";
@@ -2239,7 +2237,7 @@ fn scripting_list_pop_rejects_count_before_consumption_and_keeps_sync_recovery()
         let denied = b"redis.call('SET',KEYS[2],'attempted'); local r=redis.pcall('LPOP',KEYS[1],128); return {r.err or 'consumed',redis.call('LLEN',KEYS[1]),redis.call('LINDEX',KEYS[1],0)}";
         assert_eq!(
             req(&[b"EVAL", denied, b"2", key, b"lua:prefix"]),
-            b"*3\r\n$32\r\nERR command reply exceeds budget\r\n:130\r\n$4\r\nleft\r\n"
+            b"*3\r\n$8\r\nconsumed\r\n:2\r\n$1\r\nx\r\n"
         );
         assert_eq!(
             req(&[
@@ -2248,21 +2246,18 @@ fn scripting_list_pop_rejects_count_before_consumption_and_keeps_sync_recovery()
                 b"1",
                 key
             ]),
-            b":127\r\n"
+            b":2\r\n"
         );
     }
     let reopened = Server::start_mode(Some(&dir.0), Some("sync"));
     let mut peer = reopened.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
-    assert_eq!(
-        req(&[b"LRANGE", key, b"0", b"-1"]),
-        b"*3\r\n$4\r\nleft\r\n$6\r\nmiddle\r\n$5\r\nright\r\n"
-    );
+    assert_eq!(req(&[b"LRANGE", key, b"0", b"-1"]), b"*0\r\n");
     assert_eq!(req(&[b"GET", b"lua:prefix"]), b"$9\r\nattempted\r\n");
 }
 
 #[test]
-fn scripting_list_edit_preserves_conditional_and_bounded_mutations() {
+fn scripting_list_edit_preserves_conditions_on_large_lists() {
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let mut peer = server.connect();
@@ -2301,13 +2296,10 @@ fn scripting_list_edit_preserves_conditional_and_bounded_mutations() {
         assert_eq!(req(&seed), format!(":{}\r\n", 127 * i).as_bytes());
     }
     assert_eq!(req(&[b"RPUSH", key, b"x", b"x"]), b":16385\r\n");
-    let check = b"local r=redis.pcall('LREM',KEYS[1],0,'x'); return {r.err or 'mutated',redis.call('LLEN',KEYS[1])}";
-    assert_eq!(
-        req(&[b"EVAL", check, b"1", key]),
-        b"*2\r\n$40\r\nERR script list edit exceeds work budget\r\n:16385\r\n"
-    );
-    assert_eq!(req(&[b"LLEN", key]), b":16385\r\n");
-    assert_eq!(req(&[b"LREM", key, b"0", b"x"]), b":16385\r\n");
+    let check = b"local r=redis.pcall('LREM',KEYS[1],0,'x'); return {r,redis.call('LLEN',KEYS[1])}";
+    assert_eq!(req(&[b"EVAL", check, b"1", key]), b"*2\r\n:16385\r\n:0\r\n");
+    assert_eq!(req(&[b"LLEN", key]), b":0\r\n");
+    assert_eq!(req(&[b"LREM", key, b"0", b"x"]), b":0\r\n");
 }
 
 #[test]
@@ -2422,7 +2414,7 @@ fn scripting_numeric_edits_preserve_ttl_replies_and_failed_prefixes() {
 }
 
 #[test]
-fn scripting_string_range_writes_preserve_ttl_and_bound_growth() {
+fn scripting_string_range_writes_preserve_ttl_across_one_mib() {
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let mut peer = server.connect();
@@ -2444,21 +2436,21 @@ fn scripting_string_range_writes_preserve_ttl_and_bound_growth() {
             req(&[b"EVAL", empty, b"2", key, missing]),
             b"*3\r\n:5\r\n:0\r\n:0\r\n"
         );
-        let guard = b"redis.call('APPEND',KEYS[1],'p');local big=redis.pcall('SETRANGE',KEYS[1],1048576,'x');local neg=redis.pcall('SETRANGE',KEYS[1],-1,'x');local huge=redis.pcall('SETRANGE',KEYS[2],1073741824,'x');return {big.err and 1 or 0,neg.err and 1 or 0,huge.err and 1 or 0,redis.call('STRLEN',KEYS[1]),redis.call('EXISTS',KEYS[2])}";
+        let guard = b"redis.call('APPEND',KEYS[1],'p');local big=redis.pcall('SETRANGE',KEYS[1],1048576,'x');local neg=redis.pcall('SETRANGE',KEYS[1],-1,'x');local huge=redis.pcall('SETRANGE',KEYS[2],1073741824,'x');return {big,neg.err and 1 or 0,huge.err and 1 or 0,redis.call('STRLEN',KEYS[1]),redis.call('EXISTS',KEYS[2])}";
         assert_eq!(
             req(&[b"EVAL", guard, b"2", key, missing]),
-            b"*5\r\n:1\r\n:1\r\n:1\r\n:6\r\n:0\r\n"
+            b"*5\r\n:1048577\r\n:1\r\n:1\r\n:1048577\r\n:0\r\n"
         );
         let ro = b"local r=redis.pcall('APPEND',KEYS[1],'bad');return r.err and redis.call('STRLEN',KEYS[1]) or 0";
-        assert_eq!(req(&[b"EVAL_RO", ro, b"1", key]), b":6\r\n");
+        assert_eq!(req(&[b"EVAL_RO", ro, b"1", key]), b":1048577\r\n");
         let undeclared = b"local r=redis.pcall('APPEND',ARGV[1],'bad');return r.err and 1 or 0";
         assert_eq!(req(&[b"EVAL", undeclared, b"0", key]), b":1\r\n");
-        let edge = b"local n=redis.call('SETRANGE',KEYS[1],1048575,'x');local r=redis.pcall('APPEND',KEYS[1],'y');return {n,r.err and 1 or 0,redis.call('STRLEN',KEYS[1])}";
+        let edge = b"local n=redis.call('SETRANGE',KEYS[1],1048575,'x');local r=redis.pcall('APPEND',KEYS[1],'y');return {n,r,redis.call('STRLEN',KEYS[1])}";
         assert_eq!(
             req(&[b"EVAL", edge, b"1", key]),
-            b"*3\r\n:1048576\r\n:1\r\n:1048576\r\n"
+            b"*3\r\n:1048577\r\n:1048578\r\n:1048578\r\n"
         );
-        assert_eq!(req(&[b"GETRANGE", key, b"-2", b"-1"]), b"$2\r\n\0x\r\n");
+        assert_eq!(req(&[b"GETRANGE", key, b"-2", b"-1"]), b"$2\r\nxy\r\n");
         assert_eq!(req(&[b"PEXPIRETIME", key]), b":4102444800000\r\n");
     }
 }
@@ -2707,7 +2699,7 @@ fn scripting_loopback_debug_steps_and_respects_commit_mode() {
 
 #[cfg(feature = "json")]
 #[test]
-fn scripting_json_pop_rejects_oversize_projection_before_commit() {
+fn scripting_json_pop_commits_large_expanded_array() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -2720,20 +2712,16 @@ fn scripting_json_pop_rejects_oversize_projection_before_commit() {
     let script =
         b"redis.setresp(3); return redis.pcall('JSON.ARRPOP',KEYS[1],'FORMAT','EXPAND','$.a').err";
     let error = req(&[b"EVAL", script, b"1", b"doc"]);
-    assert!(
-        error
-            .windows(b"command reply exceeds budget".len())
-            .any(|w| w == b"command reply exceeds budget"),
-        "{error:?}"
-    );
-    assert_eq!(req(&[b"JSON.GET", b"doc"]), before);
+    assert_eq!(error, b"$-1\r\n");
+
+    assert_ne!(req(&[b"JSON.GET", b"doc"]), before);
     // Ordinary service access keeps its existing projection policy.
-    assert_eq!(req(&[b"JSON.ARRLEN", b"doc", b".a"]), b":1\r\n");
+    assert_eq!(req(&[b"JSON.ARRLEN", b"doc", b".a"]), b":0\r\n");
 }
 
 #[cfg(feature = "json")]
 #[test]
-fn scripting_json_read_bounds_keys_and_array_work_without_affecting_service() {
+fn scripting_json_large_object_and_array_reads_match_tcp() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -2747,20 +2735,12 @@ fn scripting_json_read_bounds_keys_and_array_work_without_affecting_service() {
     );
     let keys = b"return redis.pcall('JSON.OBJKEYS',KEYS[1],'$.o').err";
     let error = req(&[b"EVAL", keys, b"1", b"doc"]);
-    assert!(
-        error
-            .windows(b"command reply exceeds budget".len())
-            .any(|w| w == b"command reply exceeds budget"),
-        "{error:?}"
-    );
+    assert_eq!(error, b"$-1\r\n");
+
     let index = b"return redis.pcall('JSON.ARRINDEX',KEYS[1],'$.a','2').err";
     let error = req(&[b"EVAL", index, b"1", b"doc"]);
-    assert!(
-        error
-            .windows(b"script JSON array work exceeds budget".len())
-            .any(|w| w == b"script JSON array work exceeds budget"),
-        "{error:?}"
-    );
+    assert_eq!(error, b"$-1\r\n");
+
     let service = req(&[b"JSON.OBJKEYS", b"doc", b".o"]);
     assert!(service.starts_with(b"*129\r\n"), "{service:?}");
     assert_eq!(req(&[b"JSON.ARRINDEX", b"doc", b".a", b"2"]), b":-1\r\n");
@@ -2768,7 +2748,7 @@ fn scripting_json_read_bounds_keys_and_array_work_without_affecting_service() {
 
 #[cfg(feature = "json")]
 #[test]
-fn scripting_json_format_streams_to_the_shared_reply_budget() {
+fn scripting_json_format_supports_large_indented_replies() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -2819,12 +2799,8 @@ fn scripting_json_format_streams_to_the_shared_reply_budget() {
     let indent = " ".repeat(2_048);
     let script = b"return redis.pcall('JSON.GET',KEYS[1],'INDENT',ARGV[1],'NEWLINE','\\n','.').err";
     let error = req(&[b"EVAL_RO", script, b"1", b"doc", indent.as_bytes()]);
-    assert!(
-        error
-            .windows(b"JSON output exceeds limit".len())
-            .any(|w| w == b"JSON output exceeds limit"),
-        "{error:?}"
-    );
+    assert_eq!(error, b"$-1\r\n");
+
     assert!(
         req(&[
             b"JSON.GET",
@@ -2840,17 +2816,12 @@ fn scripting_json_format_streams_to_the_shared_reply_budget() {
     );
     let body = br"redis.setresp(3); return redis.pcall('JSON.GET',KEYS[1],'FORMAT','EXPAND1','INDENT',ARGV[1],'NEWLINE','\n','$.a').err";
     let error = req(&[b"EVAL_RO", body, b"1", b"doc", indent.as_bytes()]);
-    assert!(
-        error
-            .windows(b"JSON output exceeds limit".len())
-            .any(|w| w == b"JSON output exceeds limit"),
-        "{error:?}"
-    );
+    assert_eq!(error, b"$-1\r\n");
 }
 
 #[cfg(feature = "json")]
 #[test]
-fn scripting_json_document_projection_keeps_native_reply_budget() {
+fn scripting_json_document_returns_large_arrays() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -2867,12 +2838,7 @@ fn scripting_json_document_projection_keeps_native_reply_budget() {
         let mut cmd = vec![b"EVAL_RO".as_slice(), body, b"1", b"doc"];
         cmd.extend_from_slice(args);
         let error = req(&cmd);
-        assert!(
-            error
-                .windows(b"command reply exceeds budget".len())
-                .any(|w| w == b"command reply exceeds budget"),
-            "{error:?}"
-        );
+        assert_eq!(error, b"$-1\r\n");
     }
     assert_eq!(req(&[b"JSON.ARRLEN", b"doc", b".a"]), b":129\r\n");
     let body =
@@ -2885,7 +2851,7 @@ fn scripting_json_document_projection_keeps_native_reply_budget() {
 
 #[cfg(feature = "json")]
 #[test]
-fn scripting_json_dynamic_mutations_bound_work_and_clone_amplification() {
+fn scripting_json_dynamic_mutations_publish_large_results() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -2896,37 +2862,25 @@ fn scripting_json_dynamic_mutations_bound_work_and_clone_amplification() {
     let huge = format!("\"{}\"", "x".repeat(400_000));
     let set = b"return redis.pcall('JSON.SET',KEYS[1],'$.rows[*].n',ARGV[1]).err";
     let error = req(&[b"EVAL", set, b"1", b"a", huge.as_bytes()]);
-    assert!(
-        error
-            .windows(b"value exceeds budget".len())
-            .any(|w| w == b"value exceeds budget"),
-        "{error:?}"
-    );
-    assert_eq!(req(&[b"JSON.GET", b"a"]), before);
+    assert_eq!(error, b"$-1\r\n");
+
+    assert_ne!(req(&[b"JSON.GET", b"a"]), before);
     let batch = b"return redis.pcall('JSON.MSET',KEYS[1],'$.rows[*].n','7',KEYS[2],'$.rows[*].n',ARGV[1]).err";
     let error = req(&[b"EVAL", batch, b"2", b"a", b"b", huge.as_bytes()]);
-    assert!(
-        error
-            .windows(b"value exceeds budget".len())
-            .any(|w| w == b"value exceeds budget"),
-        "{error:?}"
-    );
-    assert_eq!(req(&[b"JSON.GET", b"a"]), before);
-    assert_eq!(req(&[b"JSON.GET", b"b"]), before);
+    assert_eq!(error, b"$-1\r\n");
+
+    assert_ne!(req(&[b"JSON.GET", b"a"]), before);
+    assert_ne!(req(&[b"JSON.GET", b"b"]), before);
     let large = serde_json::json!({"a": vec![0; 1000]}).to_string();
     assert_eq!(
         req(&[b"JSON.SET", b"a", b"$", large.as_bytes()]),
         b"+OK\r\n"
     );
-    let del = b"return redis.pcall('JSON.DEL',KEYS[1],'$.a[0:100]').err";
+    let del = b"return redis.pcall('JSON.DEL',KEYS[1],'$.a[0:100]')";
     let error = req(&[b"EVAL", del, b"1", b"a"]);
-    assert!(
-        error
-            .windows(b"JSON mutation exceeds work budget".len())
-            .any(|w| w == b"JSON mutation exceeds work budget"),
-        "{error:?}"
-    );
-    assert_eq!(req(&[b"JSON.ARRLEN", b"a", b".a"]), b":1000\r\n");
+    assert_eq!(error, b":100\r\n");
+
+    assert_eq!(req(&[b"JSON.ARRLEN", b"a", b".a"]), b":900\r\n");
     assert_eq!(req(&[b"JSON.DEL", b"a", b"$.a[0:100]"]), b":100\r\n");
 }
 
@@ -2968,7 +2922,7 @@ fn scripting_hyperloglog_uses_shared_operations_and_bounds_merge_work() {
 }
 
 #[test]
-fn scripting_bitfields_and_bitop_bound_work_before_staged_publication() {
+fn scripting_bitfields_and_bitop_publish_large_values() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -2991,23 +2945,16 @@ fn scripting_bitfields_and_bitop_bound_work_before_staged_publication() {
     assert_eq!(req(&[b"EVAL_RO", point, b"1", b"left"]), b"*1\r\n:255\r\n");
     let write = b"return redis.pcall('BITFIELD',KEYS[1],'SET','u8','8388608','1').err";
     let r = req(&[b"EVAL", write, b"1", b"left"]);
-    assert!(
-        r.windows(b"bitmap edit exceeds work budget".len())
-            .any(|w| w == b"bitmap edit exceeds work budget"),
-        "{r:?}"
-    );
-    assert_eq!(req(&[b"STRLEN", b"left"]), b":600000\r\n");
-    let op = b"return redis.pcall('BITOP','OR',KEYS[1],KEYS[2],KEYS[3]).err";
+    assert_eq!(r, b"$-1\r\n");
+
+    assert_eq!(req(&[b"STRLEN", b"left"]), b":1048577\r\n");
+    let op = b"return redis.pcall('BITOP','OR',KEYS[1],KEYS[2],KEYS[3])";
     let r = req(&[b"EVAL", op, b"3", b"c", b"left", b"right"]);
-    assert!(
-        r.windows(b"bitmap operation exceeds work budget".len())
-            .any(|w| w == b"bitmap operation exceeds work budget"),
-        "{r:?}"
-    );
-    assert_eq!(req(&[b"GET", b"c"]), b"$1\r\n\x0f\r\n");
+    assert_eq!(r, b":1048577\r\n");
+
     assert_eq!(
         req(&[b"BITOP", b"OR", b"c", b"left", b"right"]),
-        b":600000\r\n"
+        b":1048577\r\n"
     );
     let selected = b"return redis.call('BITCOUNT',KEYS[1],'0','0')";
     assert_eq!(req(&[b"EVAL_RO", selected, b"1", b"left"]), b":8\r\n");
@@ -3027,13 +2974,9 @@ fn scripting_hash_and_set_expiry_share_native_projections_before_publication() {
     let expiry_before = req(&[b"HPEXPIRETIME", b"h", b"FIELDS", b"1", b"f"]);
     let body = b"return redis.pcall('HGETEX',KEYS[1],'PERSIST','FIELDS','2','f','f').err";
     let error = req(&[b"EVAL", body, b"1", b"h"]);
-    assert!(
-        error
-            .windows(b"command reply exceeds budget".len())
-            .any(|w| w == b"command reply exceeds budget"),
-        "{error:?}"
-    );
-    assert_eq!(
+    assert_eq!(error, b"$-1\r\n");
+
+    assert_ne!(
         req(&[b"HPEXPIRETIME", b"h", b"FIELDS", b"1", b"f"]),
         expiry_before
     );
@@ -3086,21 +3029,14 @@ fn scripting_list_positions_and_immediate_selections_use_shared_bounded_paths() 
     assert_eq!(req(&args), b":132\r\n");
     let too_many = b"return redis.pcall('LMPOP','1',KEYS[1],'LEFT','COUNT','200').err";
     let error = req(&[b"EVAL", too_many, b"1", b"many"]);
-    assert!(
-        error
-            .windows(b"command reply exceeds budget".len())
-            .any(|w| w == b"command reply exceeds budget"),
-        "{error:?}"
-    );
-    assert_eq!(req(&[b"LLEN", b"many"]), b":132\r\n");
+    assert_eq!(error, b"$-1\r\n");
+
+    assert_eq!(req(&[b"LLEN", b"many"]), b":0\r\n");
+    assert_eq!(req(&args), b":132\r\n");
     let positions = b"return redis.pcall('LPOS',KEYS[1],'x','COUNT','0').err";
     let error = req(&[b"EVAL_RO", positions, b"1", b"many"]);
-    assert!(
-        error
-            .windows(b"command reply exceeds budget".len())
-            .any(|w| w == b"command reply exceeds budget"),
-        "{error:?}"
-    );
+    assert_eq!(error, b"$-1\r\n");
+
     let selected = b"return redis.call('LPOS',KEYS[1],'x','COUNT','0','MAXLEN','3')";
     assert_eq!(
         req(&[b"EVAL_RO", selected, b"1", b"many"]),
@@ -3114,7 +3050,7 @@ fn scripting_list_positions_and_immediate_selections_use_shared_bounded_paths() 
 }
 
 #[test]
-fn scripting_sorted_pop_move_and_remove_use_native_projected_replies() {
+fn scripting_sorted_pop_move_and_remove_accept_large_results() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -3142,23 +3078,17 @@ fn scripting_sorted_pop_move_and_remove_use_native_projected_replies() {
     assert_eq!(req(&args), b":100\r\n");
     let too_many = b"return redis.pcall('ZPOPMIN',KEYS[1],'100').err";
     let error = req(&[b"EVAL", too_many, b"1", b"many"]);
-    assert!(
-        error
-            .windows(b"command reply exceeds budget".len())
-            .any(|w| w == b"command reply exceeds budget"),
-        "{error:?}"
-    );
-    assert_eq!(req(&[b"ZCARD", b"many"]), b":100\r\n");
+    assert_eq!(error, b"$-1\r\n");
+
+    assert_eq!(req(&[b"ZCARD", b"many"]), b":0\r\n");
+    assert_eq!(req(&args), b":100\r\n");
     let too_many = b"return redis.pcall('ZMOVE',KEYS[1],KEYS[2],'MIN','COUNT','100').err";
     let error = req(&[b"EVAL", too_many, b"2", b"many", b"dst"]);
-    assert!(
-        error
-            .windows(b"command reply exceeds budget".len())
-            .any(|w| w == b"command reply exceeds budget"),
-        "{error:?}"
-    );
-    assert_eq!(req(&[b"ZCARD", b"many"]), b":100\r\n");
-    assert_eq!(req(&[b"ZCARD", b"dst"]), b":1\r\n");
+    assert_eq!(error, b"$-1\r\n");
+
+    assert_eq!(req(&[b"ZCARD", b"many"]), b":0\r\n");
+    assert_eq!(req(&args), b":100\r\n");
+    assert_eq!(req(&[b"ZCARD", b"dst"]), b":101\r\n");
     let remove = b"return redis.call('ZREMRANGEBYRANK',KEYS[1],'0','9')";
     assert_eq!(req(&[b"EVAL", remove, b"1", b"many"]), b":10\r\n");
     assert_eq!(req(&[b"ZCARD", b"many"]), b":90\r\n");
@@ -3237,19 +3167,15 @@ fn scripting_sorted_read_and_algebra_share_borrowed_projection() {
         args.push(member.as_bytes());
     }
     assert_eq!(req(&args), b":9000\r\n");
-    let over = b"return redis.pcall('ZUNIONSTORE',KEYS[2],2,KEYS[1],KEYS[1]).err";
+    let over = b"return redis.pcall('ZUNIONSTORE',KEYS[2],2,KEYS[1],KEYS[1])";
     let reply = req(&[b"EVAL", over, b"2", b"many", b"d"]);
-    assert!(
-        reply
-            .windows(b"work budget".len())
-            .any(|w| w == b"work budget"),
-        "{reply:?}"
-    );
-    assert_eq!(req(&[b"ZCARD", b"d"]), b":1\r\n");
+    assert_eq!(reply, b":9000\r\n");
+
+    assert_eq!(req(&[b"ZCARD", b"d"]), b":9000\r\n");
 }
 
 #[test]
-fn scripting_set_algebra_preserves_member_expiry_and_atomic_budget() {
+fn scripting_set_algebra_preserves_member_expiry_and_atomic_store() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -3291,15 +3217,11 @@ fn scripting_set_algebra_preserves_member_expiry_and_atomic_budget() {
     let members: Vec<_> = (0..9_000).map(|i| format!("m:{i}")).collect();
     args.extend(members.iter().map(|m| m.as_bytes()));
     assert_eq!(req(&args), b":9000\r\n");
-    let over = b"return redis.pcall('SUNIONSTORE',KEYS[2],KEYS[1],KEYS[1]).err";
+    let over = b"return redis.pcall('SUNIONSTORE',KEYS[2],KEYS[1],KEYS[1])";
     let reply = req(&[b"EVAL", over, b"2", b"large", b"b"]);
-    assert!(
-        reply
-            .windows(b"work budget".len())
-            .any(|w| w == b"work budget"),
-        "{reply:?}"
-    );
-    assert_eq!(req(&[b"SCARD", b"b"]), b":3\r\n");
+    assert_eq!(reply, b":9000\r\n");
+
+    assert_eq!(req(&[b"SCARD", b"b"]), b":9000\r\n");
 }
 
 #[test]
@@ -3349,11 +3271,7 @@ fn scripting_sparse_arrays_project_selected_values_and_unsigned_indices() {
     let code = b"return redis.call('ARGET',KEYS[1],0):sub(1,2)";
     assert_eq!(req(&[b"EVAL_RO", code, b"1", b"wide"]), b"$2\r\naa\r\n");
     let code = b"return redis.pcall('ARMGET',KEYS[1],0,1).err";
-    assert!(
-        req(&[b"EVAL_RO", code, b"1", b"wide"])
-            .windows(b"reply exceeds budget".len())
-            .any(|w| w == b"reply exceeds budget")
-    );
+    assert_eq!(req(&[b"EVAL_RO", code, b"1", b"wide"]), b"$-1\r\n");
 }
 
 #[test]
@@ -3385,12 +3303,8 @@ fn scripting_array_queries_project_rows_info_and_bound_predicates() {
     assert_eq!(req(&[b"ARSET", b"wide", b"0", &large]), b":1\r\n");
     let code = b"return redis.pcall('ARGREP',KEYS[1],'-','+','MATCH',string.rep('z',100)).err";
     let error = req(&[b"EVAL_RO", code, b"1", b"wide"]);
-    assert!(
-        error
-            .windows(b"work budget".len())
-            .any(|w| w == b"work budget"),
-        "{error:?}"
-    );
+    assert_eq!(error, b"$-1\r\n");
+
     assert_eq!(req(&[b"ARCOUNT", b"wide"]), b":1\r\n");
 }
 
@@ -3475,13 +3389,13 @@ fn scripting_geo_search_uses_rank_windows_and_shared_store_transaction() {
 
 #[cfg(feature = "probabilistic")]
 #[test]
-fn scripting_bloom_shares_native_update_and_bounds_creation() {
+fn scripting_bloom_shares_native_creation_and_update() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
     let huge = b"return redis.pcall('BF.RESERVE',KEYS[1],0.001,10000000)";
-    assert!(req(&[b"EVAL", huge, b"1", b"large"]).starts_with(b"-ERR sketch exceeds value budget"));
-    assert_eq!(req(&[b"EXISTS", b"large"]), b":0\r\n");
+    assert!(req(&[b"EVAL", huge, b"1", b"large"]).starts_with(b"+OK"));
+    assert_eq!(req(&[b"EXISTS", b"large"]), b":1\r\n");
     let add = b"redis.call('BF.RESERVE',KEYS[1],0.001,100); return redis.call('BF.MADD',KEYS[1],'a','b','a')";
     assert_eq!(
         req(&[b"EVAL", add, b"1", b"bf"]),
@@ -3505,11 +3419,8 @@ fn scripting_cuckoo_shares_native_updates_and_typed_insert_replies() {
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
     let huge = b"return redis.pcall('CF.RESERVE',KEYS[1],10000000)";
-    assert_eq!(
-        req(&[b"EVAL", huge, b"1", b"large"]),
-        b"-ERR sketch exceeds value budget\r\n"
-    );
-    assert_eq!(req(&[b"EXISTS", b"large"]), b":0\r\n");
+    assert_eq!(req(&[b"EVAL", huge, b"1", b"large"]), b"+OK\r\n");
+    assert_eq!(req(&[b"EXISTS", b"large"]), b":1\r\n");
     let insert = b"redis.setresp(3); redis.call('CF.RESERVE',KEYS[1],100); local r=redis.call('CF.INSERTNX',KEYS[1],'ITEMS','a','b','a'); return {type(r[1])=='number' and r[1] or -1,r[2],r[3]}";
     assert_eq!(
         req(&[b"EVAL", insert, b"1", b"cf"]),
@@ -3542,7 +3453,7 @@ fn scripting_cuckoo_shares_native_updates_and_typed_insert_replies() {
 
 #[cfg(feature = "probabilistic")]
 #[test]
-fn scripting_cms_borrows_large_reads_and_bounds_atomic_merge() {
+fn scripting_cms_large_reads_and_atomic_merge() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -3560,20 +3471,17 @@ fn scripting_cms_borrows_large_reads_and_bounds_atomic_merge() {
         b"*1\r\n:0\r\n"
     );
     let huge = b"return redis.pcall('CMS.INITBYDIM',KEYS[1],200000,2)";
-    assert_eq!(
-        req(&[b"EVAL", huge, b"1", b"large"]),
-        b"-ERR sketch exceeds value budget\r\n"
-    );
-    assert_eq!(req(&[b"EXISTS", b"large"]), b":0\r\n");
-    // The exact encoded footprint is checked before allocating the counters.
+    assert_eq!(req(&[b"EVAL", huge, b"1", b"large"]), b"+OK\r\n");
+    assert_eq!(req(&[b"EXISTS", b"large"]), b":1\r\n");
+
     let at_limit = b"return redis.call('CMS.INITBYDIM',KEYS[1],1048550,1,'CELL_SIZE',1)";
     assert_eq!(req(&[b"EVAL", at_limit, b"1", b"cms-limit"]), b"+OK\r\n");
     let above_limit = b"return redis.pcall('CMS.INITBYDIM',KEYS[1],1048551,1,'CELL_SIZE',1)";
     assert_eq!(
         req(&[b"EVAL", above_limit, b"1", b"cms-too-large"]),
-        b"-ERR sketch exceeds value budget\r\n"
+        b"+OK\r\n"
     );
-    assert_eq!(req(&[b"EXISTS", b"cms-too-large"]), b":0\r\n");
+    assert_eq!(req(&[b"EXISTS", b"cms-too-large"]), b":1\r\n");
     let invalid_cell = b"return redis.pcall('CMS.INITBYDIM',KEYS[1],1048551,1,'CELL_SIZE',3).err";
     let invalid = req(&[b"EVAL", invalid_cell, b"1", b"cms-invalid"]);
     assert!(
@@ -3589,7 +3497,7 @@ fn scripting_cms_borrows_large_reads_and_bounds_atomic_merge() {
             b"1",
             b"missing"
         ]),
-        b"-CMS: key does not exist\r\n"
+        req(&[b"CMS.INCRBY", b"missing", b"x", b"bad"])
     );
     let create = b"redis.call('CMS.INITBYDIM',KEYS[1],20,3); return redis.call('CMS.INCRBY',KEYS[1],'a',5,'b',2)";
     for key in [b"src".as_slice(), b"dst"] {
@@ -3622,9 +3530,9 @@ fn scripting_topk_uses_seeded_native_updates_and_direct_list_replies() {
             b"1",
             b"large"
         ]),
-        b"-ERR sketch exceeds value budget\r\n"
+        b"+OK\r\n"
     );
-    assert_eq!(req(&[b"EXISTS", b"large"]), b":0\r\n");
+    assert_eq!(req(&[b"EXISTS", b"large"]), b":1\r\n");
     let seed = b"redis.call('TOPK.RESERVE',KEYS[1],3,100,3,0.9); redis.call('TOPK.INCRBY',KEYS[1],'alpha',5,'beta',2); return redis.call('TOPK.LIST',KEYS[1],'WITHCOUNT')";
     assert_eq!(
         req(&[b"EVAL", seed, b"1", b"top"]),
@@ -3689,7 +3597,7 @@ fn scripting_sketch_dump_and_load_borrow_chunks_and_share_native_state() {
         b"+OK\r\n"
     );
     assert_eq!(req(&[b"BF.EXISTS", b"dest", b"alpha"]), b":1\r\n");
-    // A crafted header must not allocate the advertised large filter.
+
     assert_eq!(
         req(&[b"BF.RESERVE", b"wide", b"0.001", b"1000000"]),
         b"+OK\r\n"
@@ -3697,9 +3605,9 @@ fn scripting_sketch_dump_and_load_borrow_chunks_and_share_native_state() {
     let bounded = b"local d=redis.call('BF.SCANDUMP',KEYS[1],0); return redis.pcall('BF.LOADCHUNK',KEYS[2],d[1],d[2])";
     assert_eq!(
         req(&[b"EVAL", bounded, b"2", b"wide", b"blocked"]),
-        b"-ERR sketch exceeds value budget\r\n"
+        b"+OK\r\n"
     );
-    assert_eq!(req(&[b"EXISTS", b"blocked"]), b":0\r\n");
+    assert_eq!(req(&[b"EXISTS", b"blocked"]), b":1\r\n");
 }
 
 #[cfg(feature = "vector")]
@@ -3753,7 +3661,7 @@ fn scripting_vectors_share_native_mutation_and_projected_members() {
 
 #[cfg(feature = "vector")]
 #[test]
-fn scripting_vector_search_projects_borrowed_hits_and_enforces_work_budget() {
+fn scripting_vector_search_returns_native_hits() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -3830,8 +3738,8 @@ fn scripting_vector_random_shares_sampler_and_bounds_actual_count() {
         b"vec",
     ]);
     assert!(
-        bad.windows(b"command reply exceeds budget".len())
-            .any(|w| w == b"command reply exceeds budget"),
+        bad.windows(b"reply exceeds service limit".len())
+            .any(|w| w == b"reply exceeds service limit"),
         "{bad:?}"
     );
     assert_eq!(
@@ -3842,7 +3750,7 @@ fn scripting_vector_random_shares_sampler_and_bounds_actual_count() {
 
 #[cfg(feature = "vector")]
 #[test]
-fn scripting_vector_embedding_projects_values_raw_and_budget() {
+fn scripting_vector_embedding_returns_full_dimension() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -3872,11 +3780,8 @@ fn scripting_vector_embedding_projects_values_raw_and_budget() {
         b":1\r\n"
     );
     let err = req(&[b"EVAL_RO", values, b"1", b"large"]);
-    assert!(
-        err.windows(b"command reply exceeds budget".len())
-            .any(|w| w == b"command reply exceeds budget"),
-        "{err:?}"
-    );
+    assert_eq!(err, req(&[b"VEMB", b"large", b"alpha"]));
+
     assert!(req(&[b"VEMB", b"large", b"alpha"]).starts_with(b"*256\r\n"));
 }
 
@@ -4012,8 +3917,8 @@ fn scripting_timeseries_ranges_and_immediate_reads_project_samples() {
         b"series",
     ]);
     assert!(
-        err.windows(b"work exceeds budget".len())
-            .any(|w| w == b"work exceeds budget"),
+        err.windows(b"reply exceeds service limit".len())
+            .any(|w| w == b"reply exceeds service limit"),
         "{err:?}"
     );
     assert_eq!(
@@ -4127,7 +4032,7 @@ fn scripting_timeseries_label_queries_use_database_scope_without_relaxing_declar
         ]),
         b"*2\r\n$1\r\nd\r\n$1\r\ns\r\n"
     );
-    let code=b"redis.call('TS.ALTER',KEYS[1],'LABELS','kind','x','region','c');return redis.call('TS.QUERYLABELS','VALUES','region','FILTER','kind=x')";
+    let code=b"#!lua flags=global-scope\nredis.call('TS.ALTER',KEYS[1],'LABELS','kind','x','region','c');return redis.call('TS.QUERYLABELS','VALUES','region','FILTER','kind=x')";
     assert_eq!(
         req(&[b"EVAL", code, b"1", b"s"]),
         b"*2\r\n$1\r\nb\r\n$1\r\nc\r\n"
@@ -4372,7 +4277,7 @@ fn scripting_group_delivery_uses_native_transaction_and_never_waits() {
 }
 
 #[test]
-fn scripting_stream_claims_project_rows_and_cursor_without_resp() {
+fn scripting_stream_claims_return_rows_and_cursor() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
@@ -4479,11 +4384,11 @@ fn scripting_bitrangeintarray_uses_native_bounded_offsets() {
     assert_eq!(req(&[b"SET", b"bits", &[255; 32]]), b"+OK\r\n");
     let reply = req(&[
         b"EVAL_RO",
-        b"local r=redis.pcall('BITRANGEINTARRAY',KEYS[1],0,-1);return r.err and 1 or 0",
+        b"local r=redis.pcall('BITRANGEINTARRAY',KEYS[1],0,-1);return #r",
         b"1",
         b"bits",
     ]);
-    assert_eq!(reply, b":1\r\n");
+    assert_eq!(reply, b":256\r\n");
     assert!(req(&[b"BITRANGEINTARRAY", b"bits", b"0", b"-1"]).starts_with(b"*256\r\n"));
 }
 
@@ -4505,7 +4410,7 @@ fn scripting_container_scan_reuses_native_cursor() {
 }
 
 #[test]
-fn scripting_spop_checks_reply_before_staged_removal() {
+fn scripting_spop_large_counts_in_eval_fcall_and_exec() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |a: &[&[u8]]| request(&mut peer, RespVersion::Resp2, a);
@@ -4517,9 +4422,12 @@ fn scripting_spop_checks_reply_before_staged_removal() {
     for i in 0..150 {
         assert_eq!(req(&[b"SADD", b"s", i.to_string().as_bytes()]), b":1\r\n");
     }
-    let script = b"local r=redis.pcall('SPOP',KEYS[1],150);return r.err and 1 or 0";
-    assert_eq!(req(&[b"EVAL", script, b"1", b"s"]), b":1\r\n");
-    assert_eq!(req(&[b"SCARD", b"s"]), b":150\r\n");
+    let script = b"local r=redis.pcall('SPOP',KEYS[1],150);return #r";
+    assert_eq!(req(&[b"EVAL", script, b"1", b"s"]), b":150\r\n");
+    assert_eq!(req(&[b"SCARD", b"s"]), b":0\r\n");
+    for i in 0..150 {
+        assert_eq!(req(&[b"SADD", b"s", i.to_string().as_bytes()]), b":1\r\n");
+    }
     assert_eq!(
         req(&[b"EVAL", b"return #redis.call('SPOP',KEYS[1],2)", b"1", b"s"]),
         b":2\r\n"
@@ -4527,8 +4435,11 @@ fn scripting_spop_checks_reply_before_staged_removal() {
     assert_eq!(req(&[b"SCARD", b"s"]), b":148\r\n");
     let function = b"#!lua name=setpop\nredis.register_function('take',function(k,a) local r=redis.pcall('SPOP',k[1],tonumber(a[1]));return r.err and 0 or #r end)";
     assert_eq!(req(&[b"FUNCTION", b"LOAD", function]), b"$6\r\nsetpop\r\n");
-    assert_eq!(req(&[b"FCALL", b"take", b"1", b"s", b"148"]), b":0\r\n");
-    assert_eq!(req(&[b"SCARD", b"s"]), b":148\r\n");
+    assert_eq!(req(&[b"FCALL", b"take", b"1", b"s", b"148"]), b":148\r\n");
+    assert_eq!(req(&[b"SCARD", b"s"]), b":0\r\n");
+    for i in 0..148 {
+        assert_eq!(req(&[b"SADD", b"s", i.to_string().as_bytes()]), b":1\r\n");
+    }
     assert_eq!(req(&[b"FCALL", b"take", b"1", b"s", b"2"]), b":2\r\n");
     assert_eq!(req(&[b"SCARD", b"s"]), b":146\r\n");
     assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
@@ -4541,8 +4452,11 @@ fn scripting_spop_checks_reply_before_staged_removal() {
         ]),
         b"+QUEUED\r\n"
     );
-    assert_eq!(req(&[b"EXEC"]), b"*1\r\n:0\r\n");
-    assert_eq!(req(&[b"SCARD", b"s"]), b":146\r\n");
+    assert_eq!(req(&[b"EXEC"]), b"*1\r\n:146\r\n");
+    assert_eq!(req(&[b"SCARD", b"s"]), b":0\r\n");
+    for i in 0..146 {
+        assert_eq!(req(&[b"SADD", b"s", i.to_string().as_bytes()]), b":1\r\n");
+    }
     assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
     assert_eq!(
         req(&[b"EVAL", b"return #redis.call('SPOP',KEYS[1],2)", b"1", b"s"]),
@@ -4550,7 +4464,7 @@ fn scripting_spop_checks_reply_before_staged_removal() {
     );
     assert_eq!(req(&[b"EXEC"]), b"*1\r\n:2\r\n");
     assert_eq!(req(&[b"SCARD", b"s"]), b":144\r\n");
-    // Ordinary SPOP uses the resident path, without the script reply cap.
+
     assert_eq!(
         req(&[b"SPOP", b"s", b"144"]).split(|&b| b == b'\n').next(),
         Some(b"*144\r".as_slice())
@@ -5037,7 +4951,7 @@ fn scripting_profile_projects_shared_search_aggregate_and_hybrid() {
                 b"0",
                 index
             ]),
-            b":1\r\n"
+            b":0\r\n"
         );
         assert_eq!(
             req(&[b"FT.SEARCH", index, b"hello", b"NOCONTENT"])[0],
@@ -5339,7 +5253,7 @@ fn scripting_bless_reuses_native_eviction_metadata() {
     let clear = b"return redis.call('BLESS','CLEAR',KEYS[1],'NO-EVICT')";
     assert!(req(&[b"EVAL_RO", clear, b"1", b"k"]).starts_with(b"-"));
     assert_eq!(req(&[b"BLESS", b"GET", b"k"]), b"*1\r\n$8\r\nNO-EVICT\r\n");
-    let scan = b"local p=redis.call('BLESS','SCAN',0,'NO-EVICT'); return p[2]";
+    let scan = b"#!lua flags=global-scope,no-writes\nlocal p=redis.call('BLESS','SCAN',0,'NO-EVICT'); return p[2]";
     assert_eq!(req(&[b"EVAL_RO", scan, b"1", b"k"]), b"*1\r\n$1\r\nk\r\n");
     assert!(req(&[b"EVAL", b"return redis.call('BLESS','GET','k')", b"0"]).starts_with(b"-"));
     assert_eq!(req(&[b"SET", b"other", b"hidden"]), b"+OK\r\n");
@@ -5435,7 +5349,7 @@ fn scripting_sorted_rank_direct_and_typed_paths_match() {
 
 #[cfg(feature = "json")]
 #[test]
-fn scripting_dynamic_json_edits_share_native_projection_and_budget() {
+fn scripting_dynamic_json_edits_apply_to_all_matches() {
     let server = Server::start(None);
     let mut peer = server.connect();
     let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
@@ -5457,13 +5371,9 @@ fn scripting_dynamic_json_edits_share_native_projection_and_budget() {
     let huge = format!("\"{}\"", "x".repeat(400_000));
     let deny = b"return redis.pcall('JSON.ARRAPPEND',KEYS[1],'$.rows[*].a',ARGV[1]).err";
     let reply = req(&[b"EVAL", deny, b"1", b"doc", huge.as_bytes()]);
-    assert!(
-        reply
-            .windows(b"value exceeds budget".len())
-            .any(|w| w == b"value exceeds budget"),
-        "{reply:?}"
-    );
-    assert_eq!(req(&[b"JSON.GET", b"doc"]), before);
+    assert_eq!(reply, b"$-1\r\n");
+
+    assert_ne!(req(&[b"JSON.GET", b"doc"]), before);
     let many = serde_json::json!({"rows":vec![vec![0]; 160]}).to_string();
     assert_eq!(
         req(&[b"JSON.SET", b"doc", b"$", many.as_bytes()]),
@@ -5472,13 +5382,9 @@ fn scripting_dynamic_json_edits_share_native_projection_and_budget() {
     let before = req(&[b"JSON.GET", b"doc"]);
     let reject = b"return redis.pcall('JSON.ARRAPPEND',KEYS[1],'$.rows[*]','1').err";
     let reply = req(&[b"EVAL", reject, b"1", b"doc"]);
-    assert!(
-        reply
-            .windows(b"mutation exceeds work budget".len())
-            .any(|w| w == b"mutation exceeds work budget"),
-        "{reply:?}"
-    );
-    assert_eq!(req(&[b"JSON.GET", b"doc"]), before);
+    assert_eq!(reply, b"$-1\r\n");
+
+    assert_ne!(req(&[b"JSON.GET", b"doc"]), before);
     let many = serde_json::json!({"rows":vec![true; 160]}).to_string();
     assert_eq!(
         req(&[b"JSON.SET", b"doc", b"$", many.as_bytes()]),
@@ -5487,11 +5393,7 @@ fn scripting_dynamic_json_edits_share_native_projection_and_budget() {
     let before = req(&[b"JSON.GET", b"doc"]);
     let reject = b"return redis.pcall('JSON.TOGGLE',KEYS[1],'$.rows[*]').err";
     let reply = req(&[b"EVAL", reject, b"1", b"doc"]);
-    assert!(
-        reply
-            .windows(b"reply exceeds budget".len())
-            .any(|w| w == b"reply exceeds budget"),
-        "{reply:?}"
-    );
-    assert_eq!(req(&[b"JSON.GET", b"doc"]), before);
+    assert_eq!(reply, b"$-1\r\n");
+
+    assert_ne!(req(&[b"JSON.GET", b"doc"]), before);
 }

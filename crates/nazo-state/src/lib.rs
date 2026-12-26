@@ -34,10 +34,9 @@ pub use byte_memory::{
 #[doc(hidden)]
 pub use byte_memory::{KeyObserver, KeyPublication, KeyWatch};
 pub use codec::{Codec, DecimalI64, OwnedBytes, TypedEntry, TypedSnapshot, TypedStore};
-pub(crate) use contract::resource_limit;
 pub use contract::{
-    Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, ResourceLimitExceeded,
-    SweepStats, TooManyKeys, TooManyWriteKeys, TransactionEdit, default_shard_count,
+    Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, SweepStats, TooManyKeys,
+    TooManyWriteKeys, TransactionEdit, default_shard_count,
 };
 pub use database::{DatabaseId, Keyspace};
 pub use engine::NazoState;

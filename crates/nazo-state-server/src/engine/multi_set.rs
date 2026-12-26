@@ -1,6 +1,6 @@
 //! Atomic string writes with key-count, existence and expiration options.
 use super::{Args, Engine, SetOptions, expiry_error, is, matches_time, number};
-use crate::resp::{self, error};
+use crate::resp::{self, error, int};
 use nazo_state::{Change, native::encode_string};
 use std::io;
 
@@ -16,12 +16,7 @@ pub(crate) fn count(a: Args<'_>) -> Result<usize, &'static str> {
     Ok(n)
 }
 
-pub(super) fn execute<E: Engine>(
-    db: &E,
-    a: Args<'_>,
-    out: &mut Vec<u8>,
-    reply: impl FnOnce(&mut Vec<u8>, i64),
-) -> io::Result<()> {
+pub(super) fn execute<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     let extended = is(a.at(0), b"MSETEX");
     if a.len() < if extended { 4 } else { 3 } || !extended && a.len().is_multiple_of(2) {
         resp::wrong_arity(out, a.at(0));
@@ -117,6 +112,6 @@ pub(super) fn execute<E: Engine>(
             .collect();
         Ok((edits, true))
     })?;
-    reply(out, i64::from(accepted));
+    int(out, i64::from(accepted));
     Ok(())
 }

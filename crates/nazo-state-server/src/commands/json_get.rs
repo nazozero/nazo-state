@@ -1,4 +1,6 @@
-use super::{Args, Native, NativeBackend, RespVersion, bulk, count, float, int, invalid, io, resp};
+use super::{
+    Args, Native, NativeBackend, RespVersion, bulk, count, float, int, invalid, io, item, resp,
+};
 use serde_json::Value;
 
 #[derive(Default)]
@@ -7,7 +9,68 @@ struct Format<'a> {
     newline: &'a [u8],
     space: &'a [u8],
 }
-pub(crate) fn expanded(out: &mut Vec<u8>, value: &Value) -> io::Result<()> {
+impl Format<'_> {
+    fn line(&self, out: &mut Vec<u8>, depth: usize) -> io::Result<()> {
+        if self
+            .indent
+            .len()
+            .saturating_mul(depth)
+            .saturating_add(self.newline.len())
+            .saturating_add(out.len())
+            > resp::MAX_BULK
+        {
+            return Err(invalid("ERR JSON reply exceeds limit"));
+        }
+        out.extend_from_slice(self.newline);
+        for _ in 0..depth {
+            out.extend_from_slice(self.indent)
+        }
+        Ok(())
+    }
+    fn render(&self, out: &mut Vec<u8>, value: &Value, depth: usize) -> io::Result<()> {
+        match value {
+            Value::Object(fields) => {
+                out.push(b'{');
+                for (i, (k, v)) in fields.iter().enumerate() {
+                    if i != 0 {
+                        out.push(b',')
+                    }
+                    self.line(out, depth + 1)?;
+                    nazo_state::native::json_write(&mut *out, k)?;
+                    out.push(b':');
+                    out.extend_from_slice(self.space);
+                    self.render(out, v, depth + 1)?;
+                }
+                if !fields.is_empty() {
+                    self.line(out, depth)?
+                }
+                out.push(b'}');
+            }
+            Value::Array(values) => {
+                out.push(b'[');
+                for (i, value) in values.iter().enumerate() {
+                    if i != 0 {
+                        out.push(b',')
+                    }
+                    self.line(out, depth + 1)?;
+                    self.render(out, value, depth + 1)?;
+                }
+                if !values.is_empty() {
+                    self.line(out, depth)?
+                }
+                out.push(b']');
+            }
+            _ => {
+                nazo_state::native::json_write(&mut *out, value)?;
+            }
+        };
+        if out.len() > resp::MAX_BULK {
+            return Err(invalid("ERR JSON reply exceeds limit"));
+        }
+        Ok(())
+    }
+}
+pub(super) fn expanded(out: &mut Vec<u8>, value: &Value) -> io::Result<()> {
     if out.len() > resp::MAX_FRAME {
         return Err(invalid("ERR JSON reply exceeds limit"));
     }
@@ -64,12 +127,9 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     if a.len() == 2 || a.len() == 3 && a.at(2) == b"." {
-        db.json_read(a.at(1), |value| {
-            super::scalar_item(&mut exec.sink, out, value, ver)
-        })?;
+        db.json_read(a.at(1), |value| item(out, value, ver))?;
         return Ok(());
     }
     let mut formatting = Format::default();
@@ -110,39 +170,14 @@ pub(super) fn run(
     if paths.is_empty() {
         paths.push(b".")
     }
-    let formatted = !formatting.indent.is_empty()
-        || !formatting.newline.is_empty()
-        || !formatting.space.is_empty();
-    let limits = exec
-        .budget
-        .max_value_bytes()
-        .zip(exec.budget.collection_work());
     if ver == RespVersion::Resp3
         && matches!(reply_format, ReplyFormat::Expand | ReplyFormat::ExpandOne)
     {
-        db.json_selections_with_limits(a.at(1), &paths, limits, |selected| -> io::Result<()> {
+        db.json_selections(a.at(1), &paths, |selected| -> io::Result<()> {
             let Some((_, selections)) = selected else {
-                super::scalar_item(&mut exec.sink, out, None, ver);
+                out.extend_from_slice(resp::nil(ver));
                 return Ok(());
             };
-            #[cfg(feature = "lua")]
-            if let Some(emit) = exec.sink.as_deref_mut() {
-                let shallow = (reply_format == ReplyFormat::ExpandOne).then_some([
-                    formatting.indent,
-                    formatting.newline,
-                    formatting.space,
-                ]);
-                let page = super::json_reply::project(
-                    selections,
-                    crate::engine::JsonDocumentLayout::Expand,
-                    shallow,
-                    exec.budget
-                        .reply_limits()
-                        .unwrap_or(super::ReplyLimits::SERVICE),
-                )?;
-                emit(out, crate::engine::ReadReply::JsonDocument(Box::new(page)));
-                return Ok(());
-            }
             count(out, b'*', paths.len());
             for values in selections {
                 count(out, b'*', values.len());
@@ -170,18 +205,21 @@ pub(super) fn run(
         })?;
         return Ok(());
     }
+    let formatted = !formatting.indent.is_empty()
+        || !formatting.newline.is_empty()
+        || !formatting.space.is_empty();
     if !formatted && paths.len() == 1 && paths[0] == b"." {
-        db.json_read(a.at(1), |value| {
-            super::scalar_item(&mut exec.sink, out, value, ver)
-        })?;
+        db.json_read(a.at(1), |value| item(out, value, ver))?;
     } else {
-        let raw = db.json_get_paths_raw_formatted(
-            a.at(1),
-            &paths,
-            [formatting.indent, formatting.newline, formatting.space],
-            limits,
-        )?;
-        super::scalar_item(&mut exec.sink, out, raw.as_deref(), ver);
+        let raw = db.json_get_paths_raw(a.at(1), &paths)?;
+        if formatted && let Some(raw) = raw {
+            let doc = nazo_state::native::json_read_serialized(&raw)?;
+            let mut result = Vec::new();
+            formatting.render(&mut result, &doc, 0)?;
+            item(out, Some(&result), ver);
+        } else {
+            item(out, raw.as_deref(), ver)
+        }
     }
     Ok(())
 }

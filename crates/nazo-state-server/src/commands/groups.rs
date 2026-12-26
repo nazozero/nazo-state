@@ -1,13 +1,14 @@
 //! Translate stream group requests and encode replies before mutating group state.
-use super::{
-    Adapter, Aggregate, Args, NativeExecution, ReplyLimits, RespVersion, bulk, int, integer,
-    invalid,
+use super::{Adapter, Aggregate, Args, RespVersion, bulk, int, integer, invalid};
+use crate::{
+    engine::Engine,
+    pipeline::Staged,
+    resp::{self, OK},
+    transaction::AtomicRows,
 };
-use crate::{engine::Engine, pipeline::Staged, resp, transaction::AtomicRows};
 use nazo_state::native::{
-    Native, NativeBackend, PendingEntry, PendingRange, PendingSummary, StreamAutoClaim,
-    StreamClaim, StreamClaimOptions, StreamClaimTime, StreamDeletePolicy, StreamDelivery,
-    StreamNackMode,
+    Native, NativeBackend, PendingRange, StreamAutoClaim, StreamClaim, StreamClaimOptions,
+    StreamClaimTime, StreamDeletePolicy, StreamDelivery, StreamNackMode,
 };
 use std::{io, time::Instant};
 
@@ -17,12 +18,8 @@ pub(super) fn execute(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
-    let execution = exec.budget;
-    let work = execution.collection_work();
-    let sink = &mut exec.sink;
-    let db = Native::new(Adapter::new(engine));
+    let db = Native::new(Adapter(engine));
     let n = a.len();
     let option = |at, name: &[u8]| a.get(at).is_some_and(|arg| arg.eq_ignore_ascii_case(name));
     let syntax = || invalid("ERR syntax error");
@@ -48,41 +45,55 @@ pub(super) fn execute(
                 }
             }
             if create {
-                db.xgroup_create_with_budget(
-                    a.at(2),
-                    a.at(3),
-                    a.at(4),
-                    mkstream,
-                    entries_read,
-                    work,
-                )?;
+                db.xgroup_create_with_entries(a.at(2), a.at(3), a.at(4), mkstream, entries_read)?;
             } else {
-                db.xgroup_setid_with_budget(a.at(2), a.at(3), a.at(4), entries_read, work)?;
+                db.xgroup_setid(a.at(2), a.at(3), a.at(4), entries_read)?;
             }
-            super::scalar_ok(sink, out);
+            out.extend_from_slice(OK);
         }
         b"XGROUP" if option(1, b"DESTROY") && n == 4 => {
-            let deleted = db.xgroup_destroy_with_budget(a.at(2), a.at(3), work)?;
-            super::scalar_integer(sink, out, i64::from(deleted));
+            let deleted = db.xgroup_destroy(a.at(2), a.at(3))?;
+            int(out, i64::from(deleted));
         }
         b"XGROUP" if n == 5 && (option(1, b"CREATECONSUMER") || option(1, b"DELCONSUMER")) => {
-            super::scalar_integer(
-                sink,
+            int(
                 out,
-                db.xgroup_consumer_with_budget(
-                    a.at(2),
-                    a.at(3),
-                    a.at(4),
-                    option(1, b"DELCONSUMER"),
-                    work,
-                )? as i64,
+                db.xgroup_consumer(a.at(2), a.at(3), a.at(4), option(1, b"DELCONSUMER"))? as i64,
             );
         }
         b"XINFO" if option(1, b"GROUPS") && n == 3 => {
-            render_info(&db, a.at(2), InfoQuery::Groups, out, v, exec)?
+            let mut reply = Aggregate::new(out, b'*');
+            let count = db.visit_xinfo_groups(a.at(2), |x| {
+                info_map(&mut reply, v, 6)?;
+                info_bytes(&mut reply, b"name", x.name)?;
+                info_int(&mut reply, v, b"consumers", Some(x.consumers as i128))?;
+                info_int(&mut reply, v, b"pending", Some(x.pending as i128))?;
+                info_bytes(&mut reply, b"last-delivered-id", &x.last_delivered)?;
+                info_int(
+                    &mut reply,
+                    v,
+                    b"entries-read",
+                    x.entries_read.map(i128::from),
+                )?;
+                info_int(&mut reply, v, b"lag", x.lag)
+            })?;
+            reply.finish(count)?;
         }
         b"XINFO" if option(1, b"CONSUMERS") && n == 4 => {
-            render_info(&db, a.at(2), InfoQuery::Consumers(a.at(3)), out, v, exec)?
+            let mut reply = Aggregate::new(out, b'*');
+            let count = db.visit_xinfo_consumers(a.at(2), a.at(3), |x| {
+                info_map(&mut reply, v, 4)?;
+                info_bytes(&mut reply, b"name", x.name)?;
+                info_int(&mut reply, v, b"pending", Some(x.pending as i128))?;
+                info_int(&mut reply, v, b"idle", Some(i128::from(x.idle_ms)))?;
+                info_int(
+                    &mut reply,
+                    v,
+                    b"inactive",
+                    Some(x.inactive_ms.map_or(-1, i128::from)),
+                )
+            })?;
+            reply.finish(count)?;
         }
         b"XINFO" if option(1, b"STREAM") && option(3, b"FULL") => {
             let count = if n == 4 {
@@ -98,7 +109,9 @@ pub(super) fn execute(
             } else {
                 return Err(syntax());
             };
-            render_info(&db, a.at(2), InfoQuery::Full(count), out, v, exec)?;
+            let mut reply = Aggregate::new(out, if v == RespVersion::Resp3 { b'%' } else { b'*' });
+            db.visit_xinfo_stream_full(a.at(2), count, |x| info_full(&mut reply, v, x, count))?;
+            reply.finish(if v == RespVersion::Resp3 { 15 } else { 30 })?;
         }
         b"XINFO" if n == 2 && option(1, b"HELP") => {
             info_help(
@@ -141,15 +154,44 @@ pub(super) fn execute(
             )?;
         }
         b"XINFO" if option(1, b"STREAM") && n == 3 => {
-            render_info(&db, a.at(2), InfoQuery::Stream, out, v, exec)?
+            let mut reply = Aggregate::new(out, if v == RespVersion::Resp3 { b'%' } else { b'*' });
+            db.visit_xinfo_stream(a.at(2), |x| {
+                info_int(&mut reply, v, b"length", Some(x.length as i128))?;
+                node_info(&mut reply, v, x.nodes)?;
+                info_bytes(&mut reply, b"last-generated-id", &x.last_generated)?;
+                info_bytes(&mut reply, b"max-deleted-entry-id", &x.max_deleted)?;
+                info_int(
+                    &mut reply,
+                    v,
+                    b"entries-added",
+                    Some(i128::from(x.entries_added)),
+                )?;
+                info_bytes(
+                    &mut reply,
+                    b"recorded-first-entry-id",
+                    x.first.as_ref().map_or(b"0-0", |(id, _)| id.as_slice()),
+                )?;
+                producer_info(&mut reply, v, x.producer)?;
+                info_int(&mut reply, v, b"groups", Some(x.groups as i128))?;
+                for (name, entry) in [
+                    (b"first-entry".as_slice(), x.first),
+                    (b"last-entry".as_slice(), x.last),
+                ] {
+                    reply.bytes(name)?;
+                    if let Some((id, fields)) = entry {
+                        reply.stream_entry(&id, fields)?;
+                    } else {
+                        reply.room(5)?;
+                        reply.out.extend_from_slice(resp::nil(v));
+                    }
+                }
+                Ok(())
+            })?;
+            reply.finish(if v == RespVersion::Resp3 { 16 } else { 32 })?;
         }
         b"XACK" if n >= 4 => {
             let ids: Vec<_> = a.tail(3).collect();
-            super::scalar_integer(
-                sink,
-                out,
-                db.xack_with_budget(a.at(1), a.at(2), &ids, work)? as i64,
-            );
+            int(out, db.xack(a.at(1), a.at(2), &ids)? as i64);
         }
         b"XNACK" if n >= 7 => {
             let (mode, ids, retry, force) = (|| {
@@ -206,10 +248,9 @@ pub(super) fn execute(
                 db.check_stream_group(a.at(1), a.at(2))?;
                 Err(error)
             })?;
-            super::scalar_integer(
-                sink,
+            int(
                 out,
-                db.xnack_with_budget(a.at(1), a.at(2), mode, &ids, (retry, force), work)? as i64,
+                db.xnack(a.at(1), a.at(2), mode, &ids, retry, force)? as i64,
             );
         }
         b"XACKDEL" | b"XDELEX" => {
@@ -243,71 +284,45 @@ pub(super) fn execute(
             }
             let ids = ids.ok_or_else(syntax)?;
             let policy = policy.unwrap_or(StreamDeletePolicy::KeepReferences);
-            if execution.reply_limits().is_some_and(|limits| {
-                ids.len() >= limits.nodes
-                    || 16usize.saturating_add(5usize.saturating_mul(ids.len())) > limits.frame_bytes
-            }) {
-                return Err(invalid("ERR command reply exceeds budget"));
-            }
-            // Reserve the ordinary wire capacity before committing; scripts
-            // project the same native statuses directly.
-            let reply = if sink.is_none() {
-                let reply = Aggregate::new(out, b'*');
-                reply.room(16 + 5 * ids.len())?;
-                Some(reply)
-            } else {
-                None
-            };
+            let reply = Aggregate::new(out, b'*');
+            reply.room(16 + 5 * ids.len())?;
             let status = if ack {
-                db.xackdel_with_budget(a.at(1), a.at(2), &ids, policy, work)?
+                db.xackdel(a.at(1), a.at(2), &ids, policy)?
             } else {
-                db.xdelex_with_budget(a.at(1), &ids, policy, work)?
+                db.xdelex(a.at(1), &ids, policy)?
             };
-            if let Some(reply) = reply {
-                for &item in &status {
-                    int(reply.out, i64::from(item));
-                }
-                reply.finish(status.len())?;
-            } else {
-                #[cfg(feature = "lua")]
-                {
-                    let values: smallvec::SmallVec<[i64; 8]> =
-                        status.iter().map(|&x| i64::from(x)).collect();
-                    super::numeric_slice(sink, out, &values, v);
-                }
+            for &item in &status {
+                int(reply.out, i64::from(item));
             }
+            reply.finish(status.len())?;
         }
         b"XPENDING" if n == 3 => {
-            let pending = db.xpending_with_budget(
-                a.at(1),
-                a.at(2),
-                work,
-                execution.reply_limits().map(|limits| {
-                    (
-                        limits.nodes.saturating_sub(5) / 3,
-                        limits.frame_bytes,
-                        limits.value_bytes,
-                    )
-                }),
-            )?;
-            let _bound = execution
-                .reply_limits()
-                .map(|limits| pending_summary_bound(&pending, limits))
-                .transpose()?;
-            #[cfg(feature = "lua")]
-            if let Some(emit) = sink.as_deref_mut() {
-                let bound = match _bound {
-                    Some(bound) => bound,
-                    None => pending_summary_bound(&pending, ReplyLimits::SERVICE)?,
-                };
-                let mut page = Some(pending);
-                emit(
-                    out,
-                    crate::engine::ReadReply::PendingSummary(&mut page, bound),
-                );
-                return Ok(());
+            let pending = db.xpending(a.at(1), a.at(2))?;
+            out.extend_from_slice(b"*4\r\n");
+            int(out, pending.count as i64);
+            for id in [pending.first, pending.last] {
+                if let Some(id) = id {
+                    bulk(out, Some(&id));
+                } else {
+                    out.extend_from_slice(resp::nil(v));
+                }
             }
-            wire_pending_summary(out, &pending, v)?;
+            if pending.count == 0 {
+                out.extend_from_slice(if v == RespVersion::Resp3 {
+                    b"_\r\n"
+                } else {
+                    b"*-1\r\n"
+                });
+            } else {
+                let mut reply = Aggregate::new(out, b'*');
+                let n = pending.consumers.len();
+                for (name, count) in pending.consumers {
+                    reply.header(2)?;
+                    reply.bytes(&name)?;
+                    reply.bytes(count.to_string().as_bytes())?;
+                }
+                reply.finish(n)?;
+            }
         }
         b"XPENDING" if n >= 6 => {
             let mut offset = 3;
@@ -321,7 +336,7 @@ pub(super) fn execute(
             if !(n == offset + 3 || n == offset + 4) {
                 return Err(syntax());
             }
-            let rows = db.xpending_range_with_budget(
+            let rows = db.xpending_range(
                 a.at(1),
                 a.at(2),
                 PendingRange {
@@ -331,30 +346,17 @@ pub(super) fn execute(
                     consumer: a.get(offset + 3),
                     min_idle_ms: idle,
                 },
-                work,
-                execution.reply_limits().map(|limits| {
-                    (
-                        limits.nodes.saturating_sub(1) / 5,
-                        limits.frame_bytes,
-                        limits.value_bytes,
-                    )
-                }),
             )?;
-            let _bound = execution
-                .reply_limits()
-                .map(|limits| pending_range_bound(&rows, limits))
-                .transpose()?;
-            #[cfg(feature = "lua")]
-            if let Some(emit) = sink.as_deref_mut() {
-                let bound = match _bound {
-                    Some(bound) => bound,
-                    None => pending_range_bound(&rows, ReplyLimits::SERVICE)?,
-                };
-                let mut rows = rows;
-                emit(out, crate::engine::ReadReply::PendingRows(&mut rows, bound));
-                return Ok(());
+            let mut reply = Aggregate::new(out, b'*');
+            let n = rows.len();
+            for row in rows {
+                reply.header(4)?;
+                reply.bytes(&row.id)?;
+                reply.bytes(&row.consumer)?;
+                int(reply.out, row.idle_ms);
+                int(reply.out, row.deliveries.min(i64::MAX as u64) as i64);
             }
-            wire_pending_rows(out, &rows)?;
+            reply.finish(n)?;
         }
         b"XCLAIM" if n >= 6 => {
             let mut options = StreamClaimOptions::default();
@@ -400,40 +402,26 @@ pub(super) fn execute(
                 i += 1;
             }
             let just_id = options.just_id;
-            let request = StreamClaim {
-                group: a.at(2),
-                consumer: a.at(3),
-                min_idle_ms: integer::<i64>(a.at(4))?.max(0) as u64,
-                ids: &ids,
-                options,
-            };
-            #[cfg(feature = "lua")]
-            if let Some(limits) = execution
-                .reply_limits()
-                .or_else(|| sink.is_some().then_some(ReplyLimits::SERVICE))
-            {
-                let mut page = projected::ClaimPage::new(v, just_id, limits, work);
-                db.visit_xclaim_with_budget(a.at(1), request, work, |id, fields| {
-                    page.entry(id, fields)
-                })?;
-                if let Some(emit) = sink.as_deref_mut() {
-                    let mut page = Some(page);
-                    emit(out, crate::engine::ReadReply::ClaimRead(&mut page));
-                } else {
-                    page.append(out, v);
-                }
-                return Ok(());
-            }
             let mut reply = Aggregate::new(out, b'*');
-            let n = db.visit_xclaim(a.at(1), request, |id, fields| {
-                if just_id {
-                    reply.bytes(id)?;
-                } else {
-                    reply.stream_entry(id, fields)?;
-                }
-                // The final array count can grow by two decimal digits.
-                reply.room(5)
-            })?;
+            let n = db.visit_xclaim(
+                a.at(1),
+                StreamClaim {
+                    group: a.at(2),
+                    consumer: a.at(3),
+                    min_idle_ms: integer::<i64>(a.at(4))?.max(0) as u64,
+                    ids: &ids,
+                    options,
+                },
+                |id, fields| {
+                    if just_id {
+                        reply.bytes(id)?;
+                    } else {
+                        reply.stream_entry(id, fields)?;
+                    }
+                    // The final array count can grow by two decimal digits.
+                    reply.room(5)
+                },
+            )?;
             reply.finish(n)?;
         }
         b"XAUTOCLAIM" if n >= 6 => {
@@ -451,55 +439,34 @@ pub(super) fn execute(
                     return Err(syntax());
                 }
             }
-            let request = StreamAutoClaim {
-                group: a.at(2),
-                consumer: a.at(3),
-                min_idle_ms: integer::<i64>(a.at(4))?.max(0) as u64,
-                start: a.at(5),
-                count,
-                just_id,
-            };
-            #[cfg(feature = "lua")]
-            if let Some(limits) = execution
-                .reply_limits()
-                .or_else(|| sink.is_some().then_some(ReplyLimits::SERVICE))
-            {
-                let mut page = projected::ClaimPage::new(v, just_id, limits, work);
-                db.visit_xautoclaim_with_budget(a.at(1), request, work, |native| {
-                    page.begin_auto(&native.next)?;
-                    for (id, fields) in native.entries {
-                        page.entry(&id, fields)?;
+            db.visit_xautoclaim(
+                a.at(1),
+                StreamAutoClaim {
+                    group: a.at(2),
+                    consumer: a.at(3),
+                    min_idle_ms: integer::<i64>(a.at(4))?.max(0) as u64,
+                    start: a.at(5),
+                    count,
+                    just_id,
+                },
+                |page| {
+                    let mut reply = Aggregate::new(out, b'*');
+                    reply.bytes(&page.next)?;
+                    reply.header(page.entries.len())?;
+                    for (id, fields) in page.entries {
+                        if just_id {
+                            reply.bytes(&id)?;
+                        } else {
+                            reply.stream_entry(&id, fields)?;
+                        }
                     }
-                    for id in native.deleted {
-                        page.deleted(&id)?;
-                    }
-                    Ok(())
-                })?;
-                if let Some(emit) = sink.as_deref_mut() {
-                    let mut page = Some(page);
-                    emit(out, crate::engine::ReadReply::ClaimRead(&mut page));
-                } else {
-                    page.append(out, v);
-                }
-                return Ok(());
-            }
-            db.visit_xautoclaim(a.at(1), request, |page| {
-                let mut reply = Aggregate::new(out, b'*');
-                reply.bytes(&page.next)?;
-                reply.header(page.entries.len())?;
-                for (id, fields) in page.entries {
-                    if just_id {
+                    reply.header(page.deleted.len())?;
+                    for id in page.deleted {
                         reply.bytes(&id)?;
-                    } else {
-                        reply.stream_entry(&id, fields)?;
                     }
-                }
-                reply.header(page.deleted.len())?;
-                for id in page.deleted {
-                    reply.bytes(&id)?;
-                }
-                reply.finish(3)
-            })?;
+                    reply.finish(3)
+                },
+            )?;
         }
         _ => return Err(syntax()),
     }
@@ -517,185 +484,12 @@ fn info_help(out: &mut Vec<u8>, lines: &[&[u8]]) -> io::Result<()> {
     reply.finish(lines.len())
 }
 
-enum InfoQuery<'a> {
-    Groups,
-    Consumers(&'a [u8]),
-    Stream,
-    Full(usize),
-}
-trait InfoOutput {
-    fn header(&mut self, n: usize) -> io::Result<()>;
-    fn map(&mut self, v: RespVersion, n: usize) -> io::Result<()>;
-    fn bytes(&mut self, value: &[u8]) -> io::Result<()>;
-    fn number(&mut self, n: i64) -> io::Result<()>;
-    fn nil(&mut self, v: RespVersion) -> io::Result<()>;
-    fn stream_entry(
-        &mut self,
-        id: &[u8],
-        fields: nazo_state::native::StreamFieldsRef<'_>,
-    ) -> io::Result<()> {
-        self.header(2)?;
-        self.bytes(id)?;
-        self.header(fields.len() * 2)?;
-        for field in fields {
-            let (name, value) = field?;
-            self.bytes(name)?;
-            self.bytes(value)?;
-        }
-        Ok(())
-    }
-}
-impl InfoOutput for Aggregate<'_> {
-    fn header(&mut self, n: usize) -> io::Result<()> {
-        Aggregate::header(self, n)
-    }
-    fn map(&mut self, v: RespVersion, n: usize) -> io::Result<()> {
-        let mut buf = [0; 24];
-        let line = if v == RespVersion::Resp3 {
-            resp::numeric_line(&mut buf, b'%', n as i64)
-        } else {
-            resp::numeric_line(&mut buf, b'*', (n * 2) as i64)
-        };
-        self.room(line.len())?;
-        self.out.extend_from_slice(line);
-        Ok(())
-    }
-    fn bytes(&mut self, value: &[u8]) -> io::Result<()> {
-        Aggregate::bytes(self, value)
-    }
-    fn number(&mut self, n: i64) -> io::Result<()> {
-        self.room(24)?;
-        int(self.out, n);
-        Ok(())
-    }
-    fn nil(&mut self, v: RespVersion) -> io::Result<()> {
-        self.room(5)?;
-        self.out.extend_from_slice(resp::nil(v));
-        Ok(())
-    }
-    fn stream_entry(
-        &mut self,
-        id: &[u8],
-        fields: nazo_state::native::StreamFieldsRef<'_>,
-    ) -> io::Result<()> {
-        Aggregate::stream_entry(self, id, fields)
-    }
-}
-#[cfg(feature = "lua")]
-#[path = "stream_info_reply.rs"]
-pub(crate) mod info_projected;
-
-fn render_info<B: NativeBackend>(
-    db: &Native<B>,
-    key: &[u8],
-    query: InfoQuery<'_>,
-    out: &mut Vec<u8>,
-    v: RespVersion,
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
-) -> io::Result<()> {
-    let map = matches!(query, InfoQuery::Stream | InfoQuery::Full(_)) && v == RespVersion::Resp3;
-    #[cfg(feature = "lua")]
-    if let Some(limits) = exec
-        .budget
-        .reply_limits()
-        .or_else(|| exec.sink.is_some().then_some(ReplyLimits::SERVICE))
-    {
-        let mut page = info_projected::InfoPage::new(map, limits);
-        let count = render_info_into(db, key, query, &mut page, v, exec.budget.collection_work())?;
-        page.finish(count)?;
-        if let Some(emit) = exec.sink.as_deref_mut() {
-            let mut page = Some(page);
-            emit(out, crate::engine::ReadReply::StreamInfo(&mut page));
-        } else {
-            page.append(out, v);
-        }
-        return Ok(());
-    }
-    let mut reply = Aggregate::new(out, if map { b'%' } else { b'*' });
-    let count = render_info_into(db, key, query, &mut reply, v, exec.budget.collection_work())?;
-    reply.finish(count)
-}
-fn render_info_into<B: NativeBackend>(
-    db: &Native<B>,
-    key: &[u8],
-    query: InfoQuery<'_>,
-    reply: &mut impl InfoOutput,
-    v: RespVersion,
-    work: Option<usize>,
-) -> io::Result<usize> {
-    match query {
-        InfoQuery::Groups => db.visit_xinfo_groups_with_budget(key, work, |x| {
-            info_map(reply, v, 6)?;
-            info_bytes(reply, b"name", x.name)?;
-            info_int(reply, v, b"consumers", Some(x.consumers as i128))?;
-            info_int(reply, v, b"pending", Some(x.pending as i128))?;
-            info_bytes(reply, b"last-delivered-id", &x.last_delivered)?;
-            info_int(reply, v, b"entries-read", x.entries_read.map(i128::from))?;
-            info_int(reply, v, b"lag", x.lag)
-        }),
-        InfoQuery::Consumers(group) => {
-            db.visit_xinfo_consumers_with_budget(key, group, work, |x| {
-                info_map(reply, v, 4)?;
-                info_bytes(reply, b"name", x.name)?;
-                info_int(reply, v, b"pending", Some(x.pending as i128))?;
-                info_int(reply, v, b"idle", Some(i128::from(x.idle_ms)))?;
-                info_int(
-                    reply,
-                    v,
-                    b"inactive",
-                    Some(x.inactive_ms.map_or(-1, i128::from)),
-                )
-            })
-        }
-        InfoQuery::Full(count) => {
-            db.visit_xinfo_stream_full_with_budget(key, count, work, |x| {
-                info_full(reply, v, x, count)
-            })?;
-            Ok(if v == RespVersion::Resp3 { 15 } else { 30 })
-        }
-        InfoQuery::Stream => {
-            db.visit_xinfo_stream_with_budget(key, work, |x| {
-                info_int(reply, v, b"length", Some(x.length as i128))?;
-                node_info(reply, v, x.nodes)?;
-                info_bytes(reply, b"last-generated-id", &x.last_generated)?;
-                info_bytes(reply, b"max-deleted-entry-id", &x.max_deleted)?;
-                info_int(
-                    reply,
-                    v,
-                    b"entries-added",
-                    Some(i128::from(x.entries_added)),
-                )?;
-                info_bytes(
-                    reply,
-                    b"recorded-first-entry-id",
-                    x.first.as_ref().map_or(b"0-0", |(id, _)| id.as_slice()),
-                )?;
-                producer_info(reply, v, x.producer)?;
-                info_int(reply, v, b"groups", Some(x.groups as i128))?;
-                for (name, entry) in [
-                    (b"first-entry".as_slice(), x.first),
-                    (b"last-entry".as_slice(), x.last),
-                ] {
-                    reply.bytes(name)?;
-                    if let Some((id, fields)) = entry {
-                        reply.stream_entry(&id, fields)?;
-                    } else {
-                        reply.nil(v)?;
-                    }
-                }
-                Ok(())
-            })?;
-            Ok(if v == RespVersion::Resp3 { 16 } else { 32 })
-        }
-    }
-}
-
-fn node_info(reply: &mut impl InfoOutput, v: RespVersion, nodes: (usize, usize)) -> io::Result<()> {
+fn node_info(reply: &mut Aggregate<'_>, v: RespVersion, nodes: (usize, usize)) -> io::Result<()> {
     info_int(reply, v, b"radix-tree-keys", Some(nodes.0 as i128))?;
     info_int(reply, v, b"radix-tree-nodes", Some(nodes.1 as i128))
 }
 fn producer_info(
-    reply: &mut impl InfoOutput,
+    reply: &mut Aggregate<'_>,
     v: RespVersion,
     info: nazo_state::native::StreamProducerInfo,
 ) -> io::Result<()> {
@@ -713,7 +507,7 @@ fn producer_info(
 }
 
 fn info_full(
-    reply: &mut impl InfoOutput,
+    reply: &mut Aggregate<'_>,
     v: RespVersion,
     x: nazo_state::native::StreamFullInfo<'_, '_>,
     count: usize,
@@ -788,7 +582,7 @@ fn info_full(
 }
 
 fn info_pending(
-    reply: &mut impl InfoOutput,
+    reply: &mut Aggregate<'_>,
     row: nazo_state::native::StreamFullPending<'_>,
     owner: bool,
 ) -> io::Result<()> {
@@ -797,32 +591,46 @@ fn info_pending(
     if owner {
         reply.bytes(row.consumer)?;
     }
-    reply.number(row.delivered_at_ms as i64)?;
-    reply.number(row.deliveries.min(i64::MAX as u64) as i64)?;
+    reply.room(48)?;
+    int(reply.out, row.delivered_at_ms as i64);
+    int(reply.out, row.deliveries.min(i64::MAX as u64) as i64);
     Ok(())
 }
 
-fn info_map(reply: &mut impl InfoOutput, v: RespVersion, count: usize) -> io::Result<()> {
-    reply.map(v, count)
+fn info_map(reply: &mut Aggregate<'_>, v: RespVersion, count: usize) -> io::Result<()> {
+    let mut buf = [0; 24];
+    let line = if v == RespVersion::Resp3 {
+        resp::numeric_line(&mut buf, b'%', count as i64)
+    } else {
+        resp::numeric_line(&mut buf, b'*', (count * 2) as i64)
+    };
+    reply.room(line.len())?;
+    reply.out.extend_from_slice(line);
+    Ok(())
 }
 
-fn info_bytes(reply: &mut impl InfoOutput, field: &[u8], bytes: &[u8]) -> io::Result<()> {
+fn info_bytes(reply: &mut Aggregate<'_>, field: &[u8], bytes: &[u8]) -> io::Result<()> {
     reply.bytes(field)?;
     reply.bytes(bytes)
 }
 
 fn info_int(
-    reply: &mut impl InfoOutput,
+    reply: &mut Aggregate<'_>,
     v: RespVersion,
     field: &[u8],
     n: Option<i128>,
 ) -> io::Result<()> {
     reply.bytes(field)?;
+    reply.room(24)?;
     if let Some(n) = n {
-        reply.number(n.clamp(i128::from(i64::MIN), i128::from(i64::MAX)) as i64)
+        int(
+            reply.out,
+            n.clamp(i128::from(i64::MIN), i128::from(i64::MAX)) as i64,
+        );
     } else {
-        reply.nil(v)
+        reply.out.extend_from_slice(resp::nil(v));
     }
+    Ok(())
 }
 
 pub(crate) struct Read<'a> {
@@ -927,28 +735,12 @@ impl<'a> Read<'a> {
         self.ids().any(|id| id != b">")
     }
 
-    #[cfg(feature = "lua")]
-    fn project(
-        self,
-        db: &impl Engine,
-        v: RespVersion,
-        limits: ReplyLimits,
-        work: Option<usize>,
-    ) -> io::Result<Option<projected::GroupPage>> {
-        let mut page = projected::GroupPage::new(v, limits, work);
-        let streams = self.keys().zip(self.ids()).map(|(k, id)| (k, id, true));
-        // Use atomic staging even for a single script stream so budget errors
-        // cannot leave partial consumer state in the surrounding transaction.
-        let (ready, _) = self.delivery.atomic_into(db, streams, true, &mut page)?;
-        Ok(ready.then_some(page))
-    }
-
     pub(crate) fn run(self, db: &impl Engine, out: &mut Vec<u8>, v: RespVersion) -> io::Result<()> {
         if self.streams == 1 {
             return self
                 .delivery
                 .render(
-                    &Native::new(Adapter::new(db)),
+                    &Native::new(Adapter(db)),
                     self.keys().zip(self.ids()).map(|(k, id)| (k, id, true)),
                     true,
                     out,
@@ -968,118 +760,6 @@ impl<'a> Read<'a> {
     }
 }
 
-trait GroupOutput {
-    fn work(&self) -> Option<usize> {
-        None
-    }
-    fn exhausted(&self, limits: super::StreamLimits, emitted: usize, in_stream: bool) -> bool;
-    fn begin(&mut self, key: &[u8]) -> io::Result<()>;
-    fn entry(
-        &mut self,
-        id: &[u8],
-        fields: Option<nazo_state::native::StreamFieldsRef<'_>>,
-        claim: Option<(u64, u64)>,
-    ) -> io::Result<()>;
-    fn end(&mut self, include: bool, delivered: usize) -> io::Result<()>;
-    fn finish(&mut self, count: usize) -> io::Result<()>;
-}
-
-struct WireGroup<'a> {
-    reply: Aggregate<'a>,
-    version: RespVersion,
-    start: usize,
-    entries: usize,
-}
-impl<'a> WireGroup<'a> {
-    fn new(out: &'a mut Vec<u8>, version: RespVersion) -> Self {
-        Self {
-            reply: Aggregate::new(
-                out,
-                if version == RespVersion::Resp3 {
-                    b'%'
-                } else {
-                    b'*'
-                },
-            ),
-            version,
-            start: 0,
-            entries: 0,
-        }
-    }
-}
-impl GroupOutput for WireGroup<'_> {
-    fn exhausted(&self, limits: super::StreamLimits, emitted: usize, in_stream: bool) -> bool {
-        limits.exhausted(&self.reply, emitted, if in_stream { 2 } else { 1 })
-    }
-    fn begin(&mut self, key: &[u8]) -> io::Result<()> {
-        self.start = self.reply.out.len();
-        if self.version == RespVersion::Resp2 {
-            self.reply.header(2)?;
-        }
-        self.reply.bytes(key)?;
-        self.entries = self.reply.out.len();
-        self.reply.header(0)
-    }
-    fn entry(
-        &mut self,
-        id: &[u8],
-        fields: Option<nazo_state::native::StreamFieldsRef<'_>>,
-        claim: Option<(u64, u64)>,
-    ) -> io::Result<()> {
-        let reply = &mut self.reply;
-        if let Some(fields) = fields {
-            if let Some((idle, deliveries)) = claim {
-                reply.header(4)?;
-                reply.stream_body(id, fields)?;
-                reply.room(48)?;
-                int(reply.out, idle.min(i64::MAX as u64) as i64);
-                int(reply.out, deliveries.min(i64::MAX as u64) as i64);
-            } else {
-                reply.stream_entry(id, fields)?;
-            }
-        } else {
-            reply.header(2)?;
-            reply.bytes(id)?;
-            let nil = if self.version == RespVersion::Resp3 {
-                b"_\r\n".as_slice()
-            } else {
-                b"*-1\r\n"
-            };
-            reply.room(nil.len())?;
-            reply.out.extend_from_slice(nil);
-        }
-        reply.room(2 * (usize::MAX.ilog10() as usize + 1))
-    }
-    fn end(&mut self, include: bool, delivered: usize) -> io::Result<()> {
-        if include {
-            self.reply.finish_at(self.entries, delivered)
-        } else {
-            self.reply.out.truncate(self.start);
-            Ok(())
-        }
-    }
-    fn finish(&mut self, count: usize) -> io::Result<()> {
-        let reply = &mut self.reply;
-        if count == 0 {
-            reply.out.truncate(reply.start);
-            reply
-                .out
-                .extend_from_slice(if self.version == RespVersion::Resp3 {
-                    b"_\r\n"
-                } else {
-                    b"*-1\r\n"
-                });
-            Ok(())
-        } else {
-            reply.finish_at(reply.start, count)
-        }
-    }
-}
-
-#[cfg(feature = "lua")]
-#[path = "stream_delivery_reply.rs"]
-pub(crate) mod projected;
-
 impl Delivery<'_> {
     fn render<'a, B: NativeBackend>(
         self,
@@ -1089,33 +769,25 @@ impl Delivery<'_> {
         out: &mut Vec<u8>,
         v: RespVersion,
     ) -> io::Result<(bool, Option<u64>)> {
-        self.render_into(
-            db,
-            streams,
-            record_empty_attempt,
-            &mut WireGroup::new(out, v),
-        )
-    }
-
-    fn render_into<'a, B: NativeBackend, R: GroupOutput>(
-        self,
-        db: &Native<B>,
-        streams: impl Iterator<Item = (&'a [u8], &'a [u8], bool)>,
-        record_empty_attempt: bool,
-        reply: &mut R,
-    ) -> io::Result<(bool, Option<u64>)> {
         let mut next_delay = None;
+        let resp3 = v == RespVersion::Resp3;
         let mut n = 0;
+        let mut reply = Aggregate::new(out, if resp3 { b'%' } else { b'*' });
         let mut emitted = 0;
-        let work = reply.work();
         for (key, after, eligible) in streams {
-            if !eligible || reply.exhausted(self.limits, emitted, false) {
-                db.check_stream_group_with_budget(key, self.group, work)?;
+            if !eligible || self.limits.exhausted(&reply, emitted, 1) {
+                db.check_stream_group(key, self.group)?;
                 continue;
             }
-            reply.begin(key)?;
+            let at = reply.out.len();
+            if !resp3 {
+                reply.header(2)?;
+            }
+            reply.bytes(key)?;
+            let entries_at = reply.out.len();
+            reply.header(0)?;
             let mut stopped = false;
-            let (delivered, delay) = db.visit_xreadgroup_with_budget(
+            let (delivered, delay) = db.visit_xreadgroup_bounded(
                 key,
                 StreamDelivery {
                     group: self.group,
@@ -1126,25 +798,57 @@ impl Delivery<'_> {
                 },
                 record_empty_attempt,
                 self.claim,
-                work,
                 |id, fields, claim| {
-                    if reply.exhausted(self.limits, emitted, true) {
+                    if self.limits.exhausted(&reply, emitted, 2) {
                         stopped = true;
                         return Ok(false);
                     }
-                    reply.entry(id, fields, claim)?;
                     emitted += 1;
+                    if let Some(fields) = fields {
+                        if let Some((idle, deliveries)) = claim {
+                            reply.header(4)?;
+                            reply.stream_body(id, fields)?;
+                            reply.room(48)?;
+                            int(reply.out, idle.min(i64::MAX as u64) as i64);
+                            int(reply.out, deliveries.min(i64::MAX as u64) as i64);
+                        } else {
+                            reply.stream_entry(id, fields)?;
+                        }
+                    } else {
+                        reply.header(2)?;
+                        reply.bytes(id)?;
+                        let nil = if resp3 {
+                            b"_\r\n".as_slice()
+                        } else {
+                            b"*-1\r\n"
+                        };
+                        reply.room(nil.len())?;
+                        reply.out.extend_from_slice(nil);
+                    }
+                    // Reserve the largest possible decimal lengths before
+                    // publishing consumer-group state.
+                    reply.room(2 * (usize::MAX.ilog10() as usize + 1))?;
                     Ok(true)
                 },
             )?;
             if let Some(delay) = delay {
                 next_delay = Some(next_delay.map_or(delay, |old: u64| old.min(delay)));
             }
-            let include = delivered != 0 || after != b">" || stopped;
-            reply.end(include, delivered)?;
-            n += usize::from(include);
+            if delivered == 0 && after == b">" && !stopped {
+                reply.out.truncate(at);
+            } else {
+                reply.finish_at(entries_at, delivered)?;
+                n += 1;
+            }
         }
-        reply.finish(n)?;
+        if n == 0 {
+            reply.out.truncate(reply.start);
+            reply
+                .out
+                .extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
+        } else {
+            reply.finish(n)?;
+        }
         Ok((n != 0, next_delay))
     }
 
@@ -1155,21 +859,6 @@ impl Delivery<'_> {
         record_empty_attempt: bool,
         out: &mut Vec<u8>,
         version: RespVersion,
-    ) -> io::Result<(bool, Option<u64>)> {
-        self.atomic_into(
-            db,
-            streams,
-            record_empty_attempt,
-            &mut WireGroup::new(out, version),
-        )
-    }
-
-    fn atomic_into<'a, E: Engine, R: GroupOutput>(
-        self,
-        db: &E,
-        streams: impl Iterator<Item = (&'a [u8], &'a [u8], bool)> + Clone,
-        record_empty_attempt: bool,
-        reply: &mut R,
     ) -> io::Result<(bool, Option<u64>)> {
         if !db.atomic_commands() {
             return Err(invalid(
@@ -1182,11 +871,12 @@ impl Delivery<'_> {
         db.commit_commands(&keys, |entries| {
             let mut rows = AtomicRows::new(entries, Instant::now());
             let store = Staged::new(&keys, &mut rows);
-            let delivered = self.render_into(
-                &Native::new(Adapter::new(&store)),
+            let delivered = self.render(
+                &Native::new(Adapter(&store)),
                 streams,
                 record_empty_attempt,
-                reply,
+                out,
+                version,
             )?;
             Ok((rows.changes, delivered))
         })
@@ -1198,114 +888,10 @@ pub(super) fn read<E: Engine>(
     args: Args<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let request = Read::parse(args)?;
     if !db.is_staged() && request.block.is_some() && !request.has_history() {
         return Err(invalid("ERR blocking stream read requires a connection"));
     }
-
-    #[cfg(feature = "lua")]
-    if let Some(limits) = exec
-        .budget
-        .reply_limits()
-        .or_else(|| exec.sink.is_some().then_some(ReplyLimits::SERVICE))
-    {
-        let mut page = request.project(db, version, limits, exec.budget.collection_work())?;
-        if let Some(emit) = exec.sink.as_deref_mut() {
-            let reply = if page.is_some() {
-                crate::engine::ReadReply::GroupRead(&mut page)
-            } else {
-                crate::engine::ReadReply::Null
-            };
-            emit(out, reply);
-        } else if let Some(page) = page {
-            page.append(out, version);
-        } else {
-            out.extend_from_slice(if version == RespVersion::Resp3 {
-                b"_\r\n"
-            } else {
-                b"*-1\r\n"
-            });
-        }
-        return Ok(());
-    }
-    let _ = exec;
     request.run(db, out, version)
-}
-
-pub(crate) fn wire_pending_summary(
-    out: &mut Vec<u8>,
-    pending: &PendingSummary,
-    v: RespVersion,
-) -> io::Result<()> {
-    out.extend_from_slice(b"*4\r\n");
-    int(out, pending.count as i64);
-    for id in [&pending.first, &pending.last] {
-        if let Some(id) = id {
-            bulk(out, Some(id));
-        } else {
-            out.extend_from_slice(resp::nil(v));
-        }
-    }
-    if pending.count == 0 {
-        out.extend_from_slice(if v == RespVersion::Resp3 {
-            b"_\r\n"
-        } else {
-            b"*-1\r\n"
-        });
-    } else {
-        let mut reply = Aggregate::new(out, b'*');
-        for (name, count) in &pending.consumers {
-            reply.header(2)?;
-            reply.bytes(name)?;
-            reply.bytes(count.to_string().as_bytes())?;
-        }
-        reply.finish(pending.consumers.len())?;
-    }
-    Ok(())
-}
-
-pub(crate) fn wire_pending_rows(out: &mut Vec<u8>, rows: &[PendingEntry]) -> io::Result<()> {
-    let mut reply = Aggregate::new(out, b'*');
-    for row in rows {
-        reply.header(4)?;
-        reply.bytes(&row.id)?;
-        reply.bytes(&row.consumer)?;
-        int(reply.out, row.idle_ms);
-        int(reply.out, row.deliveries.min(i64::MAX as u64) as i64);
-    }
-    reply.finish(rows.len())
-}
-
-fn pending_summary_bound(page: &PendingSummary, limits: ReplyLimits) -> io::Result<usize> {
-    let bytes = page
-        .consumers
-        .iter()
-        .fold(160usize, |n, (name, _)| n.saturating_add(name.len() + 48));
-    if page.consumers.len() * 3 + 5 > limits.nodes
-        || bytes > limits.frame_bytes
-        || page
-            .consumers
-            .iter()
-            .any(|(name, _)| name.len() > limits.value_bytes)
-    {
-        return Err(invalid("ERR command reply exceeds budget"));
-    }
-    Ok(bytes)
-}
-
-fn pending_range_bound(rows: &[PendingEntry], limits: ReplyLimits) -> io::Result<usize> {
-    let bytes = rows.iter().fold(8usize, |n, row| {
-        n.saturating_add(row.id.len() + row.consumer.len() + 80)
-    });
-    if rows.len().saturating_mul(5).saturating_add(1) > limits.nodes
-        || bytes > limits.frame_bytes
-        || rows
-            .iter()
-            .any(|row| row.consumer.len() > limits.value_bytes || row.id.len() > limits.value_bytes)
-    {
-        return Err(invalid("ERR command reply exceeds budget"));
-    }
-    Ok(bytes)
 }

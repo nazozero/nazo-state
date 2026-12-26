@@ -624,10 +624,14 @@ fn dispatch_catalog(
         busy(out);
         return Ok(());
     };
-    let reply =
-        crate::transaction::script_rows(db, database, waiters, &call.keys, true, |rows, query| {
-            call.run(&rows, waiters, &invocation, version, query)
-        })?;
+    let reply = crate::transaction::script_rows(
+        db,
+        database,
+        waiters,
+        &call.keys,
+        invocation.policy(a.at(1))?.is_some_and(|p| p.global_scope),
+        |rows, query| call.run(&rows, waiters, &invocation, version, query),
+    )?;
     out.extend_from_slice(&reply);
     Ok(())
 }

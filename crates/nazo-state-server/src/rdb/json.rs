@@ -1,7 +1,7 @@
 //! RedisJSON ReJSON-RL objects, including the current typed CBOR representation.
 use super::len;
 use super::module::{Module, put_bytes};
-use nazo_state::native::{json_from_cbor, json_from_document, json_to_cbor_bounded, json_write};
+use nazo_state::native::{json_from_cbor, json_from_document, json_to_cbor, json_write};
 use serde_json::Value;
 use std::io;
 
@@ -91,11 +91,8 @@ pub(super) fn load_version(
     Ok(result)
 }
 
-pub(super) fn save(raw: &[u8], out: &mut Vec<u8>, max_output: usize) -> io::Result<()> {
-    let body = json_to_cbor_bounded(
-        raw,
-        (max_output != usize::MAX).then_some(max_output.saturating_sub(out.len())),
-    )?;
+pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
+    let body = json_to_cbor(raw)?;
     out.push(7);
     len(out, ID);
     put_bytes(out, &body);

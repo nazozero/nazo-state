@@ -80,21 +80,8 @@ impl Default for Image<'_> {
     }
 }
 
-fn charge<const BOUNDED: bool>(remaining: &mut usize, n: usize) -> io::Result<()> {
-    if BOUNDED {
-        *remaining = remaining
-            .checked_sub(n)
-            .ok_or_else(|| crate::resource_limit("stream snapshot exceeds work budget"))?;
-    }
-    Ok(())
-}
-fn entry<'a, const BOUNDED: bool>(
-    records: &mut Pack<'a>,
-    deleted: bool,
-    remaining: &mut usize,
-) -> io::Result<Entry<'a>> {
+fn entry<'a>(records: &mut Pack<'a>, deleted: bool) -> io::Result<Entry<'a>> {
     let (id, fields) = groups::next_fields(records)?;
-    charge::<BOUNDED>(remaining, fields.len())?;
     let fields = fields
         .map(|pair| pair.map(|(name, value)| (Cow::Borrowed(name), Cow::Borrowed(value))))
         .collect::<io::Result<_>>()?;
@@ -106,22 +93,9 @@ fn entry<'a, const BOUNDED: bool>(
 }
 
 pub fn read(value: &[u8], now: u64) -> io::Result<Image<'_>> {
-    read_impl::<false>(value, now, &mut 0)
-}
-pub fn read_with_work(value: &[u8], now: u64, work: Option<usize>) -> io::Result<Image<'_>> {
-    match work {
-        None => read(value, now),
-        Some(mut work) => read_impl::<true>(value, now, &mut work),
-    }
-}
-fn read_impl<'a, const BOUNDED: bool>(
-    value: &'a [u8],
-    now: u64,
-    remaining: &mut usize,
-) -> io::Result<Image<'a>> {
     let (meta, mut records) = open(Some(value))?;
     let (base, registry) = nodes::split(records.data)?;
-    let (body, mut layout) = nodes::split(base)?;
+    let (body, layout) = nodes::split(base)?;
     records.data = body;
     let mut output = Image {
         last: meta.last,
@@ -129,21 +103,18 @@ fn read_impl<'a, const BOUNDED: bool>(
         entries_added: meta.added,
         ..Default::default()
     };
-    while !layout.is_empty() {
-        let node = nodes::Node::decode(&mut layout)?;
-        charge::<BOUNDED>(remaining, node.total.saturating_add(1))?;
+    for node in nodes::decode(layout)? {
         let mut names = Pack {
             count: 0,
             data: node.names,
         };
         let mut master_names = Vec::new();
         while !names.data.is_empty() {
-            charge::<BOUNDED>(remaining, 1)?;
             master_names.push(Cow::Borrowed(names.one()?));
         }
         let mut entries = Vec::new();
         for _ in 0..node.live {
-            let row = entry::<BOUNDED>(&mut records, false, remaining)?;
+            let row = entry(&mut records, false)?;
             if row.id < node.first || row.id > node.last {
                 return Err(corrupt());
             }
@@ -158,7 +129,7 @@ fn read_impl<'a, const BOUNDED: bool>(
             data: tombstones,
         };
         while deleted.count != 0 {
-            entries.push(entry::<BOUNDED>(&mut deleted, true, remaining)?);
+            entries.push(entry(&mut deleted, true)?);
         }
         deleted.done()?;
         entries.sort_unstable_by_key(|row| row.id);
@@ -170,13 +141,7 @@ fn read_impl<'a, const BOUNDED: bool>(
         });
     }
     records.done()?;
-    let dir = groups::split(Some(value))?.1;
-    let directory = if BOUNDED {
-        groups::open_directory_with_remaining(dir, remaining)?
-    } else {
-        groups::open_directory(dir)?
-    };
-    for (name, state) in directory {
+    for (name, state) in groups::open_directory(groups::split(Some(value))?.1)? {
         output.groups.push(Group {
             name,
             last: state.last,
@@ -203,11 +168,7 @@ fn read_impl<'a, const BOUNDED: bool>(
                 .collect(),
         });
     }
-    let mut registry = if BOUNDED {
-        idempotency::Registry::decode_with_remaining(registry, remaining)?
-    } else {
-        idempotency::Registry::decode(registry)?
-    };
+    let mut registry = idempotency::Registry::decode(registry)?;
     registry.expire(now);
     output.duration = registry.duration;
     output.max_size = registry.max_size;

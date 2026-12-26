@@ -26,7 +26,6 @@ pub use array::{ArrayConfig, ArrayEntries, ArraySliceStatistics, ArrayView, enco
 mod number;
 pub use bitmap::{
     BitAction, BitField, BitOverflow, BitRange, BitmapView, bitmap_from_portable, bitmap_operation,
-    bitmap_operation_bounded,
 };
 pub use number::{FloatText, LongDouble, format_float, parse_float};
 pub(crate) mod field_expiry;
@@ -49,9 +48,8 @@ mod json;
 #[cfg(feature = "json")]
 pub use json::{
     DocumentPath, JsonEdit, JsonFloatHint, JsonFormat, JsonSelection, JsonSetMode, json_from_cbor,
-    json_from_document, json_mset_changes, json_mset_observed_changes,
-    json_mset_observed_with_policy, json_read_serialized, json_to_cbor, json_to_cbor_bounded,
-    json_write, json_write_bounded,
+    json_from_document, json_mset_changes, json_mset_observed_changes, json_read_serialized,
+    json_to_cbor, json_write,
 };
 mod list;
 pub(crate) mod sequence;
@@ -71,14 +69,13 @@ mod set;
 pub use crate::byte_memory::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
 pub use set::expiry::{
     SetCondition, SetDeadline, SetExpireCondition, SetOperation, combine_set_values,
-    combine_set_values_bounded, encode_set_expirations, expire_set_members, set_expirations,
-    set_members_at, set_next_expiration, visit_set_members,
+    encode_set_expirations, expire_set_members, set_expirations, set_members_at,
+    set_next_expiration, visit_set_members,
 };
 pub(crate) use set::{Insertion, edit_set_member};
 #[doc(hidden)]
 pub use set::{
-    MemberState, RowUse, SetBackend, SetMemberVisit, SetPlan, SetPopBudget, SetRun, SetView,
-    StagedMembers,
+    MemberState, RowUse, SetBackend, SetMemberVisit, SetPlan, SetRun, SetView, StagedMembers,
 };
 pub use set::{encode_set, set_members};
 mod suggest;
@@ -91,7 +88,7 @@ pub use sort::{SortOptions, SortResult, sort_changes};
 pub use sorted_set::{ScoreEdit, ScoreEdits, ScoreView, SortedSetIter};
 pub use sorted_set::{
     SortedSetPop, ZAddOptions, ZMoveCondition, ZMoveSelection, encode_sorted_set,
-    sorted_set_member_count, sorted_set_members, sorted_set_rows, sorted_set_stream,
+    sorted_set_members, sorted_set_rows, sorted_set_stream,
 };
 mod increment;
 pub(crate) mod stream;
@@ -115,15 +112,15 @@ pub use stream::{
     StreamClaimOptions, StreamClaimPage, StreamClaimTime, StreamConsumerInfo, StreamDeletePolicy,
     StreamDelivery, StreamEntry, StreamFields, StreamFieldsRef, StreamFullConsumer,
     StreamFullGroup, StreamFullGroups, StreamFullInfo, StreamFullPending, StreamGroupInfo,
-    StreamInfo, StreamNackMode, StreamProducer, StreamProducerInfo, StreamRange, StreamRangeView,
-    StreamRead, StreamReadView, StreamRecords, StreamThreshold, StreamTrim,
+    StreamInfo, StreamNackMode, StreamProducer, StreamProducerInfo, StreamRange, StreamRead,
+    StreamRecords, StreamThreshold, StreamTrim,
 };
 pub use string::counter_value;
 #[cfg(feature = "vector")]
 pub use vector::{
-    Quantization, VectorAdd, VectorEmbeddingRef, VectorFilter, VectorHit, VectorHitRef, VectorInfo,
-    VectorNeighbors, VectorQuery, VectorRandomNames, VectorRangeNames, VectorRaw, VectorRawRef,
-    VectorSearch, VectorSnapshot, VectorSnapshotConfig, VectorSnapshotNode, encode_vector_snapshot,
+    Quantization, VectorAdd, VectorFilter, VectorHit, VectorInfo, VectorNeighbors, VectorQuery,
+    VectorRaw, VectorSearch, VectorSnapshot, VectorSnapshotConfig, VectorSnapshotNode,
+    encode_vector_snapshot,
 };
 
 /// Fields named by a native mutation, used by secondary indexes to distinguish

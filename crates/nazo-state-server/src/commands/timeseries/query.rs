@@ -1,6 +1,6 @@
 use super::{
-    Args, Engine, RespVersion, Sample, Selection, aggregate_samples, bound, bulk, count, emit_rows,
-    eq, invalid, io, read, resp, sample, syntax,
+    Args, Engine, RespVersion, Sample, Selection, TimeSeries, aggregate_samples, bound, bulk,
+    count, emit_rows, eq, invalid, io, read, resp, sample, syntax,
 };
 use crate::timeseries_cluster::{Coordinator, QueryBudget, Request, Topology};
 use std::collections::BTreeMap;
@@ -113,134 +113,6 @@ fn metadata(out: &mut Vec<u8>, key: &[u8], values: &[&[u8]]) -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(feature = "lua")]
-#[derive(Default)]
-pub struct QueryPage {
-    pub(crate) rows: Vec<QueryRow>,
-}
-#[cfg(feature = "lua")]
-pub struct QueryRow {
-    pub(crate) key: Vec<u8>,
-    pub(crate) labels: Vec<(Vec<u8>, Option<Vec<u8>>)>,
-    pub(crate) metadata: Vec<(&'static [u8], Vec<Vec<u8>>)>,
-    pub(crate) samples: QuerySamples,
-}
-#[cfg(feature = "lua")]
-pub enum QuerySamples {
-    Single(Option<Sample>),
-    Rows(Vec<Sample>),
-    Aligned(super::AlignedPage),
-}
-#[cfg(feature = "lua")]
-impl QueryPage {
-    pub(crate) fn wire_bound(&self, limits: super::ReplyLimits) -> Option<usize> {
-        let mut items = 1usize;
-        let mut bytes = 8usize;
-        for r in &self.rows {
-            items = items
-                .checked_add(3)?
-                .checked_add(r.labels.len().checked_mul(3)?)?;
-            if r.key.len() > limits.value_bytes {
-                return None;
-            }
-            bytes = bytes.checked_add(r.key.len())?;
-            for (k, val) in &r.labels {
-                if k.len() > limits.value_bytes
-                    || val.as_ref().is_some_and(|v| v.len() > limits.value_bytes)
-                {
-                    return None;
-                }
-                bytes = bytes
-                    .checked_add(k.len())?
-                    .checked_add(val.as_ref().map_or(0, Vec::len))?;
-            }
-            for (k, vals) in &r.metadata {
-                items = items.checked_add(3)?.checked_add(vals.len())?;
-                bytes = bytes.checked_add(k.len())?;
-                for val in vals {
-                    if val.len() > limits.value_bytes {
-                        return None;
-                    }
-                    bytes = bytes.checked_add(val.len())?;
-                }
-            }
-            match &r.samples {
-                QuerySamples::Single(s) => {
-                    items = items.checked_add(if s.is_some() { 3 } else { 1 })?;
-                }
-                QuerySamples::Rows(rows) => {
-                    items = items.checked_add(1 + rows.len().checked_mul(3)?)?;
-                }
-                QuerySamples::Aligned(page) => {
-                    let n = page.limit.unwrap_or(usize::MAX).min(page.rows.len());
-                    let width = page.rows.values().next().map_or(0, Vec::len);
-                    items = items.checked_add(1 + n.checked_mul(2 + width)?)?;
-                    bytes = bytes.checked_add(page.wire_bound(limits)?)?;
-                }
-            }
-        }
-        if items > limits.nodes {
-            return None;
-        }
-        bytes = bytes.checked_add(items.checked_mul(40)?)?;
-        (bytes <= limits.frame_bytes).then_some(bytes)
-    }
-    pub(crate) fn wire(&self, out: &mut Vec<u8>, v: RespVersion) -> io::Result<()> {
-        let modern = v == RespVersion::Resp3;
-        count(out, if modern { b'%' } else { b'*' }, self.rows.len());
-        for row in &self.rows {
-            if !modern {
-                count(out, b'*', 3);
-            }
-            bulk(out, Some(&row.key));
-            if modern {
-                count(out, b'*', 2 + row.metadata.len());
-            }
-            let labels = row
-                .labels
-                .iter()
-                .map(|(k, v)| (k.as_slice(), v.as_deref()))
-                .collect();
-            emit_labels(out, labels, v)?;
-            for (key, vals) in &row.metadata {
-                let refs: Vec<_> = vals.iter().map(Vec::as_slice).collect();
-                metadata(out, key, &refs)?;
-            }
-            match &row.samples {
-                QuerySamples::Single(s) => sample(out, *s, v),
-                QuerySamples::Rows(rows) => emit_rows(out, rows, v)?,
-                QuerySamples::Aligned(page) => page.wire(out, v)?,
-            }
-        }
-        Ok(())
-    }
-}
-fn check_names<'a>(
-    policy: impl crate::commands::CommandBudget,
-    names: impl Iterator<Item = &'a [u8]>,
-) -> io::Result<()> {
-    if let Some(limits) = policy.reply_limits() {
-        let mut items = 1usize;
-        let mut bytes = 8usize;
-        for name in names {
-            items += 1;
-            bytes = bytes.saturating_add(name.len()).saturating_add(16);
-            if items > limits.nodes || bytes > limits.frame_bytes || name.len() > limits.value_bytes
-            {
-                return Err(invalid("ERR command reply exceeds budget"));
-            }
-        }
-    }
-    Ok(())
-}
-#[cfg(feature = "lua")]
-fn own_labels(labels: LabelSet<'_>) -> Vec<(Vec<u8>, Option<Vec<u8>>)> {
-    labels
-        .into_iter()
-        .map(|(k, v)| (k.to_vec(), v.map(<[u8]>::to_vec)))
-        .collect()
-}
-
 struct Hit {
     key: Vec<u8>,
     labels: Vec<(Vec<u8>, Vec<u8>)>,
@@ -324,10 +196,9 @@ pub(super) fn execute<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let start = out.len();
-    let result = execute_inner(engine, verb, a, out, v, exec);
+    let result = execute_inner(engine, verb, a, out, v);
     finish(result, out, start)
 }
 fn execute_inner<E: Engine>(
@@ -336,10 +207,7 @@ fn execute_inner<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
-    let policy = exec.budget;
-    let sink = &mut exec.sink;
     let only = verb == b"TS.QUERYINDEX";
     let get = verb == b"TS.MGET";
     let rev = verb == b"TS.MREVRANGE";
@@ -446,7 +314,6 @@ fn execute_inner<E: Engine>(
     }
     let remote = topology(engine)?;
     crate::timeseries_cluster::check_deadline()?;
-    let work = policy.collection_work().map(super::RangeBudget::new);
     let mut budget = QueryBudget::default();
     let mut hits = Vec::new();
     let mut sources = BTreeMap::<Vec<u8>, (Vec<u8>, Option<Sample>)>::new();
@@ -455,19 +322,13 @@ fn execute_inner<E: Engine>(
     if remote.as_ref().is_none_or(|(_, topology)| topology.local()) {
         engine.visit_live_rows(&mut |key, value| {
             visited += 1;
-            if let Some(work) = &work {
-                work.charge(1)?;
-            }
             if remote.is_some() && visited.is_multiple_of(1024) {
                 crate::timeseries_cluster::check_deadline()?;
             }
             if !value.starts_with(&[0xff, nazo_state::native::timeseries::TAG]) {
                 return Ok(());
             }
-            if let Some(work) = &work {
-                work.charge(value.len().div_ceil(64))?;
-            }
-            let view = super::RangeBudget::open(work.as_ref(), value)?;
+            let view = TimeSeries::open(value)?;
             if selection.latest {
                 for rule in &view.meta.rules {
                     budget.charge(
@@ -480,12 +341,6 @@ fn execute_inner<E: Engine>(
                 }
             }
             if matchers.iter().all(|q| q.matches(&view.meta.labels)) {
-                if policy
-                    .reply_items()
-                    .is_some_and(|limit| hits.len() >= limit)
-                {
-                    return Err(invalid("ERR command reply exceeds budget"));
-                }
                 if !only && !crate::acl::current_key_allowed(a, key, 1) {
                     return Err(crate::timeseries_cluster::permission(remote.is_some()));
                 }
@@ -504,10 +359,10 @@ fn execute_inner<E: Engine>(
                 } else if get {
                     view.last.into_iter().collect()
                 } else if multi {
-                    columns = Some(selection.columns_with_budget(&view, lo, hi, work.as_ref())?);
+                    columns = Some(selection.columns(&view, lo, hi)?);
                     Vec::new()
                 } else {
-                    selection.rows_with_budget(&view, lo, hi, rev, work.as_ref())?
+                    selection.rows(&view, lo, hi, rev)?
                 };
                 let labels =
                     if only || !selector.all && selector.keys.is_empty() && groupby.is_none() {
@@ -533,7 +388,7 @@ fn execute_inner<E: Engine>(
     }
     for (i, raw) in previews {
         let hit = &mut hits[i];
-        let mut view = super::RangeBudget::open(work.as_ref(), &raw)?;
+        let mut view = TimeSeries::open(&raw)?;
         view.meta.latest = sources
             .get(&hit.key)
             .filter(|(source, _)| Some(source.as_slice()) == view.meta.source)
@@ -541,10 +396,10 @@ fn execute_inner<E: Engine>(
         hit.samples = if get {
             view.meta.latest.or(view.last).into_iter().collect()
         } else if multi {
-            hit.columns = Some(selection.columns_with_budget(&view, lo, hi, work.as_ref())?);
+            hit.columns = Some(selection.columns(&view, lo, hi)?);
             Vec::new()
         } else {
-            selection.rows_with_budget(&view, lo, hi, rev, work.as_ref())?
+            selection.rows(&view, lo, hi, rev)?
         };
         budget.charge(hit.sample_bytes())?;
     }
@@ -587,10 +442,10 @@ fn execute_inner<E: Engine>(
                 columns: row.columns,
             };
             if let Some(raw) = row.encoded {
-                let mut view = super::RangeBudget::open(work.as_ref(), &raw)?;
+                let mut view = TimeSeries::open(&raw)?;
                 if selection.latest {
                     view.meta.latest = if let Some(source) = row.source {
-                        super::RangeBudget::open(work.as_ref(), &source)?
+                        TimeSeries::open(&source)?
                             .meta
                             .rules
                             .iter()
@@ -603,11 +458,10 @@ fn execute_inner<E: Engine>(
                 hit.samples = if get {
                     view.meta.latest.or(view.last).into_iter().collect()
                 } else if multi {
-                    hit.columns =
-                        Some(selection.columns_with_budget(&view, lo, hi, work.as_ref())?);
+                    hit.columns = Some(selection.columns(&view, lo, hi)?);
                     Vec::new()
                 } else {
-                    selection.rows_with_budget(&view, lo, hi, rev, work.as_ref())?
+                    selection.rows(&view, lo, hi, rev)?
                 };
                 budget.charge(hit.sample_bytes())?;
             }
@@ -616,14 +470,6 @@ fn execute_inner<E: Engine>(
     }
     hits.sort_unstable_by(|l, r| l.key.cmp(&r.key));
     if only {
-        check_names(policy, hits.iter().map(|hit| hit.key.as_slice()))?;
-        #[cfg(feature = "lua")]
-        if let Some(emit) = sink.as_deref_mut() {
-            let items: smallvec::SmallVec<[Option<&[u8]>; 8]> =
-                hits.iter().map(|h| Some(h.key.as_slice())).collect();
-            emit(out, crate::engine::ReadReply::Set(&items));
-            return Ok(());
-        }
         count(out, if resp3 { b'~' } else { b'*' }, hits.len());
         for hit in hits {
             output_room(out, hit.key.len().saturating_add(32))?;
@@ -631,10 +477,6 @@ fn execute_inner<E: Engine>(
         }
         return Ok(());
     }
-    let want_projection =
-        cfg!(feature = "lua") && (sink.is_some() || policy.reply_limits().is_some());
-    #[cfg(feature = "lua")]
-    let mut projected = want_projection.then(|| QueryPage { rows: Vec::new() });
     if let Some((label, op)) = groupby {
         let mut groups: BTreeMap<Vec<u8>, Vec<&Hit>> = BTreeMap::new();
         for hit in &hits {
@@ -643,18 +485,13 @@ fn execute_inner<E: Engine>(
                 groups.entry(val.clone()).or_default().push(hit);
             }
         }
-        if !want_projection {
-            count(out, if resp3 { b'%' } else { b'*' }, groups.len());
-        }
+        count(out, if resp3 { b'%' } else { b'*' }, groups.len());
         for (value, members) in groups {
             let sources: Vec<_> = members.iter().map(|h| h.key.as_slice()).collect();
             let mut grouped: BTreeMap<u64, Vec<f64>> = BTreeMap::new();
             for member in &members {
                 for &(ts, val) in &member.samples {
                     budget.charge(64)?;
-                    if let Some(work) = &work {
-                        work.charge(1)?;
-                    }
                     grouped.entry(ts).or_default().push(val);
                 }
             }
@@ -668,39 +505,10 @@ fn execute_inner<E: Engine>(
             if let Some(limit) = selection.count {
                 rows.truncate(limit);
             }
-            let key = [label, b"=", &value].concat();
-            #[cfg(feature = "lua")]
-            if let Some(page) = &mut projected {
-                let refs = [(label, value.as_slice())];
-                let mut labels = own_labels(selector.pick(&refs));
-                let mut metadata = Vec::new();
-                if resp3 {
-                    metadata.push((b"reducers".as_slice(), vec![op.clone()]));
-                    metadata.push((
-                        b"sources".as_slice(),
-                        sources.iter().map(|s| s.to_vec()).collect(),
-                    ));
-                } else if selector.all {
-                    labels.push((b"__reducer__".to_vec(), Some(op.clone())));
-                    labels.push((b"__source__".to_vec(), Some(sources.join(&b','))));
-                }
-                page.rows.push(QueryRow {
-                    key,
-                    labels,
-                    metadata,
-                    samples: QuerySamples::Rows(rows),
-                });
-                if page
-                    .wire_bound(policy.reply_limits().unwrap_or(super::ReplyLimits::SERVICE))
-                    .is_none()
-                {
-                    return Err(invalid("ERR command reply exceeds budget"));
-                }
-                continue;
-            }
             if !resp3 {
                 count(out, b'*', 3);
             }
+            let key = [label, b"=", &value].concat();
             output_room(out, key.len().saturating_add(32))?;
             bulk(out, Some(&key));
             let refs = [(label, value.as_slice())];
@@ -721,61 +529,8 @@ fn execute_inner<E: Engine>(
             emit_rows(out, &rows, v)?;
         }
     } else {
-        if !want_projection {
-            count(out, if resp3 { b'%' } else { b'*' }, hits.len());
-        }
+        count(out, if resp3 { b'%' } else { b'*' }, hits.len());
         for hit in hits {
-            #[cfg(feature = "lua")]
-            if let Some(page) = &mut projected {
-                let labels = if selector.all {
-                    hit.labels.into_iter().map(|(k, v)| (k, Some(v))).collect()
-                } else {
-                    let refs: Vec<_> = hit
-                        .labels
-                        .iter()
-                        .map(|(k, v)| (k.as_slice(), v.as_slice()))
-                        .collect();
-                    own_labels(selector.pick(&refs))
-                };
-                let metadata = if resp3 && !get {
-                    vec![(
-                        b"aggregators".as_slice(),
-                        selection
-                            .agg
-                            .iter()
-                            .flat_map(|(names, _)| names.split(|b| *b == b','))
-                            .map(<[u8]>::to_vec)
-                            .collect(),
-                    )]
-                } else {
-                    Vec::new()
-                };
-                let samples = if get {
-                    QuerySamples::Single(hit.samples.first().copied())
-                } else if let Some(columns) = hit.columns {
-                    QuerySamples::Aligned(super::AlignedPage {
-                        rows: read::aligned_with_budget(&columns, work.as_ref())?,
-                        reverse: rev,
-                        limit: selection.count,
-                        nested: false,
-                    })
-                } else {
-                    QuerySamples::Rows(hit.samples)
-                };
-                page.rows.push(QueryRow {
-                    key: hit.key,
-                    labels,
-                    metadata,
-                    samples,
-                });
-                if page
-                    .wire_bound(policy.reply_limits().unwrap_or(super::ReplyLimits::SERVICE))
-                    .is_none()
-                {
-                    return Err(invalid("ERR command reply exceeds budget"));
-                }
-                continue;
-            }
             output_room(out, hit.key.len().saturating_add(32))?;
             if !resp3 {
                 count(out, b'*', 3);
@@ -816,14 +571,6 @@ fn execute_inner<E: Engine>(
             }
         }
     }
-    #[cfg(feature = "lua")]
-    if let Some(mut page) = projected {
-        if let Some(emit) = sink.as_deref_mut() {
-            emit(out, crate::engine::ReadReply::SeriesQuery(&mut page));
-        } else {
-            page.wire(out, v)?;
-        }
-    }
     Ok(())
 }
 
@@ -832,10 +579,9 @@ pub(super) fn label_values<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
     let start = out.len();
-    let result = label_values_inner(engine, a, out, v, exec);
+    let result = label_values_inner(engine, a, out, v);
     finish(result, out, start)
 }
 fn label_values_inner<E: Engine>(
@@ -843,11 +589,7 @@ fn label_values_inner<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
-    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<()> {
-    let policy = exec.budget;
-    #[cfg(feature = "lua")]
-    let sink = &mut exec.sink;
     let all = eq(a.at(1), b"LABELS");
     if !all && !eq(a.at(1), b"VALUES") {
         return Err(invalid(
@@ -876,16 +618,12 @@ fn label_values_inner<E: Engine>(
     }
     let remote = topology(engine)?;
     crate::timeseries_cluster::check_deadline()?;
-    let work = policy.collection_work().map(super::RangeBudget::new);
     let mut budget = QueryBudget::default();
     let mut words = std::collections::BTreeSet::new();
     let mut visited = 0usize;
     if remote.as_ref().is_none_or(|(_, topology)| topology.local()) {
         engine.visit_live_rows(&mut |key, value| {
             visited += 1;
-            if let Some(work) = &work {
-                work.charge(1)?;
-            }
             if remote.is_some() && visited.is_multiple_of(1024) {
                 crate::timeseries_cluster::check_deadline()?;
             }
@@ -895,10 +633,7 @@ fn label_values_inner<E: Engine>(
             if !crate::acl::current_key_allowed(a, key, 1) {
                 return Ok(());
             }
-            if let Some(work) = &work {
-                work.charge(value.len().div_ceil(64))?;
-            }
-            let view = super::RangeBudget::open(work.as_ref(), value)?;
+            let view = TimeSeries::open(value)?;
             if matchers.iter().all(|m| m.matches(&view.meta.labels)) {
                 for (label, val) in view.meta.labels {
                     if let Some(word) = if all {
@@ -907,12 +642,6 @@ fn label_values_inner<E: Engine>(
                         (label == a.at(2)).then_some(val)
                     } && !words.contains(word)
                     {
-                        if policy
-                            .reply_items()
-                            .is_some_and(|limit| words.len() >= limit)
-                        {
-                            return Err(invalid("ERR command reply exceeds budget"));
-                        }
                         budget.charge(word.len().saturating_add(64))?;
                         words.insert(word.to_vec());
                     }
@@ -943,14 +672,6 @@ fn label_values_inner<E: Engine>(
                 }
             }
         }
-    }
-    check_names(policy, words.iter().map(Vec::as_slice))?;
-    #[cfg(feature = "lua")]
-    if let Some(emit) = sink.as_deref_mut() {
-        let values: smallvec::SmallVec<[Option<&[u8]>; 8]> =
-            words.iter().map(|w| Some(w.as_slice())).collect();
-        emit(out, crate::engine::ReadReply::Set(&values));
-        return Ok(());
     }
     count(
         out,

@@ -49,7 +49,7 @@ pub(super) trait Rows {
     fn visit(&self, _visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
-            "staged keyspace scan",
+            "ERR keyspace scan requires global-scope",
         ))
     }
     fn visit_stored_keys(&self, _visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
@@ -200,14 +200,12 @@ impl DeclaredKeys<'_> {
     }
 }
 
-/// A transaction may narrow its locked key domain and cap resource use.
+/// A transaction may narrow its locked key domain.
 /// The fixed-row case needs no second key list: the native row map already
 /// owns admission. Only a broader queued/dynamic transaction needs a subset.
 #[cfg(feature = "lua")]
 pub(super) struct ScopePolicy<'a> {
     pub(super) declared: Option<DeclaredKeys<'a>>,
-    pub(super) value_bytes: usize,
-    pub(super) scan_work: usize,
     pub(super) database: u64,
 }
 
@@ -221,17 +219,17 @@ impl ScopePolicy<'_> {
     }
 }
 
-/// An unrestricted transaction has no policy storage or runtime limit branch.
-/// A bounded caller supplies a concrete policy to the same native implementation.
+/// Ordinary transactions store no additional key restrictions.
+/// Scripts narrow access to their own declared keys, even inside EXEC.
 pub(super) trait ScopeAccess {
     #[cfg(feature = "lua")]
-    fn limits(&self) -> Option<&ScopePolicy<'_>>;
+    fn key_policy(&self) -> Option<&ScopePolicy<'_>>;
 }
 
 impl ScopeAccess for () {
     #[cfg(feature = "lua")]
     #[inline(always)]
-    fn limits(&self) -> Option<&ScopePolicy<'_>> {
+    fn key_policy(&self) -> Option<&ScopePolicy<'_>> {
         None
     }
 }
@@ -239,7 +237,7 @@ impl ScopeAccess for () {
 #[cfg(feature = "lua")]
 impl ScopeAccess for &ScopePolicy<'_> {
     #[inline(always)]
-    fn limits(&self) -> Option<&ScopePolicy<'_>> {
+    fn key_policy(&self) -> Option<&ScopePolicy<'_>> {
         Some(self)
     }
 }
@@ -324,8 +322,8 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
     }
     #[cfg(feature = "lua")]
     #[inline(always)]
-    fn limits(&self) -> Option<&ScopePolicy<'_>> {
-        self.scope_policy.limits()
+    fn key_policy(&self) -> Option<&ScopePolicy<'_>> {
+        self.scope_policy.key_policy()
     }
 
     pub(super) fn with_cluster_mode(mut self, enabled: bool) -> Self {
@@ -379,7 +377,7 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
     fn declared_key(&self, key: &[u8]) -> io::Result<()> {
         #[cfg(feature = "lua")]
         if self
-            .limits()
+            .key_policy()
             .and_then(|scope| scope.declared.as_ref())
             .is_some_and(|keys| !keys.contains(key))
         {
@@ -389,109 +387,21 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
         Ok(())
     }
 
-    /// Unbounded native operations retain the value budget, but only on
-    /// rows they actually access. This peek does not observe or reclaim expiry.
-    #[inline]
-    fn public_key(&self, key: &[u8]) -> io::Result<()> {
-        self.declared_key(key)?;
-        self.bounded_key(key)
-    }
-
-    #[inline]
-    fn bounded_key(&self, key: &[u8]) -> io::Result<()> {
-        #[cfg(not(feature = "lua"))]
-        let _ = key;
-        #[cfg(feature = "lua")]
-        if let Some(scope) = self.limits() {
-            let rows = self.batch.borrow();
-            let row = if rows.dynamic_keys() {
-                rows.lookup(key)
-            } else {
-                let index = self
-                    .keys
-                    .binary_search(&key)
-                    .map_err(|_| io::Error::other(UndeclaredKey::new(key)))?;
-                rows.entry(index)
-            };
-            if row.is_some_and(|entry| entry.value.len() > scope.value_bytes) {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "ERR script key exceeds the configured value limit",
-                ));
-            }
-        }
-        Ok(())
-    }
-
     #[inline]
     fn public_keys(&self, keys: &[&[u8]]) -> io::Result<()> {
         #[cfg(feature = "lua")]
-        if self.limits().is_some() {
+        if self.key_policy().is_some() {
             for &key in keys {
-                self.public_key(key)?;
+                self.declared_key(key)?;
             }
         }
         let _ = keys;
         Ok(())
     }
 
-    #[cfg(feature = "lua")]
-    #[inline]
-    fn public_value_len(&self, bytes: usize) -> io::Result<()> {
-        if self.limits().is_some_and(|scope| bytes > scope.value_bytes) {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "ERR value exceeds budget",
-            ));
-        }
-        Ok(())
-    }
-
-    #[inline]
-    fn public_change(&self, change: &Change<Vec<u8>>) -> io::Result<()> {
-        #[cfg(feature = "lua")]
-        if let Change::Put { value, .. } = change {
-            self.public_value_len(value.len())?;
-        }
-        let _ = change;
-        Ok(())
-    }
-
-    #[inline]
-    fn public_edits(&self, edits: &[nazo_state::TransactionEdit]) -> io::Result<()> {
-        #[cfg(feature = "lua")]
-        if self.limits().is_some() {
-            for edit in edits {
-                self.public_edit(edit)?;
-            }
-        }
-        let _ = edits;
-        Ok(())
-    }
-
-    #[cfg(feature = "lua")]
-    #[inline]
-    fn public_edit(&self, edit: &nazo_state::TransactionEdit) -> io::Result<()> {
-        #[cfg(feature = "lua")]
-        if self.limits().is_some() {
-            use nazo_state::TransactionEdit;
-            let bytes = match edit {
-                TransactionEdit::Value(Change::Put { value, .. })
-                | TransactionEdit::Put { value, .. }
-                | TransactionEdit::Representation { value, .. } => value.len(),
-                TransactionEdit::Patch { patch, .. } => patch.prepared_bytes(),
-                TransactionEdit::ContainerDelta(delta) => delta.encoded_len_after(),
-                _ => 0,
-            };
-            self.public_value_len(bytes)?;
-        }
-        let _ = edit;
-        Ok(())
-    }
-
     #[inline]
     fn public_access_index(&self, key: &[u8]) -> io::Result<usize> {
-        self.public_key(key)?;
+        self.declared_key(key)?;
         self.access_index(key)
     }
 
@@ -713,7 +623,6 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
         let index = self.public_access_index(key)?;
         let mut batch = self.batch.borrow_mut();
         let (change, result) = update(self.observe(batch.entry(index)));
-        self.public_change(&change)?;
         let changed = !matches!(change, Change::Keep)
             && (!matches!(change, Change::Delete) || batch.entry(index).is_some());
         batch.set(index, change)?;
@@ -778,7 +687,6 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
     ) -> io::Result<R> {
         let run = |rows: &[Option<EntryRef<'_, [u8]>>]| -> io::Result<_> {
             let (edits, result) = run(rows)?;
-            self.public_edits(&edits)?;
             Ok((edits, result))
         };
         #[cfg(feature = "search")]
@@ -801,7 +709,7 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
             self.commit_raw(&plan.keys(), |entries| {
                 plan.apply(
                     entries,
-                    crate::commands::Adapter::new(self).native_time_millis(),
+                    crate::commands::Adapter(self).native_time_millis(),
                     &mut Some(run),
                 )
             })
@@ -896,15 +804,7 @@ impl nazo_state::TransactionRead for DeclaredRead<'_> {
                 .set(Some(io::Error::other(UndeclaredKey::new(key))));
             return None;
         }
-        let row = self.inner.entry(key);
-        if row.is_some_and(|entry| entry.value.len() > self.policy.value_bytes) {
-            self.violation.set(Some(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "ERR value exceeds budget",
-            )));
-            return None;
-        }
-        row
+        self.inner.entry(key)
     }
     fn command_time(&self) -> Instant {
         self.inner.command_time()
@@ -945,7 +845,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
             .defer_reclaim()
     }
     fn key_memory(&self, key: &[u8]) -> io::Result<Option<nazo_state::KeyMemory>> {
-        self.public_key(key)?;
+        self.declared_key(key)?;
         let _peek = nazo_state::AccessNoTouch::enter();
         let index = self.index(key)?;
         Ok(self
@@ -1022,7 +922,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
 
     #[cfg(feature = "lua")]
     fn replication_database(&self) -> u64 {
-        self.limits().map_or(0, |policy| policy.database)
+        self.key_policy().map_or(0, |policy| policy.database)
     }
 
     fn cluster_mode(&self) -> bool {
@@ -1059,7 +959,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         }
         op.physical_keys(|keys| {
             #[cfg(feature = "lua")]
-            if cross && let Some(policy) = self.limits() {
+            if cross && let Some(policy) = self.key_policy() {
                 // A scoped transaction can qualify a declared logical key
                 // in another database; only the dynamic row map can own it.
                 if !policy.declared.as_ref().is_some_and(|declared| {
@@ -1067,9 +967,6 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
                         && declared.contains_transfer(op.destination.1)
                 }) {
                     return Err(io::Error::other(UndeclaredKey::new(op.destination.1)));
-                }
-                for key in keys {
-                    self.bounded_key(key)?;
                 }
                 let result = self.indexed_transfer(op.kind, keys, |entries| {
                     op.stage(entries, self.command_time())
@@ -1123,7 +1020,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
     ) -> io::Result<R> {
         #[cfg(feature = "lua")]
-        if self.limits().is_some() {
+        if self.key_policy().is_some() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "ERR script command requires declared-row transaction",
@@ -1139,20 +1036,18 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         self.command_scope_raw(|read| {
             let (edits, result) = run(read)?;
             #[cfg(feature = "lua")]
-            if self.limits().is_some() {
+            if self.key_policy().is_some() {
                 // Projection metadata is internal, but a derived business-row
                 // edit is subject to the same authority as any other edit.
-                for (key, edit) in &edits {
+                for (key, _) in &edits {
                     if !nazo_state::native::catalog::search_metadata(key) {
-                        self.public_key(key)?;
-                        self.public_edit(edit)?;
+                        self.declared_key(key)?;
                     }
                 }
             }
             Ok((edits, result))
         })
     }
-
     #[cfg(feature = "lua")]
     fn indexed_scope<R>(
         &self,
@@ -1162,7 +1057,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
     ) -> io::Result<R> {
         self.public_keys(written_keys)?;
         self.command_scope_raw(|read| {
-            let (changes, result) = if let Some(policy) = self.limits() {
+            let (changes, result) = if let Some(policy) = self.key_policy() {
                 let scoped = DeclaredRead {
                     inner: read,
                     policy,
@@ -1174,11 +1069,10 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
                     return Err(error);
                 }
                 let (changes, result) = evaluated?;
-                for (key, edit) in &changes {
+                for (key, _) in &changes {
                     if !policy.contains(self.keys, key) {
                         return Err(io::Error::other(UndeclaredKey::new(key)));
                     }
-                    self.public_edit(edit)?;
                 }
                 (changes, result)
             } else {
@@ -1212,7 +1106,6 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         self.public_keys(keys)?;
         let run = |rows: &[Option<EntryRef<'_, [u8]>>]| -> io::Result<_> {
             let (edits, result) = run(rows)?;
-            self.public_edits(&edits)?;
             Ok((edits, result))
         };
         #[cfg(feature = "search")]
@@ -1230,7 +1123,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
             self.commit_raw(&plan.keys(), |entries| {
                 plan.apply(
                     entries,
-                    crate::commands::Adapter::new(self).native_time_millis(),
+                    crate::commands::Adapter(self).native_time_millis(),
                     &mut Some(run),
                 )
             })
@@ -1249,7 +1142,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         intent: nazo_state::native::WriteIntent<'_>,
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.public_key(key)?;
+        self.declared_key(key)?;
         #[cfg(feature = "search")]
         {
             if !self.batch.borrow().dynamic_keys() {
@@ -1263,26 +1156,13 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
                 return self.update_raw(key, edit);
             };
             self.commit_raw(&plan.keys(), |entries| {
-                let mut failure = None;
-                let edit = |entry: Option<EntryRef<'_, [u8]>>| {
-                    let (change, result) = edit(entry);
-                    if let Err(error) = self.public_change(&change) {
-                        failure = Some(error);
-                        (Change::Keep, result)
-                    } else {
-                        (change, result)
-                    }
-                };
                 let projected = plan.apply(
                     entries,
                     intent,
-                    crate::commands::Adapter::new(self).native_time_millis(),
+                    crate::commands::Adapter(self).native_time_millis(),
                     &mut Some(edit),
                 )?;
-                match failure {
-                    Some(error) => Err(error),
-                    None => Ok(projected),
-                }
+                Ok(projected)
             })
         }
         #[cfg(not(feature = "search"))]
@@ -1316,38 +1196,9 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         for shard in 0..previous.len().max(1) {
             visit(shard, None)?;
         }
-        let now = crate::commands::Adapter::new(self).native_time_millis();
+        let now = crate::commands::Adapter(self).native_time_millis();
         let rows = self.batch.borrow();
-        #[cfg(feature = "lua")]
-        let mut remaining = self
-            .limits()
-            .map(|scope| (scope.scan_work, scope.value_bytes));
         rows.visit(&mut |key, value| {
-            #[cfg(feature = "lua")]
-            if let Some((work, bytes)) = &mut remaining {
-                // The refresh visits every row in the private view; account
-                // actual work before decoding index postings or hash deadlines.
-                // Unrelated scalar values are not read for this purpose.
-                let inspected = if nazo_state::native::catalog::search_metadata(key)
-                    || nazo_state::native::value_type(value).ok() == Some("hash")
-                {
-                    value.len()
-                } else {
-                    0
-                };
-                let weight = key.len().saturating_add(inspected).saturating_add(16);
-                if let (Some(next_work), Some(next_bytes)) =
-                    (work.checked_sub(1), bytes.checked_sub(weight))
-                {
-                    *work = next_work;
-                    *bytes = next_bytes;
-                } else {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        "ERR script search snapshot exceeds work budget",
-                    ));
-                }
-            }
             let deadline = if rows.dynamic_keys() {
                 rows.lookup(key).and_then(|row| row.expires_at)
             } else {
@@ -1394,16 +1245,6 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
             if next.is_some() {
                 return Err(io::Error::other(ScanDone));
             }
-            #[cfg(feature = "lua")]
-            if self
-                .limits()
-                .is_some_and(|scope| position >= scope.scan_work as u64)
-            {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "ERR script keyspace scan exceeds work budget",
-                ));
-            }
             if position >= cursor {
                 accepted += 1;
                 if !visit(key, value)? || accepted >= count.max(1) {
@@ -1431,7 +1272,6 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         self.public_keys(keys)?;
         self.commit_raw(keys, |rows| {
             let (edits, result) = run(rows)?;
-            self.public_edits(&edits)?;
             Ok((edits, result))
         })
     }
@@ -1465,7 +1305,6 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         if indexes.len() != edits.len() {
             return Err(io::Error::other("wrong number of staged edits"));
         }
-        self.public_edits(&edits)?;
         let mut rows = self.batch.borrow_mut();
         for ((index, key), edit) in indexes.into_iter().zip(keys).zip(edits) {
             if !matches!(edit, nazo_state::TransactionEdit::Value(Change::Keep))
@@ -1524,7 +1363,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
     }
 
     fn list_pushed(&self, key: &[u8]) {
-        if self.public_key(key).is_err() {
+        if self.declared_key(key).is_err() {
             return;
         }
         let index = self.index(key).expect("list push requires a declared key");
@@ -1532,10 +1371,6 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
     }
 
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-        self.public_key(key)?;
-        self.projection_get(key, read)
-    }
-    fn get_projected<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.declared_key(key)?;
         self.projection_get(key, read)
     }
@@ -1561,7 +1396,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         at: Instant,
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
-        self.public_key(key)?;
+        self.declared_key(key)?;
         self.routing_entry_raw(key, at, read)
     }
     #[cfg(feature = "replication")]
@@ -1605,7 +1440,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.public_key(key)?;
+        self.declared_key(key)?;
         #[cfg(feature = "search")]
         {
             let needs_index = {
@@ -1639,15 +1474,6 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         let mut rows = self.batch.borrow_mut();
         let row = self.observe(rows.entry(index));
         let (edit, result) = prepare(row)?;
-        #[cfg(feature = "lua")]
-        if self.limits().is_some() {
-            match &edit {
-                nazo_state::ByteEdit::Value(change) => self.public_change(change)?,
-                nazo_state::ByteEdit::Patch(patch) => {
-                    self.public_value_len(patch.prepared_bytes())?
-                }
-            }
-        }
         #[cfg(not(feature = "search"))]
         nazo_state::native::catalog::bytes(present, key, row, &edit)?;
         let changed = match &edit {
@@ -1698,7 +1524,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
     }
 
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        self.public_key(key)?;
+        self.declared_key(key)?;
         if let Some(view) = self.set.and_then(|s| s.staged_members(key)) {
             let removed = view.remove_key();
             #[cfg(feature = "replication")]
@@ -1722,10 +1548,9 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
 
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
         #[cfg(feature = "lua")]
-        if self.limits().is_some() {
-            for (key, value) in entries {
-                self.public_key(key)?;
-                self.public_value_len(value.len())?;
+        if self.key_policy().is_some() {
+            for (key, _) in entries {
+                self.declared_key(key)?;
             }
         }
         #[cfg(not(feature = "search"))]
@@ -1757,7 +1582,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
 
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
         #[cfg(feature = "lua")]
-        if self.limits().is_some() {
+        if self.key_policy().is_some() {
             let keys: smallvec::SmallVec<[_; 8]> = keys.collect();
             self.public_keys(&keys)?;
             return self.remove_many_raw(keys.into_iter());
@@ -1775,7 +1600,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
-        self.public_key(key)?;
+        self.declared_key(key)?;
         let mut accept = Some(accept);
         if let Some(set) = self.set
             && let Some(changed) =
@@ -1803,17 +1628,11 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         Ok(false)
     }
 
-    fn getex(
-        &self,
-        key: &[u8],
-        at: Option<Instant>,
-        out: &mut Vec<u8>,
-        reply: impl FnOnce(&mut Vec<u8>, Option<&[u8]>) -> bool,
-    ) -> io::Result<()> {
+    fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
         let index = self.public_access_index(key)?;
         let mut batch = self.batch.borrow_mut();
         let entry = self.observe(batch.entry(index));
-        if reply(out, entry.map(|e| e.value))
+        if crate::engine::string_bulk(out, entry.map(|e| e.value))
             && entry.is_some_and(|e| at.is_some() || e.expires_at.is_some())
         {
             batch.expire(index, at)?;

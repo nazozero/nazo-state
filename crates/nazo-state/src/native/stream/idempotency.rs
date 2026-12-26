@@ -4,10 +4,7 @@ use super::{
     Change, Id, Pack, StreamConfig, StreamMeta, VecDeque, append, corrupt, groups, invalid, io,
     nodes, open, push_id, read_id, stream_header, take_array,
 };
-use std::{
-    borrow::Cow,
-    collections::{BTreeMap, BTreeSet},
-};
+use std::{borrow::Cow, collections::BTreeMap};
 use xxhash_rust::xxh3::Xxh3;
 
 #[derive(Clone, Copy)]
@@ -73,60 +70,6 @@ fn take<'a>(input: &mut &'a [u8]) -> io::Result<&'a [u8]> {
     Ok(bytes)
 }
 
-struct Entries<'a, 'r> {
-    input: &'r mut &'a [u8],
-    left: usize,
-}
-
-impl<'a> Iterator for Entries<'a, '_> {
-    type Item = io::Result<(&'a [u8], Id)>;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        if self.left == 0 {
-            return None;
-        }
-        self.left -= 1;
-        Some((|| {
-            let iid = take(self.input)?;
-            let id = read_id(self.input)?;
-            if iid.is_empty() {
-                return Err(corrupt());
-            }
-            Ok((iid, id))
-        })())
-    }
-}
-
-/// One parser for both materialized dictionaries and borrowed diagnostics.
-fn visit_producers<'a>(
-    mut raw: &'a [u8],
-    max_size: usize,
-    mut visit: impl FnMut(&'a [u8], usize, &mut Entries<'a, '_>) -> io::Result<()>,
-) -> io::Result<()> {
-    while !raw.is_empty() {
-        let producer = take(&mut raw)?;
-        let n = u32::from_le_bytes(take_array(&mut raw)?) as usize;
-        if producer.is_empty() || n > max_size {
-            return Err(corrupt());
-        }
-        let mut entries = Entries {
-            input: &mut raw,
-            left: n,
-        };
-        visit(producer, n, &mut entries)?;
-        // The consumer traverses this producer before the next header.
-        debug_assert_eq!(entries.left, 0);
-    }
-    Ok(())
-}
-
-fn charge(remaining: &mut usize, entries: usize) -> io::Result<()> {
-    *remaining = remaining
-        .checked_sub(entries.saturating_add(1))
-        .ok_or_else(|| crate::resource_limit("stream snapshot exceeds work budget"))?;
-    Ok(())
-}
-
 impl<'a> Registry<'a> {
     pub fn configured(config: StreamConfig) -> Self {
         Self {
@@ -137,50 +80,36 @@ impl<'a> Registry<'a> {
             producers: BTreeMap::new(),
         }
     }
-    pub fn decode(raw: &'a [u8]) -> io::Result<Self> {
-        Self::decode_impl::<false>(raw, &mut 0)
-    }
-    pub(super) fn decode_with_remaining(raw: &'a [u8], remaining: &mut usize) -> io::Result<Self> {
-        Self::decode_impl::<true>(raw, remaining)
-    }
-    pub(super) fn decode_with_work(raw: &'a [u8], work: &mut Option<usize>) -> io::Result<Self> {
-        match work {
-            Some(remaining) => Self::decode_with_remaining(raw, remaining),
-            None => Self::decode(raw),
-        }
-    }
-    fn decode_impl<const BOUNDED: bool>(
-        mut raw: &'a [u8],
-        remaining: &mut usize,
-    ) -> io::Result<Self> {
-        let mut state = Self::header(&mut raw)?;
-        visit_producers(raw, state.max_size, |producer, n, rows| {
-            if BOUNDED {
-                charge(remaining, n)?;
-            }
-            let mut entries = VecDeque::new();
-            for row in rows {
-                entries.push_back(row?);
-            }
-            if !entries.is_empty() && state.producers.insert(producer, entries).is_some() {
-                return Err(corrupt());
-            }
-            Ok(())
-        })?;
-        Ok(state)
-    }
-
-    fn header(raw: &mut &'a [u8]) -> io::Result<Self> {
+    pub fn decode(mut raw: &'a [u8]) -> io::Result<Self> {
         let mut state = Self::configured(StreamConfig::default());
         if raw.is_empty() {
             return Ok(state);
         }
-        state.duration = u64::from(u32::from_le_bytes(take_array(raw)?));
-        state.max_size = u32::from_le_bytes(take_array(raw)?) as usize;
-        state.added = u64::from_le_bytes(take_array(raw)?);
-        state.duplicates = u64::from_le_bytes(take_array(raw)?);
+        state.duration = u64::from(u32::from_le_bytes(take_array(&mut raw)?));
+        state.max_size = u32::from_le_bytes(take_array(&mut raw)?) as usize;
+        state.added = u64::from_le_bytes(take_array(&mut raw)?);
+        state.duplicates = u64::from_le_bytes(take_array(&mut raw)?);
         if !(1..=86400).contains(&state.duration) || !(1..=10000).contains(&state.max_size) {
             return Err(corrupt());
+        }
+        while !raw.is_empty() {
+            let producer = take(&mut raw)?;
+            let n = u32::from_le_bytes(take_array(&mut raw)?) as usize;
+            if producer.is_empty() || n > state.max_size {
+                return Err(corrupt());
+            }
+            let mut entries = VecDeque::new();
+            for _ in 0..n {
+                let iid = take(&mut raw)?;
+                let id = read_id(&mut raw)?;
+                if iid.is_empty() {
+                    return Err(corrupt());
+                }
+                entries.push_back((iid, id));
+            }
+            if !entries.is_empty() && state.producers.insert(producer, entries).is_some() {
+                return Err(corrupt());
+            }
         }
         Ok(state)
     }
@@ -207,36 +136,15 @@ impl<'a> Registry<'a> {
             .filter_map(|entries| entries.front()?.1.0.checked_add(self.duration * 1000))
             .min()
     }
-    pub(super) fn information(
-        mut raw: &'a [u8],
-        mut work: Option<usize>,
-    ) -> io::Result<StreamProducerInfo> {
-        let state = Self::header(&mut raw)?;
-        let mut producers = BTreeSet::new();
-        let mut entries = 0;
-        visit_producers(raw, state.max_size, |producer, n, rows| {
-            if let Some(remaining) = &mut work {
-                charge(remaining, n)?;
-            }
-            // Validate every encoded row and duplicate producer name, but do
-            // not allocate a dictionary or a queue of the idempotency records.
-            for row in rows {
-                row?;
-            }
-            if n != 0 && !producers.insert(producer) {
-                return Err(corrupt());
-            }
-            entries += n;
-            Ok(())
-        })?;
-        Ok(StreamProducerInfo {
-            duration: state.duration,
-            max_size: state.max_size,
-            added: state.added,
-            duplicates: state.duplicates,
-            producers: producers.len(),
-            entries,
-        })
+    pub fn info(&self) -> StreamProducerInfo {
+        StreamProducerInfo {
+            duration: self.duration,
+            max_size: self.max_size,
+            added: self.added,
+            duplicates: self.duplicates,
+            producers: self.producers.len(),
+            entries: self.producers.values().map(VecDeque::len).sum(),
+        }
     }
     pub fn lookup(&self, producer: &[u8], iid: &[u8]) -> Option<Id> {
         self.producers

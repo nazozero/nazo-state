@@ -4,7 +4,7 @@ use nazo_state::{ByteStore, native::Native};
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 
 #[test]
-fn vector_names_are_borrowed_and_reply_bounds_are_caller_owned() {
+fn vector_ranges_and_random_counts_use_service_limits() {
     let store = ByteStore::new(2);
     let native = Native::new(&store);
     for i in 0..130 {
@@ -65,14 +65,12 @@ fn vector_names_are_borrowed_and_reply_bounds_are_caller_owned() {
         b"return redis.call('VRANDMEMBER',KEYS[1],-128)",
     ] {
         let result = conn.command(&[b"EVAL_RO", code, b"1", b"v"]).unwrap();
-        assert!(
-            result.starts_with(b"-ERR")
-                && result
-                    .windows(b"reply exceeds budget".len())
-                    .any(|w| w == b"reply exceeds budget"),
-            "{}",
-            String::from_utf8_lossy(&result)
-        );
+        let expected = if code.ends_with(b"-128)") {
+            b"*128\r\n"
+        } else {
+            b"*130\r\n"
+        };
+        assert!(result.starts_with(expected));
     }
     let random = native.vrandmember(b"v", 130).unwrap();
     assert_eq!(random.len(), 130);

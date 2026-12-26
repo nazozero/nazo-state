@@ -1,5 +1,5 @@
 use super::{
-    Args, Native, NativeBackend, NativeExecution, RespVersion, index, integer, invalid, io,
+    Args, Native, NativeBackend, RespVersion, bulk, count, index, integer, invalid, io, unsigned,
 };
 use nazo_regex::Expression;
 
@@ -15,22 +15,6 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
-) -> io::Result<()> {
-    if let Some(work) = exec.budget.collection_work() {
-        run_with_limit::<true>(db, a, out, ver, exec, work)
-    } else {
-        run_with_limit::<false>(db, a, out, ver, exec, 0)
-    }
-}
-
-fn run_with_limit<const BOUNDED: bool>(
-    db: &Native<impl NativeBackend>,
-    a: Args<'_>,
-    out: &mut Vec<u8>,
-    ver: RespVersion,
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
-    max_work: usize,
 ) -> io::Result<()> {
     let bound = |raw: &[u8]| match raw {
         b"-" => Ok((0, false)),
@@ -87,22 +71,9 @@ fn run_with_limit<const BOUNDED: bool>(
     if predicates.is_empty() {
         return Err(invalid("ERR syntax error"));
     }
-    let budget = exec.budget;
-    let max_bytes = budget.max_value_bytes().unwrap_or(usize::MAX);
-    let mut memory_left = max_bytes;
     for predicate in &mut predicates {
         if let Predicate::Regular(raw, compiled) = predicate {
-            let expression = if BOUNDED {
-                let expression =
-                    Expression::compile_bounded(raw, nocase, memory_left.min(max_bytes / 4))?;
-                memory_left = memory_left
-                    .checked_sub(expression.memory_usage())
-                    .ok_or_else(|| invalid("ERR script regex exceeds memory budget"))?;
-                expression
-            } else {
-                Expression::compile(raw, nocase)?
-            };
-            *compiled = Some(expression);
+            *compiled = Some(Expression::compile(raw, nocase)?);
         }
     }
     db.read_array(a.at(1), |array| {
@@ -142,32 +113,10 @@ fn run_with_limit<const BOUNDED: bool>(
             Predicate::Regular(_, compiled) => compiled.as_ref().unwrap().is_match(value),
         };
         let mut selected = Vec::new();
-        let mut work = max_work;
-        let mut byte_work = max_bytes.saturating_mul(16);
         for item in array.range(start, end)? {
             let item = item?;
-            if BOUNDED {
-                work = work
-                    .checked_sub(1)
-                    .ok_or_else(|| invalid("ERR script array grep exceeds work budget"))?;
-            }
             let mut accepted = all;
             for predicate in &predicates {
-                if BOUNDED {
-                    work = work
-                        .checked_sub(1)
-                        .ok_or_else(|| invalid("ERR script array grep exceeds work budget"))?;
-                    let factor = match predicate {
-                        Predicate::Exact(_) => 1,
-                        Predicate::Contains(pattern) | Predicate::Glob(pattern) => {
-                            pattern.len().max(1)
-                        }
-                        Predicate::Regular(_, compiled) => compiled.as_ref().unwrap().state_work(),
-                    };
-                    byte_work = byte_work
-                        .checked_sub((item.1.len() + 1).saturating_mul(factor))
-                        .ok_or_else(|| invalid("ERR script array grep exceeds work budget"))?;
-                }
                 let matched = matches(predicate, item.1)?;
                 if matched != all {
                     accepted = matched;
@@ -175,15 +124,22 @@ fn run_with_limit<const BOUNDED: bool>(
                 }
             }
             if accepted {
-                if BOUNDED && selected.len() >= super::indexed_limit(budget, withvalues) {
-                    return Err(invalid("ERR command reply exceeds budget"));
-                }
                 selected.push(item);
             }
             if selected.len() == limit {
                 break;
             }
         }
-        super::project_indexed(exec, out, &selected, withvalues, ver)
+        count(out, b'*', selected.len());
+        for (index, value) in selected {
+            if withvalues {
+                count(out, b'*', 2);
+            }
+            unsigned(out, index, ver);
+            if withvalues {
+                bulk(out, Some(value));
+            }
+        }
+        Ok(())
     })
 }

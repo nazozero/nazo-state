@@ -1,6 +1,5 @@
 //! Wire types for the JSON document operations. Storage and selection live in the native API.
 use super::{Args, Native, NativeBackend, RespVersion, count, int, item, resp};
-use crate::engine::{JsonAtom, JsonScalar};
 use nazo_state::native::{DocumentPath, JsonFloatHint, JsonFormat, JsonSetMode};
 use serde_json::Value;
 use std::io;
@@ -28,7 +27,6 @@ pub(super) fn mset<E: crate::engine::Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     if a.len() < 4 || !(a.len() - 1).is_multiple_of(3) {
         wrong_arity(b"json.mset", out);
@@ -56,15 +54,13 @@ pub(super) fn mset<E: crate::engine::Engine>(
         .collect::<Vec<_>>();
     match engine
         .indexed_commit(&keys, |entries| {
-            Ok(nazo_state::native::json_mset_observed_with_policy(
-                entries,
-                &ops,
-                |path| constrain_mutation(path, exec.budget, ops.len()),
+            Ok(nazo_state::native::json_mset_observed_changes(
+                entries, &ops,
             ))
         })
         .and_then(|result| result)
     {
-        Ok(changed) => write_status(out, ver, changed, exec),
+        Ok(changed) => out.extend_from_slice(if changed { resp::OK } else { resp::nil(ver) }),
         Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
             out.push(b'-');
             resp::error(out, &e.to_string().replace(['\r', '\n'], " "));
@@ -72,57 +68,6 @@ pub(super) fn mset<E: crate::engine::Engine>(
         Err(e) => return Err(e),
     }
     Ok(true)
-}
-
-pub(super) fn edit_path(
-    raw: &[u8],
-    budget: impl crate::commands::CommandBudget,
-) -> io::Result<DocumentPath> {
-    mutation_path(raw, budget)
-}
-
-fn constrain_mutation(
-    path: &mut DocumentPath,
-    budget: impl crate::commands::CommandBudget,
-    operations: usize,
-) -> io::Result<()> {
-    if let Some((work, bytes)) = budget.collection_work().zip(budget.max_value_bytes())
-        && !path.has_defined_order()
-    {
-        path.limit_selection(work / operations.max(1), bytes)?;
-    }
-    Ok(())
-}
-
-fn mutation_path(
-    raw: &[u8],
-    budget: impl crate::commands::CommandBudget,
-) -> io::Result<DocumentPath> {
-    let mut path = DocumentPath::parse(raw)?;
-    constrain_mutation(&mut path, budget, 1)?;
-    Ok(path)
-}
-
-fn write_status(
-    out: &mut Vec<u8>,
-    v: RespVersion,
-    changed: bool,
-    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
-) {
-    #[cfg(feature = "lua")]
-    if let Some(emit) = exec.sink.as_deref_mut() {
-        emit(
-            out,
-            if changed {
-                crate::engine::ReadReply::Status(b"OK")
-            } else {
-                crate::engine::ReadReply::Null
-            },
-        );
-        return;
-    }
-    let _ = exec;
-    out.extend_from_slice(if changed { resp::OK } else { resp::nil(v) });
 }
 
 fn json_type(value: &Value) -> &'static [u8] {
@@ -143,7 +88,6 @@ pub(super) fn execute(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let n = a.len();
     let arity = match name {
@@ -175,15 +119,18 @@ pub(super) fn execute(
     let result = (|| -> io::Result<()> {
         if name == b"JSON.DEBUG" {
             if key.eq_ignore_ascii_case(b"HELP") {
-                return super::projected_array(
-                    exec,
+                count(out, b'*', 2);
+                item(
                     out,
-                    &[
-                        Some(b"MEMORY <key> [path] - estimate bytes used by a JSON value"),
-                        Some(b"HELP                - show JSON.DEBUG syntax"),
-                    ],
+                    Some(b"MEMORY <key> [path] - estimate bytes used by a JSON value"),
                     ver,
                 );
+                item(
+                    out,
+                    Some(b"HELP                - show JSON.DEBUG syntax"),
+                    ver,
+                );
+                return Ok(());
             }
             if !key.eq_ignore_ascii_case(b"MEMORY") {
                 return Err(super::invalid(
@@ -196,61 +143,25 @@ pub(super) fn execute(
             };
             let path = a.get(3).unwrap_or(b".");
             let modern = !DocumentPath::is_legacy_syntax(path)?;
-            let limits = exec
-                .budget
-                .max_value_bytes()
-                .zip(exec.budget.collection_work());
-            return db.json_selections_with_limits(key, &[path], limits, |selected| {
+            return db.json_selections(key, &[path], |selected| {
                 let Some((_, selected)) = selected else {
                     if modern {
-                        super::optional_integers(&mut exec.sink, out, &[], ver);
+                        count(out, b'*', 0);
                     } else {
-                        super::scalar_integer(&mut exec.sink, out, 0);
+                        int(out, 0);
                     }
                     return Ok(());
                 };
                 if modern {
-                    if exec.budget.reply_limits().is_some_and(|limits| {
-                        selected[0].len() >= limits.nodes
-                            || selected[0].len().saturating_mul(24).saturating_add(8)
-                                > limits.frame_bytes
-                    }) {
-                        return Err(super::invalid("ERR command reply exceeds budget"));
-                    }
-                    let mut remaining = exec.budget.max_value_bytes();
-                    let sizes = selected[0].iter().map(|value| {
-                        let size =
-                            value.storage_size_with_limit(remaining.unwrap_or(usize::MAX))?;
-                        if let Some(remaining) = &mut remaining {
-                            *remaining = remaining.checked_sub(size).ok_or_else(|| {
-                                super::invalid("ERR JSON path exceeds work budget")
-                            })?;
-                        }
-                        Ok::<_, io::Error>(size as i64)
-                    });
-                    #[cfg(feature = "lua")]
-                    if exec.sink.is_some() {
-                        let sizes = sizes
-                            .map(|size| size.map(Some))
-                            .collect::<io::Result<Vec<_>>>()?;
-                        super::optional_integers(&mut exec.sink, out, &sizes, ver);
-                        return Ok(());
-                    }
                     count(out, b'*', selected[0].len());
-                    for size in sizes {
-                        int(out, size?);
+                    for value in &selected[0] {
+                        int(out, value.storage_size()? as i64);
                     }
                 } else {
                     let value = selected[0]
                         .first()
                         .ok_or_else(|| super::invalid("ERR Path does not exist"))?;
-                    super::scalar_integer(
-                        &mut exec.sink,
-                        out,
-                        value.storage_size_with_limit(
-                            exec.budget.max_value_bytes().unwrap_or(usize::MAX),
-                        )? as i64,
-                    );
+                    int(out, value.storage_size()? as i64);
                 }
                 Ok(())
             });
@@ -267,7 +178,7 @@ pub(super) fn execute(
                 | b"JSON.NUMMULTBY"
                 | b"JSON.NUMPOWBY"
         ) {
-            return super::json_edit::edit(db, name, a, out, ver, exec);
+            return super::json_edit::edit(db, name, a, out, ver);
         } else if name == b"JSON.MERGE" {
             text(a.at(2))?;
             text(a.at(3))?;
@@ -282,13 +193,9 @@ pub(super) fn execute(
                 })?;
                 format = input_format(value)?;
             }
-            let changed = db.json_merge_with_format(
-                key,
-                &mutation_path(a.at(2), exec.budget)?,
-                a.at(3),
-                format,
-            )?;
-            write_status(out, ver, changed, exec);
+            let changed =
+                db.json_merge_with_format(key, &DocumentPath::parse(a.at(2))?, a.at(3), format)?;
+            out.extend_from_slice(if changed { resp::OK } else { resp::nil(ver) });
         } else if name == b"JSON.SET" {
             text(a.at(2))?;
             text(a.at(3))?;
@@ -333,68 +240,32 @@ pub(super) fn execute(
             }
             let changed = db.json_set_with_options(
                 key,
-                &mutation_path(a.at(2), exec.budget)?,
+                &DocumentPath::parse(a.at(2))?,
                 a.at(3),
                 mode,
                 format,
                 hint,
             )?;
-            write_status(out, ver, changed, exec);
+            out.extend_from_slice(if changed { resp::OK } else { resp::nil(ver) });
         } else if name == b"JSON.MGET" {
-            let mut path = DocumentPath::parse(a.at(n - 1))?;
+            let path = DocumentPath::parse(a.at(n - 1))?;
             let keys = a.tail(1).take(n - 2).collect::<Vec<_>>();
             if keys.len() > nazo_state::MAX_READ_KEYS {
                 return Err(super::invalid("ERR too many keys"));
             }
-            let values = if let Some((work, bytes)) = exec
-                .budget
-                .collection_work()
-                .zip(exec.budget.max_value_bytes())
-            {
-                path.limit_selection(work / keys.len().max(1), bytes)?;
-                db.json_mget_with_limit(&keys, &path, bytes)?
-            } else {
-                db.json_mget(&keys, &path)?
-            };
-            #[cfg(feature = "lua")]
-            if let Some(emit) = exec.sink.as_deref_mut() {
-                let values: smallvec::SmallVec<[Option<&[u8]>; 8]> =
-                    values.iter().map(|value| value.as_deref()).collect();
-                emit(out, crate::engine::ReadReply::Array(&values));
-                return Ok(());
-            }
+            let values = db.json_mget(&keys, &path)?;
             count(out, b'*', values.len());
             for value in &values {
                 item(out, value.as_deref(), ver);
             }
         } else if name == b"JSON.GET" {
-            super::json_get::run(db, a, out, ver, exec)?;
+            super::json_get::run(db, a, out, ver)?;
         } else if name == b"JSON.RESP" {
-            let limits = exec
-                .budget
-                .max_value_bytes()
-                .zip(exec.budget.collection_work());
-            db.json_selections_with_limits(key, &[a.get(2).unwrap_or(b".")], limits, |selected| {
+            db.json_selections(key, &[a.get(2).unwrap_or(b".")], |selected| {
                 let Some((paths, values)) = selected else {
-                    super::scalar_item(&mut exec.sink, out, None, ver);
+                    out.extend_from_slice(resp::nil(ver));
                     return Ok(());
                 };
-                #[cfg(feature = "lua")]
-                if let Some(emit) = exec.sink.as_deref_mut() {
-                    let layout = crate::engine::JsonDocumentLayout::Resp {
-                        array: paths[0].modern() || paths[0].computed(),
-                    };
-                    let page = super::json_reply::project(
-                        values,
-                        layout,
-                        None,
-                        exec.budget
-                            .reply_limits()
-                            .unwrap_or(super::ReplyLimits::SERVICE),
-                    )?;
-                    emit(out, crate::engine::ReadReply::JsonDocument(Box::new(page)));
-                    return Ok(());
-                }
                 if paths[0].modern() || paths[0].computed() {
                     count(out, b'*', values[0].len());
                     for value in &values[0] {
@@ -408,13 +279,100 @@ pub(super) fn execute(
                 Ok(())
             })?;
         } else {
+            let path = DocumentPath::parse(a.get(2).unwrap_or(b"."))?;
             if matches!(name, b"JSON.DEL" | b"JSON.FORGET") {
-                let path = mutation_path(a.get(2).unwrap_or(b"."), exec.budget)?;
-                super::scalar_integer(&mut exec.sink, out, db.json_del(key, &path)? as i64);
+                int(out, db.json_del(key, &path)? as i64);
             } else {
-                let path = edit_path(a.get(2).unwrap_or(b"."), exec.budget)?;
                 db.json_query(key, &path, |values| {
-                    read_projection(name, a, &path, values, out, ver, exec)
+                    if name == b"JSON.TYPE" && ver == RespVersion::Resp3 {
+                        count(out, b'*', 1);
+                    }
+                    let Some(values) = values else {
+                        out.extend_from_slice(resp::nil(ver));
+                        return Ok(());
+                    };
+                    if path.modern() {
+                        count(out, b'*', values.len());
+                    } else if values.is_empty() {
+                        if matches!(name, b"JSON.TYPE" | b"JSON.OBJKEYS" | b"JSON.OBJLEN") {
+                            out.extend_from_slice(resp::nil(ver));
+                            return Ok(());
+                        }
+                        return Err(super::invalid("ERR Path does not exist"));
+                    }
+                    let values = if path.modern() { values } else { &values[..1] };
+                    for node in values {
+                        if name == b"JSON.TYPE" {
+                            item(out, Some(json_type(node)), ver);
+                            continue;
+                        }
+                        if name == b"JSON.OBJKEYS" {
+                            if let Some(map) = node.as_object() {
+                                count(out, b'*', map.len());
+                                for k in map.keys() {
+                                    item(out, Some(k.as_bytes()), ver);
+                                }
+                            } else if path.modern() {
+                                out.extend_from_slice(resp::nil(ver));
+                            } else {
+                                return Err(super::invalid(
+                                    "ERR Path does not exist or not an object",
+                                ));
+                            }
+                            continue;
+                        }
+                        if name == b"JSON.ARRINDEX" {
+                            if let Some(array) = node.as_array() {
+                                let needle: Value = serde_json::from_slice(a.at(3))
+                                    .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
+                                let len = array.len() as i64;
+                                let start: i64 =
+                                    a.get(4).map(super::integer).transpose()?.unwrap_or(0);
+                                let stop: i64 =
+                                    a.get(5).map(super::integer).transpose()?.unwrap_or(0);
+                                let offset = |i: i64| {
+                                    if i < 0 {
+                                        len.saturating_add(i).max(0)
+                                    } else {
+                                        i.min(len)
+                                    }
+                                };
+                                let start = offset(start) as usize;
+                                let end = if stop == 0 { len } else { offset(stop) } as usize;
+                                let position = array
+                                    .get(start..end)
+                                    .and_then(|s| s.iter().position(|v| v == &needle));
+                                int(out, position.map_or(-1, |i| (i + start) as i64));
+                            } else if path.modern() {
+                                out.extend_from_slice(resp::nil(ver));
+                            } else {
+                                return Err(super::invalid(
+                                    "WRONGTYPE wrong type of path value - expected array",
+                                ));
+                            }
+                            continue;
+                        }
+                        let size = match name {
+                            b"JSON.ARRLEN" => node.as_array().map(Vec::len),
+                            b"JSON.OBJLEN" => node.as_object().map(serde_json::Map::len),
+                            b"JSON.STRLEN" => node.as_str().map(str::len),
+                            _ => unreachable!(),
+                        };
+                        if let Some(size) = size {
+                            int(out, size as i64);
+                        } else if path.modern() {
+                            out.extend_from_slice(resp::nil(ver));
+                        } else {
+                            return Err(super::invalid(match name {
+                                b"JSON.ARRLEN" => "ERR Path does not exist or not an array",
+                                b"JSON.OBJLEN" => {
+                                    "WRONGTYPE wrong type of path value - expected object"
+                                }
+                                _ => "WRONGTYPE wrong type of path value - expected string",
+                            }));
+                        }
+                    }
+                    Ok(())
                 })??;
             }
         }
@@ -437,194 +395,7 @@ pub(super) fn execute(
     Ok(true)
 }
 
-fn read_projection(
-    name: &[u8],
-    a: Args<'_>,
-    path: &DocumentPath,
-    values: Option<&[&Value]>,
-    out: &mut Vec<u8>,
-    ver: RespVersion,
-    exec: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
-) -> io::Result<()> {
-    let extra = name == b"JSON.TYPE" && ver == RespVersion::Resp3;
-    let modern = path.modern();
-    let missing = || {
-        if matches!(name, b"JSON.TYPE" | b"JSON.OBJKEYS" | b"JSON.OBJLEN") {
-            Ok(JsonAtom::Scalar(JsonScalar::Null))
-        } else {
-            Err(super::invalid("ERR Path does not exist"))
-        }
-    };
-    let mut work = exec.budget.collection_work();
-    let mut needle = None;
-    #[cfg(feature = "lua")]
-    if let Some(limits) = exec
-        .budget
-        .reply_limits()
-        .or_else(|| exec.sink.is_some().then_some(super::ReplyLimits::SERVICE))
-    {
-        let array = modern && values.is_some();
-        let mut atoms = smallvec::SmallVec::<[JsonAtom<'_>; 1]>::new();
-        let mut nodes = usize::from(extra) + usize::from(array);
-        let mut size = 8 + usize::from(extra) * 4 + usize::from(array) * 8;
-        let mut push = |atom| -> io::Result<()> {
-            nodes = nodes.saturating_add(1);
-            size = size.saturating_add(64);
-            if let JsonAtom::Keys(map) = &atom {
-                nodes = nodes.saturating_add(map.len());
-                if nodes > limits.nodes {
-                    return Err(super::invalid("ERR command reply exceeds budget"));
-                }
-                for key in map.keys() {
-                    if key.len() > limits.value_bytes {
-                        return Err(super::invalid("ERR command reply exceeds budget"));
-                    }
-                    size = size.saturating_add(key.len()).saturating_add(32);
-                    if size > limits.frame_bytes {
-                        return Err(super::invalid("ERR command reply exceeds budget"));
-                    }
-                }
-            }
-            if matches!(&atom, JsonAtom::Scalar(JsonScalar::Text(value)) if value.len() > limits.value_bytes)
-                || nodes > limits.nodes
-                || size > limits.frame_bytes
-            {
-                return Err(super::invalid("ERR command reply exceeds budget"));
-            }
-            atoms.push(atom);
-            Ok(())
-        };
-        match values {
-            None => push(JsonAtom::Scalar(JsonScalar::Null))?,
-            Some([]) if !modern => push(missing()?)?,
-            Some(values) => {
-                let selected = if modern { values } else { &values[..1] };
-                for node in selected {
-                    push(project_node(name, a, node, modern, &mut work, &mut needle)?)?;
-                }
-            }
-        }
-        if nodes > limits.nodes || size > limits.frame_bytes {
-            return Err(super::invalid("ERR command reply exceeds budget"));
-        }
-        let page = crate::engine::JsonReadPage {
-            atoms: &atoms,
-            array,
-            extra,
-            wire_bound: size,
-        };
-        if let Some(emit) = exec.sink.as_deref_mut() {
-            emit(out, crate::engine::ReadReply::JsonRead(&page));
-        } else {
-            page.append(out, ver);
-        }
-        return Ok(());
-    }
-    if extra {
-        count(out, b'*', 1);
-    }
-    let Some(values) = values else {
-        JsonAtom::Scalar(JsonScalar::Null).append(out, ver);
-        return Ok(());
-    };
-    if modern {
-        count(out, b'*', values.len());
-    } else if values.is_empty() {
-        missing()?.append(out, ver);
-        return Ok(());
-    }
-    let values = if modern { values } else { &values[..1] };
-    for node in values {
-        project_node(name, a, node, modern, &mut work, &mut needle)?.append(out, ver);
-    }
-    Ok(())
-}
-
-fn project_node<'v>(
-    name: &[u8],
-    a: Args<'_>,
-    node: &'v Value,
-    modern: bool,
-    work: &mut Option<usize>,
-    needle: &mut Option<Value>,
-) -> io::Result<JsonAtom<'v>> {
-    use JsonAtom::*;
-    use JsonScalar::*;
-    let scalar = match name {
-        b"JSON.TYPE" => Text(json_type(node)),
-        b"JSON.OBJKEYS" => {
-            return match node.as_object() {
-                Some(map) => Ok(Keys(map)),
-                None if modern => Ok(Scalar(Null)),
-                None => Err(super::invalid("ERR Path does not exist or not an object")),
-            };
-        }
-        b"JSON.ARRINDEX" => {
-            if let Some(array) = node.as_array() {
-                if needle.is_none() {
-                    *needle = Some(
-                        serde_json::from_slice(a.at(3))
-                            .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?,
-                    );
-                }
-                let needle = needle.as_ref().expect("parsed array search value");
-                let len = array.len() as i64;
-                let start: i64 = a.get(4).map(super::integer).transpose()?.unwrap_or(0);
-                let stop: i64 = a.get(5).map(super::integer).transpose()?.unwrap_or(0);
-                let offset = |i: i64| {
-                    if i < 0 {
-                        len.saturating_add(i).max(0)
-                    } else {
-                        i.min(len)
-                    }
-                };
-                let start = offset(start) as usize;
-                let end = if stop == 0 { len } else { offset(stop) } as usize;
-                let range = array.get(start..end);
-                if let Some(remaining) = work {
-                    *remaining = remaining
-                        .checked_sub(range.map_or(0, <[Value]>::len))
-                        .ok_or_else(|| {
-                            super::invalid("ERR script JSON array work exceeds budget")
-                        })?;
-                }
-                Integer(
-                    range
-                        .and_then(|s| s.iter().position(|v| v == needle))
-                        .map_or(-1, |i| (i + start) as i64),
-                )
-            } else if modern {
-                Null
-            } else {
-                return Err(super::invalid(
-                    "WRONGTYPE wrong type of path value - expected array",
-                ));
-            }
-        }
-        _ => {
-            let size = match name {
-                b"JSON.ARRLEN" => node.as_array().map(Vec::len),
-                b"JSON.OBJLEN" => node.as_object().map(serde_json::Map::len),
-                b"JSON.STRLEN" => node.as_str().map(str::len),
-                _ => unreachable!(),
-            };
-            if let Some(size) = size {
-                Integer(size as i64)
-            } else if modern {
-                Null
-            } else {
-                return Err(super::invalid(match name {
-                    b"JSON.ARRLEN" => "ERR Path does not exist or not an array",
-                    b"JSON.OBJLEN" => "WRONGTYPE wrong type of path value - expected object",
-                    _ => "WRONGTYPE wrong type of path value - expected string",
-                }));
-            }
-        }
-    };
-    Ok(Scalar(scalar))
-}
-
-pub(crate) fn render(out: &mut Vec<u8>, value: &Value, ver: RespVersion) -> io::Result<()> {
+fn render(out: &mut Vec<u8>, value: &Value, ver: RespVersion) -> io::Result<()> {
     if out.len() >= resp::MAX_FRAME {
         return Err(super::invalid("ERR JSON reply exceeds limit"));
     }

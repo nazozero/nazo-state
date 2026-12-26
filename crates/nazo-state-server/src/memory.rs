@@ -270,7 +270,7 @@ impl Engine for Memory {
     ) -> io::Result<R> {
         crate::indexing::borrowed_update(self, key, f)
     }
-    fn getdel<const TYPED: bool>(
+    fn getdel(
         &self,
         key: &[u8],
         out: &mut Vec<u8>,
@@ -295,17 +295,11 @@ impl Engine for Memory {
         }
         Ok(())
     }
-    fn getex(
-        &self,
-        key: &[u8],
-        at: Option<Instant>,
-        out: &mut Vec<u8>,
-        reply: impl FnOnce(&mut Vec<u8>, Option<&[u8]>) -> bool,
-    ) -> io::Result<()> {
+    fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
         // bulk writes the bounded error reply on failure. In that case the
         // deadline callback aborts, just as the generic engine returns Keep.
         self.native_expire_if(key, at, |entry| {
-            Ok(reply(out, entry.map(|e| e.value)) && entry.is_some())
+            Ok(crate::engine::string_bulk(out, entry.map(|e| e.value)) && entry.is_some())
         })?;
         Ok(())
     }

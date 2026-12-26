@@ -1,11 +1,10 @@
-use super::{Adapter, Args, Change, Engine, Native, ReplySink, invalid, io, resp};
+use super::{Adapter, Args, Change, Engine, Native, int, invalid, io, resp};
 use nazo_state::native::{HyperLogLog, encode_owned_string};
 pub(super) fn run<E: Engine>(
     engine: &E,
     name: &[u8],
     a: Args<'_>,
     out: &mut Vec<u8>,
-    sink: &mut ReplySink<'_>,
 ) -> io::Result<bool> {
     let n = a.len();
     if name == b"PFSELFTEST" {
@@ -106,15 +105,14 @@ pub(super) fn run<E: Engine>(
         resp::wrong_arity(out, name);
         return Ok(true);
     }
-    let db = Native::new(Adapter::new(engine));
+    let db = Native::new(Adapter(engine));
     if name == b"PFADD" {
-        super::scalar_integer(
-            sink,
+        int(
             out,
             db.pfadd(a.at(1), &a.tail(2).collect::<Vec<_>>())? as i64,
         )
     } else if name == b"PFCOUNT" && n == 2 {
-        super::scalar_integer(sink, out, db.pfcount(a.at(1))? as i64)
+        int(out, db.pfcount(a.at(1))? as i64)
     } else {
         let mut keys: Vec<_> = a.tail(1).collect();
         keys.sort_unstable();
@@ -122,8 +120,6 @@ pub(super) fn run<E: Engine>(
         if keys.len() > nazo_state::MAX_READ_KEYS {
             return Err(invalid("ERR too many keys"));
         }
-        // The existing MAX_READ_KEYS bound also bounds script work: each
-        // sketch has exactly 16,384 registers regardless of encoded size.
         let merge = |values: &[Option<&[u8]>]| -> io::Result<HyperLogLog> {
             let mut result = HyperLogLog::decode(None)?;
             for value in values {
@@ -134,7 +130,7 @@ pub(super) fn run<E: Engine>(
         if name == b"PFCOUNT" {
             let value =
                 engine.read_many_dyn(&keys, |values| merge(values).map(|h| h.estimate()))??;
-            super::scalar_integer(sink, out, value as i64);
+            int(out, value as i64);
         } else {
             if !engine.atomic_commands() {
                 return Err(invalid(
@@ -153,7 +149,7 @@ pub(super) fn run<E: Engine>(
                 .into();
                 Ok((edits, ()))
             })?;
-            super::scalar_ok(sink, out);
+            out.extend_from_slice(resp::OK);
         }
     }
     Ok(true)

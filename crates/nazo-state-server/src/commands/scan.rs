@@ -133,13 +133,7 @@ fn unsigned(value: &[u8]) -> Option<u64> {
     })
 }
 
-pub(crate) fn run<const TYPED: bool>(
-    db: &impl Engine,
-    a: Args<'_>,
-    out: &mut Vec<u8>,
-    budget: impl crate::commands::CommandBudget,
-    emit: impl FnOnce(&mut Vec<u8>, crate::engine::ReadReply<'_>),
-) -> io::Result<()> {
+pub(crate) fn run(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     if a.len() < 2 {
         resp::wrong_arity(out, a.at(0));
         return Ok(());
@@ -173,8 +167,6 @@ pub(crate) fn run<const TYPED: bool>(
         }
     }
     let mut keys = Vec::new();
-    #[cfg(feature = "lua")]
-    let mut page = TYPED.then(|| super::iterate::ScanPage::new(budget.reply_limits()));
     let mut found = 0;
     let mut work = MATCH_WORK;
     let next = db.scan_keys(0, cursor, count, |key, value| {
@@ -198,15 +190,8 @@ pub(crate) fn run<const TYPED: bool>(
                 "SCAN reply exceeds service limit",
             ));
         }
-        found += 1;
-        #[cfg(feature = "lua")]
-        if let Some(page) = page.as_mut() {
-            page.push(key)?;
-            return Ok(page.wire_bound() < SOFT_REPLY_BYTES
-                && found < count
-                && work > MATCH_WORK / 2);
-        }
         bulk(&mut keys, Some(key));
+        found += 1;
         Ok(keys.len() < SOFT_REPLY_BYTES && found < count && work > MATCH_WORK / 2)
     });
     let next = match next {
@@ -218,13 +203,6 @@ pub(crate) fn run<const TYPED: bool>(
         }
         Err(e) => return Err(e),
     };
-    #[cfg(feature = "lua")]
-    if let Some(mut page) = page {
-        page.cursor = next.to_string();
-        emit(out, crate::engine::ReadReply::Scan(&mut page));
-        return Ok(());
-    }
-    let _ = (budget, emit);
     out.extend_from_slice(b"*2\r\n");
     bulk(out, Some(next.to_string().as_bytes()));
     out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', found as i64));
@@ -237,47 +215,8 @@ pub(crate) fn binary_matches(glob: &[u8], key: &[u8]) -> bool {
     matches(&pattern(glob), key, &mut work).unwrap_or(false)
 }
 
-pub(super) fn all_keys(
-    db: &impl Engine,
-    glob: &[u8],
-    out: &mut Vec<u8>,
-    execution: &mut super::NativeExecution<'_, impl crate::commands::CommandBudget>,
-    version: crate::resp_codec::RespVersion,
-) -> io::Result<()> {
-    if execution
-        .budget
-        .pattern_bytes()
-        .is_some_and(|limit| glob.len() > limit)
-    {
-        return Err(super::invalid("ERR script key pattern exceeds work budget"));
-    }
+pub(super) fn all_keys(db: &impl Engine, glob: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     let tokens = pattern(glob);
-    #[cfg(feature = "lua")]
-    if execution.sink.is_some() {
-        let mut page = super::iterate::ScanPage::new(execution.budget.reply_limits());
-        let mut work = MATCH_WORK;
-        let mut visited = 0usize;
-        db.visit_live_rows(&mut |key, _| {
-            visited += 1;
-            if execution
-                .budget
-                .collection_work()
-                .is_some_and(|limit| visited > limit)
-            {
-                return Err(super::invalid(
-                    "ERR script keyspace scan exceeds work budget",
-                ));
-            }
-            if matches(&tokens, key, &mut work)? {
-                page.push(key)?;
-            }
-            Ok(())
-        })?;
-        let keys: Vec<_> = page.items().map(Some).collect();
-        super::projected_items(execution, out, &keys, version, false)?;
-        return Ok(());
-    }
-    let _ = version;
     let mut budget = crate::resp::MAX_FRAME.saturating_mul(16);
     let mut array = super::Aggregate::new(out, b'*');
     let mut count = 0;

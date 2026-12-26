@@ -84,34 +84,6 @@ impl<B: NativeBackend> Native<B> {
             Ok(bounds.len())
         })
     }
-    /// Traverse borrowed values from either end in logical index order.
-    /// Returning false stops before the next value is read.
-    pub fn visit_list_direction(
-        &self,
-        key: &[u8],
-        left: bool,
-        max: usize,
-        mut visit: impl FnMut(usize, &[u8]) -> io::Result<bool>,
-    ) -> io::Result<()> {
-        self.0.native_set_read(key, |source| {
-            match source {
-                super::SetView::List(view) => view.visit_direction(left, max, &mut visit)?,
-                super::SetView::Bytes(raw) => {
-                    let mut view = ListView::open(raw)?;
-                    let length = view.h.count;
-                    for step in 0..length.min(max) {
-                        let index = if left { step } else { length - 1 - step };
-                        if !visit(index, &view.one(left)?)? {
-                            break;
-                        }
-                    }
-                }
-                _ => return Err(super::wrong_type()),
-            }
-            Ok(())
-        })
-    }
-
     pub fn lrange(&self, key: &[u8], start: i64, stop: i64) -> io::Result<Vec<Vec<u8>>> {
         let mut values = Vec::new();
         self.visit_lrange(key, start, stop, |v| {

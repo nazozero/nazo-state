@@ -97,13 +97,10 @@ macro_rules! define_dyn_engine {
                 at: Option<Instant>,
                 accept: &mut dyn FnMut(Option<Instant>) -> bool,
             ) -> io::Result<bool>;
-            fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>,
-                reply: &mut dyn FnMut(&mut Vec<u8>, Option<&[u8]>) -> bool) -> io::Result<()>;
             fn getdel(
                 &self,
                 key: &[u8],
                 out: &mut Vec<u8>,
-                typed: bool,
                 emit: &mut GetDelEmit<'_>,
             ) -> io::Result<()>;
         }
@@ -160,22 +157,13 @@ macro_rules! define_dyn_engine {
             ) -> io::Result<bool> {
                 <E as Engine>::expire_if(self, key, at, accept)
             }
-            fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>,
-                reply: &mut dyn FnMut(&mut Vec<u8>, Option<&[u8]>) -> bool) -> io::Result<()> {
-                <E as Engine>::getex(self, key, at, out, reply)
-            }
             fn getdel(
                 &self,
                 key: &[u8],
                 out: &mut Vec<u8>,
-                typed: bool,
                 emit: &mut GetDelEmit<'_>,
             ) -> io::Result<()> {
-                if typed {
-                    <E as Engine>::getdel::<true>(self, key, out, emit)
-                } else {
-                    <E as Engine>::getdel::<false>(self, key, out, emit)
-                }
+                <E as Engine>::getdel(self, key, out, emit)
             }
         }
 
@@ -270,12 +258,7 @@ macro_rules! define_dyn_engine {
                 self.0
                     .expire_if(key, at, &mut |old| accept.take().unwrap()(old))
             }
-            fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>,
-                reply: impl FnOnce(&mut Vec<u8>, Option<&[u8]>) -> bool) -> io::Result<()> {
-                let mut reply = Some(reply);
-                self.0.getex(key, at, out, &mut |out, value| reply.take().unwrap()(out, value))
-            }
-            fn getdel<const TYPED: bool>(
+            fn getdel(
                 &self,
                 key: &[u8],
                 out: &mut Vec<u8>,
@@ -283,7 +266,7 @@ macro_rules! define_dyn_engine {
             ) -> io::Result<()> {
                 let mut emit = Some(emit);
                 self.0
-                    .getdel(key, out, TYPED, &mut |out, value| emit.take().unwrap()(out, value))
+                    .getdel(key, out, &mut |out, value| emit.take().unwrap()(out, value))
             }
         }
     };
@@ -358,6 +341,7 @@ define_dyn_engine! {
         fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
         fn contains_key(&self, key: &[u8]) -> io::Result<bool>;
         fn replace_if_present(&self, key: &[u8], value: &[u8]) -> io::Result<bool>;
+        fn getex(&self,key:&[u8],at:Option<Instant>,out:&mut Vec<u8>)->io::Result<()>;
         fn sweep(&self) -> io::Result<()>;
     }
     visit_once {
@@ -366,9 +350,6 @@ define_dyn_engine! {
             read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R => EntryVisitor<'_>
         );
         fn get(&self, key: &[u8];
-            f: impl FnOnce(Option<&[u8]>) -> R => BytesVisitor<'_>
-        );
-        fn get_projected(&self, key: &[u8];
             f: impl FnOnce(Option<&[u8]>) -> R => BytesVisitor<'_>
         );
         #[cfg(feature = "search")]

@@ -109,7 +109,6 @@ impl Cursors {
         count: Option<usize>,
         v: RespVersion,
         out: &mut Vec<u8>,
-        execution: &mut crate::commands::NativeExecution<'_>,
     ) -> io::Result<()> {
         let p = self
             .pages
@@ -120,26 +119,16 @@ impl Cursors {
             return Err(invalid("ERR cursor count must be positive"));
         }
         let before = p.continuation.size();
-        let result = p.continuation.read(
-            context.db,
-            context.id,
-            context.index,
-            count,
-            execution.budget,
-        );
+        let result = p
+            .continuation
+            .read(context.db, context.id, context.index, count);
         let emitted = before - p.continuation.size();
         p.bytes -= emitted;
         self.bytes -= emitted;
         let (values, total, done) = result?;
-        aggregate::emit_page(
-            values,
-            total,
-            p.prefix_expansions_limited,
-            Some(if done { 0 } else { id }),
-            v,
-            out,
-            execution,
-        )?;
+        out.extend_from_slice(b"*2\r\n");
+        aggregate::emit(&values, total, p.prefix_expansions_limited, v, out)?;
+        resp::int(out, if done { 0 } else { id as i64 });
         p.deadline = Instant::now() + p.idle;
         self.next_expiry = Some(
             self.next_expiry
@@ -151,7 +140,6 @@ impl Cursors {
         Ok(())
     }
 }
-#[allow(clippy::too_many_arguments)]
 pub(super) fn start(
     context: Context<'_, impl Engine>,
     cursors: &Mutex<Cursors>,
@@ -160,17 +148,14 @@ pub(super) fn start(
     result: Results,
     v: RespVersion,
     out: &mut Vec<u8>,
-    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
     let Some(page) = result.page else {
-        return aggregate::emit_page(
-            result.rows,
+        return aggregate::emit(
+            &result.rows,
             result.total,
             result.prefix_expansions_limited,
-            None,
             v,
             out,
-            execution,
         );
     };
     let mut cursors = cursors.lock().unwrap_or_else(|p| p.into_inner());
@@ -224,13 +209,12 @@ pub(super) fn start(
             prefix_expansions_limited: result.prefix_expansions_limited,
         },
     );
-    if let Err(e) = cursors.emit(context, id, None, v, out, execution) {
+    if let Err(e) = cursors.emit(context, id, None, v, out) {
         cursors.remove(id);
         return Err(e);
     }
     Ok(())
 }
-#[allow(clippy::too_many_arguments)]
 pub(super) fn command(
     db: &impl Engine,
     database: nazo_state::DatabaseId,
@@ -239,7 +223,6 @@ pub(super) fn command(
     a: Args<'_>,
     v: RespVersion,
     out: &mut Vec<u8>,
-    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
     if a.len() < 4 {
         let name = match a.get(1) {
@@ -261,11 +244,6 @@ pub(super) fn command(
             return Err(invalid("ERR cursor GC expects zero"));
         }
         let n = cursors.expire();
-        #[cfg(feature = "lua")]
-        if let Some(emit) = execution.sink.as_deref_mut() {
-            emit(out, crate::engine::ReadReply::Integer(n as i64));
-            return Ok(());
-        }
         resp::int(out, n as i64);
         return Ok(());
     }
@@ -288,11 +266,6 @@ pub(super) fn command(
         }
         let _ = page;
         cursors.remove(id);
-        #[cfg(feature = "lua")]
-        if let Some(emit) = execution.sink.as_deref_mut() {
-            emit(out, crate::engine::ReadReply::Status(b"OK"));
-            return Ok(());
-        }
         out.extend_from_slice(resp::OK);
         return Ok(());
     }
@@ -330,7 +303,6 @@ pub(super) fn command(
         count,
         v,
         out,
-        execution,
     );
     if result.is_err() {
         cursors.remove(id);

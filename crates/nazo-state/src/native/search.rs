@@ -140,21 +140,12 @@ impl QueryOptions {
     }
 }
 
-/// A query deadline is an application outcome, distinct from transport or
-/// storage I/O timeouts. Preserve the I/O kind for native partial-result logic.
-#[derive(Debug)]
-pub struct QueryTimeout;
-
-impl std::fmt::Display for QueryTimeout {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("SEARCH_TIMEOUT Timeout limit was reached")
-    }
-}
-impl std::error::Error for QueryTimeout {}
-
 fn check_deadline(deadline: Option<Instant>) -> io::Result<()> {
     if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
-        return Err(io::Error::new(io::ErrorKind::TimedOut, QueryTimeout));
+        return Err(io::Error::new(
+            io::ErrorKind::TimedOut,
+            "SEARCH_TIMEOUT Timeout limit was reached",
+        ));
     }
     Ok(())
 }
@@ -2072,15 +2063,8 @@ impl SearchIndex {
     }
 
     pub fn words(&self) -> BTreeMap<&[u8], usize> {
-        self.words_bounded(usize::MAX)
-            .expect("unlimited word enumeration")
-    }
-    pub fn words_bounded(&self, work_limit: usize) -> io::Result<BTreeMap<&[u8], usize>> {
         let mut words = BTreeMap::new();
-        for (seen, ((i, term), rows)) in self.data.terms.iter().enumerate() {
-            if seen >= work_limit {
-                return Err(crate::resource_limit("spelling query exceeds work budget"));
-            }
+        for ((i, term), rows) in &self.data.terms {
             if matches!(self.schema.fields[*i].kind, FieldKind::Text)
                 && !term.starts_with(b"+")
                 && !term.starts_with(b"~")
@@ -2088,26 +2072,22 @@ impl SearchIndex {
                 *words.entry(term.as_slice()).or_default() += rows.len();
             }
         }
-        Ok(words)
+        words
     }
     pub fn tags(&self, name: &[u8]) -> io::Result<Vec<&[u8]>> {
-        self.tags_bounded(name, usize::MAX)
-    }
-    pub fn tags_bounded(&self, name: &[u8], max_results: usize) -> io::Result<Vec<&[u8]>> {
         let i = self
             .field(name)
             .map_err(|_| invalid("SEARCH_ATTR_BAD No such field"))?;
         if !matches!(self.schema.fields[i].kind, FieldKind::Tag(_)) {
             return Err(invalid("SEARCH_ATTR_BAD Not a tag field"));
         }
-        let mut tags = Vec::new();
-        for ((_, term), _) in self.data.terms.range((i, Vec::new())..(i + 1, Vec::new())) {
-            if tags.len() >= max_results {
-                return Err(crate::resource_limit("command reply exceeds budget"));
-            }
-            tags.push(term.as_slice());
-        }
-        Ok(tags)
+        Ok(self
+            .data
+            .terms
+            .keys()
+            .filter(|(field, _)| *field == i)
+            .map(|(_, s)| s.as_slice())
+            .collect())
     }
     fn field(&self, name: &[u8]) -> io::Result<usize> {
         self.schema
@@ -2226,20 +2206,6 @@ impl SearchIndex {
         filters: &[QueryFilter<'_>],
         parameters: Option<&QueryParameters<'_>>,
     ) -> io::Result<QueryResults<'a>> {
-        self.query_with_key_filter(filter, knn, options, filters, parameters, None)
-    }
-
-    /// Restrict the query's document domain before scoring and KNN selection.
-    /// Names are logical display names, not private posting identities.
-    pub fn query_with_key_filter<'a>(
-        &'a self,
-        filter: &[u8],
-        knn: Option<Knn<'_>>,
-        options: QueryOptions,
-        filters: &[QueryFilter<'_>],
-        parameters: Option<&QueryParameters<'_>>,
-        keys: Option<&BTreeSet<&[u8]>>,
-    ) -> io::Result<QueryResults<'a>> {
         self.observe_query(options.dialect);
         let plan = self.filter(filter, options, filters, parameters)?;
         // The wildcard in a pure vector query selects candidates, but is not
@@ -2247,8 +2213,6 @@ impl SearchIndex {
         let vector_only =
             knn.is_some() && matches!(plan.scoring.as_slice(), [selection::ScorePart::Virtual]);
         let include = |key: &[u8]| plan.hits.as_ref().is_none_or(|s| s.contains(key));
-        let name_allowed =
-            |doc: &Document| keys.is_none_or(|keys| keys.contains(doc.name.as_slice()));
         let rank = |doc: &Document| {
             if !plan.rank_by_score && !options.scores_requested && !options.explain_scores {
                 Ok((0., None))
@@ -2302,10 +2266,7 @@ impl SearchIndex {
                             .last()
                             .is_some_and(|(_, d)| *d > radius + radius.abs() * epsilon)
                     });
-                    candidates.retain(|(n, _)| {
-                        include(n)
-                            && keys.is_none_or(|_| self.data.docs.get(n).is_some_and(name_allowed))
-                    });
+                    candidates.retain(|(n, _)| include(n));
                     if limit == size
                         || outside
                         || (knn.range.is_none() && candidates.len() >= knn.count)
@@ -2325,7 +2286,7 @@ impl SearchIndex {
                     if ordinal & 255 == 0 {
                         options.check_deadline()?;
                     }
-                    if !include(name) || !name_allowed(document) {
+                    if !include(name) {
                         continue;
                     }
                     let Some(coordinates) = document.vectors.get(&i) else {
@@ -2391,9 +2352,6 @@ impl SearchIndex {
             } else {
                 self.data.docs.iter().collect::<Vec<_>>()
             };
-            if keys.is_some() {
-                docs.retain(|(_, document)| name_allowed(document));
-            }
             docs.sort_unstable_by(|(ka, a), (kb, b)| a.order.cmp(&b.order).then(ka.cmp(kb)));
             for (ordinal, (name, doc)) in docs.into_iter().enumerate() {
                 if ordinal & 255 == 0 {

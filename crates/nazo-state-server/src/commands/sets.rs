@@ -1,30 +1,8 @@
 use super::{
-    Adapter, Aggregate, Args, Engine, Native, NativeBackend, NativeExecution, RespVersion, count,
-    int, integer, invalid, io, resp,
+    Adapter, Aggregate, Args, Engine, Native, NativeBackend, RespVersion, count, int, integer,
+    invalid, io, resp,
 };
-use nazo_state::native::{SetOperation, combine_set_values, combine_set_values_bounded};
-
-pub(super) fn membership(
-    db: &Native<impl NativeBackend>,
-    args: Args<'_>,
-    out: &mut Vec<u8>,
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
-    version: RespVersion,
-) -> io::Result<()> {
-    let answers = db.smismember(args.at(1), &args.tail(2).collect::<Vec<_>>())?;
-    #[cfg(feature = "lua")]
-    if exec.sink.is_some() {
-        let numbers: smallvec::SmallVec<[i64; 8]> = answers.into_iter().map(i64::from).collect();
-        super::numeric_slice(&mut exec.sink, out, &numbers, version);
-        return Ok(());
-    }
-    let _ = (exec, version);
-    count(out, b'*', answers.len());
-    for answer in answers {
-        int(out, answer as i64);
-    }
-    Ok(())
-}
+use nazo_state::native::{SetOperation, combine_set_values};
 
 pub(super) fn run<E: Engine>(
     engine: &E,
@@ -32,7 +10,6 @@ pub(super) fn run<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    mut exec: NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
     let n = a.len();
     if name == b"SMISMEMBER" {
@@ -40,7 +17,12 @@ pub(super) fn run<E: Engine>(
             resp::wrong_arity(out, name);
             return Ok(true);
         }
-        membership(&Native::new(Adapter::new(engine)), a, out, &mut exec, ver)?;
+        let answers =
+            Native::new(Adapter(engine)).smismember(a.at(1), &a.tail(2).collect::<Vec<_>>())?;
+        count(out, b'*', answers.len());
+        for answer in answers {
+            int(out, answer as i64)
+        }
         return Ok(true);
     }
     if name == b"SMOVE" {
@@ -53,13 +35,8 @@ pub(super) fn run<E: Engine>(
                 "ERR atomic commands unavailable in this persistence mode",
             ));
         }
-        let db = Native::new(Adapter::new(engine));
-        let moved = if let Some(max_work) = exec.budget.collection_work() {
-            db.smove_bounded(a.at(1), a.at(2), a.at(3), max_work)?
-        } else {
-            db.smove(a.at(1), a.at(2), a.at(3))?
-        };
-        super::scalar_integer(&mut exec.sink, out, moved as i64);
+        let moved = Native::new(Adapter(engine)).smove(a.at(1), a.at(2), a.at(3))?;
+        int(out, moved as i64);
         return Ok(true);
     }
     let store = matches!(name, b"SUNIONSTORE" | b"SINTERSTORE" | b"SDIFFSTORE");
@@ -114,17 +91,10 @@ pub(super) fn run<E: Engine>(
                 "ERR atomic commands unavailable in this persistence mode",
             ));
         }
-        let db = Native::new(Adapter::new(engine));
-        let length = if let Some(max_work) = exec.budget.collection_work() {
-            db.set_store_bounded(a.at(1), &source, operation, max_work)?
-        } else {
-            db.set_store(a.at(1), &source, operation)?
-        };
-        super::scalar_integer(&mut exec.sink, out, length as i64);
+        let length = Native::new(Adapter(engine)).set_store(a.at(1), &source, operation)?;
+        int(out, length as i64);
     } else {
-        if exec.budget.collection_work().is_none()
-            && exec.sink.is_none()
-            && matches!(operation, SetOperation::Intersection)
+        if matches!(operation, SetOperation::Intersection)
             && let Some(backend) = engine.set_backend()
         {
             if cardinal {
@@ -156,15 +126,10 @@ pub(super) fn run<E: Engine>(
             }
         }
         engine.read_many_dyn(&source, |values| -> io::Result<()> {
-            let now = Adapter::new(engine).native_time_millis();
-            let result = if let Some(max_work) = exec.budget.collection_work() {
-                combine_set_values_bounded(values, operation, now, max_work)?
-            } else {
-                combine_set_values(values, operation, now)?
-            };
+            let result =
+                combine_set_values(values, operation, Adapter(engine).native_time_millis())?;
             if cardinal {
-                super::scalar_integer(
-                    &mut exec.sink,
+                int(
                     out,
                     if limit == 0 {
                         result.len()
@@ -173,19 +138,6 @@ pub(super) fn run<E: Engine>(
                     } as i64,
                 )
             } else {
-                if exec
-                    .budget
-                    .reply_items()
-                    .is_some_and(|max| result.len() > max)
-                {
-                    return Err(invalid("ERR command reply exceeds budget"));
-                }
-                #[cfg(feature = "lua")]
-                if exec.sink.is_some() {
-                    let values: smallvec::SmallVec<[Option<&[u8]>; 8]> =
-                        result.keys().map(|member| Some(*member)).collect();
-                    return super::projected_items(&mut exec, out, &values, ver, true);
-                }
                 let mut aggregate = Aggregate::new(
                     out,
                     if ver == RespVersion::Resp3 {

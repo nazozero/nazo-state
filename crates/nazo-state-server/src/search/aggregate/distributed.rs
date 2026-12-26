@@ -6,9 +6,7 @@ use super::{
     projected, query,
 };
 #[cfg(feature = "cluster")]
-use super::{Budget, Evaluation, Input, RespVersion, Row, Source, charge, invalid, pipeline};
-#[cfg(feature = "cluster")]
-use crate::commands::CommandBudget as _;
+use super::{Evaluation, Input, RespVersion, Row, Source, charge, invalid, pipeline};
 use crate::{
     engine::Engine,
     search::{config::Settings, loader},
@@ -135,7 +133,7 @@ pub(crate) struct Plan {
     settings: Settings,
     limited: bool,
     shard: usize,
-    charged: Budget,
+    charged: usize,
     rows: Vec<Row<'static>>,
     neighbours: Vec<(f64, Vec<u8>)>,
     k: Option<usize>,
@@ -170,7 +168,7 @@ impl Plan {
             settings,
             limited: false,
             shard: 0,
-            charged: Budget::new(crate::commands::ExecutionBudget::Service.aggregation_bytes()),
+            charged: 0,
             rows: vec![],
             neighbours: vec![],
             k,
@@ -309,9 +307,8 @@ impl Plan {
                     modern: version == RespVersion::Resp3,
                 },
                 prefix_expansions_limited: self.limited,
+                settings: &self.settings,
                 dialect,
-                memory_bytes: crate::commands::ExecutionBudget::Service.aggregation_bytes(),
-                group_limit: self.settings.max_groups,
             },
             self.charged,
         )?;
@@ -328,10 +325,6 @@ impl Plan {
             result,
             version,
             &mut out,
-            &mut crate::commands::NativeExecution {
-                budget: crate::commands::ExecutionBudget::Service,
-                sink: None,
-            },
         )?;
         Ok(out)
     }

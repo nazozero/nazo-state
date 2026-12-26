@@ -68,13 +68,9 @@ def boundaries(binary):
                                   1, "large") == ["+", "QUEUED"]
             assert client.request("GET", "absent") == ["+", "QUEUED"]
             reply = client.request("EXEC")
-            # STRLEN reads only a fixed-size projection; GET would transfer
-            # the oversized value to Lua. The actual data materialization,
-            # not the underlying row size alone, controls admission.
-            assert reply[0] == "*" and len(reply[1]) == 4, reply
-            assert reply[1][:2] == [["+", "OK"], [":", "1048577"]], reply
-            assert reply[1][2][0] == "-" and reply[1][2][1].startswith(
-                "ERR script key exceeds the configured value limit"), reply
+            assert reply[0] == "*" and len(reply[1]) == 4
+            assert reply[1][:2] == [["+", "OK"], [":", "1048577"]]
+            assert reply[1][2] == ["$", "78" * 1048577]
             assert reply[1][3] == ["$", None], reply
 
 

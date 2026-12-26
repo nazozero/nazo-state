@@ -5,12 +5,11 @@ use super::{
     expression::{Expr, Value},
     invalid,
 };
-use crate::commands::CommandBudget as _;
 use crate::{
     commands::Adapter,
     engine::Engine,
-    pipeline::{Rows, Staged},
-    resp::Args,
+    pipeline::Staged,
+    resp::{self, Args},
     transaction::ScopeRows,
 };
 use nazo_state::{
@@ -117,7 +116,6 @@ struct Mutation<'a> {
     canonical: &'a [u8],
     fields: &'a [(&'a [u8], &'a [u8])],
     catalog_written: Cell<bool>,
-    scan_limits: Option<(usize, usize)>,
 }
 struct Decision {
     exists: bool,
@@ -212,7 +210,6 @@ impl Mutation<'_> {
                 &aliases,
                 catalog::SaveOptions {
                     scan: catalog::Scan::Skip,
-                    scan_limits: self.scan_limits,
                     ..Default::default()
                 },
             )?;
@@ -222,7 +219,7 @@ impl Mutation<'_> {
             db.indexed_update(physical, WriteIntent::All, |_| (Change::Delete, ()))?;
         }
         if !self.fields.is_empty() {
-            Native::new(Adapter::new(db)).hset_multiple(physical, self.fields)?;
+            Native::new(Adapter(db)).hset_multiple(physical, self.fields)?;
         }
         Ok(decision)
     }
@@ -235,16 +232,7 @@ pub(super) fn execute<E: Engine>(
     canonical: &[u8],
     a: Args<'_>,
     out: &mut Vec<u8>,
-    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
-    let max_value_bytes = execution.budget.max_value_bytes();
-    let scan_limits = execution.budget.collection_work().zip(max_value_bytes);
-    if let Some(max_bytes) = max_value_bytes {
-        state.check_mutation_size(a, max_bytes)?;
-        id.with_key(a.at(2), |physical| {
-            db.routing_entry(physical, db.command_time(), |_| ())
-        })?;
-    }
     let options = Options::parse(a)?;
     let mut schema = state.indices.get(canonical).unwrap().schema().clone();
     let previous = schema.clone();
@@ -278,28 +266,18 @@ pub(super) fn execute<E: Engine>(
         canonical,
         fields: &fields,
         catalog_written: Cell::new(false),
-        scan_limits,
     };
     let result = id.with_key(a.at(2), |physical| {
-        if db.is_staged() && max_value_bytes.is_none() {
+        if db.is_staged() {
             mutation.apply(db, state, physical)
         } else {
             db.index_projection_scope(|read| {
                 let mut rows = ScopeRows::new(read);
-                let result = {
-                    let stage = Staged::new(&[], &mut rows)
-                        .with_memory_view(db.memory_view())
-                        .with_index_state(db)
-                        .with_lazy_expiry(db.lazy_expiry_enabled());
-                    mutation.apply(&stage, state, physical)?
-                };
-                if let Some(max_bytes) = max_value_bytes
-                    && rows
-                        .lookup(physical)
-                        .is_some_and(|entry| entry.value.len() > max_bytes)
-                {
-                    return Err(invalid("ERR value exceeds budget"));
-                }
+                let stage = Staged::new(&[], &mut rows)
+                    .with_memory_view(db.memory_view())
+                    .with_index_state(db)
+                    .with_lazy_expiry(db.lazy_expiry_enabled());
+                let result = mutation.apply(&stage, state, physical)?;
                 let (edits, _) = rows.finish();
                 Ok((edits, result))
             })
@@ -316,11 +294,6 @@ pub(super) fn execute<E: Engine>(
         }
     };
     if !decision.accepted {
-        #[cfg(feature = "lua")]
-        if let Some(emit) = execution.sink.as_deref_mut() {
-            emit(out, crate::engine::ReadReply::Status(b"NOADD"));
-            return Ok(());
-        }
         out.extend_from_slice(b"+NOADD\r\n");
         return Ok(());
     }
@@ -359,6 +332,6 @@ pub(super) fn execute<E: Engine>(
             crate::replication::effects::canonical_sequence(&[&[b"DEL", a.at(2)], &words]);
         }
     }
-    super::catalog_status(out, execution);
+    out.extend_from_slice(resp::OK);
     Ok(())
 }

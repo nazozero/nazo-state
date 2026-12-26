@@ -57,7 +57,7 @@ fn cached_socket_uses_new_timeout_and_preserves_restore_frames() -> std::io::Res
             expires_at: None,
         },
     };
-    let mut dump = crate::rdb::object_at(b"v", b"k", false, crate::rdb::ObjectBudget::UNBOUNDED)?;
+    let mut dump = crate::rdb::object_at(b"v", b"k", false)?;
     dump.extend_from_slice(&17_u16.to_le_bytes());
     dump.extend_from_slice(&crate::rdb::crc64(&dump).to_le_bytes());
     for (cluster, verb) in [(false, "RESTORE"), (true, "RESTORE-ASKING")] {

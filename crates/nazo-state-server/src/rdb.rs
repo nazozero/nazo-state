@@ -395,7 +395,8 @@ pub(crate) fn string_out(out: &mut Vec<u8>, s: &[u8]) {
     len(out, s.len() as u64);
     out.extend_from_slice(s);
 }
-pub(crate) fn dump(mut v: Vec<u8>) -> Vec<u8> {
+pub(crate) fn dump(object: &[u8]) -> Vec<u8> {
+    let mut v = object.to_vec();
     v.extend_from_slice(&17_u16.to_le_bytes());
     v.extend_from_slice(&crc64(&v).to_le_bytes());
     v
@@ -403,24 +404,12 @@ pub(crate) fn dump(mut v: Vec<u8>) -> Vec<u8> {
 
 #[cfg(test)]
 pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
-    object_at(value, b"", false, ObjectBudget::UNBOUNDED)
-}
-#[derive(Clone, Copy)]
-pub(crate) struct ObjectBudget {
-    pub(crate) output: usize,
-    pub(crate) work: Option<usize>,
-}
-impl ObjectBudget {
-    pub(crate) const UNBOUNDED: Self = Self {
-        output: usize::MAX,
-        work: None,
-    };
+    object_at(value, b"", false)
 }
 pub(crate) fn object_at(
     value: &[u8],
     _logical_key: &[u8],
     _full_snapshot: bool,
-    budget: ObjectBudget,
 ) -> io::Result<Vec<u8>> {
     use nazo_state::EntryRef;
     use nazo_state::native::{Native, NativeBackend};
@@ -468,7 +457,7 @@ pub(crate) fn object_at(
                 Ok(())
             })?;
         }
-        "stream" => stream::encode(value, &mut out, budget)?,
+        "stream" => stream::encode(value, &mut out)?,
         "array" => array::save(value, &mut out)?,
         "bitmap" => {
             let bitmap = nazo_state::native::BitmapView::new(value)?;
@@ -489,11 +478,11 @@ pub(crate) fn object_at(
         #[cfg(feature = "timeseries")]
         "TSDB-TYPE" => timeseries::save(value, _logical_key, _full_snapshot, &mut out)?,
         #[cfg(feature = "json")]
-        "ReJSON-RL" => json::save(value, &mut out, budget.output)?,
+        "ReJSON-RL" => json::save(value, &mut out)?,
         #[cfg(feature = "search")]
         "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
         #[cfg(feature = "vector")]
-        "vectorset" => vector::save(value, &mut out, budget.output)?,
+        "vectorset" => vector::save(value, &mut out)?,
         "set" => subkeys::set(value, native.scard(b"")?, &mut out)?,
         "hash" => subkeys::hash(value, native.hlen(b"")?, &mut out)?,
         "zset" => {
@@ -510,9 +499,6 @@ pub(crate) fn object_at(
                 "RDB encoding of {kind} is unavailable"
             )));
         }
-    }
-    if out.len() > budget.output {
-        return Err(io::Error::other("script dump exceeds reply budget"));
     }
     Ok(out)
 }
@@ -811,30 +797,15 @@ pub(crate) fn timeseries_dump(raw: &[u8]) -> io::Result<Vec<u8>> {
     Ok(value)
 }
 
-#[cfg(any(test, feature = "timeseries"))]
 fn restored_object(
     object: &[u8],
     version: u16,
     stream_config: nazo_state::native::StreamConfig,
     array_config: nazo_state::native::ArrayConfig,
 ) -> io::Result<Vec<u8>> {
-    restored_object_bounded(object, version, stream_config, array_config, usize::MAX)
-}
-
-fn restored_object_bounded(
-    object: &[u8],
-    version: u16,
-    stream_config: nazo_state::native::StreamConfig,
-    array_config: nazo_state::native::ArrayConfig,
-    max_work_bytes: usize,
-) -> io::Result<Vec<u8>> {
     let mut s = object;
     let tag = take(&mut s, 1).map_err(|_| io::Error::other("Bad data format"))?[0];
-    let mut budget = object
-        .len()
-        .saturating_add(10)
-        .saturating_mul(132)
-        .min(max_work_bytes);
+    let mut budget = object.len().saturating_add(10).saturating_mul(132);
     let result = value(
         tag,
         &mut s,
@@ -844,67 +815,33 @@ fn restored_object_bounded(
         stream_config,
         array_config,
     )
-    .map_err(|error| {
-        if max_work_bytes != usize::MAX && error.contains("budget") {
-            io::Error::other("script restore exceeds work budget")
-        } else {
-            io::Error::other("Bad data format")
-        }
-    })?;
-    if result.len() > max_work_bytes {
-        return Err(io::Error::other("script restore exceeds work budget"));
-    }
+    .map_err(|_| io::Error::other("Bad data format"))?;
     if !s.is_empty() {
         return Err(io::Error::other("Bad data format"));
     }
     Ok(result)
 }
 
-pub(crate) fn command<const TYPED: bool>(
+pub(crate) fn command(
     db: &impl crate::engine::Engine,
     a: crate::resp::Args<'_>,
     out: &mut Vec<u8>,
-    budget: impl crate::commands::CommandBudget,
-    emit: impl FnOnce(&mut Vec<u8>, crate::engine::ReadReply<'_>),
 ) -> io::Result<bool> {
     if a.at(0).eq_ignore_ascii_case(b"DUMP") {
         if a.len() != 2 {
             resp::wrong_arity(out, b"dump");
             return Ok(true);
         }
-        let limit = ObjectBudget {
-            output: budget
-                .max_value_bytes()
-                .map_or(usize::MAX, |limit| limit.saturating_sub(10)),
-            work: budget.collection_work(),
-        };
-        nazo_state::native::Native::new(crate::commands::Adapter::new(db)).snapshot_read(
+        nazo_state::native::Native::new(crate::commands::Adapter(db)).snapshot_read(
             a.at(1),
             |v| {
                 match v {
                     None => {
-                        #[cfg(feature = "lua")]
-                        if TYPED {
-                            emit(out, crate::engine::ReadReply::Null);
-                            return Ok(());
-                        }
                         resp::bulk(out, None);
                     }
-                    Some(v) => match object_at(v, a.at(1), false, limit) {
+                    Some(v) => match object_at(v, a.at(1), false) {
                         Ok(raw) => {
-                            let dump = dump(raw);
-                            #[cfg(feature = "lua")]
-                            if TYPED {
-                                emit(
-                                    out,
-                                    crate::engine::ReadReply::Value {
-                                        bytes: Some(&dump),
-                                        detached: false,
-                                    },
-                                );
-                                return Ok(());
-                            }
-                            resp::bulk(out, Some(&dump));
+                            resp::bulk(out, Some(&dump(&raw)));
                         }
                         Err(e) => {
                             out.extend_from_slice(b"-ERR ");
@@ -965,11 +902,7 @@ pub(crate) fn command<const TYPED: bool>(
             return Ok(true);
         }
     }
-    #[cfg(not(feature = "lua"))]
-    let _ = emit;
-    let work_bytes = budget.max_value_bytes().unwrap_or(usize::MAX);
     let mut failure = None;
-    let mut success = false;
     let now = db.command_time();
     db.indexed_commit(&[a.at(1)], |rows| {
         let (change, ()) = (|old: Option<nazo_state::EntryRef<'_, [u8]>>| {
@@ -1009,20 +942,15 @@ pub(crate) fn command<const TYPED: bool>(
                     return (Change::Keep, ());
                 }
             }
-            let value = match restored_object_bounded(
-                object,
-                version,
-                db.stream_config(),
-                db.array_config(),
-                work_bytes,
-            ) {
-                Ok(value) => value,
-                Err(error) => {
-                    out.extend_from_slice(b"-ERR ");
-                    resp::error(out, &error.to_string());
-                    return (Change::Keep, ());
-                }
-            };
+            let value =
+                match restored_object(object, version, db.stream_config(), db.array_config()) {
+                    Ok(value) => value,
+                    Err(error) => {
+                        out.extend_from_slice(b"-ERR ");
+                        resp::error(out, &error.to_string());
+                        return (Change::Keep, ());
+                    }
+                };
             let at = if ttl == 0 {
                 None
             } else {
@@ -1040,7 +968,7 @@ pub(crate) fn command<const TYPED: bool>(
                 }
                 at
             };
-            success = true;
+            out.extend_from_slice(resp::OK);
             let change = if !crate::replay::replaying() && at.is_some_and(|t| t <= now) {
                 if old.is_some() {
                     Change::Delete
@@ -1068,14 +996,6 @@ pub(crate) fn command<const TYPED: bool>(
     })?;
     if let Some(e) = failure {
         return Err(e);
-    }
-    if success {
-        #[cfg(feature = "lua")]
-        if TYPED {
-            emit(out, crate::engine::ReadReply::Status(b"OK"));
-            return Ok(true);
-        }
-        out.extend_from_slice(resp::OK);
     }
     Ok(true)
 }
@@ -1214,7 +1134,7 @@ fn encode_snapshot(
                 string_out(&mut out, key);
                 string_out(&mut out, nazo_state::native::decode_string(row.value)?);
             } else {
-                let data = object_at(row.value, key, true, ObjectBudget::UNBOUNDED)?;
+                let data = object_at(row.value, key, true)?;
                 out.push(data[0]);
                 string_out(&mut out, key);
                 out.extend_from_slice(&data[1..]);

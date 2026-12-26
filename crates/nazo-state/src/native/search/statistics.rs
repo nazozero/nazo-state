@@ -144,21 +144,6 @@ impl IndexStatistics {
     }
 }
 
-// Diagnostic work is charged only while traversing a bounded snapshot. The
-// ordinary statistics path is monomorphized without budget checks.
-pub(super) struct StatisticsWork<const BOUNDED: bool>(usize);
-impl<const BOUNDED: bool> StatisticsWork<BOUNDED> {
-    pub(super) fn charge(&mut self, amount: usize) -> io::Result<()> {
-        if BOUNDED {
-            self.0 = self
-                .0
-                .checked_sub(amount)
-                .ok_or_else(|| crate::resource_limit("search statistics exceed work budget"))?;
-        }
-        Ok(())
-    }
-}
-
 impl SearchIndex {
     pub fn observe_admin(&self) {
         self.counters.admin.fetch_add(1, Ordering::Relaxed);
@@ -179,30 +164,6 @@ impl SearchIndex {
     }
 
     pub fn statistics(&self) -> IndexStatistics {
-        self.statistics_with_work(&mut StatisticsWork::<false>(0))
-            .expect("unbounded statistics cannot exhaust work")
-    }
-
-    pub fn statistics_bounded(&self, work: usize) -> io::Result<IndexStatistics> {
-        self.statistics_with_work(&mut StatisticsWork::<true>(work))
-    }
-
-    fn statistics_with_work<const BOUNDED: bool>(
-        &self,
-        work: &mut StatisticsWork<BOUNDED>,
-    ) -> io::Result<IndexStatistics> {
-        work.charge(self.schema.fields.len())?;
-        work.charge(self.schema.prefixes.len())?;
-        work.charge(self.stopwords.len())?;
-        work.charge(self.counters.fields.len())?;
-        work.charge(self.data.rejected.len())?;
-        work.charge(self.data.docs.len())?;
-        work.charge(self.data.terms.len())?;
-        work.charge(self.data.numbers.len())?;
-        work.charge(self.data.missing.len())?;
-        work.charge(self.data.term_documents.len())?;
-        work.charge(self.data.mutable_graphs.len())?;
-        work.charge(self.data.geometry.len())?;
         let mut result = IndexStatistics {
             documents: self.data.docs.len(),
             max_document_id: self.counters.max_id,
@@ -254,11 +215,6 @@ impl SearchIndex {
             result.document_bytes += size_of_val(doc) + doc.display.capacity() + doc.raw.len();
         }
         for (key, doc) in &self.data.docs {
-            work.charge(doc.fields.len())?;
-            work.charge(doc.terms.len())?;
-            work.charge(doc.frequencies.len())?;
-            work.charge(doc.numbers.len())?;
-            work.charge(doc.vectors.len())?;
             result.key_bytes += size_of::<Vec<u8>>() + key.capacity();
             result.document_bytes += size_of::<Document>()
                 + doc.name.capacity()
@@ -308,7 +264,6 @@ impl SearchIndex {
             }
         }
         for ((field, word), rows) in &self.data.terms {
-            work.charge(rows.len())?;
             result.records += rows.len();
             result.posting_containers += 1;
             let header = size_of::<(usize, Vec<u8>)>() + word.capacity() + size_of_val(rows);
@@ -323,7 +278,6 @@ impl SearchIndex {
                 .sum::<usize>();
         }
         for rows in self.data.numbers.values().chain(self.data.missing.values()) {
-            work.charge(rows.len())?;
             result.records += rows.len();
             result.posting_containers += 1;
             result.inverted_bytes += size_of_val(rows)
@@ -340,7 +294,6 @@ impl SearchIndex {
             .map(|word| size_of::<(Vec<u8>, usize)>() + word.capacity())
             .sum::<usize>();
         if let Some(sequences) = &self.data.sequences {
-            work.charge(sequences.len())?;
             result.key_bytes += sequences
                 .values()
                 .map(|key| size_of::<(u64, Vec<u8>)>() + key.capacity())
@@ -348,7 +301,7 @@ impl SearchIndex {
         }
         for (&field, graph) in &self.data.mutable_graphs {
             let vector = result.vectors.entry(field).or_default();
-            vector.bytes += graph.memory_bytes(work)?;
+            vector.bytes += graph.memory_bytes();
             if matches!(
                 self.schema.fields[field].kind,
                 FieldKind::Vector(super::VectorField {
@@ -359,11 +312,14 @@ impl SearchIndex {
                 vector.insertions = graph.insertions();
             }
         }
-        for geometry in self.data.geometry.values() {
-            result.geometry_bytes += geometry.bytes_with_work(work)?;
-        }
+        result.geometry_bytes = self
+            .data
+            .geometry
+            .values()
+            .map(super::geometry::Index::bytes)
+            .sum();
         result.vector_bytes = result.vectors.values().map(|vector| vector.bytes).sum();
-        Ok(result)
+        result
     }
 }
 

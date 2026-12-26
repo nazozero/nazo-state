@@ -353,45 +353,6 @@ impl<'a> View<'a> {
             part => p.value(part),
         }
     }
-    /// Visit the requested end in logical index order. No temporary list of
-    /// values or repeated block search is needed for reverse traversal.
-    pub(super) fn visit_direction(
-        self,
-        left: bool,
-        count: usize,
-        mut f: impl FnMut(usize, &[u8]) -> io::Result<bool>,
-    ) -> io::Result<()> {
-        let length = self.count();
-        let count = count.min(length);
-        if self.patch.is_some() {
-            for step in 0..count {
-                let i = if left { step } else { length - 1 - step };
-                if !f(i, self.at(i))? {
-                    break;
-                }
-            }
-            return Ok(());
-        }
-        let mut step = 0;
-        let blocks = self.base.blocks.len();
-        for b in 0..blocks {
-            let block = &self.base.blocks[if left { b } else { blocks - 1 - b }];
-            let n = block.ends.len();
-            for j in 0..n {
-                if step == count {
-                    return Ok(());
-                }
-                let i = if left { j } else { n - 1 - j };
-                let logical = if left { step } else { length - 1 - step };
-                if !f(logical, &block.data[block.bounds(i)])? {
-                    return Ok(());
-                }
-                step += 1;
-            }
-        }
-        Ok(())
-    }
-
     pub(super) fn visit(
         self,
         start: i64,

@@ -202,34 +202,6 @@ impl<'a> TimeSeries<'a> {
         self.chunks.iter().map(|c| c.data().len()).sum()
     }
     pub fn open(v: &'a [u8]) -> io::Result<Self> {
-        Self::open_impl::<false>(v, &std::cell::Cell::new(0))
-    }
-    /// Limit metadata decoding before allocating labels, rule headers or chunk descriptors.
-    /// The caller owns the remaining work so subsequent sample decoding can share it.
-    pub fn open_with_work(
-        v: &'a [u8],
-        remaining: Option<&std::cell::Cell<usize>>,
-    ) -> io::Result<Self> {
-        match remaining {
-            Some(remaining) => Self::open_impl::<true>(v, remaining),
-            None => Self::open(v),
-        }
-    }
-    fn open_impl<const BOUNDED: bool>(
-        v: &'a [u8],
-        remaining: &std::cell::Cell<usize>,
-    ) -> io::Result<Self> {
-        let charge = |n| -> io::Result<()> {
-            if BOUNDED {
-                remaining.set(
-                    remaining
-                        .get()
-                        .checked_sub(n)
-                        .ok_or_else(|| crate::resource_limit("time-series work exceeds budget"))?,
-                );
-            }
-            Ok(())
-        };
         let mut p = v.strip_prefix(&[super::ESC, TAG]).ok_or_else(|| {
             invalid("ERR WRONGTYPE Operation against a key holding the wrong kind of value")
         })?;
@@ -250,7 +222,6 @@ impl<'a> TimeSeries<'a> {
         if n > p.len() / 8 {
             return Err(corrupt());
         }
-        charge(n)?;
         let mut labels = Vec::with_capacity(n);
         for _ in 0..n {
             labels.push((bytes(&mut p)?, bytes(&mut p)?));
@@ -261,7 +232,6 @@ impl<'a> TimeSeries<'a> {
             if n as usize > p.len() / 32 {
                 return Err(corrupt());
             }
-            charge(n as usize)?;
             for _ in 0..n {
                 let dest = bytes(&mut p)?;
                 let aggregation = bytes(&mut p)?;
@@ -310,7 +280,6 @@ impl<'a> TimeSeries<'a> {
         if count == 0 || count > p.len() / 28 {
             return Err(corrupt());
         }
-        charge(count)?;
         let mut chunks = Vec::with_capacity(count);
         let mut total = 0usize;
         for _ in 0..count {
@@ -440,11 +409,7 @@ impl<'a> TimeSeries<'a> {
         Ok(())
     }
     fn delete(&mut self, from: u64, to: u64) -> io::Result<usize> {
-        self.delete_with_budget(from, to, None)
-    }
-    fn delete_with_budget(&mut self, from: u64, to: u64, work: Option<usize>) -> io::Result<usize> {
         let before = self.len;
-        let mut charged = 0usize;
         let mut at = 0;
         while at < self.chunks.len() {
             let chunk = &self.chunks[at];
@@ -461,12 +426,6 @@ impl<'a> TimeSeries<'a> {
             {
                 self.chunks.remove(at);
                 continue;
-            }
-            if let Some(limit) = work {
-                charged = charged.saturating_add(chunk.count() as usize);
-                if charged > limit {
-                    return Err(crate::resource_limit("time-series work exceeds budget"));
-                }
             }
             let rows = chunk
                 .samples()
@@ -615,19 +574,8 @@ impl<B: NativeBackend> Native<B> {
         policy: Option<Duplicate>,
         write: SeriesWrite,
     ) -> io::Result<u64> {
-        self.ts_add_with_budget(key, sample, options, policy, write, None)
-    }
-    pub fn ts_add_with_budget(
-        &self,
-        key: &[u8],
-        sample: Sample,
-        options: &SeriesOptions,
-        policy: Option<Duplicate>,
-        write: SeriesWrite,
-        work: Option<usize>,
-    ) -> io::Result<u64> {
         let ts = sample.0;
-        self.ts_edit(key, rules::SampleEdit::Add(ts), work, |raw| {
+        self.ts_edit(key, rules::SampleEdit::Add(ts), |raw| {
             let mut view = match raw {
                 Some(data) => TimeSeries::open(data).map_err(|err| match err.kind() {
                     io::ErrorKind::InvalidInput => invalid(NOT_SERIES),
@@ -675,9 +623,6 @@ impl<B: NativeBackend> Native<B> {
             } else {
                 // Validate the complete series before editing the selected chunk.
                 // upsert owns insertion and preserves the imported chunk geometry.
-                if work.is_some_and(|limit| view.len > limit) {
-                    return Err(crate::resource_limit("time-series work exceeds budget"));
-                }
                 let mut previous = None;
                 for sample in view.samples() {
                     let (timestamp, previous_value) = sample?;
@@ -697,16 +642,7 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn ts_del(&self, key: &[u8], from: u64, to: u64) -> io::Result<usize> {
-        self.ts_del_with_budget(key, from, to, None)
-    }
-    pub fn ts_del_with_budget(
-        &self,
-        key: &[u8],
-        from: u64,
-        to: u64,
-        work: Option<usize>,
-    ) -> io::Result<usize> {
-        self.ts_edit(key, rules::SampleEdit::Delete(from, to), work, |v| {
+        self.ts_edit(key, rules::SampleEdit::Delete(from, to), |v| {
             let mut view = TimeSeries::open(v.ok_or_else(|| invalid(NO_KEY))?)?;
             let floor = view.cutoff();
             let rules = &view.meta.rules;
@@ -718,7 +654,7 @@ impl<B: NativeBackend> Native<B> {
                     "buckets beyond the series retention period is not possible",
                 )));
             }
-            let removed = view.delete_with_budget(from, to, work)?;
+            let removed = view.delete(from, to)?;
             let change = if removed == 0 {
                 Change::Keep
             } else {

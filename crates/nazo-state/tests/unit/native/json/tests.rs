@@ -20,10 +20,7 @@ fn diagnostic_size_counts_the_stored_encoding_including_typed_metadata() -> io::
             db.json_set_with_hint(b"doc", &path("$"), value, JsonSetMode::Set, hint)?;
             let stored = store.read(b"doc", |bytes| bytes.unwrap().len());
             db.json_selections(b"doc", &[b"$"], |selected| {
-                let selected = &selected.unwrap().1[0][0];
-                assert_eq!(selected.storage_size()?, stored);
-                assert_eq!(selected.storage_size_with_limit(stored)?, stored);
-                assert!(selected.storage_size_with_limit(stored - 1).is_err());
+                assert_eq!(selected.unwrap().1[0][0].storage_size()?, stored);
                 Ok(())
             })?;
         }
@@ -90,15 +87,6 @@ fn reply_formats_share_one_snapshot_and_preserve_popped_array_precision() -> io:
         db.json_selections(b"doc", &[b"$[0]", b"$[0][0]"], |selected| {
             let (_, values) = selected.unwrap();
             assert_eq!(values[0][0].render(b" ", b"\n", b"")?, b"[\n 0.3,\n 0.1\n]");
-            let mut rendered = Vec::new();
-            values[0][0].write_formatted(&mut rendered, b" ", b"\n", b"")?;
-            assert_eq!(rendered, b"[\n 0.3,\n 0.1\n]");
-            let mut fixed = [0u8; 5];
-            assert!(
-                values[0][0]
-                    .write_formatted(&mut fixed[..], b" ", b"\n", b"")
-                    .is_err()
-            );
             assert_eq!(values[1][0].as_f64(), Some(0.300048828125));
             Ok(())
         })?;
@@ -504,23 +492,4 @@ fn typed_json_keeps_precision_after_durable_reopen() -> io::Result<()> {
         assert_eq!(text(&db, "$")?, "[[0.3001,0.1]]");
     }
     std::fs::remove_dir_all(directory)
-}
-
-#[test]
-fn cbor_export_preserves_exact_wire_and_applies_output_limit() -> io::Result<()> {
-    let raw = json_from_document(b"[-1,1]")?;
-    assert_eq!(json_to_cbor(&raw)?, [0xd8, 72, 0x42, 0xff, 1]);
-    for raw in [
-        json_from_document(b"null")?,
-        json_from_document(b"-9223372036854775808")?,
-        json_from_document(b"18446744073709551615")?,
-        json_from_document(br#"{"a/b":[-1,2],"~":[1.5,0.3],"mixed":[true,null,{},"hello",[]]}"#)?,
-        json_from_document(format!("[\"{}\",[-1,1,2,3]]", "x".repeat(1024)).as_bytes())?,
-    ] {
-        let expected = json_to_cbor(&raw)?;
-        assert_eq!(json_to_cbor_bounded(&raw, Some(expected.len()))?, expected);
-        assert!(json_to_cbor_bounded(&raw, Some(expected.len() - 1)).is_err());
-        assert_eq!(json_to_cbor(&json_from_cbor(&expected)?)?, expected);
-    }
-    Ok(())
 }

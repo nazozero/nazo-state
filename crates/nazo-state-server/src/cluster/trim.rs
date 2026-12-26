@@ -10,7 +10,7 @@ impl Cluster {
             selected[usize::from(first)..=usize::from(last)].fill(true);
         }
         #[cfg(feature = "search")]
-        let now = crate::commands::Adapter::new(db).native_time_millis();
+        let now = crate::commands::Adapter(db).native_time_millis();
         db.command_scope(|read| {
             // EXEC already owns the storage scope. Take cluster control second in
             // both paths, avoiding an inverse order with a standalone TRIMSLOTS.

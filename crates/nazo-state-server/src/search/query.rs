@@ -1,5 +1,4 @@
-use super::{Cursor, header, invalid, parse_usize, projection::Sink};
-use crate::commands::CommandBudget as _;
+use super::{Cursor, header, invalid, parse_usize};
 use crate::{engine::Engine, resp::bulk, resp_codec::RespVersion};
 use nazo_state::native::search::{
     DocumentKind, FieldKind, Knn, QueryFilter, Schema, SearchIndex, SearchMatch, SearchValue,
@@ -626,33 +625,9 @@ pub(super) fn explain(
     lines: bool,
     out: &mut Vec<u8>,
     settings: &super::config::Settings,
-    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
     use std::fmt::Write;
     let expression = c.get()?;
-    if let Some((work, frame)) = execution
-        .budget
-        .collection_work()
-        .zip(execution.budget.reply_frame())
-    {
-        let input =
-            c.a.tail(2)
-                .fold(0usize, |sum, item| sum.saturating_add(item.len() + 1));
-        let schema = index.schema();
-        let fields = schema.fields.iter().fold(0usize, |sum, field| {
-            sum.saturating_add(field.name.len() + 8)
-        });
-        let groups = schema.synonyms.iter().fold(0usize, |sum, (group, _)| {
-            sum.saturating_add(group.len() + 32)
-        });
-        // Native plan rendering repeats field labels and may expand each
-        // input token into every synonym group. Bound the possible work
-        // from the source bytes before parsing or allocating the plan.
-        let upper = input.saturating_mul(fields.saturating_add(groups).saturating_add(128));
-        if input > work || upper > frame {
-            return Err(invalid("ERR script search plan exceeds work budget"));
-        }
-    }
     let opt = options(&mut c, settings)?;
     let options = native_options(&opt, settings);
     validate_filters(&opt, options.dialect)?;
@@ -699,28 +674,6 @@ pub(super) fn explain(
     } else {
         text
     };
-    if execution.budget.reply_limits().is_some_and(|limits| {
-        text.len() > limits.value_bytes
-            || (lines && text.split('\n').count() >= limits.nodes)
-            || text.len().saturating_mul(2).saturating_add(if lines {
-                text.split('\n').count().saturating_mul(3) + 8
-            } else {
-                16
-            }) > limits.frame_bytes
-    }) {
-        return Err(invalid("ERR search reply exceeds budget"));
-    }
-    #[cfg(feature = "lua")]
-    if let Some(emit) = execution.sink.as_deref_mut() {
-        let mut text = text;
-        emit(out, crate::engine::ReadReply::SearchPlan(&mut text, lines));
-        return Ok(());
-    }
-    wire_explain(&text, lines, out);
-    Ok(())
-}
-
-pub(crate) fn wire_explain(text: &str, lines: bool, out: &mut Vec<u8>) {
     if lines {
         header(out, b'*', text.split('\n').count());
         for line in text.split('\n') {
@@ -737,6 +690,7 @@ pub(crate) fn wire_explain(text: &str, lines: bool, out: &mut Vec<u8>) {
     } else {
         bulk(out, Some(text.as_bytes()));
     }
+    Ok(())
 }
 
 pub(super) use nazo_state::native::search::expression::format_number as score;
@@ -871,16 +825,17 @@ fn returned_value<'a>(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn project_fields<'a>(
-    doc: &'a SearchMatch<'_>,
-    indexed: &'a SearchMatch<'_>,
-    schema: &'a Schema,
-    label: &'a [u8],
-    opt: &'a Options<'_>,
-    index: &'a SearchIndex,
-    text_matches: Option<&'a nazo_state::native::search::TextMatches>,
-    remaining: usize,
-) -> io::Result<Vec<(&'a [u8], ReturnedValue<'a>)>> {
+fn emit_fields(
+    out: &mut Vec<u8>,
+    v: RespVersion,
+    doc: &SearchMatch<'_>,
+    indexed: &SearchMatch<'_>,
+    schema: &Schema,
+    label: &[u8],
+    opt: &Options<'_>,
+    index: &SearchIndex,
+    text_matches: Option<&nazo_state::native::search::TextMatches>,
+) -> io::Result<()> {
     let mut values = Vec::new();
     let multiple = opt.dialect >= 3;
     if let Some(fields) = &opt.fields {
@@ -1005,7 +960,7 @@ fn project_fields<'a>(
             // to schema names, so aliases can be summarized but do not inherit
             // another field's highlighting offsets.
             let field_name = *name;
-            let limit = remaining;
+            let limit = crate::limits::MAX_FRAME.saturating_sub(out.len());
             let rendered = if schema.source == DocumentKind::Json {
                 let projected = doc.project_expression(schema, source, 3, false)?;
                 let Some(super::expression::Value::Bytes(raw)) =
@@ -1038,54 +993,29 @@ fn project_fields<'a>(
             }
         }
     }
-    Ok(values)
-}
-
-#[allow(clippy::too_many_arguments)]
-fn emit_fields(
-    out: &mut impl Sink,
-    v: RespVersion,
-    doc: &SearchMatch<'_>,
-    indexed: &SearchMatch<'_>,
-    schema: &Schema,
-    label: &[u8],
-    opt: &Options<'_>,
-    index: &SearchIndex,
-    text_matches: Option<&nazo_state::native::search::TextMatches>,
-) -> io::Result<()> {
-    let values = project_fields(
-        doc,
-        indexed,
-        schema,
-        label,
-        opt,
-        index,
-        text_matches,
-        out.limit().saturating_sub(out.size()),
-    )?;
     if v == RespVersion::Resp3 {
-        out.text(b'+', b"extra_attributes");
-        out.aggregate(b'%', values.len());
+        out.extend_from_slice(b"+extra_attributes\r\n");
+        header(out, b'%', values.len());
     } else {
-        out.aggregate(b'*', values.len() * 2);
+        header(out, b'*', values.len() * 2);
     }
     for (k, data) in values {
         if out
-            .size()
+            .len()
             .saturating_add(k.len())
             .saturating_add(data.as_bytes().map_or(0, <[u8]>::len))
-            > out.limit()
+            > crate::limits::MAX_FRAME
         {
             return Err(invalid("ERR search reply exceeds service limit"));
         }
-        out.text(b'$', k);
+        bulk(out, Some(k));
         match &data {
             ReturnedValue::Expanded(value) => super::expression::emit_expanded(value, out)?,
             ReturnedValue::Json(value) => super::expression::emit_json(value, out)?,
             ReturnedValue::Bytes(value) => {
-                out.text(b'$', value);
+                bulk(out, Some(value));
             }
-            ReturnedValue::Null => out.null(v),
+            ReturnedValue::Null => out.extend_from_slice(crate::resp::nil(v)),
         }
     }
     Ok(())
@@ -1176,8 +1106,7 @@ pub(super) fn apply_scorer(
         }
     }
 }
-#[allow(clippy::too_many_arguments)]
-pub(super) fn execute_with_budget(
+pub(super) fn execute(
     db: &impl Engine,
     id: nazo_state::DatabaseId,
     index: &mut SearchIndex,
@@ -1185,9 +1114,8 @@ pub(super) fn execute_with_budget(
     v: RespVersion,
     out: &mut Vec<u8>,
     settings: &super::config::Settings,
-    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
-    execute_mode(db, id, index, c, v, out, settings, None, None, execution)
+    execute_profile(db, id, index, c, v, out, settings, None)
 }
 type PreparedQuery<'a> = (Options<'a>, Cow<'a, [u8]>, Option<Knn<'a>>, Vec<u8>);
 fn prepare<'a>(
@@ -1266,7 +1194,7 @@ pub(super) fn cluster_plan(
     })
 }
 #[allow(clippy::too_many_arguments)]
-pub(super) fn execute_profile_with_budget(
+pub(super) fn execute_profile(
     db: &impl Engine,
     id: nazo_state::DatabaseId,
     index: &mut SearchIndex,
@@ -1275,9 +1203,8 @@ pub(super) fn execute_profile_with_budget(
     out: &mut Vec<u8>,
     settings: &super::config::Settings,
     profile: Option<&mut super::profile::Trace>,
-    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
-    execute_mode(db, id, index, c, v, out, settings, profile, None, execution)
+    execute_mode(db, id, index, c, v, out, settings, profile, None)
 }
 #[allow(clippy::too_many_arguments)]
 pub(super) fn execute_shard(
@@ -1290,21 +1217,7 @@ pub(super) fn execute_shard(
     settings: &super::config::Settings,
     batch: &mut crate::search_cluster::query::Batch,
 ) -> io::Result<()> {
-    execute_mode(
-        db,
-        id,
-        index,
-        c,
-        v,
-        out,
-        settings,
-        None,
-        Some(batch),
-        &mut crate::commands::NativeExecution {
-            budget: crate::commands::ExecutionBudget::Service,
-            sink: None,
-        },
-    )
+    execute_mode(db, id, index, c, v, out, settings, None, Some(batch))
 }
 #[allow(clippy::too_many_arguments)]
 fn execute_mode(
@@ -1317,21 +1230,9 @@ fn execute_mode(
     settings: &super::config::Settings,
     mut profile: Option<&mut super::profile::Trace>,
     mut shard: Option<&mut crate::search_cluster::query::Batch>,
-    execution: &mut crate::commands::NativeExecution<'_>,
 ) -> io::Result<()> {
     let schema = index.schema();
     let (mut opt, filter, knn, label) = prepare(c, v, settings, schema)?;
-    if execution
-        .budget
-        .reply_items()
-        .is_some_and(|items| opt.limit.unwrap_or(10) > items)
-    {
-        return Err(invalid("ERR command reply exceeds budget"));
-    }
-    if let Some(timeout) = execution.budget.search_timeout() {
-        let limit = std::time::Instant::now() + timeout;
-        opt.deadline = Some(opt.deadline.map_or(limit, |d| d.min(limit)));
-    }
     let clustered = shard.is_some();
     let k = knn
         .as_ref()
@@ -1351,37 +1252,65 @@ fn execute_mode(
     if clustered && matches!(sort_key, SortKey::None) {
         query_options.scores_requested = true;
     }
-    let report = match index.query_with_key_filter(
-        &filter,
-        knn,
-        query_options,
-        &opt.filters,
-        Some(&opt.params),
-        opt.keys.as_ref(),
-    ) {
-        Ok(report) => report,
-        Err(error)
-            if error.kind() == io::ErrorKind::TimedOut
-                && settings.on_timeout != super::config::TimeoutPolicy::Fail =>
-        {
-            timed_out = true;
-            nazo_state::native::search::QueryResults {
-                matches: Vec::new(),
-                prefix_expansions_limited: false,
-                postings_read: 0,
-                rank_by_score: false,
-                text_matches: None,
+    // INKEYS restricts the domain before top-k. If an excluded neighbour
+    // occupied a slot, widen the ordered candidate prefix on demand. Keep
+    // the original absolute deadline across retries.
+    let mut window = k.unwrap_or_default();
+    let mut postings = 0usize;
+    let report = loop {
+        let query = knn.as_ref().map(|vector| nazo_state::native::search::Knn {
+            count: if k.is_some() { window } else { vector.count },
+            ..*vector
+        });
+        let mut report = match index.query_with_parameters(
+            &filter,
+            query,
+            query_options,
+            &opt.filters,
+            Some(&opt.params),
+        ) {
+            Ok(report) => report,
+            Err(error)
+                if error.kind() == io::ErrorKind::TimedOut
+                    && settings.on_timeout != super::config::TimeoutPolicy::Fail =>
+            {
+                timed_out = true;
+                nazo_state::native::search::QueryResults {
+                    matches: Vec::new(),
+                    prefix_expansions_limited: false,
+                    postings_read: 0,
+                    rank_by_score: false,
+                    text_matches: None,
+                }
             }
+            Err(error) => return Err(error),
+        };
+        postings = postings.saturating_add(report.postings_read);
+        if let (Some(keys), Some(requested)) = (&opt.keys, k) {
+            let available = report.matches.len();
+            report.matches.retain(|hit| keys.contains(hit.name));
+            if !timed_out
+                && available == window
+                && window < index.documents()
+                && report.matches.len() < requested
+            {
+                window = window.saturating_mul(2).min(index.documents());
+                continue;
+            }
+            report.matches.truncate(requested);
         }
-        Err(error) => return Err(error),
+        break report;
     };
     if let Some(trace) = profile.as_deref_mut() {
-        trace.index(report.postings_read, report.prefix_expansions_limited);
+        trace.index(postings, report.prefix_expansions_limited);
     }
     let prefix_expansions_limited = report.prefix_expansions_limited;
     let rank_by_score = report.rank_by_score;
     let text_matches = report.text_matches;
     let mut results = report.matches;
+    if k.is_some() {
+        opt.keys = None;
+    }
     filter_and_score(&mut results, &opt, settings);
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Filter and score", results.len());
@@ -1403,93 +1332,11 @@ fn execute_mode(
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Sort", results.len());
     }
-    #[cfg(feature = "lua")]
-    if (opt.expand || opt.with_scores || opt.with_payloads || opt.with_sortkeys)
-        && (execution.sink.is_some() || execution.budget.reply_limits().is_some())
-    {
-        let limits = execution
-            .budget
-            .reply_limits()
-            .unwrap_or(crate::commands::ReplyLimits::SERVICE);
-        use super::projection::ProjectionPage;
-        let LoadedPage {
-            hits,
-            mut total,
-            timed_out,
-        } = load_page::<ProjectionPage>(
-            db,
-            id,
-            index,
-            results,
-            &opt,
-            &label,
-            v,
-            settings,
-            text_matches.as_ref(),
-            timed_out,
-            None,
-            || ProjectionPage::data(limits),
-        )?;
-        let count = hits.len();
-        if let Some(trace) = profile.as_deref_mut() {
-            trace.mark("Load", total);
-        }
-        if opt.count == Some(false) || opt.count.is_none() && opt.dialect == 4 {
-            total = count;
-        }
-        let mut page = ProjectionPage::data(limits);
-        reply_shape(&opt).header(&mut page, v, count, total);
-        for (hit, fields) in hits {
-            let sort_value = if current_sort_values.is_empty() {
-                None
-            } else {
-                current_sort_values.remove(&hit.sequence)
-            };
-            emit_hit(
-                &mut page,
-                v,
-                &hit,
-                fields,
-                &opt,
-                schema,
-                sort_key,
-                sort_value.as_ref(),
-            )?;
-        }
-        crate::search_cluster::query::Shape::footer(
-            &mut page,
-            v,
-            total,
-            prefix_expansions_limited,
-            timed_out,
-        );
-        let mut page = Some(page.finish()?);
-        let read = crate::engine::ReadReply::SearchProjection(&mut page);
-        if let Some(trace) = profile.as_deref_mut() {
-            trace.mark("Project", count);
-            return super::profile::emit_projected(trace, false, v, out, read, execution);
-        }
-        if let Some(emit) = execution.sink.as_deref_mut() {
-            emit(out, read);
-        } else {
-            read.append(out, v);
-        }
-        return Ok(());
-    }
-    #[cfg(feature = "lua")]
-    let mut direct_fields = (!opt.no_content
-        && (execution.sink.is_some() || execution.budget.reply_limits().is_some()))
-    .then(crate::engine::SearchFields::default);
-    #[cfg(feature = "lua")]
-    let limits = execution
-        .budget
-        .reply_limits()
-        .unwrap_or(crate::commands::ReplyLimits::SERVICE);
     let LoadedPage {
         hits,
         mut total,
         timed_out,
-    } = load_page::<Vec<u8>>(
+    } = load_page(
         db,
         id,
         index,
@@ -1500,9 +1347,6 @@ fn execute_mode(
         settings,
         text_matches.as_ref(),
         timed_out,
-        #[cfg(feature = "lua")]
-        direct_fields.as_mut().map(|page| (page, limits)),
-        Vec::new,
     )?;
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Load", total);
@@ -1516,60 +1360,6 @@ fn execute_mode(
         batch.total = total;
         batch.prefix_limited = prefix_expansions_limited;
         batch.timed_out = timed_out;
-    }
-    #[cfg(feature = "lua")]
-    if let Some(page) = direct_fields.as_mut() {
-        page.meta = crate::engine::SearchPageMeta {
-            total: total as i64,
-            expand: false,
-            prefix_limited: prefix_expansions_limited,
-            timed_out,
-        };
-        page.wire_bound(v, limits)
-            .ok_or_else(|| invalid("ERR search reply exceeds budget"))?;
-        let read = crate::engine::ReadReply::SearchFields(page);
-        if let Some(trace) = profile.as_deref_mut() {
-            trace.mark("Project", count);
-            return super::profile::emit_projected(trace, false, v, out, read, execution);
-        }
-        if let Some(emit) = execution.sink.as_deref_mut() {
-            emit(out, read);
-        } else {
-            read.append(out, v);
-        }
-        return Ok(());
-    }
-    #[cfg(feature = "lua")]
-    if opt.no_content && (execution.sink.is_some() || execution.budget.reply_limits().is_some()) {
-        let meta = crate::engine::SearchPageMeta {
-            total: total as i64,
-            expand: opt.expand,
-            prefix_limited: prefix_expansions_limited,
-            timed_out,
-        };
-        crate::engine::SearchIds::bound_names(
-            meta,
-            hits.iter().map(|(hit, _)| hit.name),
-            v,
-            limits,
-        )
-        .ok_or_else(|| invalid("ERR search reply exceeds budget"))?;
-        let names: smallvec::SmallVec<[&[u8]; 16]> = hits.iter().map(|(hit, _)| hit.name).collect();
-        let page = crate::engine::SearchIds {
-            meta,
-            names: &names,
-        };
-        let read = crate::engine::ReadReply::SearchIds(&page);
-        if let Some(trace) = profile.as_deref_mut() {
-            trace.mark("Project", count);
-            return super::profile::emit_projected(trace, false, v, out, read, execution);
-        }
-        if let Some(emit) = execution.sink.as_deref_mut() {
-            emit(out, read);
-        } else {
-            read.append(out, v);
-        }
-        return Ok(());
     }
     reply_shape(&opt).header(out, v, count, total);
     for (hit, fields) in hits {
@@ -1657,6 +1447,9 @@ fn filter_and_score(
     opt: &Options<'_>,
     settings: &super::config::Settings,
 ) {
+    if let Some(keys) = &opt.keys {
+        results.retain(|hit| keys.contains(hit.name));
+    }
     let scorer = opt.scorer;
     apply_scorer(results, scorer, settings);
     if scorer.mode == ScoreMode::Hamming {
@@ -1856,14 +1649,14 @@ fn sort_hits<'a>(
     })
 }
 
-struct LoadedPage<'a, P> {
-    hits: Vec<(SearchMatch<'a>, Option<P>)>,
+struct LoadedPage<'a> {
+    hits: Vec<(SearchMatch<'a>, Option<Vec<u8>>)>,
     total: usize,
     timed_out: bool,
 }
 
 #[allow(clippy::too_many_arguments)]
-fn load_page<'a, P: Sink>(
+fn load_page<'a>(
     db: &impl Engine,
     id: nazo_state::DatabaseId,
     index: &SearchIndex,
@@ -1874,12 +1667,7 @@ fn load_page<'a, P: Sink>(
     settings: &super::config::Settings,
     text_matches: Option<&nazo_state::native::search::TextMatches>,
     mut timed_out: bool,
-    #[cfg(feature = "lua")] mut direct_fields: Option<(
-        &mut crate::engine::SearchFields,
-        crate::commands::ReplyLimits,
-    )>,
-    make_page: impl Fn() -> P,
-) -> io::Result<LoadedPage<'a, P>> {
+) -> io::Result<LoadedPage<'a>> {
     let schema = index.schema();
     let limit = opt.limit.unwrap_or(10);
     let mut hits = Vec::with_capacity(
@@ -1913,44 +1701,7 @@ fn load_page<'a, P: Sink>(
             let Some(fields) = super::loader::load(db, id, schema.source, &hit)? else {
                 continue;
             };
-            #[cfg(feature = "lua")]
-            if let Some((page, limits)) = direct_fields.as_mut() {
-                let loaded = hit.with_fields(&fields);
-                let result = project_fields(
-                    &loaded,
-                    &hit,
-                    schema,
-                    label,
-                    opt,
-                    index,
-                    text_matches,
-                    limits.frame_bytes,
-                )
-                .and_then(|values| {
-                    page.push(
-                        hit.name,
-                        values.iter().map(|(key, value)| (*key, value.as_bytes())),
-                        v,
-                        *limits,
-                    )
-                });
-                match result {
-                    Ok(()) => {
-                        hits.push((hit, None));
-                        total += 1;
-                        continue;
-                    }
-                    Err(error)
-                        if error.kind() == io::ErrorKind::TimedOut
-                            && settings.on_timeout != super::config::TimeoutPolicy::Fail =>
-                    {
-                        timed_out = true;
-                        break;
-                    }
-                    Err(error) => return Err(error),
-                }
-            }
-            let mut rendered = make_page();
+            let mut rendered = Vec::new();
             let result = emit_fields(
                 &mut rendered,
                 v,
@@ -1964,8 +1715,8 @@ fn load_page<'a, P: Sink>(
             );
             match result {
                 Ok(()) => {
-                    prepared_bytes = prepared_bytes.saturating_add(rendered.size());
-                    if prepared_bytes > rendered.limit() {
+                    prepared_bytes = prepared_bytes.saturating_add(rendered.len());
+                    if prepared_bytes > crate::limits::MAX_FRAME {
                         return Err(invalid("ERR search reply exceeds service limit"));
                     }
                     Some(rendered)
@@ -1993,11 +1744,11 @@ fn load_page<'a, P: Sink>(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn emit_hit<P: Sink>(
-    out: &mut P,
+fn emit_hit(
+    out: &mut Vec<u8>,
     v: RespVersion,
     hit: &SearchMatch<'_>,
-    fields: Option<P>,
+    fields: Option<Vec<u8>>,
     opt: &Options<'_>,
     schema: &Schema,
     sort_key: SortKey<'_>,
@@ -2005,19 +1756,20 @@ fn emit_hit<P: Sink>(
 ) -> io::Result<()> {
     let modern = v == RespVersion::Resp3;
     if modern {
-        out.aggregate(
+        header(
+            out,
             b'%',
             (if opt.no_content { 2 } else { 3 })
                 + usize::from(opt.with_scores)
                 + usize::from(opt.with_payloads)
                 + usize::from(opt.with_sortkeys),
         );
-        out.text(b'+', b"id");
+        out.extend_from_slice(b"+id\r\n");
     }
-    if out.size().saturating_add(hit.name.len()) > out.limit() {
+    if out.len().saturating_add(hit.name.len()) > crate::limits::MAX_FRAME {
         return Err(invalid("ERR search reply exceeds service limit"));
     }
-    out.text(b'$', hit.name);
+    bulk(out, Some(hit.name));
     if opt.with_scores {
         let score = if hit.score.is_nan() {
             "nan".to_owned()
@@ -2025,53 +1777,54 @@ fn emit_hit<P: Sink>(
             hit.score.to_string()
         };
         if modern {
-            out.text(b'+', b"score");
+            out.extend_from_slice(b"+score\r\n");
         }
         if opt.explain_scores {
-            out.aggregate(b'*', 2);
+            header(out, b'*', 2);
         }
         if modern {
-            out.text(b',', score.as_bytes());
+            out.push(b',');
+            out.extend_from_slice(score.as_bytes());
+            out.extend_from_slice(b"\r\n");
         } else {
-            out.text(b'$', score.as_bytes());
+            bulk(out, Some(score.as_bytes()));
         }
         if opt.explain_scores {
             if let Some(explanation) = &hit.explanation {
                 emit_score_explanation(out, explanation)?;
             } else {
-                out.text(b'+', b"Irrelevant token -> score is 0");
+                out.extend_from_slice(b"+Irrelevant token -> score is 0\r\n");
             }
         }
     }
     if opt.with_payloads {
         if modern {
-            out.text(b'+', b"payload");
+            out.extend_from_slice(b"+payload\r\n");
         }
-        if let Some(payload) = hit.payload {
-            out.text(b'$', payload);
+        if hit.payload.is_none() {
+            out.extend_from_slice(crate::resp::nil(v));
         } else {
-            out.null(v);
+            bulk(out, hit.payload);
         }
     }
     if opt.with_sortkeys {
         if modern {
-            out.text(b'+', b"sortkey");
+            out.extend_from_slice(b"+sortkey\r\n");
         }
         if let Some(rendered) = &sort_key.render(hit, schema, opt.dialect, sort_value)? {
-            out.text(b'$', rendered);
+            bulk(out, Some(rendered));
         } else {
-            out.null(v);
+            out.extend_from_slice(crate::resp::nil(v));
         }
     }
     if let Some(fields) = fields {
-        if out.size().saturating_add(fields.size()) > out.limit() {
+        if out.len().saturating_add(fields.len()) > crate::limits::MAX_FRAME {
             return Err(invalid("ERR search reply exceeds service limit"));
         }
-        out.combine(fields);
+        out.extend_from_slice(&fields);
     }
     if modern {
-        out.text(b'+', b"values");
-        out.aggregate(b'*', 0);
+        out.extend_from_slice(b"+values\r\n*0\r\n");
     }
     Ok(())
 }
@@ -2094,23 +1847,31 @@ fn emit_query_warnings(out: &mut Vec<u8>, prefix_expansions_limited: bool, timed
 }
 
 fn emit_score_explanation(
-    out: &mut impl Sink,
+    out: &mut Vec<u8>,
     explanation: &nazo_state::native::search::ScoreExplanation,
 ) -> io::Result<()> {
     if out
-        .size()
+        .len()
         .saturating_add(explanation.description.len())
         .saturating_add(32)
-        > out.limit()
+        > crate::limits::MAX_FRAME
     {
         return Err(invalid("ERR search reply exceeds service limit"));
     }
     if !explanation.children.is_empty() {
-        out.aggregate(b'*', 2);
+        header(out, b'*', 2);
     }
-    out.text(b'+', explanation.description.as_bytes());
+    out.push(b'+');
+    out.extend(explanation.description.bytes().map(|byte| {
+        if matches!(byte, b'\r' | b'\n') {
+            b' '
+        } else {
+            byte
+        }
+    }));
+    out.extend_from_slice(b"\r\n");
     if !explanation.children.is_empty() {
-        out.aggregate(b'*', explanation.children.len());
+        header(out, b'*', explanation.children.len());
         for child in &explanation.children {
             emit_score_explanation(out, child)?;
         }

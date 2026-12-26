@@ -753,7 +753,7 @@ impl<'a> StreamView<'a> {
         r: StreamRange,
         count: Option<usize>,
         rev: bool,
-        mut f: impl FnMut(&[u8], StreamFieldsRef<'a>) -> io::Result<()>,
+        mut f: impl FnMut(&[u8], StreamFieldsRef<'_>) -> io::Result<()>,
     ) -> io::Result<Option<usize>> {
         if count == Some(0) {
             return Ok(None);

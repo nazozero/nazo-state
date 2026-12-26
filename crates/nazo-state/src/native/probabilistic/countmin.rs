@@ -44,24 +44,17 @@ impl<'a> CountMin<'a> {
     pub fn cells(&self) -> &[u8] {
         &self.cells
     }
-    /// Encoded footprint of a newly initialized sketch, without allocating it.
-    pub fn initial_encoded_size(width: u32, depth: u32, cell_size: u32) -> io::Result<usize> {
-        Self::cell_bytes(width, depth, cell_size).map(|n| n.saturating_add(26))
-    }
-    fn cell_bytes(width: u32, depth: u32, cell_size: u32) -> io::Result<usize> {
+    pub fn new(width: u32, depth: u32, cell_size: u32) -> io::Result<Self> {
         if width == 0 || depth == 0 {
             return Err(invalid("CMS: invalid width/depth"));
         }
         if ![1, 2, 4, 8].contains(&cell_size) {
             return Err(invalid("CMS: CELL_SIZE must be 1, 2, 4 or 8"));
         }
-        (width as usize)
+        let n = (width as usize)
             .checked_mul(depth as usize)
             .and_then(|n| n.checked_mul(cell_size as usize))
-            .ok_or_else(|| invalid("CMS: allocation failed"))
-    }
-    pub fn new(width: u32, depth: u32, cell_size: u32) -> io::Result<Self> {
-        let n = Self::cell_bytes(width, depth, cell_size)?;
+            .ok_or_else(|| invalid("CMS: allocation failed"))?;
         Ok(Self {
             width,
             depth,

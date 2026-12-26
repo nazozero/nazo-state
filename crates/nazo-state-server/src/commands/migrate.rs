@@ -202,7 +202,7 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
     if locked.len() <= nazo_state::MAX_WRITE_KEYS {
         engine.indexed_commit(&locked, apply)
     } else {
-        engine.indexed_scope(Adapter::new(engine).native_time_millis(), &locked, |read| {
+        engine.indexed_scope(Adapter(engine).native_time_millis(), &locked, |read| {
             let rows = locked.iter().map(|key| read.entry(key)).collect::<Vec<_>>();
             let (edits, result) = apply(&rows)?;
             Ok((
@@ -374,12 +374,9 @@ fn send_commands(
             .expires_at
             .map_or(0, |at| at.saturating_duration_since(now).as_millis().max(1))
             .to_string();
-        let dump = crate::rdb::dump(crate::rdb::object_at(
-            entry.value,
-            key,
-            false,
-            crate::rdb::ObjectBudget::UNBOUNDED,
-        )?);
+        let mut dump = crate::rdb::object_at(entry.value, key, false)?;
+        dump.extend_from_slice(&17_u16.to_le_bytes());
+        dump.extend_from_slice(&crate::rdb::crc64(&dump).to_le_bytes());
         let args = [verb, key, ttl.as_bytes(), dump.as_slice(), b"REPLACE"];
         command(&mut writer, &args[..if replace { 5 } else { 4 }])?;
     }

@@ -1,5 +1,4 @@
 //! Aggregation pipelines over the same indexed document snapshot as SEARCH.
-use crate::commands::CommandBudget as _;
 #[path = "aggregate/continuation.rs"]
 mod continuation;
 #[path = "aggregate/distributed.rs"]
@@ -24,7 +23,7 @@ use std::{
     io,
 };
 
-pub(crate) type Values = Vec<(Vec<u8>, Value<'static>)>;
+pub(super) type Values = Vec<(Vec<u8>, Value<'static>)>;
 #[derive(Clone, Copy)]
 enum Source<'a> {
     Local(&'a SearchMatch<'a>),
@@ -314,21 +313,9 @@ fn loaded(value: Value<'_>) -> Value<'_> {
     }
 }
 
-pub(super) struct Budget {
-    used: usize,
-    limit: usize,
-}
-impl Budget {
-    pub(super) fn new(limit: usize) -> Self {
-        Self { used: 0, limit }
-    }
-    fn release(&mut self, bytes: usize) {
-        self.used = self.used.saturating_sub(bytes);
-    }
-}
-fn charge(used: &mut Budget, bytes: usize) -> io::Result<()> {
-    used.used = used.used.saturating_add(bytes);
-    if used.used > used.limit {
+fn charge(used: &mut usize, bytes: usize) -> io::Result<()> {
+    *used = used.saturating_add(bytes);
+    if *used > 256 * 1024 * 1024 {
         return Err(invalid("ERR aggregation exceeds memory budget"));
     }
     Ok(())
@@ -356,7 +343,7 @@ fn group<'a>(
     rows: Vec<Row<'a>>,
     keys: &[&[u8]],
     reducers: &[Reducer<'_>],
-    charged: &mut Budget,
+    charged: &mut usize,
     max_groups: usize,
 ) -> io::Result<Vec<Row<'a>>> {
     type GroupKey = Vec<Option<(u8, Vec<u8>)>>;
@@ -429,24 +416,28 @@ pub(super) struct Evaluation<'a> {
     pub expose_implicit: bool,
     pub input: Input,
     pub prefix_expansions_limited: bool,
+    pub settings: &'a super::config::Settings,
     pub dialect: u8,
-    pub memory_bytes: usize,
-    pub group_limit: usize,
 }
-pub(super) fn execute_with_budget(
+pub(super) fn execute(
+    db: &impl crate::engine::Engine,
+    id: nazo_state::DatabaseId,
+    index: &mut SearchIndex,
+    c: Cursor<'_>,
+    settings: &super::config::Settings,
+) -> io::Result<Results> {
+    execute_profile(db, id, index, c, settings, None)
+}
+pub(super) fn execute_profile(
     db: &impl crate::engine::Engine,
     id: nazo_state::DatabaseId,
     index: &mut SearchIndex,
     mut c: Cursor<'_>,
     settings: &super::config::Settings,
     mut profile: Option<&mut super::profile::Trace>,
-    budget: crate::commands::ExecutionBudget,
 ) -> io::Result<Results> {
     let expression = c.get()?;
-    let ((steps, params, page, dialect), mut options) = parse(&mut c, settings)?;
-    if let Some(timeout) = budget.search_timeout() {
-        options.deadline = Some(std::time::Instant::now() + timeout);
-    }
+    let ((steps, params, page, dialect), options) = parse(&mut c, settings)?;
     if profile.is_some() && page.is_some() {
         return Err(invalid("FT.PROFILE does not support cursor"));
     }
@@ -463,12 +454,6 @@ pub(super) fn execute_with_budget(
         trace.mark("Filter and score", report.matches.len());
     }
     let hits = report.matches;
-    if budget
-        .collection_work()
-        .is_some_and(|limit| hits.len().saturating_mul(steps.len().max(1)) > limit)
-    {
-        return Err(invalid("ERR script aggregation exceeds work budget"));
-    }
     let seeds = hits
         .iter()
         .map(|hit| Seed {
@@ -496,11 +481,8 @@ pub(super) fn execute_with_budget(
             expose_implicit: true,
             input: Input::Documents,
             prefix_expansions_limited: report.prefix_expansions_limited,
+            settings,
             dialect,
-            memory_bytes: budget.aggregation_bytes(),
-            group_limit: budget
-                .collection_work()
-                .map_or(settings.max_groups, |limit| settings.max_groups.min(limit)),
         },
     )?;
     if let Some(trace) = profile {
@@ -520,7 +502,7 @@ pub(super) fn evaluate(
 ) -> io::Result<Results> {
     let schema = index.schema();
     let dialect = options.dialect;
-    let mut charged = Budget::new(options.memory_bytes);
+    let mut charged = 0usize;
     let rows = seeds
         .into_iter()
         .map(|seed| {
@@ -557,7 +539,7 @@ struct PipelineStages<'a, E> {
     expose_implicit: bool,
     available: BTreeSet<Vec<u8>>,
     loaded_names: BTreeSet<Vec<u8>>,
-    charged: Budget,
+    charged: usize,
 }
 impl<E: crate::engine::Engine> PipelineStages<'_, E> {
     fn register_loaded(&mut self, name: &[u8]) {
@@ -829,7 +811,7 @@ fn pipeline(
     mut rows: Vec<Row<'_>>,
     mut steps: Vec<Step<'_>>,
     options: Evaluation<'_>,
-    charged: Budget,
+    charged: usize,
 ) -> io::Result<Results> {
     let Evaluation {
         page,
@@ -837,9 +819,8 @@ fn pipeline(
         expose_implicit,
         input,
         prefix_expansions_limited,
+        settings,
         dialect,
-        memory_bytes: _,
-        group_limit,
     } = options;
     #[cfg(feature = "cluster")]
     let distributed = matches!(input, Input::Distributed { .. });
@@ -930,7 +911,7 @@ fn pipeline(
                 }
             }
             Step::Group(keys, reducers) => {
-                rows = stages.group(rows, &keys, &reducers, group_limit)?;
+                rows = stages.group(rows, &keys, &reducers, settings.max_groups)?;
                 total = rows.len();
                 materialized = true;
             }
@@ -1054,161 +1035,6 @@ pub(super) fn emit(
         int(out, total as i64);
         out.extend_from_slice(b"+warning\r\n");
         query::emit_warnings(out, prefix_expansions_limited);
-    }
-    Ok(())
-}
-
-/// The aggregate pipeline already owns its materialized rows. A scripting
-/// caller consumes that result, never a RESP serialization of it.
-#[cfg(feature = "lua")]
-pub struct AggregatePage {
-    pub(crate) rows: Vec<Values>,
-    pub(crate) total: usize,
-    pub(crate) prefix_expansions_limited: bool,
-    pub(crate) cursor: Option<u64>,
-    pub(crate) bound: usize,
-}
-
-#[cfg(feature = "lua")]
-impl AggregatePage {
-    pub(crate) fn append(&self, out: &mut Vec<u8>, version: RespVersion) -> io::Result<()> {
-        if self.cursor.is_some() {
-            header(out, b'*', 2);
-        }
-        emit(
-            &self.rows,
-            self.total,
-            self.prefix_expansions_limited,
-            version,
-            out,
-        )?;
-        if let Some(cursor) = self.cursor {
-            int(out, cursor as i64);
-        }
-        Ok(())
-    }
-}
-
-#[cfg(feature = "lua")]
-pub(super) fn reply_bound(
-    rows: &[Values],
-    version: RespVersion,
-    cursor: bool,
-    limits: crate::commands::ReplyLimits,
-) -> io::Result<usize> {
-    fn value(
-        v: &Value<'_>,
-        depth: usize,
-        nodes: &mut usize,
-        bytes: &mut usize,
-        limits: crate::commands::ReplyLimits,
-    ) -> Option<()> {
-        if depth > 16 {
-            return None;
-        }
-        *nodes = nodes.checked_add(1)?;
-        *bytes = bytes.checked_add(48)?;
-        match v {
-            Value::Bytes(s) => {
-                if s.len() > limits.value_bytes {
-                    return None;
-                }
-                *bytes = bytes.checked_add(s.len())?;
-            }
-            Value::Dual(v) if v.render_first => value(&v.value, depth + 1, nodes, bytes, limits)?,
-            Value::Dual(v) => {
-                if v.rendered.len() > limits.value_bytes {
-                    return None;
-                }
-                *bytes = bytes.checked_add(v.rendered.len())?;
-            }
-            Value::Array(values) => {
-                for v in values {
-                    value(v, depth + 1, nodes, bytes, limits)?;
-                }
-            }
-            Value::Map(values) => {
-                for (key, v) in values {
-                    if key.len() > limits.value_bytes {
-                        return None;
-                    }
-                    *nodes = nodes.checked_add(1)?;
-                    *bytes = bytes.checked_add(key.len() + 32)?;
-                    value(v, depth + 1, nodes, bytes, limits)?;
-                }
-            }
-            _ => {}
-        }
-        if *nodes > limits.nodes || *bytes > limits.frame_bytes {
-            return None;
-        }
-        Some(())
-    }
-    let mut nodes = if version == RespVersion::Resp3 {
-        16usize
-    } else {
-        2
-    };
-    nodes += if cursor { 2 } else { 0 };
-    let mut bytes = 256usize;
-    for row in rows {
-        nodes = nodes.saturating_add(if version == RespVersion::Resp3 { 5 } else { 1 });
-        for (key, v) in row {
-            nodes += 1;
-            bytes = bytes.saturating_add(key.len() + 32);
-            if value(v, 0, &mut nodes, &mut bytes, limits).is_none() {
-                return Err(invalid("ERR command reply exceeds budget"));
-            }
-        }
-    }
-    if nodes > limits.nodes || bytes > limits.frame_bytes {
-        return Err(invalid("ERR command reply exceeds budget"));
-    }
-    Ok(bytes)
-}
-
-pub(super) fn emit_page(
-    rows: Vec<Values>,
-    total: usize,
-    limited: bool,
-    cursor: Option<u64>,
-    v: RespVersion,
-    out: &mut Vec<u8>,
-    execution: &mut crate::commands::NativeExecution<'_>,
-) -> io::Result<()> {
-    #[cfg(feature = "lua")]
-    if execution.sink.is_some() || execution.budget.reply_limits().is_some() {
-        let bound = reply_bound(
-            &rows,
-            v,
-            cursor.is_some(),
-            execution
-                .budget
-                .reply_limits()
-                .unwrap_or(crate::commands::ReplyLimits::SERVICE),
-        )?;
-        let mut page = Some(AggregatePage {
-            rows,
-            total,
-            prefix_expansions_limited: limited,
-            cursor,
-            bound,
-        });
-        let read = crate::engine::ReadReply::SearchAggregate(&mut page);
-        if let Some(project) = execution.sink.as_deref_mut() {
-            project(out, read);
-        } else {
-            read.append(out, v);
-        }
-        return Ok(());
-    }
-    let _ = execution;
-    if cursor.is_some() {
-        header(out, b'*', 2);
-    }
-    emit(&rows, total, limited, v, out)?;
-    if let Some(cursor) = cursor {
-        int(out, cursor as i64);
     }
     Ok(())
 }

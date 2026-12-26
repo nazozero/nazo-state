@@ -1,6 +1,6 @@
 use super::{
-    Args, Native, NativeBackend, NativeExecution, RespVersion, bulk, count, float, int, integer,
-    invalid, io, resp, score,
+    Args, Native, NativeBackend, RespVersion, bulk, count, float, int, integer, invalid, io, resp,
+    score,
 };
 use nazo_state::native::ZAddOptions;
 
@@ -42,15 +42,31 @@ impl<'a> Bound<'a> {
     }
 }
 
+fn emit_rows(out: &mut Vec<u8>, rows: &[(Vec<u8>, f64)], scores: bool, ver: RespVersion) {
+    let nested = scores && ver == RespVersion::Resp3;
+    count(
+        out,
+        b'*',
+        rows.len() * if scores && !nested { 2 } else { 1 },
+    );
+    for (member, value) in rows {
+        if nested {
+            count(out, b'*', 2)
+        }
+        bulk(out, Some(member));
+        if scores {
+            float(out, *value, ver)
+        }
+    }
+}
+
 pub(super) fn run(
     db: &Native<impl NativeBackend>,
     name: &[u8],
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
 ) -> io::Result<bool> {
-    let _budget = exec.budget;
     let n = a.len();
     let key = a.get(1).unwrap_or(b"");
     match name {
@@ -100,21 +116,17 @@ pub(super) fn run(
                 .map(|i| Ok((score(a.at(i))?, a.at(i + 1))))
                 .collect::<io::Result<Vec<_>>>()?;
             if i == 2 && !changed && !opt.increment {
-                super::scalar_integer(&mut exec.sink, out, db.zadd_multiple(key, &entries)? as i64);
+                int(out, db.zadd_multiple(key, &entries)? as i64);
             } else {
                 let (added, updated, value) = db.zadd_options(key, &entries, opt)?;
                 if opt.increment {
                     if let Some(v) = value {
-                        super::scalar_score(&mut exec.sink, out, v, ver)
+                        float(out, v, ver)
                     } else {
-                        super::scalar_item(&mut exec.sink, out, None, ver)
+                        out.extend_from_slice(resp::nil(ver))
                     }
                 } else {
-                    super::scalar_integer(
-                        &mut exec.sink,
-                        out,
-                        if changed { updated } else { added } as i64,
-                    )
+                    int(out, if changed { updated } else { added } as i64)
                 }
             }
         }
@@ -127,26 +139,11 @@ pub(super) fn run(
                     ..Default::default()
                 },
             )?;
-            super::scalar_score(&mut exec.sink, out, value.unwrap(), ver);
+            float(out, value.unwrap(), ver);
         }
         b"ZMSCORE" if n >= 3 => {
             // A single native read returns one consistent source snapshot without cloning members.
-            if exec.budget.reply_limits().is_some_and(|limits| {
-                n - 2 >= limits.nodes
-                    || (n - 2).saturating_mul(48).saturating_add(8) > limits.frame_bytes
-            }) {
-                return Err(invalid("ERR command reply exceeds budget"));
-            }
             db.with_sorted_set(key, |iter| {
-                #[cfg(feature = "lua")]
-                if let Some(emit) = exec.sink.as_deref_mut() {
-                    let values = a
-                        .tail(2)
-                        .map(|target| iter.score(target))
-                        .collect::<io::Result<smallvec::SmallVec<[Option<f64>; 8]>>>()?;
-                    emit(out, crate::engine::ReadReply::Scores(&values));
-                    return Ok::<_, io::Error>(());
-                }
                 count(out, b'*', n - 2);
                 for target in a.tail(2) {
                     let slot = iter.score(target)?;
@@ -168,18 +165,6 @@ pub(super) fn run(
                 let total = iter.len();
                 if let Some((idx, score)) = iter.rank(target)? {
                     let rank = if rev { total - 1 - idx } else { idx };
-                    #[cfg(feature = "lua")]
-                    if let Some(emit) = exec.sink.as_deref_mut() {
-                        emit(
-                            out,
-                            if n == 4 {
-                                crate::engine::ReadReply::RankScore(rank as i64, score)
-                            } else {
-                                crate::engine::ReadReply::Integer(rank as i64)
-                            },
-                        );
-                        return Ok::<_, io::Error>(());
-                    }
                     if n == 4 {
                         count(out, b'*', 2);
                     }
@@ -188,11 +173,6 @@ pub(super) fn run(
                         float(out, score, ver);
                     }
                 } else {
-                    #[cfg(feature = "lua")]
-                    if let Some(emit) = exec.sink.as_deref_mut() {
-                        emit(out, crate::engine::ReadReply::Null);
-                        return Ok::<_, io::Error>(());
-                    }
                     out.extend_from_slice(if n == 4 && ver == RespVersion::Resp2 {
                         b"*-1\r\n"
                     } else {
@@ -209,13 +189,16 @@ pub(super) fn run(
                 .transpose()
                 .map_err(|_| invalid("ERR value is out of range, must be positive"))?
                 .unwrap_or(1);
-            let flat = ver == RespVersion::Resp2 || n == 2;
-            let max = _budget
-                .reply_items()
-                .map_or(usize::MAX, |items| items / if flat { 2 } else { 3 });
-            db.zpop_projected(key, take, name == b"ZPOPMAX", max, |rows| {
-                super::scored_selection(exec, out, None, rows, flat, ver)
-            })?;
+            let rows = db.zpop(key, take, name == b"ZPOPMAX")?;
+            if n == 2 && ver == RespVersion::Resp3 {
+                count(out, b'*', rows.len() * 2);
+                for (member, value) in rows {
+                    bulk(out, Some(&member));
+                    float(out, value, ver);
+                }
+            } else {
+                emit_rows(out, &rows, true, ver);
+            }
         }
         b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX" if n == 4 => {
             let lex = matches!(name, b"ZLEXCOUNT" | b"ZREMRANGEBYLEX");
@@ -231,31 +214,25 @@ pub(super) fn run(
             };
             let wanted = |m: &[u8], s: f64| lo.accepts(m, s, true) && hi.accepts(m, s, false);
             let count = if name.starts_with(b"ZREM") {
-                db.zremove_where_bounded(
-                    key,
-                    _budget.collection_work().unwrap_or(usize::MAX),
-                    |_, m, s, _| wanted(m, s),
-                )?
+                db.zremove_where(key, |_, m, s, _| wanted(m, s))?
             } else {
-                if let Some(max_work) = _budget.collection_work() {
-                    count_matching::<true>(db, key, wanted, max_work)?
-                } else {
-                    count_matching::<false>(db, key, wanted, 0)?
-                }
+                let mut count = 0;
+                db.visit_zrange(key, 0, -1, |m, s| {
+                    count += usize::from(wanted(m, s));
+                    Ok(())
+                })?;
+                count
             };
-            super::scalar_integer(&mut exec.sink, out, count as i64);
+            int(out, count as i64);
         }
         b"ZREMRANGEBYRANK" if n == 4 => {
             let first = integer::<i64>(a.at(2))?;
             let last = integer::<i64>(a.at(3))?;
-            super::scalar_integer(
-                &mut exec.sink,
+            int(
                 out,
-                db.zremove_where_bounded(
-                    key,
-                    _budget.collection_work().unwrap_or(usize::MAX),
-                    |i, _, _, len| rank_range(len, first, last).contains(&i),
-                )? as i64,
+                db.zremove_where(key, |i, _, _, len| {
+                    rank_range(len, first, last).contains(&i)
+                })? as i64,
             );
         }
         b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE" | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX"
@@ -263,25 +240,7 @@ pub(super) fn run(
             if n >= 4 =>
         {
             let selection = RangeSelection::parse(name, a, 2, false)?;
-            db.with_sorted_set(key, |iter| {
-                #[cfg(feature = "lua")]
-                if exec.sink.is_some() || exec.budget.collection_work().is_some() {
-                    let items_per_row = if selection.withscores {
-                        if ver == RespVersion::Resp3 { 3 } else { 2 }
-                    } else {
-                        1
-                    };
-                    let max_rows = exec
-                        .budget
-                        .reply_items()
-                        .map_or(usize::MAX, |items| items / items_per_row);
-                    let max_work = exec.budget.collection_work().unwrap_or(usize::MAX);
-                    let rows = selection.collect_rows::<true>(iter, max_rows, max_work)?;
-                    return project_rows(exec, out, &rows, selection.withscores, ver);
-                }
-                // The wire rank path writes directly from the borrowed iterator.
-                selection.emit(iter, out, ver)
-            })?;
+            db.with_sorted_set(key, |iter| selection.emit(iter, out, ver))?;
         }
         b"ZADD" | b"ZINCRBY" | b"ZMSCORE" | b"ZRANK" | b"ZREVRANK" | b"ZPOPMIN" | b"ZPOPMAX"
         | b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX"
@@ -291,63 +250,6 @@ pub(super) fn run(
     }
     Ok(true)
 }
-// Choose the budget once, outside the scan. Ordinary ZCOUNT has no
-// per-element budget bookkeeping.
-fn count_matching<const BOUNDED: bool>(
-    db: &Native<impl NativeBackend>,
-    key: &[u8],
-    wanted: impl Fn(&[u8], f64) -> bool,
-    max_work: usize,
-) -> io::Result<usize> {
-    let mut count = 0;
-    let mut work = 0;
-    db.visit_zrange(key, 0, -1, |member, score| {
-        if BOUNDED {
-            work += 1;
-            if work > max_work {
-                return Err(invalid(LUA_RANGE_LIMIT));
-            }
-        }
-        count += usize::from(wanted(member, score));
-        Ok(())
-    })?;
-    Ok(count)
-}
-
-#[cfg(feature = "lua")]
-pub(super) fn project_rows(
-    exec: &mut NativeExecution<'_, impl crate::commands::CommandBudget>,
-    out: &mut Vec<u8>,
-    rows: &[(&[u8], f64)],
-    scores: bool,
-    version: RespVersion,
-) -> io::Result<()> {
-    if !scores {
-        let values: smallvec::SmallVec<[Option<&[u8]>; 8]> =
-            rows.iter().map(|(member, _)| Some(*member)).collect();
-        return super::projected_array(exec, out, &values, version);
-    }
-    let page = crate::engine::BorrowedScores {
-        rows,
-        flat: version == RespVersion::Resp2,
-    };
-    if exec
-        .budget
-        .reply_limits()
-        .is_some_and(|limits| page.wire_bound(version, limits).is_none())
-    {
-        return Err(invalid(LUA_RANGE_LIMIT));
-    }
-    if let Some(emit) = exec.sink.as_deref_mut() {
-        emit(out, crate::engine::ReadReply::BorrowedScores(&page));
-    } else {
-        page.append(out, version);
-    }
-    Ok(())
-}
-
-const LUA_RANGE_LIMIT: &str = "ERR script sorted-set read exceeds budget";
-
 fn rank_range(len: usize, first: i64, last: i64) -> std::ops::Range<usize> {
     let l = len as i128;
     let at = |n: i64| {
@@ -441,13 +343,53 @@ impl<'a> RangeSelection<'a> {
                 count(out, b'*', 0);
                 return Ok(());
             }
-            self.seek_rank(&mut iter, total, range)?;
+            if !self.reverse {
+                if range.start <= total - range.end {
+                    iter.skip_n(range.start)?;
+                } else {
+                    iter.skip_back(total - range.end)?;
+                    iter.narrow_tail(len)?;
+                }
+                count(
+                    out,
+                    b'*',
+                    len * if self.withscores && !nested { 2 } else { 1 },
+                );
+                for _ in 0..len {
+                    let Some((member, score)) = iter.next_entry()? else {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidData,
+                            "corrupt sorted set",
+                        ));
+                    };
+                    if nested {
+                        count(out, b'*', 2);
+                    }
+                    bulk(out, Some(member));
+                    if self.withscores {
+                        float(out, score, ver);
+                    }
+                }
+                return Ok(());
+            }
+            if range.start <= total - range.end {
+                iter.skip_back(range.start)?;
+            } else {
+                iter.skip_n(total - range.end)?;
+                iter.narrow_head(len)?;
+            }
             count(
                 out,
                 b'*',
                 len * if self.withscores && !nested { 2 } else { 1 },
             );
-            self.visit_rank(&mut iter, len, |(member, score)| {
+            for _ in 0..len {
+                let Some((member, score)) = iter.prev_entry()? else {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "corrupt sorted set",
+                    ));
+                };
                 if nested {
                     count(out, b'*', 2);
                 }
@@ -455,74 +397,20 @@ impl<'a> RangeSelection<'a> {
                 if self.withscores {
                     float(out, score, ver);
                 }
-                Ok(())
-            })?;
+            }
             return Ok(());
         }
-        let rows = self.collect_rows::<false>(iter, 0, 0)?;
+        let rows = self.collect_rows(iter)?;
         emit_borrowed(out, &rows, self.withscores, ver);
         Ok(())
     }
 
-    pub(super) fn rows<'v>(
-        &self,
-        value: Option<&'v [u8]>,
-        max_work: Option<usize>,
-    ) -> io::Result<Vec<(&'v [u8], f64)>> {
-        let iter = nazo_state::native::sorted_set_stream(value)?;
-        match max_work {
-            Some(max) => self.collect_rows::<true>(iter, max, max),
-            None => self.collect_rows::<false>(iter, 0, 0),
-        }
+    pub(super) fn rows<'v>(&self, value: Option<&'v [u8]>) -> io::Result<Vec<(&'v [u8], f64)>> {
+        self.collect_rows(nazo_state::native::sorted_set_stream(value)?)
     }
-
-    #[inline]
-    fn visit_rank<'v>(
-        &self,
-        iter: &mut nazo_state::native::SortedSetIter<'v>,
-        len: usize,
-        mut visit: impl FnMut((&'v [u8], f64)) -> io::Result<()>,
-    ) -> io::Result<()> {
-        let corrupt = || io::Error::new(io::ErrorKind::InvalidData, "corrupt sorted set");
-        if self.reverse {
-            for _ in 0..len {
-                visit(iter.prev_entry()?.ok_or_else(corrupt)?)?;
-            }
-        } else {
-            for _ in 0..len {
-                visit(iter.next_entry()?.ok_or_else(corrupt)?)?;
-            }
-        }
-        Ok(())
-    }
-
-    #[inline]
-    fn seek_rank(
-        &self,
-        iter: &mut nazo_state::native::SortedSetIter<'_>,
-        total: usize,
-        range: std::ops::Range<usize>,
-    ) -> io::Result<()> {
-        let far = total - range.end;
-        match (self.reverse, range.start <= far) {
-            (false, true) => iter.skip_n(range.start),
-            (true, true) => iter.skip_back(range.start),
-            (false, false) => {
-                iter.skip_back(far)?;
-                iter.narrow_tail(range.len())
-            }
-            (true, false) => {
-                iter.skip_n(far)?;
-                iter.narrow_head(range.len())
-            }
-        }
-    }
-
-    fn collect_rows<'v, const BOUNDED: bool>(
+    fn collect_rows<'v>(
         &self,
         mut iter: nazo_state::native::SortedSetIter<'v>,
-        max_rows: usize,
-        max_work: usize,
     ) -> io::Result<Vec<(&'v [u8], f64)>> {
         if let RangeBounds::Rank(lo, hi) = self.bounds {
             let total = iter.len();
@@ -531,15 +419,40 @@ impl<'a> RangeSelection<'a> {
             if len == 0 {
                 return Ok(Vec::new());
             }
-            if BOUNDED && (len > max_rows || range.start.min(total - range.end) + len > max_work) {
-                return Err(invalid(LUA_RANGE_LIMIT));
-            }
             let mut rows = Vec::with_capacity(len);
-            self.seek_rank(&mut iter, total, range)?;
-            self.visit_rank(&mut iter, len, |row| {
-                rows.push(row);
-                Ok(())
-            })?;
+            if !self.reverse {
+                if range.start <= total - range.end {
+                    iter.skip_n(range.start)?;
+                } else {
+                    iter.skip_back(total - range.end)?;
+                    iter.narrow_tail(len)?;
+                }
+                for _ in 0..len {
+                    let Some(row) = iter.next_entry()? else {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidData,
+                            "corrupt sorted set",
+                        ));
+                    };
+                    rows.push(row);
+                }
+            } else {
+                if range.start <= total - range.end {
+                    iter.skip_back(range.start)?;
+                } else {
+                    iter.skip_n(total - range.end)?;
+                    iter.narrow_head(len)?;
+                }
+                for _ in 0..len {
+                    let Some(row) = iter.prev_entry()? else {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidData,
+                            "corrupt sorted set",
+                        ));
+                    };
+                    rows.push(row);
+                }
+            }
             return Ok(rows);
         }
         let RangeBounds::Values(lo, hi) = &self.bounds else {
@@ -554,15 +467,8 @@ impl<'a> RangeSelection<'a> {
         let mut skip = self.limit.map_or(0usize, |(o, _)| o as usize);
         let take = self.limit.and_then(|(_, c)| (c >= 0).then_some(c as usize));
         let mut rows = Vec::new();
-        let mut work = 0;
         if !self.reverse {
             while let Some((member, score)) = iter.next_entry()? {
-                if BOUNDED {
-                    work += 1;
-                    if work > max_work {
-                        return Err(invalid(LUA_RANGE_LIMIT));
-                    }
-                }
                 if !hi.accepts(member, score, false) {
                     if matches!(hi, Bound::Score(_, _)) {
                         break;
@@ -576,9 +482,6 @@ impl<'a> RangeSelection<'a> {
                     skip -= 1;
                     continue;
                 }
-                if BOUNDED && rows.len() == max_rows {
-                    return Err(invalid(LUA_RANGE_LIMIT));
-                }
                 rows.push((member, score));
                 if take.is_some_and(|limit| rows.len() >= limit) {
                     break;
@@ -587,12 +490,6 @@ impl<'a> RangeSelection<'a> {
             return Ok(rows);
         }
         while let Some((member, score)) = iter.prev_entry()? {
-            if BOUNDED {
-                work += 1;
-                if work > max_work {
-                    return Err(invalid(LUA_RANGE_LIMIT));
-                }
-            }
             if !lo.accepts(member, score, true) {
                 if matches!(lo, Bound::Score(_, _)) {
                     break;
@@ -605,9 +502,6 @@ impl<'a> RangeSelection<'a> {
             if skip != 0 {
                 skip -= 1;
                 continue;
-            }
-            if BOUNDED && rows.len() == max_rows {
-                return Err(invalid(LUA_RANGE_LIMIT));
             }
             rows.push((member, score));
             if take.is_some_and(|limit| rows.len() >= limit) {
@@ -624,18 +518,19 @@ pub(super) fn emit_borrowed(
     scores: bool,
     ver: RespVersion,
 ) {
-    if scores {
-        crate::engine::selection::write_scores(
-            out,
-            None,
-            rows.iter().copied(),
-            ver == RespVersion::Resp2,
-            ver,
-        );
-    } else {
-        count(out, b'*', rows.len());
-        for (member, _) in rows {
-            bulk(out, Some(member));
+    let nested = scores && ver == RespVersion::Resp3;
+    count(
+        out,
+        b'*',
+        rows.len() * if scores && !nested { 2 } else { 1 },
+    );
+    for (member, value) in rows {
+        if nested {
+            count(out, b'*', 2);
+        }
+        bulk(out, Some(member));
+        if scores {
+            float(out, *value, ver);
         }
     }
 }

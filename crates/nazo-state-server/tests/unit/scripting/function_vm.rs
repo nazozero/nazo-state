@@ -169,7 +169,7 @@ end)";
     let mut peer = service.connect(Resp2);
     let staged = |mode: &[u8]| {
         let invocation = worker.reserve().unwrap();
-        crate::transaction::script_rows(&db, 0, &waiters, &[b"n"], true, |rows, _query| {
+        crate::transaction::script_rows(&db, 0, &waiters, &[b"n"], false, |rows, _query| {
             invocation
                 .call(
                     b"bump".to_vec(),
@@ -624,28 +624,23 @@ fn lua_mget_accounts_for_duplicate_payloads_and_framing_before_serialization() {
         local reply=redis.pcall('MGET',KEYS[1],KEYS[1])
         return reply.err or (#reply[1] + #reply[2])
     ";
-    // Each value is below the per-key limit. Header + two bulk frames
-    // exactly meet the upper bound for a host reply before the second SET.
-    let size = (super::super::MAX_REPLY_FRAME - 26) / 2;
-    let value = vec![b'x'; size + 1];
-    assert_eq!(
-        client.command(&[b"SET", b"big", &value[..size]]).unwrap(),
-        b"+OK\r\n"
-    );
-    assert_eq!(
-        client.command(&[b"EVAL_RO", script, b"1", b"big"]).unwrap(),
-        format!(":{}\r\n", size * 2).as_bytes()
-    );
+    // Duplicating an ordinary value can cross the former 1 MiB frame cap.
+    let value = vec![b'x'; 524_289];
     assert_eq!(
         client.command(&[b"SET", b"big", &value]).unwrap(),
         b"+OK\r\n"
     );
-    let error = client.command(&[b"EVAL_RO", script, b"1", b"big"]).unwrap();
-    assert!(
-        error
-            .windows(b"command reply exceeds budget".len())
-            .any(|w| w == b"command reply exceeds budget")
+    assert_eq!(
+        client.command(&[b"EVAL_RO", script, b"1", b"big"]).unwrap(),
+        b":1048578\r\n"
     );
+    let large = vec![b'x'; super::super::MAX_REPLY_FRAME / 2];
+    assert_eq!(
+        client.command(&[b"SET", b"big", &large]).unwrap(),
+        b"+OK\r\n"
+    );
+    let error = client.command(&[b"EVAL_RO", script, b"1", b"big"]).unwrap();
+    assert!(String::from_utf8_lossy(&error).contains("script reply exceeds limits"));
     let error = client
         .command(&[
             b"EVAL_RO",

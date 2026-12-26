@@ -636,9 +636,8 @@ fn encode_afterimage(
             })
             .transpose()?
             .unwrap_or(0);
-        let body =
-            crate::rdb::object_at(entry.value, key, true, crate::rdb::ObjectBudget::UNBOUNDED)?;
-        let dump = crate::rdb::dump(body);
+        let body = crate::rdb::object_at(entry.value, key, true)?;
+        let dump = crate::rdb::dump(&body);
         crate::resp::command(
             out,
             &[

@@ -7,7 +7,7 @@ use nazo_state::{
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 
 #[test]
-fn embedding_dimensions_are_checked_before_decode_without_restricting_raw_or_native_reads() {
+fn large_embedding_matches_native_values_and_raw_reads() {
     let store = ByteStore::new(2);
     let native = Native::new(&store);
     let values = vec![1.0; 20_000];
@@ -26,14 +26,9 @@ fn embedding_dimensions_are_checked_before_decode_without_restricting_raw_or_nat
     let runtime = EmbeddedCommands::memory(&store);
     let mut conn = runtime.connect(RespVersion::Resp2);
     let script = b"return redis.call('VEMB',KEYS[1],ARGV[1])";
-    let rejected = conn
+    let projected = conn
         .command(&[b"EVAL", script, b"1", b"v", b"member"])
         .unwrap();
-    assert!(
-        rejected.starts_with(b"-ERR") && rejected.windows(20).any(|w| w == b"reply exceeds budget"),
-        "{}",
-        String::from_utf8_lossy(&rejected)
-    );
     assert_eq!(
         conn.command(&[b"EVAL", script, b"1", b"v", b"absent"])
             .unwrap(),
@@ -46,5 +41,6 @@ fn embedding_dimensions_are_checked_before_decode_without_restricting_raw_or_nat
         b":80000\r\n"
     );
     let ordinary = conn.command(&[b"VEMB", b"v", b"member"]).unwrap();
+    assert_eq!(projected, ordinary);
     assert!(ordinary.starts_with(b"*20000\r\n"));
 }

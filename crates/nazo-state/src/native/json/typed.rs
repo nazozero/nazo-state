@@ -517,34 +517,6 @@ impl Document {
         Ok(Self { value, arrays })
     }
     pub(super) fn encode(&self) -> io::Result<Vec<u8>> {
-        self.encode_scoped(None)
-    }
-
-    pub(super) fn encode_scoped(&self, limit: Option<usize>) -> io::Result<Vec<u8>> {
-        fn append_json<T: serde::Serialize>(
-            out: &mut Vec<u8>,
-            value: &T,
-            limit: Option<usize>,
-        ) -> io::Result<()> {
-            if let Some(limit) = limit {
-                let mut sink = super::BoundedDocument {
-                    bytes: std::mem::take(out),
-                    limit,
-                };
-                super::json_write(&mut sink, value)?;
-                *out = sink.bytes;
-                Ok(())
-            } else {
-                super::json_write(out, value)
-            }
-        }
-        fn reserve(out: &[u8], additional: usize, limit: Option<usize>) -> io::Result<()> {
-            if limit.is_some_and(|limit| out.len().saturating_add(additional) > limit) {
-                Err(crate::resource_limit("value exceeds budget"))
-            } else {
-                Ok(())
-            }
-        }
         fn has_arrays(value: &Value) -> bool {
             match value {
                 Value::Array(_) => true,
@@ -554,7 +526,7 @@ impl Document {
         }
         let mut out = HEADER.to_vec();
         if !has_arrays(&self.value) {
-            append_json(&mut out, &self.value, limit)?;
+            super::json_write(&mut out, &self.value)?;
             if out.len() > MAX_JSON_BYTES {
                 return Err(invalid("ERR JSON document exceeds limit"));
             }
@@ -562,23 +534,20 @@ impl Document {
             out.extend_from_slice(&[0, 1]);
             out.extend_from_slice(&0u32.to_le_bytes());
             let types = self.types();
-            append_json(
+            super::json_write(
                 &mut out,
                 &Rendered {
                     value: &self.value,
                     types: &types,
                 },
-                limit,
             )?;
             let length = u32::try_from(out.len() - 8).map_err(json_error)?;
             if length as usize + HEADER.len() > MAX_JSON_BYTES {
                 return Err(invalid("ERR JSON document exceeds limit"));
             }
             out[4..8].copy_from_slice(&length.to_le_bytes());
-            reserve(&out, 4, limit)?;
             out.extend_from_slice(&(self.arrays.len() as u32).to_le_bytes());
             for (path, kind) in &self.arrays {
-                reserve(&out, 9usize.saturating_add(path.len()), limit)?;
                 out.extend_from_slice(&(path.len() as u32).to_le_bytes());
                 out.extend_from_slice(path.as_bytes());
                 out.push(*kind as u8);
@@ -593,7 +562,6 @@ impl Document {
                         .checked_mul(kind.width())
                         .and_then(|n| u32::try_from(n).ok())
                         .ok_or_else(|| invalid("JSON array size overflow"))?;
-                    reserve(&out, 4usize.saturating_add(bytes as usize), limit)?;
                     out.extend_from_slice(&bytes.to_le_bytes());
                     kind.write_values(values, &mut out)?;
                 } else {
@@ -739,12 +707,7 @@ impl Document {
         }
         Ok(())
     }
-    pub(super) fn edit(
-        &mut self,
-        path: &str,
-        edit: &super::JsonEdit,
-        remaining_output: Option<&mut usize>,
-    ) -> io::Result<Option<Value>> {
+    pub(super) fn edit(&mut self, path: &str, edit: &super::JsonEdit) -> io::Result<Option<Value>> {
         use super::JsonEdit;
         let Some(node) = self.value.pointer(path) else {
             return Ok(None);
@@ -848,37 +811,29 @@ impl Document {
                 let index =
                     super::relative(*index, items.len()).clamp(0, items.len() as i64 - 1) as usize;
                 let value = &items[index];
-                let expanded = matches!(edit, JsonEdit::PopExpanded(_))
+                let output = if matches!(edit, JsonEdit::PopExpanded(_))
                     || matches!(edit, JsonEdit::PopShallow(_))
-                        && matches!(value, Value::Null | Value::Bool(_) | Value::Number(_));
-                let output = if expanded {
-                    // The removed value already belongs to this document;
-                    // transfer it, rather than allocate a duplicate subtree.
-                    None
+                        && matches!(value, Value::Null | Value::Bool(_) | Value::Number(_))
+                {
+                    value.clone()
                 } else {
                     let types = self.types();
-                    let rendered = Rendered {
-                        value,
-                        types: &types,
-                    };
-                    let bytes = if let Some(remaining) = remaining_output {
-                        let bytes = super::json_write_bounded(&rendered, *remaining)?;
-                        *remaining -= bytes.len();
-                        bytes
-                    } else {
-                        super::to_bytes(&rendered)?
-                    };
-                    Some(Value::String(String::from_utf8(bytes).map_err(json_error)?))
+                    Value::String(
+                        String::from_utf8(super::to_bytes(&Rendered {
+                            value,
+                            types: &types,
+                        })?)
+                        .map_err(json_error)?,
+                    )
                 };
                 self.shift(path, index, index + 1, 0);
-                let removed = self
-                    .value
+                self.value
                     .pointer_mut(path)
                     .unwrap()
                     .as_array_mut()
                     .unwrap()
                     .remove(index);
-                Ok(Some(output.unwrap_or(removed)))
+                Ok(Some(output))
             }
             JsonEdit::Trim(first, last) => {
                 let Some(items) = node.as_array() else {
@@ -1037,108 +992,55 @@ impl Document {
         let value = convert(cbor, "", &mut arrays, 0)?;
         Ok(Self { value, arrays })
     }
-    pub(super) fn cbor(&self, limit: Option<usize>) -> io::Result<Vec<u8>> {
-        let types = self.types();
-        let remaining = limit.map(std::cell::Cell::new);
-        let value = CborView {
-            value: &self.value,
-            types: &types,
-            remaining: remaining.as_ref(),
-        };
+    pub(super) fn cbor(&self) -> io::Result<Vec<u8>> {
+        use ciborium::value::Value as Cbor;
+        fn convert(value: &Value, path: &str, arrays: &BTreeMap<String, Kind>) -> io::Result<Cbor> {
+            Ok(match value {
+                Value::Null => Cbor::Null,
+                Value::Bool(value) => Cbor::Bool(*value),
+                Value::String(value) => Cbor::Text(value.clone()),
+                Value::Number(value) => {
+                    if let Some(value) = value.as_i64() {
+                        Cbor::Integer(value.into())
+                    } else if let Some(value) = value.as_u64() {
+                        Cbor::Integer(value.into())
+                    } else {
+                        Cbor::Float(value.as_f64().unwrap())
+                    }
+                }
+                Value::Array(values) => {
+                    if let Some(kind) = arrays.get(path) {
+                        let mut bytes = Vec::new();
+                        kind.write_values(values, &mut bytes)?;
+                        Cbor::Tag(kind.cbor_tag(), Box::new(Cbor::Bytes(bytes)))
+                    } else {
+                        Cbor::Array(
+                            values
+                                .iter()
+                                .enumerate()
+                                .map(|(index, value)| {
+                                    convert(value, &child(path, &index.to_string()), arrays)
+                                })
+                                .collect::<io::Result<_>>()?,
+                        )
+                    }
+                }
+                Value::Object(values) => Cbor::Map(
+                    values
+                        .iter()
+                        .map(|(key, value)| {
+                            Ok((
+                                Cbor::Text(key.clone()),
+                                convert(value, &child(path, key), arrays)?,
+                            ))
+                        })
+                        .collect::<io::Result<_>>()?,
+                ),
+            })
+        }
+        let value = convert(&self.value, "", &self.arrays)?;
         let mut out = Vec::new();
-        if let Some(remaining) = &remaining {
-            struct Output<'a> {
-                bytes: &'a mut Vec<u8>,
-                remaining: &'a std::cell::Cell<usize>,
-            }
-            impl io::Write for Output<'_> {
-                fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-                    let remaining = self
-                        .remaining
-                        .get()
-                        .checked_sub(bytes.len())
-                        .ok_or_else(|| invalid("ERR JSON CBOR output exceeds limit"))?;
-                    self.bytes.extend_from_slice(bytes);
-                    self.remaining.set(remaining);
-                    Ok(bytes.len())
-                }
-                fn flush(&mut self) -> io::Result<()> {
-                    Ok(())
-                }
-            }
-            ciborium::into_writer(
-                &value,
-                Output {
-                    bytes: &mut out,
-                    remaining,
-                },
-            )
-            .map_err(json_error)?;
-        } else {
-            ciborium::into_writer(&value, &mut out).map_err(json_error)?;
-        }
+        ciborium::into_writer(&value, &mut out).map_err(json_error)?;
         Ok(out)
-    }
-}
-
-/// Serialize the existing logical document, rather than construct a second CBOR tree.
-struct CborView<'a> {
-    value: &'a Value,
-    types: &'a HashMap<usize, Kind>,
-    remaining: Option<&'a std::cell::Cell<usize>>,
-}
-impl Serialize for CborView<'_> {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let view = |value| CborView {
-            value,
-            types: self.types,
-            remaining: self.remaining,
-        };
-        match self.value {
-            Value::Array(values) => {
-                if let Some(kind) = self
-                    .types
-                    .get(&(self.value as *const Value as usize))
-                    .copied()
-                {
-                    // The packed typed payload has a known size before allocation.
-                    if self.remaining.is_some_and(|remaining| {
-                        values.len().saturating_mul(kind.width()) > remaining.get()
-                    }) {
-                        return Err(serde::ser::Error::custom(
-                            "ERR JSON CBOR output exceeds limit",
-                        ));
-                    }
-                    let mut bytes = Vec::new();
-                    kind.write_values(values, &mut bytes)
-                        .map_err(serde::ser::Error::custom)?;
-                    struct Bytes<'a>(&'a [u8]);
-                    impl Serialize for Bytes<'_> {
-                        fn serialize<S: Serializer>(
-                            &self,
-                            serializer: S,
-                        ) -> Result<S::Ok, S::Error> {
-                            serializer.serialize_bytes(self.0)
-                        }
-                    }
-                    ciborium::tag::Captured(Some(kind.cbor_tag()), Bytes(&bytes))
-                        .serialize(serializer)
-                } else {
-                    let mut seq = serializer.serialize_seq(Some(values.len()))?;
-                    for value in values {
-                        seq.serialize_element(&view(value))?;
-                    }
-                    seq.end()
-                }
-            }
-            Value::Object(fields) => {
-                let mut map = serializer.serialize_map(Some(fields.len()))?;
-                for (key, value) in fields {
-                    map.serialize_entry(key, &view(value))?;
-                }
-                map.end()
-            }
-            _ => self.value.serialize(serializer),
-        }
     }
 }
