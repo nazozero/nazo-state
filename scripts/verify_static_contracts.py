@@ -58,7 +58,7 @@ def main():
         if OUTPUT.search(name):
             if limits["evidence"].get(name) != hashlib.sha256((ROOT / name).read_bytes()).hexdigest():
                 errors.append(f"{name}: keep generated output outside the repository")
-        if name.endswith(".rs") and "src" in Path(name).parts and not name.startswith("third_party/diskann/"):
+        if name.endswith(".rs") and "src" in Path(name).parts:
             relative = name.split("src/", 1)[1]
             if contains_tests(relative, (ROOT / name).read_text(encoding="utf8")):
                 errors.append(f"{name}: move tests to tests/unit/ or fixtures to tests/support/")

@@ -6,13 +6,6 @@ members = [
     "crates/nazo-linux-io",
     "crates/nazo-regex",
 ]
-exclude = [
-    "third_party/diskann/diskann-wide",
-    "third_party/diskann/diskann-vector",
-    "third_party/diskann/diskann-utils",
-    "third_party/diskann/diskann",
-    "third_party/diskann/diskann-inmem",
-]
 default-members = ["crates/nazo-state"]
 
 [workspace.package]

@@ -324,6 +324,7 @@ dependencies = [
 [[package]]
 name = "diskann"
 version = "0.64.0"
+source = "git+https://github.com/nazozero/DiskANN?rev=9de63228d0ed8d179845908246c246773e953c19#9de63228d0ed8d179845908246c246773e953c19"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -342,6 +343,7 @@ dependencies = [
 [[package]]
 name = "diskann-inmem"
 version = "0.64.0"
+source = "git+https://github.com/nazozero/DiskANN?rev=9de63228d0ed8d179845908246c246773e953c19#9de63228d0ed8d179845908246c246773e953c19"
 dependencies = [
  "bytemuck",
  "crossbeam-queue",
@@ -360,6 +362,7 @@ dependencies = [
 [[package]]
 name = "diskann-utils"
 version = "0.64.0"
+source = "git+https://github.com/nazozero/DiskANN?rev=9de63228d0ed8d179845908246c246773e953c19#9de63228d0ed8d179845908246c246773e953c19"
 dependencies = [
  "bytemuck",
  "cfg-if",
@@ -374,6 +377,7 @@ dependencies = [
 [[package]]
 name = "diskann-vector"
 version = "0.64.0"
+source = "git+https://github.com/nazozero/DiskANN?rev=9de63228d0ed8d179845908246c246773e953c19#9de63228d0ed8d179845908246c246773e953c19"
 dependencies = [
  "cfg-if",
  "diskann-wide",
@@ -383,6 +387,7 @@ dependencies = [
 [[package]]
 name = "diskann-wide"
 version = "0.64.0"
+source = "git+https://github.com/nazozero/DiskANN?rev=9de63228d0ed8d179845908246c246773e953c19#9de63228d0ed8d179845908246c246773e953c19"
 dependencies = [
  "cfg-if",
  "half",

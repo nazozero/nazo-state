@@ -44,13 +44,9 @@ def packages(target, tls=False):
         raise ValueError("ambiguous crate version from multiple sources")
     tree = cargo("tree", "--locked", "-p", SERVER, "--target", target,
                  "--edges", "normal,build", "--prefix", "none", "--format", "{p}", *features)
-    vendored_diskann = (ROOT / "third_party/diskann").resolve()
     for name, version in sorted({tuple(line.split()[:2]) for line in tree.splitlines() if line}):
         p = index[name, version.removeprefix("v")]
         if p["id"] in data["workspace_members"]:
-            if Path(p["manifest_path"]).resolve().is_relative_to(vendored_diskann):
-                yield p
-                continue
             if p["license"] != "Apache-2.0":
                 raise ValueError(f"Review local license for {name}")
             continue
@@ -67,17 +63,17 @@ def read(path):
 def dependency(p):
     label = f"{p['name']}-{p['version']}"
     choice = next((x for x, expressions in CHOICES.items() if p["license"] in expressions), None)
-    manifest = Path(p["manifest_path"]).resolve()
-    vendored_diskann = (ROOT / "third_party/diskann").resolve()
-    if p["source"] is None and manifest.is_relative_to(vendored_diskann):
-        if p["license"] != "MIT":
-            raise ValueError(f"Review vendored license for {label}: {p['license']}")
-        return f"{label} (MIT)", [read(vendored_diskann / "LICENSE.txt")]
-    if not choice or not (p["source"] or "").startswith("registry+https://github.com/rust-lang/crates.io-index"):
-        raise ValueError(f"Review {label}: {p['source']} {p['license']}")
+    source = p["source"] or ""
     root = Path(p["manifest_path"]).parent
-    files = sorted(f for f in root.rglob("*") if f.is_file() and
-                   re.match(r"^(license|licence|copying|notice|copyright|third[-_]party)([._-]|$)", f.name, re.I))
+    if p["license"] == "MIT" and re.fullmatch(
+            r"git\+https://github\.com/nazozero/DiskANN\?rev=([0-9a-f]{40})#\1", source):
+        # DiskANN crates share the license and NSG attribution at the checkout root.
+        files = [root.parent / "LICENSE.txt", root.parent / "NOTICE.txt"]
+    elif choice and source.startswith("registry+https://github.com/rust-lang/crates.io-index"):
+        files = sorted(f for f in root.rglob("*") if f.is_file() and
+                       re.match(r"^(license|licence|copying|notice|copyright|third[-_]party)([._-]|$)", f.name, re.I))
+    else:
+        raise ValueError(f"Review {label}: {p['source']} {p['license']}")
     if not files and label in {"i_key_sort-0.10.3", "pagefind_stem-0.2.0"}:
         files = [Path(__file__).parent / "licenses" / (label + ".txt")]
     # These packages publish an Apache option but omit a separate license file.
