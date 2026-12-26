@@ -10,7 +10,7 @@ use std::{
     io,
     net::TcpStream,
     sync::{
-        Arc, Mutex, OnceLock, Weak,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
 };
@@ -68,8 +68,7 @@ pub(super) struct Coordinator {
     queues: Lanes<Task>,
     execute: OnceLock<Arc<Execute>>,
     pending: Arc<AtomicUsize>,
-    owner: OnceLock<Weak<Waiters>>,
-    active: OnceLock<Arc<Active>>,
+    active: Mutex<usize>,
 }
 
 pub(super) struct Completion {
@@ -98,17 +97,11 @@ struct Task {
     mailbox: Arc<Mutex<Mailbox>>,
     notifier: Arc<Wake>,
     slot: usize,
-    admission: Option<ActiveTurn>,
+    long_running: bool,
     shared_slot: Option<SharedSlot>,
 }
 
-struct Active {
-    state: Mutex<(usize, bool)>,
-    modes: crate::modes::Modes,
-    owner: Weak<Waiters>,
-}
-
-struct ActiveTurn(Arc<Active>);
+struct ActiveTurn<'a>(&'a Waiters);
 
 pub(super) struct Barrier(crate::modes::Modes);
 
@@ -122,47 +115,32 @@ impl Barrier {
     }
 }
 
-impl Active {
-    fn enter(self: &Arc<Self>) -> ActiveTurn {
-        let mut state = lock_reply(&self.state);
-        if state.0 == 0 {
-            state.1 = false;
-            self.modes.set(
-                crate::modes::DEFERRED_COMMAND,
-                std::sync::atomic::Ordering::SeqCst,
-            );
+impl<'a> ActiveTurn<'a> {
+    fn enter(waiters: &'a Waiters) -> io::Result<Self> {
+        let mut active = lock_reply(&waiters.deferred.active);
+        if *active == 0 {
+            // Drain in-flight fast commands before acquiring any rows. Publish
+            // the worker mode while admission is still closed.
+            let _transition = waiters.clients.background_transition()?;
+            waiters
+                .modes
+                .set(crate::modes::DEFERRED_COMMAND, Ordering::SeqCst);
         }
-        state.0 += 1;
-        ActiveTurn(self.clone())
+        *active += 1;
+        Ok(Self(waiters))
     }
 }
 
-impl ActiveTurn {
-    fn prepare(&self, waiters: &Waiters) -> io::Result<()> {
-        let mut state = lock_reply(&self.0.state);
-        if !state.1 {
-            // Existing fast command activities must leave before the first
-            // deferred native operation acquires a potentially contended row.
-            drop(waiters.clients.background_transition()?);
-            state.1 = true;
-        }
-        Ok(())
-    }
-}
-
-impl Drop for ActiveTurn {
+impl Drop for ActiveTurn<'_> {
     fn drop(&mut self) {
-        let mut state = lock_reply(&self.0.state);
-        state.0 -= 1;
-        if state.0 == 0 {
-            self.0.modes.clear(
-                crate::modes::DEFERRED_COMMAND,
-                std::sync::atomic::Ordering::Release,
-            );
-            drop(state);
-            if let Some(waiters) = self.0.owner.upgrade() {
-                waiters.clients.wake_waiting();
-            }
+        let mut active = lock_reply(&self.0.deferred.active);
+        *active -= 1;
+        if *active == 0 {
+            self.0
+                .modes
+                .clear(crate::modes::DEFERRED_COMMAND, Ordering::Release);
+            drop(active);
+            self.0.clients.wake_waiting();
         }
     }
 }
@@ -175,7 +153,6 @@ impl Coordinator {
     ) {
         let db = Arc::downgrade(db);
         let waiters = Arc::downgrade(waiters);
-        let _ = self.owner.set(waiters.clone());
         let execute = move |task: Task| {
             let (Some(db), Some(waiters)) = (db.upgrade(), waiters.upgrade()) else {
                 task.fail(io::ErrorKind::NotConnected.into());
@@ -218,24 +195,7 @@ impl Coordinator {
             session: Some(session.suspend()),
             completion: None,
         }));
-        // Incidental native requests must not extend a long-running epoch:
-        // sustained ordinary traffic could otherwise keep the service on its
-        // worker lane forever, even after the last long command completed.
-        let admission = matches!(lane, Lane::Script { long_running: true }).then(|| {
-            self.active
-                .get_or_init(|| {
-                    Arc::new(Active {
-                        state: Mutex::new((0, false)),
-                        modes: delivery.waiters.modes.clone(),
-                        owner: self
-                            .owner
-                            .get()
-                            .expect("bound deferred coordinator")
-                            .clone(),
-                    })
-                })
-                .enter()
-        });
+        let long_running = matches!(lane, Lane::Script { long_running: true });
         let (queue, name, shared_slot) = self.queues.select(lane);
         let task = Task {
             shared_slot,
@@ -244,7 +204,7 @@ impl Coordinator {
             mailbox: mailbox.clone(),
             notifier,
             slot,
-            admission,
+            long_running,
         };
         let execute = execute.clone();
         if let Err(error) = queue.submit(
@@ -287,9 +247,12 @@ impl Task {
             .take()
             .expect("pending session");
         let reply = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            if let Some(admission) = &self.admission {
-                admission.prepare(waiters)?;
-            }
+            // Queued tasks own no rows. Only executing long commands need
+            // the transition, and incidental native work must not extend it.
+            let _turn = self
+                .long_running
+                .then(|| ActiveTurn::enter(waiters))
+                .transpose()?;
             let execute = |session: &mut Session| {
                 crate::connection::execute_deferred(
                     &self.socket,

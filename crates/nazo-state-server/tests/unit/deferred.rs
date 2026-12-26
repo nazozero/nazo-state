@@ -47,3 +47,21 @@ fn native_tasks_progress_while_all_script_workers_are_occupied() {
     response.recv_timeout(timeout).unwrap();
     drop(release);
 }
+
+#[test]
+fn worker_mode_spans_only_overlapping_executions() {
+    let waiters = Waiters::default();
+    let barrier = Barrier::new(&waiters.modes);
+    let (_, _, queued) = waiters
+        .deferred
+        .queues
+        .select(Lane::Script { long_running: true });
+    assert!(barrier.poll());
+    let first = ActiveTurn::enter(&waiters).unwrap();
+    let second = ActiveTurn::enter(&waiters).unwrap();
+    drop(first);
+    assert!(!barrier.poll());
+    drop(second);
+    assert!(barrier.poll());
+    drop(queued);
+}
