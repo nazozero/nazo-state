@@ -37,6 +37,82 @@ pub(crate) enum Container {
     Hash(NativeHash),
     Sequence(NativeSequence),
     ZSet(NativeZSet),
+    #[cfg(feature = "vector")]
+    Vector(ResidentVector),
+}
+
+#[cfg(feature = "vector")]
+pub struct ResidentVector {
+    pub(crate) inner: Arc<crate::native::vector::diskann_store::NativeVector>,
+    suffix: Box<[u8]>,
+    image: OnceLock<Box<[u8]>>,
+    totals: Arc<Totals>,
+}
+
+#[cfg(feature = "vector")]
+impl ResidentVector {
+    pub(crate) fn new(
+        inner: Arc<crate::native::vector::diskann_store::NativeVector>,
+        suffix: Box<[u8]>,
+        totals: Arc<Totals>,
+    ) -> Self {
+        inner.attach_totals(totals.clone());
+        Self {
+            inner,
+            suffix,
+            image: OnceLock::new(),
+            totals,
+        }
+    }
+    pub(crate) fn allocated(&self) -> usize {
+        self.inner.memory_bytes() + self.suffix.len() + self.image.get().map_or(0, |b| b.len())
+    }
+    pub(super) fn invalidate(&mut self) -> Option<Box<[u8]>> {
+        invalidate_image(&mut self.image, &self.totals)
+    }
+    pub(super) fn encode(&self) -> Box<[u8]> {
+        let mut raw = self.inner.encode_canonical();
+        raw.extend_from_slice(&self.suffix);
+        raw.into_boxed_slice()
+    }
+    pub(crate) fn has_image(&self) -> bool {
+        self.image.get().is_some()
+    }
+    pub(in crate::byte_memory) fn owned_value(&self) -> Vec<u8> {
+        if let Some(image) = self.image.get() {
+            return image[..image.len() - self.suffix.len()].to_vec();
+        }
+        let _writers = self.inner.writers();
+        self.inner.encode_canonical()
+    }
+    pub(super) fn image(&self) -> &[u8] {
+        if let Some(image) = self.image.get() {
+            return image;
+        }
+        let _writers = self.inner.writers();
+        cached_image(&self.image, &self.totals, || self.encode())
+    }
+    pub(super) fn len(&self) -> usize {
+        self.suffix.len()
+    }
+    pub(super) fn owner_bytes(&self) -> usize {
+        // NativeVector tracks its entire live footprint (index + meta + attrs + cached_image)
+        // directly in Totals.resident; returning 0 prevents double-counting in bank.allocated.
+        0
+    }
+    pub(super) fn suffix(&self) -> &[u8] {
+        &self.suffix
+    }
+    pub(super) fn into_image(mut self) -> Box<[u8]> {
+        self.invalidate().unwrap_or_else(|| self.encode())
+    }
+}
+
+#[cfg(feature = "vector")]
+impl Drop for ResidentVector {
+    fn drop(&mut self) {
+        let _ = invalidate_image(&mut self.image, &self.totals);
+    }
 }
 impl Container {
     fn invalidate(&mut self) -> Option<Box<[u8]>> {
@@ -45,6 +121,8 @@ impl Container {
             Self::Hash(s) => s.invalidate(),
             Self::Sequence(s) => s.invalidate(),
             Self::ZSet(s) => s.invalidate(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.invalidate(),
         }
     }
     fn encode(&self) -> Box<[u8]> {
@@ -53,6 +131,8 @@ impl Container {
             Self::Hash(s) => s.encode(),
             Self::Sequence(s) => s.encode(),
             Self::ZSet(s) => s.encode(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.encode(),
         }
     }
     fn image(&self) -> &[u8] {
@@ -61,6 +141,8 @@ impl Container {
             Self::Hash(s) => s.image(),
             Self::Sequence(s) => s.image(),
             Self::ZSet(s) => s.image(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.image(),
         }
     }
     fn len(&self) -> usize {
@@ -69,6 +151,8 @@ impl Container {
             Self::Hash(s) => s.len(),
             Self::Sequence(s) => s.len(),
             Self::ZSet(s) => s.len(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.len(),
         }
     }
     fn owner_bytes(&self) -> usize {
@@ -77,6 +161,8 @@ impl Container {
             Self::Hash(s) => s.owner_bytes(),
             Self::Sequence(s) => s.owner_bytes(),
             Self::ZSet(s) => s.owner_bytes(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.owner_bytes(),
         }
     }
     pub(in crate::byte_memory::table) fn suffix(&self) -> &[u8] {
@@ -85,6 +171,8 @@ impl Container {
             Self::Hash(s) => s.suffix(),
             Self::Sequence(s) => s.suffix(),
             Self::ZSet(s) => s.suffix(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.suffix(),
         }
     }
     pub(in crate::byte_memory::table) fn snapshot(&self) -> crate::byte_memory::SnapshotValue<'_> {
@@ -94,6 +182,10 @@ impl Container {
             Self::Hash(s) => SnapshotValue::Hash(s),
             Self::Sequence(s) => SnapshotValue::Sequence(s),
             Self::ZSet(s) => SnapshotValue::ZSet(s),
+            #[cfg(all(feature = "vector", feature = "persistence"))]
+            Self::Vector(v) => SnapshotValue::Vector(&v.inner),
+            #[cfg(all(feature = "vector", not(feature = "persistence")))]
+            Self::Vector(v) => SnapshotValue::Bytes(v.image()),
         }
     }
     fn into_image(self) -> Box<[u8]> {
@@ -102,6 +194,8 @@ impl Container {
             Self::Hash(s) => s.into_image(),
             Self::Sequence(s) => s.into_image(),
             Self::ZSet(s) => s.into_image(),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.into_image(),
         }
     }
 }

@@ -84,7 +84,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         published: &mut dyn FnMut(),
     ) -> io::Result<()> {
         self.healthy()?;
-        self.inner.try_transaction_with_publish(
+        let mut wal_committed = false;
+        let res = self.inner.try_transaction_with_publish(
             keys,
             |entries| {
                 self.healthy()?;
@@ -97,10 +98,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                             .zip(edits.iter()),
                     )
                 })?;
+                wal_committed = true;
                 Ok((edits, ()))
             },
             published,
-        )?;
+        );
+        if let Err(err) = res {
+            if wal_committed {
+                self.journal.fence();
+            }
+            return Err(err);
+        }
         self.healthy()?;
         Ok(())
     }
@@ -143,7 +151,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             ));
         }
         self.healthy()?;
-        self.inner.try_transaction_observed_with_publish(
+        let mut wal_committed = false;
+        let res = self.inner.try_transaction_observed_with_publish(
             keys,
             |entries, expired| {
                 self.healthy()?;
@@ -156,10 +165,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                             .zip(edits.iter()),
                     )
                 })?;
+                wal_committed = true;
                 Ok((edits, ()))
             },
             published,
-        )?;
+        );
+        if let Err(err) = res {
+            if wal_committed {
+                self.journal.fence();
+            }
+            return Err(err);
+        }
         self.healthy()?;
         Ok(())
     }
@@ -230,21 +246,28 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         published: &mut dyn FnMut(),
     ) -> io::Result<()> {
         self.healthy()?;
-        self.inner.transaction_scope_mode_after(
+        let mut wal_committed = false;
+        let res = self.inner.transaction_scope_mode_after(
             physical,
             |read| {
                 self.healthy()?;
                 Ok((run(read)?, ()))
             },
             |read, edits| {
-                self.append_transaction_edits(
-                    edits.iter().map(|(key, edit)| {
-                        ((key.as_slice(), edit.scope_predecessor(read, key)), edit)
-                    }),
-                )
+                self.append_transaction_edits(edits.iter().map(|(key, edit)| {
+                    ((key.as_slice(), edit.scope_predecessor(read, key)), edit)
+                }))?;
+                wal_committed = true;
+                Ok(())
             },
             published,
-        )?;
+        );
+        if let Err(err) = res {
+            if wal_committed {
+                self.journal.fence();
+            }
+            return Err(err);
+        }
         self.healthy()?;
         Ok(())
     }

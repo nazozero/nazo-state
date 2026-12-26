@@ -363,10 +363,17 @@ fn concurrent_checkpoint_after_post_seal_write_never_skips_cut_or_reuses_stale_s
         std::thread::scope(|scope| -> io::Result<()> {
             let mut guard = store.checkpoint.lock();
             let (mut plan, input, mut output) = store.journal.fixed_plan()?;
-            let (end, sealed_ticket, first_expiry) =
-                store.project(input, plan.begin, plan.origin, &mut output, || {
-                    store.journal.seal(&mut plan)
-                })?;
+            let plan_dir = plan.dir().to_path_buf();
+            let snapshot_id = plan.snapshot_id();
+            let (end, sealed_ticket, first_expiry) = store.project(
+                input,
+                plan.begin,
+                plan.origin,
+                &plan_dir,
+                snapshot_id,
+                &mut output,
+                || store.journal.seal(&mut plan),
+            )?;
             if post_seal_write {
                 // Commit a new write after CP1 sealed but before CP1 publishes.
                 store.put(b"k2", b"v2", None)?;
@@ -442,13 +449,22 @@ fn projected_tail_ttl_updates_first_expiry_across_sync_modes_and_retry() -> io::
         let sealed_ticket = {
             let mut guard = store.checkpoint.lock();
             let (mut plan, input, mut output) = store.journal.fixed_plan()?;
-            let (end, sealed_ticket, first_expiry) =
-                store.project(input, plan.begin, plan.origin, &mut output, || {
+            let plan_dir = plan.dir().to_path_buf();
+            let snapshot_id = plan.snapshot_id();
+            let (end, sealed_ticket, first_expiry) = store.project(
+                input,
+                plan.begin,
+                plan.origin,
+                &plan_dir,
+                snapshot_id,
+                &mut output,
+                || {
                     // Write a timed key AFTER all stripes are scanned so it
                     // enters the snapshot exclusively via WAL tail projection.
                     store.put(b"late_ttl", b"ephemeral", Some(deadline))?;
                     store.journal.seal(&mut plan)
-                })?;
+                },
+            )?;
             let captured =
                 first_expiry.expect("projected tail TTL must be captured in first_expiry");
             let diff = captured

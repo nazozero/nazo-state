@@ -34,6 +34,14 @@ pub(crate) struct Plan {
     pub begin: u64,
     pub origin: u64,
 }
+impl Plan {
+    pub(crate) fn dir(&self) -> &std::path::Path {
+        &self.dir
+    }
+    pub(crate) fn snapshot_id(&self) -> u64 {
+        self.intent.active
+    }
+}
 
 impl<const SYNC: bool> Committer<SYNC> {
     #[cold]
@@ -225,6 +233,20 @@ impl Retired {
         let snapshot = (self.snapshot != 0)
             .then(|| unlink_retired(fixed::snapshot(&self.dir, self.snapshot)))
             .flatten();
+        // Only this retired generation belongs to us. A later checkpoint
+        // may already be publishing its own graph files in the same directory.
+        #[cfg(feature = "vector")]
+        if self.snapshot != 0
+            && let Ok(files) = fs::read_dir(self.dir.join(fixed::DIR))
+        {
+            for file in files.flatten() {
+                if fixed::graph_generation(&file.file_name().to_string_lossy())
+                    == Some(self.snapshot)
+                {
+                    drop(unlink_retired(file.path()));
+                }
+            }
+        }
         crate::journal::retire::retire_unlinked([wal, snapshot]);
     }
 }

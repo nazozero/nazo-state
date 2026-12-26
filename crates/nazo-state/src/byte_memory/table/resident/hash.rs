@@ -886,6 +886,7 @@ impl ByteStore {
                             crate::byte_memory::transaction::RowChange::Value(change)
                                 .inherit(protect),
                         )
+                        .expect("infallible hash byte edit")
                     }
                 };
                 drop(retired);

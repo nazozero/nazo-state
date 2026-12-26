@@ -60,7 +60,7 @@ impl ByteStore {
     }
 
     #[inline]
-    fn snapshot_value<'a>(
+    fn snapshot_value<'a, const VALUE: bool>(
         &self,
         table: &'a Table,
         hash: u64,
@@ -71,7 +71,7 @@ impl ByteStore {
         // Lookup requests time only for a matched row with a deadline.
         // Such a row can return None only when it is due.
         let mut dated = false;
-        let value = table.read_at(hash, key, || {
+        let value = table.lookup_at::<VALUE>(hash, key, || {
             dated = true;
             now()
         });
@@ -97,14 +97,27 @@ impl ByteStore {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        if let [key] = keys {
+        self.snapshot_many::<true, _>(keys, read)
+    }
+
+    /// Count live keys, including duplicates, at a single snapshot time.
+    pub fn count_existing(&self, keys: &[&[u8]]) -> io::Result<usize> {
+        self.snapshot_many::<false, _>(keys, |values| values.iter().flatten().count())
+    }
+
+    fn snapshot_many<const VALUE: bool, R>(
+        &self,
+        keys: &[&[u8]],
+        read: impl FnOnce(&[Option<&[u8]>]) -> R,
+    ) -> io::Result<R> {
+        if VALUE && let [key] = keys {
             return Ok(self.read(key, |value| read(&[value])));
         }
         let _access_clock = self
             .access
             .enabled()
             .then(super::access::ClockGuard::enter_if_uncached);
-        match self.read_many_borrowed(keys, |values, expired| {
+        match self.read_many_borrowed::<VALUE, _>(keys, |values, expired| {
             if expired && self.lazy_expiry_enabled() {
                 Err(read)
             } else {
@@ -115,7 +128,7 @@ impl ByteStore {
             Err(read) => {
                 let mut read = Some(read);
                 let mut out = None;
-                self.reclaimed_snapshot_dyn(keys, &mut |values| {
+                self.reclaimed_snapshot_dyn::<VALUE>(keys, &mut |values| {
                     out = Some(read.take().unwrap()(values));
                 });
                 Ok(out.unwrap())
@@ -123,7 +136,7 @@ impl ByteStore {
         }
     }
 
-    fn read_many_borrowed<R>(
+    fn read_many_borrowed<const VALUE: bool, R>(
         &self,
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>], bool) -> R,
@@ -136,8 +149,8 @@ impl ByteStore {
             let snapshot = |l: &Table, r: &Table| {
                 let mut expired = false;
                 let values = [
-                    self.snapshot_value(l, left_hash, left, &mut now, &mut expired),
-                    self.snapshot_value(r, right_hash, right, &mut now, &mut expired),
+                    self.snapshot_value::<VALUE>(l, left_hash, left, &mut now, &mut expired),
+                    self.snapshot_value::<VALUE>(r, right_hash, right, &mut now, &mut expired),
                 ];
                 read(&values, expired)
             };
@@ -154,14 +167,14 @@ impl ByteStore {
             };
         }
         if keys.len() <= 8 {
-            return self.with_snapshot::<8, _>(keys, read);
+            return self.with_snapshot::<VALUE, 8, _>(keys, read);
         }
         if keys.len() <= MAX_READ_KEYS {
-            return self.with_snapshot::<MAX_READ_KEYS, _>(keys, read);
+            return self.with_snapshot::<VALUE, MAX_READ_KEYS, _>(keys, read);
         }
         let mut read = Some(read);
         let mut out = None;
-        self.read_many_large_dyn(keys, &mut |values, expired| {
+        self.read_many_large_dyn::<VALUE>(keys, &mut |values, expired| {
             out = Some(read.take().unwrap()(values, expired));
         });
         out.unwrap()
@@ -169,7 +182,11 @@ impl ByteStore {
 
     #[cold]
     #[inline(never)]
-    fn read_many_large_dyn(&self, keys: &[&[u8]], read: &mut SnapshotExpiredVisit<'_>) {
+    fn read_many_large_dyn<const VALUE: bool>(
+        &self,
+        keys: &[&[u8]],
+        read: &mut SnapshotExpiredVisit<'_>,
+    ) {
         let mut routes: Vec<_> = keys
             .iter()
             .enumerate()
@@ -193,7 +210,7 @@ impl ByteStore {
         let mut expired = false;
         let mut views = vec![None; keys.len()];
         for (_, index, hash) in routes {
-            views[index] = self.snapshot_value(
+            views[index] = self.snapshot_value::<VALUE>(
                 &guards[positions[index]],
                 hash,
                 keys[index],
@@ -205,7 +222,7 @@ impl ByteStore {
     }
 
     #[inline]
-    fn with_snapshot<const N: usize, R>(
+    fn with_snapshot<const VALUE: bool, const N: usize, R>(
         &self,
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>], bool) -> R,
@@ -221,7 +238,8 @@ impl ByteStore {
         if self.shards.len() == 1 && !keys.is_empty() {
             let table = self.shards[0].table.read();
             for (i, key) in keys.iter().enumerate() {
-                views[i] = self.snapshot_value(&table, hashes[i], key, &mut now, &mut expired);
+                views[i] =
+                    self.snapshot_value::<VALUE>(&table, hashes[i], key, &mut now, &mut expired);
             }
             return read(&views[..keys.len()], expired);
         }
@@ -230,14 +248,18 @@ impl ByteStore {
         self.lock_snapshot_shards(&hashes[..keys.len()], &mut tables, &mut slots);
         for (i, key) in keys.iter().enumerate() {
             let table = tables[usize::from(slots[i])].as_ref().unwrap();
-            views[i] = self.snapshot_value(table, hashes[i], key, &mut now, &mut expired);
+            views[i] = self.snapshot_value::<VALUE>(table, hashes[i], key, &mut now, &mut expired);
         }
         read(&views[..keys.len()], expired)
     }
 
     #[cold]
     #[inline(never)]
-    fn reclaimed_snapshot_dyn(&self, keys: &[&[u8]], read: &mut SnapshotVisit<'_>) {
+    fn reclaimed_snapshot_dyn<const VALUE: bool>(
+        &self,
+        keys: &[&[u8]],
+        read: &mut SnapshotVisit<'_>,
+    ) {
         let mut routes: Vec<_> = keys
             .iter()
             .enumerate()
@@ -262,7 +284,12 @@ impl ByteStore {
             for &(_, index, hash) in &routes {
                 let table = &mut guards[positions[index]];
                 let key = keys[index];
-                if let Some((bucket, None)) = table.locate(hash, key, clock::fixed(&at)) {
+                if table
+                    .deadline(hash, key)
+                    .flatten()
+                    .is_some_and(|deadline| deadline <= at)
+                    && let Some(bucket) = table.find(hash, key)
+                {
                     table.touch(key);
                     if let Some(value) = table.remove(bucket) {
                         retired.push(value);
@@ -273,7 +300,8 @@ impl ByteStore {
         }
         let mut views = vec![None; keys.len()];
         for (_, index, hash) in routes {
-            views[index] = guards[positions[index]].read_at(hash, keys[index], clock::fixed(&at));
+            views[index] =
+                guards[positions[index]].lookup_at::<VALUE>(hash, keys[index], clock::fixed(&at));
         }
         read(&views);
         drop(guards);

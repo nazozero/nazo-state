@@ -611,6 +611,9 @@ pub trait Engine {
         })
     }
     fn sweep(&self) -> io::Result<()>;
+    fn count_existing(&self, keys: &[&[u8]]) -> io::Result<usize> {
+        self.read_many_dyn(keys, |rows| rows.iter().flatten().count())
+    }
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],

@@ -169,7 +169,127 @@ impl nazo_state::TransactionRead for DatabaseRead<'_> {
     }
 }
 
+#[cfg(feature = "vector")]
+impl<E: Engine> nazo_state::native::vector::DiskAnnBackend for Database<'_, E> {
+    fn vec_vadd(
+        &self,
+        key: &[u8],
+        member: &[u8],
+        vector: &[f32],
+        opt: nazo_state::native::VectorAdd<'_>,
+    ) -> io::Result<Option<bool>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id
+            .with_key(key, |k| vb.vec_vadd(k, member, vector, opt))
+    }
+    fn vec_vrem(&self, key: &[u8], member: &[u8]) -> io::Result<Option<bool>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id.with_key(key, |k| vb.vec_vrem(k, member))
+    }
+    fn vec_vsetattr(&self, key: &[u8], member: &[u8], attr: &[u8]) -> io::Result<Option<bool>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id.with_key(key, |k| vb.vec_vsetattr(k, member, attr))
+    }
+    fn vec_vgetattr(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<Vec<u8>>>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id.with_key(key, |k| vb.vec_vgetattr(k, member))
+    }
+    fn vec_vemb(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<Vec<f32>>>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id.with_key(key, |k| vb.vec_vemb(k, member))
+    }
+    fn vec_vemb_raw(
+        &self,
+        key: &[u8],
+        member: &[u8],
+    ) -> io::Result<Option<Option<nazo_state::native::VectorRaw>>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id.with_key(key, |k| vb.vec_vemb_raw(k, member))
+    }
+    fn vec_vlinks(
+        &self,
+        key: &[u8],
+        member: &[u8],
+    ) -> io::Result<Option<Option<nazo_state::native::VectorNeighbors>>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id.with_key(key, |k| vb.vec_vlinks(k, member))
+    }
+    fn vec_vrange(
+        &self,
+        key: &[u8],
+        start: &[u8],
+        end: &[u8],
+        count: i64,
+    ) -> io::Result<Option<Vec<Vec<u8>>>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id
+            .with_key(key, |k| vb.vec_vrange(k, start, end, count))
+    }
+    fn vec_vrandmember(&self, key: &[u8], count: i64) -> io::Result<Option<Vec<Vec<u8>>>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id.with_key(key, |k| vb.vec_vrandmember(k, count))
+    }
+    fn vec_vismember(&self, key: &[u8], member: &[u8]) -> io::Result<Option<bool>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id.with_key(key, |k| vb.vec_vismember(k, member))
+    }
+    fn vec_vinfo(&self, key: &[u8]) -> io::Result<Option<nazo_state::native::VectorInfo>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id.with_key(key, |k| vb.vec_vinfo(k))
+    }
+    fn vec_vcard(&self, key: &[u8]) -> io::Result<Option<usize>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id.with_key(key, |k| vb.vec_vcard(k))
+    }
+    fn vec_vdim(&self, key: &[u8]) -> io::Result<Option<usize>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id.with_key(key, |k| vb.vec_vdim(k))
+    }
+    fn vec_vsearch(
+        &self,
+        key: &[u8],
+        query: nazo_state::native::VectorQuery<'_>,
+        opt: &nazo_state::native::VectorSearch<'_>,
+    ) -> io::Result<Option<Option<Vec<nazo_state::native::VectorHit>>>> {
+        let Some(vb) = self.engine.set_backend().and_then(|b| b.vector_backend()) else {
+            return Ok(None);
+        };
+        self.id.with_key(key, |k| vb.vec_vsearch(k, query, opt))
+    }
+}
+
 impl<E: Engine> nazo_state::native::SetBackend for Database<'_, E> {
+    #[cfg(feature = "vector")]
+    fn vector_backend(&self) -> Option<&dyn nazo_state::native::vector::DiskAnnBackend> {
+        self.engine.set_backend()?.vector_backend()?;
+        Some(self)
+    }
     fn put_hash_field(&self, key: &[u8], field: &[u8], value: &[u8]) -> Option<io::Result<usize>> {
         let backend = self.engine.set_backend()?;
         self.id
@@ -737,6 +857,10 @@ impl<E: Engine> Engine for Database<'_, E> {
         emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
     ) -> io::Result<()> {
         self.id.with_key(key, |k| self.engine.getdel(k, out, emit))
+    }
+    fn count_existing(&self, keys: &[&[u8]]) -> io::Result<usize> {
+        self.id
+            .with_keys(keys, |keys| self.engine.count_existing(keys))
     }
     fn read_many_dyn<R>(
         &self,

@@ -1,0 +1,850 @@
+#[cfg(feature = "persistence")]
+use super::{arm_next_apply_fault, quant_to_u8};
+use crate::ByteStore;
+use crate::native::{Native, Quantization, VectorAdd, VectorFilter, VectorQuery, VectorSearch};
+#[cfg(feature = "persistence")]
+use crate::{MemoryIntrospection, WriteStore};
+#[cfg(feature = "persistence")]
+use std::sync::{Arc, Barrier};
+#[cfg(feature = "persistence")]
+use std::time::{SystemTime, UNIX_EPOCH};
+
+#[cfg(feature = "persistence")]
+fn temp_dir(tag: &str) -> std::path::PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let d = std::env::temp_dir().join(format!("nazo-diskann-{tag}-{}-{nanos}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    d
+}
+
+fn make_vec(seed: usize, dim: usize) -> Vec<f32> {
+    (0..dim)
+        .map(|i| {
+            let x = ((seed.wrapping_mul(31).wrapping_add(i * 17)) % 97) as f32 - 48.0;
+            if x == 0.0 { 1.0 } else { x }
+        })
+        .collect()
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn true_compressed_quantization_memory_and_roundtrip() {
+    let dim = 128;
+    let count = 256;
+    let mut mem_by_enc = [0usize; 3];
+    for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
+        let dir = temp_dir(&format!("quant-{}", quant_to_u8(enc)));
+        let store = WriteStore::open_with_shards(&dir, 4).unwrap();
+        let db = Native::new(&store);
+        let opt = VectorAdd {
+            quantization: enc,
+            m: 16,
+            ef: 64,
+            ..Default::default()
+        };
+        for i in 0..count {
+            let v = make_vec(i + 1, dim);
+            let m = format!("m{i:04}");
+            let attr = format!(r#"{{"i":{i}}}"#);
+            assert!(
+                db.vadd_with(
+                    b"vkey",
+                    m.as_bytes(),
+                    &v,
+                    VectorAdd {
+                        attr: Some(attr.as_bytes()),
+                        ..opt
+                    }
+                )
+                .unwrap()
+            );
+        }
+        mem_by_enc[quant_to_u8(enc) as usize] = store.memory_usage().unwrap().allocated_bytes;
+        assert_eq!(db.vcard(b"vkey").unwrap(), count);
+        let raw0 = db.vemb_raw(b"vkey", b"m0000").unwrap().unwrap();
+        assert_eq!(raw0.encoding, enc);
+        match enc {
+            Quantization::Float => assert_eq!(raw0.data.len(), dim * 4),
+            Quantization::Q8 => assert_eq!(raw0.data.len(), dim),
+            Quantization::Binary => assert_eq!(raw0.data.len(), dim.div_ceil(64) * 8),
+        }
+        let emb0 = db.vemb(b"vkey", b"m0000").unwrap().unwrap();
+        assert_eq!(emb0.len(), dim);
+
+        // Online Checkpoint + `.nzgr` sidecar + reopen
+        store.checkpoint().unwrap();
+        drop(store);
+
+        let store2 = WriteStore::open_with_shards(&dir, 4).unwrap();
+        assert!(store2.last_vector_restore_used_graph());
+        let db2 = Native::new(&store2);
+        assert_eq!(db2.vcard(b"vkey").unwrap(), count);
+        assert_eq!(db2.vinfo(b"vkey").unwrap().unwrap().encoding, enc);
+        let raw_after = db2.vemb_raw(b"vkey", b"m0000").unwrap().unwrap();
+        assert_eq!(raw_after.data, raw0.data);
+        assert_eq!(
+            db2.vgetattr(b"vkey", b"m0000").unwrap().as_deref(),
+            Some(br#"{"i":0}"#.as_slice())
+        );
+        // Continue writing after restart with a unique all-positive vector
+        let unique_vec = vec![1.0f32; dim];
+        assert!(
+            db2.vadd_with(b"vkey", b"post_restart", &unique_vec, opt)
+                .unwrap()
+        );
+        assert_eq!(db2.vcard(b"vkey").unwrap(), count + 1);
+        let hits = db2
+            .vsearch(
+                b"vkey",
+                VectorQuery::Values(&unique_vec),
+                &VectorSearch {
+                    count: 5,
+                    ef: 64,
+                    truth: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(hits[0].member, b"post_restart");
+        drop(store2);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    // Verify real compression: Binary < Q8 < Float (no FP32 shadow copies!)
+    assert!(
+        mem_by_enc[2] < mem_by_enc[1] && mem_by_enc[1] < mem_by_enc[0],
+        "expected Binary < Q8 < Float memory, got {:?}",
+        mem_by_enc
+    );
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn nzgr_bitflip_falls_back_to_logical_rebuild() {
+    let dir = temp_dir("nzgr-bitflip");
+    let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+    let db = Native::new(&store);
+    let opt = VectorAdd {
+        quantization: Quantization::Q8,
+        m: 16,
+        ef: 64,
+        ..Default::default()
+    };
+    for i in 0..40 {
+        db.vadd_with(b"vk", format!("e{i}").as_bytes(), &make_vec(i + 1, 32), opt)
+            .unwrap();
+    }
+    store.checkpoint().unwrap();
+    drop(store);
+
+    // Flip 1 bit inside `.nzgr` sidecar
+    let fixed = dir.join(".nazo-fixed");
+    let p = std::fs::read_dir(&fixed)
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| p.extension().is_some_and(|x| x == "nzgr"))
+        .unwrap();
+    let mut bytes = std::fs::read(&p).unwrap();
+    let mid = bytes.len() / 2;
+    bytes[mid] ^= 1;
+    std::fs::write(&p, &bytes).unwrap();
+
+    let store2 = WriteStore::open_with_shards(&dir, 2).unwrap();
+    assert!(!store2.last_vector_restore_used_graph());
+    let db2 = Native::new(&store2);
+    assert_eq!(db2.vcard(b"vk").unwrap(), 40);
+    assert!(db2.vismember(b"vk", b"e39").unwrap());
+    drop(store2);
+
+    // Keep the checksum valid so only the sparse slot guard causes fallback.
+    bytes[mid] ^= 1;
+    let degree = u32::from_le_bytes(bytes[24..28].try_into().unwrap()) as usize;
+    let slot = 28 + 4 * degree;
+    bytes[slot..slot + 4].copy_from_slice(&32768u32.to_le_bytes());
+    let end = bytes.len() - 4;
+    let crc = crc32fast::hash(&bytes[..end]);
+    bytes[end..].copy_from_slice(&crc.to_le_bytes());
+    std::fs::write(&p, bytes).unwrap();
+    let store2 = WriteStore::open_with_shards(&dir, 2).unwrap();
+    assert!(!store2.last_vector_restore_used_graph());
+    assert_eq!(Native::new(&store2).vcard(b"vk").unwrap(), 40);
+    drop(store2);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn post_wal_fault_fences_standalone_and_transaction() {
+    let dir = temp_dir("post-wal-fence");
+    let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+    let db = Native::new(&store);
+    let opt = VectorAdd {
+        quantization: Quantization::Float,
+        m: 16,
+        ef: 64,
+        ..Default::default()
+    };
+    db.vadd_with(b"vk", b"a", &make_vec(1, 16), opt).unwrap();
+
+    // 1. Standalone VADD post-WAL fault -> store must fence!
+    arm_next_apply_fault(1);
+    assert!(db.vadd_with(b"vk", b"b", &make_vec(2, 16), opt).is_err());
+    // Subsequent write must be rejected because WAL is fenced
+    assert!(db.vadd_with(b"vk", b"c", &make_vec(3, 16), opt).is_err());
+    drop(store);
+
+    // Reopen recovers WAL-committed `a` and `b` (never `c`)
+    let store2 = WriteStore::open_with_shards(&dir, 2).unwrap();
+    let db2 = Native::new(&store2);
+    assert_eq!(db2.vcard(b"vk").unwrap(), 2);
+    assert!(db2.vismember(b"vk", b"b").unwrap());
+    assert!(!db2.vismember(b"vk", b"c").unwrap());
+
+    // 2. Transactional ContainerDelta post-WAL fault -> store must fence!
+    arm_next_apply_fault(1);
+    let tx_err = store2.transaction_scope(|read| {
+        let mut sets = crate::byte_memory::ScopedSets::new(|_| {});
+        let entry = read.scope_entry(b"vk");
+        assert!(sets.bind(b"vk", entry, 0, 1));
+        let backend = sets.backend().unwrap().vector_backend().unwrap();
+        assert_eq!(
+            backend.vec_vadd(b"vk", b"tx_fail", &make_vec(4, 16), opt)?,
+            Some(true)
+        );
+        let mut edits = Vec::new();
+        sets.finish(|_, edit| edits.push((b"vk".to_vec(), edit)))?;
+        Ok((edits, ()))
+    });
+    assert!(tx_err.is_err(), "expected post-WAL tx apply error");
+    // Store MUST be fenced now — subsequent writes must fail!
+    assert!(
+        db2.vadd_with(b"vk", b"after_tx_fence", &make_vec(5, 16), opt)
+            .is_err()
+    );
+    drop(store2);
+
+    // Reopen recovers WAL-committed `tx_fail` (never `after_tx_fence`)
+    let store3 = WriteStore::open_with_shards(&dir, 2).unwrap();
+    let db3 = Native::new(&store3);
+    assert_eq!(db3.vcard(b"vk").unwrap(), 3);
+    assert!(db3.vismember(b"vk", b"tx_fail").unwrap());
+    assert!(!db3.vismember(b"vk", b"after_tx_fence").unwrap());
+    drop(store3);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn concurrent_last_vrem_leaves_zero_zombies() {
+    let dir = temp_dir("conc-vrem");
+    let store = Arc::new(WriteStore::open_with_shards(&dir, 2).unwrap());
+    let opt = VectorAdd {
+        quantization: Quantization::Q8,
+        m: 8,
+        ef: 32,
+        ..Default::default()
+    };
+    for r in 0..80 {
+        let key = format!("k{r}");
+        let db = Native::new(store.as_ref());
+        db.vadd_with(key.as_bytes(), b"m1", &make_vec(1, 16), opt)
+            .unwrap();
+        db.vadd_with(key.as_bytes(), b"m2", &make_vec(2, 16), opt)
+            .unwrap();
+        let bar = Arc::new(Barrier::new(2));
+        let s1 = store.clone();
+        let b1 = bar.clone();
+        let k1 = key.clone();
+        let t1 = std::thread::spawn(move || {
+            b1.wait();
+            Native::new(s1.as_ref()).vrem(k1.as_bytes(), b"m1").unwrap()
+        });
+        let s2 = store.clone();
+        let b2 = bar.clone();
+        let k2 = key.clone();
+        let t2 = std::thread::spawn(move || {
+            b2.wait();
+            Native::new(s2.as_ref()).vrem(k2.as_bytes(), b"m2").unwrap()
+        });
+        assert!(t1.join().unwrap());
+        assert!(t2.join().unwrap());
+        assert!(!db.exists(key.as_bytes()).unwrap());
+    }
+    drop(store);
+    let store2 = WriteStore::open_with_shards(&dir, 2).unwrap();
+    let db2 = Native::new(&store2);
+    for r in 0..80 {
+        assert!(!db2.exists(format!("k{r}").as_bytes()).unwrap());
+    }
+    drop(store2);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn concurrent_vector_growth_accounts_for_all_members_with_access_tracking() {
+    let store = ByteStore::new(1);
+    store
+        .configure_access(crate::AccessConfig {
+            mode: crate::AccessMode::Lru,
+            ..Default::default()
+        })
+        .unwrap();
+    let start = std::sync::Barrier::new(4);
+    std::thread::scope(|scope| {
+        for writer in 0..4u32 {
+            let (store, start) = (&store, &start);
+            scope.spawn(move || {
+                let db = Native::new(store);
+                start.wait();
+                for i in 0..128 {
+                    let id = writer * 128 + i;
+                    assert!(
+                        db.vadd(b"v", &id.to_le_bytes(), &make_vec(id as usize, 32))
+                            .unwrap()
+                    );
+                }
+            });
+        }
+    });
+    let crate::byte_memory::VecLookup::DiskAnn(nv) = store.lookup_vector(b"v").unwrap() else {
+        panic!("missing vector set");
+    };
+    assert_eq!(nv.len(), 512);
+    assert_eq!(
+        nv.accounted.load(std::sync::atomic::Ordering::Acquire),
+        nv.memory_bytes()
+    );
+    assert!(!nv.image_was_materialized());
+}
+
+#[test]
+fn zero_materialization_metadata_and_memory_lifecycle() {
+    let store = ByteStore::new(4);
+    let base_mem = store.memory_usage().allocated_bytes;
+    let db = Native::new(&store);
+    let opt = VectorAdd {
+        quantization: Quantization::Q8,
+        m: 16,
+        ef: 64,
+        ..Default::default()
+    };
+    for i in 0..50 {
+        db.vadd_with(
+            b"zv",
+            format!("e{i:02}").as_bytes(),
+            &make_vec(i + 1, 64),
+            opt,
+        )
+        .unwrap();
+    }
+    let after_add = store.memory_usage().allocated_bytes;
+    assert!(after_add > base_mem);
+
+    // TYPE, EXISTS, WATCH, MEMORY USAGE must NOT materialize canonical image
+    assert_eq!(db.key_type(b"zv").unwrap(), "vectorset");
+    assert!(db.exists(b"zv").unwrap());
+    assert!(store.contains_key(b"zv"));
+    assert_eq!(
+        store.count_existing(&[b"zv", b"missing", b"zv"]).unwrap(),
+        2
+    );
+    #[cfg(feature = "key-watch")]
+    let watches = store.watch_keys(&[b"zv"]).unwrap();
+    let km = store.key_memory(b"zv").unwrap();
+    assert_eq!(km.value_type, "vectorset");
+    assert_eq!(km.encoding, "native-vector");
+    assert!(km.allocated_bytes > 0);
+
+    // Confirm image_was_materialized == false!
+    if let crate::byte_memory::VecLookup::DiskAnn(nv) = store.lookup_vector(b"zv").unwrap() {
+        assert!(!nv.image_was_materialized());
+    } else {
+        panic!("expected DiskAnn vector");
+    }
+
+    // Mutating must invalidate WATCH
+    db.vsetattr(b"zv", b"e00", br#"{"tag":"hot"}"#).unwrap();
+    #[cfg(feature = "key-watch")]
+    assert!(!watches[0].unchanged_at(std::time::Instant::now()));
+
+    // Transactional VRANDMEMBER (negative with replacement & positive without replacement)
+    type TxReads = (
+        Vec<Vec<u8>>,
+        Vec<Vec<u8>>,
+        Vec<Vec<u8>>,
+        Vec<crate::native::VectorHit>,
+    );
+    let (pos_sample, neg_sample, range_res, filter_hits): TxReads = store
+        .transaction_scope(|read| {
+            let mut sets = crate::byte_memory::ScopedSets::new(|_| {});
+            assert!(sets.bind(b"zv", read.scope_entry(b"zv"), 0, 1));
+            let vb = sets.backend().unwrap().vector_backend().unwrap();
+            let pos = vb.vec_vrandmember(b"zv", 5)?.unwrap();
+            let neg = vb.vec_vrandmember(b"zv", -80)?.unwrap();
+            let rng = vb.vec_vrange(b"zv", b"[e10", b"[e14", -1)?.unwrap();
+            let flt = VectorFilter::parse(b".tag == \"hot\"").unwrap();
+            let hits = vb
+                .vec_vsearch(
+                    b"zv",
+                    VectorQuery::Values(&make_vec(1, 64)),
+                    &VectorSearch {
+                        count: 5,
+                        ef: 32,
+                        filter: Some(&flt),
+                        filter_ef: Some(64),
+                        ..Default::default()
+                    },
+                )?
+                .unwrap()
+                .unwrap();
+            Ok((Vec::new(), (pos, neg, rng, hits)))
+        })
+        .unwrap();
+    assert_eq!(pos_sample.len(), 5);
+    assert_eq!(
+        pos_sample
+            .iter()
+            .collect::<std::collections::HashSet<_>>()
+            .len(),
+        5
+    );
+    assert_eq!(neg_sample.len(), 80);
+    assert_eq!(
+        rng_to_strs(&range_res),
+        vec!["e10", "e11", "e12", "e13", "e14"]
+    );
+    assert_eq!(filter_hits.len(), 1);
+    assert_eq!(filter_hits[0].member, b"e00");
+
+    // Deleting key releases Totals.resident cleanly back near baseline
+    assert!(store.remove(b"zv").is_some());
+    let after_del = store.memory_usage().allocated_bytes;
+    assert!(
+        after_del <= base_mem + 8192,
+        "expected memory reclaimed after DEL: base={base_mem} after_del={after_del}"
+    );
+}
+
+fn rng_to_strs(v: &[Vec<u8>]) -> Vec<String> {
+    v.iter()
+        .map(|b| String::from_utf8(b.clone()).unwrap())
+        .collect()
+}
+
+#[test]
+fn exact_top_k_matches_full_scan_for_each_encoding() {
+    for quantization in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
+        let store = ByteStore::new(1);
+        let db = Native::new(&store);
+        let opt = VectorAdd {
+            quantization,
+            ..Default::default()
+        };
+        for i in 0..48u8 {
+            db.vadd_with(b"v", &[i], &make_vec(i.into(), 65), opt)
+                .unwrap();
+        }
+        let query = make_vec(51, 65);
+        let scores = |count| {
+            db.vsearch(
+                b"v",
+                VectorQuery::Values(&query),
+                &VectorSearch {
+                    count,
+                    truth: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+            .unwrap()
+            .into_iter()
+            .map(|hit| hit.score)
+            .collect::<Vec<_>>()
+        };
+        let all = scores(48);
+        assert_eq!(all.len(), 48);
+        assert_eq!(scores(7), all[..7]);
+    }
+}
+
+#[test]
+fn epsilon_and_projection_match_exact_and_indexed_search() {
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    let opt = VectorAdd {
+        quantization: Quantization::Float,
+        ..Default::default()
+    };
+    db.vadd_with(b"v", b"x", &[1., 0.], opt).unwrap();
+    db.vadd_with(b"v", b"y", &[0., 1.], opt).unwrap();
+    for truth in [false, true] {
+        let search = |epsilon| {
+            db.vsearch(
+                b"v",
+                VectorQuery::Values(&[1., 0.]),
+                &VectorSearch {
+                    epsilon,
+                    truth,
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+            .unwrap()
+        };
+        assert_eq!(search(0.5).len(), 2);
+        assert_eq!(search(0.49).len(), 1);
+    }
+    let reduced = VectorAdd {
+        reduce: Some(2),
+        ..opt
+    };
+    db.vadd_with(b"p", b"x", &[1., 2., 3., 4.], reduced)
+        .unwrap();
+    let projected = db.vemb(b"p", b"x").unwrap().unwrap();
+    assert_eq!(projected.len(), 2);
+    assert_eq!(
+        db.vsearch(
+            b"p",
+            VectorQuery::Values(&projected),
+            &VectorSearch::default()
+        )
+        .unwrap()
+        .unwrap()[0]
+            .member,
+        b"x"
+    );
+    assert!(db.vadd_with(b"p", b"y", &[1., 2., 3., 4.], opt).is_err());
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn reduced_wal_preserves_dimensions_and_concurrent_overwrites() {
+    let dir = temp_dir("reduced-wal");
+    let opt = VectorAdd {
+        quantization: Quantization::Float,
+        reduce: Some(8),
+        ..Default::default()
+    };
+    let expected = {
+        let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+        store
+            .configure_access(crate::AccessConfig {
+                mode: crate::AccessMode::Lru,
+                ..Default::default()
+            })
+            .unwrap();
+        let db = Native::new(&store);
+        db.vadd_with(b"v", b"same", &make_vec(1, 32), opt).unwrap();
+        let barrier = Barrier::new(4);
+        std::thread::scope(|scope| {
+            for t in 0..4 {
+                let start = &barrier;
+                let store = &store;
+                scope.spawn(move || {
+                    start.wait();
+                    for i in 1..=40 {
+                        let tag = [t, i];
+                        assert!(
+                            !Native::new(store)
+                                .vadd_with(
+                                    b"v",
+                                    b"same",
+                                    &make_vec((t as usize) * 100 + i as usize, 32),
+                                    VectorAdd {
+                                        attr: Some(&tag),
+                                        ..opt
+                                    }
+                                )
+                                .unwrap()
+                        );
+                    }
+                });
+            }
+        });
+        (
+            db.vemb_raw(b"v", b"same").unwrap().unwrap().data,
+            db.vgetattr(b"v", b"same").unwrap(),
+        )
+    };
+    let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+    let db = Native::new(&store);
+    let info = db.vinfo(b"v").unwrap().unwrap();
+    assert_eq!((info.dim, info.input, info.count), (8, 32, 1));
+    assert_eq!(
+        db.vemb_raw(b"v", b"same").unwrap().unwrap().data,
+        expected.0
+    );
+    assert_eq!(db.vgetattr(b"v", b"same").unwrap(), expected.1);
+    assert!(db.vadd_with(b"v", b"next", &make_vec(9, 32), opt).unwrap());
+    drop(store);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn swapped_valid_graph_cannot_replace_logical_vectors() {
+    let dir = temp_dir("swapped-graphs");
+    let opt = VectorAdd {
+        quantization: Quantization::Float,
+        ..Default::default()
+    };
+    let keys = [b"left".as_slice(), b"right".as_slice()];
+    let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+    let db = Native::new(&store);
+    for (i, key) in keys.iter().enumerate() {
+        db.vadd_with(key, b"m", &make_vec(i + 3, 64), opt).unwrap();
+    }
+    let expected = keys.map(|key| db.vemb_raw(key, b"m").unwrap().unwrap().data);
+    store.checkpoint().unwrap();
+    drop(store);
+    let files: Vec<_> = std::fs::read_dir(dir.join(".nazo-fixed"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|ext| ext == "nzgr"))
+        .collect();
+    assert_eq!(files.len(), 2);
+    let first = std::fs::read(&files[0]).unwrap();
+    std::fs::copy(&files[1], &files[0]).unwrap();
+    std::fs::write(&files[1], first).unwrap();
+    let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+    assert!(!store.last_vector_restore_used_graph());
+    let db = Native::new(&store);
+    assert_eq!(
+        keys.map(|key| db.vemb_raw(key, b"m").unwrap().unwrap().data),
+        expected
+    );
+    drop(store);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn graph_files_follow_the_published_generation() {
+    let dir = temp_dir("graph-cleanup");
+    let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+    let db = Native::new(&store);
+    db.vadd(b"v", b"a", &[1., 2.]).unwrap();
+    store.checkpoint().unwrap();
+    let area = dir.join(".nazo-fixed");
+    let old_graph = std::fs::read_dir(&area)
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| p.extension().is_some_and(|x| x == "nzgr"))
+        .unwrap();
+    let keep = area.join("vector-graph-0-unrelated.nzgr");
+    std::fs::write(&keep, b"keep").unwrap();
+    db.vadd(b"v", b"b", &[2., 3.]).unwrap();
+    store.checkpoint().unwrap();
+    assert!(
+        !old_graph.exists(),
+        "retire old graphs without waiting for reopen"
+    );
+    assert!(keep.exists());
+    drop(store);
+    let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+    assert_eq!(Native::new(&store).vcard(b"v").unwrap(), 2);
+    assert!(store.last_vector_restore_used_graph());
+    assert!(keep.exists());
+    assert_eq!(
+        std::fs::read_dir(area)
+            .unwrap()
+            .filter(|e| e
+                .as_ref()
+                .unwrap()
+                .path()
+                .extension()
+                .is_some_and(|x| x == "nzgr"))
+            .count(),
+        2
+    );
+    drop(store);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn flat_rows_migrate_once_across_overwrites_and_deletes() {
+    use std::sync::atomic::Ordering;
+    for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
+        let nv = super::NativeVector::from_first(&make_vec(0, 17), 17, 8, 32, enc).unwrap();
+        let add = |i: usize| nv.vadd(&i.to_le_bytes(), &make_vec(i, 17), None).unwrap();
+        for i in 0..super::FLAT_ROWS {
+            assert!(add(i));
+        }
+        assert_eq!(nv.phase.load(Ordering::Acquire), super::FLAT);
+        assert_eq!(nv.flat.read().ids.len(), super::FLAT_ROWS);
+        assert!(add(super::FLAT_ROWS));
+        assert_eq!(nv.flat.read().ids.len(), super::FLAT_ROWS - 1);
+        // The newest and oldest rows now have different owners.
+        for i in [0, super::FLAT_ROWS] {
+            assert!(
+                !nv.vadd(&i.to_le_bytes(), &make_vec(51, 17), Some(b"ok"))
+                    .unwrap()
+            );
+            assert_eq!(
+                nv.vgetattr(&i.to_le_bytes()).as_deref(),
+                Some(b"ok".as_slice())
+            );
+            assert!(nv.vrem(&i.to_le_bytes()).unwrap());
+            assert!(nv.vemb_raw(&i.to_le_bytes()).unwrap().is_none());
+        }
+        let verify = || {
+            let mut ids = std::collections::HashSet::new();
+            nv.for_each_row(|id, raw| {
+                assert!(ids.insert(id));
+                assert_eq!(raw.len(), enc.bytes(17));
+            });
+            assert_eq!(ids.len(), nv.len());
+            for i in 1..super::FLAT_ROWS {
+                let row = nv.vemb_raw(&i.to_le_bytes()).unwrap().unwrap();
+                assert_eq!(
+                    row.data,
+                    enc.encode(&make_vec(i, 17)).unwrap().data.as_ref()
+                );
+            }
+        };
+        verify();
+        let hits = nv
+            .vsearch(
+                VectorQuery::Values(&make_vec(3, 17)),
+                &VectorSearch {
+                    count: super::FLAT_ROWS,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(hits.len(), nv.len());
+        for i in super::FLAT_ROWS + 1..=super::FLAT_ROWS * 2 + 1 {
+            assert!(add(i));
+        }
+        assert_eq!(nv.phase.load(Ordering::Acquire), super::LINKED);
+        assert_eq!(nv.flat.read().allocated_bytes(), 0);
+        verify();
+    }
+}
+
+#[test]
+fn float_scan_preserves_fused_lanes_and_scalar_tail() {
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if std::is_x86_feature_detected!("fma") && std::is_x86_feature_detected!("avx2") {
+        let wide =
+            std::is_x86_feature_detected!("avx512f") && std::is_x86_feature_detected!("avx512bw");
+        for dim in [16, 17, 31, 32, 65, 100, 128, 385] {
+            let enc = Quantization::Float;
+            let a = enc.encode(&make_vec(5, dim)).unwrap();
+            let b = enc.encode(&make_vec(23, dim)).unwrap();
+            let value = |bytes: &[u8], i: usize| {
+                f32::from_le_bytes(bytes[i * 4..i * 4 + 4].try_into().unwrap())
+            };
+            let step = |i, acc| value(&a.data, i).mul_add(value(&b.data, i), acc);
+            let mut lanes = [0.0f32; 16];
+            let end = dim / 16 * 16;
+            for i in 0..end {
+                lanes[i % 16] = step(i, lanes[i % 16]);
+            }
+            for n in [8, 4] {
+                for i in 0..n {
+                    lanes[i] += lanes[i + n];
+                }
+            }
+            let mut dot = if wide {
+                (lanes[0] + lanes[2]) + (lanes[1] + lanes[3])
+            } else {
+                (lanes[0] + lanes[1]) + (lanes[2] + lanes[3])
+            };
+            for i in end..dim {
+                dot = step(i, dot);
+            }
+            assert_eq!(enc.distance(dim, &a, &b).to_bits(), (1.0 - dot).to_bits());
+        }
+    }
+}
+
+#[test]
+fn binary_boundary_ties_use_query_magnitude_without_changing_scores() {
+    let q = [0.25, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
+    let nv = super::NativeVector::from_first(&q, 8, 8, 32, Quantization::Binary).unwrap();
+    for i in (0..8).rev() {
+        let mut v = q;
+        v[i] = -v[i];
+        nv.vadd(&[i as u8], &v, None).unwrap();
+    }
+    nv.finish_graph().unwrap();
+    let search = VectorSearch {
+        count: 2,
+        ..Default::default()
+    };
+    let hits = nv.vsearch(VectorQuery::Values(&q), &search).unwrap();
+    assert_eq!(hits.len(), 2);
+    assert_eq!(hits[0].member, [0]);
+    assert_eq!(hits[1].member, [1]);
+    assert!(hits.iter().all(|h| h.score == 0.875));
+    let mut reversed = q;
+    reversed.reverse();
+    let hits = nv.vsearch(VectorQuery::Values(&reversed), &search).unwrap();
+    assert_eq!(hits[0].member, [7]);
+    assert_eq!(hits[1].member, [6]);
+}
+
+#[test]
+fn cold_links_keep_every_flat_member_and_release_flat_capacity() {
+    for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
+        let nv = super::NativeVector::from_first(&make_vec(0, 33), 33, 8, 32, enc).unwrap();
+        let count = super::FLAT_ROWS;
+        for i in 0..count {
+            nv.vadd(&i.to_le_bytes(), &make_vec(i, 33), None).unwrap();
+        }
+        let capacity = nv.flat.read().allocated_bytes();
+        let before = nv.meta_bytes.load(std::sync::atomic::Ordering::Relaxed);
+        let member = 0usize.to_le_bytes();
+        let links = nv.vlinks(&member).unwrap().unwrap();
+        assert!(!links[0].is_empty());
+        for (neighbor, _) in &links[0] {
+            assert!(nv.vismember(neighbor));
+            assert_ne!(*neighbor, member);
+        }
+        assert_eq!(nv.flat.read().allocated_bytes(), 0);
+        assert_eq!(
+            nv.meta_bytes.load(std::sync::atomic::Ordering::Relaxed),
+            before - capacity
+        );
+        for i in 0..count {
+            let row = nv.vemb_raw(&i.to_le_bytes()).unwrap().unwrap();
+            assert_eq!(
+                row.data,
+                enc.encode(&make_vec(i, 33)).unwrap().data.as_ref()
+            );
+        }
+    }
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn graph_search_visits_dense_and_sparse_slots_without_aliasing() {
+    let index = super::VectorIndex::new(Quantization::Float, 2, 8, 32, &[1.0, 0.0]).unwrap();
+    let raw = Quantization::Float.encode(&[1.0, 0.0]).unwrap().data;
+    index
+        .restore_graph_node_raw(0, None, &raw, &[1, 65537])
+        .unwrap();
+    index
+        .restore_graph_node_raw(1, Some(11), &raw, &[65537, 0])
+        .unwrap();
+    index
+        .restore_graph_node_raw(65537, Some(12), &raw, &[1, 0])
+        .unwrap();
+    index.finish_restore(65538);
+    let query = super::raw_to_encoded(Quantization::Float, &raw).unwrap();
+    let mut ids: Vec<_> = index
+        .search_ann(&query, 2, 32, None)
+        .unwrap()
+        .into_iter()
+        .map(|x| x.0)
+        .collect();
+    ids.sort_unstable();
+    assert_eq!(ids, [11, 12]);
+    assert_eq!(index.neighbor_ext_ids(11).unwrap(), [12]);
+}

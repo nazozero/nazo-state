@@ -29,27 +29,7 @@ pub(super) fn dot(a: &[u8], b: &[u8]) -> f32 {
             && std::is_x86_feature_detected!("fma");
         let pair = std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma");
         if wide || pair {
-            let mut lanes = [0.0_f32; 16];
-            let mut i = 0;
-            while i + 15 < dim {
-                for (lane, sum) in lanes.iter_mut().enumerate() {
-                    *sum = f32::from_le_bytes(a[i + lane])
-                        .mul_add(f32::from_le_bytes(b[i + lane]), *sum);
-                }
-                i += 16;
-            }
-            let halves: [f32; 8] = std::array::from_fn(|lane| lanes[lane + 8] + lanes[lane]);
-            let quarters: [f32; 4] = std::array::from_fn(|lane| halves[lane + 4] + halves[lane]);
-            let mut dot = if wide {
-                (quarters[0] + quarters[2]) + (quarters[1] + quarters[3])
-            } else {
-                (quarters[0] + quarters[1]) + (quarters[2] + quarters[3])
-            };
-            while i < dim {
-                dot = f32::from_le_bytes(a[i]).mul_add(f32::from_le_bytes(b[i]), dot);
-                i += 1;
-            }
-            return dot;
+            return diskann_wide::arch::dispatch2(Dot(wide), a, b);
         }
     }
     let product = |i| f32::from_le_bytes(a[i]) * f32::from_le_bytes(b[i]);
@@ -65,4 +45,40 @@ pub(super) fn dot(a: &[u8], b: &[u8]) -> f32 {
         i += 1;
     }
     first + second
+}
+
+// Use DiskANN's safe runtime CPU dispatch. The protocol fixes both the
+// sixteen accumulation lanes and the final horizontal reduction order.
+#[cfg(any(target_arch = "x86_64", target_arch = "x86"))]
+struct Dot(bool);
+
+#[cfg(any(target_arch = "x86_64", target_arch = "x86"))]
+impl<A: diskann_wide::Architecture> diskann_wide::arch::Target2<A, f32, &[[u8; 4]], &[[u8; 4]]>
+    for Dot
+{
+    #[inline(always)]
+    fn run(self, arch: A, a: &[[u8; 4]], b: &[[u8; 4]]) -> f32 {
+        use diskann_wide::{SIMDMulAdd, SIMDVector};
+        let wide = self.0;
+        let (aa, tail_a) = a.as_chunks::<16>();
+        let (bb, tail_b) = b.as_chunks::<16>();
+        let mut acc = A::f32x16::splat(arch, 0.0);
+        for (x, y) in aa.iter().zip(bb) {
+            let x = A::f32x16::from_array(arch, x.map(f32::from_le_bytes));
+            let y = A::f32x16::from_array(arch, y.map(f32::from_le_bytes));
+            acc = x.mul_add_simd(y, acc);
+        }
+        let lanes = acc.to_array();
+        let halves: [f32; 8] = std::array::from_fn(|lane| lanes[lane + 8] + lanes[lane]);
+        let quarters: [f32; 4] = std::array::from_fn(|lane| halves[lane + 4] + halves[lane]);
+        let mut dot = if wide {
+            (quarters[0] + quarters[2]) + (quarters[1] + quarters[3])
+        } else {
+            (quarters[0] + quarters[1]) + (quarters[2] + quarters[3])
+        };
+        for (&x, &y) in tail_a.iter().zip(tail_b) {
+            dot = f32::from_le_bytes(x).mul_add(f32::from_le_bytes(y), dot);
+        }
+        dot
+    }
 }

@@ -439,20 +439,28 @@ impl<B: Storage, D: StoredDeadline> Rows<B, D> {
         }
         true
     }
-    fn lookup(&self, h: u64, k: &[u8], now: impl FnOnce() -> Instant) -> Option<&[u8]> {
-        if let Some(access) = &self.access {
+    fn lookup<const VALUE: bool>(
+        &self,
+        h: u64,
+        k: &[u8],
+        now: impl FnOnce() -> Instant,
+    ) -> Option<&[u8]> {
+        let row = if let Some(access) = &self.access {
             let i = self.find(h, k)?;
             let row = self.rows.get_bucket(i).unwrap();
             if row.expires_at.get().is_some_and(|at| now() >= at) {
                 return None;
             }
             access.observe(i);
-            return Some(row.body.value());
-        }
-        self.rows
-            .find(h, |r| r.body.matches_key(k))
-            .and_then(|r| r.entry(now))
-            .map(|e| e.value)
+            row
+        } else {
+            let row = self.rows.find(h, |r| r.body.matches_key(k))?;
+            if row.expires_at.get().is_some_and(|at| now() >= at) {
+                return None;
+            }
+            row
+        };
+        Some(if VALUE { row.body.value() } else { &[] })
     }
     fn remove_key(&mut self, hash: u64, key: &[u8]) -> Option<(Row<B, D>, Footprint)> {
         let entry = self
@@ -685,7 +693,12 @@ impl<L: LongStorage> Table<L> {
         Some(entry)
     }
     #[inline]
-    fn heap_lookup(&self, h: u64, k: &[u8], now: impl FnOnce() -> Instant) -> Option<&[u8]> {
+    fn heap_lookup<const VALUE: bool>(
+        &self,
+        h: u64,
+        k: &[u8],
+        now: impl FnOnce() -> Instant,
+    ) -> Option<&[u8]> {
         let row = self.heap.rows.find(h, |r| r.body.matches_key(k))?;
         if !row.body.is_permanent() && self.heap_expiry(row).is_some_and(|at| now() >= at) {
             return None;
@@ -693,7 +706,7 @@ impl<L: LongStorage> Table<L> {
         if let Some(access) = &self.heap.access {
             access.inline(&row.body.stamp).read_touch();
         }
-        Some(row.body.value())
+        Some(if VALUE { row.body.value() } else { &[] })
     }
     #[inline]
     fn compact_fits_for_demotion(&self, k: &[u8], v: &[u8], at: Option<Instant>) -> bool {
@@ -916,14 +929,19 @@ impl Table {
         }
     }
     pub(super) fn key_memory(&self, bucket: Bucket) -> super::KeyMemory {
-        if let Some((allocated, value_type, encoding)) = self
+        let resident_info = self
             .resident(bucket)
             .map(|s| (s.allocated(), "set", "native-set"))
             .or_else(|| {
                 self.resident_hash(bucket)
                     .map(|s| (s.allocated(), "hash", "native-hash"))
-            })
-        {
+            });
+        #[cfg(feature = "vector")]
+        let resident_info = resident_info.or_else(|| {
+            self.resident_vector(bucket)
+                .map(|v| (v.allocated(), "vectorset", "native-vector"))
+        });
+        if let Some((allocated, value_type, encoding)) = resident_info {
             let (stamp, expires_at, no_evict, size, extra) = match bucket {
                 Bucket::Heap(i) => {
                     let row = self.heap.rows.get_bucket(i).unwrap();
@@ -1504,13 +1522,13 @@ impl Table {
     #[inline]
     pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
         if k.len() > SHORT_KEY {
-            return self.long.lookup(h, k, Instant::now).is_some();
+            return self.long.lookup::<false>(h, k, Instant::now).is_some();
         }
         if self.heap.rows.is_empty() {
             return self.short.contains(h, k, permanent);
         }
         (!self.short.is_empty() && self.short.contains(h, k, permanent))
-            || self.heap_lookup(h, k, Instant::now).is_some()
+            || self.heap_lookup::<false>(h, k, Instant::now).is_some()
     }
     pub(super) fn replace_if_present(
         &mut self,
@@ -2228,14 +2246,18 @@ impl<L: LongStorage> Table<L> {
         self.read_at(h, k, Instant::now)
     }
 
-    pub(crate) fn read_at(
+    pub(crate) fn read_at(&self, h: u64, k: &[u8], now: impl FnMut() -> Instant) -> Option<&[u8]> {
+        self.lookup_at::<true>(h, k, now)
+    }
+    // Presence probes preserve expiry and access tracking without encoding a resident value.
+    pub(crate) fn lookup_at<const VALUE: bool>(
         &self,
         h: u64,
         k: &[u8],
         mut now: impl FnMut() -> Instant,
     ) -> Option<&[u8]> {
         if k.len() > SHORT_KEY {
-            return self.long.lookup(h, k, now);
+            return self.long.lookup::<VALUE>(h, k, now);
         }
         if !self.short.is_empty()
             && let Some(value) = self.short.lookup(h, k, &mut now)
@@ -2245,7 +2267,7 @@ impl<L: LongStorage> Table<L> {
         if self.heap.rows.is_empty() {
             return None;
         }
-        self.heap_lookup(h, k, now)
+        self.heap_lookup::<VALUE>(h, k, now)
     }
     pub(super) fn upsert(
         &mut self,

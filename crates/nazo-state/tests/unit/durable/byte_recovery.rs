@@ -19,7 +19,7 @@ fn frame_errors_take_precedence_over_deadline_conversion() {
     let check = |mut data: &[u8], crc, length| {
         let mut table = ByteStore::new(1);
         visit(&mut data, length, crc, &mut Vec::new(), |op| {
-            op.replay(&mut table, wall, now)
+            op.replay(&mut table, wall, now, None)
         })
         .unwrap_err()
     };

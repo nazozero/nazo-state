@@ -43,6 +43,16 @@ pub(super) enum Effects {
         previous: Vec<Option<(Vec<u8>, u64)>>,
         projected: bool,
     },
+    #[cfg(feature = "vector")]
+    Vector {
+        ops: Vec<crate::native::vector::diskann_store::VectorTxOp>,
+        dim: usize,
+        input_dim: usize,
+        m: usize,
+        ef: usize,
+        enc: u8,
+        start_vec: Vec<f32>,
+    },
 }
 
 #[cfg(feature = "persistence")]
@@ -81,9 +91,20 @@ pub enum ScopeEntry<'a> {
         no_evict: bool,
         access: Option<crate::AccessState>,
     },
+    #[cfg(feature = "vector")]
+    Vector {
+        base: &'a super::ResidentVector,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+        access: Option<crate::AccessState>,
+    },
 }
 impl ScopeEntry<'_> {
     pub fn can_stage(&self, bound: usize, allow_deadlines: bool, may_purge: bool) -> bool {
+        #[cfg(feature = "vector")]
+        if let Self::Vector { expires_at, .. } = self {
+            return expires_at.is_none() || allow_deadlines;
+        }
         if let Self::Sequences {
             base, expires_at, ..
         } = self
@@ -116,6 +137,8 @@ impl ScopeEntry<'_> {
             | Self::Scores { expires_at, .. }
             | Self::Set { expires_at, .. }
             | Self::Hash { expires_at, .. } => *expires_at,
+            #[cfg(feature = "vector")]
+            Self::Vector { expires_at, .. } => *expires_at,
         }
     }
 }
@@ -150,8 +173,23 @@ impl Table {
                 access: store.local_access(self.access_word(b)),
             });
         }
+        #[cfg(feature = "vector")]
+        if let Some(base) = match compact {
+            Some(Container::Vector(v)) => Some(v),
+            None => self.resident_vector(b),
+            _ => None,
+        } {
+            return Some(ScopeEntry::Vector {
+                base,
+                expires_at: self.set_deadline_at(b),
+                no_evict: self.bucket_protected(b),
+                access: store.local_access(self.access_word(b)),
+            });
+        }
         let (hash, set) = match compact {
             Some(Container::Sequence(_) | Container::ZSet(_)) => unreachable!(),
+            #[cfg(feature = "vector")]
+            Some(Container::Vector(_)) => unreachable!(),
             Some(Container::Hash(h)) => (Some(h), None),
             Some(Container::Set(s)) => (None, Some(s)),
             None => (self.resident_hash(b), self.resident(b)),
@@ -385,6 +423,10 @@ impl<'a> ScopedSets<'a> {
                 score_range: Default::default(),
                 hashes: Vec::new(),
                 hash_range: Default::default(),
+                #[cfg(feature = "vector")]
+                vectors: Vec::new(),
+                #[cfg(feature = "vector")]
+                vector_range: Default::default(),
                 changed,
             },
         }
@@ -393,10 +435,35 @@ impl<'a> ScopedSets<'a> {
         if !entry.can_stage(bound, true, false) {
             return false;
         }
+        #[cfg(feature = "vector")]
+        let vec_len = self.batch.vectors.len();
+        #[cfg(not(feature = "vector"))]
+        let vec_len = 0;
         let row = self.batch.views.len()
             + self.batch.hashes.len()
             + self.batch.scores.len()
-            + self.batch.sequences.len();
+            + self.batch.sequences.len()
+            + vec_len;
+        #[cfg(feature = "vector")]
+        if let ScopeEntry::Vector {
+            base,
+            expires_at,
+            no_evict,
+            access,
+        } = entry
+        {
+            self.batch.vectors.push(super::vector_tx::RowPending::new(
+                row,
+                key,
+                Some(&base.inner),
+                expires_at,
+                no_evict,
+                access,
+                self.batch.changed,
+            ));
+            self.batch.select_rows(0..row + 1);
+            return true;
+        }
         if let ScopeEntry::Sequences {
             base,
             expires_at,
@@ -536,13 +603,24 @@ impl<'a> ScopedSets<'a> {
         Ok(())
     }
     pub fn backend(&self) -> Option<&dyn SetBackend> {
+        #[cfg(feature = "vector")]
+        let has_vectors = !self.batch.vectors.is_empty();
+        #[cfg(not(feature = "vector"))]
+        let has_vectors = false;
         (!self.batch.views.is_empty()
             || !self.batch.hashes.is_empty()
             || !self.batch.sequences.is_empty()
-            || !self.batch.scores.is_empty())
-        .then_some(&self.batch)
+            || !self.batch.scores.is_empty()
+            || has_vectors)
+            .then_some(&self.batch)
     }
     pub fn finish(&self, mut put: impl FnMut(usize, crate::TransactionEdit)) -> io::Result<()> {
+        #[cfg(feature = "vector")]
+        for v in &self.batch.vectors {
+            if let Some(edit) = v.effect()? {
+                put(v.row, edit);
+            }
+        }
         for v in &self.batch.sequences {
             if let Some(edit) = v.effect()? {
                 put(v.row, edit)
@@ -575,10 +653,19 @@ pub(super) struct Batch<'a> {
     pub(super) score_range: std::cell::Cell<(usize, usize)>,
     pub(super) hashes: Vec<hash::Pending<'a>>,
     pub(super) hash_range: std::cell::Cell<(usize, usize)>,
+    #[cfg(feature = "vector")]
+    pub(super) vectors: Vec<super::vector_tx::RowPending<'a>>,
+    #[cfg(feature = "vector")]
+    pub(super) vector_range: std::cell::Cell<(usize, usize)>,
     changed: fn(&[u8]),
 }
-impl Batch<'_> {
-    fn active(&self, key: &[u8]) -> Option<&Overlay<'_>> {
+impl<'a> Batch<'a> {
+    #[cfg(feature = "vector")]
+    fn vector_row(&self, key: &[u8]) -> Option<&super::vector_tx::RowPending<'a>> {
+        let (start, end) = self.vector_range.get();
+        self.vectors[start..end].iter().find(|v| v.key == key)
+    }
+    fn active(&self, key: &[u8]) -> Option<&Overlay<'a>> {
         let (start, end) = self.selected.get();
         let rows = &self.views[start..end];
         let i = rows.binary_search_by_key(&key, |v| v.key).ok()?;
@@ -586,7 +673,134 @@ impl Batch<'_> {
         (!v.replaced.get()).then_some(v)
     }
 }
+#[cfg(feature = "vector")]
+impl crate::native::vector::DiskAnnBackend for Batch<'_> {
+    fn vec_vadd(
+        &self,
+        key: &[u8],
+        member: &[u8],
+        vector: &[f32],
+        opt: crate::native::VectorAdd<'_>,
+    ) -> io::Result<Option<bool>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        let added = row.state.borrow_mut().vadd(member, vector, opt)?;
+        row.notify_changed();
+        Ok(Some(added))
+    }
+    fn vec_vrem(&self, key: &[u8], member: &[u8]) -> io::Result<Option<bool>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        let removed = row.state.borrow_mut().vrem(member)?;
+        if removed {
+            row.notify_changed();
+        }
+        Ok(Some(removed))
+    }
+    fn vec_vsetattr(&self, key: &[u8], member: &[u8], attr: &[u8]) -> io::Result<Option<bool>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        let ok = row.state.borrow_mut().vsetattr(member, attr)?;
+        if ok {
+            row.notify_changed();
+        }
+        Ok(Some(ok))
+    }
+    fn vec_vgetattr(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<Vec<u8>>>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        Ok(Some(row.state.borrow().vgetattr(member)))
+    }
+    fn vec_vemb(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<Vec<f32>>>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        Ok(Some(row.state.borrow().vemb(member)?))
+    }
+    fn vec_vemb_raw(
+        &self,
+        key: &[u8],
+        member: &[u8],
+    ) -> io::Result<Option<Option<crate::native::VectorRaw>>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        Ok(Some(row.state.borrow().vemb_raw(member)?))
+    }
+    fn vec_vlinks(
+        &self,
+        key: &[u8],
+        member: &[u8],
+    ) -> io::Result<Option<Option<crate::native::VectorNeighbors>>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        Ok(Some(row.state.borrow().vlinks(member)?))
+    }
+    fn vec_vrange(
+        &self,
+        key: &[u8],
+        start: &[u8],
+        end: &[u8],
+        count: i64,
+    ) -> io::Result<Option<Vec<Vec<u8>>>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        Ok(Some(row.state.borrow().vrange(start, end, count)?))
+    }
+    fn vec_vrandmember(&self, key: &[u8], count: i64) -> io::Result<Option<Vec<Vec<u8>>>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        Ok(Some(row.state.borrow().vrandmember(count)?))
+    }
+    fn vec_vismember(&self, key: &[u8], member: &[u8]) -> io::Result<Option<bool>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        Ok(Some(row.state.borrow().vismember(member)))
+    }
+    fn vec_vinfo(&self, key: &[u8]) -> io::Result<Option<crate::native::VectorInfo>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        Ok(row.state.borrow().vinfo())
+    }
+    fn vec_vcard(&self, key: &[u8]) -> io::Result<Option<usize>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        Ok(Some(row.state.borrow().vcard()))
+    }
+    fn vec_vdim(&self, key: &[u8]) -> io::Result<Option<usize>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        Ok(Some(row.state.borrow().vdim()))
+    }
+    fn vec_vsearch(
+        &self,
+        key: &[u8],
+        query: crate::native::VectorQuery<'_>,
+        opt: &crate::native::VectorSearch<'_>,
+    ) -> io::Result<Option<Option<Vec<crate::native::VectorHit>>>> {
+        let Some(row) = self.vector_row(key) else {
+            return Ok(None);
+        };
+        Ok(Some(row.state.borrow().vsearch(query, opt)?))
+    }
+}
+
 impl SetBackend for Batch<'_> {
+    #[cfg(feature = "vector")]
+    fn vector_backend(&self) -> Option<&dyn crate::native::vector::DiskAnnBackend> {
+        (!self.vectors.is_empty()).then_some(self)
+    }
     fn edit_sequence(
         &self,
         key: &[u8],
@@ -641,6 +855,11 @@ impl SetBackend for Batch<'_> {
         self.hash_range.set((
             self.hashes.partition_point(|v| v.row < range.start),
             self.hashes.partition_point(|v| v.row < range.end),
+        ));
+        #[cfg(feature = "vector")]
+        self.vector_range.set((
+            self.vectors.partition_point(|v| v.row < range.start),
+            self.vectors.partition_point(|v| v.row < range.end),
         ));
         self.selected.set((
             self.views.partition_point(|v| v.row < range.start),
@@ -1080,6 +1299,10 @@ impl ByteStore {
             score_range: Default::default(),
             hashes: Vec::new(),
             hash_range: Default::default(),
+            #[cfg(feature = "vector")]
+            vectors: Vec::new(),
+            #[cfg(feature = "vector")]
+            vector_range: Default::default(),
             changed,
         };
         let mut locations = Vec::with_capacity(logical.len());
@@ -1117,6 +1340,16 @@ impl ByteStore {
                         let old = guards[pos].install_directory(b, Container::ZSet(*z));
                         old_rows.push(Some(Payload::Raw(old)));
                     }
+                }
+                continue;
+            }
+            #[cfg(feature = "vector")]
+            if intent == RowUse::Vectors {
+                if let Some(b) = slot
+                    && t.set_deadline_at(b)
+                        .is_some_and(|d| d <= at || !allow_deadlines)
+                {
+                    return None;
                 }
                 continue;
             }
@@ -1243,6 +1476,28 @@ impl ByteStore {
                         changed,
                     ));
                 } else {
+                    #[cfg(feature = "vector")]
+                    if member_keys[i] == RowUse::Vectors {
+                        if let Some(b) = t.find(h, physical[i]) {
+                            if let Some(rv) = t.resident_vector(b) {
+                                batch.vectors.push(super::vector_tx::RowPending::new(
+                                    i,
+                                    logical[i],
+                                    Some(&rv.inner),
+                                    t.set_deadline_at(b),
+                                    t.bucket_protected(b),
+                                    self.local_access(t.access_word(b)),
+                                    changed,
+                                ));
+                                continue;
+                            }
+                        } else {
+                            batch.vectors.push(super::vector_tx::RowPending::new(
+                                i, logical[i], None, None, false, None, changed,
+                            ));
+                            continue;
+                        }
+                    }
                     *row = t.find(h, physical[i]).map(|b| t.physical_entry(b));
                 }
             }
@@ -1354,12 +1609,27 @@ impl ByteStore {
                 Err(err) => return Some(Err(err)),
             }
         }
+        #[cfg(feature = "vector")]
+        for view in &batch.vectors {
+            if !matches!(
+                bytes[view.row],
+                crate::TransactionEdit::Value(crate::Change::Keep)
+            ) {
+                return Some(Err(io::Error::other("conflicting vector edits")));
+            }
+            match view.effect() {
+                Ok(Some(edit)) => bytes[view.row] = edit,
+                Ok(None) => {}
+                Err(err) => return Some(Err(err)),
+            }
+        }
         drop(batch);
         if let Err(e) = commit(&original, &bytes) {
             return Some(Err(e));
         }
         drop(original);
         let mut temps = locations.iter().zip(&mut scratch).peekable();
+        let mut apply_err: Option<io::Error> = None;
         for (i, mut edit) in bytes.into_iter().enumerate() {
             let temp = temps
                 .next_if(|(loc, _)| loc.0 == i)
@@ -1380,7 +1650,18 @@ impl ByteStore {
             }
             let change = crate::byte_memory::transaction::RowChange::<Vec<u8>>::from(edit)
                 .inherit(b.is_some_and(|b| t.bucket_protected(b)));
-            old_rows.push(self.apply_change(t, routes[i], key, b, change));
+            match self.apply_change(t, routes[i], key, b, change) {
+                Ok(old) => old_rows.push(old),
+                Err(e) => {
+                    if apply_err.is_none() {
+                        apply_err = Some(e);
+                    }
+                }
+            }
+        }
+        if let Some(err) = apply_err {
+            drop(guards);
+            return Some(Err(err));
         }
         published();
         drop(guards);

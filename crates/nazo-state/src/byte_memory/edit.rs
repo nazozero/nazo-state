@@ -66,7 +66,7 @@ impl ByteStore {
                     key,
                     bucket,
                     RowChange::Value(change).inherit(no_evict),
-                );
+                )?;
             }
             ByteEdit::Patch(patch) => {
                 retired = table.patch(

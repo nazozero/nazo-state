@@ -30,12 +30,12 @@
       "sha256": "0cb4698ebff0a5ad0433fba52548d9e3c0fc0a985bed1ec36e8ed764a1343c8f"
     },
     "Cargo.lock": {
-      "bytes": 42257,
-      "sha256": "f1a5a7682dc61272357ebbc7fcbb3bb258f071c8ca45b5fae236b85532f0a783"
+      "bytes": 46237,
+      "sha256": "466631fb749a46ef4cbe65fd6ac47cb9036324973ab76250c72f639435ee384e"
     },
     "Cargo.toml": {
-      "bytes": 950,
-      "sha256": "ed1331fde69e2a67c1ef7982f7aaceeb58981dfddbd0ee486522c3c5dd317888"
+      "bytes": 1163,
+      "sha256": "d24ca52ad3ace6808813691383eb6086578dcd9b4aad2c74b32be29fab66ad4f"
     },
     "LICENSE": {
       "bytes": 11358,
@@ -370,8 +370,8 @@
       "sha256": "4fe243a2060035824c6e6adc684d380eebcf2b4db15017ee2b59302c9be9fd96"
     },
     "crates/nazo-state-server/src/database.rs": {
-      "bytes": 26381,
-      "sha256": "c442380aa4c3e79bf72f02fbc87bbe72d195cdfe5b02ec6189d3bfb579c52621"
+      "bytes": 31264,
+      "sha256": "18592834af5dcc21dfe0eed29b37fa870f9abede8abeb74a229acd196f0b638c"
     },
     "crates/nazo-state-server/src/debug.rs": {
       "bytes": 9508,
@@ -406,20 +406,20 @@
       "sha256": "213541868ad8bb8858c8de3bcb566124946b1971a6fe252c67b9dcfbc39d114d"
     },
     "crates/nazo-state-server/src/engine/contract.rs": {
-      "bytes": 22890,
-      "sha256": "5c6de1f83f1710f06217fac131f890a95362acdd7625a71dfad8a19e3117ba96"
+      "bytes": 23035,
+      "sha256": "0f24333039fbf783fd86acb981a2e2692400b6c9da91d012ab5b31f5efa1df01"
     },
     "crates/nazo-state-server/src/engine/contract/dyn_engine.rs": {
-      "bytes": 18064,
-      "sha256": "5eaee2d0aa680b71169aa37726571fcf20ec5aa420e19c46cf0b6a044c5dcf7c"
+      "bytes": 18131,
+      "sha256": "c8aa027ad49b620d857abd0ff94226676cad667c572a7f4a8f0b1e38a72c516d"
     },
     "crates/nazo-state-server/src/engine/dispatch.rs": {
       "bytes": 22846,
       "sha256": "faa0586fe0c8500c22759734cd19209bee93525bba0d52fdb904c409fa0ebd4f"
     },
     "crates/nazo-state-server/src/engine/dispatch/wide.rs": {
-      "bytes": 2517,
-      "sha256": "393ebe199d76df6a4aadf57f374b4e1bc20251489b4f6c2a43a4e66eea68851a"
+      "bytes": 2455,
+      "sha256": "84cc25068dfd64fa295ed6bcb52767d733164ca43f5a83950eb596088281a480"
     },
     "crates/nazo-state-server/src/engine/fast.rs": {
       "bytes": 6193,
@@ -434,12 +434,12 @@
       "sha256": "afaf66f6cd10fd4d7db9b4a1a5691422aac84f7a3d35676605fbf8c14147108b"
     },
     "crates/nazo-state-server/src/engine/persisted.rs": {
-      "bytes": 14105,
-      "sha256": "c060630c07da7f80c611fae7f2f24e66acb18579d367c6a9c9915e7656278803"
+      "bytes": 14350,
+      "sha256": "e1ec2db12920724b731a831592ce4eac78c28edb850cffaf9f3257a4d95bfa8c"
     },
     "crates/nazo-state-server/src/engine/strings.rs": {
-      "bytes": 12552,
-      "sha256": "4a4faed7b8e69caa026c9ddeb915c754b9e4a5c81472e46c10783a7c64c2abea"
+      "bytes": 12468,
+      "sha256": "335c7721cadd1cc51f3b3128127e065df721293179254e6da7f6100b15e51c88"
     },
     "crates/nazo-state-server/src/hash_slot.rs": {
       "bytes": 2561,
@@ -478,8 +478,8 @@
       "sha256": "815fe4cb76862a2ca3a460e6db60e4ea879e4529716b40b3513b9196da6673c7"
     },
     "crates/nazo-state-server/src/memory.rs": {
-      "bytes": 13348,
-      "sha256": "bf8368018ab3c1dc57e33c7eb6b90d1973fa753398d338136044d5ff62ae649e"
+      "bytes": 13465,
+      "sha256": "07ca0a385e473309990bfbd99ac33a4117387693a032b57bbd34f3f99f772a96"
     },
     "crates/nazo-state-server/src/memory_controls.rs": {
       "bytes": 21756,
@@ -850,12 +850,12 @@
       "sha256": "f18cd7c2524d286562199d8aba0ad05edf747d7256358165537a29ca22010853"
     },
     "crates/nazo-state-server/src/transaction.rs": {
-      "bytes": 86346,
-      "sha256": "82c7a405bc0513cd0670148ef3489549acdea394a7c3a7bf785396835b6617f9"
+      "bytes": 87198,
+      "sha256": "5dd7a051bc79a74dc2d1309932405612687b9025700e4864d3210e8a36f781ca"
     },
     "crates/nazo-state-server/src/transaction/scope.rs": {
-      "bytes": 30884,
-      "sha256": "4fe7a13368537e5af2f9f7f2796f2d3a925a8a1a22d806ac8d6ea446a732a87d"
+      "bytes": 31360,
+      "sha256": "0e36d3beaf8bc03bb618930dfad184d04b95e76d9e1babd2c2608de3feae9634"
     },
     "crates/nazo-state-server/src/transfer.rs": {
       "bytes": 9035,
@@ -930,8 +930,8 @@
       "sha256": "a18e1df66aaafb6d36c9a4349b446e7e7678cf7f5f87626c96abe382b67886fc"
     },
     "crates/nazo-state-server/tests/memory_admission.rs": {
-      "bytes": 3197,
-      "sha256": "360d7c35c3eee0fe1ee29ce5b15cf358600a507793435e04dedeb706eefbf68c"
+      "bytes": 5596,
+      "sha256": "2592d29ed0c7ee1294c8117414f84026a476427de00185161df67529a4b2cb10"
     },
     "crates/nazo-state-server/tests/protocol/catalog_family.rs": {
       "bytes": 4878,
@@ -1350,8 +1350,8 @@
       "sha256": "ef736d1ee3482a1824db3ec262a3ef58cbf3ba9fd03bdbb1086fe86578f7f90e"
     },
     "crates/nazo-state/Cargo.toml": {
-      "bytes": 3184,
-      "sha256": "0ec917cd6e1f37ded6b7a9a39ebbafb80d4e51a4d0dff5e81a3044d3b41d567d"
+      "bytes": 3485,
+      "sha256": "dd6b1a6f5ceb3a73c8ea052f630dbb3fe9b537fe80b72ad6b2bdf59452194763"
     },
     "crates/nazo-state/examples/bounded_write.rs": {
       "bytes": 1239,
@@ -1386,16 +1386,16 @@
       "sha256": "3fa072b5a353c0e0be8f74cbd787c98b0a4fde550f1147533ba96859ded6aa4f"
     },
     "crates/nazo-state/src/byte_memory/edit.rs": {
-      "bytes": 4480,
-      "sha256": "75b213405bb45e66eb74a1548cf915a00fb8a28ee186e6951cdccab20e5f5d8d"
+      "bytes": 4481,
+      "sha256": "2f46b1ce093a94b4c6d8c4929250b156f37ba692a765c0069860a47ed30da930"
     },
     "crates/nazo-state/src/byte_memory/mod.rs": {
-      "bytes": 65962,
-      "sha256": "e69b5fe31ecf5b595e3bb794e1c6557be06e84b487d505f26f09b1dd8f2269ea"
+      "bytes": 66931,
+      "sha256": "c7a5adce91dc2e52c4895c50f678982c6c460504cf3de9d5814ff133af7951da"
     },
     "crates/nazo-state/src/byte_memory/read.rs": {
-      "bytes": 9964,
-      "sha256": "e8218d4a19b2746a4c0f288e71b6bef0c24e2e726885296b3e749d697be859fd"
+      "bytes": 10880,
+      "sha256": "f6342e505ae289e49d4e3682a0b0873fb559944e5fdb50623b0bfce535646ea3"
     },
     "crates/nazo-state/src/byte_memory/reuse.rs": {
       "bytes": 2608,
@@ -1406,40 +1406,40 @@
       "sha256": "29880f071e46a178a18f4326708b1b80911b8a293b51e707d36acbb642260c06"
     },
     "crates/nazo-state/src/byte_memory/scope.rs": {
-      "bytes": 17595,
-      "sha256": "cb616fb3ad9b38829850b21c9a51ef1d196afee576683ce10c2416df3b28302c"
+      "bytes": 17511,
+      "sha256": "b4396051e9937cfb6edd02f4c18dff2d2ea19385d7997494f5723db4ef842a35"
     },
     "crates/nazo-state/src/byte_memory/signals.rs": {
       "bytes": 2536,
       "sha256": "7e1cd6151bb89dce2b4f82d84a90ceeafab8c14b3496f9e58a0ac38c73017fa2"
     },
     "crates/nazo-state/src/byte_memory/table.rs": {
-      "bytes": 84895,
-      "sha256": "c82d0afe5fed7ea94e55480840bee8450383eacef71a4db1397990027f67d3e7"
+      "bytes": 85704,
+      "sha256": "fa92688a3b97c8ecbe714c34de7fdbd4594bb207bb7e45ec34a715136218e65a"
     },
     "crates/nazo-state/src/byte_memory/table/compact.rs": {
       "bytes": 65108,
       "sha256": "dfcdf5cad09af4f7749390a46347a78f1df76e255c0a0939ad3db5eb2b190700"
     },
     "crates/nazo-state/src/byte_memory/table/resident/directory.rs": {
-      "bytes": 25740,
-      "sha256": "02fdb83c758938189d7d6cc50e2983cfe620633a9dada15c20b4daa89d58c94f"
+      "bytes": 29000,
+      "sha256": "79abddc9e6e45853cae5e9d3a02a745ddcc987b70b9b8977c9ac823b2de1de04"
     },
     "crates/nazo-state/src/byte_memory/table/resident/directory/expiry.rs": {
       "bytes": 4320,
       "sha256": "eaf2a2ffd6280b4e6ce029c97cff85d32d81405115aee7a873bb7c3b88c7bd2e"
     },
     "crates/nazo-state/src/byte_memory/table/resident/hash.rs": {
-      "bytes": 48125,
-      "sha256": "fc9df5aaa21dd9b693832bc4e2c52fed825e1b7c965bdcdb01f6b04bc4075b27"
+      "bytes": 48186,
+      "sha256": "74d486b3642b68380967a145b1751d0ee9f1f113d67bd18794cbe266702fcb49"
     },
     "crates/nazo-state/src/byte_memory/table/resident/members.rs": {
-      "bytes": 30024,
-      "sha256": "f00521aaaeeee3fbff216787bbf6579b4d9852f95dd9ae2990de2d2a879e5b6d"
+      "bytes": 30207,
+      "sha256": "dcf30b35ac52132a4143737868c59a08f7047b2de830ebd491c5060eb22c23d2"
     },
     "crates/nazo-state/src/byte_memory/table/resident/mod.rs": {
-      "bytes": 1224,
-      "sha256": "8551086c96ce36fed0ce188e2aee273450c0eaf6ad535c636a4101bcde8bf136"
+      "bytes": 1328,
+      "sha256": "58b27fd17e06a255c417e8a6a892e058ddf98e4e3153fa92ee803568701d9bf2"
     },
     "crates/nazo-state/src/byte_memory/table/resident/ranks.rs": {
       "bytes": 21731,
@@ -1450,28 +1450,36 @@
       "sha256": "e26f3facbe9ebf4d5a4b1c2bc2ee4aba61f84cf5d4f31eababf7ffeb36aa10a5"
     },
     "crates/nazo-state/src/byte_memory/table/resident/transaction.rs": {
-      "bytes": 49449,
-      "sha256": "ab7f44bea66b999eb31f774136a608a83053ce1732b549981c513772f49e969c"
+      "bytes": 59366,
+      "sha256": "945ed0f1a124ee99974b8fd44674e688d648758b43592bdf28e450e4b1955bf0"
     },
     "crates/nazo-state/src/byte_memory/table/resident/transaction/delta.rs": {
-      "bytes": 10621,
-      "sha256": "fe373c4c8f7067e6a33605583583b50a9fd9e444fc98c95d2365443b05471054"
+      "bytes": 13496,
+      "sha256": "5563417268301fa0ceb3cecd4c5ddf67881178b505b70ac6d560dd33f19db9a2"
+    },
+    "crates/nazo-state/src/byte_memory/table/resident/vector_tx.rs": {
+      "bytes": 15042,
+      "sha256": "44379abaec591556216f60ba21cad41826a784e9dde317165491a7ac17c59637"
     },
     "crates/nazo-state/src/byte_memory/table/resident/zset.rs": {
-      "bytes": 20741,
-      "sha256": "4ed40ed43f19ca71cda845f6fa868bc2a6a138c07ce5c680661f73f8c2d5e495"
+      "bytes": 22433,
+      "sha256": "ad995207e2d5bb4ea73a27113cfdccdd68411765865908def588a8bf2ce73972"
     },
     "crates/nazo-state/src/byte_memory/transaction.rs": {
-      "bytes": 32362,
-      "sha256": "2a8e31a5d54b483f4746c0effc4dc9fe93af9e2dc854cf74d8b79d807be46f06"
+      "bytes": 32405,
+      "sha256": "946c408228b1e1f89b71068b4a6e67571cab1d4c8643b4558ec802138a66e136"
     },
     "crates/nazo-state/src/byte_memory/usage.rs": {
-      "bytes": 26422,
-      "sha256": "e5b30d2c8cd1287a9259800ae8c2feea6a817879bd40c9a7a6d9f2864e600e4f"
+      "bytes": 26406,
+      "sha256": "4ed435a3b11d0f3e03392b235f4e7a0da066fdbba581798731634755b9e51902"
+    },
+    "crates/nazo-state/src/byte_memory/vector.rs": {
+      "bytes": 19783,
+      "sha256": "73ca6f14ec8d6c35fd428461670be05d2bed5195f8a322c3c265c9648845bcc8"
     },
     "crates/nazo-state/src/byte_memory/watch.rs": {
-      "bytes": 9581,
-      "sha256": "8b246dc9c57b0f16ccb6815d5d9fa2d83d95abaa974a9383dc3eb5f740293210"
+      "bytes": 9605,
+      "sha256": "4cbfba0a654c268971581c0795437d274ddae1f0e260e5df084b8318777cc8c1"
     },
     "crates/nazo-state/src/clock.rs": {
       "bytes": 2653,
@@ -1498,8 +1506,8 @@
       "sha256": "8888dba66615da3ebf85546105070b4da4e72a71502cac8eceee4cd3e39d68e4"
     },
     "crates/nazo-state/src/commit/seal.rs": {
-      "bytes": 8523,
-      "sha256": "b6715530cdf92dc6e5a4d262f79566f84643835be61ae72c36a33cd19bcfe262"
+      "bytes": 9271,
+      "sha256": "3c7d0b907731857e624ebf157c2e9f4cba81900ffc2e9b0a51569df505a377d4"
     },
     "crates/nazo-state/src/contract.rs": {
       "bytes": 6388,
@@ -1510,20 +1518,20 @@
       "sha256": "efa0209abaa70dc4fdb4ad76aaf09373b51952153d546f99fce2986dbc82cb46"
     },
     "crates/nazo-state/src/durable/append.rs": {
-      "bytes": 13030,
-      "sha256": "3ef353f766a063e7e1d4b15a1fd518cd807988896b92f70d45a7a00ce76c075e"
+      "bytes": 16956,
+      "sha256": "e3fa854087a32b0be37ca3547c7ad8223efb9f2e799f455acb10a9a85343684d"
     },
     "crates/nazo-state/src/durable/byte_recovery.rs": {
       "bytes": 6286,
       "sha256": "371e31d11316b5440092a627f9502d1ae98f84c1acd521189ea84dafbfb02399"
     },
     "crates/nazo-state/src/durable/checkpoint.rs": {
-      "bytes": 4662,
-      "sha256": "f6d708d2fe8a59b2ff820a8df0b230342b6154cdd15eb22a27e5beb9ee9d0de7"
+      "bytes": 4756,
+      "sha256": "00633aad71fcf2a6a6c6d85f4852a5396cefc4202568e649b4f31ddfa6bb7fb4"
     },
     "crates/nazo-state/src/durable/checkpoint/online.rs": {
-      "bytes": 10881,
-      "sha256": "02ad5f0997fd033140b9081bf5dc564e054682214ca3fcc191f9f0b90009d555"
+      "bytes": 13698,
+      "sha256": "b5c60564b59f861295d749ed3704863322794344e35a1b93a682b31344b723d0"
     },
     "crates/nazo-state/src/durable/edit.rs": {
       "bytes": 6320,
@@ -1558,24 +1566,24 @@
       "sha256": "2e3b8de860d2de1486a51359cc8649bc0aacddf1ef2d3a58cbd785d3eb156ed9"
     },
     "crates/nazo-state/src/durable/recovery.rs": {
-      "bytes": 27553,
-      "sha256": "23567c30b502130353b8445bf1fa13ff6d654027c4c8337fa73a2e94b2c0e75c"
+      "bytes": 29339,
+      "sha256": "1683758e96b32ecfeae471ff40824fd90aa0a4d9fcd61116cb9e95e866ba8290"
     },
     "crates/nazo-state/src/durable/set_redo.rs": {
-      "bytes": 14120,
-      "sha256": "58632aa562b5c00fd77b0354acff51a1ceb7a0d734055ff20999b233303c40e5"
+      "bytes": 19663,
+      "sha256": "ea764ed9bb8a2d504f3fef4c915f16bd16c38d7005326a8b58fd96ebbbe8e049"
     },
     "crates/nazo-state/src/durable/store.rs": {
-      "bytes": 14899,
-      "sha256": "662840c0409daaf6e263b3f48aff1fcdf582f2de7e3a245b2651b280d27b3692"
+      "bytes": 15400,
+      "sha256": "848eb7ef869e305bf1f43757486d2d211ae5e2ba91301cbb49ace3b5c86c4742"
     },
     "crates/nazo-state/src/durable/transaction.rs": {
-      "bytes": 11510,
-      "sha256": "0c3229c3b4be41c3b92a0df6f0a60fcb0a263661409110d908afc96b974e760b"
+      "bytes": 12208,
+      "sha256": "f6494f71f9b64bc345eb558b229f7f3973b15cd968da0aa84d178d269c0c9a3a"
     },
     "crates/nazo-state/src/durable/wire.rs": {
-      "bytes": 17116,
-      "sha256": "98a1df053ed517c2c4836e0ebf76e0c7c760ff736f8f6c73a3e8cbc1d557d174"
+      "bytes": 22367,
+      "sha256": "f5333e0c1b867bb6de439f971ffcab997a5e32356fb153ea85459dbe0d2c29fa"
     },
     "crates/nazo-state/src/durable/zset_redo.rs": {
       "bytes": 5476,
@@ -1590,8 +1598,8 @@
       "sha256": "18b4bdc3750c86b50a1fd1bdebd4a7827ec2d0b74455561dc216ae19f31fab80"
     },
     "crates/nazo-state/src/journal/fixed.rs": {
-      "bytes": 8952,
-      "sha256": "00a5fab08e5537fece21add5297317de15bb1d3b66005a38ebc3d453ff2bdb12"
+      "bytes": 9697,
+      "sha256": "11fe2eb3769cdb07a5fd33d739f6543a62143cdbf2cab97e94f4bb1d20ae88ab"
     },
     "crates/nazo-state/src/journal/retire.rs": {
       "bytes": 2632,
@@ -1698,8 +1706,8 @@
       "sha256": "108fbc05ee5b1b4269a1d063814d934263b6c3657a6a8a704431b81927391a0a"
     },
     "crates/nazo-state/src/native/mod.rs": {
-      "bytes": 57083,
-      "sha256": "19c76d4cfd16092b1d95480a553561a44df6e3a3bb7ecb6fe6682ab7b3a9c50d"
+      "bytes": 57642,
+      "sha256": "7ff1de49d04b55f2fb060acf0cbac1c08ee73f7b5ee4063a94220d4e5a44a605"
     },
     "crates/nazo-state/src/native/number.rs": {
       "bytes": 14764,
@@ -1922,12 +1930,12 @@
       "sha256": "48124e3f273b615507914185d14bdd2570fa2edc3fefafa0a6bf4ea0fb015f1c"
     },
     "crates/nazo-state/src/native/set.rs": {
-      "bytes": 24708,
-      "sha256": "ccdf12bfe73c7526e507cd6b5cd1731e8da16d1710901db0d19904e02036334d"
+      "bytes": 25559,
+      "sha256": "b0db73723f84851ca266a386dbc9fc1c2a085012310c69aafc6726b2a1e7bd32"
     },
     "crates/nazo-state/src/native/set/expiry.rs": {
-      "bytes": 26202,
-      "sha256": "0e3465ce50ab8d06c88fbc9980b74ecc1261539283475d76abb0d4bdd60118c6"
+      "bytes": 26316,
+      "sha256": "0a757e1387ea2ccf2827cb245272da5dd42e8c7f37bcd117ee52917204861a50"
     },
     "crates/nazo-state/src/native/snapshot.rs": {
       "bytes": 2750,
@@ -2010,16 +2018,20 @@
       "sha256": "74342afe025c87f79b0d0b6453373badd74e8b1752ddab24e59675360e4ff557"
     },
     "crates/nazo-state/src/native/vector.rs": {
-      "bytes": 22724,
-      "sha256": "ae5b41e1051dce36bd841f2236cc4983312d641a5bd5a5e9336c3e4d8ae61795"
+      "bytes": 27199,
+      "sha256": "44ebc1d0efa039d8eecb8b240a7b1ed618bd2ff35a1cea116629515723163b09"
+    },
+    "crates/nazo-state/src/native/vector/diskann_store.rs": {
+      "bytes": 72212,
+      "sha256": "73a7a87b1c17ee891260a0153383b894ae54d2f1ed9fab3bf8633f9c406ea1f9"
     },
     "crates/nazo-state/src/native/vector/encoding.rs": {
       "bytes": 5817,
       "sha256": "08f3e543b3cabaa729f250a3189ed15d66e9bcc36d6c6a31f1b3eabd113c6555"
     },
     "crates/nazo-state/src/native/vector/encoding/distance.rs": {
-      "bytes": 2804,
-      "sha256": "936c84828f1204c6b5801c46af3e560c80ff28aa897a8ded3a59ae1502d03279"
+      "bytes": 3450,
+      "sha256": "03f215eb85a5e64d06d9b42f3c4ab19d163017def84f25571d4a3c7ee5bc8157"
     },
     "crates/nazo-state/src/native/vector/filter.rs": {
       "bytes": 9413,
@@ -2218,8 +2230,8 @@
       "sha256": "320e86a32c7075cd723bd36f95470ece72b50761410026075347f81c30dc1a3d"
     },
     "crates/nazo-state/tests/unit/byte_memory/table/memory_tests.rs": {
-      "bytes": 44587,
-      "sha256": "136e1d57d824a3bf577c81838d9ccf1a837c01803cd10521e41d5ef2762a052d"
+      "bytes": 46785,
+      "sha256": "58dd3a23e941af037d43ef46260e54dae048b0d86692a4109c7c46edf5c4d8ad"
     },
     "crates/nazo-state/tests/unit/byte_memory/table/resident.rs": {
       "bytes": 24020,
@@ -2270,16 +2282,16 @@
       "sha256": "3da3bbe891fc5d585bdd3906f4478cedadfef993ea170a236144297e9bf93691"
     },
     "crates/nazo-state/tests/unit/durable.rs": {
-      "bytes": 25765,
-      "sha256": "fd031285eab80169581436d402a742bf6ff6d225c4bc631062b209d7f6fd9273"
+      "bytes": 26201,
+      "sha256": "1546edd11f280de3172b2bc998ba2b6a6d74966cbe370556ad3d1d8cea10dca8"
     },
     "crates/nazo-state/tests/unit/durable/byte_recovery.rs": {
-      "bytes": 3498,
-      "sha256": "9f8f1bb9133694d9f43be6d8a874bf313e2d28c5a3679f420a0a1fc92c8d43cb"
+      "bytes": 3504,
+      "sha256": "2a91d7393b66a7eb7cb1193ecb1a1fc740fe09f3c9ff18ea180721e722c3323f"
     },
     "crates/nazo-state/tests/unit/durable/field_tests.rs": {
-      "bytes": 19723,
-      "sha256": "7c22225f31fcc687df3353125d3174df1f3e7b449ad61ba9023cf8911498d7c3"
+      "bytes": 19741,
+      "sha256": "6852c398a7985caa844face474f42526e95d2fd4df2a5a2015d1f5cb95523778"
     },
     "crates/nazo-state/tests/unit/durable/overlap/admission_tests.rs": {
       "bytes": 15027,
@@ -2430,12 +2442,16 @@
       "sha256": "13c7456f960277470ed9e8db567e0c5e70f8ee19c92a22f2002ad7c5a5bf3faf"
     },
     "crates/nazo-state/tests/unit/native/vector.rs": {
-      "bytes": 3956,
-      "sha256": "daa286e185bd91fc1305ac2c51dc166b07a9d7bf1a8ec29c58a0f67a8e3a9d26"
+      "bytes": 3693,
+      "sha256": "bb962f9092c8cc4480fea7ea94c4b19646a91a10508081c128a778e6d9c211d1"
     },
     "crates/nazo-state/tests/unit/native/vector/snapshot.rs": {
       "bytes": 3274,
       "sha256": "681b2d905f76cf3f350629b207852a3f9b467d9238846d740c9da4e3ab227912"
+    },
+    "crates/nazo-state/tests/unit/native/vector_diskann.rs": {
+      "bytes": 29786,
+      "sha256": "bd4dddb3c8e8f32050cfc1cf190d7d835007cf995fd4897e097db6541fe0e97e"
     },
     "crates/nazo-state/tests/unit/retire.rs": {
       "bytes": 951,
@@ -2758,8 +2774,8 @@
       "sha256": "eaa21ea77ee21dd0ba9afc2f96817d7fc933aad8b7eed15cc304cd1440349687"
     },
     "docs/protocol/commands.md": {
-      "bytes": 13251,
-      "sha256": "1743960996f77f0ab71cd7c8d743c7bad3f6272f132af7cb65eb71d2929ea286"
+      "bytes": 14262,
+      "sha256": "e5c4f5dab2d8dee5588fc27fc1bad98fd80e62b2d4b30bc1304450b90e5b51d9"
     },
     "docs/protocol/redis-compatibility.md": {
       "bytes": 12178,
@@ -2798,8 +2814,1436 @@
       "sha256": "7fe480fd6db9a7804204a6245e34f46d2b7800b859cfc16ccc19029794199d3e"
     },
     "scripts/verify_static_contracts.py": {
+      "bytes": 3079,
+      "sha256": "d848a034ec08a2df06b3b899f19c11e57ee2f8681e5449143150c9edff510b17"
+    },
+    "third_party/diskann/LICENSE.txt": {
+      "bytes": 1074,
+      "sha256": "7c77a44a8acd9b41fdc209864a8016b3d430b5d0e09309818d5b7444336df744"
+    },
+    "third_party/diskann/NOTICE.txt": {
+      "bytes": 1221,
+      "sha256": "6bd92b718a0245af7c167d15c3044b64203872435085ceb53c5cd4d16c9ce806"
+    },
+    "third_party/diskann/diskann-inmem/.clippy.toml": {
+      "bytes": 86,
+      "sha256": "8ec7e3fb41b2f1432047753297048c99b1f62a1b9aef81f4042d20590fbf313c"
+    },
+    "third_party/diskann/diskann-inmem/Cargo.toml": {
+      "bytes": 963,
+      "sha256": "d0d274d2e7e2b1ec251b401d261d5c81c4e5e48a2eb64ae88fa920a822959c81"
+    },
+    "third_party/diskann/diskann-inmem/DEV.md": {
+      "bytes": 1100,
+      "sha256": "cc01f7cced8bf01b360a594f7ff92eb885407eef30279003ac0c126d89093888"
+    },
+    "third_party/diskann/diskann-inmem/src/bitvector.rs": {
+      "bytes": 5081,
+      "sha256": "ae07410073dde6863698938210cf373da149c5b11f681fc2ddf3e652e012bd06"
+    },
+    "third_party/diskann/diskann-inmem/src/buffer.rs": {
+      "bytes": 18372,
+      "sha256": "f764677c5f870efba06971815a1cb77fb5fa4261a5e1efb345e427a2f1b99464"
+    },
+    "third_party/diskann/diskann-inmem/src/counters.rs": {
+      "bytes": 5377,
+      "sha256": "4084e36ef5e0b35748724b3d1e411af99a05774c3154fe3c5d9f0447e9f4034f"
+    },
+    "third_party/diskann/diskann-inmem/src/epoch.rs": {
+      "bytes": 114778,
+      "sha256": "d860845b250b5e994638ec54295cc82433574d8746eee764a2b2d18ffa14eadf"
+    },
+    "third_party/diskann/diskann-inmem/src/freelist.rs": {
+      "bytes": 13604,
+      "sha256": "bf9e00ae868ceb224583729733b432c946f9a0a7848a7396118c5399483c457e"
+    },
+    "third_party/diskann/diskann-inmem/src/ids.rs": {
+      "bytes": 11875,
+      "sha256": "ff96388e4758f5f061f22fbd4f1ec1c134247b391c9ae039baf20e84fd73b04e"
+    },
+    "third_party/diskann/diskann-inmem/src/index/accessors.rs": {
+      "bytes": 17969,
+      "sha256": "032cf8e54704822251c1896f3419902d46d37ef79070da762750d9f11c022c9c"
+    },
+    "third_party/diskann/diskann-inmem/src/index/algorithms.rs": {
+      "bytes": 1780,
+      "sha256": "e36d4b004957cd678613452c767a01eb7bf8709924d7c0521055ae0860377f56"
+    },
+    "third_party/diskann/diskann-inmem/src/index/buildonly.rs": {
+      "bytes": 12808,
+      "sha256": "b7986450d5ce6045bba06abb8017b2e65ce07979d4ebaecbc2f324671b30b34e"
+    },
+    "third_party/diskann/diskann-inmem/src/index/builtins.rs": {
+      "bytes": 2700,
+      "sha256": "9bd9518cafc8bc2b6be478d316ead8d38a7f892ce54180a785923558d61e05da"
+    },
+    "third_party/diskann/diskann-inmem/src/index/mod.rs": {
+      "bytes": 40155,
+      "sha256": "7f905ad4aa1f8039888265d8ff88d542e3f3b54fc63b0f45ebcf60d045b0fade"
+    },
+    "third_party/diskann/diskann-inmem/src/lib.rs": {
+      "bytes": 489,
+      "sha256": "62c7613761a1e49d599d31e3fb1cc35fbef443f16374fc2139de930c64087b0a"
+    },
+    "third_party/diskann/diskann-inmem/src/neighbors.rs": {
+      "bytes": 28824,
+      "sha256": "b2ab06353419307e8b211cee4628b6fa00bb2b2b4083294c806ad98d1a02031d"
+    },
+    "third_party/diskann/diskann-inmem/src/num.rs": {
+      "bytes": 16646,
+      "sha256": "75f42af15affb51a2b19249090b12ef0f5e187b07a7cece268d609a5215f244b"
+    },
+    "third_party/diskann/diskann-inmem/src/prefetch.rs": {
+      "bytes": 7261,
+      "sha256": "3409bf17d636eca0f9fd47f85208f30558c8829b8871487a3fd996e5cf81a074"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/full.rs": {
+      "bytes": 54568,
+      "sha256": "7ec8c66a7ca23205e960158d4a60f818708bb7765f81782d6d02ef4d819f7489"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/internal/intrusive.rs": {
+      "bytes": 18823,
+      "sha256": "5a498de5b1fabdee5887b1a0f408fa2239ac9b380e7372de7bb1ef3023a90d5a"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/internal/macros.rs": {
+      "bytes": 2348,
+      "sha256": "cc6425f39ce15b102189ce837e0a76990d2005636fc9284f354c643a6ce0b81f"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/internal/mod.rs": {
+      "bytes": 1801,
+      "sha256": "03f2b7519b180dd3920a227046f3d1607861b2f8d802c6b5b73128abb58891b5"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/internal/packed.rs": {
+      "bytes": 22014,
+      "sha256": "cab95295bb0a6d53956a295aed2eb6247c4c02d2a2016d159ce9cc42f952a966"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/internal/quantization/mod.rs": {
+      "bytes": 2351,
+      "sha256": "57f1d06776bfc77ea69334a5c4b9767ab01451937ca0b340debaafc633be2108"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/internal/quantization/rerank.rs": {
+      "bytes": 11383,
+      "sha256": "6e0c958aac131944908c0cbc7a7e05321a9e86434d15651401a6987186aedfcc"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/internal/simple.rs": {
+      "bytes": 6324,
+      "sha256": "2310f0f7456d1d90d15a8a6c2488bd0f7740117371d8862a376bf9b42a4941f6"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/mod.rs": {
+      "bytes": 11807,
+      "sha256": "1a95cf21e4629d82e8e500eae8505aba218693757493cc8564c805ae53936576"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/quantized/mod.rs": {
+      "bytes": 51166,
+      "sha256": "21986172303fb28c7e4b394503532c501632439cd2c8cb1dcc3f1c73ba7b4c16"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/quantized/product.rs": {
+      "bytes": 25337,
+      "sha256": "ca2e727046ee2595ab730b1f9452265241a9e737f4acb2ff6f169f1d616001ad"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/quantized/scalar.rs": {
+      "bytes": 22952,
+      "sha256": "59ae6286d077906b164796a59d7aecb56e3ce45e70bd50714abc4689b8bfbcb1"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/quantized/spherical.rs": {
+      "bytes": 11438,
+      "sha256": "9f8cf0ff91a8d68257fbb13f34cfac3e41aafa2205a9a412ea1aa05612e06f55"
+    },
+    "third_party/diskann/diskann-inmem/src/repr/test/mod.rs": {
+      "bytes": 10032,
+      "sha256": "a96a3e1da0e982e23e7382e1e5dca70c711800191823cbdc8a460a4e7151e2df"
+    },
+    "third_party/diskann/diskann-inmem/src/store/checked.rs": {
+      "bytes": 14705,
+      "sha256": "551f4f9ca4defef92a5ce3dbffeb8281d0172f5e0206e20548f4799778e532fc"
+    },
+    "third_party/diskann/diskann-inmem/src/store/cons.rs": {
+      "bytes": 4772,
+      "sha256": "576ede28a0f645d4ac886f9feb71a2ae193122a9e3e4e5973c6e6b42e91fc4e1"
+    },
+    "third_party/diskann/diskann-inmem/src/store/intrusive.rs": {
+      "bytes": 23782,
+      "sha256": "3c7e2c24d1b48564c4795186f3583ab9fcb95177c263ff276be7545204c284b3"
+    },
+    "third_party/diskann/diskann-inmem/src/store/mod.rs": {
+      "bytes": 35611,
+      "sha256": "9f1a903a792199a0297632a24ce9bda84c6c253a55505346062d1e4467991c86"
+    },
+    "third_party/diskann/diskann-inmem/src/store/optional.rs": {
+      "bytes": 2734,
+      "sha256": "08319288b5a95140e181323a5237777715bbf5d3eec33d8565e32659e8993b48"
+    },
+    "third_party/diskann/diskann-inmem/src/store/packed.rs": {
+      "bytes": 32469,
+      "sha256": "df142d56e5cc26f87272d3ba5130dd5059c62476e5a073957cadcc3103628ee5"
+    },
+    "third_party/diskann/diskann-inmem/src/store/simple.rs": {
+      "bytes": 15079,
+      "sha256": "3b0bdad90015f55bd4f913a085228299ffcad2c004dce961da13e69dc4dafc98"
+    },
+    "third_party/diskann/diskann-inmem/src/store/slots.rs": {
+      "bytes": 8017,
+      "sha256": "77c487733ec7cca21d2ba24177b5d02eef1e58762af4aa6b68e65a6d23402b6f"
+    },
+    "third_party/diskann/diskann-inmem/src/tag.rs": {
+      "bytes": 16248,
+      "sha256": "febbb89193e28de67599bc490226b0fca85a298ab340099047d8b04cb938910e"
+    },
+    "third_party/diskann/diskann-inmem/src/test/epoch.rs": {
+      "bytes": 12970,
+      "sha256": "df99229e296141c869e71c56ff9261cf4f8a3285465b415e9284530f328e13f8"
+    },
+    "third_party/diskann/diskann-inmem/src/test/mod.rs": {
+      "bytes": 171,
+      "sha256": "aac1be2169e69efec3caa04abb606781c573cf43c8de3fa29a63f828f2d47e98"
+    },
+    "third_party/diskann/diskann-inmem/src/test/sequencer.rs": {
+      "bytes": 2237,
+      "sha256": "cb9e2310c2fc9142de5b5264c7b17aa1fc5392a82cd25e57d22db550a369d194"
+    },
+    "third_party/diskann/diskann-utils/.clippy.toml": {
+      "bytes": 86,
+      "sha256": "8ec7e3fb41b2f1432047753297048c99b1f62a1b9aef81f4042d20590fbf313c"
+    },
+    "third_party/diskann/diskann-utils/Cargo.toml": {
+      "bytes": 589,
+      "sha256": "a9b1f6b90034f1de535ae29fb4a03031e5cd7aaae42490486db93ba73df91b63"
+    },
+    "third_party/diskann/diskann-utils/README.md": {
+      "bytes": 432,
+      "sha256": "c305792b0f0291f0a6f3fa70d4f2a7f063a7316a34f92cfb7e64242a372a379e"
+    },
+    "third_party/diskann/diskann-utils/src/future.rs": {
+      "bytes": 4127,
+      "sha256": "2046e97e43b5376e70fbf8e0d13980bc893df6792aca70eef96dcee5e5498965"
+    },
+    "third_party/diskann/diskann-utils/src/internal.rs": {
+      "bytes": 1219,
+      "sha256": "49040b2c60a82def6f097cf467f709c130e75c00fe4484132d58974be84ef658"
+    },
+    "third_party/diskann/diskann-utils/src/io.rs": {
+      "bytes": 20310,
+      "sha256": "7a5f8bb46570e0204ae84b876d41ef19bec9a852d6d84f7718b1326746a11e14"
+    },
+    "third_party/diskann/diskann-utils/src/lazystring.rs": {
+      "bytes": 4466,
+      "sha256": "efda0338c9479c9e7b79023857f76c5545c7094078342e3a53134b82b20d73d1"
+    },
+    "third_party/diskann/diskann-utils/src/lib.rs": {
+      "bytes": 1118,
+      "sha256": "9528ba740ae524c0463cfe1e9075113c6b5f5b1cb0739730b7cf04b9f5397b7c"
+    },
+    "third_party/diskann/diskann-utils/src/object_pool.rs": {
+      "bytes": 32711,
+      "sha256": "2f646b49afe55285d6f9efb0c15afb4b6f3e872ddcdd52eddc9d418c0a8c5266"
+    },
+    "third_party/diskann/diskann-utils/src/reborrow.rs": {
+      "bytes": 11886,
+      "sha256": "b667c6bce63eb80363ca2aba23f8bede186ebc3bfab4dc87eb559c0a569a302d"
+    },
+    "third_party/diskann/diskann-utils/src/sampling/latin_hypercube.rs": {
+      "bytes": 7565,
+      "sha256": "26b6d0b0c681ec0a40cb83fd6abbff08b7863949d7361f157660d099ad94f2a9"
+    },
+    "third_party/diskann/diskann-utils/src/sampling/medoid.rs": {
+      "bytes": 11518,
+      "sha256": "b231f55825dfb9fa6a260d50d40e55a64160b947ec368fb6cb7fa2d2a65697a6"
+    },
+    "third_party/diskann/diskann-utils/src/sampling/mod.rs": {
+      "bytes": 177,
+      "sha256": "02099e605732986198d2e0018b8ee24edf3640b15ea161c3b7b03f3efdfb4689"
+    },
+    "third_party/diskann/diskann-utils/src/sampling/random.rs": {
+      "bytes": 10193,
+      "sha256": "2372d585a7760b951b10a42fdc23c38d6cd796bf2ca789ac0ca720136c80268e"
+    },
+    "third_party/diskann/diskann-utils/src/slice.rs": {
+      "bytes": 2358,
+      "sha256": "c603f201d315b7b0cc493d3da4ff3d7a15217cd06de85c6ead553ca3c45bd3b0"
+    },
+    "third_party/diskann/diskann-utils/src/strided.rs": {
+      "bytes": 29542,
+      "sha256": "7ff9aefe40d27b70ed2cce1b488aaf1d557814a00cf2b3bfe362a504065f66ca"
+    },
+    "third_party/diskann/diskann-utils/src/testing/assert_contains.rs": {
+      "bytes": 6158,
+      "sha256": "e3c6cd15181c68fcef843ea5824d076c9d46ea0824e9aabf418b6ded455dc0f6"
+    },
+    "third_party/diskann/diskann-utils/src/testing/mod.rs": {
+      "bytes": 237,
+      "sha256": "0568370bafa4c278c86a7f1d4f83537e2c841caf15795ff35e6c7e1ebc92ef0c"
+    },
+    "third_party/diskann/diskann-utils/src/testing/overwrite.rs": {
+      "bytes": 2042,
+      "sha256": "21a0ae9535fada64455fdbf8f506670cc51a0580239b8d7bb24f79bace9cae4d"
+    },
+    "third_party/diskann/diskann-utils/src/views/mod.rs": {
+      "bytes": 5646,
+      "sha256": "da04ae8a6949454b2a3dff332ba51a67da127af6bf29db11d931eeb24fdcd834"
+    },
+    "third_party/diskann/diskann-utils/src/views/rowmajor.rs": {
+      "bytes": 95881,
+      "sha256": "834b898e049474b94c8fbb79198c23b88be08f54e46d067e120c82225c1320f0"
+    },
+    "third_party/diskann/diskann-utils/src/views/rowmajor/iter.rs": {
+      "bytes": 11777,
+      "sha256": "d596457ef2d1e9609fb3aad7244666b92540515fa8bfd82b7eb35848a76e9042"
+    },
+    "third_party/diskann/diskann-vector/Cargo.toml": {
+      "bytes": 333,
+      "sha256": "48ce0a4ef46ae0971c3daea7dbcc689c6bf62cdc70fd12f1870663b546cdeff7"
+    },
+    "third_party/diskann/diskann-vector/src/contains/fallback.rs": {
+      "bytes": 288,
+      "sha256": "b814ad80a8100ee8896123f2933a1dc9ee7a6580bcdc6bf5bb401e4a63f4f28a"
+    },
+    "third_party/diskann/diskann-vector/src/contains/mod.rs": {
+      "bytes": 5400,
+      "sha256": "44a5032b02bf3449ceef843f21a2181bd44c49ba681ef29e11c66fefadc7a292"
+    },
+    "third_party/diskann/diskann-vector/src/contains/x86_64.rs": {
+      "bytes": 7318,
+      "sha256": "7fbd1085e97aac23fd66a6d826e565f516d3a8e73908b3d2d7d9dc7ccb8b0fd2"
+    },
+    "third_party/diskann/diskann-vector/src/conversion.rs": {
+      "bytes": 19445,
+      "sha256": "685ae237e81c6cd1070bc4e3a9dc689869a0764cecd7745dd57a76976b92ddb5"
+    },
+    "third_party/diskann/diskann-vector/src/distance/distance_provider.rs": {
+      "bytes": 35742,
+      "sha256": "1d04933f1ac3a09e44851d3d41ebea93c0a56114a8445437854c6c94a7ad5e6e"
+    },
+    "third_party/diskann/diskann-vector/src/distance/implementations.rs": {
+      "bytes": 40635,
+      "sha256": "95f432a3650f128619d1e30f1bd0cf711acba28b21b2b2e2f24a486f5835705a"
+    },
+    "third_party/diskann/diskann-vector/src/distance/metric.rs": {
+      "bytes": 4322,
+      "sha256": "cd87e197a2f0af3589c48471524d2170bd555e62504717c72c9866516afec982"
+    },
+    "third_party/diskann/diskann-vector/src/distance/mod.rs": {
+      "bytes": 398,
+      "sha256": "6ebe0fe270b38a27e63edc4d485f7ce1b7b946c7781ba11fe90ceaf0953a38d5"
+    },
+    "third_party/diskann/diskann-vector/src/distance/reference.rs": {
+      "bytes": 16884,
+      "sha256": "62ccfc365ce4a3322434a9251c9d5ec9bf2c72ae98c8d7f35b70ce94f8e83e84"
+    },
+    "third_party/diskann/diskann-vector/src/distance/simd.rs": {
+      "bytes": 141384,
+      "sha256": "3d905e469af8d0a407da00ae7e029a8fcddba72f87cfe2a2e4d57b75046152f7"
+    },
+    "third_party/diskann/diskann-vector/src/distance/test/cosine.rs": {
+      "bytes": 6537,
+      "sha256": "6da33aaee14de5fac9d1824dd6b9e327290751d086454af3bb05aa590ded3c38"
+    },
+    "third_party/diskann/diskann-vector/src/distance/test/distance_test.rs": {
+      "bytes": 3595,
+      "sha256": "2a8bfadd5a305f12e58bf8098e94c83c40ea8d52bfa1c81d58543245f95d4159"
+    },
+    "third_party/diskann/diskann-vector/src/distance/test/l2.rs": {
+      "bytes": 5117,
+      "sha256": "522192803055f92ffba72c3d942ab739fda24753647a305762d9c6528de491c4"
+    },
+    "third_party/diskann/diskann-vector/src/distance/test/mod.rs": {
+      "bytes": 1452,
+      "sha256": "e2c33b8ff51992c066b593124eef63f118a3adc93b2ff6745409fbb05c390983"
+    },
+    "third_party/diskann/diskann-vector/src/half.rs": {
+      "bytes": 128,
+      "sha256": "1a56f544dd6340aed8844f53b49a90f5b72bf040ae880bc8a6aa2feb143f2651"
+    },
+    "third_party/diskann/diskann-vector/src/lib.rs": {
+      "bytes": 5084,
+      "sha256": "ebf5f227aaeb1644e6ee7c2a6aebfd82f368d1fb9c7892cb6b3612d08372f66b"
+    },
+    "third_party/diskann/diskann-vector/src/norm.rs": {
+      "bytes": 11688,
+      "sha256": "b18bd20afb67649b16ac70225a48264ad90d0d54242ce590eee16c96fef0f27f"
+    },
+    "third_party/diskann/diskann-vector/src/sparse.rs": {
+      "bytes": 20961,
+      "sha256": "2984dd3606715df07583f7a688b5e4887c136a61fa7bf20d26edc93312c1b98d"
+    },
+    "third_party/diskann/diskann-vector/src/test_util.rs": {
+      "bytes": 15808,
+      "sha256": "dbfb58be5f297f24321f65ab8ef2ae74975e39d1958e703cb8e7f47527f556ce"
+    },
+    "third_party/diskann/diskann-vector/src/traits.rs": {
+      "bytes": 2449,
+      "sha256": "fbcc207225a79fc75cf9f79972826d35ee2ee4d1256c6948fb31ca4536ef1c7d"
+    },
+    "third_party/diskann/diskann-vector/src/unaligned.rs": {
+      "bytes": 6309,
+      "sha256": "40610d66e5e7c0b096aa058ae338ca5881fe5e6693b37f884e47a2e56c76b1fe"
+    },
+    "third_party/diskann/diskann-vector/src/value.rs": {
+      "bytes": 1714,
+      "sha256": "127802078caf985480fbe9625407a5f5d9f0c7a6fcf719c110d84906ee81dccd"
+    },
+    "third_party/diskann/diskann-wide/Cargo.toml": {
+      "bytes": 263,
+      "sha256": "50555997552e8e375aca25ac845328ff07a462befae8976243ed423922174a85"
+    },
+    "third_party/diskann/diskann-wide/README.md": {
+      "bytes": 3208,
+      "sha256": "5d043bacb16d726291b24557ba24d1f1cc67bc186bdd1373a0e318b1af663e53"
+    },
+    "third_party/diskann/diskann-wide/compile-aarch64-on-x86.sh": {
+      "bytes": 153,
+      "sha256": "f762a6e4c7379ea65d5ece8aa45077d4c74030e26f21e95355d887b864abc008"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/double.rs": {
+      "bytes": 16226,
+      "sha256": "b8b3ffcfc532b4bbdc85a8df3e70b19b62db68dfe57497781c714617cb8f1b65"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/f16x4_.rs": {
+      "bytes": 3490,
+      "sha256": "7947d92ec6f1009a512fa089485e632b62a5091ef78514ff1584aa29a9276b80"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/f16x8_.rs": {
+      "bytes": 4250,
+      "sha256": "80472f77390f68475d8cdd7538f7fe6a3df797f4560e476cedd30bf510b1d075"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/f32x2_.rs": {
+      "bytes": 2554,
+      "sha256": "1a5ff81d56a393806334d9ff661f267b32e554dde376e7c2e752d69c7a9efa3d"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/f32x4_.rs": {
+      "bytes": 8612,
+      "sha256": "1bbffb75a906b6684a219eef613e02c4735f587c20eb36cc7f59ed970441433b"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/i16x4_.rs": {
+      "bytes": 2633,
+      "sha256": "902e59a255f8c66c5e23056b6890824d9f331ddc463e453fa85ecfaf1bf5f44c"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/i16x8_.rs": {
+      "bytes": 3396,
+      "sha256": "b0ee6e3746c17381cfdfb8b8fd19275d3254d4022014727d859a0d482d480392"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/i32x2_.rs": {
+      "bytes": 3598,
+      "sha256": "b745bb28b782ffe92cef30418d904b54c8fc5230a0a1df072e5e9130e08ea8c4"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/i32x4_.rs": {
+      "bytes": 8371,
+      "sha256": "9b10cf602503c9ff054a70685eca85b59874c4fffd4fdea902f303a15e4b344b"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/i64x2_.rs": {
+      "bytes": 3732,
+      "sha256": "9bb729cca468222107d295aa6ff8a1473281f59a31a33b36fb458b42d9282066"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/i8x16_.rs": {
+      "bytes": 3140,
+      "sha256": "26bf2481ee2dfe4542917ad242535b027e3163499a6f4a6323f25df33172aad2"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/i8x8_.rs": {
+      "bytes": 2716,
+      "sha256": "09aca29aedccdf20a33e3eeeb17920da751c1e4c8cc724d22ecb672efca71ba9"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/internal/load_first.rs": {
+      "bytes": 15781,
+      "sha256": "56e7c6764f8e2cf82e8e4846bd7e2ccc2e4dc7d98c94c511ec784a316fa4eba8"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/internal/mod.rs": {
+      "bytes": 110,
+      "sha256": "81752a6a0948c35daadccd310e12f6f8dbee8da3025f7ebc640fadd42a378f74"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/macros.rs": {
+      "bytes": 26011,
+      "sha256": "5604882ef97f91352a15d47622f2a6b36e7308327667ef08b828f5d1895db05b"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/masks.rs": {
+      "bytes": 27044,
+      "sha256": "2b627a9e54a6339bc7bd48afdf570a2519b67dda5e835f0af1ad87fe6a1304f6"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/mod.rs": {
+      "bytes": 19400,
+      "sha256": "8264926f3dfd79089a49d77ac567df9197693446342776564d054bdc8688365f"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/u16x4_.rs": {
+      "bytes": 2486,
+      "sha256": "5fdfef65d77c1dff6b7226cc5fe5b6f8676ac82861a0a40fd7f4ee5f19a898b5"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/u16x8_.rs": {
+      "bytes": 3297,
+      "sha256": "ee9b566eab1fa0e4fc51bb81a63231368c2de485c53ffa6f4dcea57a7aad1a1a"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/u32x2_.rs": {
+      "bytes": 3190,
+      "sha256": "d552c6156dca76491105f4d6d4d48347b3774785dadac696e06b097bbc0d491c"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/u32x4_.rs": {
+      "bytes": 6606,
+      "sha256": "5e2f226de13fe3208f10a85b79b8ee4f5746cb8db878bfdc0804dbd873b260e2"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/u64x2_.rs": {
+      "bytes": 3955,
+      "sha256": "27fa6ffee1b6ef5a780cbc5664a7dd156c6cbdd6b5d0ed0297a9f2a278c797c8"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/u8x16_.rs": {
+      "bytes": 3016,
+      "sha256": "73994f2238d9a58c1c3df8262468b406b233f8ece2b08fd3a713d19dd16e683e"
+    },
+    "third_party/diskann/diskann-wide/src/arch/aarch64/u8x8_.rs": {
+      "bytes": 2592,
+      "sha256": "faeadfc8c81ad95cc51c261de988e67b7325cf574eaa899663448297f31d2ece"
+    },
+    "third_party/diskann/diskann-wide/src/arch/emulated/mod.rs": {
+      "bytes": 5073,
+      "sha256": "20e55fcec7d093b03c01567a1985f003c58c3f8ba3c8377bb50c7719ef54af46"
+    },
+    "third_party/diskann/diskann-wide/src/arch/mod.rs": {
+      "bytes": 52887,
+      "sha256": "63032c5d84c561662abd0d8e6a4889778a9b0d9eb4ffef6281464eecd16dc203"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/algorithms.rs": {
+      "bytes": 6566,
+      "sha256": "f07bfebf3995e5c2668b53a20b858fdeb0faf4735e544d5d92272a9a1f6ecbf0"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/common.rs": {
+      "bytes": 823,
+      "sha256": "70f280b43a6ce3356397167b7d6d642f73549ed6225afdabb8c661629030947f"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/macros.rs": {
+      "bytes": 23393,
+      "sha256": "23c16dc4a151a448cdae29731aeeb19d1aa5ea257b32743c46406e8df6ecd4cf"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/mod.rs": {
+      "bytes": 18469,
+      "sha256": "d1b75949c0756634ff5e491cd180685d8762b0b69810f04db2397263eb1b21c0"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/conversion.rs": {
+      "bytes": 5257,
+      "sha256": "9d36f8744c389bec5b0a793dd9d417575902d0d6dc849f8177fdfe991bf12679"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/f16x16_.rs": {
+      "bytes": 4296,
+      "sha256": "d03c20588d6bf03ccd86a17932a73b21852fc4ad5846ee940ac821f0edc8587d"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/f16x8_.rs": {
+      "bytes": 3776,
+      "sha256": "5f4683a3127367fd3617da5891610d6793f7bef0d470124d049717c72adbb683"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/f32x16_.rs": {
+      "bytes": 2199,
+      "sha256": "a110342949b302705298f5a29d48a9689b79aea7e47d2a8b4db315f644c5d258"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/f32x4_.rs": {
+      "bytes": 9486,
+      "sha256": "c0e0e1b4933f1fbd62a699c976e6ea72ca5cfb023f5adc0470e068b9e0ec3956"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/f32x8_.rs": {
+      "bytes": 10431,
+      "sha256": "b8304194e022b66ee7cb9ac92e0479ef330cccf8e6298dc142f230dd2feb9ba9"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/i16x16_.rs": {
+      "bytes": 7021,
+      "sha256": "d68d74d8d28c202c62412a836e93d95f51afc9ad4dece7a0433c5147d18a0906"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/i16x32_.rs": {
+      "bytes": 2482,
+      "sha256": "498679f2d0859c5d2415542f9ab226f1a456d6e799dfd74dba6c54b8edd928a3"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/i16x8_.rs": {
+      "bytes": 6459,
+      "sha256": "d7f89404dc0062d490ad95e57b8f57734a4c1d7913620103c7b1c8105da50884"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/i32x16_.rs": {
+      "bytes": 2663,
+      "sha256": "7b8b36842f6826f5caa6da59d2839f841e52401abc570291f74e9841bf2326b7"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/i32x4_.rs": {
+      "bytes": 6539,
+      "sha256": "7b43ac8dd6c9a2943a4385befa78e582144ef9f278131777341e7c2db3ec7af9"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/i32x8_.rs": {
+      "bytes": 12418,
+      "sha256": "aac03b751ba5dff30ca8cb622aea6492429001d35a24c3a18646b4b42a4cc059"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/i8x16_.rs": {
+      "bytes": 7619,
+      "sha256": "4009441c7608ee714967cca9c5736ce0994e828081009441e59a6aa57ce8b4f3"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/i8x32_.rs": {
+      "bytes": 8127,
+      "sha256": "0f1aa804cc7ef62fb259b6104199d1406591a0cb85ace4dfe2c06ae743fe637b"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/i8x64_.rs": {
+      "bytes": 1730,
+      "sha256": "66e7586e55b66cf265be7a083a9518bbc15465e2fea92250f3c78fe42185591b"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/masks.rs": {
+      "bytes": 35037,
+      "sha256": "82f76b6dc9ece39e22da3734609b42de512677c56a59a40d766343f50b77b78f"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/mod.rs": {
+      "bytes": 15045,
+      "sha256": "47b38910d9b802a420a6aa40c9b5d519fee9cc7f9e7ea15f1a4810f3226d2ebc"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/u32x16_.rs": {
+      "bytes": 1955,
+      "sha256": "4bc8daa511405bc8e90dc2da972635f08416395f10a84a3ba4441d6a0174226d"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/u32x4_.rs": {
+      "bytes": 7485,
+      "sha256": "1dd1ed0db62f4bd970140e0e892b6f7f49aa4abad633f20f082aa8f081ee7154"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/u32x8_.rs": {
+      "bytes": 8192,
+      "sha256": "2518da3b4b569b77740bbdb4a2b5551da91fdb1dc6f8a5ef6357c7344016c61f"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/u64x2_.rs": {
+      "bytes": 6307,
+      "sha256": "d84d099e8aa3db53b0f21f429dd14f06f48471b56ccee5a88e364ef97031f3cc"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/u64x4_.rs": {
+      "bytes": 6713,
+      "sha256": "3b7954c4d12707221da517a114d6ed9cf28278dc0da24477c6ccb2c74c1532ba"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/u64x8_.rs": {
+      "bytes": 1764,
+      "sha256": "77c164c102d2ddeb50a613726b61b209cec7958eb250c75cac58a1ceabc4c6a5"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/u8x16_.rs": {
+      "bytes": 7884,
+      "sha256": "0b0411d9ea7aeaff230d8ffdbdd7e4c631899150cda3641662745ca47df7c2fc"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/u8x32_.rs": {
+      "bytes": 7953,
+      "sha256": "d2852870cc2fca7e23fd19993cbd1be399a10cb443331aa6dd682886fc1895da"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v3/u8x64_.rs": {
+      "bytes": 1736,
+      "sha256": "1198b08a30476ff818c7faffeecae2c20770340b8bdc3cb99301bfffe8435c42"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/conversion.rs": {
+      "bytes": 7100,
+      "sha256": "c7de600da7f92a6c6a8241564eca1ae464645a6c5c64c48d1cc44000cec7e52e"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/f16x16_.rs": {
+      "bytes": 3758,
+      "sha256": "b3122e0195923a9c3611b1656a1498615553cad3ed4cfb96406d1722f4cafcfe"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/f16x8_.rs": {
+      "bytes": 3138,
+      "sha256": "3868ec3740c9173cf2c9c775159e4b1ecb439b072eecdce045c76379be214f79"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/f32x16_.rs": {
+      "bytes": 8526,
+      "sha256": "b4549d826704878e3005323409cad988ed8e607d31fbdbffd337ed648037278b"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/f32x4_.rs": {
+      "bytes": 7412,
+      "sha256": "8659ec20e8a6cce3c0250d3494bcb711029cf38ca6a9a54773eba04f0d10698d"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/f32x8_.rs": {
+      "bytes": 7512,
+      "sha256": "dfd8ddccc41f63737a4bd2fb296a0c829c04fd3c1cebc2299677272abdfbcf75"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/i16x16_.rs": {
+      "bytes": 4692,
+      "sha256": "8f1f17cfdff84b83ad95dbc39537cd2132e52ef24a5784310b0529f9cda080ea"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/i16x32_.rs": {
+      "bytes": 4228,
+      "sha256": "611d9b24136d3654b4d6ff5618224428b1d297d4f3e6d5459eddded9d73ae2d1"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/i16x8_.rs": {
+      "bytes": 3929,
+      "sha256": "26d3bb158bccad58e86599300881d703c422e00d08afb83ea8b6443fd57c899e"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/i32x16_.rs": {
+      "bytes": 6784,
+      "sha256": "9da38cdae27f87442d15e082729830230fa3a22a6ca98e79c5e83c8f8db4bf41"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/i32x4_.rs": {
+      "bytes": 4257,
+      "sha256": "f7e07cac1078227da98d3894220680ab58ddb50504a91d5383e19c611e10702c"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/i32x8_.rs": {
+      "bytes": 6878,
+      "sha256": "f86ba1ed67e6d29887fc2cbbc418163869bb428475af8bcfe3f38b5d16b89b72"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/i8x16_.rs": {
+      "bytes": 4196,
+      "sha256": "ce47cfae5caee311d5454999221536a6b20f5f05745c2c098c784a03c579290c"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/i8x32_.rs": {
+      "bytes": 5315,
+      "sha256": "6df51bd1018d3e872208a472f0ac05587ccfd25f3520db2e7f990e7359af81a0"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/i8x64_.rs": {
+      "bytes": 4088,
+      "sha256": "a2ff94a2bb2d5d768edbdf955d98e7fae62a16957f0c9b362b3a3c552d5c3475"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/mod.rs": {
+      "bytes": 21109,
+      "sha256": "d6a6f68f391f13133fe3feb46b20f3ee246d8a07ba78a243040af46ae9eef2d7"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/u32x16_.rs": {
+      "bytes": 4627,
+      "sha256": "ed6270cd275eb883ae0d719f3cfd848f1c28e894ffd519e466a827eb04c200de"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/u32x4_.rs": {
+      "bytes": 4239,
+      "sha256": "7fe304208aecfd5635007fd38595047a0d375e6350117f48cc6a91c686486567"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/u32x8_.rs": {
+      "bytes": 4701,
+      "sha256": "60ad812dab8e3ccfa430deeb525bdfd3899d9d3369789fe11266c75820d08079"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/u64x2_.rs": {
+      "bytes": 3785,
+      "sha256": "bc5139a2e4cba15f74673ebc167841d42248fd3c5a87fe45125e91d02f29f62b"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/u64x4_.rs": {
+      "bytes": 4105,
+      "sha256": "17772f8e41f986c8c6b860792ef03edb8dbf187f876868e346efbcdcd2b59492"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/u64x8_.rs": {
+      "bytes": 3977,
+      "sha256": "fb5e4faf6b44f440fea62096f736d908ef4a9d3c6be3669894f87f18b9d6b754"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/u8x16_.rs": {
+      "bytes": 3994,
+      "sha256": "e728b6d71d257595a0d18bbeb2dfc601887f36c9bcd812b2cb39ae996f177e76"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/u8x32_.rs": {
+      "bytes": 5143,
+      "sha256": "6897d3ccb77c6ff6b1c79c78e41ebed8f388ccf5e3a9cfbad3bfb8fc98439ae4"
+    },
+    "third_party/diskann/diskann-wide/src/arch/x86_64/v4/u8x64_.rs": {
+      "bytes": 3912,
+      "sha256": "8e73b15ec42ae605cfc1489f5f68e95c07ecfeb285f2ed3c861cf5c95afd745b"
+    },
+    "third_party/diskann/diskann-wide/src/bitmask.rs": {
+      "bytes": 3889,
+      "sha256": "0b4235fef931f72cac8ef89554bdd914c327afbce8695dc9aebf481d7b483b8d"
+    },
+    "third_party/diskann/diskann-wide/src/constant.rs": {
+      "bytes": 2270,
+      "sha256": "64169e767a43ff7a6c77545ba97bbb55e5967d4c86e642238e93b5dd3a5556d1"
+    },
+    "third_party/diskann/diskann-wide/src/doubled.rs": {
+      "bytes": 15813,
+      "sha256": "6aacd4efaf9eb34fa28cba4273a8893dd9606727e19bcc9e4fa6af1e080014b8"
+    },
+    "third_party/diskann/diskann-wide/src/emulated.rs": {
+      "bytes": 39034,
+      "sha256": "78057c170d9dca586d2fb58ff1428d1c18dd79ca79f45690fbba535cf5a33df4"
+    },
+    "third_party/diskann/diskann-wide/src/helpers.rs": {
+      "bytes": 4429,
+      "sha256": "bb43ad1360db829ce80a72ec96c71307e8afcbcb9da00d414815e5906cfa96ab"
+    },
+    "third_party/diskann/diskann-wide/src/lib.rs": {
+      "bytes": 9852,
+      "sha256": "f6afd95c2cdc13f2b1fcc5ae1e165317d97236fce626ebd54087cad4d7c393d7"
+    },
+    "third_party/diskann/diskann-wide/src/lifetime.rs": {
+      "bytes": 2947,
+      "sha256": "ebae53fa8d1bb4d1a525eca1a455436d9fbb4d58f324ecd604aa4e05d068c56d"
+    },
+    "third_party/diskann/diskann-wide/src/reference.rs": {
+      "bytes": 9616,
+      "sha256": "54c3840718c7045785cbce5545c9d1c48b25bf4a6a970d49af3ce3d5c9becc48"
+    },
+    "third_party/diskann/diskann-wide/src/splitjoin.rs": {
+      "bytes": 6188,
+      "sha256": "ae31c3512426b47547a2861a68b78ccaa6ef87874f011db5968aab4a1aa6bd19"
+    },
+    "third_party/diskann/diskann-wide/src/test_utils/common.rs": {
+      "bytes": 6346,
+      "sha256": "0ade0f2c191bd77e2a09805fc4cab3fbfb7900577ebd31de81764b9c953837cf"
+    },
+    "third_party/diskann/diskann-wide/src/test_utils/distribution.rs": {
+      "bytes": 10482,
+      "sha256": "d8d9e44d39494bf8f38619f5de1a8bbe31750e0c8eecf567ab5dc7d89f60925e"
+    },
+    "third_party/diskann/diskann-wide/src/test_utils/dot_product.rs": {
+      "bytes": 13712,
+      "sha256": "caddf5bb922597cb2763405923ad197be05f67a1ce049e59f870299c61d3b88b"
+    },
+    "third_party/diskann/diskann-wide/src/test_utils/driver.rs": {
+      "bytes": 9528,
+      "sha256": "383b88df443b2e53697bc8df9c78f580ca35b1d6c08a94cdbc1bbcc09392aca7"
+    },
+    "third_party/diskann/diskann-wide/src/test_utils/load.rs": {
+      "bytes": 4205,
+      "sha256": "8afcec508267d47194a8c7c8099e9263bc651b8ced6dcf9a3283645bcd6b41ec"
+    },
+    "third_party/diskann/diskann-wide/src/test_utils/mask.rs": {
+      "bytes": 6810,
+      "sha256": "5a52dafcd829e09edf92d93c811cc18103489a9662e82cabb4babaa758faf3a7"
+    },
+    "third_party/diskann/diskann-wide/src/test_utils/mod.rs": {
+      "bytes": 421,
+      "sha256": "00eb4a95fe45af94e1fbaeb89ee38a785fbf09a022a107062865136618ba3f14"
+    },
+    "third_party/diskann/diskann-wide/src/test_utils/ops.rs": {
+      "bytes": 49248,
+      "sha256": "55d8544e1d1d09189d4ee1d7227108966b2c8701387a792d7a657bb503356416"
+    },
+    "third_party/diskann/diskann-wide/src/test_utils/store.rs": {
+      "bytes": 5172,
+      "sha256": "21941f768f23c7257f76e0a703e65747603ba537b1441e48579c3af573efa5c8"
+    },
+    "third_party/diskann/diskann-wide/src/traits.rs": {
+      "bytes": 38993,
+      "sha256": "7925dd27647779a72adb5fca4c1adf99b4ad26d8e8c78f8dea639edd5ca37eca"
+    },
+    "third_party/diskann/diskann-wide/tests/associative.rs": {
+      "bytes": 12565,
+      "sha256": "6fc86f43795a8efa5da6ab37d62821b6f6fbdf573837119261c166cdf904a3a7"
+    },
+    "third_party/diskann/diskann-wide/tests/dispatch.rs": {
+      "bytes": 4631,
+      "sha256": "46128eb873e93a891968b6e7759d664d6958f07efb3b3314950f3cac2d70d4ed"
+    },
+    "third_party/diskann/diskann-wide/tests/float16_conversion.rs": {
+      "bytes": 8922,
+      "sha256": "0ca131d37732a2e979355718c34f37c36c073af8155b8a89335bef82a23e3302"
+    },
+    "third_party/diskann/diskann-wide/tests/loop_example.rs": {
+      "bytes": 1152,
+      "sha256": "44a095d00ec0ab94fd1037ce4d4d8eb04d59de43aa0a91002ed316532549eb53"
+    },
+    "third_party/diskann/diskann-wide/tools/FloatTestValues/Manifest.toml": {
+      "bytes": 186,
+      "sha256": "976f347d6e567fd7d26e9d993eae9c90d814e87f0503196ee5e762173bc10ac7"
+    },
+    "third_party/diskann/diskann-wide/tools/FloatTestValues/Project.toml": {
+      "bytes": 113,
+      "sha256": "e98283c2153e37fdc4b9f0a0bf668cc4f4971875a1b59e3de6e714e28812fb04"
+    },
+    "third_party/diskann/diskann-wide/tools/FloatTestValues/README.md": {
+      "bytes": 1204,
+      "sha256": "5827e1ee2ad566d1f4e660e63d97a4acb2d94cf4c1d78f583486705ef71030a7"
+    },
+    "third_party/diskann/diskann-wide/tools/FloatTestValues/src/FloatTestValues.jl": {
+      "bytes": 1881,
+      "sha256": "371b5136d8b2eca88fb7a37a6cef21957f8434a4876b928ffe9403ff40a3d5c9"
+    },
+    "third_party/diskann/diskann/.clippy.toml": {
+      "bytes": 86,
+      "sha256": "8ec7e3fb41b2f1432047753297048c99b1f62a1b9aef81f4042d20590fbf313c"
+    },
+    "third_party/diskann/diskann/Cargo.toml": {
+      "bytes": 965,
+      "sha256": "413fd6bce315481854ae991adfcd3ffdf34003933bc69d358136842c777ac04a"
+    },
+    "third_party/diskann/diskann/README.md": {
+      "bytes": 1845,
+      "sha256": "25edd74b9c56773e81a447a9aa7b73283d814561b0c9124f18a185ac1fd4d8c1"
+    },
+    "third_party/diskann/diskann/src/error/ann_error.rs": {
+      "bytes": 22187,
+      "sha256": "8aecd228524f0462e6a4094b3c43a887bb1e19065ade3d9d1252a9c155eefc3e"
+    },
+    "third_party/diskann/diskann/src/error/mod.rs": {
+      "bytes": 700,
+      "sha256": "91daaf0a0fdd6d6a9a645a0330798d662e23fc53cf9d324bab76bf135512c1f0"
+    },
+    "third_party/diskann/diskann/src/error/ranked.rs": {
+      "bytes": 27474,
+      "sha256": "340eb54655c05245a5008173612661486de8567bd551ac21a1ac61cce3b2b365"
+    },
+    "third_party/diskann/diskann/src/flat/index.rs": {
+      "bytes": 8887,
+      "sha256": "0b952f497898cf62c3e6265e42a70ef6532b2651f829dd4f8ed1e039f9cb21d5"
+    },
+    "third_party/diskann/diskann/src/flat/mod.rs": {
+      "bytes": 1203,
+      "sha256": "9b42f651413f7fae1dfb4230aa65e685aabee9c5387eb5b05541a75365e41d82"
+    },
+    "third_party/diskann/diskann/src/flat/strategy.rs": {
+      "bytes": 6899,
+      "sha256": "5c7b1a72abe23549f7be8ca4e1315a984ed72afbe75cedc30b3de98ce05b08cd"
+    },
+    "third_party/diskann/diskann/src/flat/test/cases/flat_knn_search.rs": {
+      "bytes": 6300,
+      "sha256": "57951d56cfa53432aebafe975b5db887c045920453be832f8e80384f8e2c0ba7"
+    },
+    "third_party/diskann/diskann/src/flat/test/cases/mod.rs": {
+      "bytes": 104,
+      "sha256": "007bd15ea62c489f1c676035470be493ea3d43b8f2250a3e65ee6e6da44a4d5f"
+    },
+    "third_party/diskann/diskann/src/flat/test/harness.rs": {
+      "bytes": 6873,
+      "sha256": "8b85ae6433db617fd3b1e4dd108425e950e624799d5f1142d2db3bfb6daee78c"
+    },
+    "third_party/diskann/diskann/src/flat/test/mod.rs": {
+      "bytes": 195,
+      "sha256": "e60422e1a2ab0ba323331ec8d8814fe87789f34deec96ef26dd28f10558158fa"
+    },
+    "third_party/diskann/diskann/src/flat/test/provider.rs": {
+      "bytes": 8804,
+      "sha256": "5645c24f6fc8f179db0d4e863cee7702a04fa65246a68001f0bd47aa34d6fb48"
+    },
+    "third_party/diskann/diskann/src/graph/adjacencylist.rs": {
+      "bytes": 25617,
+      "sha256": "5bbbd60aeb0a02aeb501a0557beca2fec23593acad0cfcad23e21e4180058a85"
+    },
+    "third_party/diskann/diskann/src/graph/algorithms/batch/inplace_delete.rs": {
+      "bytes": 26013,
+      "sha256": "8449e503cb7cad88e4aad4c735e8bd763affe71ec71bcbe7821715a1798c99ae"
+    },
+    "third_party/diskann/diskann/src/graph/algorithms/batch/insert.rs": {
+      "bytes": 38276,
+      "sha256": "04e35b8f25cbc48952f730056a5ee002dbef943f718496382879641825c9d90d"
+    },
+    "third_party/diskann/diskann/src/graph/algorithms/batch/mod.rs": {
+      "bytes": 158,
+      "sha256": "294bdb750e7327e4ce582dcc17b7a25d286da2b041a1f0c87a2ccb6301de9141"
+    },
+    "third_party/diskann/diskann/src/graph/algorithms/consolidate.rs": {
+      "bytes": 11682,
+      "sha256": "f5d2e87471d8fd00d757f852196ffbf7d0266a405a2aeeb2f958f23618cae464"
+    },
+    "third_party/diskann/diskann/src/graph/algorithms/inplace_delete.rs": {
+      "bytes": 26143,
+      "sha256": "1a7fda22fa7e45d68d3d6abaeaf28e8ed99490a70d84d7f6ec1bb6534b0d0c0a"
+    },
+    "third_party/diskann/diskann/src/graph/algorithms/insert.rs": {
+      "bytes": 29802,
+      "sha256": "145b70db622f9e3b23a8224c465f485caeea7397eeb9529d671581abc4156f0b"
+    },
+    "third_party/diskann/diskann/src/graph/algorithms/measure.rs": {
+      "bytes": 1582,
+      "sha256": "b1069930b7608f4ddc80c94c407a76ff6bb0266bd63dcc913ccaccfd1b98781f"
+    },
+    "third_party/diskann/diskann/src/graph/algorithms/mod.rs": {
+      "bytes": 6270,
+      "sha256": "e8f18b9cd0e1aa88703a691fe9a0c44603f4a8456c8b566246799a03abfb994e"
+    },
+    "third_party/diskann/diskann/src/graph/config/defaults.rs": {
+      "bytes": 1705,
+      "sha256": "114305906fe4dd88b6a3efcd9e3749541f2aa1e5fc47b4ef2cd3f09195114be4"
+    },
+    "third_party/diskann/diskann/src/graph/config/mod.rs": {
+      "bytes": 38845,
+      "sha256": "1f1754ed96aa83be8dde7c83e5c59a7294a01e34dd4b684b8c9dc44816462393"
+    },
+    "third_party/diskann/diskann/src/graph/ext/labeled.rs": {
+      "bytes": 12910,
+      "sha256": "753ace32ef3b069957999d34737358ecab5a440a16913bbcf1e9133d33b9e0fe"
+    },
+    "third_party/diskann/diskann/src/graph/ext/mod.rs": {
+      "bytes": 135,
+      "sha256": "f050a0460cd6f20931ab9a3beb8c6f42dbb2f08d20b105cbef94f0c0828db053"
+    },
+    "third_party/diskann/diskann/src/graph/glue.rs": {
+      "bytes": 32505,
+      "sha256": "a399c140375b9471e12e011d564c97d3fd87c0f03891075eb9f4e57938749398"
+    },
+    "third_party/diskann/diskann/src/graph/internal/backedge.rs": {
+      "bytes": 7125,
+      "sha256": "52b16ce63c87df067d6ee684670298fd69d33113644aa91bb8c862c22f0e844f"
+    },
+    "third_party/diskann/diskann/src/graph/internal/mod.rs": {
+      "bytes": 234,
+      "sha256": "3ea54050944f9541789591c2c91625d7ac4b7bb39220e55d263d637000b7a546"
+    },
+    "third_party/diskann/diskann/src/graph/internal/prune.rs": {
+      "bytes": 11154,
+      "sha256": "2735ebd9c338b8eedd412fe87a27a825511ff1eee3c51e213f1f155cd043f446"
+    },
+    "third_party/diskann/diskann/src/graph/internal/sorted_neighbors.rs": {
+      "bytes": 5325,
+      "sha256": "1421f7b6424dac1a465bbf64b41729c8226c04273bfd2c39e097ffd51a690fce"
+    },
+    "third_party/diskann/diskann/src/graph/mod.rs": {
+      "bytes": 911,
+      "sha256": "89aad250a9781a456ebd9283d161ddd7aa8f6d3c90f7bda0f2762863a4c12833"
+    },
+    "third_party/diskann/diskann/src/graph/pipnn/dataset.rs": {
+      "bytes": 10941,
+      "sha256": "0ab276d918d83104aba0b69df6dbb160ea01aab1472e942cb519acf45b782686"
+    },
+    "third_party/diskann/diskann/src/graph/pipnn/finalization.rs": {
+      "bytes": 8880,
+      "sha256": "e1405c1b55a7b0cfe527a8f7621ff5d2a9c358d94147b3d2e2acf40e63488026"
+    },
+    "third_party/diskann/diskann/src/graph/pipnn/kernels.rs": {
+      "bytes": 6249,
+      "sha256": "544a8b4251a99f9c6c47e0b654b36e084869c2794919defe656c4faf8be70975"
+    },
+    "third_party/diskann/diskann/src/graph/pipnn/leaf_build.rs": {
+      "bytes": 14478,
+      "sha256": "a3c52186c9db6304677adf51591f8f8eb2f31431010196fb268acc2e3cb07008"
+    },
+    "third_party/diskann/diskann/src/graph/pipnn/leaf_kernel.rs": {
+      "bytes": 14713,
+      "sha256": "43e14fc5caf9765d299dbf80db3cc784b4727658e6a75bd8f5d1b7f4f270b20e"
+    },
+    "third_party/diskann/diskann/src/graph/pipnn/leaf_metric.rs": {
+      "bytes": 13509,
+      "sha256": "4f1df5bce4ede95d40cbf98f71922c4935046aee7051d037c6dc2af52fca93d4"
+    },
+    "third_party/diskann/diskann/src/graph/pipnn/mod.rs": {
+      "bytes": 38116,
+      "sha256": "a75158ed6517197186555195acc5ef5077e9f6678fe9d156e2d6ba7d05a73869"
+    },
+    "third_party/diskann/diskann/src/graph/pipnn/partition_kernel.rs": {
+      "bytes": 13772,
+      "sha256": "b5572d31595aab794190608ac25d41cf086f23bd473a0d88a97305a783f401d7"
+    },
+    "third_party/diskann/diskann/src/graph/pipnn/partition_metric.rs": {
+      "bytes": 19518,
+      "sha256": "64be1adc93daa1f5888a368c33c4febbb263b1e2941618411778d157c46eddd6"
+    },
+    "third_party/diskann/diskann/src/graph/pipnn/partitioning.rs": {
+      "bytes": 25932,
+      "sha256": "2197776c2badd4ede89aa71214af89c5de081274690e09cdfbfb420fd3a864d7"
+    },
+    "third_party/diskann/diskann/src/graph/pipnn/simd.rs": {
+      "bytes": 2197,
+      "sha256": "474a06a7ee11f105173fd52f14a3dbda2e6958acb9062a3855b1f280e3997925"
+    },
+    "third_party/diskann/diskann/src/graph/pipnn/topk.rs": {
+      "bytes": 37876,
+      "sha256": "a220ffb5d36e71f01bdca865a2ab1bf3ea4e52b4fc2affa1f2733a2a2fd7a0af"
+    },
+    "third_party/diskann/diskann/src/graph/search/diverse.rs": {
+      "bytes": 5972,
+      "sha256": "a9ec289a237ba6cb4e190eb684ffd177de9ba63de85aec0bb0f0d1c289f923da"
+    },
+    "third_party/diskann/diskann/src/graph/search/filtered/inline.rs": {
+      "bytes": 14644,
+      "sha256": "912793f6aae8301053ec19fd70010eb53c1522e88cad5ed280ff65fc24b81e2d"
+    },
+    "third_party/diskann/diskann/src/graph/search/filtered/mod.rs": {
+      "bytes": 252,
+      "sha256": "6c69e62560131accf9f60941c1ac867b0f6d36b9316924b52c0834baa17a18c6"
+    },
+    "third_party/diskann/diskann/src/graph/search/filtered/multihop.rs": {
+      "bytes": 9214,
+      "sha256": "fa14ead7872c1b4f9d35a5e7efac2613c598ea7392291719ef669141d7bf88c5"
+    },
+    "third_party/diskann/diskann/src/graph/search/filtered/range.rs": {
+      "bytes": 11026,
+      "sha256": "9179e7b0873ba9cf714e5c1381aeadb4d1f286b469d97308df55598ce038e4c5"
+    },
+    "third_party/diskann/diskann/src/graph/search/knn.rs": {
+      "bytes": 7507,
+      "sha256": "ec84e176525b79e07dc0a9eff231ede6401d76fa07e5fb058880f32d33c003cc"
+    },
+    "third_party/diskann/diskann/src/graph/search/mod.rs": {
+      "bytes": 2948,
+      "sha256": "cfdf1996d62264baf485170f162c0a98f4da47018f6886c0e92307ae3ed35e5a"
+    },
+    "third_party/diskann/diskann/src/graph/search/paged.rs": {
+      "bytes": 6262,
+      "sha256": "ef91850891b01753dd19d914510e710ef71245e2457ba4d814288955ff04e8c9"
+    },
+    "third_party/diskann/diskann/src/graph/search/range.rs": {
+      "bytes": 23004,
+      "sha256": "1333cee1959fdf4ea8264067215a468e780efe5b78faa570fc0f29ba2dc61b0f"
+    },
+    "third_party/diskann/diskann/src/graph/search/record.rs": {
+      "bytes": 6736,
+      "sha256": "964772f944eaf32e1a0b28e92c404a4b6687af86a35b09c039c3497f3eebee68"
+    },
+    "third_party/diskann/diskann/src/graph/search/scratch.rs": {
+      "bytes": 8030,
+      "sha256": "38fe015389da744873e99ee3108836b91cb2d68e1e0b774d749c81233734a10e"
+    },
+    "third_party/diskann/diskann/src/graph/search_output_buffer.rs": {
+      "bytes": 16530,
+      "sha256": "fd950635f524f7094bccd5dec37407d64c1834f91f5f25ceb71422084e3a4dac"
+    },
+    "third_party/diskann/diskann/src/graph/start_point.rs": {
+      "bytes": 12300,
+      "sha256": "6b6b371a2dea36bc479d5834cb8ce2749adc98de7deb61f51f36eae92398d39a"
+    },
+    "third_party/diskann/diskann/src/graph/stats.rs": {
+      "bytes": 10715,
+      "sha256": "5c50c31ad0223d5d8b17fced689dfc5e884ff38ccc3f21b4091f79b8945d7270"
+    },
+    "third_party/diskann/diskann/src/graph/strategy.rs": {
+      "bytes": 527,
+      "sha256": "74d55e8bc4de80326e7a03b43547cb42bb0eaeeb230a6e96ad12b1a46a0aff48"
+    },
+    "third_party/diskann/diskann/src/graph/test/cases/consolidate.rs": {
+      "bytes": 9518,
+      "sha256": "d8601ac6cb2628c1d355fa6a3543cb5c6770a18c1e4b2648d9370ecad9f59ab7"
+    },
+    "third_party/diskann/diskann/src/graph/test/cases/filtered_range_search.rs": {
+      "bytes": 16790,
+      "sha256": "00717ef1bfe35f03c009ebeac812cc610120370467dc7513a92f26a1d2434d8c"
+    },
+    "third_party/diskann/diskann/src/graph/test/cases/grid_insert.rs": {
+      "bytes": 20502,
+      "sha256": "b8d3e233f6afe1a2ca8c44f5dd536cf1a020c7b4f33bd493b353a70e87fecf7f"
+    },
+    "third_party/diskann/diskann/src/graph/test/cases/grid_search.rs": {
+      "bytes": 5811,
+      "sha256": "c1be68313ed459126e964d23ddac710b805e035c922ff5523529c1d25e3044af"
+    },
+    "third_party/diskann/diskann/src/graph/test/cases/helpers.rs": {
+      "bytes": 3757,
+      "sha256": "4f6826fb3a20476901fa62e217ef2ced5cff04db61926b0e4d505b06dc418f65"
+    },
+    "third_party/diskann/diskann/src/graph/test/cases/index.rs": {
+      "bytes": 5182,
+      "sha256": "d172ad86331bcaef6cee8e698207517a298724f174c70cde39d552ecb9cc17e9"
+    },
+    "third_party/diskann/diskann/src/graph/test/cases/inline.rs": {
+      "bytes": 17540,
+      "sha256": "a759f0741b4c4b236f61cb9a97eaf84efc500f1e2f68e54d278259b340fc02e6"
+    },
+    "third_party/diskann/diskann/src/graph/test/cases/inplace_delete.rs": {
+      "bytes": 12709,
+      "sha256": "dc9d829020eee0bc7eea41c5b1c2c8507c5cba531d85116bb3a814fc2b6f5da4"
+    },
+    "third_party/diskann/diskann/src/graph/test/cases/mod.rs": {
+      "bytes": 484,
+      "sha256": "3bc50d92bbd846b5d897cc28f7b01697b3a2bb0c960a35de7b05c5020cd1fb72"
+    },
+    "third_party/diskann/diskann/src/graph/test/cases/multihop.rs": {
+      "bytes": 11609,
+      "sha256": "0fdff158316deed184bfcd64d06970c401594eb7680881edacf858b85adc278b"
+    },
+    "third_party/diskann/diskann/src/graph/test/cases/paged_search.rs": {
+      "bytes": 7118,
+      "sha256": "a062bc59cd435fb94b308c7dd1e1c37ae476158ac52da4e1dde7c6f855b77a84"
+    },
+    "third_party/diskann/diskann/src/graph/test/cases/range_search.rs": {
+      "bytes": 18017,
+      "sha256": "9f315dc785cefe2ab2e4a1f939928094673668d3696aa5f9b8ab05fbbcc246fc"
+    },
+    "third_party/diskann/diskann/src/graph/test/index/accessors.rs": {
+      "bytes": 6288,
+      "sha256": "cfb735645e7efb1ac1ef467cc18bc5fbd999160ceb746ede4f371e427869d078"
+    },
+    "third_party/diskann/diskann/src/graph/test/index/alg.rs": {
+      "bytes": 7914,
+      "sha256": "594e07f210ff2139b5860df4d7a557e3d342e7935c76d0bf86a2231eea4ab71b"
+    },
+    "third_party/diskann/diskann/src/graph/test/index/mod.rs": {
+      "bytes": 67108,
+      "sha256": "81a807e61fa01b17093e011e93f0e16fce580012cbe432e2b9b966c2de72ceb2"
+    },
+    "third_party/diskann/diskann/src/graph/test/mod.rs": {
+      "bytes": 142,
+      "sha256": "c61cf0b78faba53454a619e7b03c9f9aee6cdab6a38d1c5eab0c86957e9c0763"
+    },
+    "third_party/diskann/diskann/src/graph/test/synthetic.rs": {
+      "bytes": 14853,
+      "sha256": "2f961fbef2d85e87f17854b4e72266b1eafb6e5a72dd7ef2ca643ddee104f8ab"
+    },
+    "third_party/diskann/diskann/src/graph/workingset/map.rs": {
+      "bytes": 65108,
+      "sha256": "f60ea576b756acaa384f2a6571b7393892aa9c44c2e83af8c9edcd5d8ce4e7a7"
+    },
+    "third_party/diskann/diskann/src/graph/workingset/mod.rs": {
+      "bytes": 1388,
+      "sha256": "90f42b9ac8d2f33f1a9368c85f727803864c89211a373ed010f74c9d176d06bc"
+    },
+    "third_party/diskann/diskann/src/id.rs": {
+      "bytes": 2696,
+      "sha256": "db14debe348270ebf8aea43c2e175557e820f6d9185f0a8453a867e9b3e7d7c5"
+    },
+    "third_party/diskann/diskann/src/internal/chain.rs": {
+      "bytes": 3534,
+      "sha256": "aec5729f7fce5fa9caff14b2e7d3ea001b56a58531464f9c1d6b7b0be3e57bc4"
+    },
+    "third_party/diskann/diskann/src/internal/convert_f32.rs": {
+      "bytes": 3311,
+      "sha256": "3a59dbd0de039f3e23f6b6c1d503b077c252009ffcd2504e6aafcf1579645598"
+    },
+    "third_party/diskann/diskann/src/internal/counter.rs": {
+      "bytes": 2195,
+      "sha256": "6f6183bdf70ad5e24c7faa764da65781752135739005b9107f4fae9f4a8cab0c"
+    },
+    "third_party/diskann/diskann/src/internal/mod.rs": {
+      "bytes": 216,
+      "sha256": "b2dd5cb8fdfb68b888fcdef5945f86dda5312210ece05d2a2a5575ca753408ee"
+    },
+    "third_party/diskann/diskann/src/lib.rs": {
+      "bytes": 551,
+      "sha256": "c89c8889d52cfba4c776cbf244fb91aa80edf01c500df6d116ab27e3b94e953e"
+    },
+    "third_party/diskann/diskann/src/neighbor/diverse_priority_queue.rs": {
+      "bytes": 30370,
+      "sha256": "875c6d00afdbc7e62d7716002958aa7314fff490482c5732728fa65544b762d5"
+    },
+    "third_party/diskann/diskann/src/neighbor/mod.rs": {
+      "bytes": 16423,
+      "sha256": "fd97907a3e2bd75098e58ad25d6e921d118662684ee6cbd3a98c937d6aba6698"
+    },
+    "third_party/diskann/diskann/src/neighbor/queue.rs": {
+      "bytes": 66927,
+      "sha256": "9f38a10b022f470e67564a8e418b82086a619abc87919a16bf7c22fb2dd133c4"
+    },
+    "third_party/diskann/diskann/src/test/cache.rs": {
+      "bytes": 8698,
+      "sha256": "64c12976f707c05e885773f4010f9a03ddb3d17b1151b1a57223773b8b888d2c"
+    },
+    "third_party/diskann/diskann/src/test/cmp.rs": {
+      "bytes": 15107,
+      "sha256": "78d7df34c005110c7447cd513ca58a34a9eaf9c4eb0bea40e574d465ada5a88f"
+    },
+    "third_party/diskann/diskann/src/test/mod.rs": {
+      "bytes": 341,
+      "sha256": "fab560461cefa4b7b06412df3e10a43a0275b5853ae2336d66347ba2ca2a303d"
+    },
+    "third_party/diskann/diskann/src/test/tokio.rs": {
+      "bytes": 538,
+      "sha256": "0e887c724d8b6fb5f912ed93bd8bf4d4f5b9f4b70e2c47ec5961a12fb7fb26b4"
+    },
+    "third_party/diskann/diskann/src/tokio.rs": {
+      "bytes": 9871,
+      "sha256": "6135b36169dc672b9c17bebb878968c31c87e5a5530bdf11a4f5f21b4c8c866c"
+    },
+    "third_party/diskann/diskann/src/tracing.rs": {
+      "bytes": 2608,
+      "sha256": "b207fc888a89907abb2c87bfbdd05d2fd0bbf9a0047cbce292c8a1d192558150"
+    },
+    "third_party/diskann/diskann/src/utils/async_tools.rs": {
+      "bytes": 17475,
+      "sha256": "53390e780ae099fa387c0f6c99e8f397d09e44622fa246b98a99be103036f17b"
+    },
+    "third_party/diskann/diskann/src/utils/balancer.rs": {
+      "bytes": 6752,
+      "sha256": "7858c64191c81fa663c51283986e314920273bd55c6ce6c8c6f69534e762e071"
+    },
+    "third_party/diskann/diskann/src/utils/boolean.rs": {
+      "bytes": 1421,
+      "sha256": "bfbacd1ea0fb68a16c063dec21f274d4276f40ecd65e5dffe2014f400874c585"
+    },
+    "third_party/diskann/diskann/src/utils/mod.rs": {
+      "bytes": 284,
+      "sha256": "07f0e33d84a1bd556c8dde739ffbce34fe683adc70463fee5dc6c679c8ed98a5"
+    },
+    "third_party/diskann/diskann/src/utils/utils.rs": {
+      "bytes": 3670,
+      "sha256": "ee760645ae70a26fa6899c9cb0fc362573fbe5e3c41e86fc2ca96437b25c8133"
+    },
+    "third_party/diskann/diskann/src/utils/vector_repr.rs": {
+      "bytes": 10357,
+      "sha256": "67272b8d295160d16de3677ada505864a562e235c13f6663acc08619608b25c9"
+    },
+    "third_party/diskann/diskann/test/generated/flat/test/cases/flat_knn_search/search_1_100.json": {
+      "bytes": 4208,
+      "sha256": "1eb0be04ccd60a6be8d2e52be1c09f38b57f2b53620f63f8cfd7d5812dbef281"
+    },
+    "third_party/diskann/diskann/test/generated/flat/test/cases/flat_knn_search/search_2_5.json": {
+      "bytes": 4244,
+      "sha256": "d535f49c3af985696b7856212f0f335be5030841a2482f72495ebb30aac1e498"
+    },
+    "third_party/diskann/diskann/test/generated/flat/test/cases/flat_knn_search/search_3_4.json": {
+      "bytes": 4322,
+      "sha256": "96c957af1a286995306913185958fe33eb7e7f4adfcd611fd22c04833628f015"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/filtered_range_search/basic_range_search.json": {
+      "bytes": 1071,
+      "sha256": "4360b26bb14f43329e6b0aafa7f98c4d460f9b5729c545417372d970d6886a11"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/filtered_range_search/divisible_by_four_filter_no_second_round_from_l_search.json": {
+      "bytes": 715,
+      "sha256": "6ba022aa04e7e196f90e6380e604fa7ffa21ff49f694e8341045c523652291d0"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/filtered_range_search/divisible_by_four_filter_second_round_triggered.json": {
+      "bytes": 1856,
+      "sha256": "4b2d37572a38ddc0b619beab7c3eafd1e628867e6e11afc529306111d9c45e02"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/filtered_range_search/initial_slack_low_triggers_second_round.json": {
+      "bytes": 5239,
+      "sha256": "f761fb26411c335da3d0d908d00f029fe144651fee1aacd4fb451d06d823830e"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/filtered_range_search/inner_radius_filtering.json": {
+      "bytes": 1517,
+      "sha256": "63c7bc6eab7fb654820e5e2a736fae4a88cc2c989f0f26bdfbc136ce201486d6"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/filtered_range_search/max_results_respected_and_second_round_triggered.json": {
+      "bytes": 5335,
+      "sha256": "93364e0910a0abda0482f48e857ceaed77658f66841346cd1a4a63402ba0d417"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/filtered_range_search/range_slack_high_expands_frontier.json": {
+      "bytes": 3234,
+      "sha256": "37ff419d854831195ffd2c7352a513f2cbb977b7d4a02abbe53ee38f17bc5ad7"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/filtered_range_search/range_slack_low_constrains_frontier.json": {
+      "bytes": 3186,
+      "sha256": "717fa10e62a39f44365bfa06d654a0be44f596334b63d5f6a705e4f44bbab69d"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/filtered_range_search/two_round_search.json": {
+      "bytes": 5177,
+      "sha256": "7e6ea37f01a1c875404ab1333d4b67ce94e1bd5fad29d244e5e81eb4d7de456f"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_1_100_batch_100/ibc_all.json": {
+      "bytes": 2943,
+      "sha256": "5f917e952a507eb5779d40701dc2ea56ca88286b95ebb6b404c5b488f760a2a0"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_1_100_batch_100/ibc_none.json": {
+      "bytes": 2947,
+      "sha256": "2ab930f1e905801dbcf13cdf49fb91d958bd2fd54a30c86699716f33fc8e158c"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_1_100_single/ibc_none.json": {
+      "bytes": 2929,
+      "sha256": "b7d5d58833e14340cf506f1a3aee2a37c1d9b480df77a3963298814743d9ea2a"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_3_5_batch_125/ibc_all.json": {
+      "bytes": 2991,
+      "sha256": "7691011416cd3bb0e26432e24450a400df0774504da43613f0660da5f4fef92b"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_3_5_batch_125/ibc_max_4.json": {
+      "bytes": 3002,
+      "sha256": "718472dec2d0d9b35cbc800b8cdaa1075c64fa8d653dd8a6152c5d244f240ed8"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_3_5_batch_125/ibc_none.json": {
+      "bytes": 2995,
+      "sha256": "77da8fee644f35ab650699273254a64974c92535982569ab0ad2372dc55c81ba"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_3_5_batch_25/ibc_all.json": {
+      "bytes": 3006,
+      "sha256": "cb1b9765184675f436dafd34118089273a8c6b3954ed5382d954bba48c834846"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_3_5_batch_25/ibc_none.json": {
+      "bytes": 3010,
+      "sha256": "8de0e654515de054a307257c4b8261da64955bde493161f07bc7c106b4a37cc4"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_3_5_single/ibc_none.json": {
+      "bytes": 2977,
+      "sha256": "4d398cb7d06ea6c1f2e26d965412acd4361b5feb0d2f422bee28407aee3ddc7f"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_4_4_batch_25/ibc_all.json": {
+      "bytes": 3049,
+      "sha256": "6ca56c2f60ad10c15a4939cf58c5bb5cdc34de5f41d64ec432890bc8dae025aa"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_4_4_batch_25/ibc_none.json": {
+      "bytes": 3053,
+      "sha256": "6fa0f8519595d2707e0b8870c39593b1ca42bb474cbc23142e35847f2186754b"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_4_4_batch_256/ibc_all.json": {
       "bytes": 3031,
-      "sha256": "af42973820d544ff89ae9e83f9d7675c19a97483bdc62ae57df2a65de989ad8b"
+      "sha256": "193115c3315199bedc82b6f7b8610b96c245ef08a99086705ecd57ad2d47bd8f"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_4_4_batch_256/ibc_max_4.json": {
+      "bytes": 3042,
+      "sha256": "a4273e0f38e8218f6dd33b60a0f3d871a4dd9c81b01a4299faa00aea3593ebd9"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_4_4_batch_256/ibc_none.json": {
+      "bytes": 3035,
+      "sha256": "d71d94b4fb66712ae97f8d8934eb8b016e4ccba07dbca28b65839f25c34abccf"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_insert/insert_4_4_single/ibc_none.json": {
+      "bytes": 3023,
+      "sha256": "37d7036a401813a6a50f38ad95c20bcbefa804f43362bc89cbda59bb381eb560"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_search/search_1_100.json": {
+      "bytes": 6670,
+      "sha256": "2285322ace5aa5bccb12305fa5e8c1f67bb93bcb42e589b5f84f2a4e7b8ae8f8"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_search/search_3_5.json": {
+      "bytes": 6803,
+      "sha256": "5a98892bfac29482db3607e8bfdd298c5c14114d840af1ad394ffd64e2591ad3"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/grid_search/search_4_4.json": {
+      "bytes": 6915,
+      "sha256": "91573f0203cd34155149ee3147fe538117c896cd2090f0696aabe436923e482e"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/inline/inline_adaptive_l_linear.json": {
+      "bytes": 430,
+      "sha256": "78a1bbb17e74b0e8d812ab3b9e30accb5562eff1a4244815bfaa1fa6841533b9"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/inline/inline_adaptive_l_logarithmic.json": {
+      "bytes": 411,
+      "sha256": "e9cf63c15118d0df999e8e13c0883a4396f3a42264c10435f6ed1ac5c30f94ed"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/inline/inline_adaptive_l_max.json": {
+      "bytes": 437,
+      "sha256": "22293721c6e3bbfdfc22a9870bda1163a9eebddc7f6617c72e99a1a268e92f14"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/inline/inline_adaptive_l_no_scaling.json": {
+      "bytes": 470,
+      "sha256": "0d00bd4cd4a76dcc32acad6478ca50088f571cdc9cb4d469259c9828ccf918d6"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/inline/inline_fixed_linear.json": {
+      "bytes": 403,
+      "sha256": "c27b66396b37e8eb40f3e54547dafad48bab9597e8ea49d93359e0e196eefa5d"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/inline/inline_fixed_logarithmic.json": {
+      "bytes": 384,
+      "sha256": "918a676f54f10b81391f5cdf92925d7b06eb1b5159abcbf6699d195756e61aef"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/inline/inline_fixed_max.json": {
+      "bytes": 380,
+      "sha256": "9874dac5e3180338ddf77d3a0df2bc0b00f7177b993c7e35856a04cdb5f38889"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/inline/inline_fixed_no_scaling.json": {
+      "bytes": 465,
+      "sha256": "bf0e2f1182774013fc7604f0f842ddaff2b28ce58ef7d31c4041f11247099991"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/inline/inline_search_reaches_matches_through_non_matching_nodes.json": {
+      "bytes": 427,
+      "sha256": "d9f974baec4619952786e93dfa11727f3d4ebbe4e0395617498ad398683039f5"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/inline/inline_search_returns_only_final_level_matches.json": {
+      "bytes": 548,
+      "sha256": "9c1192e41bbc1f5c2c14e79d144944a189e7dadd0bcf8506dd9f325449e22c81"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/inline/inline_search_three_level_adaptive_l_with_l2_finds_matches.json": {
+      "bytes": 411,
+      "sha256": "fcba375242f1c8c8379d8497128d1b40089aed2c1f4cc6691b301af7be16e660"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/inline/inline_search_three_level_no_adaptive_l_with_l2_finds_no_matches.json": {
+      "bytes": 388,
+      "sha256": "8e9f379a7e358ae888afcf35e5b7c37fa5015e45720415cb0ce417fc939d1b6e"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/multihop/even_filtering_grid.json": {
+      "bytes": 1154,
+      "sha256": "758921b4cc16bc2e6ba8d61b2651b0a3c1eebc8aec448a3c2c07d5f0af0c36e5"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/multihop/two_hop_reaches_through_non_matching.json": {
+      "bytes": 408,
+      "sha256": "d170cee02d50106bace90f373b593e7800d20d03dece8622e28530820f437e1c"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/paged_search/basic_paged_search.json": {
+      "bytes": 7087,
+      "sha256": "4cedb5538cda11af70de67719e4a548c4dad7562266772e62ce35eba0a4570b6"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/paged_search/single_page.json": {
+      "bytes": 6587,
+      "sha256": "cac467f32341bf486188c26f1086b5e1f26950e9f268615ff61e1b46a2863e8c"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/paged_search/small_page_size.json": {
+      "bytes": 8572,
+      "sha256": "6e04d0eae673639f9b35dbf81e551c9b3f6d5d6ce5df4f2beeb2fb88afa3a2a2"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/range_search/basic_range_search.json": {
+      "bytes": 1055,
+      "sha256": "accd3a7b387877f150439c6250ef252309f2bf377067d683570db50ca169f247"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/range_search/higher_range_slack_finds_more_results/high_range_slack.json": {
+      "bytes": 807,
+      "sha256": "bb2df5afebc731aceea79ab8ec281ccb65272c13592a7d8eb6cabb627a0631f8"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/range_search/higher_range_slack_finds_more_results/low_range_slack.json": {
+      "bytes": 766,
+      "sha256": "8dfc9f02079d19c1500c0759d14b83c6b8441c9c34c588e41863d5828337154c"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/range_search/initial_slack_high_avoids_second_round.json": {
+      "bytes": 711,
+      "sha256": "3070eeae6654d6fcc8ddda2845696df6c9a5d88b558e63dccf2d91ee81cd2dbd"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/range_search/initial_slack_low_triggers_second_round.json": {
+      "bytes": 703,
+      "sha256": "d2e8f12976fb21d8b00cfa0ae15ec70ae3375bb60b7333b09aee45f2f8fafc03"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/range_search/inner_radius_filtering.json": {
+      "bytes": 1499,
+      "sha256": "5c58318eae514ecace7c9f668862d0b3cec0e0b04c565352136cbdc5041c6ca7"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/range_search/max_results_respected_and_second_round_triggered.json": {
+      "bytes": 792,
+      "sha256": "93564247b4e24465ff427bfa7dce0ac83aa5c36c7ff6b6846edb15f6e9d30cf0"
+    },
+    "third_party/diskann/diskann/test/generated/graph/test/cases/range_search/two_round_search.json": {
+      "bytes": 5159,
+      "sha256": "b51b63179e6c847b771c17f457c90ca0bbc2fe49297dc83282393cd917f94e1f"
     },
     "tools/acceptance/check_directory_sync.py": {
       "bytes": 4992,
@@ -2874,8 +4318,8 @@
       "sha256": "75667a4132334a0f1691bd57bfaab987304cad59d03bd269ed9dfdac89c50caa"
     },
     "tools/pgo/notices.py": {
-      "bytes": 7850,
-      "sha256": "bb3574c11c93378e448aaa97bf24cf937f7c9052a903bf1c825b4abe1f274ee8"
+      "bytes": 8428,
+      "sha256": "91af0d29a6ea5216e5f4195e4bb0cf93212d069acde4a49424a63f18b5651a61"
     },
     "tools/pgo/release.py": {
       "bytes": 9684,
@@ -3604,5 +5048,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "82b012963e5e5178df343cf0f832a19db63439be"
+  "upstream_main": "a8c7bc50a74614ded5dae6f0615c81fb3c1598e9"
 }

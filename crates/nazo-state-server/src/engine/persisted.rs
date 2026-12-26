@@ -59,6 +59,9 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
     fn set_backend(&self) -> Option<&dyn nazo_state::native::SetBackend> {
         Some(self.store)
     }
+    fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
+        nazo_state::native::Native::new(self.store).exists(key)
+    }
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         Some(self.store)
     }
@@ -258,6 +261,9 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         {
             crate::indexing::remove_many(self.store, &keys.collect::<Vec<_>>())
         }
+    }
+    fn count_existing(&self, keys: &[&[u8]]) -> io::Result<usize> {
+        self.store.count_existing(keys)
     }
     fn read_many_dyn<R>(
         &self,

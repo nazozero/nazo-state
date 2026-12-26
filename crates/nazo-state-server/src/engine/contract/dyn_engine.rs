@@ -338,6 +338,7 @@ define_dyn_engine! {
         fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>>;
         fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>>;
         fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool>;
+        fn count_existing(&self,keys:&[&[u8]])->io::Result<usize>;
         fn contains_key(&self, key: &[u8]) -> io::Result<bool>;
         fn replace_if_present(&self, key: &[u8], value: &[u8]) -> io::Result<bool>;
         fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()>;

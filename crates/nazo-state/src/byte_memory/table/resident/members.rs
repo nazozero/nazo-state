@@ -318,14 +318,14 @@ impl Table {
             Bucket::Short(_) => unreachable!("indexed set exceeds inline capacity"),
         }
     }
-    pub(super) fn bucket_protected(&self, b: Bucket) -> bool {
+    pub(in crate::byte_memory) fn bucket_protected(&self, b: Bucket) -> bool {
         match b {
             Bucket::Heap(j) => self.heap.rows.get_bucket(j).unwrap().body.no_evict(),
             Bucket::Long(j) => self.long.rows.get_bucket(j).unwrap().body.no_evict(),
             Bucket::Short(j) => self.short.physical_entry(j).no_evict,
         }
     }
-    pub(super) fn set_deadline_at(&self, b: Bucket) -> Option<Instant> {
+    pub(in crate::byte_memory) fn set_deadline_at(&self, b: Bucket) -> Option<Instant> {
         match b {
             Bucket::Heap(i) => self.heap_bucket_expiry(i),
             Bucket::Long(i) => self.long.rows.get_bucket(i)?.expires_at,
@@ -534,6 +534,10 @@ impl ByteStore {
         }
         if let Some(h) = t.resident_hash(b) {
             return Some(f(SetView::Hash(h)));
+        }
+        #[cfg(feature = "vector")]
+        if let Some(vector) = t.resident_vector(b) {
+            return Some(f(SetView::Vector(vector)));
         }
         let raw = match b {
             Bucket::Heap(i) => t.heap.rows.get_bucket(i)?.body.value(),

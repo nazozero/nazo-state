@@ -551,6 +551,17 @@ impl Transaction {
                             != matches!(entry, ScopeEntry::Sequences { .. })
                         || (*role == super::RowUse::Scores)
                             != matches!(entry, ScopeEntry::Scores { .. })
+                        || {
+                            #[cfg(feature = "vector")]
+                            {
+                                (*role == super::RowUse::Vectors)
+                                    != matches!(entry, ScopeEntry::Vector { .. })
+                            }
+                            #[cfg(not(feature = "vector"))]
+                            {
+                                false
+                            }
+                        }
                     {
                         joint_ready &= !joint;
                         continue;

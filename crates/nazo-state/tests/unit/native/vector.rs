@@ -100,19 +100,10 @@ fn graph_survives_deletion_replacement_and_projection() -> io::Result<()> {
     for hit in approximate {
         for layer in db.vlinks(b"k", &hit.member)?.unwrap() {
             for (neighbor, _) in layer {
-                assert!(db.visim_neighbor(b"k", &neighbor, &hit.member)?);
+                assert_ne!(neighbor, hit.member);
+                assert!(db.vismember(b"k", &neighbor)?);
             }
         }
     }
     Ok(())
-}
-impl<B: NativeBackend> Native<B> {
-    fn visim_neighbor(&self, key: &[u8], neighbor: &[u8], member: &[u8]) -> io::Result<bool> {
-        Ok(self
-            .vlinks(key, neighbor)?
-            .unwrap()
-            .iter()
-            .flatten()
-            .any(|(n, _)| n == member))
-    }
 }

@@ -227,11 +227,8 @@ impl TransactionEdit {
             | Self::Value(crate::Change::Keep | crate::Change::Delete)
             | Self::Touch => None,
             Self::Put { .. } => match read.scope_entry(key) {
-                super::ScopeEntry::Sequences { .. }
-                | super::ScopeEntry::Scores { .. }
-                | super::ScopeEntry::Set { .. }
-                | super::ScopeEntry::Hash { .. } => None,
                 super::ScopeEntry::Bytes(row) => row,
+                _ => None,
             },
             _ => read.entry(key),
         }
@@ -406,6 +403,8 @@ impl ByteStore {
                 if map.get(&key).is_some_and(|slot| match &**slot {
                     Container::Set(s) => s.should_promote(),
                     Container::Sequence(_) | Container::Hash(_) | Container::ZSet(_) => true,
+                    #[cfg(feature = "vector")]
+                    Container::Vector(_) => true,
                 }) {
                     let native = map.remove(&key).unwrap();
                     let previous =
@@ -426,7 +425,7 @@ impl ByteStore {
                 &key,
                 bucket,
                 super::transaction::RowChange::from(edit).inherit(no_evict),
-            ) {
+            )? {
                 retired.push(value);
             }
         }

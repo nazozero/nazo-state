@@ -170,7 +170,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
     ) -> io::Result<Self> {
         let mut inner = ByteStore::new(shards);
-        let mut replay = Recovery::new(&mut inner, wall, mono);
+        let fixed_dir = path.join(".nazo-fixed");
+        let mut replay = Recovery::new(&mut inner, Some(&fixed_dir), wall, mono);
         let (path, lock) = crate::journal::lock_directory(path)?;
         let raw = Journal::open_locked(path, lock, |file| replay.ordinary(file))?;
         #[cfg(target_os = "linux")]
@@ -192,6 +193,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             #[cfg(feature = "fixed-clock")]
             clock,
         })
+    }
+    #[cfg(all(test, feature = "vector"))]
+    pub(crate) fn last_vector_restore_used_graph(&self) -> bool {
+        self.inner.last_vector_restore_used_graph()
     }
     pub(super) fn healthy(&self) -> io::Result<()> {
         healthy(&self.journal)
@@ -336,6 +341,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let ttl = self.inner.ttl(key);
         self.healthy()?;
         Ok(ttl)
+    }
+    /// Count live keys under the same guards as a multi-key read.
+    pub fn count_existing(&self, keys: &[&[u8]]) -> io::Result<usize> {
+        self.healthy()?;
+        let count = self.inner.count_existing(keys)?;
+        self.healthy()?;
+        Ok(count)
     }
     pub fn read_many_dyn<R>(
         &self,

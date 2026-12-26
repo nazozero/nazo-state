@@ -168,7 +168,7 @@ impl ByteStore {
             let table = &mut tables[route.1];
             let bucket = table.find(route.0, &key);
             if let Some(value) =
-                self.apply_change::<Vec<u8>>(table, route, &key, bucket, Change::Delete.into())
+                self.apply_change::<Vec<u8>>(table, route, &key, bucket, Change::Delete.into())?
             {
                 retired.push(value);
             }
@@ -188,7 +188,7 @@ impl ByteStore {
                     no_evict: row.no_evict,
                     access: Default::default(),
                 },
-            ) {
+            )? {
                 retired.push(value);
             }
         }
@@ -478,7 +478,7 @@ impl ByteStore {
                 keys[i],
                 bucket,
                 change.inherit(extents[i].is_some_and(|(_, _, keep)| keep)),
-            );
+            )?;
             changed = true;
         }
         published();
@@ -496,7 +496,7 @@ impl ByteStore {
         key: &[u8],
         bucket: Option<Bucket>,
         change: RowChange<W>,
-    ) -> Option<super::table::RetiredPayload> {
+    ) -> io::Result<Option<super::table::RetiredPayload>> {
         match &change {
             RowChange::Value(Change::Delete) => self.note_search_catalog(key, None),
             RowChange::Value(Change::Put { value, .. })
@@ -507,20 +507,16 @@ impl ByteStore {
             _ => {}
         }
         match change {
-            RowChange::ContainerDelta(d) => self.apply_container(
-                table,
-                (hash, shard),
-                key,
-                bucket.expect("validated container"),
-                &d,
-            ),
+            RowChange::ContainerDelta(d) => {
+                self.apply_container(table, (hash, shard), key, bucket, &d)
+            }
             RowChange::Patch { patch, access } => {
                 let bucket = bucket.expect("validated live patch predecessor");
                 let retired = self.apply_patch(table, key, bucket, &patch);
                 if let Some(word) = access.word() {
                     table.set_access_word(bucket, word);
                 }
-                retired
+                Ok(retired)
             }
             RowChange::Metadata {
                 expires_at,
@@ -533,7 +529,7 @@ impl ByteStore {
                     self.note(&self.shards[shard], key, expires_at);
                 }
                 table.set_no_evict(bucket, no_evict);
-                None
+                Ok(None)
             }
             RowChange::Put {
                 value,
@@ -552,15 +548,20 @@ impl ByteStore {
                     table.set_access_word(destination, word);
                 }
                 self.note(&self.shards[shard], key, expires_at);
-                old
+                Ok(old)
             }
             RowChange::Touch => {
                 table.invalidate(key);
-                None
+                Ok(None)
             }
-            RowChange::Representation { value, expires_at } => {
-                table.put_representation(&self.hash, hash, bucket, key, value.into(), expires_at)
-            }
+            RowChange::Representation { value, expires_at } => Ok(table.put_representation(
+                &self.hash,
+                hash,
+                bucket,
+                key,
+                value.into(),
+                expires_at,
+            )),
             RowChange::Expiration(at) => {
                 table.touch(key);
                 table.set_deadline(
@@ -568,18 +569,18 @@ impl ByteStore {
                     at,
                 );
                 self.note(&self.shards[shard], key, at);
-                None
+                Ok(None)
             }
-            RowChange::Value(Change::Keep) => None,
+            RowChange::Value(Change::Keep) => Ok(None),
             #[cfg(all(feature = "persistence", feature = "key-watch"))]
             RowChange::MissingDelete => {
                 let old = bucket.and_then(|b| table.remove(b));
                 self.note_search_catalog(key, None);
-                old
+                Ok(old)
             }
             RowChange::Value(Change::Delete) => {
                 table.touch(key);
-                bucket.and_then(|b| table.remove(b))
+                Ok(bucket.and_then(|b| table.remove(b)))
             }
             RowChange::Value(Change::Put { value, expires_at }) => {
                 let old = if W::OWNS_BUFFER {
@@ -588,7 +589,7 @@ impl ByteStore {
                     table.put(&self.hash, hash, bucket, key, value.as_ref(), expires_at)
                 };
                 self.note(&self.shards[shard], key, expires_at);
-                old
+                Ok(old)
             }
         }
     }
@@ -707,7 +708,7 @@ impl ByteStore {
                 key,
                 bucket,
                 change.into().inherit(protected),
-            );
+            )?;
             published();
             drop(table);
             drop(retired);
@@ -766,7 +767,7 @@ impl ByteStore {
             let t = &mut locks[positions[i]];
             // A prior write to this shard can relocate rows, including across banks.
             let bucket = t.find(hash, keys[i]);
-            if let Some(old) = self.apply_change(t, routes[i], keys[i], bucket, change) {
+            if let Some(old) = self.apply_change(t, routes[i], keys[i], bucket, change)? {
                 retired.push(old);
             }
         }

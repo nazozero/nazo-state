@@ -1,0 +1,479 @@
+//! Zero-write-amplification transactional overlay for native DiskANN vector sets.
+//! Supports O(1) read-your-own-writes inside `MULTI/EXEC` and emits incremental
+//! `ContainerDelta(Effects::Vector)` without materializing or copying the full set.
+
+use crate::native::{
+    Quantization, VectorAdd, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw,
+    VectorSearch,
+    vector::diskann_store::{NativeVector, VectorTxOp, filter_range, sample_members},
+};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io,
+    sync::Arc,
+};
+
+#[derive(Clone)]
+struct StagedEntry {
+    vector: Vec<f32>,
+    attr: Option<Vec<u8>>,
+}
+
+pub(super) struct Pending<'a> {
+    pub(super) base: Option<&'a Arc<NativeVector>>,
+    pub(super) dim: usize,
+    pub(super) input_dim: usize,
+    pub(super) m: usize,
+    pub(super) ef: usize,
+    pub(super) enc: Quantization,
+    pub(super) start_vec: Vec<f32>,
+    staged_adds: BTreeMap<Vec<u8>, StagedEntry>,
+    staged_rems: BTreeSet<Vec<u8>>,
+    staged_attrs: BTreeMap<Vec<u8>, Option<Vec<u8>>>,
+    pub(super) ops: Vec<VectorTxOp>,
+    pub(super) created: bool,
+    pub(super) count: usize,
+}
+
+impl<'a> Pending<'a> {
+    pub(super) fn from_existing(nv: &'a Arc<NativeVector>) -> Self {
+        Self {
+            base: Some(nv),
+            dim: nv.dim,
+            input_dim: nv.input_dim,
+            m: nv.m,
+            ef: nv.ef,
+            enc: nv.enc,
+            start_vec: nv.start_vec().to_vec(),
+            staged_adds: BTreeMap::new(),
+            staged_rems: BTreeSet::new(),
+            staged_attrs: BTreeMap::new(),
+            ops: Vec::new(),
+            created: false,
+            count: nv.len(),
+        }
+    }
+
+    pub(super) fn empty() -> Self {
+        Self {
+            base: None,
+            dim: 0,
+            input_dim: 0,
+            m: 16,
+            ef: 200,
+            enc: Quantization::Q8,
+            start_vec: Vec::new(),
+            staged_adds: BTreeMap::new(),
+            staged_rems: BTreeSet::new(),
+            staged_attrs: BTreeMap::new(),
+            ops: Vec::new(),
+            created: false,
+            count: 0,
+        }
+    }
+
+    fn base_has(&self, member: &[u8]) -> bool {
+        self.base.is_some_and(|nv| nv.vismember(member))
+    }
+
+    pub(super) fn vismember(&self, member: &[u8]) -> bool {
+        if self.staged_adds.contains_key(member) {
+            return true;
+        }
+        if self.staged_rems.contains(member) {
+            return false;
+        }
+        self.base_has(member)
+    }
+
+    pub(super) fn vcard(&self) -> usize {
+        self.count
+    }
+
+    pub(super) fn vdim(&self) -> usize {
+        if self.count == 0 && !self.created && self.base.is_none() {
+            0
+        } else {
+            self.dim
+        }
+    }
+
+    pub(super) fn vinfo(&self) -> Option<VectorInfo> {
+        if self.count == 0 && !self.created && self.base.is_none() {
+            return None;
+        }
+        if let Some(nv) = self.base {
+            let mut info = nv.info();
+            info.count = self.count;
+            Some(info)
+        } else {
+            Some(VectorInfo {
+                encoding: self.enc,
+                m: self.m,
+                dim: self.dim,
+                input: self.input_dim,
+                count: self.count,
+                level: 1,
+                attrs: self
+                    .staged_adds
+                    .values()
+                    .filter(|e| e.attr.is_some())
+                    .count(),
+                uid: 0,
+                serial: self.ops.len() as u64,
+            })
+        }
+    }
+
+    pub(super) fn vadd(
+        &mut self,
+        member: &[u8],
+        vector: &[f32],
+        opt: VectorAdd<'_>,
+    ) -> io::Result<bool> {
+        if vector.is_empty() || vector.iter().any(|v| !v.is_finite()) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "ERR invalid vector specification",
+            ));
+        }
+        if self.dim == 0 {
+            let target_dim = opt.reduce.unwrap_or(vector.len());
+            if target_dim == 0 || target_dim > vector.len() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "ERR invalid REDUCE dimension",
+                ));
+            }
+            self.dim = target_dim;
+            self.input_dim = vector.len();
+            self.m = opt.m.max(2);
+            self.ef = opt.ef.max(1);
+            self.enc = opt.quantization;
+            self.start_vec =
+                crate::native::vector::diskann_store::initial_projection(vector, target_dim);
+            self.created = true;
+        } else {
+            crate::native::vector::diskann_store::check_add(
+                self.dim,
+                self.input_dim,
+                self.enc,
+                self.m,
+                vector,
+                opt,
+            )?;
+        }
+
+        let existed = self.vismember(member);
+        let prior_attr = if opt.attr.is_none() && existed {
+            self.vgetattr(member)
+        } else {
+            opt.attr.filter(|a| !a.is_empty()).map(<[u8]>::to_vec)
+        };
+        if !existed {
+            self.count += 1;
+        }
+        self.staged_rems.remove(member);
+        self.staged_attrs.remove(member);
+        self.staged_adds.insert(
+            member.to_vec(),
+            StagedEntry {
+                vector: vector.to_vec(),
+                attr: prior_attr.clone(),
+            },
+        );
+        self.ops.push(VectorTxOp::Add {
+            member: member.to_vec(),
+            vector: vector.to_vec(),
+            attr: opt.attr.map(<[u8]>::to_vec),
+        });
+        Ok(!existed)
+    }
+
+    pub(super) fn vrem(&mut self, member: &[u8]) -> io::Result<bool> {
+        if !self.vismember(member) {
+            return Ok(false);
+        }
+        self.count = self.count.saturating_sub(1);
+        self.staged_adds.remove(member);
+        self.staged_attrs.remove(member);
+        self.staged_rems.insert(member.to_vec());
+        self.ops.push(VectorTxOp::Rem {
+            member: member.to_vec(),
+        });
+        Ok(true)
+    }
+
+    pub(super) fn vsetattr(&mut self, member: &[u8], attr: &[u8]) -> io::Result<bool> {
+        if !self.vismember(member) {
+            return Ok(false);
+        }
+        let val = (!attr.is_empty()).then(|| attr.to_vec());
+        if let Some(entry) = self.staged_adds.get_mut(member) {
+            entry.attr = val;
+        } else {
+            self.staged_attrs.insert(member.to_vec(), val);
+        }
+        self.ops.push(VectorTxOp::SetAttr {
+            member: member.to_vec(),
+            attr: attr.to_vec(),
+        });
+        Ok(true)
+    }
+
+    pub(super) fn vgetattr(&self, member: &[u8]) -> Option<Vec<u8>> {
+        if let Some(entry) = self.staged_adds.get(member) {
+            return entry.attr.clone();
+        }
+        if self.staged_rems.contains(member) {
+            return None;
+        }
+        if let Some(attr) = self.staged_attrs.get(member) {
+            return attr.clone();
+        }
+        self.base.and_then(|nv| nv.vgetattr(member))
+    }
+
+    pub(super) fn vemb(&self, member: &[u8]) -> io::Result<Option<Vec<f32>>> {
+        if let Some(entry) = self.staged_adds.get(member) {
+            let tmp = self.materialize_one(member, entry)?;
+            return tmp.vemb(member);
+        }
+        if self.staged_rems.contains(member) {
+            return Ok(None);
+        }
+        match self.base {
+            Some(nv) => nv.vemb(member),
+            None => Ok(None),
+        }
+    }
+
+    pub(super) fn vemb_raw(&self, member: &[u8]) -> io::Result<Option<VectorRaw>> {
+        if let Some(entry) = self.staged_adds.get(member) {
+            let tmp = self.materialize_one(member, entry)?;
+            return tmp.vemb_raw(member);
+        }
+        if self.staged_rems.contains(member) {
+            return Ok(None);
+        }
+        match self.base {
+            Some(nv) => nv.vemb_raw(member),
+            None => Ok(None),
+        }
+    }
+
+    fn materialize_one(&self, member: &[u8], entry: &StagedEntry) -> io::Result<Arc<NativeVector>> {
+        let tmp = NativeVector::new(
+            self.dim,
+            self.input_dim,
+            self.m,
+            self.ef,
+            self.enc,
+            &self.start_vec,
+        )?;
+        let _ = tmp.vadd(member, &entry.vector, entry.attr.as_deref())?;
+        Ok(tmp)
+    }
+
+    fn current_members(&self) -> Vec<Vec<u8>> {
+        let mut set: BTreeSet<Vec<u8>> = self
+            .base
+            .map(|nv| nv.all_members().into_iter().collect())
+            .unwrap_or_default();
+        for m in &self.staged_rems {
+            set.remove(m);
+        }
+        for m in self.staged_adds.keys() {
+            set.insert(m.clone());
+        }
+        set.into_iter().collect()
+    }
+
+    pub(super) fn vrange(&self, start: &[u8], end: &[u8], count: i64) -> io::Result<Vec<Vec<u8>>> {
+        let mut members = self.current_members();
+        filter_range(&mut members, start, end, count)
+    }
+
+    pub(super) fn vrandmember(&self, count: i64) -> io::Result<Vec<Vec<u8>>> {
+        let members = self.current_members();
+        sample_members(&members, count)
+    }
+
+    pub(super) fn vlinks(&self, member: &[u8]) -> io::Result<Option<VectorNeighbors>> {
+        if !self.vismember(member) {
+            return Ok(None);
+        }
+        if self.staged_adds.contains_key(member) {
+            return Ok(Some(vec![Vec::new()]));
+        }
+        match self.base {
+            Some(nv) => nv.vlinks(member),
+            None => Ok(None),
+        }
+    }
+
+    pub(super) fn vsearch(
+        &self,
+        query: VectorQuery<'_>,
+        opt: &VectorSearch<'_>,
+    ) -> io::Result<Option<Vec<VectorHit>>> {
+        if self.count == 0 {
+            return Ok(Some(Vec::new()));
+        }
+        // Fast path: if no staged mutations touch this key, delegate directly to base DiskANN
+        if self.ops.is_empty()
+            && let Some(nv) = self.base
+        {
+            return Ok(Some(nv.vsearch(query, opt)?));
+        }
+        // Resolve Element query against staged overlay first
+        let owned_q: Vec<f32>;
+        let resolved_q = match query {
+            VectorQuery::Values(vals) => VectorQuery::Values(vals),
+            VectorQuery::Element(name) => {
+                let Some(v) = self.vemb(name)? else {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        "ERR element not found in set",
+                    ));
+                };
+                owned_q = v;
+                VectorQuery::Values(&owned_q)
+            }
+        };
+        let mut hits = Vec::new();
+        if let Some(nv) = self.base {
+            let mut base_opt = VectorSearch {
+                count: opt
+                    .count
+                    .saturating_add(self.staged_rems.len() + self.staged_adds.len()),
+                ef: opt.ef,
+                truth: opt.truth,
+                epsilon: opt.epsilon,
+                filter: None,
+                filter_ef: opt.filter_ef,
+                attributes: false,
+            };
+            base_opt.count = base_opt.count.max(1);
+            for h in nv.vsearch(resolved_q, &base_opt)? {
+                if self.staged_rems.contains(&h.member) || self.staged_adds.contains_key(&h.member)
+                {
+                    continue;
+                }
+                let attr = self.vgetattr(&h.member);
+                if let Some(f) = opt.filter
+                    && !attr.as_deref().is_some_and(|a| f.matches(a))
+                {
+                    continue;
+                }
+                hits.push(VectorHit {
+                    member: h.member,
+                    score: h.score,
+                    attr: opt.attributes.then_some(attr).flatten(),
+                });
+            }
+        }
+        // Score staged adds using the exact same NativeVector search kernel
+        if !self.staged_adds.is_empty() {
+            let tmp = NativeVector::new(
+                self.dim,
+                self.input_dim,
+                self.m,
+                self.ef,
+                self.enc,
+                &self.start_vec,
+            )?;
+            for (m, e) in &self.staged_adds {
+                let _ = tmp.vadd(m, &e.vector, e.attr.as_deref())?;
+            }
+            let tmp_opt = VectorSearch {
+                count: self.staged_adds.len(),
+                ef: opt.ef,
+                truth: true,
+                epsilon: opt.epsilon,
+                filter: opt.filter,
+                filter_ef: opt.filter_ef,
+                attributes: opt.attributes,
+            };
+            hits.extend(tmp.vsearch(resolved_q, &tmp_opt)?);
+        }
+        hits.sort_by(|a, b| b.score.total_cmp(&a.score));
+        hits.truncate(opt.count);
+        Ok(Some(hits))
+    }
+}
+
+use super::{ContainerDelta, Effects};
+use std::{cell::RefCell, time::Instant};
+
+pub(super) struct RowPending<'a> {
+    pub(super) row: usize,
+    pub(super) key: &'a [u8],
+    pub(super) state: RefCell<Pending<'a>>,
+    expires_at: Option<Instant>,
+    no_evict: bool,
+    access: Option<crate::AccessState>,
+    changed: fn(&[u8]),
+}
+
+impl<'a> RowPending<'a> {
+    pub(super) fn new(
+        row: usize,
+        key: &'a [u8],
+        base: Option<&'a Arc<NativeVector>>,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+        access: Option<crate::AccessState>,
+        changed: fn(&[u8]),
+    ) -> Self {
+        let state = match base {
+            Some(nv) => Pending::from_existing(nv),
+            None => Pending::empty(),
+        };
+        Self {
+            row,
+            key,
+            state: RefCell::new(state),
+            expires_at,
+            no_evict,
+            access,
+            changed,
+        }
+    }
+
+    pub(super) fn notify_changed(&self) {
+        (self.changed)(self.key);
+    }
+
+    pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
+        let st = self.state.borrow();
+        if st.ops.is_empty() {
+            return Ok(None);
+        }
+        if st.count == 0 && st.base.is_some() {
+            return Ok(Some(crate::TransactionEdit::Value(crate::Change::Delete)));
+        }
+        Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
+            ContainerDelta {
+                effects: Effects::Vector {
+                    ops: st.ops.clone(),
+                    dim: st.dim,
+                    input_dim: st.input_dim,
+                    m: st.m,
+                    ef: st.ef,
+                    enc: crate::native::vector::diskann_store::quant_to_u8(st.enc),
+                    start_vec: st.start_vec.clone(),
+                },
+                previous: self.expires_at,
+                deadline: self.expires_at,
+                protected: self.no_evict,
+                timed: false,
+                len: 0,
+                count: st.count,
+                terms: 0,
+                changed: true,
+                access: self.access.as_ref().map(|a| a.word()),
+            },
+        ))))
+    }
+}

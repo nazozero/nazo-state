@@ -39,7 +39,13 @@ pub use access::{
 mod reuse;
 mod usage;
 pub use usage::MemoryUsage;
+#[cfg(feature = "vector")]
+pub(crate) use usage::Totals;
 pub(crate) use usage::{TableLock, TableWrite};
+#[cfg(feature = "vector")]
+mod vector;
+#[cfg(all(test, feature = "vector"))]
+pub(crate) use vector::VecLookup;
 mod clock;
 mod edit;
 mod read;
@@ -48,6 +54,8 @@ mod scope;
 pub(crate) mod signals;
 mod table;
 pub(crate) use table::resident::NativeHash;
+#[cfg(feature = "vector")]
+pub(crate) use table::resident::ResidentVector;
 pub(crate) use table::resident::{Ids, NativeZSet};
 pub use table::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
 #[cfg(feature = "persistence")]
@@ -61,6 +69,8 @@ pub(crate) enum SnapshotValue<'a> {
     Hash(&'a table::resident::NativeHash),
     Sequence(&'a table::resident::NativeSequence),
     ZSet(&'a table::resident::NativeZSet),
+    #[cfg(all(feature = "vector", feature = "persistence"))]
+    Vector(&'a std::sync::Arc<crate::native::vector::diskann_store::NativeVector>),
 }
 impl<'a> SnapshotValue<'a> {
     pub(crate) fn has_subexpiry(&self) -> bool {
@@ -70,6 +80,8 @@ impl<'a> SnapshotValue<'a> {
             Self::Hash(h) => h.has_terms(),
             Self::Sequence(s) => s.has_subexpiry(),
             Self::ZSet(_) => false,
+            #[cfg(all(feature = "vector", feature = "persistence"))]
+            Self::Vector(_) => false,
         }
     }
 
@@ -80,6 +92,8 @@ impl<'a> SnapshotValue<'a> {
             Self::Hash(s) => s.borrow_fields(),
             Self::Sequence(s) => s.raw(),
             Self::ZSet(s) => s.borrow_zset(),
+            #[cfg(all(feature = "vector", feature = "persistence"))]
+            Self::Vector(_) => &[],
         }
     }
 }
@@ -152,6 +166,8 @@ pub struct ByteStore {
     pub(crate) native_expiry:
         std::sync::OnceLock<std::sync::Arc<crate::native::field_expiry::Scheduler>>,
     pub(crate) native_expiry_rebuild: AtomicBool,
+    #[cfg(all(test, feature = "vector", feature = "persistence"))]
+    last_vector_restore_used_graph: AtomicBool,
 }
 /// Restores the field if building or submitting the WAL frame fails or unwinds.
 struct FieldEdit<'a> {
@@ -208,6 +224,8 @@ impl ByteStore {
             stream_settings: Default::default(),
             native_expiry: Default::default(),
             native_expiry_rebuild: AtomicBool::new(false),
+            #[cfg(all(test, feature = "vector", feature = "persistence"))]
+            last_vector_restore_used_graph: AtomicBool::new(false),
         }
     }
     /// Read published totals without locking tables. Fields may reflect different
@@ -546,6 +564,8 @@ impl ByteStore {
                 Some(v)
             }
             crate::native::SetView::Bytes(v) => v.map(<[u8]>::to_vec),
+            #[cfg(feature = "vector")]
+            crate::native::SetView::Vector(v) => Some(v.owned_value()),
             crate::native::SetView::Overlay(..) => unreachable!(),
         })
         .unwrap_or_else(|| self.with_value(key, |v| v.map(<[u8]>::to_vec)))

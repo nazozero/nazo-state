@@ -378,6 +378,9 @@ impl Engine for Memory {
             crate::indexing::remove_many(self, &keys.collect::<Vec<_>>())
         }
     }
+    fn count_existing(&self, keys: &[&[u8]]) -> io::Result<usize> {
+        Memory::count_existing(self, keys)
+    }
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],

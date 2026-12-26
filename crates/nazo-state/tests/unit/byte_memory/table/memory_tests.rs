@@ -217,6 +217,63 @@ fn stamp(store: &ByteStore, key: &[u8], word: u32) {
     table.set_access_word(table.find(hash, key).unwrap(), word);
 }
 
+#[cfg(feature = "vector")]
+#[test]
+fn vector_access_stamps_do_not_require_exclusive_publication() {
+    use crate::native::{Native, VectorAdd};
+
+    let store = ByteStore::new(1);
+    let key = b"vec";
+    let db = Native::new(&store);
+    db.vadd(key, b"seed", &[1., 0.]).unwrap();
+    for mode in [AccessMode::Lru, AccessMode::Lrm, AccessMode::Lfu] {
+        store.configure_access(config(mode)).unwrap();
+        stamp(&store, key, old_word());
+        let write = |fail: bool| {
+            store.vec_vadd_with_wal(
+                key,
+                b"next",
+                &[0., 1.],
+                VectorAdd::default(),
+                |_, _| {
+                    assert!(store.shards[0].table.try_read().is_some());
+                    if fail {
+                        return Err(std::io::Error::other("reject before publish"));
+                    }
+                    Ok(())
+                },
+                |_| unreachable!(),
+            )
+        };
+        assert!(write(true).is_err());
+        assert!(store.key_memory(key).unwrap().idle_seconds >= 10);
+        assert!(write(false).unwrap().is_some());
+        let meta = store.key_memory(key).unwrap();
+        if mode == AccessMode::Lfu {
+            assert_eq!(meta.frequency, 42);
+        } else {
+            assert!(meta.idle_seconds < 10);
+        }
+    }
+    #[cfg(feature = "key-watch")]
+    {
+        let watches = store.watch_keys(&[key]).unwrap();
+        assert!(!db.vadd(key, b"next", &[1., 1.]).unwrap());
+        assert!(!watches[0].unchanged_at(std::time::Instant::now()));
+    }
+    // Fresh snapshot encodings have independent UIDs. Check the decoded contents.
+    let copy = ByteStore::new(1);
+    let snapshot = Native::new(&copy);
+    copy.put(key, &store.get_owned(key).unwrap(), None).unwrap();
+    assert_eq!(snapshot.vcard(key).unwrap(), 2);
+    let cached = store.get(key, |v| v.unwrap().to_vec()).unwrap();
+    assert_eq!(store.get_owned(key).unwrap(), cached);
+    assert!(db.vadd(key, b"other", &[1., 1.]).unwrap());
+    copy.put(key, &store.get_owned(key).unwrap(), None).unwrap();
+    assert_eq!(snapshot.vcard(key).unwrap(), 3);
+    assert!(snapshot.vismember(key, b"other").unwrap());
+}
+
 #[test]
 fn owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim() {
     let store = ByteStore::new(4);

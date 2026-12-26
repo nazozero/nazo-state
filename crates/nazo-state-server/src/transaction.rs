@@ -265,6 +265,8 @@ enum Keys {
     Fields(usize),
     PagedSequence,
     Scores(usize),
+    #[cfg(feature = "vector")]
+    Vectors(usize),
     PurgeFields,
     Intersection,
     Metadata,
@@ -605,10 +607,10 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"INCR" | b"DECR" | b"GETDEL" => (one, n == 2),
         b"LLEN" | b"XLEN" => (Keys::PagedSequence, n == 2),
         #[cfg(feature = "vector")]
-        b"VCARD" | b"VDIM" => (one, n == 2),
+        b"VCARD" | b"VDIM" => (Keys::Vectors(0), n == 2),
         b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" => (one, n == 3),
         #[cfg(feature = "vector")]
-        b"VREM" => (one, n == 3),
+        b"VREM" => (Keys::Vectors(1), n == 3),
         b"SETEX" | b"PSETEX" | b"SETRANGE" | b"SETBIT" => (one, n == 4),
         b"SET" => (
             Keys::Store {
@@ -641,21 +643,21 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         }
         b"EXPIRE" | b"PEXPIRE" | b"EXPIREAT" | b"PEXPIREAT" => (one, n >= 3),
         #[cfg(feature = "vector")]
-        b"VADD" => (one, n >= 5),
+        b"VADD" => (Keys::Vectors(1), n >= 5),
         #[cfg(feature = "vector")]
-        b"VSIM" => (one, n >= 4),
+        b"VSIM" => (Keys::Vectors(0), n >= 4),
         #[cfg(feature = "vector")]
-        b"VINFO" => (one, n == 2),
+        b"VINFO" => (Keys::Vectors(0), n == 2),
         #[cfg(feature = "vector")]
-        b"VGETATTR" | b"VISMEMBER" => (one, n == 3),
+        b"VGETATTR" | b"VISMEMBER" => (Keys::Vectors(0), n == 3),
         #[cfg(feature = "vector")]
-        b"VSETATTR" => (one, n == 4),
+        b"VSETATTR" => (Keys::Vectors(1), n == 4),
         #[cfg(feature = "vector")]
-        b"VEMB" | b"VLINKS" => (one, n >= 3),
+        b"VEMB" | b"VLINKS" => (Keys::Vectors(0), n >= 3),
         #[cfg(feature = "vector")]
-        b"VRANDMEMBER" => (one, n >= 2),
+        b"VRANDMEMBER" => (Keys::Vectors(0), n >= 2),
         #[cfg(feature = "vector")]
-        b"VRANGE" => (one, n >= 4),
+        b"VRANGE" => (Keys::Vectors(0), n >= 4),
         b"XADD" => (
             if n >= 5 && (a.at(2) == b"*" || a.at(2).first().is_some_and(u8::is_ascii_digit)) {
                 Keys::PagedSequence
@@ -858,6 +860,10 @@ impl Transaction {
         // as lock acquisition, including identical names in different DBs.
         let mut declarations = Vec::new();
         let has_members = self.commands.iter().any(|cmd| {
+            #[cfg(feature = "vector")]
+            if matches!(cmd.keys, Keys::Vectors(_)) {
+                return true;
+            }
             matches!(
                 cmd.keys,
                 Keys::Members(_)
@@ -935,6 +941,8 @@ impl Transaction {
                 | Keys::Deadline
                 | Keys::Store { .. }
                 | Keys::ReadBytes => qualified.push((selected, args.at(1))),
+                #[cfg(feature = "vector")]
+                Keys::Vectors(_) => qualified.push((selected, args.at(1))),
                 Keys::One(index) => qualified.push((selected, args.at(index))),
                 Keys::Metadata | Keys::Remove | Keys::Intersection | Keys::All => {
                     qualified.extend(args.tail(1).map(|key| (selected, key)))
@@ -1560,6 +1568,16 @@ fn member_plan(
             };
             continue;
         }
+        #[cfg(feature = "vector")]
+        if let Keys::Vectors(n) = kind {
+            bound = bound.checked_add(*n)?;
+            *role = if matches!(*role, Value | Vectors) {
+                Vectors
+            } else {
+                Bytes
+            };
+            continue;
+        }
         if matches!(kind, Keys::Fields(_) | Keys::PurgeFields) {
             if let Keys::Fields(n) = kind {
                 bound = bound.checked_add(*n)?;
@@ -1573,6 +1591,11 @@ fn member_plan(
             continue;
         }
         if kind.accepts_field_overlay() {
+            continue;
+        }
+        #[cfg(feature = "vector")]
+        if *role == Vectors {
+            *role = Bytes;
             continue;
         }
         if role.uses_fields() || *role == Scores {

@@ -43,23 +43,48 @@ impl Op<'_> {
             | Self::HashDelta { key, .. }
             | Self::SequenceDelta { key, .. }
             | Self::ScoreDelta { key, .. }
+            | Self::VectorDelta { key, .. }
+            | Self::VectorBegin { key, .. }
+            | Self::VectorChunk { key, .. }
             | Self::SetMember { key, .. }
             | Self::Suffix { key, .. } => key,
         }
     }
 }
 
+// Vector snapshot frames are contiguous. Their assembly belongs to this
+// replay, never to ByteStore or the online write path.
+pub(super) struct SnapshotReader<'a> {
+    pub(super) _dir: Option<&'a std::path::Path>,
+    #[cfg(feature = "vector")]
+    pub(super) pending: Option<(
+        Vec<u8>,
+        Option<crate::native::vector::diskann_store::PendingVectorRestore>,
+    )>,
+}
+
 pub(crate) struct Recovery<'a> {
     table: &'a mut ByteStore,
+    snapshot: SnapshotReader<'a>,
     wall: SystemTime,
     mono: Instant,
     window: Vec<u8>,
 }
 
 impl<'a> Recovery<'a> {
-    pub(crate) fn new(table: &'a mut ByteStore, wall: SystemTime, mono: Instant) -> Self {
+    pub(crate) fn new(
+        table: &'a mut ByteStore,
+        dir: Option<&'a std::path::Path>,
+        wall: SystemTime,
+        mono: Instant,
+    ) -> Self {
         Self {
             table,
+            snapshot: SnapshotReader {
+                _dir: dir,
+                #[cfg(feature = "vector")]
+                pending: None,
+            },
             wall,
             mono,
             window: Vec::new(),
@@ -67,6 +92,15 @@ impl<'a> Recovery<'a> {
     }
 
     pub(crate) fn ordinary(&mut self, file: &mut File) -> io::Result<Option<u64>> {
+        let tail = self.replay_log(file)?;
+        #[cfg(feature = "vector")]
+        if self.snapshot.pending.is_some() {
+            return Err(invalid("incomplete vector snapshot"));
+        }
+        Ok(tail)
+    }
+
+    fn replay_log(&mut self, file: &mut File) -> io::Result<Option<u64>> {
         let length = file.metadata()?.len();
         const MIN_PARALLEL_BYTES: u64 = 16 * 1024 * 1024;
         let workers = std::thread::available_parallelism()
@@ -81,9 +115,10 @@ impl<'a> Recovery<'a> {
             file.seek(SeekFrom::Start(0))?;
         }
         let mut waiting = HashMap::new();
+        let dir = &mut self.snapshot;
         let suffix = crate::journal::scan(file, length, &mut |reader, n, crc, end| {
             byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
-                first(op, self.table, self.wall, self.mono, &mut waiting, end)
+                first(op, self.table, self.wall, self.mono, dir, &mut waiting, end)
             })
         })?;
         if let Some(rebuild_end) = waiting
@@ -232,8 +267,9 @@ impl<'a> Recovery<'a> {
                         let frame_end = frame_end.unwrap();
                         file.seek(SeekFrom::Start(valid_end + HDR as u64))?;
                         let mut waiting = HashMap::new();
+                        let dir = &mut self.snapshot;
                         byte_recovery::visit(file, payload_len, crc, &mut self.window, |op| {
-                            first(op, self.table, wall, mono, &mut waiting, frame_end)
+                            first(op, self.table, wall, mono, dir, &mut waiting, frame_end)
                         })?;
                         if self.window.capacity() > byte_recovery::WINDOW {
                             self.window = Vec::new();
@@ -346,13 +382,14 @@ impl<'a> Recovery<'a> {
                 file.seek(SeekFrom::Start(valid_end))?;
                 let mut waiting = HashMap::new();
                 let mut reader = std::io::BufReader::with_capacity(64 * 1024, &mut *file);
+                let dir = &mut self.snapshot;
                 let tail = crate::journal::scan_frames(
                     &mut reader,
                     valid_end,
                     length,
                     &mut |r, n, c, e| {
                         byte_recovery::visit_input(r, n, c, &mut self.window, |op| {
-                            first(op, self.table, wall, mono, &mut waiting, e)
+                            first(op, self.table, wall, mono, dir, &mut waiting, e)
                         })
                     },
                 )?;
@@ -384,6 +421,7 @@ fn first(
     table: &mut ByteStore,
     wall: SystemTime,
     mono: Instant,
+    dir: &mut SnapshotReader<'_>,
     waiting: &mut HashMap<Vec<u8>, Pending>,
     end: u64,
 ) -> io::Result<()> {
@@ -430,10 +468,10 @@ fn first(
         return Ok(());
     }
     if waiting.is_empty() {
-        return op.replay(table, wall, mono);
+        return op.replay(table, wall, mono, Some(dir));
     }
     let Some(row) = waiting.get_mut(op.key()) else {
-        return op.replay(table, wall, mono);
+        return op.replay(table, wall, mono, Some(dir));
     };
     row.history = History::Through(end);
     match op {
@@ -447,9 +485,12 @@ fn first(
         | Operation::ScoreDelta {
             key, prior: None, ..
         }
+        | Operation::VectorDelta { key, .. }
+        | Operation::VectorBegin { key, .. }
+        | Operation::VectorChunk { key, .. }
         | Operation::Delete { key } => {
             waiting.remove(key);
-            op.replay(table, wall, mono)
+            op.replay(table, wall, mono, Some(dir))
         }
         Operation::Deadline { key, expires_at } => {
             if recovered_deadline(expires_at, wall, mono)?.is_none() {
@@ -682,6 +723,14 @@ fn rebuild(
                 super::zset_redo::apply_delta(table, key, prior, len, &edits, None, no_evict)?;
             }
             row.history = History::Present(len, expires_at);
+        }
+        Operation::VectorDelta { .. }
+        | Operation::VectorBegin { .. }
+        | Operation::VectorChunk { .. } => {
+            // A later full Put supersedes prior vector history. It cannot be
+            // a byte-length predecessor for a partial renewal.
+            row.history = History::Absent;
+            row.materialized = false;
         }
         Operation::SetMember {
             key,
