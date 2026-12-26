@@ -81,6 +81,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                 super::absolute_deadline(Some(deadline), wall, mono)?
                             }
                         };
+                        // Renew an expired predecessor before replaying member changes.
+                        if let Some((value_len, no_evict)) = d.renewal() {
+                            operations.push(Operation::Renew {
+                                key: Bytes(key),
+                                value_len,
+                                expires_at,
+                                no_evict,
+                            });
+                        }
                         for vop in vops {
                             match vop {
                                 crate::native::vector::diskann_store::VectorTxOp::Add {

@@ -821,6 +821,17 @@ impl ByteStore {
         table.set_deadline(bucket, Some(at));
         Ok(())
     }
+    // Promotion of a copied logical vector is not logged. Use the same length
+    // as the resident delta, even if a byte reader supplied the renewal.
+    #[cfg(feature = "persistence")]
+    pub(crate) fn renewal_len(value: &[u8]) -> usize {
+        #[cfg(feature = "vector")]
+        if crate::native::vector::diskann_store::is_canonical_vector(value) {
+            return 0;
+        }
+        value.len()
+    }
+
     /// A renewal may make any physically retained predecessor live again.
     #[cfg(feature = "persistence")]
     pub(crate) fn restore_renewal(
@@ -844,7 +855,7 @@ impl ByteStore {
         let check_len = table.resident_vector(bucket).is_none();
         #[cfg(not(feature = "vector"))]
         let check_len = true;
-        if check_len && table.physical_entry(bucket).value.len() != value_len {
+        if check_len && Self::renewal_len(table.physical_entry(bucket).value) != value_len {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "renewal length mismatch",

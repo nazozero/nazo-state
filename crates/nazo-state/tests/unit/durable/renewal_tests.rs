@@ -51,6 +51,59 @@ fn vector_checkpoint_can_already_contain_a_post_renewal_member() -> io::Result<(
 
 #[cfg(feature = "vector")]
 #[test]
+fn copied_vector_survives_byte_and_staged_renewals_after_original_expiry() -> io::Result<()> {
+    use crate::native::Native;
+    let dir = path("copied-vector-renewal");
+    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let db = Native::new(&store);
+    db.vadd(b"src", b"a", &[1.; 128])?;
+    db.vadd(b"src", b"b", &[-1.; 128])?;
+    let image = store.read(b"src", |v| v.unwrap().to_vec())?;
+    let key = Bytes(b"copy");
+    store.put(
+        key.0,
+        &image,
+        Some(Instant::now() + Duration::from_secs(3600)),
+    )?;
+    assert!(db.persist(key.0)?);
+    // A staged renewal after promotion has no serialized predecessor length.
+    let payload = wire::vector_payload(&[2.; 128], 128, 16, 200, 1)?;
+    store.append(&[
+        Operation::Renew {
+            key,
+            value_len: 0,
+            expires_at: None,
+            no_evict: false,
+        },
+        Operation::VectorDelta {
+            key,
+            op: 1,
+            member: Bytes(b"c"),
+            vector: Bytes(&payload),
+            attr: None,
+            expires_at: None,
+            no_evict: false,
+        },
+    ])?;
+    drop(store);
+    for seconds in [0, 7200] {
+        let store = WriteStore::open_at(
+            &dir,
+            2,
+            SystemTime::now() + Duration::from_secs(seconds),
+            Instant::now(),
+            true,
+            #[cfg(feature = "fixed-clock")]
+            None,
+        )?;
+        assert_eq!(store.ttl(key.0)?, Some(None));
+        assert_eq!(Native::new(&store).vcard(key.0)?, 3);
+    }
+    fs::remove_dir_all(dir)
+}
+
+#[cfg(feature = "vector")]
+#[test]
 fn vector_renewal_replays_members_across_expired_wal_and_checkpoint_bases() -> io::Result<()> {
     use crate::native::Native;
 

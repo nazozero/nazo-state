@@ -598,7 +598,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"BLMPOP" => (Keys::BlockingList, n >= 5),
         b"MSETEX" => (Keys::CountedPairs, n >= 4),
         b"MSET" | b"MSETNX" => (Keys::Alternating, n >= 3 && !n.is_multiple_of(2)),
-        b"TTL" | b"PTTL" | b"TYPE" => (Keys::Metadata, n == 2),
+        b"TTL" | b"PTTL" | b"TYPE" | b"EXPIRETIME" | b"PEXPIRETIME" => (Keys::Metadata, n == 2),
         b"SCARD" | b"SMEMBERS" => (Keys::Members(0), n == 2),
         b"SISMEMBER" => (Keys::Members(0), n == 3),
         b"GET" | b"STRLEN" => (Keys::ReadBytes, n == 2),
@@ -629,7 +629,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"XRANGE" | b"XREVRANGE" => (Keys::PagedSequence, n >= 4),
 
         b"PERSIST" => (Keys::Deadline, n == 2),
-        b"DUMP" | b"EXPIRETIME" | b"PEXPIRETIME" => (one, n == 2),
+        b"DUMP" => (one, n == 2),
         b"GETEX" => (one, n >= 2),
         b"RESTORE" | b"RESTORE-ASKING" => (one, n >= 4),
         b"EXPIRE" | b"PEXPIRE"
@@ -1595,7 +1595,7 @@ fn member_plan(
         }
         #[cfg(feature = "vector")]
         if *role == Vectors {
-            if !matches!(kind, Keys::Remove) {
+            if !(matches!(kind, Keys::Remove) || can_renew && matches!(kind, Keys::Deadline)) {
                 *role = Bytes;
             }
             continue;
@@ -1632,7 +1632,7 @@ fn member_plan(
     // can therefore use its cardinality and deadline in either order.
     for (key, kind) in declarations {
         #[cfg(feature = "vector")]
-        if matches!(kind, Keys::Store { .. } | Keys::Deadline) {
+        if matches!(kind, Keys::Store { .. }) {
             // These can precede the first vector command. A byte replacement
             // must not leave an independently staged vector on the same key.
             let role = &mut roles[keys.binary_search(key).ok()?];

@@ -39,7 +39,7 @@ impl ByteStore {
         table.install_vector(&self.hash, hash, key, rv, deadline, no_evict);
     }
 
-    fn promote_canonical_if_needed(
+    pub(super) fn promote_canonical_if_needed(
         &self,
         shard: usize,
         hash: u64,

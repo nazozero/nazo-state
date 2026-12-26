@@ -494,7 +494,7 @@ impl<'a> Operation<Bytes<'a>, Bytes<'a>> {
                 no_evict,
             } if renew => Self::Renew {
                 key,
-                value_len: value.0.len(),
+                value_len: ByteStore::renewal_len(value.0),
                 expires_at,
                 no_evict,
             },

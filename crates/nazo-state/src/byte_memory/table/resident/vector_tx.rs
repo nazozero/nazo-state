@@ -23,6 +23,7 @@ struct StagedEntry {
 
 pub(super) struct Pending<'a> {
     pub(super) base: Option<&'a Arc<NativeVector>>,
+    pub(super) deadline: Option<Instant>,
     pub(super) dim: usize,
     pub(super) input_dim: usize,
     pub(super) m: usize,
@@ -38,9 +39,10 @@ pub(super) struct Pending<'a> {
 }
 
 impl<'a> Pending<'a> {
-    pub(super) fn from_existing(nv: &'a Arc<NativeVector>) -> Self {
+    fn from_existing(nv: &'a Arc<NativeVector>, deadline: Option<Instant>) -> Self {
         Self {
             base: Some(nv),
+            deadline,
             dim: nv.dim,
             input_dim: nv.input_dim,
             m: nv.m,
@@ -59,6 +61,7 @@ impl<'a> Pending<'a> {
     pub(super) fn empty() -> Self {
         Self {
             base: None,
+            deadline: None,
             dim: 0,
             input_dim: 0,
             m: 16,
@@ -433,7 +436,7 @@ impl<'a> RowPending<'a> {
         changed: fn(&[u8]),
     ) -> Self {
         let state = match base {
-            Some(nv) => Pending::from_existing(nv),
+            Some(nv) => Pending::from_existing(nv, expires_at),
             None => Pending::empty(),
         };
         Self {
@@ -460,12 +463,12 @@ impl<'a> RowPending<'a> {
 
     pub(super) fn metadata(&self) -> (usize, Option<Instant>) {
         let st = self.state.borrow();
-        (st.count, if st.reset { None } else { self.expires_at })
+        (st.count, st.deadline)
     }
 
     pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
         let st = self.state.borrow();
-        if st.ops.is_empty() && !st.reset {
+        if st.ops.is_empty() && !st.reset && self.expires_at == st.deadline {
             return Ok(None);
         }
         if st.count == 0 {
@@ -483,8 +486,13 @@ impl<'a> RowPending<'a> {
                     enc: crate::native::vector::diskann_store::quant_to_u8(st.enc),
                     start_vec: st.start_vec.clone(),
                 },
-                previous: self.expires_at,
-                deadline: self.metadata().1,
+                // A new or recreated row gets its deadline from the first add.
+                previous: if st.base.is_some() {
+                    self.expires_at
+                } else {
+                    st.deadline
+                },
+                deadline: st.deadline,
                 protected: !st.reset && self.no_evict,
                 timed: false,
                 len: 0,

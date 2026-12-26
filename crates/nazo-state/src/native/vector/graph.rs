@@ -272,6 +272,65 @@ impl<'a> View<'a> {
         Ok(None)
     }
 
+    // Byte-only backends must keep a logical image logical. Its empty link
+    // lists cannot serve as the starting graph for an HNSW mutation.
+    pub(super) fn edit_logical(
+        &self,
+        member: &[u8],
+        previous: Option<usize>,
+        embedding: Option<&Embedding<'_>>,
+        attr: Option<&[u8]>,
+    ) -> io::Result<Vec<u8>> {
+        let old = previous.map(|i| self.row(i)).transpose()?;
+        let attr = attr.filter(|a| !a.is_empty());
+        let count = self.count - usize::from(old.is_some()) + usize::from(embedding.is_some());
+        let mut c = self.config;
+        c.attrs = c.attrs - usize::from(old.as_ref().is_some_and(|r| r.attr.is_some()))
+            + usize::from(attr.is_some());
+        c.serial = c.serial.checked_add(1).ok_or_else(corrupt)?;
+        let mut image = LogicalImage::new(c, count, self.logical_ef.ok_or_else(corrupt)?)?;
+        image.out.reserve(self.body.len());
+        let mut pending = if let Some(value) = embedding {
+            let uid = if let (Some(i), Some(row)) = (previous, old)
+                && row.embedding.l2.to_bits() == value.l2.to_bits()
+                && row.embedding.range.to_bits() == value.range.to_bits()
+                && row.embedding.data == value.data
+            {
+                self.node_id(i)?
+            } else {
+                self.node_ids
+                    .as_chunks::<8>()
+                    .0
+                    .iter()
+                    .map(|id| u64::from_le_bytes(*id))
+                    .max()
+                    .unwrap_or(0)
+                    .checked_add(1)
+                    .filter(|&id| id != u64::MAX)
+                    .ok_or_else(corrupt)?
+            };
+            Some((uid, value))
+        } else {
+            None
+        };
+        for i in 0..self.count {
+            let id = self.sorted_id(i)?;
+            let row = self.row(id)?;
+            if member <= row.member
+                && let Some((uid, value)) = pending.take()
+            {
+                image.push(uid, member, attr, value)?;
+            }
+            if Some(id) != previous {
+                image.push(self.node_id(id)?, row.member, row.attr, &row.embedding)?;
+            }
+        }
+        if let Some((uid, value)) = pending {
+            image.push(uid, member, attr, value)?;
+        }
+        Ok(image.finish())
+    }
+
     fn score(&self, id: usize, query: &Embedding<'_>) -> io::Result<u32> {
         let row = self.row(id)?;
         Ok(self.config.rank(query, &row.embedding))

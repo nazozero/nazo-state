@@ -8,6 +8,10 @@ use super::{Instant, MemberEdit, MemberGroup, hash};
 #[cfg(feature = "persistence")]
 type JournalEdits<'a, T> = (&'a [T], usize, usize, Option<Instant>, bool);
 impl ContainerDelta {
+    #[cfg(feature = "persistence")]
+    pub(crate) fn renewal(&self) -> Option<(usize, bool)> {
+        (self.previous != self.deadline).then_some((self.len, self.protected))
+    }
     pub(in crate::byte_memory::table::resident) fn members(&self) -> &[Effect] {
         let Effects::Members(ops) = &self.effects else {
             unreachable!()
@@ -203,7 +207,7 @@ impl ContainerDelta {
         MemberGroup {
             key,
             deadline: self.deadline,
-            renew: (self.previous != self.deadline).then_some((self.len, self.protected)),
+            renew: self.renewal(),
             timed: self.timed.then_some(self.protected),
             edits: self
                 .members()
@@ -277,9 +281,6 @@ impl ByteStore {
             ..
         } = &d.effects
         {
-            if ops.is_empty() {
-                return Ok(None);
-            }
             let mut retired = None;
             let nv = if !*reset
                 && let Some(bucket) = b
@@ -312,7 +313,9 @@ impl ByteStore {
                 if nv.is_empty() {
                     let _ = t.remove(bucket);
                 } else {
-                    let _ = t.invalidate_vector(bucket);
+                    if !ops.is_empty() {
+                        let _ = t.invalidate_vector(bucket);
+                    }
                     if d.changed {
                         t.modified(bucket);
                         t.touch(key);

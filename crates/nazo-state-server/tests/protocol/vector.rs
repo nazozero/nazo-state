@@ -77,15 +77,18 @@ fn vector_exec_tracks_key_lifecycle_and_filters_before_count() {
             &mut s,
             &[
                 &[b"MULTI"],
+                &[b"EXPIRE", b"k", b"3600"],
                 &[b"DEL", b"k"],
                 &[b"TYPE", b"k"],
                 &[b"VADD", b"k", b"VALUES", b"2", b"0", b"1", b"c"],
+                &[b"TTL", b"k"],
                 &[b"VCARD", b"k"],
                 &[b"EXEC"],
                 &[b"VISMEMBER", b"k", b"a"],
                 &[b"VISMEMBER", b"k", b"b"],
             ],
-            b"+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*4\r\n:1\r\n+none\r\n:1\r\n:1\r\n:0\r\n:0\r\n",
+            b"+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n\
+              *6\r\n:1\r\n:1\r\n+none\r\n:1\r\n:-1\r\n:1\r\n:0\r\n:0\r\n",
         );
         expect(
             &mut s,
@@ -112,6 +115,116 @@ fn vector_exec_tracks_key_lifecycle_and_filters_before_count() {
             expect(&mut reopened.connect(), verify, b":1\r\n:3\r\n:1\r\n");
         }
     }
+}
+
+#[test]
+#[cfg(feature = "vector")]
+fn vector_exec_keeps_deadline_and_member_edits_incremental() {
+    let disk = Directory::new();
+    let start = || Server::start_mode(Some(&disk.0), Some("sync"));
+    let server = start();
+    let mut s = server.connect();
+    let mut a = [0u8; 128 * 4];
+    let mut b = a;
+    a[..4].copy_from_slice(&1f32.to_le_bytes());
+    b[4..8].copy_from_slice(&1f32.to_le_bytes());
+    expect(
+        &mut s,
+        &[
+            &[b"VADD", b"src", b"FP32", &a, b"a", b"NOQUANT"],
+            &[b"VADD", b"src", b"FP32", &b, b"b", b"NOQUANT"],
+            // The first use of a copied image must not require a warming read.
+            &[b"COPY", b"src", b"k"],
+            &[b"DEL", b"src"],
+        ],
+        b":1\r\n:1\r\n:1\r\n:1\r\n",
+    );
+    let wal = || std::fs::metadata(disk.0.join("state.wal")).unwrap().len();
+    let before = wal();
+    expect(
+        &mut s,
+        &[
+            &[b"MULTI"],
+            &[b"VSETATTR", b"k", b"b", b"{}"],
+            &[b"PERSIST", b"k"],
+            &[b"EXEC"],
+        ],
+        b"+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n:1\r\n:0\r\n",
+    );
+    let verify = |s: &mut std::net::TcpStream| {
+        expect(
+            s,
+            &[
+                &[b"VSIM", b"k", b"ELE", b"b", b"COUNT", b"2"],
+                &[b"VSIM", b"k", b"ELE", b"b", b"COUNT", b"2", b"TRUTH"],
+                &[b"VGETATTR", b"k", b"b"],
+            ],
+            b"*2\r\n$1\r\nb\r\n$1\r\na\r\n*2\r\n$1\r\nb\r\n$1\r\na\r\n$2\r\n{}\r\n",
+        );
+    };
+    verify(&mut s);
+    expect(
+        &mut s,
+        &[
+            &[b"MULTI"],
+            &[b"EXPIRE", b"k", b"3600"],
+            &[b"VSETATTR", b"k", b"a", b"{}"],
+            &[b"PERSIST", b"k"],
+            &[b"PEXPIRETIME", b"k"],
+            &[b"TTL", b"k"],
+            &[b"EXEC"],
+            &[b"MULTI"],
+            &[b"VCARD", b"k"],
+            &[b"PEXPIRE", b"k", b"3600000"],
+            &[b"EXEC"],
+        ],
+        b"+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*5\r\n:1\r\n:1\r\n:1\r\n:-1\r\n:-1\r\n\
+          +OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n:2\r\n:1\r\n",
+    );
+    // Even all three edits together must write less than one FP32 row.
+    assert!((1..a.len() as u64).contains(&(wal() - before)));
+    drop(s);
+    drop(server);
+    let reopened = start();
+    let mut s = reopened.connect();
+    verify(&mut s);
+    expect(
+        &mut s,
+        &[
+            &[b"MULTI"],
+            &[b"PERSIST", b"k"],
+            &[b"VGETATTR", b"k", b"a"],
+            &[b"EXEC"],
+            &[b"TTL", b"k"],
+        ],
+        b"+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n:1\r\n$2\r\n{}\r\n:-1\r\n",
+    );
+    // DBSIZE forces the dynamic scope path.
+    expect(
+        &mut s,
+        &[
+            &[b"MULTI"],
+            &[b"DBSIZE"],
+            &[b"VSETATTR", b"k", b"a", br#"{"n":1}"#],
+            &[b"EXPIRE", b"k", b"3600"],
+            &[b"EXEC"],
+        ],
+        b"+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*3\r\n:1\r\n:1\r\n:1\r\n",
+    );
+    verify(&mut s);
+    // A transfer needs the byte path. Both images must remain searchable.
+    expect(
+        &mut s,
+        &[
+            &[b"MULTI"],
+            &[b"VSETATTR", b"k", b"a", b"{}"],
+            &[b"COPY", b"k", b"dst"],
+            &[b"EXEC"],
+            &[b"VSIM", b"dst", b"ELE", b"b", b"COUNT", b"2"],
+        ],
+        b"+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n:1\r\n:1\r\n*2\r\n$1\r\nb\r\n$1\r\na\r\n",
+    );
+    verify(&mut s);
 }
 
 #[test]

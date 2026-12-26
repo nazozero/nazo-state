@@ -315,6 +315,19 @@ impl<B: NativeBackend> Native<B> {
             let old = existing
                 .map(|id| view.as_ref().unwrap().row(id))
                 .transpose()?;
+            let attr = match &old {
+                None => opt.attr,
+                Some(n) => match opt.attr {
+                    None => n.attr,
+                    Some(v) => (!v.is_empty()).then_some(v),
+                },
+            };
+            if let Some(v) = &view
+                && v.logical_ef.is_some()
+            {
+                let image = v.edit_logical(member, existing, Some(&embedding), attr)?;
+                return Ok((Change::set(image), existing.is_none()));
+            }
             let id = existing.unwrap_or_else(|| view.as_ref().map_or(0, |v| v.count));
             let level = old.as_ref().map_or_else(
                 || ((random().trailing_zeros() / 2) as usize).min(15),
@@ -337,13 +350,6 @@ impl<B: NativeBackend> Native<B> {
                         .collect();
                 }
             }
-            let attr = match old {
-                None => opt.attr,
-                Some(n) => match opt.attr {
-                    None => n.attr,
-                    Some(v) => (!v.is_empty()).then_some(v),
-                },
-            };
             let node = Node {
                 member,
                 attr,
@@ -376,6 +382,10 @@ impl<B: NativeBackend> Native<B> {
             };
             if v.count == 1 {
                 return Ok((Change::Delete, true));
+            }
+            if v.logical_ef.is_some() {
+                let image = v.edit_logical(member, Some(id), None, None)?;
+                return Ok((Change::set(image), true));
             }
             let mut nodes = v.nodes()?;
             let mut ids = (0..v.count)
@@ -476,10 +486,12 @@ impl<B: NativeBackend> Native<B> {
             let Some(id) = v.find(name)? else {
                 return Ok((Change::Keep, false));
             };
-            if attr.len() > MAX_SET_BYTES {
-                return Err(invalid("ERR vector set limit exceeded"));
-            }
-            let image = Update::new(v).set_attr(id, (!attr.is_empty()).then_some(attr))?;
+            let attr = (!attr.is_empty()).then_some(attr);
+            let image = if v.logical_ef.is_some() {
+                v.edit_logical(name, Some(id), Some(&v.row(id)?.embedding), attr)?
+            } else {
+                Update::new(v).set_attr(id, attr)?
+            };
             Ok((Change::set(image), true))
         })
     }
@@ -544,6 +556,9 @@ impl<B: NativeBackend> Native<B> {
             let Some(id) = v.find(name)? else {
                 return Ok(None);
             };
+            if v.logical_ef.is_some() {
+                return diskann_store::NativeVector::from_logical_view(&v)?.vlinks(name);
+            }
             let row = v.row(id)?;
             let c = v.config;
             (0..=row.level)
@@ -712,12 +727,10 @@ impl<B: NativeBackend> Native<B> {
                     c.enc.encode(&c.enc.decode(c.dim, &v.row(id)?.embedding))?
                 }
             };
-            if opt.count == 0 {
-                return Err(invalid("ERR invalid COUNT"));
-            }
             if v.count == 0 {
                 return Ok(Some(Vec::new()));
             }
+            let scan = opt.truth || v.logical_ef.is_some();
             let mut best = BinaryHeap::new();
             let mut collect = |id: usize, rank: u32| -> io::Result<()> {
                 let row = v.row(id)?;
@@ -734,7 +747,7 @@ impl<B: NativeBackend> Native<B> {
                 if f64::from(distance) / 2.0 > opt.epsilon {
                     return Ok(());
                 }
-                if opt.truth
+                if scan
                     && let Some(filter) = opt.filter
                     && !row.attr.is_some_and(|attr| filter.matches(attr))
                 {
@@ -748,7 +761,7 @@ impl<B: NativeBackend> Native<B> {
                 }
                 Ok(())
             };
-            if opt.truth || v.logical_ef.is_some() {
+            if scan {
                 for id in 0..v.count {
                     collect(id, c.rank(&q, &v.row(id)?.embedding))?;
                 }

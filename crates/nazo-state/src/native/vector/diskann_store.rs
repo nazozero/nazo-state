@@ -1833,7 +1833,10 @@ impl NativeVector {
     }
 
     pub(crate) fn decode_canonical(bytes: &[u8]) -> io::Result<Arc<Self>> {
-        let view = super::graph::View::open(bytes)?;
+        Self::from_logical_view(&super::graph::View::open(bytes)?)
+    }
+
+    pub(super) fn from_logical_view(view: &super::graph::View<'_>) -> io::Result<Arc<Self>> {
         let c = view.config;
         let ef = view.logical_ef.ok_or_else(super::corrupt)?;
         let seed = c.enc.decode(c.dim, &view.row(0)?.embedding);

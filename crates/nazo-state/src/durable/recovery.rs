@@ -610,9 +610,8 @@ fn rebuild(
             expires_at,
             no_evict,
         } => {
-            let keep = force || value.len() == row.value_len;
-            #[cfg(feature = "vector")]
-            let keep = keep || crate::native::vector::diskann_store::is_canonical_vector(value);
+            let len = ByteStore::renewal_len(value);
+            let keep = force || len == row.value_len || len != value.len();
             if keep {
                 table.restore(key, Some(value), None);
                 table.restore_no_evict(key, no_evict)?;
@@ -621,7 +620,7 @@ fn rebuild(
             }
             row.materialized = keep;
             row.last_put = seq;
-            row.history = History::Present(value.len(), expires_at);
+            row.history = History::Present(len, expires_at);
         }
         Operation::Delete { key } => {
             if row.materialized {

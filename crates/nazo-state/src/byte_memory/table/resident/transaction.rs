@@ -889,6 +889,17 @@ impl SetBackend for Batch<'_> {
         at: Option<Instant>,
         accept: &mut dyn FnMut(Option<Instant>) -> bool,
     ) -> Option<bool> {
+        #[cfg(feature = "vector")]
+        if let Some(row) = self.vector_row(k) {
+            let mut st = row.state.borrow_mut();
+            if st.count == 0 || !accept(st.deadline) {
+                return Some(false);
+            }
+            st.deadline = at;
+            drop(st);
+            row.notify_changed();
+            return Some(true);
+        }
         let v = self.active(k)?;
         v.observe();
         if v.count.get() == 0 || !accept(v.deadline.get()) {
@@ -1305,6 +1316,18 @@ impl ByteStore {
             resident_only,
         } = plan;
         let routes: Vec<_> = physical.iter().map(|k| self.write_route(k)).collect();
+        // COPY and RESTORE may leave a logical image. Promote before locking the group.
+        #[cfg(feature = "vector")]
+        for (i, role) in member_keys.iter().enumerate() {
+            if *role == RowUse::Vectors {
+                let (hash, id) = routes[i];
+                if let Err(e) =
+                    self.promote_canonical_if_needed(id, hash, physical[i], Instant::now())
+                {
+                    return Some(Err(e));
+                }
+            }
+        }
         let mut ids: Vec<_> = routes.iter().map(|r| r.1).collect();
         ids.sort_unstable();
         ids.dedup();
