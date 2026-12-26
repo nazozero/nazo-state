@@ -3522,16 +3522,26 @@ fn scripting_cms_large_reads_and_atomic_merge() {
 fn scripting_topk_uses_seeded_native_updates_and_direct_list_replies() {
     let server = Server::start(None);
     let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    // Initializing ten million heap entries can exceed the normal socket
+    // timeout in debug builds on shared runners.
+    let timeout = peer.read_timeout().unwrap();
+    peer.set_read_timeout(Some(std::time::Duration::from_secs(30)))
+        .unwrap();
     assert_eq!(
-        req(&[
-            b"EVAL",
-            b"return redis.pcall('TOPK.RESERVE',KEYS[1],10000000)",
-            b"1",
-            b"large"
-        ]),
+        request(
+            &mut peer,
+            RespVersion::Resp2,
+            &[
+                b"EVAL",
+                b"return redis.pcall('TOPK.RESERVE',KEYS[1],10000000)",
+                b"1",
+                b"large"
+            ]
+        ),
         b"+OK\r\n"
     );
+    peer.set_read_timeout(timeout).unwrap();
+    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
     assert_eq!(req(&[b"EXISTS", b"large"]), b":1\r\n");
     let seed = b"redis.call('TOPK.RESERVE',KEYS[1],3,100,3,0.9); redis.call('TOPK.INCRBY',KEYS[1],'alpha',5,'beta',2); return redis.call('TOPK.LIST',KEYS[1],'WITHCOUNT')";
     assert_eq!(
