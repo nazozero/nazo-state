@@ -31,30 +31,34 @@ fn lanes(dim: usize) -> Option<Dot> {
     None
 }
 
-// Dispatch once per flat block. Use the same fused lanes and reduction as
+// Dispatch once for the entire flat scan. Use the same fused lanes and reduction as
 // individual scores, including for queries with a scalar tail.
-pub(in crate::native::vector) fn scan_float(query: &[u8], rows: &[u8], mut visit: impl FnMut(f32)) {
+pub(in crate::native::vector) fn scan_float(
+    query: &[u8],
+    blocks: &[Vec<u8>],
+    mut visit: impl FnMut(f32),
+) {
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
     if let Some(dot) = lanes(query.len() / 4) {
         struct Scan<F>(Dot, F);
         impl<A: diskann_wide::Architecture, F: FnMut(f32)>
-            diskann_wide::arch::Target2<A, (), &[[u8; 4]], &[[u8; 4]]> for Scan<F>
+            diskann_wide::arch::Target2<A, (), &[[u8; 4]], &[Vec<u8>]> for Scan<F>
         {
             #[inline(always)]
-            fn run(mut self, arch: A, query: &[[u8; 4]], rows: &[[u8; 4]]) {
-                for row in rows.chunks_exact(query.len()) {
-                    (self.1)(1.0 - self.0.run(arch, query, row));
+            fn run(mut self, arch: A, query: &[[u8; 4]], blocks: &[Vec<u8>]) {
+                for block in blocks {
+                    for row in block.as_chunks::<4>().0.chunks_exact(query.len()) {
+                        (self.1)(1.0 - self.0.run(arch, query, row));
+                    }
                 }
             }
         }
-        return diskann_wide::arch::dispatch2(
-            Scan(dot, visit),
-            query.as_chunks::<4>().0,
-            rows.as_chunks::<4>().0,
-        );
+        return diskann_wide::arch::dispatch2(Scan(dot, visit), query.as_chunks::<4>().0, blocks);
     }
-    for row in rows.chunks_exact(query.len()) {
-        visit(1.0 - dot(query, row));
+    for block in blocks {
+        for row in block.chunks_exact(query.len()) {
+            visit(1.0 - dot(query, row));
+        }
     }
 }
 

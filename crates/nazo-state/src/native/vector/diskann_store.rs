@@ -631,13 +631,51 @@ fn flat_limit(enc: Quantization, dim: usize) -> usize {
 #[derive(Default)]
 struct Flat {
     ids: Vec<u64>,
-    bytes: Vec<u8>,
+    blocks: Vec<Vec<u8>>,
 }
 
 impl Flat {
-    fn allocated_bytes(&self) -> usize {
-        self.ids.capacity() * size_of::<u64>() + self.bytes.capacity()
+    // Keep the first allocation small. Each subsequent block holds as many
+    // whole rows as all preceding blocks together. This preserves contiguous
+    // scans over long runs without copying existing rows on growth.
+    fn location(i: usize, width: usize) -> (usize, usize) {
+        let first = (8 * 1024 / width).max(1);
+        match (i / first).checked_ilog2() {
+            None => (0, i * width),
+            Some(level) => (level as usize + 1, (i - (first << level)) * width),
+        }
     }
+
+    fn allocated_bytes(&self) -> usize {
+        self.ids.capacity() * size_of::<u64>()
+            + self.blocks.capacity() * size_of::<Vec<u8>>()
+            + self.blocks.iter().map(Vec::capacity).sum::<usize>()
+    }
+
+    fn push(&mut self, id: u64, raw: &[u8]) -> usize {
+        let count = self.ids.len();
+        let (block, _) = Self::location(count, raw.len());
+        let prev = self.ids.capacity();
+        self.ids.push(id);
+        let mut growth = (self.ids.capacity() - prev) * size_of::<u64>();
+        if block == self.blocks.len() {
+            let prev = self.blocks.capacity();
+            let capacity = count * raw.len();
+            self.blocks.push(Vec::with_capacity(capacity));
+            growth += (self.blocks.capacity() - prev) * size_of::<Vec<u8>>()
+                + self.blocks[block].capacity();
+        }
+        let bytes = &mut self.blocks[block];
+        let prev = bytes.capacity();
+        bytes.extend_from_slice(raw);
+        growth + (bytes.capacity() - prev)
+    }
+
+    fn row(&self, i: usize, width: usize) -> &[u8] {
+        let (block, offset) = Self::location(i, width);
+        &self.blocks[block][offset..offset + width]
+    }
+
     fn position(&self, id: u64) -> Option<usize> {
         // Append-only sets have dense one-based IDs. Deletes and restores
         // can change the order, so validate the hint before using it.
@@ -649,9 +687,19 @@ impl Flat {
     }
     fn remove(&mut self, i: usize, width: usize) {
         self.ids.swap_remove(i);
-        let last = self.bytes.len() - width;
-        self.bytes.copy_within(last.., i * width);
-        self.bytes.truncate(last);
+        let (last, _) = Self::location(self.ids.len(), width);
+        // Match ids.swap_remove across block boundaries. Keep the vacant
+        // tail for reuse until migration releases the flat storage.
+        let (before, tail) = self.blocks.split_at_mut(last);
+        let bytes = &mut tail[0];
+        let end = bytes.len() - width;
+        let (block, offset) = Self::location(i, width);
+        if block == last {
+            bytes.copy_within(end.., offset);
+        } else {
+            before[block][offset..offset + width].copy_from_slice(&bytes[end..]);
+        }
+        bytes.truncate(end);
     }
 }
 
@@ -677,7 +725,7 @@ pub(crate) struct NativeVector {
     pub(crate) enc: Quantization,
     pub(crate) uid: u64,
     start_vec: Vec<f32>,
-    index: VectorIndex,
+    index: OnceLock<VectorIndex>,
     flat: parking_lot::RwLock<Flat>,
     phase: AtomicU8,
     next_id: AtomicU64,
@@ -777,7 +825,7 @@ impl NativeVector {
         }
         let m = m.max(2);
         let ef = ef.max(1);
-        let index = VectorIndex::new(enc, dim, m, ef, start_vec)?;
+        super::encoding::norm(start_vec)?;
         let uid = RandomState::new().hash_one((dim, m, ef));
         Ok(Arc::new_cyclic(|owner| Self {
             owner: owner.clone(),
@@ -789,7 +837,7 @@ impl NativeVector {
             enc,
             uid,
             start_vec: start_vec.to_vec(),
-            index,
+            index: OnceLock::new(),
             flat: parking_lot::RwLock::default(),
             phase: AtomicU8::new(LINKED),
             next_id: AtomicU64::new(1),
@@ -816,7 +864,7 @@ impl NativeVector {
 
     pub(crate) fn memory_bytes(&self) -> usize {
         size_of::<Self>()
-            + self.index.allocated_bytes()
+            + self.index.get().map_or(0, VectorIndex::allocated_bytes)
             + self.meta_bytes.load(AOrd::Relaxed)
             + self.attr_bytes.load(AOrd::Relaxed)
     }
@@ -882,8 +930,18 @@ impl NativeVector {
         Ok(projection(values, self.dim))
     }
 
+    // Flat reads and writes need no DiskANN storage. The first transfer holds
+    // the flat write guard; parallel restore creates the graph before spawning.
+    fn graph(&self) -> io::Result<&VectorIndex> {
+        if let Some(index) = self.index.get() {
+            return Ok(index);
+        }
+        let index = VectorIndex::new(self.enc, self.dim, self.m, self.ef, &self.start_vec)?;
+        Ok(self.index.get_or_init(|| index))
+    }
+
     pub(super) fn link_slot(&self, slot: u32, values: &[f32]) -> io::Result<()> {
-        let VectorIndex::Float(index) = &self.index else {
+        let VectorIndex::Float(index) = self.graph()? else {
             unreachable!()
         };
         index
@@ -894,7 +952,7 @@ impl NativeVector {
 
     fn place(&self, id: u64, raw: &[u8]) -> io::Result<()> {
         let query = raw_to_encoded(self.enc, raw)?;
-        match (&self.index, query) {
+        match (self.graph()?, query) {
             (VectorIndex::Float(index), EncodedVec::Float(v)) if self.dim <= 1024 => {
                 let w = index.write().map_err(io::Error::other)?;
                 let slot = w.set(v.as_slice(), id).map_err(io::Error::other)?;
@@ -903,7 +961,7 @@ impl NativeVector {
                 }
                 Ok(())
             }
-            (_, query) => self.index.insert(id, &query),
+            (index, query) => index.insert(id, &query),
         }
     }
 
@@ -917,10 +975,7 @@ impl NativeVector {
             if current == FLAT && flat.ids.len() < flat_limit(self.enc, self.dim) {
                 // Count capacity changes here so another writer never waits for
                 // the migration lock just to publish its memory usage.
-                let before = flat.allocated_bytes();
-                flat.ids.push(id);
-                flat.bytes.extend_from_slice(raw);
-                let growth = flat.allocated_bytes() - before;
+                let growth = flat.push(id, raw);
                 if growth != 0 {
                     self.meta_bytes.fetch_add(growth, AOrd::Relaxed);
                 }
@@ -937,11 +992,11 @@ impl NativeVector {
     // deletes. Only remove the old row after DiskANN accepts it.
     fn link_row(&self, flat: &mut Flat, i: usize, inline: bool) -> io::Result<()> {
         let width = self.enc.bytes(self.dim);
-        let raw = &flat.bytes[i * width..(i + 1) * width];
+        let raw = flat.row(i, width);
         if inline {
             // A cold VLINKS needs the edges immediately. Queuing them would
             // start the write helpers just to wait for the same tiny batch.
-            self.index
+            self.graph()?
                 .insert(flat.ids[i], &raw_to_encoded(self.enc, raw)?)?;
         } else {
             self.place(flat.ids[i], raw)?;
@@ -978,7 +1033,7 @@ impl NativeVector {
             }
         }
         self.links.drain();
-        self.index.delete(id, self.ef)
+        self.graph()?.delete(id, self.ef)
     }
 
     fn raw_row(&self, id: u64) -> Option<Vec<u8>> {
@@ -986,28 +1041,28 @@ impl NativeVector {
             let flat = self.flat.read();
             if let Some(i) = flat.position(id) {
                 let width = self.enc.bytes(self.dim);
-                return Some(flat.bytes[i * width..(i + 1) * width].to_vec());
+                return Some(flat.row(i, width).to_vec());
             }
         }
-        self.index.get_raw_bytes(id)
+        self.index.get()?.get_raw_bytes(id)
     }
 
     fn for_each_row(&self, mut visit: impl FnMut(u64, &[u8])) {
-        if self.phase.load(AOrd::Acquire) != LINKED {
-            let flat = self.flat.read();
-            for (&id, row) in flat
-                .ids
+        // Keep the transfer guard until both partitions have been visited.
+        let flat = (self.phase.load(AOrd::Acquire) != LINKED).then(|| self.flat.read());
+        if let Some(flat) = &flat {
+            let width = self.enc.bytes(self.dim);
+            let rows = flat
+                .blocks
                 .iter()
-                .zip(flat.bytes.chunks_exact(self.enc.bytes(self.dim)))
-            {
+                .flat_map(|block| block.chunks_exact(width));
+            for (&id, row) in flat.ids.iter().zip(rows) {
                 visit(id, row);
             }
-            if self.phase.load(AOrd::Relaxed) != FLAT {
-                self.index.for_each_raw(visit);
-            }
-            return;
         }
-        self.index.for_each_raw(visit);
+        if let Some(index) = self.index.get() {
+            index.for_each_raw(visit);
+        }
     }
 
     /// Insert or replace `member`. Strict error propagation — never ignores DiskANN errors.
@@ -1259,11 +1314,14 @@ impl NativeVector {
             self.sync_accounting();
         }
         self.drain_links()?;
-        let nbr_ids = self.index.neighbor_ext_ids(id)?;
+        let Some(index) = self.index.get() else {
+            return Ok(None);
+        };
+        let nbr_ids = index.neighbor_ext_ids(id)?;
         let mut layer = Vec::with_capacity(nbr_ids.len());
         for nb_id in nbr_ids {
             if let Some(nb_name) = self.id_to_member.get(&nb_id).map(|r| r.name.to_vec())
-                && let Some(nb_raw) = self.index.get_raw_bytes(nb_id)
+                && let Some(nb_raw) = index.get_raw_bytes(nb_id)
             {
                 let emb_b = self.scoring_embedding(nb_id, &nb_raw);
                 let sim = f64::from(self.enc.similarity(self.dim, &emb_a, &emb_b));
@@ -1343,7 +1401,7 @@ impl NativeVector {
                 .then(|| self.flat.read());
             if let Some(flat) = block {
                 let mut i = 0;
-                super::encoding::scan_float(&q_emb.data, &flat.bytes, |dist| {
+                super::encoding::scan_float(&q_emb.data, &flat.blocks, |dist| {
                     consider(flat.ids[i], dist);
                     i += 1;
                 });
@@ -1362,16 +1420,16 @@ impl NativeVector {
                         && self.links.drain()
                     {
                         let q = raw_to_encoded(self.enc, &q_emb.data)?;
-                        let hits = self.index.search_ann(&q, opt.count, opt.ef, None)?;
-                        let reader = self
-                            .index
+                        let index = self.graph()?;
+                        let hits = index.search_ann(&q, opt.count, opt.ef, None)?;
+                        let reader = index
                             .reader()
                             .ok_or_else(|| io::Error::other("vector read failed"))?;
                         for (id, _) in hits {
                             reader.with_bytes(id, |raw| score(id, raw));
                         }
                     } else {
-                        self.index.for_each_raw(score);
+                        self.graph()?.for_each_raw(score);
                     }
                 }
             } else {
@@ -1425,14 +1483,15 @@ impl NativeVector {
         } else {
             opt.count
         };
+        let index = self.graph()?;
         let mut raw_hits = if let Some(f) = opt.filter {
             let pred = |id: &u64| self.attrs.get(id).is_some_and(|a| f.matches(a.as_slice()));
-            self.index.search_ann(&q_enc, k, l_search, Some(&pred))?
+            index.search_ann(&q_enc, k, l_search, Some(&pred))?
         } else {
-            self.index.search_ann(&q_enc, k, l_search, None)?
+            index.search_ann(&q_enc, k, l_search, None)?
         };
 
-        let reader = self.index.reader();
+        let reader = index.reader();
         if let Some(values) = tie_query
             && let Some(reader) = &reader
             && raw_hits.len() > opt.count
@@ -1642,7 +1701,7 @@ impl NativeVector {
     ) -> io::Result<()> {
         let (encoded, l2, range) = encode_vector(self.enc, self.dim, projected)?;
         let id = self.next_id.fetch_add(1, AOrd::Relaxed);
-        self.index.insert(id, &encoded)?;
+        self.graph()?.insert(id, &encoded)?;
         self.member_to_id.insert(member.to_vec(), id);
         self.id_to_member.insert(
             id,
@@ -1739,7 +1798,7 @@ impl NativeVector {
         let mut bytes = Vec::with_capacity(512);
         bytes.extend_from_slice(NZGR_MAGIC);
         bytes.extend_from_slice(&logical_crc.to_le_bytes());
-        self.index.export_graph_nodes(|internal, ext, links| {
+        self.graph()?.export_graph_nodes(|internal, ext, links| {
             bytes.extend_from_slice(&internal.to_le_bytes());
             bytes.extend_from_slice(&ext.unwrap_or(0).to_le_bytes());
             bytes.extend_from_slice(&(links.len() as u32).to_le_bytes());
@@ -1881,7 +1940,7 @@ impl PendingVectorRestore {
     }
 
     pub(crate) fn finish(
-        mut self,
+        self,
         meta: &[u8],
         dir: Option<&Path>,
     ) -> io::Result<(Arc<NativeVector>, bool)> {
@@ -1898,10 +1957,11 @@ impl PendingVectorRestore {
             nv
         } else if meta.is_empty() && self.rows.len() <= flat_limit(self.enc, self.dim) {
             let nv = self.empty_index()?;
-            let flat = Flat {
-                ids: self.rows.iter().map(|row| row.0).collect(),
-                bytes: std::mem::take(&mut self.raw),
-            };
+            let width = self.enc.bytes(self.dim);
+            let mut flat = Flat::default();
+            for (row, raw) in self.rows.iter().zip(self.raw.chunks_exact(width)) {
+                flat.push(row.0, raw);
+            }
             nv.meta_bytes
                 .fetch_add(flat.allocated_bytes(), AOrd::Relaxed);
             *nv.flat.write() = flat;
@@ -1914,10 +1974,10 @@ impl PendingVectorRestore {
                 .min(8)
                 .min(self.rows.len().div_ceil(4096))
                 .max(1);
+            let index = nv.graph()?;
             let build = |part: usize| -> io::Result<()> {
                 for i in (part..self.rows.len()).step_by(threads) {
-                    nv.index
-                        .insert(self.rows[i].0, &raw_to_encoded(self.enc, self.bytes(i))?)?;
+                    index.insert(self.rows[i].0, &raw_to_encoded(self.enc, self.bytes(i))?)?;
                 }
                 Ok(())
             };
@@ -2067,6 +2127,7 @@ impl PendingVectorRestore {
             return Err(bad());
         }
         let nv = self.empty_index()?;
+        let index = nv.graph()?;
         let mut links = Vec::new();
         scan(&mut |slot, id, bytes| {
             let Some(&(node, i)) = slots.get(slot).and_then(Option::as_ref) else {
@@ -2083,13 +2144,11 @@ impl PendingVectorRestore {
             }
             // DiskANN initializes its start point from the logical header.
             let raw = if id == 0 { &[][..] } else { self.bytes(i) };
-            nv.index
-                .restore_graph_node_raw(node, (id != 0).then_some(id), raw, &links)
+            index.restore_graph_node_raw(node, (id != 0).then_some(id), raw, &links)
         })?;
-        nv.index.finish_restore(next);
+        index.finish_restore(next);
         for (id, i) in pending {
-            nv.index
-                .insert(id, &raw_to_encoded(self.enc, self.bytes(i))?)?;
+            index.insert(id, &raw_to_encoded(self.enc, self.bytes(i))?)?;
         }
         Ok(nv)
     }

@@ -728,9 +728,12 @@ fn flat_scan_matches_individual_scores() {
         let rows: Vec<_> = (1..34)
             .map(|i| enc.encode(&make_vec(i, dim)).unwrap())
             .collect();
-        let bytes: Vec<u8> = rows.iter().flat_map(|r| r.data.iter().copied()).collect();
+        let blocks: Vec<Vec<u8>> = rows
+            .chunks(8)
+            .map(|part| part.iter().flat_map(|r| r.data.iter().copied()).collect())
+            .collect();
         let mut scores = Vec::new();
-        super::super::encoding::scan_float(&query.data, &bytes, |d| scores.push(d.to_bits()));
+        super::super::encoding::scan_float(&query.data, &blocks, |d| scores.push(d.to_bits()));
         assert_eq!(
             scores,
             rows.iter()
@@ -738,6 +741,33 @@ fn flat_scan_matches_individual_scores() {
                 .collect::<Vec<_>>()
         );
     }
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn direct_vector_rows_preserve_protection_and_expiry_after_restore() {
+    let dir = temp_dir("resident-key");
+    let keys: [&[u8]; 2] = [b"short", b"a long vector key with a packed suffix"];
+    let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+    let db = Native::new(&store);
+    for key in keys {
+        assert!(db.vadd(key, b"member", &[1., 2.]).unwrap());
+        assert!(db.pexpire(key, 600_000).unwrap());
+        assert_eq!(db.set_no_evict(key, true).unwrap(), Some(true));
+    }
+    store.checkpoint().unwrap();
+    drop(store);
+    let store = WriteStore::open_with_shards(&dir, 2).unwrap();
+    let db = Native::new(&store);
+    for key in keys {
+        assert_eq!(db.vcard(key).unwrap(), 1);
+        assert!(db.ttl(key).unwrap() > 0);
+        assert_eq!(db.no_evict(key).unwrap(), Some(true));
+        assert!(db.vrem(key, b"member").unwrap());
+        assert!(!db.exists(key).unwrap());
+    }
+    drop(store);
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[cfg(feature = "persistence")]
@@ -859,6 +889,36 @@ fn partial_graph_and_flat_prefix_contribute_to_the_same_top_k() {
 }
 
 #[test]
+fn flat_blocks_swap_and_reuse_whole_rows() {
+    for width in [19, 512, 8193] {
+        let mut flat = super::Flat::default();
+        let rows = (1..)
+            .find(|&i| super::Flat::location(i, width).0 == 1)
+            .unwrap();
+        let mut charged = 0;
+        let append = |flat: &mut super::Flat, id: usize| {
+            let mut bytes = vec![id as u8; width];
+            bytes[..8].copy_from_slice(&(id as u64).to_le_bytes());
+            flat.push(id as u64, &bytes)
+        };
+        for i in 0..=rows * 8 {
+            charged += append(&mut flat, i);
+        }
+        assert_eq!(charged, flat.allocated_bytes());
+        flat.remove(0, width);
+        flat.remove(rows, width);
+        assert_eq!(append(&mut flat, rows * 9), 0);
+        assert_eq!(append(&mut flat, rows * 10), 0);
+        for (i, id) in flat.ids.iter().enumerate() {
+            let row = flat.row(i, width);
+            assert_eq!(row[..8], id.to_le_bytes());
+            assert!(row[8..].iter().all(|&byte| byte == *id as u8));
+        }
+        assert_eq!(charged, flat.allocated_bytes());
+    }
+}
+
+#[test]
 fn flat_rows_migrate_once_across_overwrites_and_deletes() {
     use std::sync::atomic::Ordering;
     for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
@@ -879,7 +939,9 @@ fn flat_rows_migrate_once_across_overwrites_and_deletes() {
         }
         assert_eq!(nv.phase.load(Ordering::Acquire), super::FLAT);
         assert_eq!(nv.flat.read().ids.len(), limit);
+        assert!(nv.index.get().is_none());
         assert!(add(limit));
+        assert!(nv.index.get().is_some());
         assert_eq!(nv.flat.read().ids.len(), limit - 1);
         // The newest and oldest rows now have different owners.
         for i in [0, limit] {
@@ -1000,6 +1062,7 @@ fn cold_links_keep_every_flat_member_and_release_flat_capacity() {
         for i in 0..count {
             nv.vadd(&i.to_le_bytes(), &make_vec(i, 33), None).unwrap();
         }
+        assert!(nv.index.get().is_none());
         let capacity = nv.flat.read().allocated_bytes();
         let before = nv.meta_bytes.load(std::sync::atomic::Ordering::Relaxed);
         // The first vector is also the hidden start point. Depending on
@@ -1014,6 +1077,8 @@ fn cold_links_keep_every_flat_member_and_release_flat_capacity() {
                 assert!(left >= count - nv.m - 1 && left < count);
                 assert!(
                     nv.index
+                        .get()
+                        .unwrap()
                         .get_raw_bytes(*nv.member_to_id.get(member.as_slice()).unwrap())
                         .is_some()
                 );

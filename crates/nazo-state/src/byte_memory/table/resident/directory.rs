@@ -109,6 +109,49 @@ impl ResidentVector {
 }
 
 #[cfg(feature = "vector")]
+impl super::Table {
+    // Publish a resident row directly. A canonical image can already occupy
+    // the key during promotion; replace it under the same table write guard.
+    pub(in crate::byte_memory) fn install_vector(
+        &mut self,
+        hasher: &RandomState,
+        hash: u64,
+        key: &[u8],
+        vector: ResidentVector,
+        deadline: Option<super::Instant>,
+        protected: bool,
+    ) {
+        use super::{Heap, Packed, SHORT_KEY, Storage};
+        let old = self.find(hash, key);
+        let word = self.capture_access(old);
+        self.touch(key);
+        if let Some(bucket) = old {
+            self.remove(bucket);
+        }
+        let value = Box::new(Container::Vector(vector));
+        if key.len() <= SHORT_KEY {
+            let mut body = Heap::owned(key, Vec::new());
+            body.data = Payload::Native(value);
+            body.set_no_evict(protected);
+            self.heap.insert_body(hasher, hash, body, None);
+            if deadline.is_some() {
+                let slot = self.heap.find(hash, key).expect("inserted vector");
+                self.assign_heap_deadline(slot, deadline);
+            }
+        } else {
+            // The resident vector owns the suffix and has no inline bytes.
+            let mut body = Packed {
+                bytes: Payload::Native(value),
+                value_len: 0,
+            };
+            body.set_no_evict(protected);
+            self.long.insert_body(hasher, hash, body, deadline);
+        }
+        self.finish_access(hash, key, word, true);
+    }
+}
+
+#[cfg(feature = "vector")]
 impl Drop for ResidentVector {
     fn drop(&mut self) {
         let _ = invalidate_image(&mut self.image, &self.totals);

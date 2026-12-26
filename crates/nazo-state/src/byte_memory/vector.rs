@@ -2,7 +2,7 @@
 //! Enforces strict post-WAL error propagation (`on_post_wal_err`), atomic last-element
 //! `VREM` key deletion under `table.write()`, O(1) `Totals` accounting, and WATCH touch.
 
-use super::{ByteStore, Table, table::resident::Container, table::resident::ResidentVector};
+use super::{ByteStore, Table, table::resident::ResidentVector};
 #[cfg(feature = "persistence")]
 use crate::native::vector::diskann_store::u8_to_quant;
 use crate::native::{
@@ -30,20 +30,13 @@ impl ByteStore {
         deadline: Option<Instant>,
         no_evict: bool,
     ) {
-        let placeholder = [0u8; 256];
-        let _ = table.put(&self.hash, hash, None, key, &placeholder, deadline);
-        if let Some(bucket) = table.find(hash, key) {
-            if no_evict {
-                table.set_no_evict(bucket, true);
-            }
-            let suffix: Box<[u8]> = if key.len() > super::table::SHORT_KEY {
-                key.to_vec().into_boxed_slice()
-            } else {
-                Box::new([])
-            };
-            let rv = ResidentVector::new(nv, suffix, self.totals.clone());
-            let _ = table.install_directory(bucket, Container::Vector(rv));
-        }
+        let suffix = if key.len() > super::table::SHORT_KEY {
+            Box::from(key)
+        } else {
+            Box::default()
+        };
+        let rv = ResidentVector::new(nv, suffix, self.totals.clone());
+        table.install_vector(&self.hash, hash, key, rv, deadline, no_evict);
     }
 
     fn promote_canonical_if_needed(
@@ -194,8 +187,6 @@ impl ByteStore {
         let nv = NativeVector::from_first(vector, target_dim, opt.m, opt.ef, opt.quantization)?;
         let added = apply(&nv, None, false)?;
         self.install_vector_locked(&mut table, hash, key, nv, None, false);
-        #[cfg(feature = "key-watch")]
-        table.watches.touch(key);
         Ok(Some(added))
     }
 
