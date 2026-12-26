@@ -1,170 +1,195 @@
 use super::TermKind;
+use std::borrow::Cow;
 
 pub(super) fn length(raw: &[u8]) -> usize {
     std::str::from_utf8(raw).map_or(raw.len(), |s| s.chars().count())
 }
-fn units(raw: &[u8]) -> Vec<u32> {
-    std::str::from_utf8(raw).map_or_else(
-        |_| raw.iter().map(|&b| u32::from(b)).collect(),
-        |s| s.chars().map(u32::from).collect(),
-    )
-}
-pub(super) fn matches(kind: TermKind, needle: &[u8], word: &[u8]) -> bool {
-    match kind {
-        TermKind::Word => needle == word,
-        TermKind::Never => false,
-        TermKind::Affix {
-            leading: false,
-            trailing: true,
-        } => word.starts_with(needle),
-        TermKind::Affix {
-            leading: true,
-            trailing: false,
-        } => word.ends_with(needle),
-        TermKind::Affix {
-            leading: true,
-            trailing: true,
-        } => needle.is_empty() || word.windows(needle.len()).any(|part| part == needle),
-        TermKind::Affix {
-            leading: false,
-            trailing: false,
-        } => needle == word,
-        TermKind::Fuzzy(distance) => fuzzy(needle, word, distance as usize),
-        TermKind::Glob => glob(needle, word),
-    }
-}
-fn fuzzy(query: &[u8], word: &[u8], limit: usize) -> bool {
-    let query = units(query);
-    // Fuzzy dictionary traversal folds stored runes as well as the query.
-    // Ordinary TEXT words are already lowercased, while phonetic codes and
-    // synonym identifiers can retain capitals in the same dictionary.
-    let word: Vec<u32> = std::str::from_utf8(word).map_or_else(
-        |_| {
-            word.iter()
-                .map(|byte| u32::from(byte.to_ascii_lowercase()))
-                .collect()
-        },
-        |word| {
-            word.chars()
-                .flat_map(char::to_lowercase)
-                .map(u32::from)
-                .collect()
-        },
-    );
-    within::<false, _>(&query, &word, limit)
+
+pub(super) enum Pattern<'a> {
+    Word(Cow<'a, [u8]>),
+    Prefix(Cow<'a, [u8]>),
+    Suffix(Cow<'a, [u8]>),
+    Contains(Cow<'a, [u8]>),
+    Fuzzy(Vec<char>, usize),
+    Glob(Vec<Part>),
+    Never,
 }
 
-/// Spelling accepts adjacent transpositions. Fuzzy terms use ordinary
-/// Levenshtein distance after folding the candidate.
-pub fn spelling_matches(query: &[char], text: &str, limit: usize) -> bool {
-    let word: smallvec::SmallVec<[char; 32]> = text.chars().collect();
-    within::<true, _>(query, &word, limit)
-}
-
-fn within<const TRANSPOSE: bool, T: Eq>(query: &[T], word: &[T], limit: usize) -> bool {
-    if limit >= query.len().max(word.len()) {
-        return true;
-    }
-    if query.len().abs_diff(word.len()) > limit {
-        return false;
-    }
-    let mut previous: Vec<_> = (0..=word.len()).map(|n| n.min(limit + 1)).collect();
-    let mut current = vec![limit + 1; word.len() + 1];
-    let mut prior = if TRANSPOSE {
-        current.clone()
-    } else {
-        Vec::new()
-    };
-    for (i, letter) in query.iter().enumerate() {
-        let row = i + 1;
-        let start = row.saturating_sub(limit).max(1);
-        let end = row.saturating_add(limit).min(word.len());
-        current[0] = row.min(limit + 1);
-        if start > 1 {
-            current[start - 1] = limit + 1;
-        }
-        let mut best = current[0];
-        for at in start..=end {
-            current[at] = (previous[at] + 1)
-                .min(current[at - 1] + 1)
-                .min(previous[at - 1] + usize::from(letter != &word[at - 1]));
-            if TRANSPOSE
-                && i > 0
-                && at > 1
-                && letter == &word[at - 2]
-                && query[i - 1] == word[at - 1]
-            {
-                current[at] = current[at].min(prior[at - 2] + 1);
+impl<'a> Pattern<'a> {
+    pub(super) fn new(kind: TermKind, needle: Cow<'a, [u8]>) -> Self {
+        match kind {
+            TermKind::Word
+            | TermKind::Affix {
+                leading: false,
+                trailing: false,
+            } => Self::Word(needle),
+            TermKind::Affix {
+                leading: false,
+                trailing: true,
+            } => Self::Prefix(needle),
+            TermKind::Affix {
+                leading: true,
+                trailing: false,
+            } => Self::Suffix(needle),
+            TermKind::Affix {
+                leading: true,
+                trailing: true,
+            } => Self::Contains(needle),
+            TermKind::Never => Self::Never,
+            TermKind::Fuzzy(distance) => {
+                let query = match std::str::from_utf8(&needle) {
+                    Ok(s) => s.chars().collect(),
+                    Err(_) => needle.iter().copied().map(char::from).collect(),
+                };
+                Self::Fuzzy(query, distance.into())
             }
-            best = best.min(current[at]);
+            TermKind::Glob => Self::Glob(match std::str::from_utf8(&needle) {
+                Ok(s) => parts(s.chars()),
+                Err(_) => parts(needle.iter().copied().map(char::from)),
+            }),
         }
-        if end < word.len() {
-            current[end + 1] = limit + 1;
+    }
+
+    pub(super) fn matches(&self, word: &[u8]) -> bool {
+        match self {
+            Self::Word(s) => s.as_ref() == word,
+            Self::Prefix(s) => word.starts_with(s),
+            Self::Suffix(s) => word.ends_with(s),
+            Self::Contains(s) => {
+                s.is_empty() || word.windows(s.len()).any(|part| part == s.as_ref())
+            }
+            Self::Never => false,
+            // Dictionary entries can retain uppercase phonetic codes or synonyms.
+            Self::Fuzzy(query, limit) => {
+                if !word.is_ascii()
+                    && let Ok(s) = std::str::from_utf8(word)
+                {
+                    within::<false>(query, s.chars().flat_map(char::to_lowercase), *limit)
+                } else {
+                    word.len().abs_diff(query.len()) <= *limit
+                        && within::<false>(
+                            query,
+                            word.iter().map(|b| char::from(b.to_ascii_lowercase())),
+                            *limit,
+                        )
+                }
+            }
+            Self::Glob(parts) => match std::str::from_utf8(word) {
+                Ok(s) => glob(parts, s.chars()),
+                Err(_) => glob(parts, word.iter().copied().map(char::from)),
+            },
+        }
+    }
+}
+
+/// SPELLCHECK includes adjacent transpositions.
+///
+/// # Panics
+/// Panics if the caller exceeds the SPELLCHECK limit of four edits.
+pub fn spelling_matches(query: &[char], text: &str, limit: usize) -> bool {
+    text.chars().count().abs_diff(query.len()) <= limit
+        && within::<true>(query, text.chars(), limit)
+}
+
+// Fuzzy queries allow three edits and SPELLCHECK four. Store only the
+// diagonals within the limit, with one sentinel column on either side.
+fn within<const TRANSPOSE: bool>(
+    query: &[char],
+    word: impl Iterator<Item = char>,
+    limit: usize,
+) -> bool {
+    const MAX: usize = 4;
+    assert!(limit <= MAX);
+    let center = limit + 1;
+    // Rotate references, not the contents of the three rows.
+    let mut rows = [[center; 2 * MAX + 3]; 3];
+    let [mut prior, mut previous, mut current] = rows.each_mut();
+    for offset in 0..=limit {
+        previous[center + offset] = offset;
+    }
+    let mut last = None;
+    let mut row = 0;
+    for letter in word {
+        row += 1;
+        if row > query.len() + limit {
+            return false;
+        }
+        let start = row.saturating_sub(limit).max(1);
+        let end = (row + limit).min(query.len());
+        let mut best = row.min(center);
+        current[center + start - row - 1] = best;
+        for col in start..=end {
+            // The same diagonal in the previous row ends one character earlier.
+            let at = center + col - row;
+            let mut cost = (previous[at + 1] + 1)
+                .min(current[at - 1] + 1)
+                .min(previous[at] + usize::from(letter != query[col - 1]));
+            if TRANSPOSE && col > 1 && letter == query[col - 2] && last == Some(query[col - 1]) {
+                cost = cost.min(prior[at] + 1);
+            }
+            current[at] = cost;
+            best = best.min(cost);
         }
         if best > limit {
             return false;
         }
         if TRANSPOSE {
+            last = Some(letter);
             std::mem::swap(&mut prior, &mut previous);
         }
         std::mem::swap(&mut current, &mut previous);
     }
-    previous[word.len()] <= limit
+    query.len().abs_diff(row) <= limit && previous[center + query.len() - row] <= limit
 }
-#[derive(Clone, Copy)]
-enum Part {
+
+pub(super) enum Part {
     Star,
     Any,
-    Literal(u32),
+    Literal(char),
 }
-fn glob(pattern: &[u8], word: &[u8]) -> bool {
-    let mut escaped = false;
-    let pattern: Vec<_> = units(pattern)
-        .into_iter()
-        .filter_map(|c| {
-            if c == u32::from(b'\\') && !escaped {
-                escaped = true;
-                return None;
-            }
-            let part = if !escaped && c == u32::from(b'*') {
-                Part::Star
-            } else if !escaped && c == u32::from(b'?') {
-                Part::Any
-            } else {
-                Part::Literal(c)
-            };
-            escaped = false;
-            Some(part)
-        })
-        .collect();
-    let word = units(word);
-    let (mut at, mut pos, mut star) = (0, 0, None);
-    while pos < word.len() {
+
+fn parts(mut chars: impl Iterator<Item = char>) -> Vec<Part> {
+    let mut parts = Vec::with_capacity(chars.size_hint().0);
+    while let Some(c) = chars.next() {
+        parts.push(match c {
+            '*' => Part::Star,
+            '?' => Part::Any,
+            '\\' => match chars.next() {
+                Some(literal) => Part::Literal(literal),
+                None => break,
+            },
+            _ => Part::Literal(c),
+        });
+    }
+    parts
+}
+
+fn glob(pattern: &[Part], mut word: impl Iterator<Item = char> + Clone) -> bool {
+    let mut at = 0;
+    let mut star = None;
+    while let Some(c) = word.clone().next() {
         match pattern.get(at) {
-            Some(Part::Any) => {
-                at += 1;
-                pos += 1;
-            }
-            Some(Part::Literal(c)) if *c == word[pos] => {
-                at += 1;
-                pos += 1;
-            }
             Some(Part::Star) => {
                 at += 1;
-                star = Some((at, pos));
+                if at == pattern.len() {
+                    return true;
+                }
+                star = Some((at, word.clone()));
+                continue;
             }
+            Some(Part::Any) => at += 1,
+            Some(Part::Literal(literal)) if *literal == c => at += 1,
             _ => {
-                let Some((after, consumed)) = star.as_mut() else {
+                let Some((after, retry)) = &mut star else {
                     return false;
                 };
-                *consumed += 1;
-                pos = *consumed;
+                retry.next();
+                word = retry.clone();
                 at = *after;
+                continue;
             }
         }
+        word.next();
     }
-    while matches!(pattern.get(at), Some(Part::Star)) {
-        at += 1;
-    }
-    at == pattern.len()
+    pattern[at..].iter().all(|part| matches!(part, Part::Star))
 }

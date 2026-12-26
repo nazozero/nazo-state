@@ -20,13 +20,11 @@ fn binary_glob_without_recursive_backtracking() {
 
 #[test]
 fn key_and_acl_patterns_preserve_unsigned_ranges_and_work_limits() {
+    let range = ByteGlob::new(b"[\x7f-\x80]");
     for byte in 0..=u8::MAX {
-        assert_eq!(
-            binary_matches(b"[\x7f-\x80]", &[byte]),
-            matches!(byte, 127 | 128)
-        );
+        assert_eq!(member_matches(&range, &[byte]), matches!(byte, 127 | 128));
     }
-    assert!(binary_matches(b"*", b""));
+    assert!(member_matches(&ByteGlob::new(b"*"), b""));
     let compiled = ByteGlob::new(b"*z");
     let mut budget = 3;
     assert!(matches(&compiled, b"az", &mut budget).unwrap());
@@ -35,5 +33,5 @@ fn key_and_acl_patterns_preserve_unsigned_ranges_and_work_limits() {
         matches(&compiled, b"z", &mut budget).unwrap_err().kind(),
         io::ErrorKind::InvalidInput
     );
-    assert!(!binary_matches(b"*z", &vec![b'a'; MATCH_WORK]));
+    assert!(!member_matches(&compiled, &vec![b'a'; MATCH_WORK]));
 }

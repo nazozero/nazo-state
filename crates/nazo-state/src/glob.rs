@@ -6,6 +6,7 @@ const STAR: u16 = 257;
 const CLASS: u16 = 258;
 const NEVER: u16 = 259;
 
+#[derive(Clone, PartialEq)]
 pub struct ByteGlob(Vec<u16>);
 
 impl ByteGlob {
@@ -100,24 +101,33 @@ impl ByteGlob {
         if key.is_empty() {
             return self.0.is_empty();
         }
-        self.run(key, || Some(())).unwrap()
+        self.run(key, false, None).unwrap()
     }
 
     /// Charge each matching step, including retries. None means the budget ran out.
     #[inline]
     pub fn matches_with_budget(&self, key: &[u8], budget: &mut usize) -> Option<bool> {
-        self.run(key, || {
-            *budget = budget.checked_sub(1)?;
-            Some(())
-        })
+        self.run(key, false, Some(budget))
+    }
+
+    /// Match an already lowercased pattern against ASCII-folded input.
+    pub fn matches_ascii_lowercase(&self, key: &[u8], mut budget: usize) -> bool {
+        self.run(key, true, Some(&mut budget)).unwrap_or(false)
     }
 
     #[inline]
-    fn run(&self, key: &[u8], mut step: impl FnMut() -> Option<()>) -> Option<bool> {
+    fn run(&self, key: &[u8], fold: bool, mut budget: Option<&mut usize>) -> Option<bool> {
         let (mut i, mut j) = (0, 0);
         let mut star = None;
         while let Some(&value) = key.get(j) {
-            step()?;
+            if let Some(remaining) = budget.as_deref_mut() {
+                *remaining = remaining.checked_sub(1)?;
+            }
+            let value = if fold {
+                value.to_ascii_lowercase()
+            } else {
+                value
+            };
             let token = self.0.get(i).copied().unwrap_or(NEVER);
             if token == STAR {
                 i += 1;

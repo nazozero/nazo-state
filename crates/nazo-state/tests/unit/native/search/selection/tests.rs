@@ -977,12 +977,64 @@ fn bounded_edits_match_full_matrix_with_and_without_swaps() {
             for limit in 0..=4 {
                 assert_eq!(pattern::spelling_matches(&q, b, limit), swapped <= limit);
                 assert_eq!(
-                    pattern::matches(TermKind::Fuzzy(limit as u8), a.as_bytes(), b.as_bytes()),
+                    pattern::Pattern::new(TermKind::Fuzzy(limit as u8), a.as_bytes().into())
+                        .matches(b.as_bytes()),
                     plain <= limit
                 );
             }
         }
     }
-    assert!(pattern::matches(TermKind::Fuzzy(0), b"a\xff", b"A\xff"));
+    assert!(
+        pattern::Pattern::new(TermKind::Fuzzy(0), b"a\xff".as_slice().into()).matches(b"A\xff")
+    );
     assert!(!pattern::spelling_matches(&['a'], "A", 0));
+}
+
+#[test]
+fn prepared_patterns_keep_unicode_folding_and_binary_fallback() {
+    use pattern::Pattern;
+    let glob = Pattern::new(TermKind::Glob, br"*a?b\*".as_slice().into());
+    assert!(glob.matches("aa界b*".as_bytes()));
+    assert!(glob.matches(b"a\xffb*"));
+    assert!(!glob.matches(b"a12b*"));
+    let folded = Pattern::new(TermKind::Fuzzy(0), "i\u{307}".as_bytes().into());
+    assert!(folded.matches("İ".as_bytes()));
+}
+
+#[test]
+fn spelling_band_handles_long_words_and_both_edges() {
+    let middle = "界".repeat(500);
+    let query: Vec<_> = middle.chars().collect();
+    for extra in ["abcd", "abcde"] {
+        let longer = format!("{extra}{middle}");
+        let expected = extra.len() == 4;
+        assert_eq!(pattern::spelling_matches(&query, &longer, 4), expected);
+        let reverse: Vec<_> = longer.chars().collect();
+        assert_eq!(pattern::spelling_matches(&reverse, &middle, 4), expected);
+    }
+}
+
+#[test]
+fn positional_patterns_reuse_targets_across_documents() {
+    let index = index(&[
+        b"hello world",
+        b"hella world",
+        b"world hello",
+        b"hello gap world",
+    ]);
+    for query in [b"w'hell?' world".as_slice(), b"%hello% world"] {
+        let options = QueryOptions {
+            dialect: 2,
+            slop: Some(0),
+            in_order: true,
+            ..Default::default()
+        };
+        let names: BTreeSet<_> = index
+            .query_with_options(query, None, options)
+            .unwrap()
+            .into_iter()
+            .map(|hit| hit.name.to_vec())
+            .collect();
+        assert_eq!(names, BTreeSet::from([b"d:0".to_vec(), b"d:1".to_vec()]));
+    }
 }

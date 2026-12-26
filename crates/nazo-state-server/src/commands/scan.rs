@@ -7,7 +7,7 @@ use nazo_state::ByteGlob;
 use std::io;
 
 const SOFT_REPLY_BYTES: usize = 64 * 1024;
-const MATCH_WORK: usize = 1 << 20;
+pub(super) const MATCH_WORK: usize = 1 << 20;
 
 pub(crate) fn config_pattern_matches(input: &[u8], key: &[u8]) -> bool {
     if input.eq_ignore_ascii_case(key) {
@@ -122,11 +122,7 @@ pub(crate) fn run(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Resul
     Ok(())
 }
 
-pub(crate) fn binary_matches(glob: &[u8], key: &[u8]) -> bool {
-    member_matches(&ByteGlob::new(glob), key)
-}
-
-pub(super) fn member_matches(pattern: &ByteGlob, key: &[u8]) -> bool {
+pub(crate) fn member_matches(pattern: &ByteGlob, key: &[u8]) -> bool {
     let mut work = MATCH_WORK;
     pattern.matches_with_budget(key, &mut work).unwrap_or(false)
 }

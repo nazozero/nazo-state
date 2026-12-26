@@ -1,12 +1,46 @@
 use super::{Denied, digest};
 use crate::{commands, resp::Args};
+use nazo_state::ByteGlob;
 use std::collections::BTreeSet;
+
+// ACL output and PSUBSCRIBE compare the original bytes, even for equivalent globs.
+#[derive(Clone, PartialEq)]
+pub(super) struct Pattern {
+    raw: Box<[u8]>,
+    glob: ByteGlob,
+}
+
+impl Pattern {
+    fn new(raw: &[u8]) -> Self {
+        Self {
+            raw: raw.into(),
+            glob: ByteGlob::new(raw),
+        }
+    }
+
+    fn matches(&self, value: &[u8]) -> bool {
+        commands::scan::member_matches(&self.glob, value)
+    }
+
+    #[cfg(feature = "search")]
+    pub(super) fn covers_prefix(&self, prefix: &[u8]) -> bool {
+        let Some(before_star) = self.raw.strip_suffix(b"*") else {
+            return false;
+        };
+        let escapes = before_star
+            .iter()
+            .rev()
+            .take_while(|&&byte| byte == b'\\')
+            .count();
+        escapes.is_multiple_of(2) && self.matches(prefix)
+    }
+}
 
 #[derive(Clone, Default, PartialEq)]
 pub(super) struct Selector {
     pub commands: Vec<(bool, Vec<u8>)>,
-    pub keys: Vec<(u8, Vec<u8>)>,
-    pub channels: Vec<Vec<u8>>,
+    pub keys: Vec<(u8, Pattern)>,
+    pub channels: Vec<Pattern>,
 }
 #[derive(Clone, PartialEq)]
 pub(super) struct Settings {
@@ -36,20 +70,24 @@ impl Settings {
             nopass: true,
             root: Selector {
                 commands: vec![(true, b"@all".to_vec())],
-                keys: vec![(3, b"*".to_vec())],
-                channels: vec![b"*".to_vec()],
+                keys: vec![(3, Pattern::new(b"*"))],
+                channels: vec![Pattern::new(b"*")],
             },
             ..Default::default()
         }
     }
     pub fn unrestricted(&self) -> bool {
-        self.root.commands == [(true, b"@all".to_vec())]
+        matches!(self.root.commands.as_slice(), [(true, name)] if name == b"@all")
             && self
                 .root
                 .keys
                 .iter()
-                .any(|(access, pattern)| *access == 3 && pattern == b"*")
-            && self.root.channels.iter().any(|pattern| pattern == b"*")
+                .any(|(access, pattern)| *access == 3 && pattern.raw.as_ref() == b"*")
+            && self
+                .root
+                .channels
+                .iter()
+                .any(|pattern| pattern.raw.as_ref() == b"*")
     }
     pub fn apply(&mut self, words: &[&[u8]]) -> Result<(), (Vec<u8>, &'static str)> {
         let mut i = 0;
@@ -126,11 +164,9 @@ impl Settings {
         std::iter::once(&self.root)
             .chain(&self.selectors)
             .any(|selector| {
-                selector
-                    .keys
-                    .iter()
-                    .any(|(granted, pattern)| granted & access == access && pattern == b"*")
-                    && selector.check(args).is_ok()
+                selector.keys.iter().any(|(granted, pattern)| {
+                    granted & access == access && pattern.raw.as_ref() == b"*"
+                }) && selector.check(args).is_ok()
             })
     }
     #[cfg(feature = "timeseries")]
@@ -138,9 +174,10 @@ impl Settings {
         std::iter::once(&self.root)
             .chain(&self.selectors)
             .any(|selector| {
-                selector.keys.iter().any(|(granted, pattern)| {
-                    granted & access == access && commands::scan::binary_matches(pattern, key)
-                })
+                selector
+                    .keys
+                    .iter()
+                    .any(|(granted, pattern)| granted & access == access && pattern.matches(key))
             })
     }
     pub fn check(&self, args: Args<'_>) -> Result<(), Denied> {
@@ -173,12 +210,12 @@ impl Selector {
             }
             b"allkeys" | b"~*" => {
                 self.keys.clear();
-                self.keys.push((3, b"*".to_vec()));
+                self.keys.push((3, Pattern::new(b"*")));
             }
             b"resetkeys" => self.keys.clear(),
             b"allchannels" | b"&*" => {
                 self.channels.clear();
-                self.channels.push(b"*".to_vec());
+                self.channels.push(Pattern::new(b"*"));
             }
             b"resetchannels" => self.channels.clear(),
             _ if matches!(word.first(), Some(b'+' | b'-')) => {
@@ -210,25 +247,33 @@ impl Selector {
                 } else {
                     return Err("Syntax error");
                 };
-                if self.keys.iter().any(|(a, p)| *a == 3 && p == b"*") {
+                if self
+                    .keys
+                    .iter()
+                    .any(|(a, p)| *a == 3 && p.raw.as_ref() == b"*")
+                {
                     return Err(
                         "Adding a pattern after the * pattern (or the 'allkeys' flag) is not valid and does not have any effect. Try 'resetkeys' to start with an empty list of patterns",
                     );
                 }
-                if let Some((old, _)) = self.keys.iter_mut().find(|(_, old)| old == pattern) {
+                if let Some((old, _)) = self
+                    .keys
+                    .iter_mut()
+                    .find(|(_, old)| old.raw.as_ref() == pattern)
+                {
                     *old |= access;
                 } else {
-                    self.keys.push((access, pattern.to_vec()));
+                    self.keys.push((access, Pattern::new(pattern)));
                 }
             }
             _ if word.starts_with(b"&") => {
-                if self.channels.iter().any(|p| p == b"*") {
+                if self.channels.iter().any(|p| p.raw.as_ref() == b"*") {
                     return Err(
                         "Adding a pattern after the * pattern (or the 'allchannels' flag) is not valid and does not have any effect. Try 'resetchannels' to start with an empty list of channels",
                     );
                 }
-                if !self.channels.iter().any(|p| p == &word[1..]) {
-                    self.channels.push(word[1..].to_vec());
+                if !self.channels.iter().any(|p| p.raw.as_ref() == &word[1..]) {
+                    self.channels.push(Pattern::new(&word[1..]));
                 }
             }
             _ => return Err("Syntax error"),
@@ -274,9 +319,11 @@ impl Selector {
                     .iter()
                     .any(|flag| flag == "update" || flag == "insert" || flag == "delete");
                 let required = u8::from(read) | (u8::from(write) << 1);
-                if !self.keys.iter().any(|(access, pattern)| {
-                    access & required == required && commands::scan::binary_matches(pattern, key)
-                }) {
+                if !self
+                    .keys
+                    .iter()
+                    .any(|(access, pattern)| access & required == required && pattern.matches(key))
+                {
                     return Err(Denied::Key(key.to_vec()));
                 }
             }
@@ -297,9 +344,9 @@ impl Selector {
             let pattern_subscription = verb.eq_ignore_ascii_case(b"PSUBSCRIBE");
             if !self.channels.iter().any(|pattern| {
                 if pattern_subscription {
-                    pattern == b"*" || pattern == channel
+                    pattern.raw.as_ref() == b"*" || pattern.raw.as_ref() == channel
                 } else {
-                    commands::scan::binary_matches(pattern, channel)
+                    pattern.matches(channel)
                 }
             }) {
                 return Err(Denied::Channel(channel.to_vec()));
@@ -333,7 +380,7 @@ impl Selector {
                     2 => b"%W~".to_vec(),
                     _ => b"~".to_vec(),
                 };
-                text.extend_from_slice(pattern);
+                text.extend_from_slice(&pattern.raw);
                 text
             })
             .collect::<Vec<_>>()
@@ -344,7 +391,7 @@ impl Selector {
             .iter()
             .map(|pattern| {
                 let mut value = vec![b'&'];
-                value.extend_from_slice(pattern);
+                value.extend_from_slice(&pattern.raw);
                 value
             })
             .collect::<Vec<_>>()
