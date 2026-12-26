@@ -714,7 +714,7 @@ fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io:
             let allowed = |row: &Row| {
                 patterns
                     .iter()
-                    .any(|pattern| crate::commands::scan::binary_matches(pattern, &row.key))
+                    .any(|pattern| crate::commands::scan::member_matches(pattern, &row.key))
             };
             if query.skip_denied {
                 rows.retain(allowed);
@@ -739,7 +739,7 @@ fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io:
         }
     })
 }
-fn read_patterns(frame: Frame<'_>) -> io::Result<Vec<Vec<u8>>> {
+fn read_patterns(frame: Frame<'_>) -> io::Result<Vec<nazo_state::ByteGlob>> {
     if matches!(frame, Frame::NullBulk | Frame::NullArray | Frame::Null) {
         return Err(error(
             "NOPERM Multi-keys command failed. User does not exist on the shard",
@@ -764,7 +764,7 @@ fn read_patterns(frame: Frame<'_>) -> io::Result<Vec<Vec<u8>>> {
                         .or_else(|| word.strip_prefix(b"%R~"))
                         .or_else(|| word.strip_prefix(b"%RW~"))
                     {
-                        patterns.push(pattern.to_vec());
+                        patterns.push(nazo_state::ByteGlob::new(pattern));
                     }
                 }
             }

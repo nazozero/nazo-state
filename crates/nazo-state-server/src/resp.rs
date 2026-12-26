@@ -373,11 +373,15 @@ impl<'a> Args<'a> {
         }
     }
     #[inline]
-    pub(crate) fn skip(self, count: usize) -> Self {
+    pub(crate) fn range(self, range: std::ops::Range<usize>) -> Self {
         match self {
-            Self::Spans { bytes, spans } => Self::from_spans(bytes, &spans[count..]),
-            Self::Borrowed(argv) => Self::Borrowed(&argv[count..]),
+            Self::Spans { bytes, spans } => Self::from_spans(bytes, &spans[range]),
+            Self::Borrowed(argv) => Self::Borrowed(&argv[range]),
         }
+    }
+    #[inline]
+    pub(crate) fn skip(self, count: usize) -> Self {
+        self.range(count..self.len())
     }
     #[inline]
     pub fn tail(self, start: usize) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {

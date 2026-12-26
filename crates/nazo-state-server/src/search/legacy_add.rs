@@ -271,7 +271,7 @@ pub(super) fn execute<E: Engine>(
         if db.is_staged() {
             mutation.apply(db, state, physical)
         } else {
-            db.command_scope(|read| {
+            db.index_projection_scope(|read| {
                 let mut rows = ScopeRows::new(read);
                 let stage = Staged::new(&[], &mut rows)
                     .with_memory_view(db.memory_view())

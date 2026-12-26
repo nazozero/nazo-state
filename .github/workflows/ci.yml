@@ -61,6 +61,8 @@ jobs:
         run: cargo +1.100.0 test -p nazo-state --no-default-features --features persistence --locked
       - run: cargo +1.100.0 test -p nazo-state --features persistence --locked
       - run: cargo +1.100.0 test --workspace --all-features --locked
+      - name: Verify strict Lua catalog and cache publication under native WAL faults
+        run: python3 -B crates/nazo-state-server/tests/linux/scripting_catalog_contract.py target/debug/nazo-state-server --output target/script-catalog-contract.json
       - name: Verify TLS transport and node authentication
         run: |
           cargo +1.100.0 build --locked -p nazo-state-server --features tls

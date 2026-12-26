@@ -141,3 +141,39 @@ fn omitted_effect_prefix_is_never_replayed_as_a_complete_transaction() {
     assert!(state.refresh(None, &BTreeMap::new(), publication).is_err());
     assert!(state.backlog.is_empty());
 }
+
+#[cfg(feature = "lua")]
+#[test]
+fn late_function_catalog_publication_has_a_protected_replication_afterimage() {
+    use crate::rdb::function_payload as catalog;
+    let primary = Arc::new(Primary::default());
+    let db = crate::engine::Memory::new(1);
+    assert!(primary.lock_if_active().is_none());
+    primary.enable(&db).unwrap();
+    let raw = catalog::encode(
+        &[b"#!lua name=late\nredis.register_function('late',function() return 7 end)".as_slice()],
+        catalog::MAX_LIBRARIES,
+        catalog::MAX_BYTES,
+    )
+    .unwrap();
+    db.commit_lookup(&[catalog::KEY], |_, _| {
+        Ok((
+            vec![nazo_state::TransactionEdit::Put {
+                value: raw.clone(),
+                no_evict: true,
+                expires_at: None,
+                access: Default::default(),
+            }],
+            (),
+        ))
+    })
+    .unwrap();
+    assert!(primary.dirty.lock().unwrap().contains_key(catalog::KEY));
+    let mut history = primary.lock_if_active().unwrap();
+    assert!(primary.capture(&mut history, &db) > 0);
+    let mut expected = Vec::new();
+    wire(&mut expected, &[b"MULTI"]);
+    wire(&mut expected, &[b"FUNCTION", b"RESTORE", &raw, b"FLUSH"]);
+    wire(&mut expected, &[b"EXEC"]);
+    assert_eq!(history.backlog.back().unwrap().1.as_ref(), expected);
+}

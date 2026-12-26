@@ -1,5 +1,5 @@
 //! Private transaction view for MULTI/EXEC.
-use crate::engine::{Engine, string_bulk};
+use crate::engine::Engine;
 #[cfg(feature = "search")]
 use nazo_state::native::NativeBackend;
 use nazo_state::{Change, EntryRef};
@@ -49,7 +49,7 @@ pub(super) trait Rows {
     fn visit(&self, _visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
-            "staged keyspace scan",
+            "ERR keyspace scan requires global-scope",
         ))
     }
     fn visit_stored_keys(&self, _visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
@@ -154,7 +154,87 @@ impl std::fmt::Display for UndeclaredKey {
 }
 impl std::error::Error for UndeclaredKey {}
 
-pub(super) struct Staged<'a, B> {
+#[cfg(feature = "lua")]
+pub(super) enum DeclaredKeys<'a> {
+    Scoped {
+        physical: &'a [&'a [u8]],
+        logical: &'a [&'a [u8]],
+    },
+    Queued {
+        keys: crate::resp::Args<'a>,
+        database: Option<nazo_state::DatabaseId>,
+    },
+}
+
+#[cfg(feature = "lua")]
+impl DeclaredKeys<'_> {
+    fn contains(&self, key: &[u8]) -> bool {
+        match *self {
+            Self::Scoped { physical: keys, .. } => keys.contains(&key),
+            Self::Queued { keys, database } => {
+                let logical = match database {
+                    Some(database) => database.logical_key(key),
+                    None => Some(key),
+                };
+                logical.is_some_and(|logical| keys.tail(0).any(|declared| declared == logical))
+            }
+        }
+    }
+    fn contains_transfer(&self, logical: &[u8]) -> bool {
+        match *self {
+            Self::Scoped { logical: keys, .. } => keys.contains(&logical),
+            Self::Queued {
+                keys,
+                database: Some(_),
+            } => keys.tail(0).any(|key| key == logical),
+            _ => false,
+        }
+    }
+}
+
+/// A transaction may narrow its locked key domain.
+/// The fixed-row case needs no second key list: the native row map already
+/// owns admission. Only a broader queued/dynamic transaction needs a subset.
+#[cfg(feature = "lua")]
+pub(super) struct ScopePolicy<'a> {
+    pub(super) declared: Option<DeclaredKeys<'a>>,
+    pub(super) database: u64,
+}
+
+#[cfg(feature = "lua")]
+impl ScopePolicy<'_> {
+    fn contains(&self, fixed: &[&[u8]], key: &[u8]) -> bool {
+        self.declared.as_ref().map_or_else(
+            || fixed.binary_search(&key).is_ok(),
+            |keys| keys.contains(key),
+        )
+    }
+}
+
+/// Ordinary transactions store no additional key restrictions.
+/// Scripts narrow access to their own declared keys, even inside EXEC.
+pub(super) trait ScopeAccess {
+    #[cfg(feature = "lua")]
+    fn key_policy(&self) -> Option<&ScopePolicy<'_>>;
+}
+
+impl ScopeAccess for () {
+    #[cfg(feature = "lua")]
+    #[inline(always)]
+    fn key_policy(&self) -> Option<&ScopePolicy<'_>> {
+        None
+    }
+}
+
+#[cfg(feature = "lua")]
+impl ScopeAccess for &ScopePolicy<'_> {
+    #[inline(always)]
+    fn key_policy(&self) -> Option<&ScopePolicy<'_>> {
+        Some(self)
+    }
+}
+
+pub(super) struct Staged<'a, B, P = ()> {
     set: Option<&'a dyn nazo_state::native::SetBackend>,
     memory: Option<&'a dyn nazo_state::MemoryIntrospection>,
     #[cfg(feature = "search")]
@@ -165,6 +245,8 @@ pub(super) struct Staged<'a, B> {
     opaque_catalog: Option<bool>,
     publications: Option<&'a dyn crate::pubsub::Source>,
     keys: &'a [&'a [u8]],
+    #[cfg_attr(not(feature = "lua"), allow(dead_code))]
+    scope_policy: P,
     batch: RefCell<&'a mut B>,
     at: Instant,
     lazy_expiry: bool,
@@ -176,10 +258,6 @@ pub(super) struct Staged<'a, B> {
 }
 
 impl<'a, B: Rows> Staged<'a, B> {
-    pub(super) fn with_set(mut self, set: Option<&'a dyn nazo_state::native::SetBackend>) -> Self {
-        self.set = set;
-        self
-    }
     pub(super) fn new(keys: &'a [&'a [u8]], batch: &'a mut B) -> Self {
         Self {
             set: None,
@@ -190,6 +268,7 @@ impl<'a, B: Rows> Staged<'a, B> {
             opaque_catalog: (!batch.dynamic_keys()).then_some(false),
             publications: None,
             keys,
+            scope_policy: (),
             at: batch.command_time(),
             batch: RefCell::new(batch),
             lazy_expiry: true,
@@ -199,6 +278,44 @@ impl<'a, B: Rows> Staged<'a, B> {
             bitmap_roaring: false,
             bitmap_max_bytes: 512 * 1024 * 1024,
         }
+    }
+
+    #[cfg(feature = "lua")]
+    pub(super) fn with_scope_policy<'p>(
+        self,
+        policy: &'p ScopePolicy<'p>,
+    ) -> Staged<'a, B, &'p ScopePolicy<'p>> {
+        Staged {
+            set: self.set,
+            memory: self.memory,
+            #[cfg(feature = "search")]
+            search_cache: self.search_cache,
+            #[cfg(not(feature = "search"))]
+            opaque_catalog: self.opaque_catalog,
+            publications: self.publications,
+            keys: self.keys,
+            scope_policy: policy,
+            batch: self.batch,
+            at: self.at,
+            lazy_expiry: self.lazy_expiry,
+            cluster_mode: self.cluster_mode,
+            array_config: self.array_config,
+            stream_config: self.stream_config,
+            bitmap_roaring: self.bitmap_roaring,
+            bitmap_max_bytes: self.bitmap_max_bytes,
+        }
+    }
+}
+
+impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
+    pub(super) fn with_set(mut self, set: Option<&'a dyn nazo_state::native::SetBackend>) -> Self {
+        self.set = set;
+        self
+    }
+    #[cfg(feature = "lua")]
+    #[inline(always)]
+    fn key_policy(&self) -> Option<&ScopePolicy<'_>> {
+        self.scope_policy.key_policy()
     }
 
     pub(super) fn with_cluster_mode(mut self, enabled: bool) -> Self {
@@ -248,6 +365,38 @@ impl<'a, B: Rows> Staged<'a, B> {
         self
     }
 
+    #[inline]
+    fn declared_key(&self, key: &[u8]) -> io::Result<()> {
+        #[cfg(feature = "lua")]
+        if self
+            .key_policy()
+            .and_then(|scope| scope.declared.as_ref())
+            .is_some_and(|keys| !keys.contains(key))
+        {
+            return Err(io::Error::other(UndeclaredKey::new(key)));
+        }
+        let _ = key;
+        Ok(())
+    }
+
+    #[inline]
+    fn public_keys(&self, keys: &[&[u8]]) -> io::Result<()> {
+        #[cfg(feature = "lua")]
+        if self.key_policy().is_some() {
+            for &key in keys {
+                self.declared_key(key)?;
+            }
+        }
+        let _ = keys;
+        Ok(())
+    }
+
+    #[inline]
+    fn public_access_index(&self, key: &[u8]) -> io::Result<usize> {
+        self.declared_key(key)?;
+        self.access_index(key)
+    }
+
     fn resolve_index(&self, key: &[u8]) -> io::Result<usize> {
         self.keys
             .binary_search(&key)
@@ -272,6 +421,163 @@ impl<'a, B: Rows> Staged<'a, B> {
         let index = self.index(key)?;
         self.track_access(&mut **self.batch.borrow_mut(), index)?;
         Ok(index)
+    }
+
+    fn projection_get<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<&[u8]>) -> R,
+    ) -> io::Result<R> {
+        let index = self.access_index(key)?;
+        // Read the type at the point of access, after argument validation.
+        // A resident set has no byte row, but is not a missing string.
+        if self
+            .set
+            .and_then(|s| s.staged_set(key))
+            .is_some_and(|(n, _)| n != 0)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                &crate::engine::WRONGTYPE[1..],
+            ));
+        }
+        Ok(read(
+            self.observe(self.batch.borrow().entry(index))
+                .map(|e| e.value),
+        ))
+    }
+
+    fn commit_raw<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        let indexes = keys
+            .iter()
+            .map(|key| self.index(key))
+            .collect::<io::Result<Vec<_>>>()?;
+        let (edits, result) = {
+            {
+                let mut rows = self.batch.borrow_mut();
+                for &index in &indexes {
+                    rows.track_access(index, self.memory)?;
+                }
+            }
+            let batch = self.batch.borrow();
+            let originals: Vec<_> = indexes
+                .iter()
+                .map(|&i| self.observe(batch.entry(i)))
+                .collect();
+            run(&originals)?
+        };
+        if indexes.len() != edits.len() {
+            return Err(io::Error::other("wrong number of staged edits"));
+        }
+        let mut batch = self.batch.borrow_mut();
+        for ((index, key), edit) in indexes.into_iter().zip(keys).zip(edits) {
+            self.apply(&mut **batch, key, index, edit)?;
+        }
+        Ok(result)
+    }
+
+    fn routing_entry_raw<R>(
+        &self,
+        key: &[u8],
+        at: Instant,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        let batch = self.batch.borrow();
+        let entry = if batch.dynamic_keys() {
+            batch.lookup(key)
+        } else {
+            let index = self
+                .keys
+                .binary_search(&key)
+                .map_err(|_| io::Error::other(UndeclaredKey::new(key)))?;
+            batch.entry(index)
+        };
+        Ok(read(entry.filter(|entry| {
+            crate::replay::replaying() || entry.expires_at.is_none_or(|deadline| deadline > at)
+        })))
+    }
+
+    fn remove_many_raw<'key>(
+        &self,
+        keys: impl ExactSizeIterator<Item = &'key [u8]>,
+    ) -> io::Result<usize> {
+        #[cfg(not(feature = "search"))]
+        let present = self.opaque_search_catalog();
+        let mut indexes: smallvec::SmallVec<[_; 8]> = keys
+            .map(|key| self.index(key).map(|index| (index, key)))
+            .collect::<io::Result<_>>()?;
+        indexes.sort_unstable_by_key(|&(index, _)| index);
+        indexes.dedup_by_key(|pair| pair.0);
+        let mut count = 0;
+        let mut batch = self.batch.borrow_mut();
+        #[cfg(not(feature = "search"))]
+        for &(index, key) in &indexes {
+            nazo_state::native::catalog::change(
+                present,
+                key,
+                batch.entry(index),
+                &Change::<Vec<u8>>::Delete,
+            )?;
+        }
+        for (index, _key) in indexes {
+            if let Some(view) = self.set.and_then(|s| s.staged_members(_key)) {
+                if view.remove_key() {
+                    count += 1;
+                    #[cfg(feature = "replication")]
+                    self.record(_key);
+                }
+                continue;
+            }
+            let changed = batch.entry(index).is_some();
+            count += usize::from(changed);
+            batch.set(index, Change::Delete)?;
+            if changed {
+                #[cfg(feature = "replication")]
+                self.record(_key);
+            }
+        }
+        Ok(count)
+    }
+
+    fn command_scope_raw<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn nazo_state::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        let (edits, result) = {
+            let rows = self.batch.borrow();
+            run(&StagedRead {
+                rows: &**rows,
+                keys: self.keys,
+                at: self.at,
+            })?
+        };
+        let keys: Vec<_> = edits.iter().map(|(key, _)| key.as_slice()).collect();
+        let mut ordered = keys.clone();
+        ordered.sort_unstable();
+        if ordered.windows(2).any(|pair| pair[0] == pair[1]) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "duplicate scoped key",
+            ));
+        }
+        // Resolve every dynamic key before publishing any staged edit.
+        let indexes = keys
+            .iter()
+            .map(|key| self.index(key))
+            .collect::<io::Result<Vec<_>>>()?;
+        let mut rows = self.batch.borrow_mut();
+        for (index, (key, edit)) in indexes.into_iter().zip(edits) {
+            self.apply(&mut **rows, &key, index, edit)?;
+        }
+        Ok(result)
     }
 
     fn observe<'b>(&self, entry: Option<EntryRef<'b, [u8]>>) -> Option<EntryRef<'b, [u8]>> {
@@ -306,7 +612,7 @@ impl<'a, B: Rows> Staged<'a, B> {
         key: &[u8],
         update: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        let index = self.access_index(key)?;
+        let index = self.public_access_index(key)?;
         let mut batch = self.batch.borrow_mut();
         let (change, result) = update(self.observe(batch.entry(index)));
         let changed = !matches!(change, Change::Keep)
@@ -363,6 +669,62 @@ impl<'a, B: Rows> Staged<'a, B> {
         }
         Ok(())
     }
+    fn commit_indexed_rows<R>(
+        &self,
+        kind: Option<crate::transfer::Kind>,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        #[cfg(feature = "search")]
+        {
+            if !self.batch.borrow().dynamic_keys() {
+                return self.commit_raw(keys, run);
+            }
+            use nazo_state::native::search::order::{BatchPlan, CATALOG};
+            let plan = self.projection_get(CATALOG, |raw| {
+                BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
+            })??;
+            let Some(plan) = plan else {
+                return self.commit_raw(keys, run);
+            };
+            use crate::transfer::Kind;
+            let plan = match kind {
+                None => plan,
+                Some(Kind::Move) => plan.moving(),
+                Some(Kind::Copy) => plan.copying(),
+                Some(Kind::Rename | Kind::RenameNx) => plan.renaming(),
+            };
+            self.commit_raw(&plan.keys(), |entries| {
+                plan.apply(
+                    entries,
+                    crate::commands::Adapter(self).native_time_millis(),
+                    &mut Some(run),
+                )
+            })
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            let _ = kind;
+            self.indexed_commit_without_search(keys, run)
+        }
+    }
+    #[cfg(not(feature = "search"))]
+    fn indexed_commit_without_search<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        let present = self.opaque_search_catalog();
+        self.commit_raw(keys, |rows| {
+            let (edits, result) = run(rows)?;
+            nazo_state::native::catalog::batch(present, keys, rows, &edits)?;
+            Ok((edits, result))
+        })
+    }
 }
 
 struct StagedRead<'a, B> {
@@ -413,7 +775,48 @@ impl<B: Rows> nazo_state::TransactionRead for StagedRead<'_, B> {
     }
 }
 
-impl<B: Rows> Engine for Staged<'_, B> {
+/// A scoped operation may derive keys from declared data (SORT BY/GET).
+/// Its business reads remain confined to the script; private index edits
+/// are projected separately from the same transaction view.
+#[cfg(feature = "lua")]
+struct DeclaredRead<'a> {
+    inner: &'a dyn nazo_state::TransactionRead,
+    policy: &'a ScopePolicy<'a>,
+    fixed: &'a [&'a [u8]],
+    violation: std::cell::Cell<Option<io::Error>>,
+}
+
+#[cfg(feature = "lua")]
+impl nazo_state::TransactionRead for DeclaredRead<'_> {
+    fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
+        if !self.policy.contains(self.fixed, key) {
+            self.violation
+                .set(Some(io::Error::other(UndeclaredKey::new(key))));
+            return None;
+        }
+        self.inner.entry(key)
+    }
+    fn command_time(&self) -> Instant {
+        self.inner.command_time()
+    }
+    fn visit_stored_keys(
+        &self,
+        _visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "ERR script global key scan is not allowed",
+        ))
+    }
+    fn visit(&self, _visitor: &mut nazo_state::TransactionVisitor<'_>) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "ERR script global key scan is not allowed",
+        ))
+    }
+}
+
+impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
     fn set_backend(&self) -> Option<&dyn nazo_state::native::SetBackend> {
         self.set
     }
@@ -432,6 +835,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
             .defer_reclaim()
     }
     fn key_memory(&self, key: &[u8]) -> io::Result<Option<nazo_state::KeyMemory>> {
+        self.declared_key(key)?;
         let _peek = nazo_state::AccessNoTouch::enter();
         let index = self.index(key)?;
         Ok(self
@@ -506,6 +910,11 @@ impl<B: Rows> Engine for Staged<'_, B> {
             .map_or(Ok(0), |pending| pending.publish(channel, payload, shard))
     }
 
+    #[cfg(feature = "lua")]
+    fn replication_database(&self) -> u64 {
+        self.key_policy().map_or(0, |policy| policy.database)
+    }
+
     fn cluster_mode(&self) -> bool {
         self.cluster_mode
     }
@@ -521,6 +930,51 @@ impl<B: Rows> Engine for Staged<'_, B> {
     fn stream_config(&self) -> nazo_state::native::StreamConfig {
         self.stream_config
     }
+    fn transfer(
+        &self,
+        op: &crate::transfer::Transfer<'_>,
+    ) -> io::Result<(crate::transfer::Outcome, bool)> {
+        let cross = op.source.0 != op.destination.0;
+        if !self.batch.borrow().dynamic_keys() {
+            if cross {
+                return Err(io::Error::other(UndeclaredKey::new(op.destination.1)));
+            }
+            return op.logical_keys(|keys| {
+                let result = op.commit(self, keys)?;
+                if result.1 {
+                    self.list_pushed(op.destination.1);
+                }
+                Ok(result)
+            });
+        }
+        op.physical_keys(|keys| {
+            #[cfg(feature = "lua")]
+            if cross && let Some(policy) = self.key_policy() {
+                // A scoped transaction can qualify a declared logical key
+                // in another database; only the dynamic row map can own it.
+                if !policy.declared.as_ref().is_some_and(|declared| {
+                    declared.contains_transfer(op.source.1)
+                        && declared.contains_transfer(op.destination.1)
+                }) {
+                    return Err(io::Error::other(UndeclaredKey::new(op.destination.1)));
+                }
+                let result = self.commit_indexed_rows(Some(op.kind), keys, |entries| {
+                    op.stage(entries, self.command_time())
+                })?;
+                if result.1 {
+                    let index = self.index(keys[keys.len() - 1])?;
+                    self.batch.borrow_mut().list_pushed(index);
+                }
+                return Ok(result);
+            }
+            let result = op.commit(self, keys)?;
+            if result.1 {
+                self.list_pushed(keys[keys.len() - 1]);
+            }
+            Ok(result)
+        })
+    }
+
     fn indexed_move<R>(
         &self,
         keys: &[&[u8]],
@@ -528,31 +982,8 @@ impl<B: Rows> Engine for Staged<'_, B> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        #[cfg(feature = "search")]
-        {
-            if !self.batch.borrow().dynamic_keys() {
-                return self.commit_commands(keys, run);
-            }
-            use nazo_state::native::search::order::{BatchPlan, CATALOG};
-            let plan = self.get(CATALOG, |raw| {
-                BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
-            })??;
-            let Some(plan) = plan else {
-                return self.commit_commands(keys, run);
-            };
-            let plan = plan.moving();
-            self.commit_commands(&plan.keys(), |entries| {
-                plan.apply(
-                    entries,
-                    crate::commands::Adapter(self).native_time_millis(),
-                    &mut Some(run),
-                )
-            })
-        }
-        #[cfg(not(feature = "search"))]
-        {
-            self.indexed_commit(keys, run)
-        }
+        self.public_keys(keys)?;
+        self.commit_indexed_rows(Some(crate::transfer::Kind::Move), keys, run)
     }
     fn indexed_rename<R>(
         &self,
@@ -561,65 +992,97 @@ impl<B: Rows> Engine for Staged<'_, B> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        #[cfg(feature = "search")]
-        {
-            if !self.batch.borrow().dynamic_keys() {
-                return self.commit_commands(keys, run);
-            }
-            use nazo_state::native::search::order::{BatchPlan, CATALOG};
-            let plan = self.get(CATALOG, |raw| {
-                BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
-            })??;
-            let Some(plan) = plan else {
-                return self.commit_commands(keys, run);
-            };
-            let plan = plan.renaming();
-            self.commit_commands(&plan.keys(), |entries| {
-                plan.apply(
-                    entries,
-                    crate::commands::Adapter(self).native_time_millis(),
-                    &mut Some(run),
-                )
-            })
-        }
-        #[cfg(not(feature = "search"))]
-        {
-            self.indexed_commit(keys, run)
-        }
+        self.public_keys(keys)?;
+        self.commit_indexed_rows(Some(crate::transfer::Kind::Rename), keys, run)
+    }
+    fn indexed_copy<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.public_keys(keys)?;
+        self.commit_indexed_rows(Some(crate::transfer::Kind::Copy), keys, run)
     }
     fn command_scope<R>(
         &self,
-        run: impl FnOnce(
-            &dyn nazo_state::TransactionRead,
-        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
+        run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
     ) -> io::Result<R> {
-        let (edits, result) = {
-            let rows = self.batch.borrow();
-            run(&StagedRead {
-                rows: &**rows,
-                keys: self.keys,
-                at: self.at,
-            })?
-        };
-        let keys: Vec<_> = edits.iter().map(|(key, _)| key.as_slice()).collect();
-        let mut ordered = keys.clone();
-        ordered.sort_unstable();
-        if ordered.windows(2).any(|pair| pair[0] == pair[1]) {
+        #[cfg(feature = "lua")]
+        if self.key_policy().is_some() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "duplicate scoped key",
+                "ERR script command requires declared-row transaction",
             ));
         }
-        // Resolve every dynamic key before publishing any staged edit.
-        let indexes = keys
-            .iter()
-            .map(|key| self.index(key))
-            .collect::<io::Result<Vec<_>>>()?;
-        let mut rows = self.batch.borrow_mut();
-        for (index, (key, edit)) in indexes.into_iter().zip(edits) {
-            self.apply(&mut **rows, &key, index, edit)?;
-        }
-        Ok(result)
+        self.command_scope_raw(run)
+    }
+    #[cfg(feature = "search")]
+    fn index_projection_scope<R>(
+        &self,
+        run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
+    ) -> io::Result<R> {
+        self.command_scope_raw(|read| {
+            let (edits, result) = run(read)?;
+            #[cfg(feature = "lua")]
+            if self.key_policy().is_some() {
+                // Projection metadata is internal, but a derived business-row
+                // edit is subject to the same authority as any other edit.
+                for (key, _) in &edits {
+                    if !nazo_state::native::catalog::search_metadata(key) {
+                        self.declared_key(key)?;
+                    }
+                }
+            }
+            Ok((edits, result))
+        })
+    }
+    #[cfg(feature = "lua")]
+    fn indexed_scope<R>(
+        &self,
+        now_ms: u64,
+        written_keys: &[&[u8]],
+        run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
+    ) -> io::Result<R> {
+        self.public_keys(written_keys)?;
+        self.command_scope_raw(|read| {
+            let (changes, result) = if let Some(policy) = self.key_policy() {
+                let scoped = DeclaredRead {
+                    inner: read,
+                    policy,
+                    fixed: self.keys,
+                    violation: std::cell::Cell::new(None),
+                };
+                let evaluated = run(&scoped);
+                if let Some(error) = scoped.violation.take() {
+                    return Err(error);
+                }
+                let (changes, result) = evaluated?;
+                for (key, _) in &changes {
+                    if !policy.contains(self.keys, key) {
+                        return Err(io::Error::other(UndeclaredKey::new(key)));
+                    }
+                }
+                (changes, result)
+            } else {
+                run(read)?
+            };
+            #[cfg(feature = "search")]
+            let changes = nazo_state::native::search::order::scope_changes(
+                read,
+                changes,
+                now_ms,
+                written_keys,
+                self.search_indexing_options(),
+            )?;
+            #[cfg(not(feature = "search"))]
+            {
+                let _ = now_ms;
+                nazo_state::native::catalog::scope(read, &changes)?;
+            }
+            Ok((changes, result))
+        })
     }
 
     fn indexed_commit<R>(
@@ -629,35 +1092,9 @@ impl<B: Rows> Engine for Staged<'_, B> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        #[cfg(feature = "search")]
-        {
-            if !self.batch.borrow().dynamic_keys() {
-                return self.commit_commands(keys, run);
-            }
-            use nazo_state::native::search::order::{BatchPlan, CATALOG};
-            let plan = self.get(CATALOG, |raw| {
-                BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
-            })??;
-            let Some(plan) = plan else {
-                return self.commit_commands(keys, run);
-            };
-            self.commit_commands(&plan.keys(), |entries| {
-                plan.apply(
-                    entries,
-                    crate::commands::Adapter(self).native_time_millis(),
-                    &mut Some(run),
-                )
-            })
-        }
-        #[cfg(not(feature = "search"))]
-        {
-            let present = self.opaque_search_catalog();
-            self.commit_commands(keys, |rows| {
-                let (edits, result) = run(rows)?;
-                nazo_state::native::catalog::batch(present, keys, rows, &edits)?;
-                Ok((edits, result))
-            })
-        }
+        // Validate public rows before the index planner introduces private postings.
+        self.public_keys(keys)?;
+        self.commit_indexed_rows(None, keys, run)
     }
     fn lazy_expiry_enabled(&self) -> bool {
         self.lazy_expiry
@@ -668,25 +1105,27 @@ impl<B: Rows> Engine for Staged<'_, B> {
         intent: nazo_state::native::WriteIntent<'_>,
         edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
+        self.declared_key(key)?;
         #[cfg(feature = "search")]
         {
             if !self.batch.borrow().dynamic_keys() {
                 return self.update_raw(key, edit);
             }
             use nazo_state::native::search::order::{CATALOG, Plan};
-            let plan = self.get(CATALOG, |raw| {
+            let plan = self.projection_get(CATALOG, |raw| {
                 Plan::from_catalog(raw, key, self.search_indexing_options())
             })??;
             let Some(plan) = plan else {
                 return self.update_raw(key, edit);
             };
-            self.commit_commands(&plan.keys(), |entries| {
-                plan.apply(
+            self.commit_raw(&plan.keys(), |entries| {
+                let projected = plan.apply(
                     entries,
                     intent,
                     crate::commands::Adapter(self).native_time_millis(),
                     &mut Some(edit),
-                )
+                )?;
+                Ok(projected)
             })
         }
         #[cfg(not(feature = "search"))]
@@ -755,8 +1194,21 @@ impl<B: Rows> Engine for Staged<'_, B> {
         let mut position = 0_u64;
         let mut accepted = 0_usize;
         let mut next = None;
-        self.batch.borrow().visit(&mut |key, value| {
-            if position >= cursor && next.is_none() {
+        #[derive(Debug)]
+        struct ScanDone;
+        impl std::fmt::Display for ScanDone {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("scan page complete")
+            }
+        }
+        impl std::error::Error for ScanDone {}
+        let result = self.batch.borrow().visit(&mut |key, value| {
+            // The first subsequent row proves a nonzero continuation.
+            // Do not traverse the remaining snapshot just to count it.
+            if next.is_some() {
+                return Err(io::Error::other(ScanDone));
+            }
+            if position >= cursor {
                 accepted += 1;
                 if !visit(key, value)? || accepted >= count.max(1) {
                     next = Some(position + 1);
@@ -764,8 +1216,14 @@ impl<B: Rows> Engine for Staged<'_, B> {
             }
             position += 1;
             Ok(())
-        })?;
-        Ok(next.filter(|next| *next < position).unwrap_or(0))
+        });
+        match result {
+            Ok(()) => Ok(0),
+            Err(error) if error.get_ref().is_some_and(|cause| cause.is::<ScanDone>()) => {
+                Ok(next.expect("scan continuation"))
+            }
+            Err(error) => Err(error),
+        }
     }
     fn commit_commands<R>(
         &self,
@@ -774,32 +1232,11 @@ impl<B: Rows> Engine for Staged<'_, B> {
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        let indexes = keys
-            .iter()
-            .map(|key| self.index(key))
-            .collect::<io::Result<Vec<_>>>()?;
-        let (edits, result) = {
-            {
-                let mut rows = self.batch.borrow_mut();
-                for &index in &indexes {
-                    rows.track_access(index, self.memory)?;
-                }
-            }
-            let batch = self.batch.borrow();
-            let originals: Vec<_> = indexes
-                .iter()
-                .map(|&i| self.observe(batch.entry(i)))
-                .collect();
-            run(&originals)?
-        };
-        if indexes.len() != edits.len() {
-            return Err(io::Error::other("wrong number of staged edits"));
-        }
-        let mut batch = self.batch.borrow_mut();
-        for ((index, key), edit) in indexes.into_iter().zip(keys).zip(edits) {
-            self.apply(&mut **batch, key, index, edit)?;
-        }
-        Ok(result)
+        self.public_keys(keys)?;
+        self.commit_raw(keys, |rows| {
+            let (edits, result) = run(rows)?;
+            Ok((edits, result))
+        })
     }
 
     fn commit_lookup<R>(
@@ -810,6 +1247,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
             &dyn Fn(usize) -> bool,
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
+        self.public_keys(keys)?;
         let indexes = keys
             .iter()
             .map(|key| self.resolve_index(key))
@@ -849,17 +1287,22 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
 
     fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        self.declared_key(key)?;
         let _peek = nazo_state::AccessNoTouch::enter();
         if let Some((count, deadline)) = self.set.and_then(|s| s.staged_set(key)) {
             return Ok((count != 0).then_some(deadline));
         }
-        self.entry(key, |old| old.map(|row| row.expires_at))
+        let index = self.access_index(key)?;
+        Ok(self
+            .observe(self.batch.borrow().entry(index))
+            .map(|row| row.expires_at))
     }
     fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
+        self.declared_key(key)?;
         if let Some((count, _)) = self.set.and_then(|s| s.staged_set(key)) {
             return Ok(count != 0);
         }
-        self.get(key, |v| v.is_some())
+        self.projection_get(key, |v| v.is_some())
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<std::time::Duration>>> {
         let Some(deadline) = self.expiration(key)? else {
@@ -883,35 +1326,31 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
 
     fn list_pushed(&self, key: &[u8]) {
+        if self.declared_key(key).is_err() {
+            return;
+        }
         let index = self.index(key).expect("list push requires a declared key");
         self.batch.borrow_mut().list_pushed(index);
     }
 
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-        let index = self.access_index(key)?;
-        // Read the type at the point of access, after argument validation.
-        // A resident set has no byte row, but is not a missing string.
-        if self
-            .set
-            .and_then(|s| s.staged_set(key))
-            .is_some_and(|(n, _)| n != 0)
-        {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                &crate::engine::WRONGTYPE[1..],
-            ));
-        }
-        Ok(read(
-            self.observe(self.batch.borrow().entry(index))
-                .map(|e| e.value),
-        ))
+        self.declared_key(key)?;
+        self.projection_get(key, read)
+    }
+    #[cfg(feature = "search")]
+    fn index_projection_get<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<&[u8]>) -> R,
+    ) -> io::Result<R> {
+        self.projection_get(key, read)
     }
     fn entry<R>(
         &self,
         key: &[u8],
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
-        let index = self.access_index(key)?;
+        let index = self.public_access_index(key)?;
         Ok(read(self.observe(self.batch.borrow().entry(index))))
     }
     fn routing_entry<R>(
@@ -920,19 +1359,16 @@ impl<B: Rows> Engine for Staged<'_, B> {
         at: Instant,
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
-        let batch = self.batch.borrow();
-        let entry = if batch.dynamic_keys() {
-            batch.lookup(key)
-        } else {
-            let index = self
-                .keys
-                .binary_search(&key)
-                .map_err(|_| io::Error::other(UndeclaredKey::new(key)))?;
-            batch.entry(index)
-        };
-        Ok(read(entry.filter(|entry| {
-            crate::replay::replaying() || entry.expires_at.is_none_or(|deadline| deadline > at)
-        })))
+        self.declared_key(key)?;
+        self.routing_entry_raw(key, at, read)
+    }
+    #[cfg(feature = "replication")]
+    fn replication_entry<R>(
+        &self,
+        physical: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.routing_entry_raw(physical, self.command_time(), read)
     }
 
     fn read_many_dyn<R>(
@@ -940,6 +1376,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
+        self.public_keys(keys)?;
         let indexes: smallvec::SmallVec<[_; 8]> = keys
             .iter()
             .map(|key| self.access_index(key))
@@ -966,6 +1403,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         intent: nazo_state::native::WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
+        self.declared_key(key)?;
         #[cfg(feature = "search")]
         {
             let needs_index = {
@@ -975,7 +1413,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
             if needs_index {
                 use nazo_state::native::search::order::{CATALOG, Plan};
                 if self
-                    .get(CATALOG, |raw| {
+                    .projection_get(CATALOG, |raw| {
                         Plan::from_catalog(raw, key, self.search_indexing_options())
                     })??
                     .is_some()
@@ -1049,6 +1487,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
 
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
+        self.declared_key(key)?;
         if let Some(view) = self.set.and_then(|s| s.staged_members(key)) {
             let removed = view.remove_key();
             #[cfg(feature = "replication")]
@@ -1071,6 +1510,12 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
 
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
+        #[cfg(feature = "lua")]
+        if self.key_policy().is_some() {
+            for (key, _) in entries {
+                self.declared_key(key)?;
+            }
+        }
         #[cfg(not(feature = "search"))]
         let present = self.opaque_search_catalog();
         let indexes: smallvec::SmallVec<[_; 8]> = entries
@@ -1099,42 +1544,13 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
 
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        #[cfg(not(feature = "search"))]
-        let present = self.opaque_search_catalog();
-        let mut indexes: smallvec::SmallVec<[_; 8]> = keys
-            .map(|key| self.index(key).map(|index| (index, key)))
-            .collect::<io::Result<_>>()?;
-        indexes.sort_unstable_by_key(|&(index, _)| index);
-        indexes.dedup_by_key(|pair| pair.0);
-        let mut count = 0;
-        let mut batch = self.batch.borrow_mut();
-        #[cfg(not(feature = "search"))]
-        for &(index, key) in &indexes {
-            nazo_state::native::catalog::change(
-                present,
-                key,
-                batch.entry(index),
-                &Change::<Vec<u8>>::Delete,
-            )?;
+        #[cfg(feature = "lua")]
+        if self.key_policy().is_some() {
+            let keys: smallvec::SmallVec<[_; 8]> = keys.collect();
+            self.public_keys(&keys)?;
+            return self.remove_many_raw(keys.into_iter());
         }
-        for (index, _key) in indexes {
-            if let Some(view) = self.set.and_then(|s| s.staged_members(_key)) {
-                if view.remove_key() {
-                    count += 1;
-                    #[cfg(feature = "replication")]
-                    self.record(_key);
-                }
-                continue;
-            }
-            let changed = batch.entry(index).is_some();
-            count += usize::from(changed);
-            batch.set(index, Change::Delete)?;
-            if changed {
-                #[cfg(feature = "replication")]
-                self.record(_key);
-            }
-        }
-        Ok(count)
+        self.remove_many_raw(keys)
     }
 
     fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
@@ -1147,6 +1563,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
+        self.declared_key(key)?;
         let mut accept = Some(accept);
         if let Some(set) = self.set
             && let Some(changed) =
@@ -1175,10 +1592,10 @@ impl<B: Rows> Engine for Staged<'_, B> {
     }
 
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
-        let index = self.access_index(key)?;
+        let index = self.public_access_index(key)?;
         let mut batch = self.batch.borrow_mut();
         let entry = self.observe(batch.entry(index));
-        if string_bulk(out, entry.map(|e| e.value))
+        if crate::engine::string_bulk(out, entry.map(|e| e.value))
             && entry.is_some_and(|e| at.is_some() || e.expires_at.is_some())
         {
             batch.expire(index, at)?;
@@ -1193,3 +1610,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         Err(io::Error::other("maintenance in ordered batch"))
     }
 }
+
+#[cfg(all(test, feature = "lua"))]
+#[path = "../tests/unit/pipeline_scope.rs"]
+mod tests;

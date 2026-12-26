@@ -36,6 +36,10 @@ pub(super) fn is_command(_verb: &[u8]) -> bool {
     false
 }
 #[inline]
+pub(super) fn canonical_command(name: &[u8]) -> &[u8] {
+    name
+}
+#[inline]
 pub(super) fn valid_queue_arity(_args: Args<'_>) -> bool {
     false
 }

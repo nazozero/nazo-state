@@ -471,63 +471,6 @@ fn integer(raw: &[u8], min: u64, max: u64) -> Option<u64> {
     let value = std::str::from_utf8(raw).ok()?.parse::<u64>().ok()?;
     (value >= min && value <= max).then_some(value)
 }
-#[cfg(unix)]
 fn process_cpu() -> (u64, u64) {
-    let mut usage = std::mem::MaybeUninit::<libc::rusage>::uninit();
-    // SAFETY: getrusage initializes the complete output on a successful call.
-    if unsafe { libc::getrusage(libc::RUSAGE_SELF, usage.as_mut_ptr()) } != 0 {
-        return (0, 0);
-    }
-    let usage = unsafe { usage.assume_init() };
-    let ms = |v: libc::timeval| {
-        (v.tv_sec.max(0) as u64)
-            .saturating_mul(1000)
-            .saturating_add(v.tv_usec.max(0) as u64 / 1000)
-    };
-    (ms(usage.ru_utime), ms(usage.ru_stime))
-}
-#[cfg(windows)]
-fn process_cpu() -> (u64, u64) {
-    #[repr(C)]
-    #[derive(Default)]
-    struct FileTime {
-        low: u32,
-        high: u32,
-    }
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn GetCurrentProcess() -> *mut std::ffi::c_void;
-        fn GetProcessTimes(
-            process: *mut std::ffi::c_void,
-            created: *mut FileTime,
-            exited: *mut FileTime,
-            kernel: *mut FileTime,
-            user: *mut FileTime,
-        ) -> i32;
-    }
-    let (mut created, mut exited, mut kernel, mut user) = (
-        FileTime::default(),
-        FileTime::default(),
-        FileTime::default(),
-        FileTime::default(),
-    );
-    // SAFETY: the pseudo-handle remains valid and all output pointers are writable FILETIMEs.
-    if unsafe {
-        GetProcessTimes(
-            GetCurrentProcess(),
-            &mut created,
-            &mut exited,
-            &mut kernel,
-            &mut user,
-        )
-    } == 0
-    {
-        return (0, 0);
-    }
-    let ms = |v: FileTime| ((u64::from(v.high) << 32) | u64::from(v.low)) / 10000;
-    (ms(user), ms(kernel))
-}
-#[cfg(not(any(unix, windows)))]
-fn process_cpu() -> (u64, u64) {
-    (0, 0)
+    super::process_cpu_micros().map_or((0, 0), |(user, kernel)| (user / 1000, kernel / 1000))
 }

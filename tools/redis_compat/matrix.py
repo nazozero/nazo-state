@@ -40,10 +40,10 @@ def unsupported_request(request):
 
 
 @contextmanager
-def running(command, directory, port=None):
+def running(command, directory, port=None, *, crash=False, env=None):
     log_path = directory / "server.log"
     with log_path.open("w+b") as log:
-        proc = subprocess.Popen(command, cwd=directory, stdout=subprocess.PIPE, stderr=log)
+        proc = subprocess.Popen(command, cwd=directory, stdout=subprocess.PIPE, stderr=log, env=env)
         try:
             if port is None:
                 line = proc.stdout.readline()
@@ -63,7 +63,10 @@ def running(command, directory, port=None):
             yield port
         finally:
             if proc.poll() is None:
-                proc.terminate()
+                if crash:
+                    proc.kill()
+                else:
+                    proc.terminate()
             try:
                 proc.wait(timeout=4)
             except subprocess.TimeoutExpired:
