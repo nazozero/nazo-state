@@ -131,7 +131,7 @@ where
         // those loads entirely on builds without a prefetch implementation.
         let lookahead = |n: Option<NonZeroUsize>| {
             if cfg!(any(
-                all(target_arch = "x86_64", target_feature = "avx2"),
+                all(target_arch = "x86_64", target_feature = "sse"),
                 target_arch = "aarch64",
             )) {
                 n.map_or(0, |n| n.get().min(len))
@@ -141,6 +141,27 @@ where
         };
         let tag_lookahead = lookahead(self.tag_lookahead);
         let data_lookahead = lookahead(self.data_lookahead);
+
+        let mut processed = 0;
+        let mut score = |i: u32| -> ANNResult<()> {
+            // SAFETY: Caller asserts that `i` is in-bounds.
+            if let Some(data) = unsafe { self.reader.read_in_bounds(i) } {
+                let distance = self.distance.eval(data).into_ann_result()?;
+
+                // SAFETY: Inherited from caller.
+                *unsafe { buffer.get_unchecked_mut(processed) } = Neighbor::new(i, distance);
+                processed += 1;
+            }
+            Ok(())
+        };
+        // No lookahead on cache-resident graphs. Keep both prefetch
+        // cursors out of the distance loop in that case.
+        if tag_lookahead == 0 && data_lookahead == 0 {
+            for &i in list {
+                score(i)?;
+            }
+            return Ok(processed);
+        }
 
         for j in list.iter().take(tag_lookahead) {
             // SAFETY: Caller guarantees that all items in `list` are less than `self.id_limit()`,
@@ -166,7 +187,6 @@ where
         let mut j = maybe_disable(tag_lookahead);
         let mut k = maybe_disable(data_lookahead);
 
-        let mut processed = 0;
         for &i in list.iter() {
             if j != len {
                 // SAFETY: `j < len`, so accessing `list` is in-bounds.
@@ -192,14 +212,7 @@ where
                 k += 1;
             }
 
-            // SAFETY: Caller asserts that `i` is in-bounds.
-            if let Some(data) = unsafe { self.reader.read_in_bounds(i) } {
-                let distance = self.distance.eval(data).into_ann_result()?;
-
-                // SAFETY: Inherited from caller.
-                *unsafe { buffer.get_unchecked_mut(processed) } = Neighbor::new(i, distance);
-                processed += 1;
-            }
+            score(i)?;
         }
 
         Ok(processed)

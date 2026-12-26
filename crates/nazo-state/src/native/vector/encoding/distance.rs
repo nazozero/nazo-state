@@ -1,6 +1,7 @@
 //! Preserve float accumulation and reduction order using safe Rust arithmetic.
 //! Runtime selection follows the reference's CPU lanes. This is independent
 //! of whether the compiler vectorizes the loops; all loads remain checked.
+#[inline(always)]
 pub(super) fn scaled_q8(dot: f32, scale: f32, dim: usize) -> f32 {
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
     if (dim >= 64

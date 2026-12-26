@@ -721,6 +721,35 @@ fn graph_files_follow_the_published_generation() {
 }
 
 #[test]
+fn packed_scan_keeps_scores_after_cross_block_removal() {
+    for enc in [Quantization::Q8, Quantization::Binary] {
+        for dim in [17, 128, 385] {
+            let q = enc.encode(&make_vec(17, dim)).unwrap();
+            let mut rows = Vec::new();
+            let mut flat = super::Flat::default();
+            for i in 0..530 {
+                let e = enc.encode(&make_vec(i, dim)).unwrap();
+                flat.push(
+                    i as u64,
+                    &e.data,
+                    (enc == Quantization::Q8).then_some(e.range),
+                );
+                rows.push(e);
+            }
+            flat.remove(0, enc.bytes(dim));
+            let mut count = 0;
+            flat.scan_quantized(enc, dim, &q, |id, dist, raw| {
+                let row = &rows[id as usize];
+                assert_eq!(raw, &row.data[..]);
+                assert_eq!(dist.to_bits(), enc.distance(dim, &q, row).to_bits());
+                count += 1;
+            });
+            assert_eq!(count, 529);
+        }
+    }
+}
+
+#[test]
 fn flat_scan_matches_individual_scores() {
     let enc = Quantization::Float;
     for dim in [1, 15, 16, 17, 63, 128, 384] {
@@ -899,7 +928,7 @@ fn flat_blocks_swap_and_reuse_whole_rows() {
         let append = |flat: &mut super::Flat, id: usize| {
             let mut bytes = vec![id as u8; width];
             bytes[..8].copy_from_slice(&(id as u64).to_le_bytes());
-            flat.push(id as u64, &bytes)
+            flat.push(id as u64, &bytes, Some(id as f32))
         };
         for i in 0..=rows * 8 {
             charged += append(&mut flat, i);
@@ -911,6 +940,7 @@ fn flat_blocks_swap_and_reuse_whole_rows() {
         assert_eq!(append(&mut flat, rows * 10), 0);
         for (i, id) in flat.ids.iter().enumerate() {
             let row = flat.row(i, width);
+            assert_eq!(flat.ranges[i], *id as f32);
             assert_eq!(row[..8], id.to_le_bytes());
             assert!(row[8..].iter().all(|&byte| byte == *id as u8));
         }
@@ -925,14 +955,7 @@ fn flat_rows_migrate_once_across_overwrites_and_deletes() {
         let nv = super::NativeVector::from_first(&make_vec(0, 17), 17, 8, 32, enc).unwrap();
         let add = |i: usize| nv.vadd(&i.to_le_bytes(), &make_vec(i, 17), None).unwrap();
         let limit = super::flat_limit(enc, 17);
-        assert_eq!(
-            limit,
-            if enc == Quantization::Float {
-                4096
-            } else {
-                1024
-            }
-        );
+        assert_eq!(limit, 4096);
         assert_eq!(super::flat_limit(Quantization::Float, 512), 1024);
         for i in 0..limit {
             assert!(add(i));
@@ -1029,6 +1052,56 @@ fn float_scan_preserves_fused_lanes_and_scalar_tail() {
 }
 
 #[test]
+fn binary_graph_matches_the_exact_scan_across_word_boundaries() {
+    for dim in [64, 65, 100, 128, 129] {
+        let q = make_vec(0, dim);
+        let nv = super::NativeVector::from_first(&q, dim, 8, 32, Quantization::Binary).unwrap();
+        for i in 0..8 {
+            nv.vadd(&[i as u8], &make_vec(i, dim), None).unwrap();
+        }
+        let opts = VectorSearch {
+            count: 4,
+            ef: 32,
+            ..Default::default()
+        };
+        let scores = || {
+            nv.vsearch(VectorQuery::Values(&q), &opts)
+                .unwrap()
+                .into_iter()
+                // ANN returns f32 similarities. Compare at that same precision.
+                .map(|h| h.score as f32)
+                .collect::<Vec<_>>()
+        };
+        let flat = scores();
+        assert_eq!(flat.len(), opts.count);
+        nv.vlinks(&[0]).unwrap().unwrap();
+        assert_eq!(
+            nv.phase.load(std::sync::atomic::Ordering::Acquire),
+            super::LINKED
+        );
+        assert_eq!(scores(), flat);
+    }
+}
+
+#[test]
+fn binary_reranking_only_reads_the_cutoff_tie() {
+    let mut scores = [(1., 5), (2., 4), (2., 3), (2., 2), (3., 1)];
+    for count in [0, 1, 4, 5] {
+        super::rank_boundary(&mut scores, count, |h| h.0, |_| panic!("no boundary tie"));
+    }
+    super::rank_boundary(
+        &mut scores,
+        2,
+        |h| h.0,
+        |h| {
+            assert_eq!(h.0, 2.);
+            h.1
+        },
+    );
+    assert_eq!(scores, [(1., 5), (2., 2), (2., 3), (2., 4), (3., 1)]);
+}
+
+#[test]
 fn binary_boundary_ties_use_query_magnitude_without_changing_scores() {
     let q = [0.25, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
     let nv = super::NativeVector::from_first(&q, 8, 8, 32, Quantization::Binary).unwrap();
@@ -1037,21 +1110,25 @@ fn binary_boundary_ties_use_query_magnitude_without_changing_scores() {
         v[i] = -v[i];
         nv.vadd(&[i as u8], &v, None).unwrap();
     }
-    nv.vlinks(&[0]).unwrap().unwrap();
-    let search = VectorSearch {
-        count: 2,
-        ..Default::default()
-    };
-    let hits = nv.vsearch(VectorQuery::Values(&q), &search).unwrap();
-    assert_eq!(hits.len(), 2);
-    assert_eq!(hits[0].member, [0]);
-    assert_eq!(hits[1].member, [1]);
-    assert!(hits.iter().all(|h| h.score == 0.875));
-    let mut reversed = q;
-    reversed.reverse();
-    let hits = nv.vsearch(VectorQuery::Values(&reversed), &search).unwrap();
-    assert_eq!(hits[0].member, [7]);
-    assert_eq!(hits[1].member, [6]);
+    for linked in [false, true] {
+        if linked {
+            nv.vlinks(&[0]).unwrap().unwrap();
+        }
+        let search = VectorSearch {
+            count: 2,
+            ..Default::default()
+        };
+        let hits = nv.vsearch(VectorQuery::Values(&q), &search).unwrap();
+        assert_eq!(hits.len(), 2);
+        assert_eq!(hits[0].member, [0]);
+        assert_eq!(hits[1].member, [1]);
+        assert!(hits.iter().all(|h| h.score == 0.875));
+        let mut reversed = q;
+        reversed.reverse();
+        let hits = nv.vsearch(VectorQuery::Values(&reversed), &search).unwrap();
+        assert_eq!(hits[0].member, [7]);
+        assert_eq!(hits[1].member, [6]);
+    }
 }
 
 #[test]
@@ -1160,15 +1237,20 @@ fn graph_search_visits_dense_and_sparse_slots_without_aliasing() {
 
 #[test]
 fn queued_edges_keep_rows_visible_and_drain_before_reuse() {
-    use crate::native::vector::Linkers;
-    use std::sync::mpsc;
     // Keep the mock host local to this worker. No sleeps or CPU affinity
     // assumptions, even when the test runner is single-threaded.
-    std::thread::spawn(|| {
+    for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
+        check_queued_edges(enc);
+    }
+}
+
+fn check_queued_edges(enc: Quantization) {
+    use crate::native::vector::Linkers;
+    use std::sync::mpsc;
+    std::thread::spawn(move || {
         let (tx, rx) = mpsc::sync_channel(2);
         Linkers::new(move || Ok(tx.clone())).install();
-        let nv =
-            super::NativeVector::new(17, 17, 8, 32, Quantization::Float, &make_vec(0, 17)).unwrap();
+        let nv = super::NativeVector::new(17, 17, 8, 32, enc, &make_vec(0, 17)).unwrap();
         let insert = |i: usize| {
             let key = i.to_le_bytes();
             assert!(nv.vadd(&key, &make_vec(i, 17), None).unwrap());

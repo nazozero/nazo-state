@@ -236,22 +236,27 @@ impl VectorIndex {
     }
 
     fn insert(&self, id: u64, vec: &EncodedVec) -> io::Result<()> {
+        self.place(id, vec, |_| false)
+    }
+
+    fn place(&self, id: u64, vec: &EncodedVec, defer: impl FnOnce(u32) -> bool) -> io::Result<()> {
+        fn publish<T: diskann_inmem::repr::FullPrecision>(
+            idx: &Index<Full<T>, u64>,
+            v: &[T],
+            id: u64,
+            defer: impl FnOnce(u32) -> bool,
+        ) -> io::Result<()> {
+            let writer = idx.write().map_err(io::Error::other)?;
+            let slot = writer.set(v, id).map_err(io::Error::other)?;
+            if !defer(slot) {
+                writer.link(v, slot).map_err(io::Error::other)?;
+            }
+            Ok(())
+        }
         match (self, vec) {
-            (Self::Float(idx), EncodedVec::Float(v)) => idx
-                .write()
-                .map_err(|e| io::Error::other(format!("diskann write: {e:?}")))?
-                .insert(v.as_slice(), id)
-                .map_err(|e| io::Error::other(format!("diskann f32 insert: {e:?}"))),
-            (Self::Q8(idx), EncodedVec::Q8(v)) => idx
-                .write()
-                .map_err(|e| io::Error::other(format!("diskann write: {e:?}")))?
-                .insert(v.as_slice(), id)
-                .map_err(|e| io::Error::other(format!("diskann i8 insert: {e:?}"))),
-            (Self::Binary(idx), EncodedVec::Binary(v)) => idx
-                .write()
-                .map_err(|e| io::Error::other(format!("diskann write: {e:?}")))?
-                .insert(v.as_slice(), id)
-                .map_err(|e| io::Error::other(format!("diskann bin insert: {e:?}"))),
+            (Self::Float(idx), EncodedVec::Float(v)) => publish(idx, v, id, defer),
+            (Self::Q8(idx), EncodedVec::Q8(v)) => publish(idx, v, id, defer),
+            (Self::Binary(idx), EncodedVec::Binary(v)) => publish(idx, v, id, defer),
             _ => Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "quantization mismatch",
@@ -499,6 +504,23 @@ impl VectorIndex {
 
 // For equal Hamming distance, mismatching a larger query component
 // reduces the dot product with the sign vector by more.
+// Only equal scores straddling the last result can change membership.
+// Delay reading their bytes until the final cutoff is known.
+fn rank_boundary<T>(
+    hits: &mut [T],
+    count: usize,
+    dist: impl Fn(&T) -> f32,
+    cost: impl FnMut(&T) -> u32,
+) {
+    if count == 0 || hits.len() <= count || dist(&hits[count - 1]) != dist(&hits[count]) {
+        return;
+    }
+    let cutoff = dist(&hits[count]);
+    let start = hits.partition_point(|h| dist(h) < cutoff);
+    let end = hits.partition_point(|h| dist(h) <= cutoff);
+    hits[start..end].sort_by_cached_key(cost);
+}
+
 fn binary_mismatch(values: &[f32], query: &[u8], bits: &[u8]) -> f32 {
     let mut cost = 0.0;
     for (i, (&q, &b)) in query.iter().zip(bits).enumerate() {
@@ -615,21 +637,23 @@ pub(crate) fn filter_range(
 const FLAT: u8 = 0;
 const LINKING: u8 = 1;
 const LINKED: u8 = 2;
-// FP32 can score a whole contiguous block without per-member scale lookups.
-// Keep the smaller scan budget for quantized sets and bound wide inputs too.
+// Scan at most 4096 rows within the existing per-encoding byte budget.
 fn flat_limit(enc: Quantization, dim: usize) -> usize {
-    let rows = if enc == Quantization::Float {
-        4096
+    let budget = if enc == Quantization::Float {
+        2 * 1024 * 1024
     } else {
-        1024
+        512 * 1024
     };
-    rows.min(rows * 512 / enc.bytes(dim).max(1))
+    4096.min(budget / enc.bytes(dim).max(1))
 }
 
 #[derive(Default)]
 struct Flat {
     ids: Vec<u64>,
     blocks: Vec<Vec<u8>>,
+    // Q8 only. Keep the scoring scale beside the flat rows until migration,
+    // avoiding one locked member lookup per distance.
+    ranges: Vec<f32>,
 }
 
 impl Flat {
@@ -646,16 +670,22 @@ impl Flat {
 
     fn allocated_bytes(&self) -> usize {
         self.ids.capacity() * size_of::<u64>()
+            + self.ranges.capacity() * size_of::<f32>()
             + self.blocks.capacity() * size_of::<Vec<u8>>()
             + self.blocks.iter().map(Vec::capacity).sum::<usize>()
     }
 
-    fn push(&mut self, id: u64, raw: &[u8]) -> usize {
+    fn push(&mut self, id: u64, raw: &[u8], range: Option<f32>) -> usize {
         let count = self.ids.len();
         let (block, _) = Self::location(count, raw.len());
         let prev = self.ids.capacity();
         self.ids.push(id);
         let mut growth = (self.ids.capacity() - prev) * size_of::<u64>();
+        if let Some(range) = range {
+            let prev = self.ranges.capacity();
+            self.ranges.push(range);
+            growth += (self.ranges.capacity() - prev) * size_of::<f32>();
+        }
         if block == self.blocks.len() {
             let prev = self.blocks.capacity();
             let capacity = count * raw.len();
@@ -667,6 +697,51 @@ impl Flat {
         let prev = bytes.capacity();
         bytes.extend_from_slice(raw);
         growth + (bytes.capacity() - prev)
+    }
+
+    // One runtime dispatch per query for the packed dot product / popcount.
+    fn scan_quantized(
+        &self,
+        enc: Quantization,
+        dim: usize,
+        q: &Embedding<'_>,
+        visit: impl FnMut(u64, f32, &[u8]),
+    ) {
+        struct Scan<'a, F>(&'a Flat, Quantization, usize, &'a Embedding<'a>, F);
+        impl<A: diskann_wide::Architecture, F: FnMut(u64, f32, &[u8])>
+            diskann_wide::arch::Target<A, ()> for Scan<'_, F>
+        {
+            #[inline(always)]
+            fn run(self, arch: A) {
+                let Scan(flat, enc, dim, query, mut visit) = self;
+                let correction = if enc == Quantization::Q8 {
+                    super::encoding::q8_correction(arch, &query.data)
+                } else {
+                    None
+                };
+                let mut i = 0;
+                for block in &flat.blocks {
+                    for raw in block.chunks_exact(query.data.len()) {
+                        let row = Embedding {
+                            data: Cow::Borrowed(raw),
+                            l2: 1.0,
+                            range: if enc == Quantization::Q8 {
+                                flat.ranges[i]
+                            } else {
+                                0.0
+                            },
+                        };
+                        let dist = match correction {
+                            Some(bias) => super::encoding::packed_q8(arch, query, &row, bias),
+                            None => enc.distance(dim, query, &row),
+                        };
+                        visit(flat.ids[i], dist, raw);
+                        i += 1;
+                    }
+                }
+            }
+        }
+        diskann_wide::arch::dispatch(Scan(self, enc, dim, q, visit));
     }
 
     fn row(&self, i: usize, width: usize) -> &[u8] {
@@ -685,6 +760,9 @@ impl Flat {
     }
     fn remove(&mut self, i: usize, width: usize) {
         self.ids.swap_remove(i);
+        if !self.ranges.is_empty() {
+            self.ranges.swap_remove(i);
+        }
         let (last, _) = Self::location(self.ids.len(), width);
         // Match ids.swap_remove across block boundaries. Keep the vacant
         // tail for reuse until migration releases the flat storage.
@@ -709,7 +787,7 @@ struct Member {
 
 fn member_bytes(name: &[u8]) -> usize {
     // Forward and reverse entries each own their copy of the name.
-    size_of::<(Vec<u8>, u64)>() + size_of::<(u64, Member)>() + 2 * name.len()
+    size_of::<(Box<[u8]>, u64)>() + size_of::<(u64, Member)>() + 2 * name.len()
 }
 
 /// Native DiskANN vector set owned by `Payload::Native(Container::Vector(_))`.
@@ -729,7 +807,7 @@ pub(crate) struct NativeVector {
     next_id: AtomicU64,
     serial: AtomicU64,
     writers: [parking_lot::Mutex<()>; 64],
-    member_to_id: DashMap<Vec<u8>, u64, RandomState>,
+    member_to_id: DashMap<Box<[u8]>, u64, RandomState>,
     id_to_member: DashMap<u64, Member, RandomState>,
     attrs: DashMap<u64, Vec<u8>, RandomState>,
     meta_bytes: AtomicUsize,
@@ -938,32 +1016,23 @@ impl NativeVector {
         Ok(self.index.get_or_init(|| index))
     }
 
-    pub(super) fn link_slot(&self, slot: u32, values: &[f32]) -> io::Result<()> {
-        let VectorIndex::Float(index) = self.graph()? else {
-            unreachable!()
-        };
-        index
-            .write()
-            .and_then(|w| w.link(values, slot))
-            .map_err(io::Error::other)
+    pub(super) fn link_slot(&self, slot: u32) -> io::Result<()> {
+        match self.graph()? {
+            VectorIndex::Float(idx) => idx.write().and_then(|w| w.link_stored(slot)),
+            VectorIndex::Q8(idx) => idx.write().and_then(|w| w.link_stored(slot)),
+            VectorIndex::Binary(idx) => idx.write().and_then(|w| w.link_stored(slot)),
+        }
+        .map_err(io::Error::other)
     }
 
     fn place(&self, id: u64, raw: &[u8]) -> io::Result<()> {
         let query = raw_to_encoded(self.enc, raw)?;
-        match (self.graph()?, query) {
-            (VectorIndex::Float(index), EncodedVec::Float(v)) if self.dim <= 1024 => {
-                let w = index.write().map_err(io::Error::other)?;
-                let slot = w.set(v.as_slice(), id).map_err(io::Error::other)?;
-                if let Err(v) = self.links.offer(&self.owner, slot, v) {
-                    w.link(v.as_slice(), slot).map_err(io::Error::other)?;
-                }
-                Ok(())
-            }
-            (index, query) => index.insert(id, &query),
-        }
+        self.graph()?.place(id, &query, |slot| {
+            self.dim <= 1024 && self.links.offer(&self.owner, slot)
+        })
     }
 
-    fn insert_row(&self, id: u64, raw: &[u8]) -> io::Result<()> {
+    fn insert_row(&self, id: u64, raw: &[u8], range: f32) -> io::Result<()> {
         let phase = self.phase.load(AOrd::Acquire);
         // A competing linker is already advancing the prefix. Insert this
         // writer's own row directly; readers alone must not starve promotion.
@@ -973,7 +1042,7 @@ impl NativeVector {
             if current == FLAT && flat.ids.len() < flat_limit(self.enc, self.dim) {
                 // Count capacity changes here so another writer never waits for
                 // the migration lock just to publish its memory usage.
-                let growth = flat.push(id, raw);
+                let growth = flat.push(id, raw, (self.enc == Quantization::Q8).then_some(range));
                 if growth != 0 {
                     self.meta_bytes.fetch_add(growth, AOrd::Relaxed);
                 }
@@ -1035,14 +1104,18 @@ impl NativeVector {
     }
 
     fn raw_row(&self, id: u64) -> Option<Vec<u8>> {
+        self.with_row(id, <[u8]>::to_vec)
+    }
+
+    fn with_row<T>(&self, id: u64, visit: impl FnOnce(&[u8]) -> T) -> Option<T> {
         if self.phase.load(AOrd::Acquire) != LINKED {
             let flat = self.flat.read();
             if let Some(i) = flat.position(id) {
                 let width = self.enc.bytes(self.dim);
-                return Some(flat.row(i, width).to_vec());
+                return Some(visit(flat.row(i, width)));
             }
         }
-        self.index.get()?.get_raw_bytes(id)
+        self.index.get()?.reader()?.with_bytes(id, visit)
     }
 
     fn for_each_row(&self, mut visit: impl FnMut(u64, &[u8])) {
@@ -1106,7 +1179,7 @@ impl NativeVector {
             self.attr_bytes.fetch_add(a.len() + 32, AOrd::Relaxed);
             self.attrs.insert(id, a);
         }
-        if let Err(err) = self.insert_row(id, &encoded.data) {
+        if let Err(err) = self.insert_row(id, &encoded.data, range) {
             self.remove_metadata(id);
             return Err(err);
         }
@@ -1116,7 +1189,7 @@ impl NativeVector {
         }
         // The member mapping publishes a fully initialized record. A checkpoint
         // holding that mapping can still read the old bytes until publication.
-        self.member_to_id.insert(member.to_vec(), id);
+        self.member_to_id.insert(member.into(), id);
         if let Some(old_id) = existing {
             self.delete_row(old_id)?;
             self.remove_metadata(old_id);
@@ -1237,7 +1310,7 @@ impl NativeVector {
     }
 
     pub(crate) fn all_members(&self) -> Vec<Vec<u8>> {
-        self.member_to_id.iter().map(|e| e.key().clone()).collect()
+        self.member_to_id.iter().map(|e| e.key().to_vec()).collect()
     }
 
     pub(crate) fn vrange(&self, start: &[u8], end: &[u8], count: i64) -> io::Result<Vec<Vec<u8>>> {
@@ -1331,7 +1404,7 @@ impl NativeVector {
                     ..Default::default()
                 };
                 for hit in self.vsearch(VectorQuery::Element(member), &opts)? {
-                    if let Some(other) = self.member_to_id.get(&hit.member)
+                    if let Some(other) = self.member_to_id.get(hit.member.as_slice())
                         && *other != id
                     {
                         seed.push(*other);
@@ -1399,6 +1472,26 @@ impl NativeVector {
 
         let min_sim = 1.0 - opt.epsilon;
 
+        // A short BIN code often has many equal Hamming distances at
+        // rank k. Use the original query only to break that boundary tie,
+        // without retaining floats or changing stored scores or search EF.
+        let tie_query = match query {
+            VectorQuery::Values(q) if self.enc == Quantization::Binary && q.len() == self.dim => {
+                Some(q)
+            }
+            _ => None,
+        };
+        let l_search = if opt.filter.is_some() {
+            opt.filter_ef
+                .unwrap_or(opt.ef.max(opt.count.saturating_mul(4)))
+        } else {
+            opt.ef.max(opt.count)
+        };
+        let k = if tie_query.is_some() {
+            opt.count.saturating_add(8).min(l_search.max(opt.count))
+        } else {
+            opt.count
+        };
         if opt.truth
             || self.phase.load(AOrd::Acquire) != LINKED
             || opt.count >= self.len()
@@ -1419,29 +1512,31 @@ impl NativeVector {
                 }
             }
             let len = self.len();
-            let mut heap: BinaryHeap<Cand> =
-                BinaryHeap::with_capacity(opt.count.saturating_add(1).min(len));
+            let mut heap: BinaryHeap<Cand> = BinaryHeap::with_capacity(k.min(len));
             let mut consider = |id, dist: f32| {
-                if (heap.len() == opt.count && heap.peek().is_some_and(|worst| dist > worst.0))
+                if heap.len() == k && heap.peek().is_some_and(|worst| dist >= worst.0)
                     || 1.0 - f64::from(dist) / 2.0 < min_sim
                 {
                     return;
                 }
-                heap.push(Cand(dist, id));
-                if heap.len() > opt.count {
-                    heap.pop();
+                if heap.len() == k {
+                    *heap.peek_mut().unwrap() = Cand(dist, id);
+                } else {
+                    heap.push(Cand(dist, id));
                 }
             };
-            let block = (self.enc == Quantization::Float
-                && opt.filter.is_none()
-                && self.phase.load(AOrd::Acquire) != LINKED)
+            let block = (opt.filter.is_none() && self.phase.load(AOrd::Acquire) != LINKED)
                 .then(|| self.flat.read());
             if let Some(flat) = block {
-                let mut i = 0;
-                super::encoding::scan_float(&q_emb.data, &flat.blocks, |dist| {
-                    consider(flat.ids[i], dist);
-                    i += 1;
-                });
+                if self.enc == Quantization::Float {
+                    let mut i = 0;
+                    super::encoding::scan_float(&q_emb.data, &flat.blocks, |dist| {
+                        consider(flat.ids[i], dist);
+                        i += 1;
+                    });
+                } else {
+                    flat.scan_quantized(self.enc, self.dim, &q_emb, |id, d, _| consider(id, d));
+                }
                 // Keep the guard until both partitions have been searched.
                 // A concurrent transfer must not hide or duplicate a row.
                 if self.phase.load(AOrd::Relaxed) != FLAT {
@@ -1453,6 +1548,7 @@ impl NativeVector {
                         );
                     };
                     if !opt.truth
+                        && self.enc == Quantization::Float
                         && len.saturating_sub(flat.ids.len()) > opt.ef.max(opt.count)
                         && self.links.drain()
                     {
@@ -1481,8 +1577,21 @@ impl NativeVector {
                     consider(id, self.enc.distance(self.dim, &q_emb, &cand));
                 });
             }
-            let mut res: Vec<_> = heap.into_iter().collect();
-            res.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let mut res = heap.into_sorted_vec();
+            if let Some(values) = tie_query {
+                rank_boundary(
+                    &mut res,
+                    opt.count,
+                    |c| c.0,
+                    |c| {
+                        self.with_row(c.1, |bits| {
+                            binary_mismatch(values, &q_emb.data, bits).to_bits()
+                        })
+                        .unwrap_or(u32::MAX)
+                    },
+                );
+                res.truncate(opt.count);
+            }
             return Ok(res
                 .into_iter()
                 .filter_map(|Cand(dist, id)| {
@@ -1501,25 +1610,6 @@ impl NativeVector {
         }
 
         let q_enc = raw_to_encoded(self.enc, &q_emb.data)?;
-        let l_search = if opt.filter.is_some() {
-            opt.filter_ef.unwrap_or(opt.ef.max(opt.count * 4))
-        } else {
-            opt.ef.max(opt.count)
-        };
-        // A short BIN code often has many equal Hamming distances at
-        // rank k. Use the original query only to break that boundary tie,
-        // without retaining floats or changing stored scores or search EF.
-        let tie_query = match query {
-            VectorQuery::Values(q) if self.enc == Quantization::Binary && q.len() == self.dim => {
-                Some(q)
-            }
-            _ => None,
-        };
-        let k = if tie_query.is_some() {
-            opt.count.saturating_add(8).min(l_search.max(opt.count))
-        } else {
-            opt.count
-        };
         let index = self.graph()?;
         let mut raw_hits = if let Some(f) = opt.filter {
             let pred = |id: &u64| self.attrs.get(id).is_some_and(|a| f.matches(a.as_slice()));
@@ -1531,19 +1621,19 @@ impl NativeVector {
         let reader = index.reader();
         if let Some(values) = tie_query
             && let Some(reader) = &reader
-            && raw_hits.len() > opt.count
-            && raw_hits[opt.count - 1].1 == raw_hits[opt.count].1
         {
-            let cutoff = raw_hits[opt.count].1;
-            let start = raw_hits.partition_point(|&(_, d)| d < cutoff);
-            let end = raw_hits.partition_point(|&(_, d)| d <= cutoff);
-            raw_hits[start..end].sort_by_cached_key(|&(id, _)| {
-                reader
-                    .with_bytes(id, |bits| {
-                        binary_mismatch(values, &q_emb.data, bits).to_bits()
-                    })
-                    .unwrap_or(u32::MAX)
-            });
+            rank_boundary(
+                &mut raw_hits,
+                opt.count,
+                |h| h.1,
+                |&(id, _)| {
+                    reader
+                        .with_bytes(id, |bits| {
+                            binary_mismatch(values, &q_emb.data, bits).to_bits()
+                        })
+                        .unwrap_or(u32::MAX)
+                },
+            );
         }
         raw_hits.truncate(opt.count);
         let mut hits = Vec::with_capacity(raw_hits.len());
@@ -1739,7 +1829,7 @@ impl NativeVector {
         let (encoded, l2, range) = encode_vector(self.enc, self.dim, projected)?;
         let id = self.next_id.fetch_add(1, AOrd::Relaxed);
         self.graph()?.insert(id, &encoded)?;
-        self.member_to_id.insert(member.to_vec(), id);
+        self.member_to_id.insert(member.into(), id);
         self.id_to_member.insert(
             id,
             Member {
@@ -1788,7 +1878,7 @@ impl NativeVector {
             buf.extend_from_slice(&l2.to_le_bytes());
             buf.extend_from_slice(&range.to_le_bytes());
             buf.extend_from_slice(&(member.len() as u32).to_le_bytes());
-            buf.extend_from_slice(member.as_slice());
+            buf.extend_from_slice(member);
             buf.extend_from_slice(&(raw.len() as u32).to_le_bytes());
             buf.extend_from_slice(&raw);
             buf.extend_from_slice(&(attr_slice.len() as u32).to_le_bytes());
@@ -1997,7 +2087,7 @@ impl PendingVectorRestore {
             let width = self.enc.bytes(self.dim);
             let mut flat = Flat::default();
             for (row, raw) in self.rows.iter().zip(self.raw.chunks_exact(width)) {
-                flat.push(row.0, raw);
+                flat.push(row.0, raw, (self.enc == Quantization::Q8).then_some(row.2));
             }
             nv.meta_bytes
                 .fetch_add(flat.allocated_bytes(), AOrd::Relaxed);
@@ -2043,7 +2133,10 @@ impl PendingVectorRestore {
             max_id = max_id.max(id);
             nv.meta_bytes
                 .fetch_add(member_bytes(&member), AOrd::Relaxed);
-            if nv.member_to_id.insert(member.clone(), id).is_some()
+            if nv
+                .member_to_id
+                .insert(member.as_slice().into(), id)
+                .is_some()
                 || nv
                     .id_to_member
                     .insert(

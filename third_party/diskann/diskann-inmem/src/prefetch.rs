@@ -179,7 +179,7 @@ unsafe impl<const BYTES: usize> Prefetch for Unrolled<BYTES> {
 ///
 /// The memory range `[ptr, ptr.add(len))` must be valid.
 #[cfg(any(
-    all(target_arch = "x86_64", target_feature = "avx2"),
+    all(target_arch = "x86_64", target_feature = "sse"),
     target_arch = "aarch64",
 ))]
 #[inline(always)]
@@ -193,7 +193,7 @@ pub(crate) unsafe fn prefetch(ptr: *const u8, len: usize) {
 }
 
 #[cfg(not(any(
-    all(target_arch = "x86_64", target_feature = "avx2"),
+    all(target_arch = "x86_64", target_feature = "sse"),
     target_arch = "aarch64"
 )))]
 pub(crate) unsafe fn prefetch(_ptr: *const u8, _len: usize) {}

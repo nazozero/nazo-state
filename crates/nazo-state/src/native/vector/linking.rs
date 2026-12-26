@@ -15,14 +15,13 @@ use std::{
 pub struct Link {
     owner: Weak<NativeVector>,
     slot: u32,
-    query: Vec<f32>,
 }
 
 impl Link {
     pub fn run(self) {
         if let Some(nv) = self.owner.upgrade() {
             let ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                nv.link_slot(self.slot, &self.query).is_ok()
+                nv.link_slot(self.slot).is_ok()
             }))
             .unwrap_or(false);
             nv.links.complete(ok);
@@ -74,19 +73,14 @@ struct State {
 }
 
 impl Pending {
-    pub(super) fn offer(
-        &self,
-        owner: &Weak<NativeVector>,
-        slot: u32,
-        query: Vec<f32>,
-    ) -> Result<(), Vec<f32>> {
+    pub(super) fn offer(&self, owner: &Weak<NativeVector>, slot: u32) -> bool {
         LOCAL.with(|local| {
             let Some(group) = local.get() else {
-                return Err(query);
+                return false;
             };
             let mut state = self.state.lock();
             if state.readers != 0 || state.failed {
-                return Err(query);
+                return false;
             }
             // Multiple reactors already build in parallel. Only recruit help
             // for a sustained run from one producer, never a lone insertion.
@@ -98,25 +92,22 @@ impl Pending {
             };
             if streak < 8 {
                 self.streak.store(streak + 1, Ordering::Relaxed);
-                return Err(query);
+                return false;
             }
             let Some(tx) = group.tx.get_or_init(|| (group.start)().ok()) else {
-                return Err(query);
+                return false;
             };
             let link = Link {
                 owner: owner.clone(),
                 slot,
-                query,
             };
             match tx.try_send(link) {
                 Ok(()) => {
                     state.active += 1;
                     self.busy.store(true, Ordering::Release);
-                    Ok(())
+                    true
                 }
-                Err(mpsc::TrySendError::Full(link) | mpsc::TrySendError::Disconnected(link)) => {
-                    Err(link.query)
-                }
+                Err(_) => false,
             }
         })
     }

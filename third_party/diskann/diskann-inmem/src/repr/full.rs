@@ -734,7 +734,11 @@ impl<'a, T, U> IntoExpandBeam<'a, T, U> {
     ) -> ANNResult<Self> {
         full.check_dim(query.len())?;
         let reader = full.reader(guard);
+        // Resolve lazy segment addresses ahead of the beam only once the
+        // graph is large enough to amortize the extra directory lookups.
         let lookahead = full.lookahead;
+        #[cfg(all(target_arch = "x86_64", target_feature = "sse"))]
+        let lookahead = lookahead.filter(|_| full.store.freelist().high_water() >= 128 * 1024);
         Ok(Self {
             query,
             reader,
@@ -1027,6 +1031,17 @@ struct BitHamming;
 impl Distance<BitByte, BitByte> for BitHamming {
     #[inline(always)]
     fn eval(&self, x: UnalignedSlice<'_, BitByte>, y: UnalignedSlice<'_, BitByte>) -> f32 {
+        diskann_wide::arch::dispatch2(*self, x, y)
+    }
+}
+
+// Generic x86-64 binaries otherwise emulate each popcount with shifts and masks.
+impl<A: diskann_wide::Architecture>
+    diskann_wide::arch::Target2<A, f32, UnalignedSlice<'_, BitByte>, UnalignedSlice<'_, BitByte>>
+    for BitHamming
+{
+    #[inline(always)]
+    fn run(self, _: A, x: UnalignedSlice<'_, BitByte>, y: UnalignedSlice<'_, BitByte>) -> f32 {
         let n = x.len().min(y.len());
         let mut i = 0usize;
         let mut hamming = 0u32;

@@ -829,6 +829,33 @@ where
     guard: epoch::WriteGuard<'a>,
 }
 
+impl<T: repr::FullPrecision, M: Id> Write<'_, repr::Full<T>, M> {
+    /// Link a row published by `set` without transferring its query buffer.
+    /// As for `link`, the caller must prevent deletion until this returns.
+    pub fn link_stored(&self, slot: u32) -> ANNResult<()> {
+        let reader = self
+            .index
+            .representation
+            .reader(self.guard.read_guard().share());
+        let bytes = reader
+            .read(slot)
+            .ok_or_else(|| ANNError::message("missing vector for linking"))?;
+        // Packed rows need not be aligned for T, even though most are.
+        let copy;
+        let query = match bytemuck::try_cast_slice(bytes) {
+            Ok(values) => values,
+            Err(_) => {
+                copy = bytes
+                    .chunks_exact(std::mem::size_of::<T>())
+                    .map(bytemuck::pod_read_unaligned)
+                    .collect::<Vec<T>>();
+                &copy
+            }
+        };
+        self.link(query, slot)
+    }
+}
+
 impl<'a, R, M> Write<'a, R, M>
 where
     M: Id,

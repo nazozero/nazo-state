@@ -12,6 +12,50 @@ pub enum Quantization {
     Binary,
 }
 
+// VNNI multiplies unsigned by signed bytes. Bias each stored byte by
+// 128 and subtract the same query-dependent correction from every dot.
+// Up to 65536 products (including the bias) fit in a signed accumulator.
+pub(super) fn q8_correction<A: diskann_wide::Architecture>(_: A, query: &[u8]) -> Option<i32> {
+    #[cfg(target_arch = "x86_64")]
+    if A::level() == <diskann_wide::arch::x86_64::V4 as diskann_wide::Architecture>::level()
+        && query.len() <= 65536
+        && query.len().is_multiple_of(64)
+    {
+        return Some(128 * query.iter().map(|&x| i32::from(x as i8)).sum::<i32>());
+    }
+    let _ = query;
+    None
+}
+
+#[inline(always)]
+pub(super) fn packed_q8<A: diskann_wide::Architecture>(
+    arch: A,
+    query: &Embedding<'_>,
+    row: &Embedding<'_>,
+    bias: i32,
+) -> f32 {
+    use diskann_wide::{SIMDDotProduct, SIMDSumTree, SIMDVector};
+    let mut acc = A::i32x16::splat(arch, 0);
+    for (q, r) in query
+        .data
+        .as_chunks::<64>()
+        .0
+        .iter()
+        .zip(row.data.as_chunks::<64>().0)
+    {
+        let q = A::i8x64::from_array(arch, q.map(|x| x as i8));
+        let r = A::u8x64::from_array(arch, r.map(|x| x ^ 128));
+        acc = acc.dot_simd(r, q);
+    }
+    let dot = (acc.sum_tree() - bias) as f32;
+    distance::scaled_q8(
+        dot,
+        (query.range / 127.0) * (row.range / 127.0),
+        query.data.len(),
+    )
+    .clamp(0.0, 2.0)
+}
+
 impl Quantization {
     pub fn name(self) -> &'static str {
         match self {
@@ -73,25 +117,38 @@ impl Quantization {
         })
     }
 
+    #[inline(always)]
     pub(super) fn distance(self, dim: usize, a: &Embedding<'_>, b: &Embedding<'_>) -> f32 {
         match self {
             Self::Float => 1.0 - distance::dot(&a.data, &b.data),
             Self::Q8 => {
+                // 2^16 products of signed bytes fit in i32. Widen only the
+                // partial sums so that SIMD lanes need not multiply i64s.
                 let dot = a
                     .data
-                    .iter()
-                    .zip(b.data.iter())
-                    .map(|(&x, &y)| i64::from(x as i8) * i64::from(y as i8))
+                    .chunks(65536)
+                    .zip(b.data.chunks(65536))
+                    .map(|(x, y)| {
+                        i64::from(
+                            x.iter()
+                                .zip(y)
+                                .map(|(&a, &b)| i32::from(a as i8) * i32::from(b as i8))
+                                .sum::<i32>(),
+                        )
+                    })
                     .sum::<i64>();
                 distance::scaled_q8(dot as f32, (a.range / 127.0) * (b.range / 127.0), dim)
                     .clamp(0.0, 2.0)
             }
             Self::Binary => {
+                // BIN rows are padded to whole words by bytes().
                 let hamming = a
                     .data
+                    .as_chunks::<8>()
+                    .0
                     .iter()
-                    .zip(b.data.iter())
-                    .map(|(&x, &y)| (x ^ y).count_ones())
+                    .zip(b.data.as_chunks::<8>().0)
+                    .map(|(&x, &y)| (u64::from_ne_bytes(x) ^ u64::from_ne_bytes(y)).count_ones())
                     .sum::<u32>();
                 hamming as f32 * 2.0 / dim as f32
             }
