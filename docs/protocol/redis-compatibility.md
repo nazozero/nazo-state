@@ -163,7 +163,8 @@ containing a script through its bounded command work queue. The worker owns
 the session and acquires the native view and commit context on its own
 thread. Ordinary reactor count and placement do not depend on the Lua
 feature. While a deferred request is active, potentially contending data
-commands run on a separate bounded queue. Each queue starts up to four
+commands share the primary queue with at most one queued or executing script.
+Overlapping scripts use a separate overflow queue. Each queue starts up to four
 workers on first use and holds up to 64 queued commands. Both charge the
 same pending argument byte limit. Separate queues prevent scripts from
 occupying every native worker, but requests can still wait for a shared

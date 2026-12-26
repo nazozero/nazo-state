@@ -9,22 +9,36 @@ use crate::{
 use std::{
     io,
     net::TcpStream,
-    sync::{Arc, Mutex, OnceLock, Weak, atomic::AtomicUsize},
+    sync::{
+        Arc, Mutex, OnceLock, Weak,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
 };
 
 type Execute = dyn Fn(Task) + Send + Sync;
 
-/// Keep a worker available to native commands even if all script workers
-/// are waiting for rows. Both lanes charge the same pending-byte counter.
+/// One script may share the ordinary workers. Only overlapping scripts
+/// start the overflow pool, so a lone script does not double worker arenas.
+/// The permit covers both queued and executing tasks, including rejection
+/// and unwind. It publishes no data and has no role in transaction ordering.
+struct SharedSlot(Arc<AtomicBool>);
+impl Drop for SharedSlot {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Relaxed);
+    }
+}
+
 struct Lanes<T> {
-    scripts: Queue<T>,
-    native: Queue<T>,
+    primary: Queue<T>,
+    overflow: Queue<T>,
+    occupied: Arc<AtomicBool>,
 }
 impl<T> Default for Lanes<T> {
     fn default() -> Self {
         Self {
-            scripts: Queue::default(),
-            native: Queue::default(),
+            primary: Queue::default(),
+            overflow: Queue::default(),
+            occupied: Arc::default(),
         }
     }
 }
@@ -33,10 +47,18 @@ pub(super) enum Lane {
     Native,
 }
 impl<T> Lanes<T> {
-    fn select(&self, lane: Lane) -> (&Queue<T>, &'static str) {
-        match lane {
-            Lane::Script { .. } => (&self.scripts, "nazo-script"),
-            Lane::Native => (&self.native, "nazo-command"),
+    fn select(&self, lane: Lane) -> (&Queue<T>, &'static str, Option<SharedSlot>) {
+        if matches!(lane, Lane::Native) {
+            return (&self.primary, "nazo-command", None);
+        }
+        if self.occupied.swap(true, Ordering::Relaxed) {
+            (&self.overflow, "nazo-script", None)
+        } else {
+            (
+                &self.primary,
+                "nazo-command",
+                Some(SharedSlot(self.occupied.clone())),
+            )
         }
     }
 }
@@ -77,6 +99,7 @@ struct Task {
     notifier: Arc<Wake>,
     slot: usize,
     admission: Option<ActiveTurn>,
+    shared_slot: Option<SharedSlot>,
 }
 
 struct Active {
@@ -213,7 +236,9 @@ impl Coordinator {
                 })
                 .enter()
         });
+        let (queue, name, shared_slot) = self.queues.select(lane);
         let task = Task {
+            shared_slot,
             args,
             socket,
             mailbox: mailbox.clone(),
@@ -222,7 +247,6 @@ impl Coordinator {
             admission,
         };
         let execute = execute.clone();
-        let (queue, name) = self.queues.select(lane);
         if let Err(error) = queue.submit(
             task,
             name,
@@ -253,6 +277,7 @@ impl Task {
             reply: Err(error),
         });
         drop(mailbox);
+        drop(self.shared_slot);
         self.notifier.ready(self.slot);
     }
 
@@ -329,6 +354,7 @@ impl Task {
         let mut mailbox = lock_reply(&self.mailbox);
         mailbox.completion = Some(Completion { session, reply });
         drop(mailbox);
+        drop(self.shared_slot);
         self.notifier.ready(self.slot);
     }
 }
