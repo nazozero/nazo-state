@@ -29,6 +29,7 @@ pub(crate) fn script_rows(
         #[cfg(not(feature = "search"))]
         let indexed = false;
         let fixed = (!indexed && !global_scope && !keys.is_empty()).then(|| {
+            waiters.deferred.reserve_rows(waiters, db, Some(physical));
             db.commit_lookup(physical, |original, expired| {
                 // Recheck before executing the VM, never retry a script after effects.
                 #[cfg(feature = "search")]
@@ -38,7 +39,6 @@ pub(crate) fn script_rows(
                 if physical.iter().any(|key| db.search_matches(key)) {
                     return Err(io::Error::other(KeyRejection::Indexed));
                 }
-                waiters.deferred.fixed_rows(waiters, db, physical);
                 let mut rows = AtomicRows::new(original, at)
                     .with_observed_expiry(expired)
                     .with_tracking(keys);
@@ -95,6 +95,7 @@ pub(crate) fn script_rows(
                 })
             })
         {
+            waiters.deferred.reserve_rows(waiters, db, None);
             return scope::run_scoped_script(
                 db,
                 database,

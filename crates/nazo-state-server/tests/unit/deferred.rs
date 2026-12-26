@@ -4,8 +4,8 @@ use super::*;
 fn worker_mode_spans_only_overlapping_executions() {
     let waiters = Waiters::default();
     let barrier = waiters.deferred.since(waiters.deferred.revision());
-    let first = ActiveTurn::enter(&waiters).unwrap();
-    let second = ActiveTurn::enter(&waiters).unwrap();
+    let first = ActiveTurn::enter(&waiters, false).unwrap();
+    let second = ActiveTurn::enter(&waiters, false).unwrap();
     drop(first);
     assert!(barrier.poll());
     let barrier = waiters.deferred.active_barrier(&waiters).unwrap();
@@ -38,9 +38,12 @@ fn inline_admission_checks_each_physical_shard_and_rejects_overlapping_turns() {
             .is_some()
     };
     let get = |name: &[u8]| independent(0, FastCmd::Get, &[b"GET", name]);
-    let first = ActiveTurn::enter(&waiters).unwrap();
-    assert!(!get(&other));
-    waiters.deferred.fixed_rows(&waiters, &store, &[key]);
+    let first = ActiveTurn::enter(&waiters, true).unwrap();
+    assert!(get(key));
+    assert!(get(&other));
+    waiters
+        .deferred
+        .reserve_rows(&waiters, &store, Some(&[key]));
     assert!(get(&other));
     assert!(!get(key));
     assert!(!get(&collision));
@@ -64,10 +67,12 @@ fn inline_admission_checks_each_physical_shard_and_rejects_overlapping_turns() {
             );
         }
     }
-    let second = ActiveTurn::enter(&waiters).unwrap();
+    let second = ActiveTurn::enter(&waiters, false).unwrap();
     assert!(!get(&other));
     drop(second);
     assert!(get(&other));
+    waiters.deferred.reserve_rows(&waiters, &store, None);
+    assert!(!get(&other));
     drop(first);
     assert!(!get(&other));
 }
@@ -99,10 +104,10 @@ fn native_tasks_progress_while_all_script_workers_are_occupied() {
                 "test-script",
                 || {
                     move |stop| {
-                        let _turn = ActiveTurn::enter(&waiters).unwrap();
+                        let _turn = ActiveTurn::enter(&waiters, true).unwrap();
                         waiters
                             .deferred
-                            .fixed_rows(&waiters, store.as_ref(), &[b"held"]);
+                            .reserve_rows(&waiters, store.as_ref(), Some(&[b"held"]));
                         started.send(()).unwrap();
                         let _ = stop.recv();
                     }

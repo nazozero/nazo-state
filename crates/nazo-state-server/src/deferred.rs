@@ -22,6 +22,7 @@ pub(super) struct Coordinator {
     queue: Queue<Task>,
     execute: OnceLock<Arc<Execute>>,
     pending: Arc<AtomicUsize>,
+    entering: Mutex<()>,
     active: RwLock<Vec<Active>>,
     revision: Arc<AtomicUsize>,
 }
@@ -55,15 +56,18 @@ struct Task {
     long_running: bool,
 }
 
+type Shards = smallvec::SmallVec<[usize; 8]>;
+
 pub(super) struct Active {
     owner: std::thread::ThreadId,
-    shards: smallvec::SmallVec<[usize; 8]>,
+    // None covers global operations. A preparing script holds no rows.
+    shards: Option<Shards>,
 }
 
 struct ActiveTurn<'a>(&'a Waiters);
 
 /// A postponed connection keeps its original frame. Retry when the worker
-/// publishes a narrower lock set or releases its transaction.
+/// releases its transaction.
 pub(super) struct Barrier(Arc<AtomicUsize>, usize);
 
 impl Barrier {
@@ -73,19 +77,24 @@ impl Barrier {
 }
 
 impl<'a> ActiveTurn<'a> {
-    fn enter(waiters: &'a Waiters) -> io::Result<Self> {
+    fn enter(waiters: &'a Waiters, preparing: bool) -> io::Result<Self> {
+        // Only one worker can start the transition from idle. Do not hold
+        // the scope lock while waiting for in-flight commands to drain.
+        let _entry = lock_reply(&waiters.deferred.entering);
         let mut active = waiters.deferred.active.write().unwrap();
         if active.is_empty() {
             // Drain in-flight fast commands before acquiring any rows. Publish
             // the worker mode while admission is still closed.
+            drop(active);
             let _transition = waiters.clients.background_transition()?;
+            active = waiters.deferred.active.write().unwrap();
             waiters
                 .modes
                 .set(crate::modes::DEFERRED_COMMAND, Ordering::SeqCst);
         }
         active.push(Active {
             owner: std::thread::current().id(),
-            shards: Default::default(),
+            shards: preparing.then(Shards::new),
         });
         Ok(Self(waiters))
     }
@@ -129,33 +138,32 @@ impl Coordinator {
         waiters.clients.wake_waiting();
     }
 
-    /// Narrow only the executing worker's reservation, after storage has
-    /// confirmed the fixed-row plan. An empty set denotes unknown or global scope.
-    pub(crate) fn fixed_rows(&self, waiters: &Waiters, db: &impl Engine, keys: &[&[u8]]) {
-        if keys.len() > nazo_state::MAX_WRITE_KEYS {
+    /// Publish before taking any rows. The write guard drains inline readers
+    /// of the previous scope, including when a fixed plan becomes global.
+    pub(crate) fn reserve_rows(&self, waiters: &Waiters, db: &impl Engine, keys: Option<&[&[u8]]>) {
+        if waiters.modes.raw() & crate::modes::DEFERRED_COMMAND == 0 {
             return;
         }
-        let Some(store) = db.memory_view() else {
-            return;
-        };
-        let Ok(mut active) = self.active.try_write() else {
-            return;
-        };
+        let shards = keys
+            .filter(|keys| keys.len() <= nazo_state::MAX_WRITE_KEYS)
+            .and_then(|keys| {
+                let store = db.memory_view()?;
+                let mut ids = keys
+                    .iter()
+                    .map(|key| store.key_shard(key))
+                    .collect::<Option<Shards>>()?;
+                ids.sort_unstable();
+                ids.dedup();
+                Some(ids)
+            });
         let owner = std::thread::current().id();
-        let Some(turn) = active.iter_mut().find(|turn| turn.owner == owner) else {
-            return;
-        };
-        for &key in keys {
-            let Some(shard) = store.key_shard(key) else {
-                turn.shards.clear();
-                return;
-            };
-            turn.shards.push(shard);
+        let mut active = self.active.write().unwrap();
+        if let Some(turn) = active
+            .iter_mut()
+            .find(|turn| turn.owner == owner && turn.shards.is_some())
+        {
+            turn.shards = shards;
         }
-        turn.shards.sort_unstable();
-        turn.shards.dedup();
-        drop(active);
-        self.notify(waiters);
     }
 
     /// Pin the published scope until the inline command has released its rows.
@@ -169,7 +177,7 @@ impl Coordinator {
         args: Args<'_>,
     ) -> Option<RwLockReadGuard<'_, Vec<Active>>> {
         let active = self.active.try_read().ok()?;
-        if active.is_empty() || active.iter().any(|turn| turn.shards.is_empty()) {
+        if active.is_empty() || active.iter().any(|turn| turn.shards.is_none()) {
             return None;
         }
         let store = db.memory_view()?;
@@ -177,9 +185,11 @@ impl Coordinator {
         crate::commands::visit_keys(args, 0, metadata, |key, _| {
             nazo_state::DatabaseId(database).with_key(key, |physical| {
                 if store.key_shard(physical).is_some_and(|id| {
-                    active
-                        .iter()
-                        .all(|turn| turn.shards.binary_search(&id).is_err())
+                    active.iter().all(|turn| {
+                        turn.shards
+                            .as_ref()
+                            .is_some_and(|ids| ids.binary_search(&id).is_err())
+                    })
                 }) {
                     Ok(())
                 } else {
@@ -292,7 +302,13 @@ impl Task {
             // Queued tasks own no rows.
             let _turn = self
                 .long_running
-                .then(|| ActiveTurn::enter(waiters))
+                .then(|| {
+                    let verb = self.args.as_args().at(0);
+                    ActiveTurn::enter(
+                        waiters,
+                        crate::scripting::is_eval(verb) || crate::scripting::is_fcall(verb),
+                    )
+                })
                 .transpose()?;
             let execute = |session: &mut Session| {
                 crate::connection::execute_deferred(

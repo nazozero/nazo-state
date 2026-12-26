@@ -174,8 +174,10 @@ feature. One queue starts up to four workers on demand and holds up to
 64 pending tasks within the argument byte limit. Independent core commands
 keep their original connection and request buffer.
 
-When the worker has acquired a fixed set of rows, it publishes the physical
-shards for those rows. The storage placement query also covers absent keys.
+Script preparation reserves no rows. Before acquiring a fixed set of rows,
+the worker publishes their physical shards. A fallback to a global plan
+reserves all shards before acquiring the broader scope. The storage
+placement query also covers absent keys.
 Shard numbers are local to the store and are unrelated to cluster slots.
 For a plain TCP session, the core command path can run inline when every
 key maps to an independent shard across all active turns. This check uses
@@ -184,7 +186,7 @@ prefix escape. ACL and tracking checks still apply. PING and ECHO require
 no row reservation.
 
 Conflicting requests initially wait on their connections and retry when a
-worker publishes a fixed scope or completes. A data command still blocked
+worker completes. A data command still blocked
 on retry can join the same bounded queue so newer scripts cannot indefinitely
 overtake it. Unknown or global scopes, commands
 outside the core fast path, and modes requiring full admission can still
