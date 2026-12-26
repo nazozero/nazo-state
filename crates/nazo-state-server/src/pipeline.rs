@@ -669,18 +669,14 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
         }
         Ok(())
     }
-    fn indexed_transfer<R>(
+    fn commit_indexed_rows<R>(
         &self,
-        kind: crate::transfer::Kind,
+        kind: Option<crate::transfer::Kind>,
         keys: &[&[u8]],
         run: impl FnOnce(
             &[Option<EntryRef<'_, [u8]>>],
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        let run = |rows: &[Option<EntryRef<'_, [u8]>>]| -> io::Result<_> {
-            let (edits, result) = run(rows)?;
-            Ok((edits, result))
-        };
         #[cfg(feature = "search")]
         {
             if !self.batch.borrow().dynamic_keys() {
@@ -693,10 +689,12 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
             let Some(plan) = plan else {
                 return self.commit_raw(keys, run);
             };
+            use crate::transfer::Kind;
             let plan = match kind {
-                crate::transfer::Kind::Move => plan.moving(),
-                crate::transfer::Kind::Copy => plan.copying(),
-                crate::transfer::Kind::Rename | crate::transfer::Kind::RenameNx => plan.renaming(),
+                None => plan,
+                Some(Kind::Move) => plan.moving(),
+                Some(Kind::Copy) => plan.copying(),
+                Some(Kind::Rename | Kind::RenameNx) => plan.renaming(),
             };
             self.commit_raw(&plan.keys(), |entries| {
                 plan.apply(
@@ -960,7 +958,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
                 }) {
                     return Err(io::Error::other(UndeclaredKey::new(op.destination.1)));
                 }
-                let result = self.indexed_transfer(op.kind, keys, |entries| {
+                let result = self.commit_indexed_rows(Some(op.kind), keys, |entries| {
                     op.stage(entries, self.command_time())
                 })?;
                 if result.1 {
@@ -985,7 +983,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
         self.public_keys(keys)?;
-        self.indexed_transfer(crate::transfer::Kind::Move, keys, run)
+        self.commit_indexed_rows(Some(crate::transfer::Kind::Move), keys, run)
     }
     fn indexed_rename<R>(
         &self,
@@ -995,7 +993,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
         self.public_keys(keys)?;
-        self.indexed_transfer(crate::transfer::Kind::Rename, keys, run)
+        self.commit_indexed_rows(Some(crate::transfer::Kind::Rename), keys, run)
     }
     fn indexed_copy<R>(
         &self,
@@ -1005,7 +1003,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
         self.public_keys(keys)?;
-        self.indexed_transfer(crate::transfer::Kind::Copy, keys, run)
+        self.commit_indexed_rows(Some(crate::transfer::Kind::Copy), keys, run)
     }
     fn command_scope<R>(
         &self,
@@ -1096,34 +1094,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
     ) -> io::Result<R> {
         // Validate public rows before the index planner introduces private postings.
         self.public_keys(keys)?;
-        let run = |rows: &[Option<EntryRef<'_, [u8]>>]| -> io::Result<_> {
-            let (edits, result) = run(rows)?;
-            Ok((edits, result))
-        };
-        #[cfg(feature = "search")]
-        {
-            if !self.batch.borrow().dynamic_keys() {
-                return self.commit_raw(keys, run);
-            }
-            use nazo_state::native::search::order::{BatchPlan, CATALOG};
-            let plan = self.projection_get(CATALOG, |raw| {
-                BatchPlan::from_catalog(raw, keys, self.search_indexing_options())
-            })??;
-            let Some(plan) = plan else {
-                return self.commit_raw(keys, run);
-            };
-            self.commit_raw(&plan.keys(), |entries| {
-                plan.apply(
-                    entries,
-                    crate::commands::Adapter(self).native_time_millis(),
-                    &mut Some(run),
-                )
-            })
-        }
-        #[cfg(not(feature = "search"))]
-        {
-            self.indexed_commit_without_search(keys, run)
-        }
+        self.commit_indexed_rows(None, keys, run)
     }
     fn lazy_expiry_enabled(&self) -> bool {
         self.lazy_expiry

@@ -1,7 +1,5 @@
 //! Function registration and execution on the owning thread.
-use super::vm::{
-    MAX_ARGUMENTS, MAX_BYTES, MAX_SOURCE, Policy, bootstrap_interrupt, invalid, run_with_hooks,
-};
+use super::vm::{MAX_SOURCE, Policy, argument_table, bootstrap_interrupt, invalid, run_with_hooks};
 use crate::resp_codec::RespVersion;
 use omnilua::{Function, Lua, Sandbox, Table, Value, Variadic};
 use std::collections::BTreeMap;
@@ -269,8 +267,7 @@ impl LibraryVm {
         keys: &[&[u8]],
         args: &[&[u8]],
     ) -> omnilua::Result<Value> {
-        self.invoke_controlled(
-            None,
+        self.invoke_scoped(
             name,
             keys,
             args,
@@ -290,47 +287,26 @@ impl LibraryVm {
         acl: impl Fn(Vec<Vec<u8>>) -> omnilua::Result<bool>,
         finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
     ) -> omnilua::Result<T> {
-        self.invoke_controlled(None, name, keys, args, call, acl, finish)
+        let function = self
+            .functions
+            .get(name)
+            .ok_or_else(|| invalid("Function not found"))?;
+        self.invoke_controlled(None, function, [keys, args], call, acl, finish)
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn invoke_controlled<T>(
+    fn invoke_controlled<T, B: AsRef<[u8]>>(
         &self,
         turn: Option<std::sync::Arc<super::interrupt::Turn>>,
-        name: &[u8],
-        keys: &[&[u8]],
-        args: &[&[u8]],
+        function: &Registered,
+        [keys, args]: [&[B]; 2],
         call: impl FnMut(&Lua, Vec<Vec<u8>>, RespVersion) -> omnilua::Result<Value>,
         acl: impl Fn(Vec<Vec<u8>>) -> omnilua::Result<bool>,
         finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
     ) -> omnilua::Result<T> {
-        let callback = &self
-            .functions
-            .get(name)
-            .ok_or_else(|| invalid("Function not found"))?
-            .callback;
-        if keys.len().saturating_add(args.len()) > MAX_ARGUMENTS
-            || keys
-                .iter()
-                .chain(args)
-                .try_fold(0usize, |sum, arg| {
-                    sum.checked_add(arg.len()).filter(|size| *size <= MAX_BYTES)
-                })
-                .is_none()
-        {
-            return Err(invalid("function argument budget exceeded"));
-        }
         self.sandbox.reset();
         self.json_budget.reset();
         self.msgpack_budget.reset();
         self.string_budget.reset();
-        let table = |values: &[&[u8]]| -> omnilua::Result<Table> {
-            let table = self.lua.create_table()?;
-            for (index, value) in values.iter().enumerate() {
-                table.raw_set(index + 1, self.lua.create_string(value)?)?;
-            }
-            Ok(table)
-        };
         let hooks = self.lua.create_table()?;
         self.hook_slot.raw_set(1, hooks.clone())?;
         self.interrupt.replace(turn);
@@ -340,9 +316,12 @@ impl LibraryVm {
             call,
             acl,
             |_| {
-                let arguments = (table(keys)?, table(args)?);
+                let arguments = (
+                    argument_table(&self.lua, keys)?,
+                    argument_table(&self.lua, args)?,
+                );
                 self.lua.set_capture_tracebacks(true);
-                let result = callback.call(arguments);
+                let result = function.callback.call(arguments);
                 self.lua.set_capture_tracebacks(false);
                 result
             },
@@ -425,183 +404,210 @@ enum Job {
     },
 }
 
+fn call_function(
+    libraries: &catalog::Libraries,
+    json_config: &super::cjson::Config,
+    version: RespVersion,
+    turn: &std::sync::Arc<super::interrupt::Turn>,
+    events: &std::sync::mpsc::SyncSender<Event>,
+) -> omnilua::Result<Vec<u8>> {
+    let frame = turn.frame();
+    let name = frame.name().to_ascii_lowercase();
+    let require_read_only = frame.argv[0].eq_ignore_ascii_case(b"FCALL_RO");
+    let (library, function) = libraries
+        .values()
+        .find_map(|library| Some((library, library.functions.get(&name)?)))
+        .ok_or_else(|| invalid("Function not found"))?;
+    if let Some(reason) = function.policy.cluster_rejection(frame.in_cluster) {
+        return Err(invalid(reason));
+    }
+    let read_only = function.policy.no_writes;
+    if let Some(reason) = frame.replica.reject(function.policy, read_only) {
+        return Err(invalid(reason.strip_prefix('-').unwrap_or(reason)));
+    }
+    if require_read_only && !read_only {
+        return Err(invalid(
+            "Can not execute a script with write flag using *_ro command.",
+        ));
+    }
+    if frame.oom && function.policy.denies_oom() {
+        return Err(invalid(
+            "OOM command not allowed when used memory > 'maxmemory'.",
+        ));
+    }
+    turn.mark_running(
+        &function.name,
+        libraries.len(),
+        libraries.values().map(|l| l.functions.len()).sum(),
+    );
+    let mut out = Vec::new();
+    library.json_budget.bind_config(json_config.clone());
+    library.invoke_controlled(
+        Some(turn.clone()),
+        function,
+        [frame.keys(), frame.args()],
+        |lua, args, version| {
+            let (reply, input) = std::sync::mpsc::sync_channel(0);
+            events
+                .send(Event::Nested {
+                    args,
+                    version,
+                    read_only,
+                    reply,
+                })
+                .map_err(|_| invalid("function caller disconnected"))?;
+            let result = input
+                .recv()
+                .map_err(|_| invalid("function caller disconnected"))?;
+            result.map_err(invalid)?.into_lua(lua, version)
+        },
+        |args| {
+            let (reply, result) = std::sync::mpsc::sync_channel(0);
+            events
+                .send(Event::CheckAcl { args, reply })
+                .map_err(|_| invalid("function caller disconnected"))?;
+            result
+                .recv()
+                .map_err(|_| invalid("function caller disconnected"))?
+                .map_err(invalid)
+        },
+        |value, inner| super::replies::write(&mut out, version, inner, value),
+    )?;
+    Ok(out)
+}
+
 impl Worker {
     pub(super) fn start() -> std::io::Result<Self> {
         let (queue, jobs) = std::sync::mpsc::sync_channel(1);
         std::thread::Builder::new()
             .name("nazo-lua-functions".into())
-            .spawn(move || {
-                let mut libraries = BTreeMap::new();
-                let mut json_config = super::cjson::Config::default();
-                let mut transaction = None::<(catalog::Undo, super::cjson::Config, bool)>;
-                while let Ok(job) = jobs.recv() {
-                    match job {
-                        Job::Mutate {
-                            mutation,
-                            reply,
-                            commit,
-                            published,
-                        } => {
-                            let resets_precision = matches!(&mutation, Mutation::Flush { .. });
-                            match stage(&libraries, mutation) {
-                            Ok((plan, prepared)) => {
-                                if reply.send(Ok(prepared)).is_ok() && commit.recv() == Ok(true) {
-                                    if resets_precision {
-                                        json_config = super::cjson::Config::default();
-                                    }
-                                    plan.apply(&mut libraries, published);
-                                }
-                            }
-                            Err(error) => {
-                                let _ = reply.send(Err(error.to_string()));
-                            }
-                            }
-                        }
-                        Job::BeginCatalogExec(reply) => {
-                            let result = if transaction.is_some() {
-                                Err(std::io::Error::other("Lua catalog transaction already active"))
-                            } else {
-                                json_config.snapshot().map(|snapshot| {
-                                    let original = std::mem::replace(&mut json_config, snapshot);
-                                    transaction = Some((catalog::Undo::default(), original, true));
-                                })
-                            };
-                            if reply.send(result).is_err()
-                                && let Some((undo, original, _)) = transaction.take()
-                            {
-                                undo.rollback(&mut libraries);
-                                json_config = original;
-                            }
-                        }
-                        Job::StageCatalogExec(mutation, reply) => {
-                            let Some((undo, _, asynchronous)) = transaction.as_mut() else {
-                                let _ = reply.send(Err("Lua catalog transaction is not active".into()));
-                                continue;
-                            };
-                            let reset = matches!(&mutation, Mutation::Flush { .. });
-                            let defer_retirement = matches!(&mutation, Mutation::Flush { asynchronous: true });
-                            let result = stage(&libraries, mutation).map(|(plan, prepared)| {
-                                *asynchronous &= defer_retirement;
-                                undo.apply(&mut libraries, plan);
-                                if reset {
-                                    json_config = super::cjson::Config::default();
-                                }
-                                prepared
-                            }).map_err(|error| error.to_string());
-                            let _ = reply.send(result);
-                        }
-                        Job::FinishCatalogExec { commit, reply } => {
-                            if let Some((undo, original, asynchronous)) = transaction.take() {
-                                if !commit {
-                                    undo.rollback(&mut libraries);
-                                    json_config = original;
-                                    let _ = reply.send(());
-                                } else if asynchronous {
-                                    // ASYNC needs only publish before retiring the old VMs.
-                                    let _ = reply.send(());
-                                    drop(undo);
-                                } else {
-                                    drop(undo);
-                                    let _ = reply.send(());
-                                }
-                            }
-                        }
-                        Job::List {
-                            pattern,
-                            code,
-                            version,
-                            reply,
-                        } => {
-                            let out = catalog::list(&libraries, pattern.as_deref(), code, version);
-                            let _ = reply.send(out);
-                        }
-                        Job::Policy(name, reply) => {
-                            let policy=libraries.values().find_map(|library| library.functions.get(&name).map(|f| f.policy));
-                            let _=reply.send(policy);
-                        }
-                        Job::Counts(reply) => {
-                            let _ = reply.send((
-                                libraries.len(),
-                                libraries.values().map(|library| library.functions.len()).sum(),
-                            ));
-                        }
-                        Job::Dump(reply) => {
-                            let _ = reply.send(catalog::encode(libraries.values()));
-                        }
-                        Job::Call { version, turn, events } => {
-                            let result = (|| {
-                                let frame = turn.frame();
-                                let name = frame.name().to_ascii_lowercase();
-                                let require_read_only = frame.argv[0].eq_ignore_ascii_case(b"FCALL_RO");
-                                let (library, function) = libraries
-                                    .values()
-                                    .find_map(|library| Some((library, library.functions.get(&name)?)))
-                                    .ok_or_else(|| invalid("Function not found"))?;
-                                if let Some(reason)=function.policy.cluster_rejection(frame.in_cluster) {
-                                    return Err(invalid(reason));
-                                }
-                                let read_only = function.policy.no_writes;
-                                if let Some(reason)=frame.replica.reject(function.policy,read_only) {
-                                    return Err(invalid(reason.strip_prefix('-').unwrap_or(reason)));
-                                }
-                                if require_read_only && !read_only {
-                                    return Err(invalid("Can not execute a script with write flag using *_ro command."));
-                                }
-                                if frame.oom && function.policy.denies_oom() {
-                                    return Err(invalid("OOM command not allowed when used memory > 'maxmemory'."));
-                                }
-                                let keys: Vec<_> = frame.keys().iter().map(Vec::as_slice).collect();
-                                let args: Vec<_> = frame.args().iter().map(Vec::as_slice).collect();
-                                turn.mark_running(&function.name, libraries.len(), libraries.values().map(|l| l.functions.len()).sum());
-                                let mut out = Vec::new();
-                                library.json_budget.bind_config(json_config.clone());
-                                library.invoke_controlled(
-                                    Some(turn.clone()),
-                                    &name,
-                                    &keys,
-                                    &args,
-                                    |lua, args, version| {
-                                        let (reply, input) = std::sync::mpsc::sync_channel(0);
-                                        events
-                                            .send(Event::Nested {
-                                                args,
-                                                version,
-                                                read_only,
-                                                reply,
-                                            })
-                                            .map_err(|_| invalid("function caller disconnected"))?;
-                                        let result = input
-                                            .recv()
-                                            .map_err(|_| invalid("function caller disconnected"))?;
-                                        result.map_err(invalid)?.into_lua(lua, version)
-                                    },
-                                    |args| {
-                                        let (reply, result) = std::sync::mpsc::sync_channel(0);
-                                        events
-                                            .send(Event::CheckAcl { args, reply })
-                                            .map_err(|_| invalid("function caller disconnected"))?;
-                                        result
-                                            .recv()
-                                            .map_err(|_| invalid("function caller disconnected"))?
-                                            .map_err(invalid)
-                                    },
-                                    |value, inner| {
-                                        super::replies::write(&mut out, version, inner, value)
-                                    },
-                                )?;
-                                Ok::<_, omnilua::Error>(out)
-                            })();
-                            let _ = events.send(Event::Done(result.map_err(|e| {
-                                super::runtime_error_message(&e, "user_function", turn.frame().name())
-                            })));
-                        }
-                    }
-                }
-            })?;
+            .spawn(move || Self::run(jobs))?;
         Ok(Self {
             queue,
             admitted: std::sync::Mutex::new(()),
         })
+    }
+
+    fn run(jobs: std::sync::mpsc::Receiver<Job>) {
+        let mut libraries = BTreeMap::new();
+        let mut json_config = super::cjson::Config::default();
+        let mut transaction = None::<(catalog::Undo, super::cjson::Config, bool)>;
+        while let Ok(job) = jobs.recv() {
+            match job {
+                Job::Mutate {
+                    mutation,
+                    reply,
+                    commit,
+                    published,
+                } => {
+                    let resets_precision = matches!(&mutation, Mutation::Flush { .. });
+                    match stage(&libraries, mutation) {
+                        Ok((plan, prepared)) => {
+                            if reply.send(Ok(prepared)).is_ok() && commit.recv() == Ok(true) {
+                                if resets_precision {
+                                    json_config = super::cjson::Config::default();
+                                }
+                                plan.apply(&mut libraries, published);
+                            }
+                        }
+                        Err(error) => {
+                            let _ = reply.send(Err(error.to_string()));
+                        }
+                    }
+                }
+                Job::BeginCatalogExec(reply) => {
+                    let result = if transaction.is_some() {
+                        Err(std::io::Error::other(
+                            "Lua catalog transaction already active",
+                        ))
+                    } else {
+                        json_config.snapshot().map(|snapshot| {
+                            let original = std::mem::replace(&mut json_config, snapshot);
+                            transaction = Some((catalog::Undo::default(), original, true));
+                        })
+                    };
+                    if reply.send(result).is_err()
+                        && let Some((undo, original, _)) = transaction.take()
+                    {
+                        undo.rollback(&mut libraries);
+                        json_config = original;
+                    }
+                }
+                Job::StageCatalogExec(mutation, reply) => {
+                    let Some((undo, _, asynchronous)) = transaction.as_mut() else {
+                        let _ = reply.send(Err("Lua catalog transaction is not active".into()));
+                        continue;
+                    };
+                    let reset = matches!(&mutation, Mutation::Flush { .. });
+                    let defer_retirement =
+                        matches!(&mutation, Mutation::Flush { asynchronous: true });
+                    let result = stage(&libraries, mutation)
+                        .map(|(plan, prepared)| {
+                            *asynchronous &= defer_retirement;
+                            undo.apply(&mut libraries, plan);
+                            if reset {
+                                json_config = super::cjson::Config::default();
+                            }
+                            prepared
+                        })
+                        .map_err(|error| error.to_string());
+                    let _ = reply.send(result);
+                }
+                Job::FinishCatalogExec { commit, reply } => {
+                    if let Some((undo, original, asynchronous)) = transaction.take() {
+                        if !commit {
+                            undo.rollback(&mut libraries);
+                            json_config = original;
+                            let _ = reply.send(());
+                        } else if asynchronous {
+                            // ASYNC needs only publish before retiring the old VMs.
+                            let _ = reply.send(());
+                            drop(undo);
+                        } else {
+                            drop(undo);
+                            let _ = reply.send(());
+                        }
+                    }
+                }
+                Job::List {
+                    pattern,
+                    code,
+                    version,
+                    reply,
+                } => {
+                    let out = catalog::list(&libraries, pattern.as_deref(), code, version);
+                    let _ = reply.send(out);
+                }
+                Job::Policy(name, reply) => {
+                    let policy = libraries
+                        .values()
+                        .find_map(|library| library.functions.get(&name).map(|f| f.policy));
+                    let _ = reply.send(policy);
+                }
+                Job::Counts(reply) => {
+                    let _ = reply.send((
+                        libraries.len(),
+                        libraries
+                            .values()
+                            .map(|library| library.functions.len())
+                            .sum(),
+                    ));
+                }
+                Job::Dump(reply) => {
+                    let _ = reply.send(catalog::encode(libraries.values()));
+                }
+                Job::Call {
+                    version,
+                    turn,
+                    events,
+                } => {
+                    let result = call_function(&libraries, &json_config, version, &turn, &events);
+                    let _ = events.send(Event::Done(result.map_err(|e| {
+                        super::runtime_error_message(&e, "user_function", turn.frame().name())
+                    })));
+                }
+            }
+        }
     }
 
     pub(crate) fn reserve(&self) -> std::io::Result<Invocation<'_>> {

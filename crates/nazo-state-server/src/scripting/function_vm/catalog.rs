@@ -7,7 +7,7 @@ use std::{
 
 use super::{LibraryVm, Prepared, invalid};
 
-type Libraries = BTreeMap<Vec<u8>, LibraryVm>;
+pub(super) type Libraries = BTreeMap<Vec<u8>, LibraryVm>;
 
 pub(in super::super) enum RestorePolicy {
     Append,

@@ -765,16 +765,11 @@ impl Transaction {
                 if let Keys::Extension(op) = command.keys {
                     let _changed = batch.execute(
                         op,
-                        args,
-                        db,
+                        batch.command(args, selected, waiters, version),
                         staged,
-                        selected,
-                        version,
-                        waiters,
                         &mut catalog,
                         #[cfg(feature = "search")]
                         search.as_ref(),
-                        !candidates.is_empty(),
                         &mut reply,
                     )?;
                     #[cfg(feature = "replication")]

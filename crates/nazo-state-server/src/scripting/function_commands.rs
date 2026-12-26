@@ -9,7 +9,7 @@ use std::io;
 use std::sync::{Arc, Mutex};
 
 use super::{
-    execute_nested_controlled,
+    QueuedScript, execute_nested_controlled,
     function_vm::{CatalogExec, Invocation, Mutation, RestorePolicy, Worker},
     replies, vm,
 };
@@ -304,19 +304,10 @@ impl ReadControl {
         })
     }
 
-    pub(crate) fn queued(
-        self,
-        waiters: &Waiters,
-        args: Args<'_>,
-        version: RespVersion,
-        invocation: &io::Result<Option<Invocation<'_>>>,
-        out: &mut Vec<u8>,
-        routed: bool,
-    ) -> io::Result<()> {
-        if let Some(reason) = super::unavailable_for_function(waiters, args, routed) {
-            resp::error(out, reason);
+    pub(crate) fn queued(self, context: QueuedScript<'_, '_>, out: &mut Vec<u8>) -> io::Result<()> {
+        let Some(args) = context.function_args(out) else {
             return Ok(());
-        }
+        };
         let Some(read) = self.prepare(args, out) else {
             return Ok(());
         };
@@ -324,14 +315,33 @@ impl ReadControl {
             help(out);
             return Ok(());
         }
-        let Some(owner) = invocation
-            .as_ref()
-            .map_err(|error| io::Error::other(error.to_string()))?
-        else {
-            busy(out);
+        let Some(owner) = context.owner(out)? else {
             return Ok(());
         };
-        read.execute(owner, version, out)
+        read.execute(owner, context.version, out)
+    }
+}
+
+impl<'a, 'worker> QueuedScript<'a, 'worker> {
+    fn function_args(&self, out: &mut Vec<u8>) -> Option<Args<'a>> {
+        if let Some(reason) =
+            super::unavailable_for_function(self.waiters, self.args, self.cluster_routed)
+        {
+            resp::error(out, reason);
+            return None;
+        }
+        Some(self.args)
+    }
+
+    fn owner(&self, out: &mut Vec<u8>) -> io::Result<Option<&'a Invocation<'worker>>> {
+        let owner = self
+            .invocation
+            .as_ref()
+            .map_err(|error| io::Error::new(error.kind(), error.to_string()))?;
+        if owner.is_none() {
+            busy(out);
+        }
+        Ok(owner.as_ref())
     }
 }
 
@@ -486,37 +496,26 @@ impl WriteControl {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub(crate) fn queued<'a>(
         self,
         store: &impl Engine,
-        waiters: &Waiters,
-        args: Args<'_>,
-        invocation: &'a io::Result<Option<Invocation<'_>>>,
+        context: QueuedScript<'a, '_>,
         transaction: &mut Option<CatalogExec<'a>>,
         out: &mut Vec<u8>,
-        routed: bool,
     ) -> io::Result<bool> {
-        if let Some(reason) = super::unavailable_for_function(waiters, args, routed) {
-            resp::error(out, reason);
+        let Some(args) = context.function_args(out) else {
             return Ok(false);
-        }
+        };
         let Some(mutation) = self.prepare(args, out) else {
             return Ok(false);
         };
-        let Some(owner) = invocation
-            .as_ref()
-            .map_err(|error| io::Error::other(error.to_string()))?
-        else {
-            busy(out);
+        let Some(owner) = context.owner(out)? else {
             return Ok(false);
         };
-        if transaction.is_none() {
-            *transaction = Some(owner.catalog_exec()?);
-        }
-        let transaction = transaction
-            .as_mut()
-            .expect("initialized catalog transaction");
+        let transaction = match transaction {
+            Some(transaction) => transaction,
+            None => transaction.insert(owner.catalog_exec()?),
+        };
         let result = match transaction.stage(mutation)? {
             Ok(prepared) => {
                 #[cfg(feature = "replication")]
@@ -648,25 +647,9 @@ struct Call<'a> {
 
 impl<'a> Call<'a> {
     fn prepare(args: Args<'a>, out: &mut Vec<u8>) -> Option<Self> {
-        if args.len() < 3 {
-            resp::wrong_arity(out, args.at(0));
-            return None;
-        }
-        let count = match super::eval_key_count(args) {
-            Ok(count) => count,
-            Err(reason) => {
-                resp::error(out, reason);
-                return None;
-            }
-        };
+        let count = super::script_key_count(args, out)?;
         if args.len() - 3 > vm::MAX_ARGUMENTS
-            || args
-                .tail(3)
-                .try_fold(0usize, |sum, arg| {
-                    sum.checked_add(arg.len())
-                        .filter(|size| *size <= vm::MAX_BYTES)
-                })
-                .is_none()
+            || vm::argument_bytes(args.tail(3)).is_none()
             || args.at(1).len() > codec::MAX_SOURCE
         {
             resp::error(out, "-ERR function arguments exceed budget");
@@ -686,7 +669,7 @@ impl<'a> Call<'a> {
         version: RespVersion,
         query: Option<&super::ScriptQuery<'_>>,
     ) -> io::Result<Vec<u8>> {
-        use super::interrupt::{BUSY, FunctionFrame, Kind};
+        use super::interrupt::{BUSY, FunctionFrame, KILLED};
         let args = self.args;
         let frame = FunctionFrame {
             argv: args.tail(0).map(<[u8]>::to_vec).collect(),
@@ -719,7 +702,7 @@ impl<'a> Call<'a> {
         let result = result?;
         if killed {
             let mut reply = Vec::new();
-            resp::error(&mut reply, Kind::Function.killed_error());
+            resp::error(&mut reply, KILLED);
             return Ok(reply);
         }
         Ok(match result {
@@ -733,34 +716,29 @@ impl<'a> Call<'a> {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn queued(
     store: &impl Engine,
-    waiters: &Waiters,
-    version: RespVersion,
-    args: Args<'_>,
+    context: QueuedScript<'_, '_>,
     out: &mut Vec<u8>,
-    indexed: impl Fn(&[u8]) -> bool,
-    invocation: &io::Result<Option<Invocation<'_>>>,
-    routed: bool,
     query: Option<&super::ScriptQuery<'_>>,
 ) -> io::Result<()> {
-    if let Some(reason) = super::unavailable_for_function(waiters, args, routed) {
-        resp::error(out, reason);
+    let Some(args) = context.function_args(out) else {
         return Ok(());
-    }
+    };
     let Some(call) = Call::prepare(args, out) else {
         return Ok(());
     };
-    let Some(invocation) = invocation
-        .as_ref()
-        .map_err(|error| io::Error::other(error.to_string()))?
-    else {
-        busy(out);
+    let Some(invocation) = context.owner(out)? else {
         return Ok(());
     };
-    if super::check_queued_keys(&call.keys, indexed, out) {
-        out.extend_from_slice(&call.run(store, waiters, invocation, version, query)?);
+    if super::check_queued_keys(store, &call.keys, out) {
+        out.extend_from_slice(&call.run(
+            store,
+            context.waiters,
+            invocation,
+            context.version,
+            query,
+        )?);
     }
     Ok(())
 }

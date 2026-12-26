@@ -262,16 +262,28 @@ impl Policy {
     }
 }
 
+pub(super) fn argument_bytes<'a>(mut values: impl Iterator<Item = &'a [u8]>) -> Option<usize> {
+    values.try_fold(0usize, |sum, value| {
+        sum.checked_add(value.len())
+            .filter(|&total| total <= MAX_BYTES)
+    })
+}
+
+pub(super) fn argument_table(
+    lua: &Lua,
+    values: &[impl AsRef<[u8]>],
+) -> omnilua::Result<omnilua::Table> {
+    let table = lua.create_table()?;
+    for (index, value) in values.iter().enumerate() {
+        table.raw_set(index + 1, lua.create_string(value.as_ref())?)?;
+    }
+    Ok(table)
+}
+
 fn set_arguments(lua: &Lua, keys: &[&[u8]], args: &[&[u8]]) -> omnilua::Result<()> {
     let globals = lua.globals();
-    for (name, values) in [("KEYS", keys), ("ARGV", args)] {
-        let table = lua.create_table()?;
-        for (index, value) in values.iter().enumerate() {
-            table.raw_set(index + 1, lua.create_string(value)?)?;
-        }
-        globals.raw_set(name, table)?;
-    }
-    Ok(())
+    globals.raw_set("KEYS", argument_table(lua, keys)?)?;
+    globals.raw_set("ARGV", argument_table(lua, args)?)
 }
 
 impl Script {
@@ -299,23 +311,16 @@ impl Script {
         if keys.len().saturating_add(args.len()) > MAX_ARGUMENTS {
             return Err(invalid("too many script arguments"));
         }
-        let bytes = keys.iter().chain(args).try_fold(0usize, |sum, item| {
-            sum.checked_add(item.len())
-                .filter(|&total| total <= MAX_BYTES)
-        });
-        if bytes.is_none() {
-            return Err(invalid("script arguments exceed byte limit"));
-        }
-        let cache_owner = owner
-            .filter(|_| bytes.is_some_and(|n| n <= 16 * 1024))
-            .map(Arc::downgrade);
+        let bytes = argument_bytes(keys.iter().chain(args).copied())
+            .ok_or_else(|| invalid("script arguments exceed byte limit"))?;
+        let cache_owner = owner.filter(|_| bytes <= 16 * 1024).map(Arc::downgrade);
         if let Some(owner) = &cache_owner
             && let Some(mut script) = DIRECT_VM.with(|entry| entry.borrow_mut().take())
             && script.owner.as_ref().is_some_and(|old| old.ptr_eq(owner))
         {
             script.sandbox.reset();
             script.reusable.set(false);
-            script.set_arguments(keys, args)?;
+            set_arguments(&script.lua, keys, args)?;
             if script.source != source {
                 script.function = script
                     .lua
@@ -364,10 +369,6 @@ impl Script {
             },
             reusable: Cell::new(false),
         })
-    }
-
-    fn set_arguments(&self, keys: &[&[u8]], args: &[&[u8]]) -> omnilua::Result<()> {
-        set_arguments(&self.lua, keys, args)
     }
 
     pub(super) fn mark_reusable(&self) {

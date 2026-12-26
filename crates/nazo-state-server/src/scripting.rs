@@ -77,6 +77,12 @@ enum Admission {
 }
 
 impl Scripts {
+    fn find(&self, digest: &[u8]) -> Option<(ScriptId, &CachedScript)> {
+        let mut id: ScriptId = digest.try_into().ok()?;
+        id.make_ascii_lowercase();
+        Some((id, self.entries.get(&id)?))
+    }
+
     fn refresh(&mut self, id: ScriptId, expected: Option<&Arc<[u8]>>) {
         let Some(entry) = self.entries.get_mut(&id) else {
             return;
@@ -190,25 +196,11 @@ impl Cache {
         Ok(Some(id))
     }
 
-    fn id(ascii: &[u8]) -> Option<ScriptId> {
-        let mut id: ScriptId = ascii.try_into().ok()?;
-        id.make_ascii_lowercase();
-        Some(id)
-    }
-
-    fn get(&self, id: ScriptId) -> io::Result<Option<Arc<[u8]>>> {
-        Ok(self
-            .lock()?
-            .entries
-            .get(&id)
-            .map(|entry| entry.source.clone()))
-    }
-
     pub(super) fn exists(&self, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
         let scripts = self.lock()?;
         resp::array(out, a.len() - 2);
         for digest in a.tail(2) {
-            let exists = Self::id(digest).is_some_and(|id| scripts.entries.contains_key(&id));
+            let exists = scripts.find(digest).is_some();
             resp::int(out, i64::from(exists));
         }
         Ok(())
@@ -352,10 +344,16 @@ pub(super) type ScriptQuery<'a> =
 
 pub(crate) const SOURCE_LIMIT: usize = vm::MAX_SOURCE;
 
+fn is_evalsha(verb: &[u8]) -> bool {
+    verb.eq_ignore_ascii_case(b"EVALSHA") || verb.eq_ignore_ascii_case(b"EVALSHA_RO")
+}
+
 pub(crate) fn is_eval(verb: &[u8]) -> bool {
-    [b"EVAL".as_slice(), b"EVAL_RO", b"EVALSHA", b"EVALSHA_RO"]
-        .into_iter()
-        .any(|name| verb.eq_ignore_ascii_case(name))
+    verb.eq_ignore_ascii_case(b"EVAL") || verb.eq_ignore_ascii_case(b"EVAL_RO") || is_evalsha(verb)
+}
+
+pub(crate) fn is_invocation(verb: &[u8]) -> bool {
+    is_eval(verb) || is_fcall(verb)
 }
 
 /// The worker still executes the same script and the same native transaction.
@@ -374,17 +372,13 @@ pub(super) fn bounded_memory_eval(cache: &Cache, args: Args<'_>) -> bool {
     }
     let argv = args.len() - 3 - count;
     let verb = args.at(0);
-    if verb.eq_ignore_ascii_case(b"EVALSHA") || verb.eq_ignore_ascii_case(b"EVALSHA_RO") {
-        let Some(id) = Cache::id(args.at(1)) else {
-            return false;
-        };
+    if is_evalsha(verb) {
         let Ok(scripts) = cache.state.try_lock() else {
             return false;
         };
         scripts
-            .entries
-            .get(&id)
-            .and_then(|entry| entry.bounded_read)
+            .find(args.at(1))
+            .and_then(|(_, entry)| entry.bounded_read)
             .is_some_and(|proof| proof.permits(count, argv))
     } else {
         scope_proof::ReadProof::parse(args.at(1)).is_some_and(|proof| proof.permits(count, argv))
@@ -398,22 +392,19 @@ fn command_policy(
     args: Args<'_>,
 ) -> io::Result<Option<vm::Policy>> {
     let verb = args.at(0);
-    if !(is_eval(verb) || is_fcall(verb)) || args.len() < 3 || eval_key_count(args).is_err() {
+    if !is_invocation(verb) || args.len() < 3 || eval_key_count(args).is_err() {
         return Ok(None);
     }
     if is_eval(verb) {
-        let cached =
-            if verb.eq_ignore_ascii_case(b"EVALSHA") || verb.eq_ignore_ascii_case(b"EVALSHA_RO") {
-                let Some(id) = Cache::id(args.at(1)) else {
-                    return Ok(None);
-                };
-                let Some(source) = waiters.scripts.get(id)? else {
-                    return Ok(None);
-                };
-                Some(source)
-            } else {
-                None
+        let cached = if is_evalsha(verb) {
+            let scripts = waiters.scripts.lock()?;
+            let Some((_, entry)) = scripts.find(args.at(1)) else {
+                return Ok(None);
             };
+            Some(entry.source.clone())
+        } else {
+            None
+        };
         let source = cached.as_deref().unwrap_or_else(|| args.at(1));
         if source.len() > SOURCE_LIMIT {
             return Ok(None);
@@ -465,10 +456,6 @@ impl ScriptReplica {
     }
 }
 
-#[cfg(feature = "replication")]
-pub(crate) fn replica_script_entry(verb: &[u8]) -> bool {
-    is_eval(verb) || is_fcall(verb)
-}
 #[cfg(feature = "replication")]
 pub(crate) fn replica_script_rejection(
     db: &impl Engine,
@@ -577,6 +564,16 @@ pub(super) fn eval_key_count(a: Args<'_>) -> Result<usize, &'static str> {
     Ok(n)
 }
 
+fn script_key_count(args: Args<'_>, out: &mut Vec<u8>) -> Option<usize> {
+    if args.len() < 3 {
+        resp::wrong_arity(out, args.at(0));
+        return None;
+    }
+    eval_key_count(args)
+        .map_err(|reason| resp::error(out, reason))
+        .ok()
+}
+
 struct Eval<'a> {
     source_or_digest: &'a [u8],
     keys: Vec<&'a [u8]>,
@@ -594,41 +591,29 @@ impl<'a> Eval<'a> {
         in_cluster: bool,
     ) -> io::Result<Option<Self>> {
         let verb = a.at(0);
-        if a.len() < 3 {
-            resp::wrong_arity(out, verb);
+        let Some(count) = script_key_count(a, out) else {
             return Ok(None);
-        }
-        let count = match eval_key_count(a) {
-            Ok(count) => count,
-            Err(reason) => {
-                resp::error(out, reason);
-                return Ok(None);
-            }
         };
         if a.len() - 3 > MAX_ARGUMENTS {
             resp::error(out, "-ERR too many script arguments");
             return Ok(None);
         }
-        let mut keys: Vec<_> = a.tail(3).take(count).collect();
-        let argv: Vec<_> = a.tail(3 + count).collect();
-        let by_digest =
-            verb.eq_ignore_ascii_case(b"EVALSHA") || verb.eq_ignore_ascii_case(b"EVALSHA_RO");
-        let cached = if by_digest {
-            let resolved = if let Some(id) = Cache::id(a.at(1)) {
-                cache.get(id)?.map(|source| (id, source))
+        let (cached, json_config) = {
+            let scripts = cache.lock()?;
+            let cached = if is_evalsha(verb) {
+                let Some((id, entry)) = scripts.find(a.at(1)) else {
+                    resp::error(out, "-NOSCRIPT No matching script. Please use EVAL.");
+                    return Ok(None);
+                };
+                Some((id, entry.source.clone()))
             } else {
                 None
             };
-            if resolved.is_none() {
-                resp::error(out, "-NOSCRIPT No matching script. Please use EVAL.");
-                return Ok(None);
-            }
-            resolved
-        } else {
-            None
+            (cached, scripts.json_config.clone())
         };
         let source = cached.as_ref().map_or(a.at(1), |(_, s)| s.as_ref());
-        let json_config = cache.lock()?.json_config.clone();
+        let mut keys: Vec<_> = a.tail(3).take(count).collect();
+        let argv: Vec<_> = a.tail(3 + count).collect();
         let direct_call = ldb::current().is_none() && scope_proof::fixed_call(source, &keys, &argv);
         let owner = direct_call.then(|| cache.direct_owner.get_or_init(|| Arc::new(())));
         let script = match Script::compile_for(source, &keys, &argv, direct_call, owner) {
@@ -657,7 +642,7 @@ impl<'a> Eval<'a> {
             );
             return Ok(None);
         }
-        if !by_digest {
+        if cached.is_none() {
             cache.put(source, Admission::Eval)?;
         }
         let read_only = read_only_verb || script.policy.no_writes;
@@ -706,7 +691,6 @@ impl<'a> Eval<'a> {
                 if host_error.is_some() {
                     return Err(invalid("script storage error"));
                 }
-                let mut read_value = None;
                 let response = execute_nested_with(
                     store,
                     args,
@@ -719,24 +703,11 @@ impl<'a> Eval<'a> {
                         turn: active.token(),
                         query,
                     },
-                    |out, read| {
-                        let Some(size) = nested_read_size(out, &read, inner) else {
-                            return 0;
-                        };
-                        read_value = Some(replies::read_to_lua(lua, read, inner));
-                        size
-                    },
+                    |read, _| replies::read_to_lua(lua, read, inner),
+                    |reply| reply.into_lua(lua, inner),
                 );
                 match response {
-                    Ok(reply) => {
-                        let reply = reply.map_err(invalid)?;
-                        if matches!(&reply, replies::FunctionReply::Encoded(w) if w.is_empty())
-                            && let Some(value) = read_value
-                        {
-                            return value;
-                        }
-                        reply.into_lua(lua, inner)
-                    }
+                    Ok(reply) => reply.map_err(invalid)?,
                     Err(error) => {
                         host_error = Some(error);
                         Err(invalid("script storage error"))
@@ -751,7 +722,7 @@ impl<'a> Eval<'a> {
         }
         if killed {
             reply.clear();
-            resp::error(&mut reply, interrupt::Kind::Eval.killed_error());
+            resp::error(&mut reply, interrupt::KILLED);
             return Ok(reply);
         }
         if ldb::current().is_some_and(|driver| driver.aborted()) {
@@ -782,27 +753,30 @@ pub(super) fn unavailable_for_queued_eval(
     unavailable_in(waiters, true, cluster_routed)
 }
 
-pub(super) struct QueuedEval<'a> {
-    pub cache: &'a Cache,
+/// One queued command borrows the function reservation made before EXEC took rows.
+pub(super) struct QueuedScript<'a, 'worker> {
+    pub args: Args<'a>,
+    pub waiters: &'a Waiters,
+    pub invocation: &'a io::Result<Option<Invocation<'worker>>>,
+    pub selected: u64,
     pub cluster_routed: bool,
     pub version: RespVersion,
 }
 
-/// Run inside the existing EXEC commit. Do not re-enter script_rows or use
-/// the real db for nested commands while the transaction holds its locks.
+/// Run inside the existing EXEC commit, using the current staged database.
 pub(super) fn queued_eval(
     store: &impl Engine,
-    waiters: &Waiters,
-    context: QueuedEval<'_>,
-    a: Args<'_>,
+    cache: &Cache,
+    context: QueuedScript<'_, '_>,
     out: &mut Vec<u8>,
-    indexed: impl Fn(&[u8]) -> bool,
     query: Option<&ScriptQuery<'_>>,
 ) -> io::Result<()> {
-    let QueuedEval {
-        cache,
+    let QueuedScript {
+        args: a,
+        waiters,
         cluster_routed,
         version,
+        ..
     } = context;
     if let Some(reason) = unavailable_for_queued_eval(waiters, cluster_routed) {
         resp::error(out, reason);
@@ -811,7 +785,7 @@ pub(super) fn queued_eval(
     let Some(eval) = Eval::prepare(cache, a, out, waiters.cluster_mode())? else {
         return Ok(());
     };
-    if check_queued_keys(&eval.keys, indexed, out) {
+    if check_queued_keys(store, &eval.keys, out) {
         out.extend_from_slice(&eval.run(
             cache,
             &waiters.scripts.interrupt,
@@ -854,8 +828,9 @@ impl std::fmt::Display for KeyRejection {
 
 impl std::error::Error for KeyRejection {}
 
-fn check_queued_keys(keys: &[&[u8]], indexed: impl Fn(&[u8]) -> bool, out: &mut Vec<u8>) -> bool {
-    if keys.iter().any(|key| indexed(key)) {
+fn check_queued_keys(store: &impl Engine, keys: &[&[u8]], out: &mut Vec<u8>) -> bool {
+    // Without search, consult the catalog visible in this transaction's overlay.
+    if !cfg!(feature = "search") && !keys.is_empty() && store.opaque_search_catalog() {
         KeyRejection::Indexed.reply(out);
         return false;
     }
@@ -884,24 +859,20 @@ fn execute_nested(
             turn: turn.token(),
             query: None,
         },
-        |out, read| {
-            let Some(size) = nested_read_size(out, &read, inner) else {
-                return 0;
-            };
+        |read, size| {
+            let mut out = Vec::with_capacity(size);
             match read {
-                ReadReply::Array(values) => resp::append_array(out, values, size, inner),
-                value => value.append(out, inner),
+                ReadReply::Array(values) => resp::append_array(&mut out, values, size, inner),
+                value => value.append(&mut out, inner),
             }
-            0
+            out
         },
-    )
-    .map(|r| {
-        r.map(|v| match v {
+        |reply| match reply {
             replies::FunctionReply::Encoded(bytes) => bytes,
             replies::FunctionReply::Packed(data) => data.wire(),
             _ => unreachable!("test sink serializes scalar reads"),
-        })
-    })
+        },
+    )
 }
 
 fn execute_nested_controlled(
@@ -913,7 +884,6 @@ fn execute_nested_controlled(
     turn: &interrupt::Turn,
     query: Option<&ScriptQuery<'_>>,
 ) -> io::Result<Result<replies::FunctionReply, &'static str>> {
-    let mut owned = None;
     execute_nested_with(
         store,
         argv,
@@ -926,24 +896,9 @@ fn execute_nested_controlled(
             turn,
             query,
         },
-        |out, read| {
-            let Some(size) = nested_read_size(out, &read, inner) else {
-                return 0;
-            };
-            owned = Some(replies::FunctionReply::from_read(read, size));
-            size
-        },
+        replies::FunctionReply::from_read,
+        std::convert::identity,
     )
-    .map(|result| {
-        result.map(|wire| {
-            if matches!(&wire, replies::FunctionReply::Encoded(bytes) if bytes.is_empty())
-                && let Some(owned) = owned
-            {
-                return owned;
-            }
-            wire
-        })
-    })
 }
 
 struct ScriptExecution<'a, 'q> {
@@ -956,12 +911,15 @@ struct ScriptExecution<'a, 'q> {
     query: Option<&'a ScriptQuery<'q>>,
 }
 
-fn execute_nested_with(
+/// Consume borrowed reads before releasing their native guard. EVAL can
+/// create Lua values directly, FCALL must send owned data to the VM thread.
+fn execute_nested_with<T>(
     store: &impl Engine,
     argv: &[Vec<u8>],
     execution: ScriptExecution<'_, '_>,
-    emit_read: impl FnOnce(&mut Vec<u8>, ReadReply<'_>) -> usize,
-) -> io::Result<Result<replies::FunctionReply, &'static str>> {
+    emit_read: impl FnOnce(ReadReply<'_>, usize) -> T,
+    finish: impl FnOnce(replies::FunctionReply) -> T,
+) -> io::Result<Result<T, &'static str>> {
     let ScriptExecution {
         keys,
         read_only,
@@ -1044,8 +1002,13 @@ fn execute_nested_with(
     let mut reply = Vec::new();
     // Effects are published by the enclosing staged scope, not this call.
     // The catalog and database scope were acquired before storage, just as EXEC.
-    if crate::search::is_command(name) {
-        let Some(query) = query else {
+    let mut packed = None;
+    let mut value = None;
+    let search = crate::search::is_command(name);
+    let result = if search {
+        if let Some(query) = query {
+            query(args, inner, &mut reply)
+        } else {
             #[cfg(feature = "search")]
             crate::search::script_without_catalog(store, args, &mut reply);
             #[cfg(not(feature = "search"))]
@@ -1053,70 +1016,55 @@ fn execute_nested_with(
                 &mut reply,
                 "-ERR search catalog is not available in this script",
             );
-            return Ok(Ok(replies::FunctionReply::Encoded(reply)));
-        };
-        if let Err(error) = query(args, inner, &mut reply) {
-            if error
-                .get_ref()
-                .is_some_and(|cause| cause.is::<crate::pipeline::UndeclaredKey>())
+            Ok(false)
+        }
+    } else {
+        let _clock = crate::command_clock::ensure();
+        let probe = crate::diagnostics::Probe::start(args);
+        let mut direct = 0;
+        // A script cannot park its transaction. Use the normal blocking read's
+        // initial poll, leaving MULTI and TCP blocking policy untouched.
+        let result = match name {
+            #[cfg(feature = "timeseries")]
+            b"TS.READ"
+                if args.len() >= 3 && args.tail(3).any(|s| s.eq_ignore_ascii_case(b"BLOCK")) =>
             {
-                return Ok(Err("script accessed an undeclared key"));
+                engine::observe::<false, _>(store, args, &mut reply, inner, |out| {
+                    let request = crate::commands::timeseries::Read::parse(store, args)?;
+                    if !request.render(store, args.at(1), false, out, inner)? {
+                        resp::error(
+                            out,
+                            "-TSDB: blocking TS.READ (with BLOCK) is not allowed inside MULTI, EVAL, or a deny-blocking context",
+                        );
+                    }
+                    Ok(false)
+                })
             }
-            if matches!(
-                error.kind(),
-                io::ErrorKind::InvalidInput | io::ErrorKind::Unsupported
-            ) {
-                reply.clear();
-                crate::commands::native_error(&mut reply, &error);
-            } else {
-                return Err(error);
+            _ if let Some(sequence) = crate::commands::Sequence::parse(name, args) => {
+                engine::observe::<false, _>(store, args, &mut reply, inner, |_| {
+                    let (data, size) = replies::Packed::collect(sequence, store, inner)?;
+                    direct = size;
+                    packed = Some(data);
+                    Ok(false)
+                })
             }
-        }
-        if reply.len() > MAX_REPLY_FRAME {
-            return Ok(Err("command reply exceeds budget"));
-        }
-        return Ok(Ok(replies::FunctionReply::Encoded(reply)));
-    }
-    let _clock = crate::command_clock::ensure();
-    let probe = crate::diagnostics::Probe::start(args);
-    let mut direct = 0;
-    let mut packed = None;
-    // A script cannot park its transaction. Use the normal blocking read's
-    // initial poll, leaving MULTI and TCP blocking policy untouched.
-    let result = match name {
-        #[cfg(feature = "timeseries")]
-        b"TS.READ" if args.len() >= 3 && args.tail(3).any(|s| s.eq_ignore_ascii_case(b"BLOCK")) => {
-            engine::observe::<false, _>(store, args, &mut reply, inner, |out| {
-                let request = crate::commands::timeseries::Read::parse(store, args)?;
-                if !request.render(store, args.at(1), false, out, inner)? {
-                    resp::error(
-                        out,
-                        "-TSDB: blocking TS.READ (with BLOCK) is not allowed inside MULTI, EVAL, or a deny-blocking context",
-                    );
-                }
-                Ok(false)
-            })
-        }
-        _ if let Some(sequence) = crate::commands::Sequence::parse(name, args) => {
-            engine::observe::<false, _>(store, args, &mut reply, inner, |_| {
-                let (data, size) = replies::Packed::collect(sequence, store, inner)?;
-                direct = size;
-                packed = Some(data);
-                Ok(false)
-            })
-        }
-        _ => engine::execute_observed::<false, _>(
-            store,
-            args,
-            Some(name),
-            &mut reply,
-            inner,
-            |out, read| {
-                direct = emit_read(out, read);
-            },
-        ),
+            _ => engine::execute_observed::<false, _>(
+                store,
+                args,
+                Some(name),
+                &mut reply,
+                inner,
+                |out, read| {
+                    if let Some(size) = nested_read_size(out, &read, inner) {
+                        direct = size;
+                        value = Some(emit_read(read, size));
+                    }
+                },
+            ),
+        };
+        probe.finish(args, &reply, direct);
+        result
     };
-    probe.finish(args, &reply, direct);
     if let Err(error) = result {
         if error
             .get_ref()
@@ -1133,12 +1081,18 @@ fn execute_nested_with(
         } else {
             return Err(error);
         }
-    } else if reply.is_empty()
-        && let Some(data) = packed
-    {
-        return Ok(Ok(replies::FunctionReply::Packed(data)));
+    } else if reply.is_empty() {
+        if let Some(value) = value {
+            return Ok(Ok(value));
+        }
+        if let Some(data) = packed {
+            return Ok(Ok(finish(replies::FunctionReply::Packed(data))));
+        }
     }
-    Ok(Ok(replies::FunctionReply::Encoded(reply)))
+    if search && reply.len() > MAX_REPLY_FRAME {
+        return Ok(Err("command reply exceeds budget"));
+    }
+    Ok(Ok(finish(replies::FunctionReply::Encoded(reply))))
 }
 
 fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion) -> Option<usize> {

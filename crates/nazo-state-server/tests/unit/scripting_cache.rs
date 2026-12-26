@@ -36,7 +36,7 @@ fn explicitly_loaded_scripts_have_a_separate_bounded_budget() {
 fn an_admitted_old_source_cannot_touch_a_reloaded_generation() {
     let cache = Cache::default();
     let id = cache.put(b"return 1", Admission::Eval).unwrap().unwrap();
-    let old = cache.get(id).unwrap().unwrap();
+    let old = cache.lock().unwrap().find(&id).unwrap().1.source.clone();
     let retired = std::mem::take(&mut *cache.lock().unwrap());
     drop(retired);
     assert_eq!(cache.put(b"return 1", Admission::Eval).unwrap(), Some(id));
@@ -149,19 +149,19 @@ fn staged_cache_requires_successful_publication() {
         let txn = live.stage(true).unwrap();
         assert!(live.admission.try_read().is_err());
         txn.view().put(b"return 2", Admission::Load).unwrap();
-        assert!(txn.view().get(candidate).unwrap().is_some());
+        assert!(txn.view().lock().unwrap().find(&candidate).is_some());
         // Bypass admission only in this fixture to inspect the untouched live map.
-        assert!(live.get(candidate).unwrap().is_none());
+        assert!(live.lock().unwrap().find(&candidate).is_none());
     }
-    assert!(live.get(candidate).unwrap().is_none());
+    assert!(live.lock().unwrap().find(&candidate).is_none());
     {
         let txn = live.stage(true).unwrap();
         txn.view().put(b"return 2", Admission::Load).unwrap();
         txn.publish().unwrap();
     }
     assert!(live.admission.try_read().is_ok());
-    assert!(live.get(outside).unwrap().is_some());
-    assert!(live.get(candidate).unwrap().is_some());
+    assert!(live.lock().unwrap().find(&outside).is_some());
+    assert!(live.lock().unwrap().find(&candidate).is_some());
 }
 
 #[test]
@@ -241,7 +241,6 @@ fn script_calls_use_native_reads_and_preserve_service_replies() {
         ];
         for args in cases {
             let argv = args.iter().map(|arg| arg.to_vec()).collect::<Vec<_>>();
-            let mut projected = None;
             let wire = execute_nested_with(
                 &db,
                 &argv,
@@ -254,32 +253,30 @@ fn script_calls_use_native_reads_and_preserve_service_replies() {
                     turn: turn.token(),
                     query: None,
                 },
-                |out, read| {
+                |read, size| {
                     let mut bytes = Vec::new();
                     read.append(&mut bytes, inner);
-                    let size = bytes.len();
-                    projected = Some(bytes);
-                    assert!(out.is_empty());
-                    size
+                    assert_eq!(bytes.len(), size, "{args:?}");
+                    (bytes, true, false)
+                },
+                |reply| match reply {
+                    replies::FunctionReply::Packed(data) => (data.wire(), false, true),
+                    replies::FunctionReply::Encoded(data) => (data, false, false),
+                    _ => panic!("unexpected owned scalar for {args:?}"),
                 },
             )
             .unwrap()
             .unwrap_or_else(|error| panic!("{args:?}: {error}"));
+            let (reply, borrowed, packed) = wire;
             if matches!(args[0], b"GET" | b"MGET" | b"GETDEL") {
-                assert!(projected.is_some(), "{args:?} must borrow its result");
+                assert!(borrowed, "{args:?} must borrow its result");
             }
             assert_eq!(
-                matches!(wire, replies::FunctionReply::Packed(_)),
+                packed,
                 matches!(args[0], b"LRANGE" | b"SMEMBERS" | b"HGETALL"),
                 "{args:?} must use the native visitor for flat aggregates"
             );
-            let wire = match wire {
-                replies::FunctionReply::Packed(data) => data.wire(),
-                replies::FunctionReply::Encoded(data) => data,
-                _ => panic!("unexpected owned scalar for {args:?}"),
-            };
-            assert_eq!(projected.is_some(), wire.is_empty(), "{args:?}");
-            let reply = projected.unwrap_or(wire);
+            assert!(!reply.is_empty(), "{args:?}");
             assert!(!reply.starts_with(b"-"), "{:?}: {:?}", args, reply);
         }
     }

@@ -146,18 +146,16 @@ impl Coordinator {
         if waiters.modes.raw() & crate::modes::DEFERRED_COMMAND == 0 {
             return;
         }
-        let shards = keys
-            .filter(|keys| keys.len() <= nazo_state::MAX_WRITE_KEYS)
-            .and_then(|keys| {
-                let store = db.memory_view()?;
-                let mut ids = keys
-                    .iter()
-                    .map(|key| store.key_shard(key))
-                    .collect::<Option<Shards>>()?;
-                ids.sort_unstable();
-                ids.dedup();
-                Some(ids)
-            });
+        let shards = keys.and_then(|keys| {
+            let store = db.memory_view()?;
+            let mut ids = keys
+                .iter()
+                .map(|key| store.key_shard(key))
+                .collect::<Option<Shards>>()?;
+            ids.sort_unstable();
+            ids.dedup();
+            Some(ids)
+        });
         let owner = std::thread::current().id();
         let mut active = self.active.write().unwrap();
         if let Some(turn) = active
@@ -216,7 +214,8 @@ impl Coordinator {
         let waiters = Arc::downgrade(waiters);
         let execute = move |task: Task| {
             let (Some(db), Some(waiters)) = (db.upgrade(), waiters.upgrade()) else {
-                task.fail(io::ErrorKind::NotConnected.into());
+                let session = task.take_session();
+                task.finish(session, Err(io::ErrorKind::NotConnected.into()));
                 return;
             };
             db.with_engine(|db| task.run(db, &waiters));
@@ -287,33 +286,23 @@ impl Coordinator {
 }
 
 impl Task {
-    fn fail(self, error: io::Error) {
-        let mut mailbox = lock_reply(&self.mailbox);
-        let session = mailbox.session.take().expect("pending session");
-        mailbox.completion = Some(Completion {
-            session,
-            reply: Err(error),
-        });
-        drop(mailbox);
-
-        self.notifier.ready(self.slot);
+    fn take_session(&self) -> Session {
+        lock_reply(&self.mailbox)
+            .session
+            .take()
+            .expect("pending session")
     }
 
     fn run<E: Engine>(self, db: &E, waiters: &Waiters) {
-        let mut session = lock_reply(&self.mailbox)
-            .session
-            .take()
-            .expect("pending session");
+        let mut session = self.take_session();
+        let args = self.args.as_args();
         let reply = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             // Queued tasks own no rows.
             let _turn = self
                 .long_running
                 .then(|| {
-                    let verb = self.args.as_args().at(0);
-                    ActiveTurn::enter(
-                        waiters,
-                        crate::scripting::is_eval(verb) || crate::scripting::is_fcall(verb),
-                    )
+                    let verb = args.at(0);
+                    ActiveTurn::enter(waiters, crate::scripting::is_invocation(verb))
                 })
                 .transpose()?;
             let execute = |session: &mut Session| {
@@ -322,7 +311,7 @@ impl Task {
                     session,
                     db,
                     waiters,
-                    self.args.as_args(),
+                    args,
                     self.notifier.clone(),
                     self.slot,
                 )
@@ -333,7 +322,7 @@ impl Task {
             let Some(port) = db.commit_port() else {
                 return execute(&mut session);
             };
-            if session.requires_strict_commit(self.args.as_args()) {
+            if session.requires_strict_commit(args) {
                 return execute(&mut session);
             }
             port.prepare_worker();

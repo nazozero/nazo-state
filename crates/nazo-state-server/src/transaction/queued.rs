@@ -146,6 +146,23 @@ impl<'a> Batch<'a> {
     fn cache(&self) -> &scripting::ExecCache<'a> {
         self.scripts.as_ref().expect("planned script cache")
     }
+    pub(super) fn command<'b>(
+        &'b self,
+        args: Args<'b>,
+        selected: u64,
+        waiters: &'b Waiters,
+        version: RespVersion,
+    ) -> scripting::QueuedScript<'b, 'a> {
+        scripting::QueuedScript {
+            args,
+            selected,
+            waiters,
+            version,
+            cluster_routed: self.routed && selected == 0,
+            invocation: &self.invocation,
+        }
+    }
+
     pub(super) fn control(
         &self,
         command: &Command,
@@ -159,57 +176,37 @@ impl<'a> Batch<'a> {
             Keys::Extension(Operation::Script(control)) => {
                 self.cache().control(control, waiters, args, out)?
             }
-            Keys::Extension(Operation::FunctionRead(read)) => read.queued(
-                waiters,
-                args,
-                version,
-                &self.invocation,
-                out,
-                self.routed && current == 0,
-            )?,
+            Keys::Extension(Operation::FunctionRead(read)) => {
+                read.queued(self.command(args, current, waiters, version), out)?
+            }
             _ => return Ok(false),
         }
         Ok(true)
     }
-    #[allow(clippy::too_many_arguments)]
     pub(super) fn execute<'b>(
         &'b self,
         op: Operation,
-        args: Args<'_>,
-        db: &impl Engine,
+        context: scripting::QueuedScript<'b, 'a>,
         staged: Staged<'_, impl Rows>,
-        selected: u64,
-        version: RespVersion,
-        waiters: &Waiters,
         catalog: &mut Option<scripting::CatalogExec<'b>>,
         #[cfg(feature = "search")] search: Option<&crate::search::Scope<'_>>,
-        projected: bool,
         reply: &mut Vec<u8>,
     ) -> io::Result<bool> {
         use crate::database::Database;
+        let scripting::QueuedScript {
+            args,
+            selected,
+            waiters,
+            ..
+        } = context;
         match op {
             Operation::FunctionWrite(write) => {
-                return write.queued(
-                    &staged,
-                    waiters,
-                    args,
-                    &self.invocation,
-                    catalog,
-                    reply,
-                    self.routed && selected == 0,
-                );
+                return write.queued(&staged, context, catalog, reply);
             }
             Operation::Eval | Operation::Fcall => {}
             Operation::FunctionRead(_) | Operation::Script(_) => {
                 unreachable!("handled before staging")
             }
-        }
-        if projected {
-            resp::error(
-                reply,
-                "-ERR scripting is not supported with projected rows in whole-store transactions",
-            );
-            return Ok(false);
         }
         let scope_policy = crate::pipeline::ScopePolicy {
             declared: Some(crate::pipeline::DeclaredKeys::Queued {
@@ -220,10 +217,6 @@ impl<'a> Batch<'a> {
         };
         let staged = staged.with_scope_policy(&scope_policy);
         let database = Database::new(&staged, selected).with_waiters(waiters);
-        let indexed = |key: &[u8]| {
-            !cfg!(feature = "search")
-                && DatabaseId(selected).with_key(key, |physical| db.search_matches(physical))
-        };
         #[cfg(feature = "search")]
         let query = |args: resp::Args<'_>, version: RespVersion, out: &mut Vec<u8>| {
             search.expect("planned search scope").run(
@@ -241,31 +234,9 @@ impl<'a> Batch<'a> {
         #[cfg(feature = "replication")]
         let effects = crate::replication::effects::Command::capture(&database, selected, args);
         if matches!(op, Operation::Fcall) {
-            crate::scripting::queued_fcall(
-                &database,
-                waiters,
-                version,
-                args,
-                reply,
-                indexed,
-                &self.invocation,
-                self.routed && selected == 0,
-                query,
-            )?;
+            scripting::queued_fcall(&database, context, reply, query)?;
         } else {
-            crate::scripting::queued_eval(
-                &database,
-                waiters,
-                crate::scripting::QueuedEval {
-                    cache: self.cache().view(),
-                    version,
-                    cluster_routed: self.routed && selected == 0,
-                },
-                args,
-                reply,
-                indexed,
-                query,
-            )?;
+            scripting::queued_eval(&database, self.cache().view(), context, reply, query)?;
         }
         #[cfg(feature = "replication")]
         if let Some(effects) = effects {

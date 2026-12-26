@@ -583,8 +583,7 @@ impl Session {
         if let Some(transaction) = &self.transaction {
             return verb.eq_ignore_ascii_case(b"EXEC") && transaction.requires_deferred_execution();
         }
-        crate::scripting::is_eval(verb)
-            || crate::scripting::is_fcall(verb)
+        crate::scripting::is_invocation(verb)
             || crate::scripting::FunctionWrite::parse(args).is_some()
     }
 

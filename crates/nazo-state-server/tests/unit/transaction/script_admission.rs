@@ -292,3 +292,24 @@ fn ordinary_exec_does_not_initialize_lua_cache() -> io::Result<()> {
     assert!(LazyLock::get(&waiters.scripts).is_some());
     Ok(())
 }
+
+#[test]
+fn queued_invocations_select_whole_scope_before_row_projection() {
+    for verb in [
+        b"EVAL".as_slice(),
+        b"EVALSHA",
+        b"EVAL_RO",
+        b"EVALSHA_RO",
+        b"FCALL",
+        b"FCALL_RO",
+    ] {
+        let mut transaction = super::Transaction::default();
+        let mut reply = Vec::new();
+        transaction.queue(
+            crate::resp::Args::Borrowed(&[verb, b"script", b"1", b"key"]),
+            &mut reply,
+        );
+        assert_eq!(reply, b"+QUEUED\r\n");
+        assert!(transaction.extensions.dynamic);
+    }
+}

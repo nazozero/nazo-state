@@ -56,12 +56,8 @@ impl FunctionFrame {
         &self.argv[3 + self.key_count..]
     }
 }
-impl Kind {
-    pub(super) fn killed_error(self) -> &'static str {
-        // The Lua engine's shared abort message also applies to functions.
-        "-ERR Script killed by user with SCRIPT KILL..."
-    }
-}
+// Both entry points use the Lua engine's shared abort message.
+pub(super) const KILLED: &str = "-ERR Script killed by user with SCRIPT KILL...";
 
 pub(super) struct Active<'a> {
     registry: &'a Registry,

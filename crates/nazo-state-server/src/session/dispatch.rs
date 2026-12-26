@@ -96,7 +96,7 @@ impl Session {
     ) -> io::Result<bool> {
         let start = out.len();
         #[cfg(feature = "lua")]
-        if waiters.follower.active() && crate::scripting::replica_script_entry(args.at(0)) {
+        if waiters.follower.active() && crate::scripting::is_invocation(args.at(0)) {
             if let Some(reason) = crate::scripting::replica_script_rejection(db, waiters, args)? {
                 self.poison();
                 crate::resp::error(out, reason);
