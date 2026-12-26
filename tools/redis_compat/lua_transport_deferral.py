@@ -60,6 +60,19 @@ def run(binary, mode, invocation, trial, traffic=False):
         else:
             command, cancellation = ("EVAL", BODY, 1, "probe"), "SCRIPT"
         pool = stack.enter_context(concurrent.futures.ThreadPoolExecutor(max_workers=1 + len(peers)))
+        # Start the readers before the script spends its instruction budget.
+        # Release them only after the contended GET has been sent.
+        barrier = threading.Barrier(len(peers) + 1, timeout=5)
+
+        def read_many(peer):
+            barrier.wait()
+            barrier.wait()
+            for _ in range(1000):
+                assert peer.request("GET", "hot") == ["$", hot.hex()]
+            return 1000
+
+        ordinary = [pool.submit(read_many, peer) for peer in peers]
+        barrier.wait()
         pending = pool.submit(source.request, *command)
         log = root / "server.log"
         deadline = time.monotonic() + 3
@@ -69,12 +82,7 @@ def run(binary, mode, invocation, trial, traffic=False):
             time.sleep(0.0005)
         blocker.sock.sendall(GET)
 
-        def read_many(peer):
-            for _ in range(1000):
-                assert peer.request("GET", "hot") == ["$", hot.hex()]
-            return 1000
-
-        ordinary = [pool.submit(read_many, peer) for peer in peers]
+        barrier.wait()
         time.sleep(0.0001)
         start = time.monotonic_ns()
         kill = operator.request(cancellation, "KILL")

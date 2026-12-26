@@ -3542,8 +3542,8 @@
       "sha256": "72b5107adf863b2453df90c778ff32705c8db2604a0ebdd30defdfdb4900ba2d"
     },
     "tools/redis_compat/lua_transport_deferral.py": {
-      "bytes": 8341,
-      "sha256": "f18f39599e061fbd082779caefa6a600c066fe456cd570d2ecde31693d131165"
+      "bytes": 8649,
+      "sha256": "625567cf9d02eea563d29483d9447e139f825e3d09aaabfddcfcda85ab843cca"
     },
     "tools/redis_compat/lua_whole_exec.py": {
       "bytes": 3503,
