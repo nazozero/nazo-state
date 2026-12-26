@@ -1,8 +1,8 @@
 //! Static dispatch for typed access. Each method enters the public raw contract
 //! of the selected deployment, including its journal health and ACK checks.
+use crate::time::{Duration, Instant};
 use crate::{ByteStore, Change, EntryRef};
 use std::io;
-use std::time::{Duration, Instant};
 
 type BytesEntry<'a> = Option<EntryRef<'a, [u8]>>;
 

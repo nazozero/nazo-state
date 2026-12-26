@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nazo-State browser smoke test</title>
+<output>Running</output>
+<script type="module">
+import init, { Store } from "./browser.js";
+
+await init();
+const store = new Store();
+const key = Uint8Array.of(0, 255);
+const bytes = Uint8Array.of(3, 0, 128);
+store.put(key, bytes);
+bytes[0] = 42;
+if (String(store.get(key)) !== "3,0,128") throw Error("binary round trip");
+if (!store.delete(key) || store.get(key) !== undefined) throw Error("delete");
+store.put(key, bytes, 250);
+if (store.get(key)?.[0] !== 42) throw Error("early expiry");
+await new Promise(resolve => setTimeout(resolve, 350));
+if (store.get(key) !== undefined) throw Error("missed expiry");
+store.free();
+document.querySelector("output").textContent = "Passed";
+</script>

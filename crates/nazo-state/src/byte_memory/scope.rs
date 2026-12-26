@@ -1,7 +1,8 @@
 //! Atomic reads whose keys are discovered while a callback runs.
 use super::{ByteStore, Table, clock};
+use crate::time::Instant;
 use crate::{DuplicateKey, EntryRef, TransactionEdit};
-use std::{io, time::Instant};
+use std::io;
 
 type ScopeCallback<'a> =
     dyn FnMut(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, ())> + 'a;

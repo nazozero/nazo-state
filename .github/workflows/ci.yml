@@ -317,6 +317,76 @@ jobs:
             target/write-service.json
           if-no-files-found: warn
 
+  embedded-platforms:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          targets: i686-unknown-linux-musl,armv7-unknown-linux-gnueabihf,x86_64-unknown-linux-musl,aarch64-linux-android,aarch64-apple-ios,aarch64-unknown-linux-ohos,wasm32-wasip1
+      - name: Exercise 32-bit layouts and integer boundaries
+        env:
+          CARGO_TARGET_I686_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+        run: |
+          cargo test --locked -p nazo-state --target i686-unknown-linux-musl --lib --test portability
+          cargo check --locked -p nazo-state --lib --target armv7-unknown-linux-gnueabihf
+          CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/tools/acceptance/wasi.cjs" \
+            cargo test --locked -p nazo-state --test portability --target wasm32-wasip1
+      - name: Check 64-bit embedded targets with persistence
+        run: |
+          for target in x86_64-unknown-linux-musl aarch64-linux-android aarch64-apple-ios aarch64-unknown-linux-ohos; do
+            cargo check --locked -p nazo-state --lib --features persistence --target "$target"
+          done
+
+  embedded-arm64:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: cargo test --locked -p nazo-state --lib --test portability --features persistence,search
+
+  browser:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          targets: wasm32-unknown-unknown
+      - name: Build browser example and matching JS bindings
+        run: |
+          cargo check --locked -p nazo-state --target wasm32-unknown-unknown --no-default-features
+          cargo build --locked -p nazo-state --target wasm32-unknown-unknown --example browser
+          version=$(python3 -c 'import tomllib; print(next(p["version"] for p in tomllib.load(open("Cargo.lock", "rb"))["package"] if p["name"] == "wasm-bindgen"))')
+          cli="wasm-bindgen-$version-x86_64-unknown-linux-musl"
+          curl -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/$cli.tar.gz" | tar xz "$cli/wasm-bindgen"
+          "$cli/wasm-bindgen" --target web --out-dir target/web target/wasm32-unknown-unknown/debug/examples/browser.wasm
+          cp crates/nazo-state/examples/browser.html target/web/
+      - name: Verify binary values, deletion and expiry in Chrome
+        run: |
+          python3 -m pip install playwright
+          python3 -m http.server 8789 --bind 127.0.0.1 --directory target/web &
+          trap 'kill $!' EXIT
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright, expect
+          with sync_playwright() as api:
+              browser = api.chromium.launch(channel="chrome")
+              page = browser.new_page()
+              page.on("pageerror", lambda error: print(error.stack))
+              page.goto("http://127.0.0.1:8789/browser.html")
+              expect(page.locator("output")).to_have_text("Passed")
+              browser.close()
+          PY
+
   native-service:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     strategy:

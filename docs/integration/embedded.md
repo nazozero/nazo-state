@@ -33,3 +33,33 @@ Rust object addresses, capacity, custom destructors and application-defined equa
 ## Embedded command sessions
 
 The server package exposes `EmbeddedCommands::memory`, `::write` and `::sync` over a host-owned native store. Independent connections created by `connect` share command semantics, stored values and waiter notifications. Connections keep their own selected database and WATCH/MULTI state. In-process callers can pass binary command arguments with `command` or a borrowed wire frame with `request`. Both calls share session dispatch with TCP and return encoded RESP replies. TCP owns socket I/O, pipeline scheduling and backpressure. For native values and borrowed reads, call the store directly. Native calls bypass the command session, including its ACL and protocol accounting. Native database identifiers remain sparse 64-bit values.
+
+## Platforms and browser WebAssembly
+
+The memory engine requires Rust std and 64-bit atomics. Its indexes and logical
+counts can exceed the addressable memory of a 32-bit host. Keep individual
+allocations within the target's limits. Persistence and the RESP server still
+require 64-bit targets. Cross-compilation checks cover Android, iOS and
+OpenHarmony on ARM64. Test filesystem durability on the deployment device.
+
+For a browser, compile a Rust application for `wasm32-unknown-unknown`.
+The core uses Web Crypto for hash seeds and web-time for clocks on this target.
+Use `web_time::Instant` for absolute deadlines. Keep each store in a single
+window or worker with Web Crypto and performance.now available. Data lives
+only for the lifetime of the instance. The JS example copies bytes across the
+WebAssembly boundary. Rust callbacks can still borrow values inside Wasm.
+
+Run the [example](../../crates/nazo-state/examples/browser.rs) from the repository
+root with a wasm-bindgen CLI matching the wasm-bindgen version in Cargo.lock.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --locked -p nazo-state --example browser --target wasm32-unknown-unknown
+wasm-bindgen --target web --out-dir target/web target/wasm32-unknown-unknown/debug/examples/browser.wasm
+cp crates/nazo-state/examples/browser.html target/web/
+python3 -m http.server 8789 --bind 127.0.0.1 --directory target/web
+```
+
+Open [the smoke test](http://127.0.0.1:8789/browser.html). It checks binary
+values, deletion and expiry. See the [JS calls](../../crates/nazo-state/examples/browser.html)
+for the synchronous put, get and delete API after asynchronous initialization.

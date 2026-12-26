@@ -871,7 +871,7 @@ impl<B: super::NativeBackend> super::Native<B> {
             let limit = if count == 0 {
                 usize::MAX
             } else {
-                count.unsigned_abs() as usize
+                usize::try_from(count.unsigned_abs()).unwrap_or(usize::MAX)
             };
             let v = b.view(Some(p));
             let mut positions: Vec<_> = (0..p.count)

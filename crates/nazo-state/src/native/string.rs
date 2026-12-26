@@ -111,7 +111,7 @@ impl<B: NativeBackend> Native<B> {
             let len = bytes.len() as i64;
             let relative = |index: i64| if index < 0 { len + index } else { index };
             // Redis clamps both negative endpoints to the first byte for GETRANGE.
-            let start = relative(start).max(0) as usize;
+            let start = usize::try_from(relative(start).max(0)).unwrap_or(usize::MAX);
             let end = relative(stop).clamp(0, len - 1) as usize;
             read(bytes.get(start..=end).unwrap_or_default())
         })
@@ -182,7 +182,7 @@ impl<B: NativeBackend> Native<B> {
         )
     }
     fn expire_after(&self, key: &[u8], duration: std::time::Duration) -> io::Result<bool> {
-        let deadline = std::time::Instant::now()
+        let deadline = crate::time::Instant::now()
             .checked_add(duration)
             .ok_or_else(|| invalid("ERR invalid expire time"))?;
         self.0.native_expire(key, Some(deadline))

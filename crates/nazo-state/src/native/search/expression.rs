@@ -487,7 +487,7 @@ fn function<'a>(name: &[u8], values: Vec<Value<'a>>) -> io::Result<Value<'a>> {
             let count = if len < 0 {
                 (left as i64).saturating_add(len).max(0) as usize
             } else {
-                (len as usize).min(left)
+                len.min(left as i64) as usize
             };
             Ok(Value::Bytes(Cow::Owned(
                 text[start..start + count].to_vec(),

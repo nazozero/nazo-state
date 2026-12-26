@@ -1,6 +1,7 @@
 use super::{LongDouble, Native, NativeBackend, WriteIntent, decode_string, invalid};
+use crate::time::Instant;
 use crate::{Change, Codec, DecimalI64, EntryRef};
-use std::{io, time::Instant};
+use std::io;
 
 #[derive(Clone, Copy)]
 pub enum Increment {

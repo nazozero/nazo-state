@@ -694,7 +694,7 @@ impl<B: NativeBackend> Native<B> {
                 let anchor = array.cursor.map_or(span - 1, |index| index % span);
                 let mut index = anchor;
                 let mut retained = Vec::new();
-                while retained.len() < size.min(span) as usize {
+                while (retained.len() as u64) < size.min(span) {
                     let Some(&value) = array.entries.get(&index) else {
                         break;
                     };

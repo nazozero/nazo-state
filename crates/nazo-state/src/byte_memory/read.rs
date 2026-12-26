@@ -1,8 +1,9 @@
 //! Borrowed reads keep shared guards on live rows. A due row takes the cold
 //! write path, rechecks its deadline, and publishes its natural expiration once.
 use super::{ByteStore, HashBytes, NEVER, Table, clock};
+use crate::time::Instant;
 use crate::{EntryRef, MAX_READ_KEYS};
-use std::{io, sync::atomic::Ordering, time::Instant};
+use std::{io, sync::atomic::Ordering};
 
 type SnapshotVisit<'a> = dyn FnMut(&[Option<&[u8]>]) + 'a;
 type SnapshotExpiredVisit<'a> = dyn FnMut(&[Option<&[u8]>], bool) + 'a;

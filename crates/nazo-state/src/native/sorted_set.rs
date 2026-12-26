@@ -1147,7 +1147,7 @@ pub trait ScoreView {
 pub type ScoreEdits = smallvec::SmallVec<[(Vec<u8>, Option<f64>); 1]>;
 #[doc(hidden)]
 pub type ScoreEdit<'a> =
-    dyn FnMut(&dyn ScoreView, Option<std::time::Instant>) -> io::Result<ScoreEdits> + 'a;
+    dyn FnMut(&dyn ScoreView, Option<crate::time::Instant>) -> io::Result<ScoreEdits> + 'a;
 impl<B: NativeBackend> Native<B> {
     fn read_scores<R>(
         &self,
