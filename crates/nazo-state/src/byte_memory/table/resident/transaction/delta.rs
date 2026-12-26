@@ -93,8 +93,10 @@ impl ContainerDelta {
     }
     pub(in crate::byte_memory) fn validate(&self, entry: ScopeEntry<'_>) -> io::Result<()> {
         #[cfg(feature = "vector")]
-        if let Effects::Vector { .. } = &self.effects {
-            if matches!(entry, ScopeEntry::Vector { .. } | ScopeEntry::Bytes(None)) {
+        if let Effects::Vector { reset, .. } = &self.effects {
+            if matches!(entry, ScopeEntry::Vector { base: Some(_), .. })
+                || (*reset && matches!(entry, ScopeEntry::Bytes(None)))
+            {
                 return Ok(());
             }
             return Err(io::Error::new(
@@ -281,49 +283,39 @@ impl ByteStore {
             ..
         } = &d.effects
         {
-            let mut retired = None;
-            let nv = if !*reset
-                && let Some(bucket) = b
-                && let Some(rv) = t.resident_vector(bucket)
-            {
-                let nv = rv.inner.clone();
-                if d.previous != d.deadline {
-                    t.set_deadline(bucket, d.deadline);
-                    self.note(&self.shards[id], key, d.deadline);
-                }
-                nv
-            } else {
-                let nv = crate::native::vector::diskann_store::NativeVector::new(
+            // Empty final rows use Change::Delete. A fresh generation has
+            // no predecessor to mutate, even if an expired bucket remains.
+            let (bucket, retired) = if *reset {
+                let nv = crate::native::vector::diskann_store::NativeVector::from_seed(
                     *dim,
                     *input_dim,
                     *m,
                     *ef,
-                    crate::native::vector::diskann_store::u8_to_quant(*enc),
+                    crate::native::Quantization::from_byte(*enc)?,
                     start_vec,
                 )?;
-                if let Some(bucket) = b {
-                    retired = t.remove(bucket);
+                nv.apply_tx_ops(ops)?;
+                let old = self.install_vector_locked(t, hash, key, nv, d.deadline, d.protected);
+                (t.find(hash, key).expect("installed vector"), old)
+            } else {
+                let bucket = b.expect("validated vector");
+                let rv = t.resident_vector(bucket).expect("validated vector");
+                rv.inner.apply_tx_ops(ops)?;
+                if d.previous != d.deadline {
+                    t.set_deadline(bucket, d.deadline);
+                    self.note(&self.shards[id], key, d.deadline);
                 }
-                t.touch(key);
-                self.install_vector_locked(t, hash, key, nv.clone(), d.deadline, d.protected);
-                nv
-            };
-            nv.apply_tx_ops(ops)?;
-            if let Some(bucket) = t.find(hash, key) {
-                if nv.is_empty() {
-                    let _ = t.remove(bucket);
+                let old = if ops.is_empty() {
+                    None
                 } else {
-                    if !ops.is_empty() {
-                        let _ = t.invalidate_vector(bucket);
-                    }
-                    if d.changed {
-                        t.modified(bucket);
-                        t.touch(key);
-                    }
-                    if let Some(word) = d.access {
-                        t.set_access_word(bucket, word);
-                    }
-                }
+                    t.invalidate_vector(bucket)
+                };
+                (bucket, old)
+            };
+            t.modified(bucket);
+            t.touch(key);
+            if let Some(word) = d.access {
+                t.set_access_word(bucket, word);
             }
             return Ok(retired);
         }

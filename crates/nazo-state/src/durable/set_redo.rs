@@ -146,6 +146,19 @@ pub(super) fn replay_set(
     }
 }
 #[cfg(feature = "vector")]
+impl<const SYNC: bool> PersistentStore<SYNC> {
+    pub(super) fn read_vector<R>(
+        &self,
+        read: impl FnOnce(&crate::ByteStore) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.healthy()?;
+        let result = read(&self.inner)?;
+        // A transaction may have failed while this reader waited for a shard.
+        self.healthy()?;
+        Ok(result)
+    }
+}
+#[cfg(feature = "vector")]
 impl<const SYNC: bool> crate::native::vector::DiskAnnBackend for PersistentStore<SYNC> {
     fn vec_vadd(
         &self,
@@ -160,7 +173,7 @@ impl<const SYNC: bool> crate::native::vector::DiskAnnBackend for PersistentStore
             opt.reduce.unwrap_or(vector.len()),
             opt.m,
             opt.ef,
-            crate::native::vector::diskann_store::quant_to_u8(opt.quantization),
+            opt.quantization as u8,
         )?;
         let res = self.inner.vec_vadd_with_wal(
             key,
@@ -240,28 +253,24 @@ impl<const SYNC: bool> crate::native::vector::DiskAnnBackend for PersistentStore
     }
 
     fn vec_vgetattr(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<Vec<u8>>>> {
-        self.healthy()?;
-        self.inner.vec_vgetattr(key, member)
+        self.read_vector(|store| store.vec_vgetattr(key, member))
     }
     fn vec_vemb(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<Vec<f32>>>> {
-        self.healthy()?;
-        self.inner.vec_vemb(key, member)
+        self.read_vector(|store| store.vec_vemb(key, member))
     }
     fn vec_vemb_raw(
         &self,
         key: &[u8],
         member: &[u8],
     ) -> io::Result<Option<Option<crate::native::VectorRaw>>> {
-        self.healthy()?;
-        self.inner.vec_vemb_raw(key, member)
+        self.read_vector(|store| store.vec_vemb_raw(key, member))
     }
     fn vec_vlinks(
         &self,
         key: &[u8],
         member: &[u8],
     ) -> io::Result<Option<Option<crate::native::VectorNeighbors>>> {
-        self.healthy()?;
-        self.inner.vec_vlinks(key, member)
+        self.read_vector(|store| store.vec_vlinks(key, member))
     }
     fn vec_vrange(
         &self,
@@ -270,28 +279,22 @@ impl<const SYNC: bool> crate::native::vector::DiskAnnBackend for PersistentStore
         end: &[u8],
         count: i64,
     ) -> io::Result<Option<Vec<Vec<u8>>>> {
-        self.healthy()?;
-        self.inner.vec_vrange(key, start, end, count)
+        self.read_vector(|store| store.vec_vrange(key, start, end, count))
     }
     fn vec_vrandmember(&self, key: &[u8], count: i64) -> io::Result<Option<Vec<Vec<u8>>>> {
-        self.healthy()?;
-        self.inner.vec_vrandmember(key, count)
+        self.read_vector(|store| store.vec_vrandmember(key, count))
     }
     fn vec_vismember(&self, key: &[u8], member: &[u8]) -> io::Result<Option<bool>> {
-        self.healthy()?;
-        self.inner.vec_vismember(key, member)
+        self.read_vector(|store| store.vec_vismember(key, member))
     }
     fn vec_vinfo(&self, key: &[u8]) -> io::Result<Option<crate::native::VectorInfo>> {
-        self.healthy()?;
-        self.inner.vec_vinfo(key)
+        self.read_vector(|store| store.vec_vinfo(key))
     }
     fn vec_vcard(&self, key: &[u8]) -> io::Result<Option<usize>> {
-        self.healthy()?;
-        self.inner.vec_vcard(key)
+        self.read_vector(|store| store.vec_vcard(key))
     }
     fn vec_vdim(&self, key: &[u8]) -> io::Result<Option<usize>> {
-        self.healthy()?;
-        self.inner.vec_vdim(key)
+        self.read_vector(|store| store.vec_vdim(key))
     }
     fn vec_vsearch(
         &self,
@@ -299,8 +302,7 @@ impl<const SYNC: bool> crate::native::vector::DiskAnnBackend for PersistentStore
         query: crate::native::VectorQuery<'_>,
         opt: &crate::native::VectorSearch<'_>,
     ) -> io::Result<Option<Option<Vec<crate::native::VectorHit>>>> {
-        self.healthy()?;
-        self.inner.vec_vsearch(key, query, opt)
+        self.read_vector(|store| store.vec_vsearch(key, query, opt))
     }
 }
 
@@ -408,10 +410,10 @@ impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
         run: &mut crate::native::SetRun<'_>,
     ) -> Option<io::Result<()>> {
         let physical = plan.physical;
-        let mut wal_committed = false;
-        let res = self.inner.stage_members(
+        self.inner.stage_members(
             plan,
             self.fixed_deadline_mapping(),
+            || self.journal.fence(),
             &mut |view, rows| {
                 self.healthy()?;
                 run(view, rows)
@@ -424,17 +426,9 @@ impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
                         .copied()
                         .zip(original.iter().copied())
                         .zip(bytes),
-                )?;
-                wal_committed = true;
-                Ok(())
+                )
             },
-        );
-        if let Some(Err(ref _err)) = res
-            && wal_committed
-        {
-            self.journal.fence();
-        }
-        res
+        )
     }
     fn intersection(
         &self,

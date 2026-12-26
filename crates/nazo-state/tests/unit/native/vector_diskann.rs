@@ -1,5 +1,5 @@
 #[cfg(feature = "persistence")]
-use super::{arm_next_apply_fault, quant_to_u8};
+use super::arm_next_apply_fault;
 use crate::ByteStore;
 use crate::native::{Native, Quantization, VectorAdd, VectorFilter, VectorQuery, VectorSearch};
 #[cfg(feature = "persistence")]
@@ -36,7 +36,7 @@ fn true_compressed_quantization_memory_and_roundtrip() {
     let count = 256;
     let mut mem_by_enc = [0usize; 3];
     for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
-        let dir = temp_dir(&format!("quant-{}", quant_to_u8(enc)));
+        let dir = temp_dir(&format!("quant-{}", enc as u8));
         let store = WriteStore::open_with_shards(&dir, 4).unwrap();
         let db = Native::new(&store);
         let opt = VectorAdd {
@@ -62,7 +62,7 @@ fn true_compressed_quantization_memory_and_roundtrip() {
                 .unwrap()
             );
         }
-        mem_by_enc[quant_to_u8(enc) as usize] = store.memory_usage().unwrap().allocated_bytes;
+        mem_by_enc[enc as usize] = store.memory_usage().unwrap().allocated_bytes;
         assert_eq!(db.vcard(b"vkey").unwrap(), count);
         let raw0 = db.vemb_raw(b"vkey", b"m0000").unwrap().unwrap();
         assert_eq!(raw0.encoding, enc);
@@ -351,24 +351,27 @@ fn concurrent_vector_growth_accounts_for_all_members_with_access_tracking() {
             });
         }
     });
-    let crate::byte_memory::VecLookup::DiskAnn(nv) = store.lookup_vector(b"v").unwrap() else {
-        panic!("missing vector set");
-    };
-    assert_eq!(nv.len(), limit as usize + 512);
-    // Check both owners across the transition, including the original flat rows.
-    for id in 0..limit + 512 {
-        let raw = nv.vemb_raw(&id.to_le_bytes()).unwrap().unwrap();
-        let expected: Vec<u8> = make_vec(id as usize, 33)
-            .iter()
-            .flat_map(|x| (x / raw.norm).to_le_bytes())
-            .collect();
-        assert_eq!(raw.data, expected, "member {id}");
-    }
-    assert_eq!(
-        nv.accounted.load(std::sync::atomic::Ordering::Acquire),
-        nv.memory_bytes()
-    );
-    assert!(!nv.image_was_materialized());
+    store
+        .with_vector(b"v", None, |nv| {
+            assert_eq!(nv.len(), limit as usize + 512);
+            // Check both owners across the transition, including the original flat rows.
+            for id in 0..limit + 512 {
+                let raw = nv.vemb_raw(&id.to_le_bytes()).unwrap().unwrap();
+                let expected: Vec<u8> = make_vec(id as usize, 33)
+                    .iter()
+                    .flat_map(|x| (x / raw.norm).to_le_bytes())
+                    .collect();
+                assert_eq!(raw.data, expected, "member {id}");
+            }
+            assert_eq!(
+                nv.accounted.load(std::sync::atomic::Ordering::Acquire),
+                nv.memory_bytes()
+            );
+            assert!(!nv.image_was_materialized());
+            Ok(())
+        })
+        .unwrap()
+        .unwrap();
 }
 
 #[test]
@@ -410,11 +413,13 @@ fn zero_materialization_metadata_and_memory_lifecycle() {
     assert!(km.allocated_bytes > 0);
 
     // Confirm image_was_materialized == false!
-    if let crate::byte_memory::VecLookup::DiskAnn(nv) = store.lookup_vector(b"zv").unwrap() {
-        assert!(!nv.image_was_materialized());
-    } else {
-        panic!("expected DiskAnn vector");
-    }
+    store
+        .with_vector(b"zv", None, |nv| {
+            assert!(!nv.image_was_materialized());
+            Ok(())
+        })
+        .unwrap()
+        .unwrap();
 
     // Mutating must invalidate WATCH
     db.vsetattr(b"zv", b"e00", br#"{"tag":"hot"}"#).unwrap();
@@ -1585,4 +1590,30 @@ fn equal_vector_overwrites_keep_the_slot_but_not_stale_attributes_or_scale() {
         assert_ne!(nv.member_id(b"m"), Some(first));
         assert_eq!(nv.len(), 1);
     }
+}
+
+#[test]
+fn detached_vector_delta_requires_a_live_predecessor() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    let key = b"vk";
+    Native::new(&store).vadd(key, b"a", &[1., 0.])?;
+    let edits = store.transaction_scope(|read| {
+        let mut sets = crate::byte_memory::ScopedSets::new(|_| {});
+        assert!(sets.bind(key, read.scope_entry(key), 0, 1));
+        let backend = sets.backend().unwrap().vector_backend().unwrap();
+        assert_eq!(
+            backend.vec_vadd(key, b"b", &[0., 1.], VectorAdd::default())?,
+            Some(true)
+        );
+        let mut edits = Vec::new();
+        sets.finish(|_, edit| edits.push((key.to_vec(), edit)))?;
+        // No indexes into the drained operations survive finish.
+        assert_eq!(backend.vec_vemb(key, b"b")?, Some(None));
+        Ok((vec![], edits))
+    })?;
+    assert!(store.delete(key)?);
+    let error = store.transaction_scope(|_| Ok((edits, ()))).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+    assert_eq!(Native::new(&store).vcard(key)?, 0);
+    Ok(())
 }

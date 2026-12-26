@@ -228,6 +228,125 @@ fn vector_exec_keeps_deadline_and_member_edits_incremental() {
 }
 
 #[test]
+#[cfg(feature = "vector")]
+fn vector_exec_reports_staged_attributes_and_hides_stale_links() {
+    use super::{Frame, Limits, decode, vector_capability::request};
+
+    let server = Server::start(None);
+    let mut s = server.connect();
+    expect(
+        &mut s,
+        &[
+            &[b"VADD", b"v", b"VALUES", b"2", b"1", b"0", b"a"],
+            &[b"VADD", b"v", b"VALUES", b"2", b"0", b"1", b"b"],
+            &[b"VLINKS", b"v", b"a"],
+            &[b"MULTI"],
+            &[b"VSETATTR", b"v", b"b", b"{}"],
+            &[b"VINFO", b"v"],
+            &[b"VADD", b"v", b"VALUES", b"2", b"0", b"-1", b"b"],
+            &[b"VLINKS", b"v", b"a"],
+            &[b"VINFO", b"v"],
+            &[b"VREM", b"v", b"b"],
+            &[b"VLINKS", b"v", b"a"],
+            &[b"VINFO", b"v"],
+        ],
+        b":1\r\n:1\r\n*1\r\n*1\r\n$1\r\nb\r\n+OK\r\n\
+          +QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n",
+    );
+    let bytes = request(&mut s, RespVersion::Resp2, &[b"EXEC"]);
+    let (Frame::Array(rows), _) = decode(&bytes, RespVersion::Resp2, Limits::default())
+        .unwrap()
+        .unwrap()
+    else {
+        panic!("expected EXEC replies");
+    };
+    assert_eq!(rows.len(), 8);
+    assert_eq!(rows[0], Frame::Integer(1));
+    assert_eq!(rows[2], Frame::Integer(0));
+    assert_eq!(rows[5], Frame::Integer(1));
+    for i in [3, 6] {
+        assert_eq!(rows[i], Frame::Array(vec![Frame::Array(vec![])]));
+    }
+    for (i, count) in [(1, 1), (4, 1), (7, 0)] {
+        let Frame::Array(info) = &rows[i] else {
+            panic!("expected VINFO fields");
+        };
+        assert!(
+            info.as_chunks::<2>()
+                .0
+                .contains(&[Frame::Simple(b"attributes-count"), Frame::Integer(count)])
+        );
+    }
+}
+
+#[test]
+#[cfg(feature = "vector")]
+fn vector_exec_persist_after_recreation_does_not_revive_expired_members() {
+    let disk = Directory::new();
+    let start = || Server::start_mode(Some(&disk.0), Some("sync"));
+    let server = start();
+    let mut s = server.connect();
+    for key in [b"same".as_slice(), b"changed"] {
+        expect(
+            &mut s,
+            &[
+                &[b"VADD", key, b"VALUES", b"2", b"1", b"0", b"old"],
+                &[b"PEXPIRE", key, b"1"],
+            ],
+            b":1\r\n:1\r\n",
+        );
+    }
+    drop(s);
+    drop(server);
+    std::thread::sleep(std::time::Duration::from_millis(20));
+
+    let server = start();
+    let mut s = server.connect();
+    let verify = |s: &mut std::net::TcpStream| {
+        for key in [b"same".as_slice(), b"changed"] {
+            expect(
+                s,
+                &[
+                    &[b"PTTL", key],
+                    &[b"VCARD", key],
+                    &[b"VISMEMBER", key, b"old"],
+                    &[b"VGETATTR", key, b"new"],
+                ],
+                b":-1\r\n:1\r\n:0\r\n$2\r\n{}\r\n",
+            );
+        }
+    };
+    expect(
+        &mut s,
+        &[
+            &[b"VCARD", b"same"],
+            &[b"VCARD", b"changed"],
+            &[b"MULTI"],
+            &[b"VADD", b"same", b"VALUES", b"2", b"0", b"1", b"new"],
+            &[b"VADD", b"changed", b"VALUES", b"3", b"0", b"1", b"0", b"new"],
+            &[b"PEXPIRE", b"same", b"1000"],
+            &[b"PEXPIRE", b"changed", b"1000"],
+            &[b"EXEC"],
+            &[b"MULTI"],
+            &[b"PERSIST", b"same"],
+            &[b"VSETATTR", b"same", b"new", b"{}"],
+            &[b"PERSIST", b"changed"],
+            &[b"VSETATTR", b"changed", b"new", b"{}"],
+            &[b"EXEC"],
+        ],
+        b":0\r\n:0\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*4\r\n:1\r\n:1\r\n:1\r\n:1\r\n\
+          +OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*4\r\n:1\r\n:1\r\n:1\r\n:1\r\n",
+    );
+    verify(&mut s);
+    drop(s);
+    drop(server);
+    // Replay after both deadlines have passed. Only the new generations persisted.
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    let reopened = start();
+    verify(&mut reopened.connect());
+}
+
+#[test]
 fn wide_requests_and_distinct_keys_preserve_pipelining() {
     for mode in [None, Some("sync")] {
         let disk = Directory::new();
@@ -318,5 +437,60 @@ fn copied_vector_read_preserves_search_and_watch() {
         &mut s,
         &[&[b"MULTI"], &[b"PING"], &[b"EXEC"]],
         b"+OK\r\n+QUEUED\r\n*1\r\n+PONG\r\n",
+    );
+}
+
+#[test]
+#[cfg(feature = "vector")]
+fn vector_exec_missing_search_keeps_resp3_array_after_last_removal() {
+    let server = Server::start(None);
+    let mut s = server.connect();
+    hello(&mut s, RespVersion::Resp3);
+    let search: &[&[u8]] = &[b"VSIM", b"v", b"VALUES", b"2", b"1", b"0", b"WITHSCORES"];
+    expect(
+        &mut s,
+        &[
+            &[b"VADD", b"v", b"VALUES", b"2", b"1", b"0", b"a"],
+            &[b"MULTI"],
+            &[b"VREM", b"v", b"a"],
+            search,
+            &[b"EXEC"],
+            search,
+        ],
+        b"#t\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n#t\r\n*0\r\n*0\r\n",
+    );
+}
+
+#[test]
+#[cfg(feature = "vector")]
+fn vector_created_after_a_string_in_exec_uses_incremental_edits() {
+    let disk = Directory::new();
+    let start = || Server::start_mode(Some(&disk.0), Some("sync"));
+    let server = start();
+    let mut s = server.connect();
+    let mut row = [0; 512];
+    row[..4].copy_from_slice(&1f32.to_le_bytes());
+    expect(
+        &mut s,
+        &[
+            &[b"MULTI"],
+            &[b"SET", b"v", b"x"],
+            &[b"DEL", b"v"],
+            &[b"VADD", b"v", b"FP32", &row, b"a", b"NOQUANT"],
+            &[b"EXEC"],
+        ],
+        b"+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*3\r\n+OK\r\n:1\r\n:1\r\n",
+    );
+    let wal = || std::fs::metadata(disk.0.join("state.wal")).unwrap().len();
+    let before = wal();
+    expect(&mut s, &[&[b"VSETATTR", b"v", b"a", b"{}"]], b":1\r\n");
+    assert!((1..row.len() as u64).contains(&(wal() - before)));
+    drop(s);
+    drop(server);
+    let reopened = start();
+    expect(
+        &mut reopened.connect(),
+        &[&[b"VGETATTR", b"v", b"a"]],
+        b"$2\r\n{}\r\n",
     );
 }

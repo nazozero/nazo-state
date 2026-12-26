@@ -334,7 +334,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     pub fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
         self.healthy()?;
-        Ok(self.inner.expiration(key))
+        let deadline = self.inner.expiration(key);
+        self.healthy()?;
+        Ok(deadline)
     }
     pub fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.healthy()?;

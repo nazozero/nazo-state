@@ -996,6 +996,7 @@ impl ByteStore {
                 Ok((changes, true))
             },
             commit,
+            |_| {},
             || {},
         )
         .map(|done| done.then_some(()))

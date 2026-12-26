@@ -1,6 +1,5 @@
-//! Zero-write-amplification transactional overlay for native DiskANN vector sets.
-//! Supports O(1) read-your-own-writes inside `MULTI/EXEC` and emits incremental
-//! `ContainerDelta(Effects::Vector)` without materializing or copying the full set.
+//! A transaction reads staged members over the resident graph and commits
+//! the ordered operations as a single container delta.
 
 use crate::native::{
     Quantization, VectorAdd, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw,
@@ -15,9 +14,9 @@ use std::{
     sync::Arc,
 };
 
-#[derive(Clone)]
 struct StagedEntry {
-    vector: Vec<f32>,
+    // The append-only operation list owns the input, including pre-REDUCE values.
+    add: usize,
     attr: Option<Vec<u8>>,
 }
 
@@ -103,27 +102,42 @@ impl<'a> Pending<'a> {
         if self.count == 0 {
             return None;
         }
-        if let Some(nv) = self.base {
+        let mut info = if let Some(nv) = self.base {
             let mut info = nv.info();
-            info.count = self.count;
-            Some(info)
+            if info.attrs != 0 {
+                // The three key sets are disjoint. Replace the base contribution
+                // of each touched member once, even after repeated edits.
+                info.attrs -= self
+                    .staged_adds
+                    .keys()
+                    .chain(&self.staged_rems)
+                    .chain(self.staged_attrs.keys())
+                    .filter(|member| nv.has_attr(member))
+                    .count();
+            }
+            info
         } else {
-            Some(VectorInfo {
+            VectorInfo {
                 encoding: self.enc,
                 m: self.m,
                 dim: self.dim,
                 input: self.input_dim,
                 count: self.count,
                 level: 1,
-                attrs: self
-                    .staged_adds
-                    .values()
-                    .filter(|e| e.attr.is_some())
-                    .count(),
+                attrs: 0,
                 uid: 0,
-                serial: self.ops.len() as u64,
-            })
-        }
+                serial: 0,
+            }
+        };
+        info.count = self.count;
+        info.serial = info.serial.wrapping_add(self.ops.len() as u64);
+        info.attrs += self
+            .staged_adds
+            .values()
+            .filter(|e| e.attr.is_some())
+            .count()
+            + self.staged_attrs.values().flatten().count();
+        Some(info)
     }
 
     pub(super) fn vadd(
@@ -178,8 +192,8 @@ impl<'a> Pending<'a> {
         self.staged_adds.insert(
             member.to_vec(),
             StagedEntry {
-                vector: vector.to_vec(),
-                attr: prior_attr.clone(),
+                add: self.ops.len(),
+                attr: prior_attr,
             },
         );
         self.ops.push(VectorTxOp::Add {
@@ -278,13 +292,21 @@ impl<'a> Pending<'a> {
         let seed = self
             .base
             .map_or(self.start_vec.as_slice(), |nv| nv.start_vec());
-        NativeVector::new(self.dim, self.input_dim, self.m, self.ef, self.enc, seed)
+        NativeVector::from_seed(self.dim, self.input_dim, self.m, self.ef, self.enc, seed)
     }
 
     fn materialize_one(&self, member: &[u8], entry: &StagedEntry) -> io::Result<Arc<NativeVector>> {
         let tmp = self.scratch()?;
-        let _ = tmp.vadd(member, &entry.vector, entry.attr.as_deref())?;
+        self.stage_into(&tmp, member, entry)?;
         Ok(tmp)
+    }
+
+    fn stage_into(&self, tmp: &NativeVector, member: &[u8], entry: &StagedEntry) -> io::Result<()> {
+        let VectorTxOp::Add { vector, .. } = &self.ops[entry.add] else {
+            unreachable!("staged vector must reference an add");
+        };
+        tmp.vadd(member, vector, entry.attr.as_deref())?;
+        Ok(())
     }
 
     fn current_members(&self) -> Vec<Vec<u8>> {
@@ -318,10 +340,23 @@ impl<'a> Pending<'a> {
         if self.staged_adds.contains_key(member) {
             return Ok(Some(vec![Vec::new()]));
         }
-        match self.base {
-            Some(nv) => nv.vlinks(member),
-            None => Ok(None),
+        let Some(nv) = self.base else {
+            return Ok(None);
+        };
+        if self.staged_rems.is_empty() && self.staged_adds.is_empty() {
+            return nv.vlinks(member);
         }
+        let Some(mut layers) = nv.vlinks(member)? else {
+            return Ok(None);
+        };
+        // The graph has no edges for staged rows yet. Hide links to the old
+        // nodes of removed or replaced members until the delta is applied.
+        for layer in &mut layers {
+            layer.retain(|(name, _)| {
+                !self.staged_rems.contains(name) && !self.staged_adds.contains_key(name)
+            });
+        }
+        Ok(Some(layers))
     }
 
     pub(super) fn vsearch(
@@ -330,7 +365,7 @@ impl<'a> Pending<'a> {
         opt: &VectorSearch<'_>,
     ) -> io::Result<Option<Vec<VectorHit>>> {
         if self.count == 0 {
-            return Ok(Some(Vec::new()));
+            return Ok(None);
         }
         // Fast path: if no staged mutations touch this key, delegate directly to base DiskANN
         if self.ops.is_empty()
@@ -386,7 +421,7 @@ impl<'a> Pending<'a> {
         if !self.staged_adds.is_empty() {
             let tmp = self.scratch()?;
             for (m, e) in &self.staged_adds {
-                let _ = tmp.vadd(m, &e.vector, e.attr.as_deref())?;
+                self.stage_into(&tmp, m, e)?;
             }
             let tmp_opt = VectorSearch {
                 count: self.staged_adds.len(),
@@ -460,7 +495,9 @@ impl<'a> RowPending<'a> {
     }
 
     pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
-        let mut st = self.state.borrow_mut();
+        // Member indexes and their operations belong to the same overlay.
+        // Drain both together, including on the public ScopedSets path.
+        let st = self.state.replace(Pending::empty());
         if st.ops.is_empty() && !st.reset && self.expires_at == st.deadline {
             return Ok(None);
         }
@@ -470,14 +507,16 @@ impl<'a> RowPending<'a> {
         Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
             ContainerDelta {
                 effects: Effects::Vector {
-                    reset: st.reset,
-                    ops: std::mem::take(&mut st.ops),
+                    // A new key may follow a naturally expired generation.
+                    // Emit Delete so the second WAL pass cannot revive it.
+                    reset: st.base.is_none(),
+                    ops: st.ops,
                     dim: st.dim,
                     input_dim: st.input_dim,
                     m: st.m,
                     ef: st.ef,
-                    enc: crate::native::vector::diskann_store::quant_to_u8(st.enc),
-                    start_vec: std::mem::take(&mut st.start_vec),
+                    enc: st.enc as u8,
+                    start_vec: st.start_vec,
                 },
                 // A new or recreated row gets its deadline from the first add.
                 previous: if st.base.is_some() {

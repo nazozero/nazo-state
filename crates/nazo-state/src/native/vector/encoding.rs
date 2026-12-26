@@ -89,7 +89,7 @@ impl Quantization {
         }
     }
 
-    pub(super) fn from_byte(value: u8) -> io::Result<Self> {
+    pub(crate) fn from_byte(value: u8) -> io::Result<Self> {
         match value {
             0 => Ok(Self::Float),
             1 => Ok(Self::Q8),

@@ -42,10 +42,6 @@ pub use usage::MemoryUsage;
 #[cfg(feature = "vector")]
 pub(crate) use usage::Totals;
 pub(crate) use usage::{TableLock, TableWrite};
-#[cfg(feature = "vector")]
-mod vector;
-#[cfg(all(test, feature = "vector"))]
-pub(crate) use vector::VecLookup;
 mod clock;
 mod edit;
 mod read;
@@ -53,6 +49,8 @@ mod scan;
 mod scope;
 pub(crate) mod signals;
 mod table;
+#[cfg(feature = "vector")]
+mod vector;
 pub(crate) use table::resident::NativeHash;
 #[cfg(feature = "vector")]
 pub(crate) use table::resident::ResidentVector;
@@ -285,7 +283,7 @@ impl ByteStore {
         let _peek = AccessNoTouch::enter();
         let mut keys = Vec::new();
         let bound = count.clamp(1, 1024);
-        let next = self.scan_keys(cursor, bound, |key, _| {
+        let next = self.scan_prefixes::<false>(cursor, bound, |key, _| {
             if keys.len() < bound {
                 keys.push(key.to_vec());
             }
@@ -1291,7 +1289,7 @@ impl ByteStore {
     }
     /// Return the live key's deadline, or a present inner None for a permanent value.
     pub fn expiration(&self, key: &[u8]) -> Option<Option<Instant>> {
-        self.read_deadline(key, |at, _| at)
+        self.peek_expiration_at(key, Instant::now())
     }
 
     /// Inspect a deadline at command time without observing a value or touching LRU/LFU.
@@ -1315,19 +1313,9 @@ impl ByteStore {
     /// Remaining lifetime of a live key, measured under its shared guard.
     /// A permanent key returns `Some(None)`; an absent or expired key returns `None`.
     pub fn ttl(&self, key: &[u8]) -> Option<Option<std::time::Duration>> {
-        self.read_deadline(key, |_, remaining| remaining)
-    }
-
-    fn read_deadline<R>(
-        &self,
-        key: &[u8],
-        live: impl FnOnce(Instant, std::time::Duration) -> R,
-    ) -> Option<Option<R>> {
         let now = Instant::now();
-        self.read_entry_at(key, now, |entry| {
-            let entry = entry?;
-            Some(entry.expires_at.map(|at| live(at, at.duration_since(now))))
-        })
+        self.peek_expiration_at(key, now)
+            .map(|deadline| deadline.map(|at| at.duration_since(now)))
     }
     pub fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
         self.expire_if(key, at, |_| true)

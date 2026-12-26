@@ -311,6 +311,17 @@ impl<B: NativeBackend> Native<B> {
                 vector
             };
             let embedding = c.enc.encode(values)?;
+            // A mixed transaction can create a set through the byte backend.
+            // Publish the same logical image used by COPY so the next resident
+            // operation can promote it without inheriting a packed graph.
+            if view.is_none() && metric == GraphMetric::Cosine {
+                c.serial = 1;
+                let attr = opt.attr.filter(|a| !a.is_empty());
+                c.attrs = usize::from(attr.is_some());
+                let mut image = graph::LogicalImage::new(c, 1, opt.ef)?;
+                image.push(1, member, attr, &embedding)?;
+                return Ok((Change::set(image.finish()), true));
+            }
             let existing = view.as_ref().map(|v| v.find(member)).transpose()?.flatten();
             let old = existing
                 .map(|id| view.as_ref().unwrap().row(id))

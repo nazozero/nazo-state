@@ -870,8 +870,9 @@ impl<L: LongStorage> Table<L> {
                     .rows
                     .get_bucket(i)
                     .unwrap()
-                    .entry(Instant::now)
-                    .is_some(),
+                    .expires_at
+                    .get()
+                    .is_none_or(|at| at > Instant::now()),
             };
             if live { self.access_word(bucket) } else { 0 }
         }))
@@ -1059,7 +1060,7 @@ impl Table {
             })
     }
 
-    pub(super) fn scan_home(
+    pub(super) fn scan_home<const VALUE: bool>(
         &self,
         hash: &RandomState,
         home: u64,
@@ -1073,7 +1074,13 @@ impl Table {
             hash,
             home,
             mask,
-            |row| (row.body.key(), row.body.value(), self.heap_expiry(row)),
+            |row| {
+                (
+                    row.body.key(),
+                    if VALUE { row.body.value() } else { &[] },
+                    self.heap_expiry(row),
+                )
+            },
             &mut visit,
         )?;
         visit_home(
@@ -1081,7 +1088,13 @@ impl Table {
             hash,
             home,
             mask,
-            |row| (row.body.key(), row.body.value(), row.expires_at),
+            |row| {
+                (
+                    row.body.key(),
+                    if VALUE { row.body.value() } else { &[] },
+                    row.expires_at,
+                )
+            },
             visit,
         )
     }

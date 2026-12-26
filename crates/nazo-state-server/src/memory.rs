@@ -322,14 +322,7 @@ impl Engine for Memory {
         Ok(self.peek_expiration_at(key, self.command_time()))
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<std::time::Duration>>> {
-        let _peek = nazo_state::AccessNoTouch::enter();
-        self.entry(key, |row| {
-            row.map(|entry| {
-                entry
-                    .expires_at
-                    .map(|at| at.saturating_duration_since(Instant::now()))
-            })
-        })
+        Ok(Memory::ttl(self, key))
     }
     fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
         Engine::expire_if(self, key, at, |_| true)

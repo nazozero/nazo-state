@@ -287,7 +287,12 @@ impl Operation<&[u8], &[u8]> {
                     None
                 };
                 let ((dim, m, ef, enc), vector) = if op == 1 {
-                    postcard::take_from_bytes::<(u32, u32, u32, u8)>(vector).map_err(codec_error)?
+                    let (config, raw) = postcard::take_from_bytes::<(u32, u32, u32, u8)>(vector)
+                        .map_err(codec_error)?;
+                    if raw.is_empty() || !raw.len().is_multiple_of(4) {
+                        return Err(invalid("invalid FP32 vector payload length"));
+                    }
+                    (config, raw)
                 } else {
                     ((0, 0, 0, 0), vector)
                 };
@@ -303,6 +308,7 @@ impl Operation<&[u8], &[u8]> {
                     enc,
                     at,
                     no_evict,
+                    mono,
                 )?;
             }
             #[cfg(feature = "vector")]
@@ -328,13 +334,13 @@ impl Operation<&[u8], &[u8]> {
                     table.restore(key, None, None);
                     None
                 } else {
-                    use crate::native::vector::diskann_store::{PendingVectorRestore, u8_to_quant};
+                    use crate::native::vector::diskann_store::PendingVectorRestore;
                     Some(PendingVectorRestore::new(
                         dim as usize,
                         input_dim as usize,
                         m as usize,
                         ef as usize,
-                        u8_to_quant(enc),
+                        crate::native::Quantization::from_byte(enc)?,
                         start_vec,
                         deadline.flatten(),
                         no_evict,

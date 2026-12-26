@@ -246,28 +246,23 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         published: &mut dyn FnMut(),
     ) -> io::Result<()> {
         self.healthy()?;
-        let mut wal_committed = false;
-        let res = self.inner.transaction_scope_mode_after(
+        self.inner.transaction_on_shards(
             physical,
+            &[],
             |read| {
                 self.healthy()?;
                 Ok((run(read)?, ()))
             },
             |read, edits| {
-                self.append_transaction_edits(edits.iter().map(|(key, edit)| {
-                    ((key.as_slice(), edit.scope_predecessor(read, key)), edit)
-                }))?;
-                wal_committed = true;
-                Ok(())
+                self.append_transaction_edits(
+                    edits.iter().map(|(key, edit)| {
+                        ((key.as_slice(), edit.scope_predecessor(read, key)), edit)
+                    }),
+                )
             },
+            |_| self.journal.fence(),
             published,
-        );
-        if let Err(err) = res {
-            if wal_committed {
-                self.journal.fence();
-            }
-            return Err(err);
-        }
+        )?;
         self.healthy()?;
         Ok(())
     }

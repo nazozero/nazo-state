@@ -30,6 +30,21 @@ impl ByteStore {
         self.reclaimed_entry(hash, key, None, |entry| read(entry.map(|e| e.value)))
     }
 
+    pub(super) fn reclaim_expired_locked(
+        &self,
+        table: &mut Table,
+        key: &[u8],
+        bucket: super::table::Bucket,
+    ) -> Option<super::table::RetiredPayload> {
+        if !self.lazy_expiry_enabled() {
+            return None;
+        }
+        table.touch(key);
+        let retired = table.remove(bucket);
+        self.note_search_catalog(key, None);
+        retired
+    }
+
     pub(super) fn reclaimed_entry<R>(
         &self,
         hash: u64,
@@ -42,14 +57,11 @@ impl ByteStore {
         let located = table.locate(hash, key, clock::fixed(&at));
         let mut retired = None;
         let result = if let Some((bucket, None)) = located
-            && self.lazy_expiry_enabled()
             && table
                 .deadline(hash, key)
                 .is_some_and(|at| at.is_some_and(|at| at <= Instant::now()))
         {
-            table.touch(key);
-            retired = table.remove(bucket);
-            self.note_search_catalog(key, None);
+            retired = self.reclaim_expired_locked(&mut table, key, bucket);
             read(None)
         } else {
             read(located.and_then(|(_, entry)| entry))

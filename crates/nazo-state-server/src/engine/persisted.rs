@@ -396,11 +396,9 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         })
     }
     fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
-        let _peek = nazo_state::AccessNoTouch::enter();
-        self.entry(key, |row| row.map(|entry| entry.expires_at))
+        self.store.expiration(key)
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
-        let _peek = nazo_state::AccessNoTouch::enter();
         self.store.ttl(key)
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {

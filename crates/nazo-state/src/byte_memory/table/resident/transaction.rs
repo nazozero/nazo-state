@@ -1296,6 +1296,7 @@ impl ByteStore {
         &self,
         plan: crate::native::SetPlan<'_>,
         allow_deadlines: bool,
+        on_apply_error: impl FnOnce(),
         run: &mut crate::native::SetRun<'_>,
         commit: impl FnOnce(
             &[Option<crate::EntryRef<'_, [u8]>>],
@@ -1707,6 +1708,8 @@ impl ByteStore {
             }
         }
         if let Some(err) = apply_err {
+            // Fence a committed batch before any reader can enter its shards.
+            on_apply_error();
             drop(guards);
             return Some(Err(err));
         }

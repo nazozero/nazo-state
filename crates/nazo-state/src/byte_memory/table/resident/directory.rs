@@ -70,7 +70,7 @@ impl ResidentVector {
         }
     }
     pub(crate) fn allocated(&self) -> usize {
-        self.inner.memory_bytes() + self.suffix.len() + self.image.get().map_or(0, |b| b.len())
+        self.owner_bytes() + self.inner.memory_bytes() + self.image.get().map_or(0, |b| b.len())
     }
     pub(super) fn invalidate(&mut self) -> Option<Box<[u8]>> {
         invalidate_image(&mut self.image, &self.totals)
@@ -101,9 +101,9 @@ impl ResidentVector {
         self.suffix.len()
     }
     pub(super) fn owner_bytes(&self) -> usize {
-        // NativeVector tracks its entire live footprint (index + meta + attrs + cached_image)
-        // directly in Totals.resident; returning 0 prevents double-counting in bank.allocated.
-        0
+        // The table owns the boxed container and key. The index and cached
+        // image publish their own changes through Totals.resident.
+        size_of::<Container>() + self.suffix.len()
     }
     pub(super) fn suffix(&self) -> &[u8] {
         &self.suffix
@@ -143,13 +143,11 @@ impl super::Table {
         vector: ResidentVector,
         deadline: Option<super::Instant>,
         protected: bool,
-    ) {
+    ) -> Option<super::super::RetiredPayload> {
         use super::{Heap, Packed, SHORT_KEY, Storage};
         let old = self.find(hash, key);
         let word = self.capture_access(old);
-        if let Some(bucket) = old {
-            self.remove(bucket);
-        }
+        let retired = old.and_then(|bucket| self.remove(bucket));
         let value = Box::new(Container::Vector(vector));
         if key.len() <= SHORT_KEY {
             let mut body = Heap::owned(key, Vec::new());
@@ -170,6 +168,7 @@ impl super::Table {
             self.long.insert_body(hasher, hash, body, deadline);
         }
         self.finish_access(hash, key, word, old.is_none());
+        retired
     }
 }
 

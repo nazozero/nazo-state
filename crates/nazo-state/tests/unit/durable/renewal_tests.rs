@@ -104,6 +104,148 @@ fn copied_vector_survives_byte_and_staged_renewals_after_original_expiry() -> io
 
 #[cfg(feature = "vector")]
 #[test]
+fn copied_vector_deltas_use_the_recovery_clock_across_expiry() -> io::Result<()> {
+    use crate::native::Native;
+
+    for checkpoint in [false, true] {
+        let dir = path("copy-replay-clock");
+        let store = WriteStore::open_with_shards(&dir, 2)?;
+        let db = Native::new(&store);
+        db.vadd(b"src", b"a", &[1.; 128])?;
+        db.vadd(b"src", b"b", &[-1.; 128])?;
+        let image = store.read(b"src", |v| v.unwrap().to_vec())?;
+        let keys = [b"add", b"rem", b"set"];
+        let wall = SystemTime::now();
+        let deadline = Instant::now() + Duration::from_secs(3600);
+        for key in keys {
+            store.put(key, &image, Some(deadline))?;
+        }
+        if checkpoint {
+            store.checkpoint()?;
+        }
+        // Each operation must promote its own copy before touching any member.
+        assert!(db.vadd(b"add", b"c", &[2.; 128])?);
+        assert!(db.vrem(b"rem", b"b")?);
+        assert!(db.vsetattr(b"set", b"a", br#"{"rev":1}"#)?);
+        for key in keys {
+            assert!(db.persist(key)?);
+        }
+        drop(store);
+
+        // Simulate a two-minute replay starting one minute before the old TTL.
+        // PERSIST was logged while all three copies were still live.
+        let store = WriteStore::open_at(
+            &dir,
+            2,
+            wall + Duration::from_secs(3540),
+            Instant::now() - Duration::from_secs(120),
+            true,
+            #[cfg(feature = "fixed-clock")]
+            None,
+        )?;
+        let db = Native::new(&store);
+        for key in keys {
+            assert_eq!(store.ttl(key)?, Some(None));
+            assert!(db.vismember(key, b"a")?);
+            assert_eq!(db.vismember(key, b"b")?, key != b"rem");
+        }
+        assert!(db.vismember(b"add", b"c")?);
+        assert_eq!(db.vgetattr(b"set", b"a")?.unwrap(), br#"{"rev":1}"#);
+        drop(store);
+        fs::remove_dir_all(dir)?;
+    }
+    Ok(())
+}
+
+#[cfg(feature = "vector")]
+fn check_recreated_vector<const DIM: usize>() -> io::Result<()> {
+    use crate::native::{Native, RowUse, SetBackend, SetPlan, VectorAdd};
+
+    let dir = path("vector-generation");
+    let key = b"v";
+    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let db = Native::new(&store);
+    db.vadd(key, b"old", &[1.; 128])?;
+    assert!(db.pexpire(key, 3_600_000)?);
+    drop(store);
+
+    // Natural expiry leaves no DEL in the WAL. Recreate the same key
+    // with VADD and PEXPIRE in a single transaction.
+    let store = WriteStore::open_at(
+        &dir,
+        2,
+        SystemTime::now() + Duration::from_secs(7200),
+        Instant::now(),
+        true,
+        #[cfg(feature = "fixed-clock")]
+        Some(crate::FixedClock::new()),
+    )?;
+    assert_eq!(store.ttl(key)?, None);
+    let deadline = Instant::now() + Duration::from_secs(14400);
+    store
+        .stage_set(
+            SetPlan {
+                physical: &[key],
+                logical: &[key],
+                member_keys: &[RowUse::Vectors],
+                millis: &|| 0,
+                resident_only: false,
+                bound: 2,
+                changed: |_| {},
+                published: || {},
+            },
+            &mut |batch, _| {
+                let vectors = batch.vector_backend().unwrap();
+                assert_eq!(
+                    vectors.vec_vadd(key, b"new", &[-1.; DIM], VectorAdd::default())?,
+                    Some(true)
+                );
+                assert_eq!(
+                    batch.change_staged_deadline(key, Some(deadline), &mut |_| true),
+                    Some(true)
+                );
+                Ok(vec![Change::Keep.into()])
+            },
+        )
+        .expect("staged vector transaction")?;
+    assert!(Native::new(&store).persist(key)?);
+    drop(store);
+
+    // Both deadlines have passed. Rebuilding the persisted generation
+    // must neither merge the old member nor inherit its dimension.
+    let store = WriteStore::open_at(
+        &dir,
+        2,
+        SystemTime::now() + Duration::from_secs(18000),
+        Instant::now(),
+        true,
+        #[cfg(feature = "fixed-clock")]
+        None,
+    )?;
+    let db = Native::new(&store);
+    assert_eq!(store.ttl(key)?, Some(None));
+    assert_eq!(db.vdim(key)?, DIM);
+    assert_eq!(db.vcard(key)?, 1);
+    assert!(db.vismember(key, b"new")?);
+    assert!(!db.vismember(key, b"old")?);
+    drop(store);
+    fs::remove_dir_all(dir)
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn persisted_transactional_vector_does_not_revive_expired_members() -> io::Result<()> {
+    check_recreated_vector::<128>()
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn persisted_transactional_vector_can_change_dimension_after_expiry() -> io::Result<()> {
+    check_recreated_vector::<129>()
+}
+
+#[cfg(feature = "vector")]
+#[test]
 fn vector_renewal_replays_members_across_expired_wal_and_checkpoint_bases() -> io::Result<()> {
     use crate::native::Native;
 
@@ -519,5 +661,44 @@ fn renewal_reconstructs_resized_suffix_across_expired_images() -> io::Result<()>
     let db = WriteStore::open(&dir)?;
     db.read(b"k", |v| assert_eq!(v, Some(b"Prefix-later".as_slice())))?;
     drop(db);
+    fs::remove_dir_all(dir)
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn vector_reader_admitted_before_failed_exec_rejects_partial_result() -> io::Result<()> {
+    use crate::native::{Native, ScopedSets, vector::diskann_store::arm_next_apply_fault};
+    let dir = path("vector-admission");
+    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let key = b"v";
+    Native::new(&store).vadd(key, b"a", &[1., 0.])?;
+    // Reproduce a reader that passed admission before waiting for the writer.
+    let result = store.read_vector(|inner| {
+        arm_next_apply_fault(1);
+        let failed = store.transaction_scope(|read| {
+            let mut sets = ScopedSets::new(|_| {});
+            assert!(sets.bind(key, read.scope_entry(key), 0, 1));
+            let vb = sets.backend().unwrap().vector_backend().unwrap();
+            assert_eq!(vb.vec_vsetattr(key, b"a", b"{}")?, Some(true));
+            let mut edits = vec![(b"marker".to_vec(), Change::set(b"yes".to_vec()).into())];
+            sets.finish(|_, edit| edits.push((key.to_vec(), edit)))?;
+            Ok((edits, ()))
+        });
+        assert!(failed.is_err() && store.journal.is_failed());
+        assert_eq!(inner.get_owned(b"marker").as_deref(), Some(&b"yes"[..]));
+        Native::new(inner).vgetattr(key, b"a")
+    });
+    assert!(result.is_err());
+    drop(store);
+    let store = WriteStore::open_with_shards(&dir, 2)?;
+    assert_eq!(
+        Native::new(&store).vgetattr(key, b"a")?.as_deref(),
+        Some(&b"{}"[..])
+    );
+    assert_eq!(
+        store.read(b"marker", |v| v.map(<[u8]>::to_vec))?.as_deref(),
+        Some(&b"yes"[..])
+    );
+    drop(store);
     fs::remove_dir_all(dir)
 }

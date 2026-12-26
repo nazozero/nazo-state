@@ -79,22 +79,6 @@ fn check_injected_fault() -> io::Result<()> {
     Ok(())
 }
 
-pub(crate) fn quant_to_u8(q: Quantization) -> u8 {
-    match q {
-        Quantization::Float => 0,
-        Quantization::Q8 => 1,
-        Quantization::Binary => 2,
-    }
-}
-
-pub(crate) fn u8_to_quant(v: u8) -> Quantization {
-    match v {
-        0 => Quantization::Float,
-        2 => Quantization::Binary,
-        _ => Quantization::Q8,
-    }
-}
-
 pub(crate) fn is_canonical_vector(bytes: &[u8]) -> bool {
     super::graph::is_logical(bytes)
 }
@@ -895,7 +879,19 @@ impl NativeVector {
         if dim == 0 || dim > vector.len() {
             return Err(invalid("invalid vector dimension"));
         }
-        let nv = Self::new(dim, vector.len(), m, ef, enc, &projection(vector, dim))?;
+        Self::from_seed(dim, vector.len(), m, ef, enc, &projection(vector, dim))
+    }
+
+    /// A freshly created set starts flat, including staged and copied rows.
+    pub(crate) fn from_seed(
+        dim: usize,
+        input_dim: usize,
+        m: usize,
+        ef: usize,
+        enc: Quantization,
+        seed: &[f32],
+    ) -> io::Result<Arc<Self>> {
+        let nv = Self::new(dim, input_dim, m, ef, enc, seed)?;
         nv.phase.store(FLAT, AOrd::Relaxed);
         Ok(nv)
     }
@@ -1330,6 +1326,11 @@ impl NativeVector {
         let ids = self.stripe(member).ids.get()?.read();
         let id = *ids.get(member)?;
         self.attrs.get(&id).map(|a| a.clone())
+    }
+
+    pub(crate) fn has_attr(&self, member: &[u8]) -> bool {
+        self.member_id(member)
+            .is_some_and(|id| self.attrs.contains_key(&id))
     }
 
     pub(crate) fn vismember(&self, member: &[u8]) -> bool {
@@ -1840,8 +1841,7 @@ impl NativeVector {
         let c = view.config;
         let ef = view.logical_ef.ok_or_else(super::corrupt)?;
         let seed = c.enc.decode(c.dim, &view.row(0)?.embedding);
-        let nv = Self::new(c.dim, c.input_dim, c.m, ef, c.enc, &seed)?;
-        nv.phase.store(FLAT, AOrd::Relaxed);
+        let nv = Self::from_seed(c.dim, c.input_dim, c.m, ef, c.enc, &seed)?;
         let mut max_id = 0;
         for i in 0..view.count {
             let row = view.row(i)?;

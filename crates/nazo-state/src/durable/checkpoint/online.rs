@@ -243,7 +243,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 input_dim: nv.input_dim as u32,
                 m: nv.m as u32,
                 ef: nv.ef as u32,
-                enc: crate::native::vector::diskann_store::quant_to_u8(nv.enc),
+                enc: nv.enc as u8,
                 start_vec: super::Bytes(&sv_bytes),
                 expires_at: super::absolute_deadline(at, wall, mono)?,
                 no_evict: flag,

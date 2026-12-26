@@ -202,7 +202,10 @@ impl Table {
         }
     }
     #[cfg(feature = "vector")]
-    pub(in crate::byte_memory) fn invalidate_vector(&mut self, b: Bucket) -> Option<Box<[u8]>> {
+    pub(in crate::byte_memory) fn invalidate_vector(
+        &mut self,
+        b: Bucket,
+    ) -> Option<RetiredPayload> {
         match b {
             Bucket::Short(_) => None,
             Bucket::Heap(i) => match &mut self.heap.rows.get_bucket_mut(i)?.body.data {
@@ -220,6 +223,7 @@ impl Table {
                 _ => None,
             },
         }
+        .map(|bytes| Payload::Raw(bytes.into_vec()))
     }
 }
 

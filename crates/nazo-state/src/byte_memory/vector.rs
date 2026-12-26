@@ -4,7 +4,7 @@
 
 use super::{ByteStore, Table, table::resident::ResidentVector};
 #[cfg(feature = "persistence")]
-use crate::native::vector::diskann_store::u8_to_quant;
+use crate::native::Quantization;
 use crate::native::{
     VectorAdd, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw, VectorSearch,
     vector::{
@@ -13,12 +13,6 @@ use crate::native::{
     },
 };
 use std::{io, sync::Arc, time::Instant};
-
-pub(crate) enum VecLookup {
-    Missing,
-    Legacy,
-    DiskAnn(Arc<NativeVector>),
-}
 
 impl ByteStore {
     pub(in crate::byte_memory) fn install_vector_locked(
@@ -29,9 +23,11 @@ impl ByteStore {
         nv: Arc<NativeVector>,
         deadline: Option<Instant>,
         no_evict: bool,
-    ) {
+    ) -> Option<super::table::RetiredPayload> {
         let rv = ResidentVector::new(nv, key, self.totals.clone());
-        table.install_vector(&self.hash, hash, key, rv, deadline, no_evict);
+        let old = table.install_vector(&self.hash, hash, key, rv, deadline, no_evict);
+        self.note(&self.shards[self.shard_id(hash)], key, deadline);
+        old
     }
 
     fn promote_canonical_if_needed(
@@ -61,6 +57,7 @@ impl ByteStore {
         };
         if let Some(raw) = raw_opt {
             let nv = NativeVector::decode_canonical(&raw)?;
+            let _retired;
             let mut table = self.shards[shard].table.write();
             if let Some(bucket) = table.find(hash, key) {
                 if table.resident_vector(bucket).is_some() {
@@ -72,35 +69,48 @@ impl ByteStore {
                 let entry = table.physical_entry(bucket);
                 if entry.value == raw {
                     let (at, no_evict) = (entry.expires_at, entry.no_evict);
-                    self.install_vector_locked(&mut table, hash, key, nv, at, no_evict);
+                    _retired = self.install_vector_locked(&mut table, hash, key, nv, at, no_evict);
                 }
             }
         }
         Ok(())
     }
 
-    pub(crate) fn lookup_vector(&self, key: &[u8]) -> io::Result<VecLookup> {
+    // EXEC applies edits in place under the table write guard. Keep the
+    // corresponding read guard through the operation, including a full search.
+    pub(crate) fn with_vector<R>(
+        &self,
+        key: &[u8],
+        missing: Option<R>,
+        read: impl FnOnce(&NativeVector) -> io::Result<R>,
+    ) -> io::Result<Option<R>> {
         let (hash, shard) = self.write_route(key);
         let now = Instant::now();
-        self.promote_canonical_if_needed(shard, hash, key, now)?;
-        let table = self.shards[shard].table.read();
-        let Some(bucket) = table.find(hash, key) else {
-            return Ok(VecLookup::Missing);
-        };
-        if table.set_deadline_at(bucket).is_some_and(|at| at <= now) {
-            return Ok(VecLookup::Missing);
+        let mut table = self.shards[shard].table.read();
+        loop {
+            let Some(bucket) = table.find(hash, key) else {
+                return Ok(missing);
+            };
+            if table.set_deadline_at(bucket).is_some_and(|at| at <= now) {
+                return Ok(missing);
+            }
+            if let Some(rv) = table.resident_vector(bucket) {
+                return read(&rv.inner).map(Some);
+            }
+            let raw = table.physical_entry(bucket).value;
+            if !is_canonical_vector(raw) {
+                if is_legacy_vector(raw) {
+                    return Ok(None);
+                }
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "WRONGTYPE Operation against a key holding the wrong kind of value",
+                ));
+            }
+            drop(table);
+            self.promote_canonical_if_needed(shard, hash, key, now)?;
+            table = self.shards[shard].table.read();
         }
-        if let Some(rv) = table.resident_vector(bucket) {
-            return Ok(VecLookup::DiskAnn(rv.inner.clone()));
-        }
-        let entry = table.physical_entry(bucket);
-        if is_legacy_vector(entry.value) {
-            return Ok(VecLookup::Legacy);
-        }
-        Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "WRONGTYPE Operation against a key holding the wrong kind of value",
-        ))
     }
 
     /// Unified locked `VADD`: commits WAL before mutating memory, invalidates cached image,
@@ -153,18 +163,19 @@ impl ByteStore {
         self.promote_canonical_if_needed(shard, hash, key, Instant::now())?;
         // Key lifecycle changes, image invalidation and WATCH publication
         // require the exclusive guard. Recheck the current binding under it.
+        let _retired;
         let mut table = self.shards[shard].table.write();
         let now = Instant::now();
         if let Some(bucket) = table.find(hash, key) {
             if table.set_deadline_at(bucket).is_some_and(|at| at <= now) {
-                let _ = table.remove(bucket);
+                _retired = table.remove(bucket);
             } else if let Some(rv) = table.resident_vector(bucket) {
                 let added = apply(
                     &rv.inner,
                     table.set_deadline_at(bucket),
                     table.bucket_protected(bucket),
                 )?;
-                let _ = table.invalidate_vector(bucket);
+                _retired = table.invalidate_vector(bucket);
                 table.modified(bucket);
                 table.touch(key);
                 return Ok(Some(added));
@@ -204,12 +215,13 @@ impl ByteStore {
         let (hash, shard) = self.write_route(key);
         let now = Instant::now();
         self.promote_canonical_if_needed(shard, hash, key, now)?;
+        let _retired;
         let mut table = self.shards[shard].table.write();
         let Some(bucket) = table.find(hash, key) else {
             return Ok(Some(false));
         };
         if table.set_deadline_at(bucket).is_some_and(|at| at <= now) {
-            let _ = table.remove(bucket);
+            _retired = self.reclaim_expired_locked(&mut table, key, bucket);
             return Ok(Some(false));
         }
         let Some(rv) = table.resident_vector(bucket) else {
@@ -221,7 +233,7 @@ impl ByteStore {
                 "WRONGTYPE Operation against a key holding the wrong kind of value",
             ));
         };
-        let nv = rv.inner.clone();
+        let nv = &rv.inner;
         if !nv.vismember(member) {
             return Ok(Some(false));
         }
@@ -238,12 +250,12 @@ impl ByteStore {
         match nv.vrem(member) {
             Ok(removed) => {
                 if is_last || nv.is_empty() {
-                    let _ = table.remove(bucket);
+                    _retired = table.remove(bucket);
                 } else {
-                    let _ = table.invalidate_vector(bucket);
+                    _retired = table.invalidate_vector(bucket);
+                    table.modified(bucket);
                 }
-                #[cfg(feature = "key-watch")]
-                table.watches.touch(key);
+                table.touch(key);
                 Ok(Some(removed))
             }
             Err(e) => {
@@ -268,12 +280,13 @@ impl ByteStore {
         let (hash, shard) = self.write_route(key);
         let now = Instant::now();
         self.promote_canonical_if_needed(shard, hash, key, now)?;
+        let _retired;
         let mut table = self.shards[shard].table.write();
         let Some(bucket) = table.find(hash, key) else {
             return Ok(Some(false));
         };
         if table.set_deadline_at(bucket).is_some_and(|at| at <= now) {
-            let _ = table.remove(bucket);
+            _retired = self.reclaim_expired_locked(&mut table, key, bucket);
             return Ok(Some(false));
         }
         let Some(rv) = table.resident_vector(bucket) else {
@@ -285,7 +298,7 @@ impl ByteStore {
                 "WRONGTYPE Operation against a key holding the wrong kind of value",
             ));
         };
-        let nv = rv.inner.clone();
+        let nv = &rv.inner;
         if !nv.vismember(member) {
             return Ok(Some(false));
         }
@@ -295,9 +308,9 @@ impl ByteStore {
         )?;
         match nv.vsetattr(member, attr) {
             Ok(ok) => {
-                let _ = table.invalidate_vector(bucket);
-                #[cfg(feature = "key-watch")]
-                table.watches.touch(key);
+                _retired = table.invalidate_vector(bucket);
+                table.modified(bucket);
+                table.touch(key);
                 Ok(Some(ok))
             }
             Err(e) => {
@@ -347,13 +360,16 @@ impl ByteStore {
         enc_u8: u8,
         deadline: Option<Instant>,
         no_evict: bool,
+        mono: Instant,
     ) -> io::Result<()> {
-        let enc = u8_to_quant(enc_u8);
         let (hash, shard) = self.write_route(key);
-        self.promote_canonical_if_needed(shard, hash, key, Instant::now())?;
+        // The entire replay shares a clock sample. A later Renew can still
+        // depend on a copied image whose deadline passed during open.
+        self.promote_canonical_if_needed(shard, hash, key, mono)?;
         let mut table = self.shards[shard].table.write();
         match op {
             1 => {
+                let enc = Quantization::from_byte(enc_u8)?;
                 let vec: Vec<f32> = vector_bytes
                     .as_chunks::<4>()
                     .0
@@ -366,6 +382,7 @@ impl ByteStore {
                     let nv = rv.inner.clone();
                     drop(table.invalidate_vector(bucket));
                     table.set_deadline(bucket, deadline);
+                    self.note(&self.shards[shard], key, deadline);
                     table.set_no_evict(bucket, no_evict);
                     nv
                 } else {
@@ -389,7 +406,7 @@ impl ByteStore {
                     let nv = rv.inner.clone();
                     let _ = nv.vrem(member)?;
                     if nv.is_empty() {
-                        let _ = table.remove(bucket);
+                        drop(table.remove(bucket));
                     } else {
                         drop(table.invalidate_vector(bucket));
                     }
@@ -431,32 +448,16 @@ impl DiskAnnBackend for ByteStore {
         self.vec_vsetattr_with_wal(key, member, attr, |_, _| Ok(()), |_| {})
     }
     fn vec_vgetattr(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<Vec<u8>>>> {
-        match self.lookup_vector(key)? {
-            VecLookup::Missing => Ok(Some(None)),
-            VecLookup::Legacy => Ok(None),
-            VecLookup::DiskAnn(nv) => Ok(Some(nv.vgetattr(member))),
-        }
+        self.with_vector(key, Some(None), |nv| Ok(nv.vgetattr(member)))
     }
     fn vec_vemb(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<Vec<f32>>>> {
-        match self.lookup_vector(key)? {
-            VecLookup::Missing => Ok(Some(None)),
-            VecLookup::Legacy => Ok(None),
-            VecLookup::DiskAnn(nv) => Ok(Some(nv.vemb(member)?)),
-        }
+        self.with_vector(key, Some(None), |nv| nv.vemb(member))
     }
     fn vec_vemb_raw(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<VectorRaw>>> {
-        match self.lookup_vector(key)? {
-            VecLookup::Missing => Ok(Some(None)),
-            VecLookup::Legacy => Ok(None),
-            VecLookup::DiskAnn(nv) => Ok(Some(nv.vemb_raw(member)?)),
-        }
+        self.with_vector(key, Some(None), |nv| nv.vemb_raw(member))
     }
     fn vec_vlinks(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<VectorNeighbors>>> {
-        match self.lookup_vector(key)? {
-            VecLookup::Missing => Ok(Some(None)),
-            VecLookup::Legacy => Ok(None),
-            VecLookup::DiskAnn(nv) => Ok(Some(nv.vlinks(member)?)),
-        }
+        self.with_vector(key, Some(None), |nv| nv.vlinks(member))
     }
     fn vec_vrange(
         &self,
@@ -465,45 +466,22 @@ impl DiskAnnBackend for ByteStore {
         end: &[u8],
         count: i64,
     ) -> io::Result<Option<Vec<Vec<u8>>>> {
-        match self.lookup_vector(key)? {
-            VecLookup::Missing => Ok(Some(Vec::new())),
-            VecLookup::Legacy => Ok(None),
-            VecLookup::DiskAnn(nv) => Ok(Some(nv.vrange(start, end, count)?)),
-        }
+        self.with_vector(key, Some(Vec::new()), |nv| nv.vrange(start, end, count))
     }
     fn vec_vrandmember(&self, key: &[u8], count: i64) -> io::Result<Option<Vec<Vec<u8>>>> {
-        match self.lookup_vector(key)? {
-            VecLookup::Missing => Ok(Some(Vec::new())),
-            VecLookup::Legacy => Ok(None),
-            VecLookup::DiskAnn(nv) => Ok(Some(nv.vrandmember(count)?)),
-        }
+        self.with_vector(key, Some(Vec::new()), |nv| nv.vrandmember(count))
     }
     fn vec_vismember(&self, key: &[u8], member: &[u8]) -> io::Result<Option<bool>> {
-        match self.lookup_vector(key)? {
-            VecLookup::Missing => Ok(Some(false)),
-            VecLookup::Legacy => Ok(None),
-            VecLookup::DiskAnn(nv) => Ok(Some(nv.vismember(member))),
-        }
+        self.with_vector(key, Some(false), |nv| Ok(nv.vismember(member)))
     }
     fn vec_vinfo(&self, key: &[u8]) -> io::Result<Option<VectorInfo>> {
-        match self.lookup_vector(key)? {
-            VecLookup::Missing | VecLookup::Legacy => Ok(None),
-            VecLookup::DiskAnn(nv) => Ok(Some(nv.info())),
-        }
+        self.with_vector(key, None, |nv| Ok(nv.info()))
     }
     fn vec_vcard(&self, key: &[u8]) -> io::Result<Option<usize>> {
-        match self.lookup_vector(key)? {
-            VecLookup::Missing => Ok(Some(0)),
-            VecLookup::Legacy => Ok(None),
-            VecLookup::DiskAnn(nv) => Ok(Some(nv.len())),
-        }
+        self.with_vector(key, Some(0), |nv| Ok(nv.len()))
     }
     fn vec_vdim(&self, key: &[u8]) -> io::Result<Option<usize>> {
-        match self.lookup_vector(key)? {
-            VecLookup::Missing => Ok(Some(0)),
-            VecLookup::Legacy => Ok(None),
-            VecLookup::DiskAnn(nv) => Ok(Some(nv.dim)),
-        }
+        self.with_vector(key, Some(0), |nv| Ok(nv.dim))
     }
     fn vec_vsearch(
         &self,
@@ -511,10 +489,6 @@ impl DiskAnnBackend for ByteStore {
         query: VectorQuery<'_>,
         opt: &VectorSearch<'_>,
     ) -> io::Result<Option<Option<Vec<VectorHit>>>> {
-        match self.lookup_vector(key)? {
-            VecLookup::Missing => Ok(Some(None)),
-            VecLookup::Legacy => Ok(None),
-            VecLookup::DiskAnn(nv) => Ok(Some(Some(nv.vsearch(query, opt)?))),
-        }
+        self.with_vector(key, Some(None), |nv| nv.vsearch(query, opt).map(Some))
     }
 }
