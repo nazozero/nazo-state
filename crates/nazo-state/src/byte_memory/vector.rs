@@ -30,16 +30,11 @@ impl ByteStore {
         deadline: Option<Instant>,
         no_evict: bool,
     ) {
-        let suffix = if key.len() > super::table::SHORT_KEY {
-            Box::from(key)
-        } else {
-            Box::default()
-        };
-        let rv = ResidentVector::new(nv, suffix, self.totals.clone());
+        let rv = ResidentVector::new(nv, key, self.totals.clone());
         table.install_vector(&self.hash, hash, key, rv, deadline, no_evict);
     }
 
-    pub(super) fn promote_canonical_if_needed(
+    fn promote_canonical_if_needed(
         &self,
         shard: usize,
         hash: u64,

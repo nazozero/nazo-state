@@ -48,7 +48,7 @@ impl<'a> Pending<'a> {
             m: nv.m,
             ef: nv.ef,
             enc: nv.enc,
-            start_vec: nv.start_vec().to_vec(),
+            start_vec: Vec::new(),
             staged_adds: BTreeMap::new(),
             staged_rems: BTreeSet::new(),
             staged_attrs: BTreeMap::new(),
@@ -274,15 +274,15 @@ impl<'a> Pending<'a> {
         }
     }
 
+    fn scratch(&self) -> io::Result<Arc<NativeVector>> {
+        let seed = self
+            .base
+            .map_or(self.start_vec.as_slice(), |nv| nv.start_vec());
+        NativeVector::new(self.dim, self.input_dim, self.m, self.ef, self.enc, seed)
+    }
+
     fn materialize_one(&self, member: &[u8], entry: &StagedEntry) -> io::Result<Arc<NativeVector>> {
-        let tmp = NativeVector::new(
-            self.dim,
-            self.input_dim,
-            self.m,
-            self.ef,
-            self.enc,
-            &self.start_vec,
-        )?;
+        let tmp = self.scratch()?;
         let _ = tmp.vadd(member, &entry.vector, entry.attr.as_deref())?;
         Ok(tmp)
     }
@@ -384,14 +384,7 @@ impl<'a> Pending<'a> {
         }
         // Score staged adds using the exact same NativeVector search kernel
         if !self.staged_adds.is_empty() {
-            let tmp = NativeVector::new(
-                self.dim,
-                self.input_dim,
-                self.m,
-                self.ef,
-                self.enc,
-                &self.start_vec,
-            )?;
+            let tmp = self.scratch()?;
             for (m, e) in &self.staged_adds {
                 let _ = tmp.vadd(m, &e.vector, e.attr.as_deref())?;
             }
@@ -467,7 +460,7 @@ impl<'a> RowPending<'a> {
     }
 
     pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
-        let st = self.state.borrow();
+        let mut st = self.state.borrow_mut();
         if st.ops.is_empty() && !st.reset && self.expires_at == st.deadline {
             return Ok(None);
         }
@@ -478,13 +471,13 @@ impl<'a> RowPending<'a> {
             ContainerDelta {
                 effects: Effects::Vector {
                     reset: st.reset,
-                    ops: st.ops.clone(),
+                    ops: std::mem::take(&mut st.ops),
                     dim: st.dim,
                     input_dim: st.input_dim,
                     m: st.m,
                     ef: st.ef,
                     enc: crate::native::vector::diskann_store::quant_to_u8(st.enc),
-                    start_vec: st.start_vec.clone(),
+                    start_vec: std::mem::take(&mut st.start_vec),
                 },
                 // A new or recreated row gets its deadline from the first add.
                 previous: if st.base.is_some() {

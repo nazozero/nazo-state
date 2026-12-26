@@ -53,9 +53,14 @@ pub struct ResidentVector {
 impl ResidentVector {
     pub(crate) fn new(
         inner: Arc<crate::native::vector::diskann_store::NativeVector>,
-        suffix: Box<[u8]>,
+        key: &[u8],
         totals: Arc<Totals>,
     ) -> Self {
+        let suffix = if key.len() > super::SHORT_KEY {
+            key.into()
+        } else {
+            Box::default()
+        };
         inner.attach_totals(totals.clone());
         Self {
             inner,
@@ -110,6 +115,24 @@ impl ResidentVector {
 
 #[cfg(feature = "vector")]
 impl super::Table {
+    pub(super) fn prepare_vector(
+        &self,
+        b: super::Bucket,
+        key: &[u8],
+        totals: &Arc<Totals>,
+    ) -> io::Result<Option<ResidentVector>> {
+        use crate::native::vector::diskann_store::{NativeVector, is_canonical_vector};
+        if matches!(b, super::Bucket::Short(_)) || self.is_container(b) {
+            return Ok(None);
+        }
+        let raw = self.physical_entry(b).value;
+        if !is_canonical_vector(raw) {
+            return Ok(None);
+        }
+        let nv = NativeVector::decode_canonical(raw)?;
+        Ok(Some(ResidentVector::new(nv, key, totals.clone())))
+    }
+
     // Publish a resident row directly. A canonical image can already occupy
     // the key during promotion; replace it under the same table write guard.
     pub(in crate::byte_memory) fn install_vector(

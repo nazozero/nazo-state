@@ -1316,18 +1316,6 @@ impl ByteStore {
             resident_only,
         } = plan;
         let routes: Vec<_> = physical.iter().map(|k| self.write_route(k)).collect();
-        // COPY and RESTORE may leave a logical image. Promote before locking the group.
-        #[cfg(feature = "vector")]
-        for (i, role) in member_keys.iter().enumerate() {
-            if *role == RowUse::Vectors {
-                let (hash, id) = routes[i];
-                if let Err(e) =
-                    self.promote_canonical_if_needed(id, hash, physical[i], Instant::now())
-                {
-                    return Some(Err(e));
-                }
-            }
-        }
         let mut ids: Vec<_> = routes.iter().map(|r| r.1).collect();
         ids.sort_unstable();
         ids.dedup();
@@ -1393,11 +1381,22 @@ impl ByteStore {
             }
             #[cfg(feature = "vector")]
             if intent == RowUse::Vectors {
-                if let Some(b) = slot
-                    && t.set_deadline_at(b)
+                if let Some(b) = slot {
+                    if t.set_deadline_at(b)
                         .is_some_and(|d| d <= at || !allow_deadlines)
-                {
-                    return None;
+                    {
+                        return None;
+                    }
+                    // COPY and RESTORE can leave a logical image. Use the same
+                    // locked slot and deferred release as the other containers.
+                    match t.prepare_vector(b, k, &self.totals) {
+                        Ok(Some(rv)) => {
+                            let old = guards[pos].install_directory(b, Container::Vector(rv));
+                            old_rows.push(Some(Payload::Raw(old)));
+                        }
+                        Ok(None) => {}
+                        Err(e) => return Some(Err(e)),
+                    }
                 }
                 continue;
             }

@@ -104,7 +104,7 @@ pub(crate) fn is_legacy_vector(bytes: &[u8]) -> bool {
 }
 
 /// Shared transaction delta operation for `ContainerDelta(Effects::Vector)`.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub(crate) enum VectorTxOp {
     Add {
         member: Vec<u8>,
