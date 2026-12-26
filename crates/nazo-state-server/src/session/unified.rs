@@ -100,8 +100,8 @@ impl Session {
     ///   and diagnostics recorded.
     /// - `Ok(false)`: command or active instance mode requires the full slow
     ///   session path (`MULTI`/`EXEC`, `SUBSCRIBE`, control/blocking/MIGRATE/unknown
-    ///   command, pause, shutdown, replication, cluster, or sentinel). No state
-    ///   or output was mutated.
+    ///   command, pause, shutdown, replication, cluster, or sentinel). The frame
+    ///   is unconsumed and a postponed TCP frame can carry a retry barrier.
     #[inline(always)]
     pub(crate) fn try_execute_unified<const IS_TCP: bool, E: Engine>(
         &mut self,
@@ -127,29 +127,48 @@ impl Session {
             id: client_id,
             ..
         } = self;
-        let Some(admission) = admit_unified(db, waiters, record, ctx.membarrier, || {
-            cmd.touches_storage()
-        })?
-        else {
-            return Ok(false);
+        let membarrier = ctx.membarrier;
+        let run = |active| {
+            execute_unified_admitted::<IS_TCP, E>(
+                record,
+                auth,
+                last_client,
+                *db_id,
+                *version,
+                *client_id,
+                db,
+                cmd,
+                args,
+                out,
+                ctx,
+                active,
+                emit,
+            )
         };
-        let result = execute_unified_admitted::<IS_TCP, E>(
-            record,
-            auth,
-            last_client,
-            *db_id,
-            *version,
-            *client_id,
-            db,
-            cmd,
-            args,
-            out,
-            ctx,
-            admission.active,
-            emit,
-        );
-        drop(admission);
-        result
+        if let Some(admission) =
+            admit_unified(db, waiters, record, membarrier, || cmd.touches_storage())?
+        {
+            return run(admission.active);
+        }
+        #[cfg(feature = "lua")]
+        if IS_TCP {
+            let _activity = waiters.clients.fast_activity_with(record, membarrier);
+            let revision = waiters.deferred.revision();
+            let active = waiters.modes.raw();
+            if active & !(modes::ACL_RESTRICTED | modes::TRACKING) == modes::DEFERRED_COMMAND {
+                let inline = active & !modes::DEFERRED_COMMAND;
+                if !cmd.touches_storage() {
+                    return run(inline);
+                }
+                if let Some(_guard) = waiters.deferred.independent(db, *db_id, cmd, args) {
+                    return run(inline);
+                }
+                self.wait = Some(Box::new(super::Blocked::DeferredBarrier(
+                    waiters.deferred.since(revision),
+                )));
+            }
+        }
+        Ok(false)
     }
 
     /// Execute a pipelined batch of plain 3-arg `SET key val` commands through the

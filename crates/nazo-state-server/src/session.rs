@@ -588,9 +588,7 @@ impl Session {
             || crate::scripting::FunctionWrite::parse(args).is_some()
     }
 
-    /// A native operation might wait for a row owned by a deferred request.
-    /// Route it to the same generic worker lane while the lane is active.
-    pub(super) fn defer_during_active(&self, args: Args<'_>) -> bool {
+    pub(super) fn can_run_on_worker(&self, args: Args<'_>) -> bool {
         use route::Route;
         let word = args.at(0);
         let route = route::classify(word);
@@ -625,9 +623,6 @@ impl Session {
     }
 
     pub(super) fn postpone_during_active(&self, args: Args<'_>) -> bool {
-        if self.defer_during_active(args) || self.deferrable(args) {
-            return false;
-        }
         !self.pure_connection_control(args)
             && !self.interrupt_status(args)
             && self.interrupt_kind(args).is_none()

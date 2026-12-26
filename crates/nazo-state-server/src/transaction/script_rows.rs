@@ -38,6 +38,7 @@ pub(crate) fn script_rows(
                 if physical.iter().any(|key| db.search_matches(key)) {
                     return Err(io::Error::other(KeyRejection::Indexed));
                 }
+                waiters.deferred.fixed_rows(waiters, db, physical);
                 let mut rows = AtomicRows::new(original, at)
                     .with_observed_expiry(expired)
                     .with_tracking(keys);

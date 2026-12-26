@@ -73,6 +73,11 @@ where
                 return Ok(!self.tx.is_empty());
             }
         }
+        #[cfg(feature = "lua")]
+        let retrying = matches!(
+            self.session.wait.as_deref(),
+            Some(session::Blocked::DeferredBarrier(_))
+        );
         if self.session.wait.is_some() {
             let record = self.session.record.clone();
             let _diagnostics = diagnostics::enter(
@@ -398,31 +403,38 @@ where
                                 args,
                             ));
                     #[cfg(feature = "lua")]
-                    let deferred = if delivery.waiters.modes.raw() & crate::modes::DEFERRED_COMMAND
-                        != 0
+                    // The original frame gets one chance to run on a scope change.
+                    // Repeatedly parking it behind newer turns can starve a hot key.
+                    let contended = retrying
+                        && remaining == COMMAND_BUDGET - 1
+                        && !script_requested
+                        && delivery.waiters.modes.raw() & crate::modes::DEFERRED_COMMAND != 0
+                        && self.session.can_run_on_worker(args);
+                    #[cfg(feature = "lua")]
+                    if contended {
+                        self.session.wait = None;
+                    } else if !script_requested
+                        && self.session.wait.is_none()
                         && self.session.postpone_during_active(args)
+                        && let Some(barrier) =
+                            delivery.waiters.deferred.active_barrier(delivery.waiters)
                     {
-                        self.session.wait = Some(Box::new(session::Blocked::DeferredBarrier(
-                            crate::deferred::Barrier::new(&delivery.waiters.modes),
-                        )));
+                        self.session.wait =
+                            Some(Box::new(session::Blocked::DeferredBarrier(barrier)));
+                    }
+                    #[cfg(feature = "lua")]
+                    let deferred = if self.session.wait.is_some() {
                         self.session.register_wait(args, delivery, slot)?;
                         self.buffered = false;
                         Some(SlowOutcome::Break)
-                    } else if script_requested
-                        || delivery.waiters.modes.raw() & crate::modes::DEFERRED_COMMAND != 0
-                            && self.session.defer_during_active(args)
-                    {
+                    } else if script_requested || contended {
                         match delivery.waiters.deferred.submit(
                             &mut self.session,
                             args,
                             delivery,
                             slot,
                             self.socket.tcp(),
-                            if script_requested {
-                                crate::deferred::Lane::Script { long_running }
-                            } else {
-                                crate::deferred::Lane::Native
-                            },
+                            long_running,
                         ) {
                             Ok(Some(pending)) => {
                                 self.session.wait =
@@ -853,12 +865,12 @@ where
     #[cfg(not(feature = "lua"))]
     let pure_control = false;
     #[cfg(feature = "lua")]
-    if waiters.modes.raw() & crate::modes::DEFERRED_COMMAND != 0 && session.interrupt_status(args) {
+    if session.interrupt_status(args)
+        && let Some(barrier) = waiters.deferred.active_barrier(waiters)
+    {
         // No active status was available above. Avoid consulting the catalog
         // through a native/history lock while a deferred turn is preparing.
-        session.wait = Some(Box::new(session::Blocked::DeferredBarrier(
-            crate::deferred::Barrier::new(&waiters.modes),
-        )));
+        session.wait = Some(Box::new(session::Blocked::DeferredBarrier(barrier)));
         session.register_wait(args, delivery, slot)?;
         *buffered = false;
         return Ok(SlowOutcome::Break);

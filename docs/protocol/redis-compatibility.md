@@ -170,18 +170,28 @@ The TCP transport lazily schedules an executing EVAL, FCALL or an EXEC
 containing a script through its bounded command work queue. The worker owns
 the session and acquires the native view and commit context on its own
 thread. Ordinary reactor count and placement do not depend on the Lua
-feature. While a deferred request is active, potentially contending data
-commands share the primary queue with at most one queued or executing script.
-Overlapping scripts use a separate overflow queue. Each queue starts up to four
-workers on first use and holds up to 64 queued commands. Both charge the
-same pending argument byte limit. Separate queues prevent scripts from
-occupying every native worker, but requests can still wait for a shared
-storage shard, CPU time or the byte limit. Transport-specific or indefinitely
-blocking operations wait for admission without blocking the reactor. A periodic
-maintenance turn that may need contended rows waits until the long-running
-command epoch ends; ordinary requests sent to the queue do not extend that
-epoch. The normal command dispatcher, transaction, WAL and replication authority are
-unchanged. The reply returns to the connection's ordered transport path.
+feature. One queue starts up to four workers on demand and holds up to
+64 pending tasks within the argument byte limit. Independent core commands
+keep their original connection and request buffer.
+
+When the worker has acquired a fixed set of rows, it publishes the physical
+shards for those rows. The storage placement query also covers absent keys.
+Shard numbers are local to the store and are unrelated to cluster slots.
+For a plain TCP session, the core command path can run inline when every
+key maps to an independent shard across all active turns. This check uses
+the command catalog and database-qualified keys, including the reserved
+prefix escape. ACL and tracking checks still apply. PING and ECHO require
+no row reservation.
+
+Conflicting requests initially wait on their connections and retry when a
+worker publishes a fixed scope or completes. A data command still blocked
+on retry can join the same bounded queue so newer scripts cannot indefinitely
+overtake it. Unknown or global scopes, commands
+outside the core fast path, and modes requiring full admission can still
+delay unrelated work. Control requests such as SCRIPT KILL and FUNCTION
+KILL remain available. Maintenance that can acquire contended rows waits
+until the last long command finishes. Native transactions retain control
+of locking, WAL publication and replication effects.
 No command work threads are started solely because the Lua feature is linked.
 
 Covered command families include:

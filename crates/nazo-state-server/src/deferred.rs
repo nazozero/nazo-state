@@ -10,65 +10,20 @@ use std::{
     io,
     net::TcpStream,
     sync::{
-        Arc, Mutex, OnceLock,
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        Arc, Mutex, OnceLock, RwLock, RwLockReadGuard,
+        atomic::{AtomicUsize, Ordering},
     },
 };
 
 type Execute = dyn Fn(Task) + Send + Sync;
 
-/// One script may share the ordinary workers. Only overlapping scripts
-/// start the overflow pool, so a lone script does not double worker arenas.
-/// The permit covers both queued and executing tasks, including rejection
-/// and unwind. It publishes no data and has no role in transaction ordering.
-struct SharedSlot(Arc<AtomicBool>);
-impl Drop for SharedSlot {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::Relaxed);
-    }
-}
-
-struct Lanes<T> {
-    primary: Queue<T>,
-    overflow: Queue<T>,
-    occupied: Arc<AtomicBool>,
-}
-impl<T> Default for Lanes<T> {
-    fn default() -> Self {
-        Self {
-            primary: Queue::default(),
-            overflow: Queue::default(),
-            occupied: Arc::default(),
-        }
-    }
-}
-pub(super) enum Lane {
-    Script { long_running: bool },
-    Native,
-}
-impl<T> Lanes<T> {
-    fn select(&self, lane: Lane) -> (&Queue<T>, &'static str, Option<SharedSlot>) {
-        if matches!(lane, Lane::Native) {
-            return (&self.primary, "nazo-command", None);
-        }
-        if self.occupied.swap(true, Ordering::Relaxed) {
-            (&self.overflow, "nazo-script", None)
-        } else {
-            (
-                &self.primary,
-                "nazo-command",
-                Some(SharedSlot(self.occupied.clone())),
-            )
-        }
-    }
-}
-
 #[derive(Default)]
 pub(super) struct Coordinator {
-    queues: Lanes<Task>,
+    queue: Queue<Task>,
     execute: OnceLock<Arc<Execute>>,
     pending: Arc<AtomicUsize>,
-    active: Mutex<usize>,
+    active: RwLock<Vec<Active>>,
+    revision: Arc<AtomicUsize>,
 }
 
 pub(super) struct Completion {
@@ -98,27 +53,29 @@ struct Task {
     notifier: Arc<Wake>,
     slot: usize,
     long_running: bool,
-    shared_slot: Option<SharedSlot>,
+}
+
+pub(super) struct Active {
+    owner: std::thread::ThreadId,
+    shards: smallvec::SmallVec<[usize; 8]>,
 }
 
 struct ActiveTurn<'a>(&'a Waiters);
 
-pub(super) struct Barrier(crate::modes::Modes);
+/// A postponed connection keeps its original frame. Retry when the worker
+/// publishes a narrower lock set or releases its transaction.
+pub(super) struct Barrier(Arc<AtomicUsize>, usize);
 
 impl Barrier {
-    pub(super) fn new(modes: &crate::modes::Modes) -> Self {
-        Self(modes.clone())
-    }
-
     pub(super) fn poll(&self) -> bool {
-        self.0.raw() & crate::modes::DEFERRED_COMMAND == 0
+        self.0.load(Ordering::Acquire) != self.1
     }
 }
 
 impl<'a> ActiveTurn<'a> {
     fn enter(waiters: &'a Waiters) -> io::Result<Self> {
-        let mut active = lock_reply(&waiters.deferred.active);
-        if *active == 0 {
+        let mut active = waiters.deferred.active.write().unwrap();
+        if active.is_empty() {
             // Drain in-flight fast commands before acquiring any rows. Publish
             // the worker mode while admission is still closed.
             let _transition = waiters.clients.background_transition()?;
@@ -126,26 +83,114 @@ impl<'a> ActiveTurn<'a> {
                 .modes
                 .set(crate::modes::DEFERRED_COMMAND, Ordering::SeqCst);
         }
-        *active += 1;
+        active.push(Active {
+            owner: std::thread::current().id(),
+            shards: Default::default(),
+        });
         Ok(Self(waiters))
     }
 }
 
 impl Drop for ActiveTurn<'_> {
     fn drop(&mut self) {
-        let mut active = lock_reply(&self.0.deferred.active);
-        *active -= 1;
-        if *active == 0 {
+        let mut active = self.0.deferred.active.write().unwrap();
+        let owner = std::thread::current().id();
+        let index = active
+            .iter()
+            .rposition(|turn| turn.owner == owner)
+            .expect("executing worker");
+        active.swap_remove(index);
+        if active.is_empty() {
             self.0
                 .modes
                 .clear(crate::modes::DEFERRED_COMMAND, Ordering::Release);
-            drop(active);
-            self.0.clients.wake_waiting();
         }
+        drop(active);
+        self.0.deferred.notify(self.0);
     }
 }
 
 impl Coordinator {
+    pub(super) fn revision(&self) -> usize {
+        self.revision.load(Ordering::Acquire)
+    }
+
+    pub(super) fn since(&self, revision: usize) -> Barrier {
+        Barrier(self.revision.clone(), revision)
+    }
+
+    pub(super) fn active_barrier(&self, waiters: &Waiters) -> Option<Barrier> {
+        let revision = self.revision();
+        (waiters.modes.raw() & crate::modes::DEFERRED_COMMAND != 0).then(|| self.since(revision))
+    }
+
+    fn notify(&self, waiters: &Waiters) {
+        self.revision.fetch_add(1, Ordering::Release);
+        waiters.clients.wake_waiting();
+    }
+
+    /// Narrow only the executing worker's reservation, after storage has
+    /// confirmed the fixed-row plan. An empty set denotes unknown or global scope.
+    pub(crate) fn fixed_rows(&self, waiters: &Waiters, db: &impl Engine, keys: &[&[u8]]) {
+        if keys.len() > nazo_state::MAX_WRITE_KEYS {
+            return;
+        }
+        let Some(store) = db.memory_view() else {
+            return;
+        };
+        let Ok(mut active) = self.active.try_write() else {
+            return;
+        };
+        let owner = std::thread::current().id();
+        let Some(turn) = active.iter_mut().find(|turn| turn.owner == owner) else {
+            return;
+        };
+        for &key in keys {
+            let Some(shard) = store.key_shard(key) else {
+                turn.shards.clear();
+                return;
+            };
+            turn.shards.push(shard);
+        }
+        turn.shards.sort_unstable();
+        turn.shards.dedup();
+        drop(active);
+        self.notify(waiters);
+    }
+
+    /// Pin the published scope until the inline command has released its rows.
+    /// Never wait on a worker from the reactor.
+    #[inline(never)]
+    pub(crate) fn independent(
+        &self,
+        db: &impl Engine,
+        database: u64,
+        cmd: crate::engine::FastCmd,
+        args: Args<'_>,
+    ) -> Option<RwLockReadGuard<'_, Vec<Active>>> {
+        let active = self.active.try_read().ok()?;
+        if active.is_empty() || active.iter().any(|turn| turn.shards.is_empty()) {
+            return None;
+        }
+        let store = db.memory_view()?;
+        let metadata = &crate::commands::metadata::names()[usize::from(cmd.id())];
+        crate::commands::visit_keys(args, 0, metadata, |key, _| {
+            nazo_state::DatabaseId(database).with_key(key, |physical| {
+                if store.key_shard(physical).is_some_and(|id| {
+                    active
+                        .iter()
+                        .all(|turn| turn.shards.binary_search(&id).is_err())
+                }) {
+                    Ok(())
+                } else {
+                    Err("contended shard")
+                }
+            })
+        })
+        .ok()?;
+        Some(active)
+    }
+
     pub(super) fn bind<E: EngineSource + Send + Sync + 'static>(
         &self,
         db: &Arc<E>,
@@ -170,7 +215,7 @@ impl Coordinator {
         delivery: &mut Delivery<'_>,
         slot: usize,
         socket: &TcpStream,
-        lane: Lane,
+        long_running: bool,
     ) -> io::Result<Option<Pending>> {
         let Some(execute) = self.execute.get() else {
             if session.requires_strict_commit(args) {
@@ -195,10 +240,7 @@ impl Coordinator {
             session: Some(session.suspend()),
             completion: None,
         }));
-        let long_running = matches!(lane, Lane::Script { long_running: true });
-        let (queue, name, shared_slot) = self.queues.select(lane);
         let task = Task {
-            shared_slot,
             args,
             socket,
             mailbox: mailbox.clone(),
@@ -207,9 +249,9 @@ impl Coordinator {
             long_running,
         };
         let execute = execute.clone();
-        if let Err(error) = queue.submit(
+        if let Err(error) = self.queue.submit(
             task,
-            name,
+            "nazo-script",
             || move |task| execute(task),
             || io::Error::other("deferred command workers are busy"),
         ) {
@@ -237,7 +279,7 @@ impl Task {
             reply: Err(error),
         });
         drop(mailbox);
-        drop(self.shared_slot);
+
         self.notifier.ready(self.slot);
     }
 
@@ -247,8 +289,7 @@ impl Task {
             .take()
             .expect("pending session");
         let reply = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            // Queued tasks own no rows. Only executing long commands need
-            // the transition, and incidental native work must not extend it.
+            // Queued tasks own no rows.
             let _turn = self
                 .long_running
                 .then(|| ActiveTurn::enter(waiters))
@@ -317,7 +358,7 @@ impl Task {
         let mut mailbox = lock_reply(&self.mailbox);
         mailbox.completion = Some(Completion { session, reply });
         drop(mailbox);
-        drop(self.shared_slot);
+
         self.notifier.ready(self.slot);
     }
 }
