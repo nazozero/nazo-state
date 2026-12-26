@@ -423,7 +423,7 @@ where
     /// # Panics
     ///
     /// Panics if `guard` is provided and was not obtained from `self.store`.
-    fn reader<'a>(&'a self, guard: epoch::ReadGuard<'a>) -> packed::Reader<'a> {
+    pub(crate) fn reader<'a>(&'a self, guard: epoch::ReadGuard<'a>) -> packed::Reader<'a> {
         self.store.slots().reader(guard)
     }
 

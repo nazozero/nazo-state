@@ -2022,8 +2022,8 @@
       "sha256": "0fa253bf20bfdbd46305d39203e6b791683784da1c43d827af7aee9942330ffa"
     },
     "crates/nazo-state/src/native/vector/diskann_store.rs": {
-      "bytes": 74070,
-      "sha256": "bcb4869249a09eb83c1928a36d214ff62bbdbec842347dc3bde513ed72d3a40d"
+      "bytes": 74290,
+      "sha256": "3831d895a7d6619e5474b2366eb07e5af22183012dab14aee0ca173c0e05ee62"
     },
     "crates/nazo-state/src/native/vector/encoding.rs": {
       "bytes": 5817,
@@ -2886,8 +2886,8 @@
       "sha256": "9bd9518cafc8bc2b6be478d316ead8d38a7f892ce54180a785923558d61e05da"
     },
     "third_party/diskann/diskann-inmem/src/index/mod.rs": {
-      "bytes": 41652,
-      "sha256": "292bd54e71b0588f2351496a69c490ad7571539acbf3a1fe6788d77803957823"
+      "bytes": 41380,
+      "sha256": "a981c31965fa3dcfb4eac9b6d8ff784846b18cf77f3c9f92aa01b3b752cfbe4c"
     },
     "third_party/diskann/diskann-inmem/src/lib.rs": {
       "bytes": 489,
@@ -2906,8 +2906,8 @@
       "sha256": "3409bf17d636eca0f9fd47f85208f30558c8829b8871487a3fd996e5cf81a074"
     },
     "third_party/diskann/diskann-inmem/src/repr/full.rs": {
-      "bytes": 55121,
-      "sha256": "533f8bfa9b01087fe42f902b8311b35de360768bf7d8a12e3b1f916904ee793b"
+      "bytes": 55132,
+      "sha256": "4d6acc40f2f79dd716d66ff629117d12c7fa2e4ca4309eaa5a7c7af35a7a2c0c"
     },
     "third_party/diskann/diskann-inmem/src/repr/internal/intrusive.rs": {
       "bytes": 18823,

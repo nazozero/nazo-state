@@ -23,6 +23,7 @@ use diskann_inmem::{
         neighbor::{BackInserter, Neighbor},
     },
     diskann_utils::views::rowmajor,
+    index::Read as IndexRead,
     num::{Capacity, MaxDegree},
     repr::Full,
 };
@@ -133,6 +134,32 @@ enum VectorIndex {
     Float(Index<Full<f32>, u64>),
     Q8(Index<Full<i8>, u64>),
     Binary(Index<Full<BitByte>, u64>),
+}
+
+// One read epoch covers both boundary ties and protocol scoring.
+enum VectorReader<'a> {
+    Float(IndexRead<'a, Full<f32>, u64>),
+    Q8(IndexRead<'a, Full<i8>, u64>),
+    Binary(IndexRead<'a, Full<BitByte>, u64>),
+}
+
+impl VectorReader<'_> {
+    fn with_bytes<T>(&self, id: u64, visit: impl FnOnce(&[u8]) -> T) -> Option<T> {
+        match self {
+            #[cfg(target_endian = "big")]
+            Self::Float(r) => r.with_vector_bytes(&id, |raw| {
+                let mut bytes = raw.to_vec();
+                for word in bytes.chunks_exact_mut(4) {
+                    word.reverse();
+                }
+                visit(&bytes)
+            }),
+            #[cfg(target_endian = "little")]
+            Self::Float(r) => r.with_vector_bytes(&id, visit),
+            Self::Q8(r) => r.with_vector_bytes(&id, visit),
+            Self::Binary(r) => r.with_vector_bytes(&id, visit),
+        }
+    }
 }
 
 impl VectorIndex {
@@ -250,24 +277,16 @@ impl VectorIndex {
         }
     }
 
-    fn get_raw_bytes(&self, id: u64) -> Option<Vec<u8>> {
+    fn reader(&self) -> Option<VectorReader<'_>> {
         match self {
-            Self::Float(idx) => idx
-                .read()
-                .ok()?
-                .get_vector(&id)
-                .map(|v| v.iter().flat_map(|x| x.to_le_bytes()).collect()),
-            Self::Q8(idx) => idx
-                .read()
-                .ok()?
-                .get_vector(&id)
-                .map(|v| v.into_iter().map(|x| x as u8).collect()),
-            Self::Binary(idx) => idx
-                .read()
-                .ok()?
-                .get_vector(&id)
-                .map(|v| v.into_iter().map(|b| b.0).collect()),
+            Self::Float(idx) => idx.read().ok().map(VectorReader::Float),
+            Self::Q8(idx) => idx.read().ok().map(VectorReader::Q8),
+            Self::Binary(idx) => idx.read().ok().map(VectorReader::Binary),
         }
+    }
+
+    fn get_raw_bytes(&self, id: u64) -> Option<Vec<u8>> {
+        self.reader()?.with_bytes(id, <[u8]>::to_vec)
     }
 
     fn for_each_raw<F: FnMut(u64, &[u8])>(&self, mut f: F) {
@@ -1344,7 +1363,9 @@ impl NativeVector {
             self.index.search_ann(&q_enc, k, l_search, None)?
         };
 
+        let reader = self.index.reader();
         if let Some(values) = tie_query
+            && let Some(reader) = &reader
             && raw_hits.len() > opt.count
             && raw_hits[opt.count - 1].1 == raw_hits[opt.count].1
         {
@@ -1352,21 +1373,15 @@ impl NativeVector {
             let start = raw_hits.partition_point(|&(_, d)| d < cutoff);
             let end = raw_hits.partition_point(|&(_, d)| d <= cutoff);
             raw_hits[start..end].sort_by_cached_key(|&(id, _)| {
-                self.index.get_raw_bytes(id).map_or(u32::MAX, |bits| {
-                    binary_mismatch(values, &q_emb.data, &bits).to_bits()
-                })
+                reader
+                    .with_bytes(id, |bits| {
+                        binary_mismatch(values, &q_emb.data, bits).to_bits()
+                    })
+                    .unwrap_or(u32::MAX)
             });
         }
         raw_hits.truncate(opt.count);
         let mut hits = Vec::with_capacity(raw_hits.len());
-        // Rerank with the protocol's exact reduction order. Share one read
-        // epoch and scratch space across the FP32 result set.
-        let reader = match &self.index {
-            VectorIndex::Float(index) => index.read().ok(),
-            _ => None,
-        };
-        let mut values = Vec::new();
-        let mut words = Vec::new();
         for (id, dist) in raw_hits {
             let Some(member) = self.id_to_member.get(&id).map(|r| r.clone()) else {
                 continue;
@@ -1375,16 +1390,10 @@ impl NativeVector {
                 let cand_emb = self.scoring_embedding(id, raw);
                 f64::from(self.enc.similarity(self.dim, &q_emb, &cand_emb))
             };
-            let score = if let Some(r) = &reader {
-                r.get_vector_into(&id, &mut values).then(|| {
-                    words.clear();
-                    words.extend(values.iter().map(|x| x.to_le_bytes()));
-                    score(words.as_flattened())
-                })
-            } else {
-                self.index.get_raw_bytes(id).as_deref().map(score)
-            }
-            .unwrap_or_else(|| 1.0 - f64::from(dist) / 2.0);
+            let score = reader
+                .as_ref()
+                .and_then(|r| r.with_bytes(id, score))
+                .unwrap_or_else(|| 1.0 - f64::from(dist) / 2.0);
             if score < min_sim {
                 continue;
             }

@@ -648,20 +648,11 @@ where
             .collect()
     }
 
-    /// Single-copy read of a stored vector by external ID (epoch-protected, zero duplicate storage).
-    pub fn get_vector(&self, id: &M) -> Option<Vec<T>> {
-        let mut out = Vec::new();
-        self.get_vector_into(id, &mut out).then_some(out)
-    }
-
-    /// Reuse the caller's buffer when rescoring several hits in one read epoch.
-    pub fn get_vector_into(&self, id: &M, out: &mut Vec<T>) -> bool {
-        let Some(internal) = self.index.mapping().to_internal(id) else {
-            return false;
-        };
-        self.index
-            .representation
-            .read_vector(internal, self.guard.share(), out)
+    /// Borrow native-endian vector bytes only while the slot is epoch-protected.
+    pub fn with_vector_bytes<B>(&self, id: &M, visit: impl FnOnce(&[u8]) -> B) -> Option<B> {
+        let internal = self.index.mapping().to_internal(id)?;
+        let reader = self.index.representation.reader(self.guard.share());
+        reader.read(internal).map(visit)
     }
 
     /// Iterate all live (external_id, vector) pairs directly from the single-copy store.
