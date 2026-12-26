@@ -10,7 +10,7 @@ mod explain;
 mod lexer;
 mod parameters;
 mod parser;
-mod pattern;
+pub(super) mod pattern;
 mod positional;
 #[cfg(test)]
 #[path = "../../../tests/unit/native/search/selection/tests.rs"]
@@ -966,15 +966,19 @@ impl<'i> Evaluation<'i> {
                 return Ok(names);
             }
             let mut expansions = BTreeSet::<&[u8]>::new();
+            let mut sensitive = None;
+            let mut folded = None;
             for (i, field) in index.schema.fields.iter().enumerate() {
                 if !field_allowed(i) {
                     continue;
                 }
-                let needle = if field.options.case_sensitive {
-                    literal.as_ref()
+                let (needle, prepared) = if field.options.case_sensitive {
+                    (literal.as_ref(), &mut sensitive)
                 } else {
-                    lower.as_slice()
+                    (lower.as_slice(), &mut folded)
                 };
+                let matcher =
+                    prepared.get_or_insert_with(|| pattern::Pattern::new(term.kind, needle.into()));
                 let prefix = match term.kind {
                     TermKind::Affix { leading: false, .. } => needle,
                     _ => b"",
@@ -986,7 +990,7 @@ impl<'i> Evaluation<'i> {
                     }
                     // Expansion postings share the searchable term dictionary.
                     // Their marker bytes are also valid literal document bytes.
-                    if !pattern::matches(term.kind, needle, word) {
+                    if !matcher.matches(word) {
                         continue;
                     }
                     expansions.insert(word);
@@ -1139,17 +1143,19 @@ impl<'i> Evaluation<'i> {
         let Selection::Rows(mut names) = selected else {
             return Ok(selected);
         };
+        if names.is_empty() {
+            return Ok(Selection::Rows(names));
+        }
+        let targets = positional::targets(self, terms, scope, exact);
         let mut failure = None;
         names.retain(|name| {
             match positional::matches(
-                self.index,
+                self,
                 &self.index.data.docs[*name],
-                terms,
+                &targets,
                 scope,
                 exact,
                 slop,
-                self.options,
-                &mut self.positional_work,
             ) {
                 Ok(keep) => keep,
                 Err(error) => {

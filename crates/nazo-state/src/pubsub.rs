@@ -1,6 +1,5 @@
 //! In-process channel and binary glob subscriptions, shared across databases.
-mod glob;
-use glob::Glob;
+use crate::ByteGlob;
 use std::{
     collections::{HashMap, VecDeque},
     io,
@@ -33,7 +32,7 @@ struct Inbox {
     capacity: usize,
     notify: Box<dyn Fn() + Send + Sync>,
 }
-type PatternRoute = (Glob, Vec<Arc<Inbox>>);
+type PatternRoute = (ByteGlob, Vec<Arc<Inbox>>);
 #[derive(Default)]
 struct Routes {
     channels: HashMap<Arc<[u8]>, Vec<Arc<Inbox>>>,
@@ -146,7 +145,7 @@ impl PubSub {
             deliver(None, receivers);
         }
         for (name, (pattern, receivers)) in patterns.iter() {
-            if pattern.matches(channel) {
+            if pattern.matches_channel(channel) {
                 deliver(Some(name), receivers);
             }
         }
@@ -159,7 +158,7 @@ impl PubSub {
     }
     /// Pattern subscriptions do not create an active literal channel.
     pub fn channels(&self, pattern: Option<&[u8]>) -> Vec<Arc<[u8]>> {
-        let pattern = pattern.map(Glob::new);
+        let pattern = pattern.map(ByteGlob::channel);
         let _gate = self.0.gate.lock();
         self.0
             .routes
@@ -167,7 +166,7 @@ impl PubSub {
             .unwrap()
             .channels
             .keys()
-            .filter(|name| pattern.as_ref().is_none_or(|p| p.matches(name)))
+            .filter(|name| pattern.as_ref().is_none_or(|p| p.matches_channel(name)))
             .cloned()
             .collect()
     }
@@ -195,7 +194,7 @@ impl Routes {
                 .map_or_else(|| Arc::from(name), |(name, _)| name.clone());
             self.patterns
                 .entry(name.clone())
-                .or_insert_with(|| (Glob::new(&name), Vec::new()))
+                .or_insert_with(|| (ByteGlob::channel(&name), Vec::new()))
                 .1
                 .push(inbox.clone());
             name

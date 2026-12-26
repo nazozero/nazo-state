@@ -200,12 +200,14 @@ pub(super) fn list(
     code: bool,
     version: crate::resp_codec::RespVersion,
 ) -> Vec<u8> {
-    use crate::{commands::scan::binary_matches, resp, resp_codec::RespVersion};
+    use crate::{commands::scan::MATCH_WORK, resp, resp_codec::RespVersion};
+    let pattern = pattern.map(nazo_state::ByteGlob::new);
     let rows: Vec<_> = libraries
         .values()
         .filter(|library| {
             pattern
-                .is_none_or(|pattern| binary_matches(pattern, &library.name().to_ascii_lowercase()))
+                .as_ref()
+                .is_none_or(|p| p.matches_ascii_lowercase(library.name(), MATCH_WORK))
         })
         .collect();
     let resp3 = version == RespVersion::Resp3;

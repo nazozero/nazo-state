@@ -1467,6 +1467,10 @@ fn scripting_function_reads_share_the_exec_owner() {
     let first = b"#!lua name=loop\nredis.register_function('tick',function() return 7 end)";
     let second = b"#!lua name=loop\nredis.register_function('tick',function() return 11 end)";
     assert_eq!(req(&[b"FUNCTION", b"LOAD", first]), b"$4\r\nloop\r\n");
+    assert_eq!(
+        req(&[b"FUNCTION", b"LIST", b"LIBRARYNAME", b"L[O]O?"]),
+        req(&[b"FUNCTION", b"LIST"])
+    );
     for whole in [false, true] {
         assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
         if whole {
