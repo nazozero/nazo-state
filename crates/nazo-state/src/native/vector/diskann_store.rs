@@ -878,7 +878,17 @@ impl NativeVector {
             self.index
                 .insert(flat.ids[i], &raw_to_encoded(self.enc, raw)?)
         };
-        if count < 256 {
+        // A pinned reactor may have just one CPU. Avoid spawning a worker
+        // on that same CPU, and keep incremental links free of OS probes.
+        let threads = if count < 256 {
+            1
+        } else {
+            std::thread::available_parallelism()
+                .map_or(1, usize::from)
+                .min(count / 128)
+                .min(4)
+        };
+        if threads == 1 {
             for i in (start..flat.ids.len()).rev() {
                 if let Err(err) = insert(i) {
                     flat.ids.truncate(i + 1);
@@ -891,10 +901,6 @@ impl NativeVector {
             // Record successful transfers so a failed worker cannot leave
             // a row in both stores when the write guard is released.
             let mut moved = vec![false; count];
-            let threads = std::thread::available_parallelism()
-                .map_or(1, usize::from)
-                .min(count / 128)
-                .min(4);
             let chunk = count.div_ceil(threads);
             let result = std::thread::scope(|scope| {
                 let mut jobs = Vec::with_capacity(threads);

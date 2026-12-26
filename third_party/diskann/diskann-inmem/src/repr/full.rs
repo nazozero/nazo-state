@@ -542,6 +542,18 @@ where
 {
     type Guard = Guard<'a>;
 
+    fn scan_end(&self) -> Option<u32> {
+        let end = self.store.freelist().high_water();
+        // Early FP32 inserts can scan the contiguous prefix more cheaply than
+        // following edges. Bound both candidate storage and bytes read, even
+        // when a large index has shrunk or IDs have been recycled.
+        (self.metric == Metric::CosineNormalized
+            && self.start_point_ids.end() <= end
+            && end <= 2049
+            && self.bytes().value() <= (1024 * 1024) / (end as usize).max(1))
+        .then_some(end)
+    }
+
     fn set(&'a self, v: &'a [T]) -> ANNResult<Guard<'a>> {
         self.check_dim(v.len())?;
 

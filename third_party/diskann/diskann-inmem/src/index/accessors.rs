@@ -112,9 +112,19 @@ impl<'a> Search<'a> {
             self.neighbors.get(i, &mut self.ids)?;
             self.counters.get_neighbors(1);
 
-            // Filter out unvisited IDs and ensure that all the IDs we are about
-            self.ids
-                .retain(|i| filter(i) && self.id_limit.is_in_bounds(*i));
+            // Compact in place. The next write never passes the current read,
+            // and rejected slots are overwritten without branching on each hit.
+            let mut ids = self.ids.resize(self.ids.len());
+            let mut kept = 0;
+            for j in 0..ids.len() {
+                let id = ids[j];
+                ids[kept] = id;
+                kept += usize::from(filter(&id) & self.id_limit.is_in_bounds(id));
+            }
+            ids.finish(kept);
+            if kept == 0 {
+                continue;
+            }
 
             // This should always hold, but let's double check.
             assert!(self.buffer.len() >= self.ids.len());
@@ -204,7 +214,6 @@ impl<'a> Search<'a> {
         self.buffer.clear()
     }
 
-    #[cfg(test)]
     pub(crate) fn get_expand_beam(&self) -> &dyn repr::ExpandBeam {
         &*self.expand_beam
     }

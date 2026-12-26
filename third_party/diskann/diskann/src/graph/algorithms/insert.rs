@@ -239,6 +239,41 @@ where
         self.find_insert_candidates(accessor, id, config, std::iter::empty())
             .await?;
 
+        self.link(accessor, config, id).await
+    }
+
+    /// Insert from known distances instead of traversing the graph. The caller
+    /// supplies unique candidates without the new node. Use the same pruning
+    /// and reciprocal-edge updates as an ordinary insertion.
+    pub async fn run_seeded<A: Access<Id = I>>(
+        &mut self,
+        accessor: &mut A,
+        config: &Config,
+        id: I,
+        candidates: Vec<Neighbor<I>>,
+    ) -> ANNResult<()> {
+        self.prune.pool = candidates;
+        let limit = (config.l_build().get() + config.pruned_degree().get() / 2)
+            .min(config.max_occlusion_size().get());
+        robust_prune(
+            accessor.prune_accessor().borrow_mut(),
+            id,
+            self.prune.as_context(limit),
+            prune::Options {
+                force_saturate: false,
+            },
+            config,
+        )
+        .await?;
+        self.link(accessor, config, id).await
+    }
+
+    async fn link<A: Access<Id = I>>(
+        &mut self,
+        accessor: &mut A,
+        config: &Config,
+        id: I,
+    ) -> ANNResult<()> {
         let new_neighbors = std::mem::take(self.candidates());
 
         tracked_trace!(

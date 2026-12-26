@@ -891,6 +891,30 @@ where
         // For some quantization schemes, it could avoid compressing the vector twice.
         let internal = self.set(vector, id)?;
         let mut access = self.insert_access(vector)?;
+        if let Some(end) = repr::private::Insert::scan_end(&self.index.representation) {
+            use diskann::graph::algorithms::insert::Access;
+            use std::borrow::BorrowMut;
+            let mut pool = Vec::with_capacity(end as usize);
+            {
+                let mut search = access.search_accessor();
+                let scan = search.borrow_mut().get_expand_beam();
+                for i in 0..end {
+                    if i != internal
+                        && let Some(d) = scan.evaluate(i)?
+                    {
+                        pool.push(Neighbor::new(i, d));
+                    }
+                }
+            }
+            return poll_synchronous(
+                diskann::graph::algorithms::insert::Workspace::new().run_seeded(
+                    &mut access,
+                    &self.index.graph,
+                    internal,
+                    pool,
+                ),
+            );
+        }
         let fut =
             diskann::graph::algorithms::insert::insert(&mut access, &self.index.graph, internal);
 

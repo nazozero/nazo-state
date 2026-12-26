@@ -824,6 +824,28 @@ fn cold_links_keep_every_flat_member_and_release_flat_capacity() {
 
 #[cfg(feature = "persistence")]
 #[test]
+fn inserts_after_sparse_graph_restore_skip_holes_and_preserve_neighbor_order() {
+    let enc = Quantization::Float;
+    let a = make_vec(1, 129);
+    let b = make_vec(2, 129);
+    let index = super::VectorIndex::new(enc, 129, 8, 32, &a).unwrap();
+    let raw = enc.encode(&a).unwrap().data;
+    index.restore_graph_node_raw(0, None, &raw, &[97]).unwrap();
+    index
+        .restore_graph_node_raw(97, Some(11), &raw, &[0])
+        .unwrap();
+    index.finish_restore(98);
+    let q = super::raw_to_encoded(enc, &enc.encode(&b).unwrap().data).unwrap();
+    index.insert(12, &q).unwrap();
+    let results = index.search_ann(&q, 8, 32, None).unwrap();
+    assert_eq!(results.iter().map(|x| x.0).collect::<Vec<_>>(), [12, 11]);
+    assert!(results[0].1.abs() < 1e-5);
+    let filtered = index.search_ann(&q, 1, 32, Some(&|id| *id == 11)).unwrap();
+    assert_eq!(filtered, [results[1]]);
+}
+
+#[cfg(feature = "persistence")]
+#[test]
 fn graph_search_visits_dense_and_sparse_slots_without_aliasing() {
     let index = super::VectorIndex::new(Quantization::Float, 2, 8, 32, &[1.0, 0.0]).unwrap();
     let raw = Quantization::Float.encode(&[1.0, 0.0]).unwrap().data;

@@ -177,6 +177,11 @@ pub(crate) mod private {
     pub(crate) trait Insert<'a, T>: Search<'a, T> {
         type Guard: Guard;
 
+        /// Exclusive bound for a small, directly scannable insertion prefix.
+        fn scan_end(&self) -> Option<u32> {
+            None
+        }
+
         /// Attempt to write the data in `element` into the [`Representation`].
         ///
         /// Returns [`Self::Guard`] to retrieve the allocated internal ID for `element` and to

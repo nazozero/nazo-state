@@ -1560,10 +1560,10 @@ pub struct IP;
 
 #[cfg(target_arch = "x86_64")]
 impl SIMDSchema<f32, f32, V4> for IP {
-    type SIMDWidth = Const<8>;
-    type Accumulator = <V4 as Architecture>::f32x8;
-    type Left = <V4 as Architecture>::f32x8;
-    type Right = <V4 as Architecture>::f32x8;
+    type SIMDWidth = Const<16>;
+    type Accumulator = <V4 as Architecture>::f32x16;
+    type Left = <V4 as Architecture>::f32x16;
+    type Right = <V4 as Architecture>::f32x16;
     type Return = f32;
     type Main = Strategy4x1;
 

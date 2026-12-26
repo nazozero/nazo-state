@@ -107,6 +107,10 @@ impl Freelist {
         }
     }
 
+    pub(crate) fn high_water(&self) -> u32 {
+        self.next.load(Ordering::Relaxed)
+    }
+
     /// Try to retrieve an id.
     ///
     /// If successful, return [`Id::Found`]. Otherwise, returns [`Id::Scan`].
