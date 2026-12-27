@@ -1934,8 +1934,8 @@
       "sha256": "4101b74547a66dbafde73b4798adb84c9398b6ef3f6af272c31316ff3f6bc158"
     },
     "crates/nazo-state/src/native/bitmap.rs": {
-      "bytes": 25547,
-      "sha256": "a5a4f7d15e687db0f8753a1d20c4b2fe711125a253b29c9685794ef87ce2cf8f"
+      "bytes": 25514,
+      "sha256": "9b77b732abdb5c07ff9afb44b067c0f336dbfc036cef81afbe287a594da6fee5"
     },
     "crates/nazo-state/src/native/bitmap/roaring.rs": {
       "bytes": 15915,
@@ -2378,8 +2378,8 @@
       "sha256": "99ecd206dd97c3755d3e6bf313fd8cfd6dce8816910b9efcd1a54481b76f84f6"
     },
     "crates/nazo-state/tests/bitmap.rs": {
-      "bytes": 9114,
-      "sha256": "7073ff7b9359148d30b703649220027ababc455e4fe82732c5fcda3c108e9be7"
+      "bytes": 9424,
+      "sha256": "fb202496291fdcf6b3e0ebb0112b817cffeb67046d2b10f82e10c2fc7f600fa8"
     },
     "crates/nazo-state/tests/byte_memory.rs": {
       "bytes": 7025,

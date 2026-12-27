@@ -71,6 +71,13 @@ fn offset_error() -> io::Error {
     invalid("ERR bit offset is not an integer or out of range")
 }
 
+fn string_bit(bytes: &[u8], bit: u64) -> bool {
+    usize::try_from(bit / 8)
+        .ok()
+        .and_then(|i| bytes.get(i))
+        .is_some_and(|b| b & (0x80 >> (bit % 8)) != 0)
+}
+
 #[derive(Clone, Copy)]
 enum Bits<'a> {
     String(&'a [u8]),
@@ -93,10 +100,7 @@ impl<'a> Bits<'a> {
     }
     fn get(self, bit: u64) -> io::Result<bool> {
         match self {
-            Self::String(v) => Ok(usize::try_from(bit / 8)
-                .ok()
-                .and_then(|i| v.get(i))
-                .is_some_and(|b| b & (0x80 >> (bit % 8)) != 0)),
+            Self::String(v) => Ok(string_bit(v, bit)),
             Self::Roaring(v) => v.contains(bit),
         }
     }
@@ -422,9 +426,7 @@ enum MutableBits {
 impl MutableBits {
     fn get(&self, bit: u64) -> bool {
         match self {
-            Self::String(v) => v
-                .get((bit / 8) as usize)
-                .is_some_and(|b| b & (0x80 >> (bit % 8)) != 0),
+            Self::String(v) => string_bit(v, bit),
             Self::Roaring(v) => v.contains(bit),
         }
     }
