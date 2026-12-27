@@ -50,28 +50,42 @@ the target linkers and runners configured in [CI](../../.github/workflows/ci.yml
 Android, iOS and OpenHarmony on ARM64 have compile checks. Verify filesystem
 durability on the deployment device.
 
-For a browser, compile a Rust application for `wasm32-unknown-unknown`.
-The core uses Web Crypto for hash seeds and web-time for clocks on this target.
+The browser package includes `wasm32-unknown-unknown` and `wasm64-unknown-unknown`.
+Both use Web Crypto for hash seeds and web-time for clocks.
 Use `web_time::Instant` for absolute deadlines. Keep each store in a single
 window or worker with Web Crypto and performance.now available. A plain Store lives
 only for the lifetime of its instance. The JS example copies bytes across the
 WebAssembly boundary. Rust callbacks can still borrow values inside Wasm.
+
+The [build script](../../tools/build-browser.sh)
+uses stable Rust for wasm32 and builds the wasm64 standard library from source
+with pinned nightly Rust. Only the wasm64 final module supplies the getrandom
+0.3 custom backend, using the same Web Crypto API as wasm32. No dependency
+patch or global compiler flags are required. Memory64 enables wider addressing,
+but available memory still depends on the browser and device.
 
 Run the [example](../../crates/nazo-state/examples/browser.rs) from the repository
 root with a wasm-bindgen CLI matching the wasm-bindgen version in Cargo.lock.
 
 ```sh
 rustup target add wasm32-unknown-unknown
-cargo build --locked -p nazo-state --features persistence --example browser --target wasm32-unknown-unknown
-wasm-bindgen --target web --out-dir target/web target/wasm32-unknown-unknown/debug/examples/browser.wasm
-cp crates/nazo-state/examples/browser.html crates/nazo-state/examples/browser/*.js target/web/
+rustup toolchain install nightly-2026-12-26 --profile minimal --component rust-src
+tools/build-browser.sh
+cp crates/nazo-state/examples/browser.html crates/nazo-state/examples/browser/check.js target/web/
 python3 -m http.server 8789 --bind 127.0.0.1 --directory target/web
 ```
 
 Open [the smoke test](http://127.0.0.1:8789/browser.html). It runs the
 [same checks](../../crates/nazo-state/examples/browser/check.js) in a window and
-a module worker with independent instances. Serve browser.js and browser_bg.wasm
-together. The optional values.js module provides explicit codecs.
+a module worker with independent instances. Deploy the contents of `target/web` (or the
+`nazo-state-browser` CI artifact) with both subdirectories intact. The loader
+validates a minimal Memory64 module before importing only the matching bindings.
+Unsupported engines select wasm32. A download or initialization failure is
+reported to the caller. Await `init()` before using the exported classes.
+Use static named imports as below, or read classes from the module namespace
+after initialization. For synchronous initialization import `initSync` directly
+from the desired architecture's bindings. Both widths use the same WAL and OPFS directory.
+The optional values.js module provides explicit codecs.
 
 ```js
 import init, { Store, PubSub } from "./browser.js";
@@ -177,9 +191,4 @@ Pub/Sub queues remain transient.
 
 Browser quotas, eviction and clearing site data still apply. Applications can
 request navigator.storage.persist() separately. A successful flush cannot
-guarantee survival of device power loss. The tested Rust target is
-wasm32-unknown-unknown. Memory64 support in a browser alone is insufficient
-for the current wasm64 dependency chain.
-The locked getrandom 0.3.4 browser backend requires wasm32. The wasm64
-experiment used a local change to that dependency's target conditions, with
-the same Web Crypto calls. That change is outside the supported build.
+guarantee survival of device power loss.

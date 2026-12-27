@@ -1,6 +1,9 @@
 //! Minimal JavaScript interface over the embedded store. One instance per JS owner.
 #![cfg(all(target_family = "wasm", target_os = "unknown"))]
 
+#[cfg(target_arch = "wasm64")]
+#[path = "browser/entropy.rs"]
+mod entropy;
 #[path = "browser/pubsub.rs"]
 mod pubsub;
 #[path = "browser/stream.rs"]

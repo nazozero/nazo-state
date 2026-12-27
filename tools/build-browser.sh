@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# wasm64 has no prebuilt Rust standard library.
+args=(build --locked --release -p nazo-state --features persistence --example browser)
+cargo "${args[@]}" --target wasm32-unknown-unknown
+CARGO_TARGET_WASM64_UNKNOWN_UNKNOWN_RUSTFLAGS='--cfg getrandom_backend="custom"' \
+    cargo +nightly-2026-12-26 "${args[@]}" --target wasm64-unknown-unknown -Zbuild-std=std,panic_abort
+
+for arch in wasm32 wasm64; do
+    wasm-bindgen --target web --out-dir "target/web/$arch" \
+        "target/$arch-unknown-unknown/release/examples/browser.wasm"
+done
+cp crates/nazo-state/examples/browser/{browser,opfs,values}.js target/web/
