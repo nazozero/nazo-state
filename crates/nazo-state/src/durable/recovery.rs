@@ -6,9 +6,11 @@ use crate::ByteStore;
 use crate::time::{Instant, SystemTime};
 use std::{
     collections::HashMap,
-    fs::File,
     io::{self, Seek, SeekFrom},
 };
+
+#[cfg(not(target_family = "wasm"))]
+use std::fs::File;
 
 type Stamp = Option<super::WireStamp>;
 type Op<'a> = Operation<&'a [u8], &'a [u8]>;
@@ -66,28 +68,43 @@ impl<'a> Recovery<'a> {
         }
     }
 
-    pub(crate) fn ordinary(&mut self, file: &mut File) -> io::Result<Option<u64>> {
-        let length = file.metadata()?.len();
-        const MIN_PARALLEL_BYTES: u64 = 16 * 1024 * 1024;
-        let workers = std::thread::available_parallelism()
-            .map(usize::from)
-            .unwrap_or(1)
-            .min(self.table.shard_count())
-            .min(8);
-        if length >= MIN_PARALLEL_BYTES && workers >= 2 {
-            if let Some(suffix) = self.try_ordinary_parallel(file, length, workers)? {
-                return Ok(suffix);
-            }
-            file.seek(SeekFrom::Start(0))?;
-        }
-        self.serial(file, length)
-    }
-
-    pub(super) fn serial<R: io::Read + Seek>(
+    pub(crate) fn ordinary(
         &mut self,
-        file: &mut R,
-        length: u64,
+        #[cfg(not(target_family = "wasm"))] file: &mut File,
+        #[cfg(target_family = "wasm")] file: &mut (impl io::Read + Seek),
     ) -> io::Result<Option<u64>> {
+        // Keep native replay on a concrete File, including the metadata checks on
+        // renewal passes. OPFS has one exclusive cursor and no parallel file reader.
+        #[cfg(not(target_family = "wasm"))]
+        macro_rules! length {
+            () => {
+                file.metadata()?.len()
+            };
+        }
+        #[cfg(target_family = "wasm")]
+        macro_rules! length {
+            () => {
+                file.seek(SeekFrom::End(0))?
+            };
+        }
+        let length = length!();
+        #[cfg(target_family = "wasm")]
+        file.rewind()?;
+        #[cfg(not(target_family = "wasm"))]
+        {
+            const MIN_PARALLEL_BYTES: u64 = 16 * 1024 * 1024;
+            let workers = std::thread::available_parallelism()
+                .map(usize::from)
+                .unwrap_or(1)
+                .min(self.table.shard_count())
+                .min(8);
+            if length >= MIN_PARALLEL_BYTES && workers >= 2 {
+                if let Some(suffix) = self.try_ordinary_parallel(file, length, workers)? {
+                    return Ok(suffix);
+                }
+                file.seek(SeekFrom::Start(0))?;
+            }
+        }
         let mut waiting = HashMap::new();
         let suffix = crate::journal::scan(file, length, &mut |reader, n, crc, end| {
             byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
@@ -116,7 +133,7 @@ impl<'a> Recovery<'a> {
                     Ok(())
                 })
             })?;
-            if again.is_some() || file.seek(SeekFrom::End(0))? != length {
+            if again.is_some() || length!() != length {
                 return Err(invalid("ordinary WAL prefix changed during recovery"));
             }
             // Length-changing redos can reach the required final size from
@@ -141,7 +158,7 @@ impl<'a> Recovery<'a> {
                         Ok(())
                     })
                 })?;
-                if again.is_some() || file.seek(SeekFrom::End(0))? != length {
+                if again.is_some() || length!() != length {
                     return Err(invalid("ordinary WAL prefix changed during recovery"));
                 }
             }
@@ -162,6 +179,7 @@ impl<'a> Recovery<'a> {
     /// On-demand parallel single-WAL replay over bounded 4 MiB slabs.
     /// Reuses `journal::read_magic`, `journal::parse_frame_header`,
     /// `byte_recovery::visit_encoded`, and `ByteStore::restore_parallel_shards`.
+    #[cfg(not(target_family = "wasm"))]
     fn try_ordinary_parallel(
         &mut self,
         file: &mut File,

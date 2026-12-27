@@ -50,7 +50,7 @@ mod table;
 pub(crate) use table::resident::NativeHash;
 pub(crate) use table::resident::{Ids, NativeZSet};
 pub use table::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
-#[cfg(feature = "persistence")]
+#[cfg(all(feature = "persistence", not(target_family = "wasm")))]
 pub(crate) type ShardRestoreOp<'a> = (u64, &'a [u8], Option<&'a [u8]>, Option<Instant>, bool);
 
 #[cfg(feature = "persistence")]
@@ -683,7 +683,7 @@ impl ByteStore {
         );
     }
     /// Replay a validated operation while the opener still owns every shard exclusively.
-    #[cfg(feature = "persistence")]
+    #[cfg(all(feature = "persistence", not(target_family = "wasm")))]
     #[inline]
     pub(crate) fn route_hash(&self, key: &[u8]) -> (u64, usize) {
         self.write_route(key)
@@ -726,7 +726,7 @@ impl ByteStore {
         Self::restore_in_table(&self.hash, &mut table, hash, key, value, at, None);
     }
 
-    #[cfg(feature = "persistence")]
+    #[cfg(all(feature = "persistence", not(target_family = "wasm")))]
     pub(crate) fn restore_parallel_shards(
         &mut self,
         worker_buckets: &[Vec<Vec<ShardRestoreOp<'_>>>],

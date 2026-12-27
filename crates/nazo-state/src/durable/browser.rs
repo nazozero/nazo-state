@@ -16,7 +16,7 @@ impl BrowserWal {
             crate::journal::MAGIC.len() as u64
         } else {
             Recovery::new(&mut inner, SystemTime::now(), Instant::now())
-                .serial(&mut file, length)?
+                .ordinary(&mut file)?
                 .unwrap_or(length)
         };
         inner.mark_native_expiry_rebuild();
