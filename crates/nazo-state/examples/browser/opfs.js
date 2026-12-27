@@ -1,4 +1,4 @@
-import { WalStore } from "./browser.js";
+import init, { WalStore } from "./browser.js";
 
 // A single dedicated worker owns this cursor and the exclusive access handle.
 class WalFile {
@@ -48,7 +48,7 @@ async function compact(root, directory, name, wal, db) {
         const output = await temp.createSyncAccessHandle();
         try {
             output.truncate(0);
-            db.checkpoint(new WalFile(output, false));
+            db.writeCheckpoint(new WalFile(output, false));
             output.flush();
         } finally {
             output.close();
@@ -69,6 +69,7 @@ async function compact(root, directory, name, wal, db) {
 export async function withOPFS(name, run, mode = "write") {
     if (typeof FileSystemSyncAccessHandle === "undefined") throw Error("OPFS requires a dedicated worker");
     if (!["write", "sync", "everysec"].includes(mode)) throw Error("Unknown WAL mode");
+    await init();
     return navigator.locks.request("nazo-state:" + name, async () => {
         const root = await navigator.storage.getDirectory();
         const directory = await root.getDirectoryHandle("nazo-state", { create: true });
@@ -89,13 +90,15 @@ export async function withOPFS(name, run, mode = "write") {
             wal = new WalFile(await file.createSyncAccessHandle(), mode === "sync");
             if (!fresh && !wal.size()) throw Error("Incomplete WAL header");
             db = new WalStore(wal);
+            db.checkpoint = checkpoint;
+            db.flush = () => wal.flush();
             if (mode === "everysec") {
                 timer = setInterval(() => {
                     try { wal.flush(); }
                     catch { clearInterval(timer); }
                 }, 1000);
             }
-            return await run(db, checkpoint, () => wal.flush());
+            return await run(db);
         } finally {
             clearInterval(timer);
             try {

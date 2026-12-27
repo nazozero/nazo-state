@@ -1,7 +1,6 @@
-import init, { PubSub, Store, json, typed, utf8, withOPFS, type Codec } from "@nazozero/nazo-state";
+import { open, PubSub, json, typed, utf8, withOPFS, type Codec } from "@nazozero/nazo-state";
 
-await init();
-const db = new Store();
+using db = await open();
 const key = utf8.encode("events");
 db.put(key, key, 1000);
 const id: string = db.xadd(key, [key, key]);
@@ -25,12 +24,13 @@ const name: string | undefined = names.get(1);
 names.get("1");
 // @ts-expect-error the input buffer belongs to the loader
 db.getFrom(null, 0);
-db.free();
 
-const count: number = await withOPFS("events", async (store, checkpoint, flush) => {
+const count: number = await withOPFS("events", async store => {
     typed(store, json).put("record", { name });
-    flush();
-    await checkpoint();
+    store.flush();
+    await store.checkpoint();
+    // @ts-expect-error the OPFS adapter owns the output file
+    store.writeCheckpoint(null);
     // @ts-expect-error withOPFS owns this handle
     store.free();
     return store.xlen(key);

@@ -19,6 +19,11 @@ export default async function init(options) {
     return wasm;
 }
 
+export async function open() {
+    await init();
+    return new Store();
+}
+
 // One synchronous call owns the buffer. Nested calls use the ordinary bindings.
 function buffered(bindings, memory) {
     const input = new bindings.Input();

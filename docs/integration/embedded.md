@@ -94,10 +94,10 @@ a module worker with independent instances. To self-host, import `./index.js`
 from `target/web` with both subdirectories intact. The loader
 validates a minimal Memory64 module before importing only the matching bindings.
 Unsupported engines select wasm32. A download or initialization failure is
-reported to the caller. Await `init()` before using the exported classes.
-Use static named imports as below, or read classes from the module namespace
-after initialization. Keep the generated `snippets/` directory under each
-architecture. Both widths use the same WAL and OPFS directory.
+reported to the caller. Both `open()` and `withOPFS()` initialize Wasm on
+first use. If you only need Pub/Sub or supply your own module, await the
+default export `init()` before using the named constructors. Keep the generated
+`snippets/` directory under each architecture. Both widths use the same WAL and OPFS directory.
 
 Run `npm pack ./target/web` to reproduce the `nazo-state-browser` CI archive.
 Install the resulting `.tgz` directly with npm to test a pending release.
@@ -126,10 +126,9 @@ support `initSync` and use the ordinary input path.
 Use explicit codecs for typed views. Decoding JSON yields `unknown`.
 
 ```js
-import init, { Store, PubSub, typed, utf8, json } from "@nazozero/nazo-state";
+import { open, PubSub, typed, utf8, json } from "@nazozero/nazo-state";
 
-await init();
-const db = new Store();
+const db = await open();
 const users = typed(db, json);
 users.put("user:1", { name: "Nazo" }, 60000);
 const key = utf8.encode("events");
@@ -181,16 +180,11 @@ The in-memory Store still works in a window. Opening OPFS never requests
 persistent storage permission and never falls back to memory.
 
 ```js
-import init, { withOPFS, typed, json } from "@nazozero/nazo-state";
+import { withOPFS, typed, json } from "@nazozero/nazo-state";
 
-await init();
-await withOPFS("app", async (db, checkpoint, flush) => {
-    const users = typed(db, json);
-    users.put("user", { name: "Nazo" }, 60000);
-    flush();
-    // Optional maintenance after many changes, independent of flush().
-    await checkpoint();
-}, "write");
+await withOPFS("app", db => {
+    typed(db, json).put("user", { name: "Nazo" }, 60000);
+});
 const user = await withOPFS("app", db => typed(db, json).get("user"));
 ```
 
@@ -201,11 +195,12 @@ not roll back earlier successful operations.
 
 | Mode | Acknowledgement |
 | --- | --- |
-| write (default) | Complete OPFS write. Call flush() for an explicit barrier. |
+| write (default) | Complete OPFS write. Call `db.flush()` for an explicit barrier. |
 | sync | Flush after every frame before returning. |
 | everysec | Complete write and schedule a flush every second while dirty. Browser scheduling and a busy worker can delay this timer. |
 
-Use checkpoint() to compact a growing WAL. Await it before the next operation.
+Pass `"sync"` or `"everysec"` as the optional third argument to `withOPFS`.
+Use `await db.checkpoint()` to compact a growing WAL between operations.
 It streams live rows using the native checkpoint encoder into a temporary file
 and replaces the WAL using OPFS move(). Allow room for both files and memory
 for a block or the largest row. Compaction requires move() support. Reopen

@@ -1,4 +1,4 @@
-import init, { Store, PubSub, json, typed, utf8, withOPFS } from "./index.js";
+import { open, PubSub, json, typed, utf8, withOPFS } from "./index.js";
 
 function assert(ok, label) {
     if (!ok) throw Error(label);
@@ -32,14 +32,13 @@ function checkTransfers(db) {
 }
 
 export async function check() {
-    await init();
-    const store = new Store();
+    const [store, nested] = await Promise.all([open(), open()]);
     checkTransfers(store);
     // A nested call during conversion must not overwrite the outer key.
-    const nested = new Store();
     const value = { valueOf() { nested.put([8], [9]); return 10; } };
     store.put([7], [value]);
     assert(store.get([7])[0] === 10 && nested.get([8])[0] === 9, "nested transfer");
+    assert(store.get([8]) === undefined, "independent stores");
     nested.free();
     const key = Uint8Array.of(0, 255);
     const bytes = Uint8Array.of(3, 0, 128);
@@ -131,7 +130,7 @@ async function checkPersistence() {
     const group = utf8.encode("g");
     const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle("nazo-state", {create:true});
     try {
-        await withOPFS(name, async (db, checkpoint) => {
+        await withOPFS(name, db => {
             checkTransfers(db);
             db.put(key, new Uint8Array(131073).fill(251));
             db.put(group, key, 250);
@@ -144,25 +143,25 @@ async function checkPersistence() {
         const handle = await original.createSyncAccessHandle();
         handle.write(Uint8Array.of(1, 2, 3), { at: length });
         handle.close();
-        await withOPFS(name, async (db, checkpoint, flush) => {
+        await withOPFS(name, async db => {
             assert(db.get(key)?.[131072] === 251, "WAL without checkpoint");
             assert((await original.getFile()).size === length, "repair torn tail");
             db.put(key.subarray(0, 1), group);
-            flush();
+            db.flush();
             const delta = (await original.getFile()).size - length;
             assert(delta > 0 && delta < 64, "incremental WAL");
-            const saved = checkpoint();
-            rejects(checkpoint, "overlapping checkpoint");
+            const saved = db.checkpoint();
+            rejects(db.checkpoint, "overlapping checkpoint");
             await saved;
         }, "everysec");
         await new Promise(resolve => setTimeout(resolve, 350));
-        await withOPFS(name, async (db, checkpoint) => {
+        await withOPFS(name, async db => {
             assert(db.get(key)?.[131072] === 251, "checkpoint cut");
             assert(db.get(group) === undefined, "offline expiry");
             assert(db.xpending_count(stream, group) === 1, "pending after restore");
             assert(db.xack(stream, group, ["1-0"]) === 1, "ack after restore");
             db.delete(key);
-            await checkpoint();
+            await db.checkpoint();
         });
         await withOPFS(name, db => {
             assert(db.get(key) === undefined && db.xpending_count(stream, group) === 0, "replaced checkpoint");
@@ -171,7 +170,20 @@ async function checkPersistence() {
         const file = await directory.getFileHandle(name);
         const proto = FileSystemSyncAccessHandle.prototype;
         const write = proto.write;
+        await withOPFS(name, async db => {
+            try {
+                proto.write = () => 0;
+                await db.checkpoint().then(
+                    () => { throw Error("checkpoint unexpectedly succeeded"); },
+                    error => assert(error.message.includes("no progress"), "checkpoint write failed"),
+                );
+            } finally { proto.write = write; }
+            db.put(key, group);
+        });
         await withOPFS(name, db => {
+            assert(String(db.get(key)) === String(group), "continued on original WAL");
+            assert(db.xlen(stream) === 1, "failed checkpoint preserved stream");
+            db.delete(key);
             try {
                 proto.write = () => 0;
                 rejects(() => db.put(key, group), "write failure");

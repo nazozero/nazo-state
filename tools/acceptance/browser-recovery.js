@@ -1,10 +1,9 @@
 // Module worker served beside the browser example by the acceptance job.
-import init, { typed, utf8, withOPFS } from "./index.js";
+import { typed, utf8, withOPFS } from "./index.js";
 
 onmessage = ({data}) => exchange(data).catch(error => postMessage(error.stack));
 
 async function exchange({wal, phase}) {
-    await init();
     const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle("nazo-state", {create:true});
     const name = crypto.randomUUID();
     const handle = await directory.getFileHandle(name, {create:true});
@@ -12,7 +11,7 @@ async function exchange({wal, phase}) {
     await writer.write(wal);
     await writer.close();
     const stream = utf8.encode("events"), group = utf8.encode("group");
-    await withOPFS(name, async (db, checkpoint) => {
+    await withOPFS(name, async db => {
         const text = typed(db, utf8);
         if (text.get("ttl") !== "live" || db.get(utf8.encode("blob"))?.[131072] !== 165 ||
             db.xpending_count(stream, group) !== 1) throw Error("native WAL mismatch");
@@ -25,7 +24,7 @@ async function exchange({wal, phase}) {
             text.put("web", "tail");
         } else {
             text.put("web", "checkpoint");
-            await checkpoint();
+            await db.checkpoint();
         }
     }, phase === "ack" ? "sync" : "write");
     const file = await directory.getFileHandle(name);

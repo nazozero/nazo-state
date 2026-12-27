@@ -10,6 +10,7 @@ export default function init(options?: Parameters<typeof initWasm>[0]): Promise<
 type BufferedMethods = "putFrom" | "getFrom" | "deleteFrom";
 export type Store = Omit<BindingStore, BufferedMethods>;
 export const Store: new () => Store;
+export function open(): Promise<Store>;
 
 export interface Codec<T> {
     encode(value: T): Uint8Array;
@@ -27,10 +28,14 @@ type KV = Pick<Store, "put" | "get" | "delete">;
 export function typed<V>(store: KV, codec: Codec<V>): TypedStore<string, V>;
 export function typed<V, K>(store: KV, codec: Codec<V>, keys: Codec<K>): TypedStore<K, V>;
 
+export type OPFSStore = Omit<WalStore, BufferedMethods | "writeCheckpoint" | "free" | typeof Symbol.dispose> & {
+    flush(): void;
+    checkpoint(): Promise<void>;
+};
+
 /** The dedicated worker owns the database only for the duration of run. */
 export function withOPFS<T>(
     name: string,
-    run: (db: Omit<WalStore, BufferedMethods | "checkpoint" | "free" | typeof Symbol.dispose>,
-          checkpoint: () => Promise<void>, flush: () => void) => T,
+    run: (db: OPFSStore) => T,
     mode?: "write" | "sync" | "everysec",
 ): Promise<Awaited<T>>;
