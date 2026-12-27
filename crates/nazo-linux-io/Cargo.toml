@@ -3,6 +3,9 @@ name = "nazo-linux-io"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+description = "Linux I/O, memory management and scheduling helpers for NazoState."
+repository.workspace = true
+readme.workspace = true
 license.workspace = true
 publish.workspace = true
 

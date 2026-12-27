@@ -6,7 +6,7 @@
   },
   "redis_aof": {
     "status": "explicitly unsupported",
-    "reason": "Native Nazo-State persistence owns durability; Redis AOF files, writer lifecycle and FACK are outside the compatibility target.",
+    "reason": "Native NazoState persistence owns durability; Redis AOF files, writer lifecycle and FACK are outside the compatibility target.",
     "commands": ["bgrewriteaof", "waitaof"],
     "configuration": {
       "appendonly": "yes",
@@ -33,7 +33,7 @@
     "commands": ["cluster|syncslots"]
   },
   "retained": [
-    "native BACKUP and CONFIG REWRITE with Nazo-State files",
+    "native BACKUP and CONFIG REWRITE with NazoState files",
     "native cluster membership, link diagnostics and migration controls",
     "native Memory, Write and Sync command execution",
     "native WAL recovery of every locally committed write",

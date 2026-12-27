@@ -16,7 +16,7 @@ from topology import free_port
 from wire import Connection
 
 
-SYNCSLOTS = ['-', 'ERR atomic slot migration is not supported by Nazo-State']
+SYNCSLOTS = ['-', 'ERR atomic slot migration is not supported by NazoState']
 POPULATED = ['-', "ERR CLUSTER RESET can't be called with master nodes containing keys"]
 EMPTY = ['*', []]
 
