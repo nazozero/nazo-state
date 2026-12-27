@@ -160,13 +160,18 @@ def exercise(port, protocol, configure_reference=False, stage=lambda name: None)
             results.append((repr(command) + ' propagated', reply[0] != '-' and after > before and any(c[0].upper() == expected for c in commands)))
         stage('background expiry write and stream')
         assert control.request('SET', 'background-expiry', 'value', 'PX', 80) == ['+', 'OK']
-        before = offset(control); replica.consume(before); replica.ack(before)
+        # Expiry may already be in the prefix that we acknowledge for SET.
+        def expired(target):
+            return any(c[0].upper() == b'DEL' and b'background-expiry' in c[1:]
+                       for c in replica.consume(target))
+        before = offset(control)
+        deleted = expired(before)
+        replica.ack(before)
         stage('background expiry write acknowledgement')
         assert eventually(lambda: acknowledged(before))
         stage('background expiry stream')
-        changed = eventually(lambda: (value if (value := offset(control)) > before else False), 2.5)
-        commands = replica.consume(changed) if changed else []
-        results.append(('background expiration is propagated without a key read', bool(changed) and any(c[0].upper() == b'DEL' for c in commands)))
+        results.append(('background expiration is propagated without a key read',
+                        deleted or eventually(lambda: expired(offset(control)), 2.5)))
         stage('reader WAIT after background expiry')
         results.append(('background expiry does not replace a reader WAIT target', reader.request('WAIT', 1, 15)))
         stage('connection cleanup')

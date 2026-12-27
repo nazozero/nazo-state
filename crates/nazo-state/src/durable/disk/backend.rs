@@ -89,8 +89,9 @@ impl DiskStore {
         if deadline.is_none() {
             return self.put_bytes(key, value);
         }
-        let op = put_operation(key, value, deadline, || Ok(Clock::now().times()))?;
-        self.put_frame(encode(&[op])?)
+        let clock = Clock::now();
+        let op = put_operation(key, value, deadline, || Ok(clock.times()))?;
+        self.put_frame(encode(&[op])?, clock)
     }
     /// Remove distinct live keys atomically without materializing old values.
     pub fn remove_many_borrowed(&self, mut keys: Vec<&[u8]>) -> io::Result<usize> {
@@ -137,12 +138,10 @@ impl NativeBackend for DiskStore {
             return Ok(());
         }
         let protection = SmallVec::<[bool; 64]>::from_elem(false, pairs.len());
-        self.put_frame(encode_put_many(
-            pairs,
-            &protection,
-            Vec::new(),
-            FRAME_HEADER_LEN,
-        )?)
+        self.put_frame(
+            encode_put_many(pairs, &protection, Vec::new(), FRAME_HEADER_LEN)?,
+            Clock::now(),
+        )
     }
     fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.read(|index| {
@@ -221,7 +220,10 @@ impl TypedBackend for DiskStore {
         self.native_read_many(keys, f)
     }
     fn put_bytes(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
-        self.put_frame(encode_put(key, value, Vec::new(), FRAME_HEADER_LEN)?)
+        self.put_frame(
+            encode_put(key, value, Vec::new(), FRAME_HEADER_LEN)?,
+            Clock::now(),
+        )
     }
     fn contains_bytes(&self, key: &[u8]) -> io::Result<bool> {
         self.read(|index| Ok(index.live(key, Instant::now()).is_some()))

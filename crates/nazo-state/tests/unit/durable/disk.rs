@@ -59,18 +59,24 @@ fn an_extended_deadline_survives_replay_past_the_initial_deadline() -> io::Resul
         let mono = Instant::now();
         let wall = SystemTime::now() - Duration::from_secs(60);
         let deadline = |secs| absolute_deadline(Some(mono + Duration::from_secs(secs)), wall, mono);
-        store.put_frame(super::encode(&[Operation::Put {
-            key: Bytes(b"k"),
-            value: Bytes(b"live"),
-            expires_at: deadline(10)?,
-            no_evict: false,
-        }])?)?;
-        store.put_frame(super::encode(&[Operation::Renew {
-            key: Bytes(b"k"),
-            value_len: 4,
-            expires_at: deadline(600)?,
-            no_evict: false,
-        }])?)?;
+        store.put_frame(
+            super::encode(&[Operation::Put {
+                key: Bytes(b"k"),
+                value: Bytes(b"live"),
+                expires_at: deadline(10)?,
+                no_evict: false,
+            }])?,
+            super::Clock::now(),
+        )?;
+        store.put_frame(
+            super::encode(&[Operation::Renew {
+                key: Bytes(b"k"),
+                value_len: 4,
+                expires_at: deadline(600)?,
+                no_evict: false,
+            }])?,
+            super::Clock::now(),
+        )?;
     }
     let db = Native::new(DiskStore::open(&dir)?);
     assert_eq!(db.get(b"k")?, Some(b"live".to_vec()));

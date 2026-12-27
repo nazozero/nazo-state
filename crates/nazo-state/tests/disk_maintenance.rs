@@ -28,11 +28,10 @@ fn concurrent_appends_and_renewal_survive_compaction_and_reopen() -> io::Result<
             store.native_put_many(&pairs)?;
         }
         store.native_put_many(&[(b"replace", b"old"), (b"delete", b"gone")])?;
-        store.put(
-            b"renew",
-            b"kept",
-            Some(Instant::now() + Duration::from_secs(600)),
-        )?;
+        let initial = Instant::now() + Duration::from_secs(600);
+        store.put(b"renew", b"kept", Some(initial))?;
+        assert_eq!(store.expiration(b"renew")?, Some(Some(initial)));
+        let renewed = Instant::now() + Duration::from_secs(3600);
         let start = Barrier::new(2);
         thread::scope(|scope| {
             let compact = scope.spawn(|| {
@@ -43,11 +42,7 @@ fn concurrent_appends_and_renewal_survive_compaction_and_reopen() -> io::Result<
                 Ok::<_, io::Error>(())
             });
             start.wait();
-            assert!(store.expire_if(
-                b"renew",
-                Some(Instant::now() + Duration::from_secs(3600)),
-                |at| at.is_some()
-            )?);
+            assert!(store.expire_if(b"renew", Some(renewed), |at| at.is_some())?);
             for i in 1..=16 {
                 store.native_put_many(&[(b"replace", &[i]), (b"added", &[i])])?;
             }
@@ -68,6 +63,7 @@ fn concurrent_appends_and_renewal_survive_compaction_and_reopen() -> io::Result<
                 },
             )
         };
+        assert_eq!(store.expiration(b"renew")?, Some(Some(renewed)));
         check(&store)?;
         drop(store);
         check(&DiskStore::open(dir)?)
@@ -173,6 +169,11 @@ fn sweep_reclaims_obsolete_frames_and_preserves_the_last_value() -> io::Result<(
             store.native_put(b"key", &value)?;
         }
         assert!(fs::metadata(&path)?.len() > (64 << 20));
+        // A temporary I/O failure must not require another 64 MiB of writes.
+        let temp = dir.join("disk.tmp");
+        fs::create_dir(&temp)?;
+        assert!(store.sweep().is_err());
+        fs::remove_dir(temp)?;
         store.sweep()?;
         assert!(fs::metadata(path)?.len() < (2 << 20));
         drop(store);

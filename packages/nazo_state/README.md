@@ -36,6 +36,9 @@ Change `webModule` for another same-origin module location.
 
 Leave `path` unset for memory. Otherwise supply an app-writable native directory
 or a browser database name. Use a private application support directory on phones.
+On Windows, opening a persistent store also requires permission to open
+and flush the directory's ancestors. An ACL or filesystem that denies these
+operations will cause the open to fail.
 Persistent mode waits for sync by default. Setting `sync: false` acknowledges
 writes after the complete OS write. Call `flush()` for a sync barrier. Disk and
 tiered stores always sync changes. Use a separate directory for each file format.

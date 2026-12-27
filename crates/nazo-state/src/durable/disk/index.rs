@@ -1,6 +1,6 @@
 //! A resident extent index with optional caching of selected payloads. Replay and
 //! publication interpret the same records at the same absolute offsets.
-use super::super::{Operation, byte_recovery, invalid, recovered_deadline};
+use super::super::{Operation, WireStamp, byte_recovery, invalid, recovered_deadline};
 #[cfg(feature = "key-watch")]
 use super::watch::WatchSet;
 use super::{Clock, FRAME_HEADER_LEN, cache::Cache, rows::Rows};
@@ -117,6 +117,12 @@ impl Position {
     }
 }
 
+impl Clock {
+    fn deadline(self, stamp: WireStamp) -> io::Result<Instant> {
+        Ok(recovered_deadline(stamp, self.wall, self.mono)?.unwrap_or(self.mono))
+    }
+}
+
 impl Index {
     pub(super) fn new(path: &Path, cache_bytes: usize) -> io::Result<Self> {
         Ok(Self {
@@ -155,7 +161,9 @@ impl Index {
             return Err(invalid("not a disk store"));
         }
         let clock = Clock::now();
-        if let Some(end) = self.replay(file, magic.len() as u64, length, clock)? {
+        if let Some(end) = self.replay(file, magic.len() as u64, length, |_, stamp| {
+            clock.deadline(stamp)
+        })? {
             file.set_len(end)?;
         }
         self.rows.retain(|_, p| p.live(clock.mono));
@@ -167,7 +175,7 @@ impl Index {
         file: &mut File,
         start: u64,
         length: u64,
-        clock: Clock,
+        deadline: impl Fn(&[u8], WireStamp) -> io::Result<Instant>,
     ) -> io::Result<Option<u64>> {
         let mut buf = Vec::new();
         journal::scan_frames(
@@ -187,7 +195,7 @@ impl Index {
                     &buf,
                     crc,
                     end - n as u64,
-                    clock,
+                    &deadline,
                 )
             },
         )
@@ -311,39 +319,35 @@ impl Index {
         let (_, checksum) = journal::parse_frame_header(header)?;
         apply(
             &mut self.rows,
-            self.cache.as_deref_mut(),
+            self.cache.as_deref_mut().map(|cache| (cache, clock.mono)),
             #[cfg(feature = "key-watch")]
             _notify.then(|| self.watches.get_mut()),
             payload,
             checksum,
             start + FRAME_HEADER_LEN as u64,
-            clock,
+            |_, stamp| clock.deadline(stamp),
         )
     }
 }
 
 fn apply(
     rows: &mut Rows,
-    mut cache: Option<&mut Cache>,
+    mut cache: Option<(&mut Cache, Instant)>,
     #[cfg(feature = "key-watch")] mut watches: Option<&mut WatchSet>,
     payload: &[u8],
     crc: u32,
     start: u64,
-    clock: Clock,
+    deadline: impl Fn(&[u8], WireStamp) -> io::Result<Instant>,
 ) -> io::Result<()> {
     byte_recovery::visit_encoded(payload, crc, |op, _| {
         // Retain even a now-expired predecessor until later Renew records have
         // been seen: a renewal may have extended it before the initial deadline.
-        let deadline = match op.expires_at() {
-            Some(t) => Some(recovered_deadline(t, clock.wall, clock.mono)?.unwrap_or(clock.mono)),
-            None => None,
-        };
         let _key = match op {
             Operation::Put {
                 key,
                 value,
                 no_evict: false,
-                ..
+                expires_at,
             } => {
                 // Postcard borrows this exact slice of the validated frame.
                 let offset = start + payload.subslice_range(value).unwrap().start as u64;
@@ -355,15 +359,15 @@ fn apply(
                         [ESC, tag, ..] => *tag,
                         _ => ESC,
                     },
-                    deadline,
+                    deadline: expires_at.map(|t| deadline(key, t)).transpose()?,
                 };
                 if let Some(old) = rows.get_mut(key) {
                     // Transfer heat only from a live predecessor. Blind writes
                     // to cold or expired keys must not displace demand reads.
-                    if let Some(cache) = cache.as_deref_mut()
+                    if let Some((cache, now)) = cache.as_mut()
                         && cache.delete(old.offset)
-                        && old.live(clock.mono)
-                        && pos.live(clock.mono)
+                        && old.live(*now)
+                        && pos.live(*now)
                     {
                         cache.refresh(offset, value);
                     }
@@ -375,7 +379,7 @@ fn apply(
             }
             Operation::Delete { key } => {
                 if let Some(old) = rows.remove(key)
-                    && let Some(cache) = cache.as_deref_mut()
+                    && let Some((cache, _)) = cache.as_mut()
                 {
                     cache.delete(old.offset);
                 }
@@ -385,13 +389,13 @@ fn apply(
                 key,
                 value_len,
                 no_evict: false,
-                ..
+                expires_at,
             } => {
                 let old = rows
                     .get_mut(key)
                     .filter(|p| p.len == value_len)
                     .ok_or_else(|| invalid("missing disk renewal predecessor"))?;
-                old.deadline = deadline;
+                old.deadline = expires_at.map(|t| deadline(key, t)).transpose()?;
                 key
             }
             _ => return Err(invalid("unsupported disk record")),

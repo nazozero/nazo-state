@@ -37,7 +37,12 @@ impl Disk {
                     };
                     if let Err(e) = store.sweep() {
                         eprintln!("disk maintenance: {e}");
-                        break;
+                        if store.durability_barrier().is_err() {
+                            break;
+                        }
+                        // A failed temporary rewrite leaves the live root usable.
+                        drop(store);
+                        std::thread::sleep(Duration::from_secs(30));
                     }
                 }
             })?;

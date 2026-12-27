@@ -55,30 +55,41 @@ impl DiskStore {
         let mut file = file.into_inner().map_err(|e| e.into_error())?;
         // Copy the writes accumulated during the bulk pass before excluding
         // writers. Only the last delta and root installation need the gate.
-        let mut catch_up = |target: u64, file: &mut File| -> io::Result<()> {
-            let tail = target - cut;
-            if tail != 0 {
-                source.seek(SeekFrom::Start(cut))?;
-                if io::copy(&mut (&source).take(tail), file)? != tail {
-                    return Err(io::ErrorKind::UnexpectedEof.into());
+        let mut catch_up =
+            |target: u64, file: &mut File, locked: Option<&Index>| -> io::Result<()> {
+                let tail = target - cut;
+                if tail != 0 {
+                    source.seek(SeekFrom::Start(cut))?;
+                    if io::copy(&mut (&source).take(tail), file)? != tail {
+                        return Err(io::ErrorKind::UnexpectedEof.into());
+                    }
+                    file.seek(SeekFrom::Start(end))?;
+                    // Tail writes used their own wall-clock samples. Preserve their
+                    // monotonic deadlines even if the wall clock stepped during copying.
+                    let deadline = |key: &[u8], _| {
+                        let lookup = |index: &Index| index.rows.get(key).and_then(|p| p.deadline);
+                        let at = match locked {
+                            Some(index) => lookup(index),
+                            None => lookup(&self.state.read().index),
+                        };
+                        Ok(at.unwrap_or(clock.mono))
+                    };
+                    if index.replay(file, end, end + tail, deadline)?.is_some() {
+                        return Err(invalid("incomplete disk compaction suffix"));
+                    }
+                    end += tail;
+                    cut = target;
                 }
-                file.seek(SeekFrom::Start(end))?;
-                if index.replay(file, end, end + tail, clock)?.is_some() {
-                    return Err(invalid("incomplete disk compaction suffix"));
-                }
-                end += tail;
-                cut = target;
-            }
-            Ok(())
-        };
+                Ok(())
+            };
         let copied = self.state.read().end;
-        catch_up(copied, &mut file)?;
+        catch_up(copied, &mut file, None)?;
         file.sync_all()?;
 
         let guard = self.state.upgradable_read();
         guard.healthy()?;
         if guard.end != copied {
-            catch_up(guard.end, &mut file)?;
+            catch_up(guard.end, &mut file, Some(&guard.index))?;
             file.sync_all()?;
         }
         let mut state = RwLockUpgradableReadGuard::upgrade(guard);

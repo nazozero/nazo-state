@@ -112,12 +112,13 @@ impl DiskStore {
             .filter(|(_, pos)| pos.live(now))
             .map(|(k, pos)| k.len() as u64 + pos.len as u64 + 32)
             .sum();
-        let mut state = parking_lot::RwLockUpgradableReadGuard::upgrade(state);
-        state.check_at = state.end.saturating_add(MIN_LOG.max(live / 2));
         if state.end > live.saturating_mul(2) {
             drop(state);
-            self.rewrite()?;
+            // Only a successful installation resets the growth threshold.
+            return self.rewrite();
         }
+        let mut state = parking_lot::RwLockUpgradableReadGuard::upgrade(state);
+        state.check_at = state.end.saturating_add(MIN_LOG.max(live / 2));
         Ok(())
     }
 }

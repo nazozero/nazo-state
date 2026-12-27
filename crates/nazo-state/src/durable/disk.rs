@@ -135,11 +135,11 @@ impl DiskStore {
         f(self.state.read().healthy()?)
     }
 
-    fn put_frame(&self, mut frame: Vec<u8>) -> io::Result<()> {
+    fn put_frame(&self, mut frame: Vec<u8>, clock: Clock) -> io::Result<()> {
         let state = self.state.upgradable_read();
         state.healthy()?;
         let appended = state.append(&mut frame);
-        RwLockUpgradableReadGuard::upgrade(state).publish(appended, &frame, Clock::now(), true)
+        RwLockUpgradableReadGuard::upgrade(state).publish(appended, &frame, clock, true)
     }
 
     fn write<R>(
