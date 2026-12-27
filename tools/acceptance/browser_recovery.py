@@ -139,9 +139,23 @@ def shared_pages(browser, arch):
     b.evaluate("extra()")
     assert c.evaluate("db.publish('burst', 1)") == b.evaluate("stops.length + 1")
     b.wait_for_function("hits === stops.length")
+    # Finish a short batch and then use the entire window again.
+    b.evaluate("""async () => {
+        const off = await db.subscribe("single", () => {});
+        await db.publish("single", 0);
+        await off();
+    }""")
+    c.wait_for_function("""async () => {
+        try { return await db.publish("burst", 2) > 0; }
+        catch (error) {
+            if (error.message !== "Shared database busy") throw error;
+            return false;
+        }
+    }""")
+    b.wait_for_function("hits === stops.length * 2")
     b.evaluate("Promise.all(stops.map(stop => stop()))")
     a.evaluate("off()")
-    assert a.evaluate("received") == [1]
+    assert a.evaluate("received") == [1, 2]
     assert b.evaluate("""async () => {
         const [raw, text] = await Promise.all([
             api.open("shared", { encoding: "bytes" }), api.open("shared", { encoding: "utf8" })

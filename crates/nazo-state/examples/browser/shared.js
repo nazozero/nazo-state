@@ -21,6 +21,14 @@ export async function open(name, options = {}) {
     let next = 0, closing, release;
     const lifetime = new Promise(resolve => { release = resolve; });
 
+    // Return credits in batches. A short burst must also release its last credits.
+    let received = 0, timer;
+    function acknowledge() {
+        port.postMessage(["received", received]);
+        received = 0;
+        clearTimeout(timer);
+    }
+
     function call(method, ...args) {
         if (closing) return Promise.reject(Error("Database closed"));
         if (pending.size >= maxPending && method !== "close") return Promise.reject(Error(busy));
@@ -36,6 +44,7 @@ export async function open(name, options = {}) {
     }
     function dispose() {
         window.removeEventListener("pagehide", leave);
+        clearTimeout(timer);
         port.close();
         release();
         listeners.clear();
@@ -56,7 +65,8 @@ export async function open(name, options = {}) {
                 owner.postMessage(ports[0], ports);
             } catch { failed(); }
         } else if (id === "event") {
-            port.postMessage(["received"]);
+            if (++received === 1) timer = setTimeout(acknowledge, 8);
+            if (received === 64) acknowledge();
             listeners.get(value)?.(decode(detail));
         } else {
             const task = pending.get(id);

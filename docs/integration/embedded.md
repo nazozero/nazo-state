@@ -220,9 +220,10 @@ Each page handle allows 512 pending calls and 512 undelivered notifications.
 The worker admits up to 2,048 concurrent requests per database. Close remains
 available at capacity. Excess calls reject with `Shared database busy` before
 execution. A publish that would overflow any subscriber rejects before sending
-to anyone. Delivery credit returns when the page receives the event, without
-waiting for an async listener. Limit batch sizes for large values as these
-bounds count messages rather than bytes.
+to anyone. Each page acknowledges receipt in batches of 64 and schedules
+a timer for 8 ms to cover partial batches. This does not wait for async
+listeners. Background timer throttling can delay acknowledgements. Use
+smaller batches for large values. The limits count messages, not bytes.
 
 A named SharedWorker orders commands and routes notifications. One connected
 page starts a dedicated worker that holds the Wasm instance and OPFS writer.

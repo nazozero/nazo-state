@@ -102,7 +102,7 @@ onconnect = ({ ports: [port] }) => {
     const client = { port, subs: new Map(), events: 0 };
     port.onmessage = ({ data: [id, method, ...args] }) => {
         if (id === "received") {
-            client.events--;
+            client.events -= method;
             return;
         }
         if (id === "failed") {
