@@ -12,8 +12,8 @@ fn entry(id: &[u8], fields: Option<StreamFieldsRef<'_>>) -> io::Result<JsValue> 
         let values = Array::new();
         for pair in fields {
             let (name, value) = pair?;
-            values.push(&Uint8Array::from(name));
-            values.push(&Uint8Array::from(value));
+            values.push(&super::bytes::copy(name));
+            values.push(&super::bytes::copy(value));
         }
         values.into()
     } else {
@@ -97,7 +97,7 @@ macro_rules! streams {
                             let (id, fields) = record?;
                             rows.push(&entry(&id, Some(fields))?);
                         }
-                        streams.push(&Array::of2(&Uint8Array::from(key), &rows));
+                        streams.push(&Array::of2(&super::bytes::copy(key), &rows));
                         Ok(())
                     })?;
                 Ok(streams)

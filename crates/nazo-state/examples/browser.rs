@@ -1,6 +1,8 @@
 //! Minimal JavaScript interface over the embedded store. One instance per JS owner.
 #![cfg(all(target_family = "wasm", target_os = "unknown"))]
 
+#[path = "browser/bytes.rs"]
+mod bytes;
 #[cfg(target_arch = "wasm64")]
 #[path = "browser/entropy.rs"]
 mod entropy;
@@ -32,7 +34,7 @@ impl Store {
     }
 
     pub fn get(&self, key: &[u8]) -> Option<Uint8Array> {
-        self.0.read(key, |value| value.map(Uint8Array::from))
+        self.0.read(key, |value| value.map(bytes::copy))
     }
 
     pub fn delete(&self, key: &[u8]) -> Result<bool, JsError> {

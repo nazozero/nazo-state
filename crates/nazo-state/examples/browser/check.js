@@ -14,9 +14,35 @@ function rejects(run, label) {
     throw Error(label);
 }
 
+function checkTransfers(db) {
+    const key = Uint8Array.of(17);
+    const empty = new Uint8Array();
+    db.put(empty, empty);
+    assert(db.get(empty).length === 0 && db.delete(empty), "empty key and value");
+    for (const size of [8191, 8192, 131073, 2]) {
+        const value = new Uint8Array(size).fill(23);
+        db.put(key, value);
+        value[0] = 0;
+        const result = db.get(key);
+        assert(result.length === size && result[0] === 23 && result.at(-1) === 23, "input ownership");
+        result[0] = 1;
+        assert(db.get(key)[0] === 23 && db.delete(key), "output ownership");
+    }
+    const longKey = new Uint8Array(8193).fill(5);
+    db.put(longKey, key);
+    assert(db.get(longKey)[0] === 17 && db.delete(longKey), "large key fallback");
+}
+
 export async function check() {
     await init();
     const store = new Store();
+    checkTransfers(store);
+    // A nested call during conversion must not overwrite the outer key.
+    const nested = new Store();
+    const value = { valueOf() { nested.put([8], [9]); return 10; } };
+    store.put([7], [value]);
+    assert(store.get([7])[0] === 10 && nested.get([8])[0] === 9, "nested transfer");
+    nested.free();
     const key = Uint8Array.of(0, 255);
     const bytes = Uint8Array.of(3, 0, 128);
     store.put(key, bytes);
@@ -108,6 +134,7 @@ async function checkPersistence() {
     const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle("nazo-state", {create:true});
     try {
         await withOPFS(name, async (db, checkpoint) => {
+            checkTransfers(db);
             db.put(key, new Uint8Array(131073).fill(251));
             db.put(group, key, 250);
             db.xadd(stream, [key, group], "1-0");

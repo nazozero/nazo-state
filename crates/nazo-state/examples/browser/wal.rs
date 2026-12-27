@@ -83,7 +83,7 @@ impl WalStore {
         Ok(())
     }
     pub fn get(&self, key: &[u8]) -> Result<Option<Uint8Array>, JsError> {
-        Ok(self.0.read(key, |v| v.map(Uint8Array::from))?)
+        Ok(self.0.read(key, |v| v.map(super::bytes::copy))?)
     }
     pub fn delete(&self, key: &[u8]) -> Result<bool, JsError> {
         Ok(self.0.delete(key)?)

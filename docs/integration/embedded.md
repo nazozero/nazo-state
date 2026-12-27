@@ -83,8 +83,19 @@ validates a minimal Memory64 module before importing only the matching bindings.
 Unsupported engines select wasm32. A download or initialization failure is
 reported to the caller. Await `init()` before using the exported classes.
 Use static named imports as below, or read classes from the module namespace
-after initialization. For synchronous initialization import `initSync` directly
-from the desired architecture's bindings. Both widths use the same WAL and OPFS directory.
+after initialization. Keep the generated `snippets/` directory under each
+architecture. Both widths use the same WAL and OPFS directory.
+
+The automatic loader shares one 8 KiB input buffer across Store and WalStore
+instances in the same module. For synchronous put, get and delete it stages
+the key and any value together. Larger inputs and nested calls use temporary
+wasm-bindgen allocations. They cannot enlarge the reusable buffer. WebAssembly
+linear memory can stay at its high-water mark even after allocations are freed.
+After memory growth the adapter recreates detached views on the next access.
+Returned byte arrays are independent copies and remain valid after writes,
+memory growth and store disposal. Direct imports of an architecture's bindings
+support `initSync` and use the ordinary input path.
+
 The optional values.js module provides explicit codecs.
 
 ```js

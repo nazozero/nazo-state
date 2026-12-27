@@ -1,5 +1,5 @@
 //! In-process subscriptions. User code runs after the publisher returns.
-use js_sys::{Array, Function, Uint8Array};
+use js_sys::{Array, Function};
 use nazo_state::pubsub;
 use wasm_bindgen::prelude::*;
 
@@ -59,9 +59,9 @@ impl Subscription {
     pub fn try_recv(&self) -> Result<Option<Array>, JsError> {
         Ok(self.0.try_recv()?.map(|msg| {
             Array::of3(
-                &Uint8Array::from(msg.channel.as_ref()),
-                &Uint8Array::from(msg.payload.as_ref()),
-                &msg.pattern.as_deref().map(Uint8Array::from).into(),
+                &super::bytes::copy(msg.channel.as_ref()),
+                &super::bytes::copy(msg.payload.as_ref()),
+                &msg.pattern.as_deref().map(super::bytes::copy).into(),
             )
         }))
     }

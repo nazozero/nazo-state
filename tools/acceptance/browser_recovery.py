@@ -52,18 +52,39 @@ def open_page(browser, arch):
     page.goto("http://127.0.0.1:8789/browser.html")
     expect(page.locator("output")).to_have_text("Passed", timeout=15000)
     assert loaded == {f"http://127.0.0.1:8789/{arch}/browser_bg.wasm"}, loaded
-    if arch == "wasm64":
-        page.evaluate("""async () => {
-            const bindings = await import("./browser.js");
-            const {memory} = await bindings.default();
-            // Add 4 GiB of virtual address space before crossing the JS/Rust boundary.
-            memory.grow(65536n);
-            const db = new bindings.Store();
-            const key = Uint8Array.of(1);
-            db.put(key, new Uint8Array(4 * 1024 * 1024).fill(7));
-            if (db.get(key).at(-1) !== 7) throw Error("Memory64 round trip");
-            db.free();
-        }""")
+    page.evaluate("""async arch => {
+        const bindings = await import("./browser.js");
+        const {memory} = await bindings.default();
+        const db = new bindings.Store();
+        const key = Uint8Array.of(1);
+        db.put(key, key);
+        const first = db.get(key);
+        // Detach both cached views. Exercise addresses above 4 GiB on Memory64.
+        memory.grow(arch === "wasm64" ? 65536n : 1);
+        assertValue(1);
+        // Separate bindings can share an imported JS helper but never a memory view.
+        const other = await import(`./${arch}/browser.js?second`);
+        await other.default();
+        const second = new other.Store();
+        second.put(key, Uint8Array.of(2));
+        if (second.get(key)[0] !== 2) throw Error("second instance");
+        assertValue(1);
+        second.free();
+        const large = new Uint8Array(4 * 1024 * 1024).fill(7);
+        for (let i = 0; i < 3; i++) {
+            db.put(key, large);
+            assertValue(7);
+            db.delete(key);
+        }
+        db.put(key, Uint8Array.of(9));
+        assertValue(9);
+        if (first[0] !== 1) throw Error("detached result");
+        db.free();
+
+        function assertValue(expected) {
+            if (db.get(key).at(-1) !== expected) throw Error("memory growth round trip");
+        }
+    }""", arch)
     return page
 
 
