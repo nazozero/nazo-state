@@ -310,6 +310,7 @@ dependencies = [
  "roaring",
  "rtrb",
  "rustc_apfloat",
+ "rustix",
  "serde",
  "smallvec",
  "web-time",

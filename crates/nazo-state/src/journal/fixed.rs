@@ -51,7 +51,7 @@ pub(crate) fn cleanup(dir: &Path, root: Option<Root>) -> io::Result<()> {
     Ok(())
 }
 
-pub(crate) fn prepare(dir: &Path) -> io::Result<()> {
+pub(crate) fn prepare(dir: &Path) -> io::Result<File> {
     let area = dir.join(DIR);
     match fs::create_dir(&area) {
         Ok(()) => {
@@ -68,7 +68,9 @@ pub(crate) fn prepare(dir: &Path) -> io::Result<()> {
         }
         Err(e) => return Err(e),
     }
-    fs::hard_link(dir.join(WAL_NAME), wal(dir, 1))
+    #[cfg(not(target_os = "android"))]
+    fs::hard_link(dir.join(WAL_NAME), wal(dir, 1))?;
+    File::open(dir.join(WAL_NAME))
 }
 
 impl Root {
@@ -144,6 +146,23 @@ impl Root {
         f.write_all(bytes.as_flattened())?;
         f.write_all(&crc32fast::hash(bytes.as_flattened()).to_le_bytes())?;
         f.sync_all()?;
+        // Android can deny hard links. On the first switch, atomically put
+        // the intent at state.wal and the still-open log at wal-1 instead.
+        #[cfg(target_os = "android")]
+        if self.previous == 1 {
+            use rustix::fs::{CWD, RenameFlags, renameat_with};
+            let previous = wal(dir, 1);
+            fs::rename(tmp, &previous)?;
+            renameat_with(
+                CWD,
+                previous,
+                CWD,
+                dir.join(WAL_NAME),
+                RenameFlags::EXCHANGE,
+            )?;
+            open_directory(&dir.join(DIR))?.sync_all()?;
+            return open_directory(dir)?.sync_all();
+        }
         install(dir, &tmp, self.previous == 0)
     }
 }

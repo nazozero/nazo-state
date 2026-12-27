@@ -716,6 +716,7 @@ dependencies = [
  "rstar",
  "rtrb",
  "rustc_apfloat",
+ "rustix",
  "ryu",
  "serde",
  "serde_json",

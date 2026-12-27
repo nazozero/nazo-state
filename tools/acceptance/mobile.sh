@@ -5,8 +5,16 @@ target=$1
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 tests=(-p nazo-state --locked --features persistence)
+suites=(--test portability --test pubsub --test cross_recovery)
+if [[ "$target" == x86_64-linux-android ]]; then
+    suites+=(--lib)
+fi
 cargo test "${tests[@]}" --target "$target" --no-run --message-format=json \
-    --test portability --test pubsub --test cross_recovery > "$root/build.json"
+    "${suites[@]}" > "$root/build.json"
+
+executable() {
+    jq -er --arg name "$1" 'select(.target.name == $name and .executable) | .executable' "$root/build.json"
+}
 
 if [[ "$target" == x86_64-linux-android ]]; then
     dir=$(adb shell mktemp -d /data/local/tmp/nazo.XXXXXXXX)
@@ -15,6 +23,8 @@ if [[ "$target" == x86_64-linux-android ]]; then
         adb shell "NAZO_CROSS_DIR=$dir/state NAZO_CROSS_PHASE=${2:-} $dir/$1"
     }
     install_test() { adb push "$1" "$dir/$2"; }
+    install_test "$(executable nazo_state)" nazo_state
+    adb shell "TMPDIR=$dir $dir/nazo_state journal::fixed::tests::"
     clear_store() { adb shell rm -rf "$dir/state"; }
     upload() { adb push "$root/state" "$dir/state"; }
     download() { adb pull "$dir/state" "$root/state"; }
@@ -36,7 +46,7 @@ else
 fi
 
 for test in portability pubsub cross_recovery; do
-    exe=$(jq -er --arg name "$test" 'select(.target.name == $name and .executable) | .executable' "$root/build.json")
+    exe=$(executable "$test")
     install_test "$exe" "$test"
 done
 
@@ -49,7 +59,6 @@ run pubsub
 echo "Host WAL -> $target checkpoint and tail -> host"
 host write
 upload
-if [[ "$target" == x86_64-linux-android ]]; then adb shell "id; ls -laZ $dir/state; ln $dir/state/state.wal $dir/link-test; rm -f $dir/link-test"; fi
 run cross_recovery checkpoint
 rm -rf "$root/state"
 download

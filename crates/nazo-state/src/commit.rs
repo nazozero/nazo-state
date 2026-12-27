@@ -397,7 +397,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         )
     }
 
-    #[cfg(all(test, any(target_os = "linux", feature = "fixed-clock")))]
+    #[cfg(test)]
     pub(crate) fn append_frames(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         self.append_frames_framed(
             frames
@@ -407,7 +407,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         )
     }
 
-    #[cfg(any(target_os = "linux", feature = "fixed-clock"))]
+    #[cfg(any(test, target_os = "linux", feature = "fixed-clock"))]
     pub(crate) fn append_frames_framed(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         self.enqueue(1, frames.into_iter().map(Payload::Single))
     }

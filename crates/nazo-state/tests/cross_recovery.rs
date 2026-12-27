@@ -61,30 +61,9 @@ fn phase(dir: &Path, action: &str) -> io::Result<()> {
             }
         }
         "checkpoint" => {
-            #[cfg(target_os = "android")]
-            {
-                eprintln!("canonical: {:?}", fs::canonicalize(dir));
-                for path in dir.ancestors() {
-                    eprintln!(
-                        "{path:?} open/sync: {:?}",
-                        fs::File::open(path).map(|f| f.sync_all())
-                    );
-                }
-                for file in [".lock", "state.wal"] {
-                    eprintln!(
-                        "{file} open: {:?}",
-                        fs::OpenOptions::new()
-                            .read(true)
-                            .write(true)
-                            .open(dir.join(file))
-                    );
-                }
-            }
             let store = DurableStore::open_with_shards(dir, 8)?;
-            eprintln!("opened");
             verify(&store, false)?;
             store.checkpoint()?;
-            eprintln!("checkpointed");
             let db = Native::new(&store);
             db.lset(b"list", 130, b"new")?;
             assert_eq!(db.xack(b"events", b"group", &[b"9007199254740993-1"])?, 1);

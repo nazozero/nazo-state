@@ -56,7 +56,9 @@ and reopen after a process exits immediately after sync without dropping the sto
 On Android and iOS, place the store below an existing, durable app directory.
 Opening a writer syncs the immediate parent and all newly created names. It
 continues up the accessible ancestor chain until the sandbox denies opening
-a higher directory. All sync failures propagate. The simulator checks run
+a higher directory. All sync failures propagate. Android checkpoints require
+atomic file exchange (`RENAME_EXCHANGE`) for the first WAL switch because the
+sandbox may forbid hard links. The disk format is unchanged. The simulator checks run
 standalone Rust binaries. Verify app permissions and power-loss durability
 on the deployment device.
 

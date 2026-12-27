@@ -9,7 +9,9 @@ use std::{
 pub(crate) enum Point {
     BeforePut,
     BeforeMany,
+    #[cfg(target_os = "linux")]
     Queued,
+    #[cfg(target_os = "linux")]
     BeforeAppend,
 }
 
