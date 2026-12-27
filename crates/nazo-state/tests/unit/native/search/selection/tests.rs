@@ -243,6 +243,24 @@ fn query_lexer_diagnostics_use_the_same_exact_tokens_and_error_offsets() {
 }
 
 #[test]
+fn wide_slop_keeps_the_query_distance_in_matches_and_explain() {
+    let index = index(&[b"apple blue orange"]);
+    let query = b"(apple orange)=>{$slop:4294967296}";
+    assert!(hits(&index, b"(apple orange)=>{$slop:0}", 2).is_empty());
+    assert_eq!(hits(&index, query, 2), [0]);
+    let options = QueryOptions {
+        dialect: 2,
+        ..Default::default()
+    };
+    assert!(
+        index
+            .explain(query, options)
+            .unwrap()
+            .contains("$slop: 4294967296;")
+    );
+}
+
+#[test]
 fn query_lexer_global_expansion_and_numeric_verbatim_have_distinct_masks() {
     let index = index(&[
         b"hello",

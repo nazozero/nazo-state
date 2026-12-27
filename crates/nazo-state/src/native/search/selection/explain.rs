@@ -348,12 +348,7 @@ fn attributed(
     scope: Option<&[usize]>,
     depth: usize,
 ) {
-    if let Some(slop) = attributes.slop {
-        options.slop = slop;
-    }
-    if let Some(in_order) = attributes.in_order {
-        options.in_order = in_order;
-    }
+    let slop = attributes.apply_order(&mut options);
     if let Some(phonetic) = attributes.phonetic
         && matches!(child, Node::Term(_) | Node::Exact(_))
     {
@@ -393,7 +388,7 @@ fn attributed(
     ) && (attributes.slop.is_some_and(|slop| slop.is_some())
         || attributes.in_order == Some(true))
     {
-        if let Some(slop) = options.slop {
+        if let Some(slop) = slop {
             write!(suffix, "$slop: {slop}; $inorder: {}; ", options.in_order).unwrap();
         } else {
             write!(suffix, "$inorder: {}; ", options.in_order).unwrap();
