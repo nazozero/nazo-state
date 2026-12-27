@@ -238,7 +238,7 @@ fn positive(word: &[u8], message: &'static str) -> Result<usize, &'static str> {
     nazo_state::DecimalI64::decode(word)
         .ok()
         .filter(|number| *number > 0)
-        .and_then(|number| usize::try_from(number).ok())
+        .map(crate::commands::count_limit)
         .ok_or(message)
 }
 fn sorted_side(word: &[u8]) -> Result<bool, &'static str> {

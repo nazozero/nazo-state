@@ -51,6 +51,11 @@ def verify(raw, unpacked, root, runner):
         assert c.request("GET", "test") == ["$", b"memory".hex()]
         assert c.request("ZADD", "z", 1, "a") == [":", "1"]
         assert c.request("ZRANGEBYSCORE", "z", 0, 3, "LIMIT", 1 << 32, 1) == ["*", []]
+        assert c.request("ZINTERCARD", 1, "z", "LIMIT", 1 << 32) == [":", "1"]
+        assert c.request("RPUSH", "l", "a") == [":", "1"]
+        assert c.request("LMPOP", 1, "l", "LEFT", "COUNT", 1 << 32) == [
+            "*", [["$", b"l".hex()], ["*", [["$", b"a".hex()]]]]
+        ]
         assert c.request("ZPOPMIN", "z", 1 << 32) == ["*", [["$", b"a".hex()], ["$", b"1".hex()]]]
         assert c.request("XADD", "s", "MAXLEN", 1 << 32, "9007199254740993-1", "f", "v")[0] == "$"
         assert c.request("JSON.SET", "j", "$", '{"n":1}') == OK
@@ -59,6 +64,8 @@ def verify(raw, unpacked, root, runner):
             payload = c.request("DUMP", key)
             assert c.request("RESTORE", "copy", 0, bytes.fromhex(payload[1]), "REPLACE") == OK
             assert c.request("DUMP", "copy") == payload
+        assert c.request("XGROUP", "CREATE", "s", "g", 0) == OK
+        assert c.request("XAUTOCLAIM", "s", "g", "c", 0, "0-0", "COUNT", 1 << 32)[0] == "*"
         assert c.request("XCFGSET", "s", "IDMP-MAXSIZE", (1 << 32) + 1)[0] == "-"
     db = root / "db"
     with connect(raw, root, db) as c:
