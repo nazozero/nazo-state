@@ -12,7 +12,7 @@ from streams import server
 from wire import Connection
 
 
-AOF_REASON = 'Redis AOF persistence is not supported; use native Nazo-State persistence'
+AOF_REASON = 'Redis AOF persistence is not supported; use native NazoState persistence'
 AOF_ERROR = ['-', 'ERR ' + AOF_REASON]
 AOF_CONFIG_CASES = (
     ('appendonly', 'yes'),

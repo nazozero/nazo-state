@@ -18,7 +18,7 @@ fn random(limit: usize) -> usize {
     })
 }
 fn title() -> String {
-    format!("Nazo-State ver. {}\n", env!("CARGO_PKG_VERSION"))
+    format!("NazoState ver. {}\n", env!("CARGO_PKG_VERSION"))
 }
 fn argument(
     args: Args<'_>,

@@ -1,4 +1,4 @@
-# Contributing to Nazo-State
+# Contributing to NazoState
 
 ## Reporting a bug
 

@@ -114,7 +114,7 @@ def generate(target, tls=False):
         raise ValueError("Missing Boost.Geometry attribution")
     sections[attribution].add("Boost.Geometry")
     variant = "TLS" if tls else "default"
-    result = [f"Nazo-State server | {target}\nThird-party notices for the {variant} build, including build tools.\n"
+    result = [f"NazoState server | {target}\nThird-party notices for the {variant} build, including build tools.\n"
               "Crate labels indicate the license selected for distribution. Additional upstream texts are retained."]
     for text, names in sections.items():
         result.append("\n".join(sorted(names)) + "\n\n" + text)

@@ -1,6 +1,6 @@
-# Nazo-State
+# NazoState
 
-Nazo-State 是嵌入式 Rust 数据库与共享同一存储语义的 RESP 服务。根目录是虚拟 Cargo 工作区，默认成员 `crates/nazo-state/` 持有存储核心，服务端负责协议与宿主生命周期。
+NazoState 是嵌入式 Rust 数据库与共享同一存储语义的 RESP 服务。根目录是虚拟 Cargo 工作区，默认成员 `crates/nazo-state/` 持有存储核心，服务端负责协议与宿主生命周期。
 
 ## 工程边界
 
