@@ -59,8 +59,12 @@ def open_page(browser, arch):
         const key = Uint8Array.of(1);
         db.set(key, key);
         const first = db.get(key);
+        const users = await bindings.open();
+        users.set("用户", { id: 7 });
         // Detach both cached views. Exercise addresses above 4 GiB on Memory64.
         memory.grow(arch === "wasm64" ? 65536n : 1);
+        if (users.get("用户").id !== 7) throw Error("UTF-8 key after memory growth");
+        users.close();
         assertValue(1);
         // Separate bindings can share an imported JS helper but never a memory view.
         const other = await import(`./${arch}/browser.js?second`);

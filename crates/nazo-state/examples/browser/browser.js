@@ -65,28 +65,23 @@ function buffered(bindings, memory) {
         return bytes;
     }
 
-    // Stage string keys directly in Wasm. Only the slow path allocates key bytes.
-    function stage(dst, key) {
-        if (typeof key === "string") {
+    // Borrow the input prefix only when the whole call fits. A fallback
+    // allocation can grow Wasm memory and detach a borrowed key.
+    function keyBytes(key, extra = 0) {
+        if (typeof key !== "string") throw TypeError("Expected a string key");
+        if (!busy && key.length + extra <= capacity) {
+            const dst = view();
             const { read, written } = encoder.encodeInto(key, dst);
-            return read === key.length ? written : -1;
+            if (read === key.length && written + extra <= capacity) return dst.subarray(0, written);
         }
-        if (key.length === undefined) throw TypeError("Expected a string or byte key");
-        if (key.length > capacity) return -1;
-        dst.set(key);
-        return key.length;
+        return utf8.encode(key);
     }
 
-    function raw(key) {
-        return typeof key === "string" ? utf8.encode(key) : key;
-    }
-
-    function withKey(store, method, fallback, key) {
-        if (busy) return fallback.call(store, raw(key));
+    function withKey(store, method, key, len) {
         busy = true;
         try {
-            const len = stage(view(), key);
-            return len < 0 ? fallback.call(store, raw(key)) : method.call(store, input, len);
+            view().set(key);
+            return method.call(store, input, len);
         } finally {
             busy = false;
         }
@@ -95,13 +90,12 @@ function buffered(bindings, memory) {
     return Base => {
         class Bytes extends Base {
             set(key, value, ttl) {
-                if (busy) return super.set(raw(key), value, ttl);
+                const n = key.length, end = n + value.length;
+                if (busy || end > capacity) return super.set(key, value, ttl);
                 busy = true;
                 try {
                     const dst = view();
-                    const n = stage(dst, key);
-                    const end = n + value.length;
-                    if (n < 0 || end > capacity) return super.set(raw(key), value, ttl);
+                    dst.set(key);
                     dst.set(value, n);
                     return super.putFrom(input, n, end, ttl);
                 } finally {
@@ -110,21 +104,30 @@ function buffered(bindings, memory) {
             }
 
             get(key) {
-                return withKey(this, super.getFrom, super.get, key);
+                const len = key.length;
+                if (busy || len > capacity) return super.get(key);
+                return withKey(this, super.getFrom, key, len);
             }
 
             delete(key) {
-                return withKey(this, super.deleteFrom, super.delete, key);
+                const len = key.length;
+                if (busy || len > capacity) return super.delete(key);
+                return withKey(this, super.deleteFrom, key, len);
             }
         }
         class Values extends Bytes {
             set(key, value, ttl) {
-                super.set(key, this.codec.encode(value), ttl);
+                const bytes = this.codec.encode(value);
+                super.set(keyBytes(key, bytes.length), bytes, ttl);
             }
 
             get(key) {
-                const value = super.get(key);
+                const value = super.get(keyBytes(key));
                 return value === undefined ? undefined : this.codec.decode(value);
+            }
+
+            delete(key) {
+                return super.delete(keyBytes(key));
             }
         }
         return { Bytes, Values };

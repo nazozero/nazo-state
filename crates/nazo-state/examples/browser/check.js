@@ -66,6 +66,9 @@ export async function check() {
         users.set(key, "value");
         assert(users.get(key) === "value" && users.delete(key), "UTF-8 key boundary");
     }
+    const large = "x".repeat(131073);
+    users.set("large", large);
+    assert(users.get("large") === large, "large JSON fallback");
     users.close();
     users.close();
     rejects(() => users.get("closed"), "closed store");
