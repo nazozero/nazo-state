@@ -79,3 +79,26 @@ fn actual_countmin_payload_follows_compiled_capability() {
         );
     }
 }
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn time_series_aggregation_id_must_not_wrap_to_sum() {
+    // Version 0, no labels, one rule, no samples.
+    let decode = |id| {
+        let mut data = Vec::new();
+        module::put_bytes(&mut data, b"src");
+        for n in [0, 256, 0, 1] {
+            module::put_unsigned(&mut data, n);
+        }
+        module::put_bytes(&mut data, b"dst");
+        for n in [60, id, 0] {
+            module::put_unsigned(&mut data, n);
+        }
+        module::put_double(&mut data, 0.);
+        module::put_unsigned(&mut data, 0);
+        data.push(0);
+        timeseries::load_version(0, &mut data.as_slice(), &mut 4096)
+    };
+    decode(3).unwrap();
+    assert!(decode((1 << 32) + 3).is_err());
+}

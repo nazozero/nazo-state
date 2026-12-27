@@ -51,7 +51,8 @@ def verify(raw, unpacked, root, runner):
         assert c.request("GET", "test") == ["$", b"memory".hex()]
         assert c.request("ZADD", "z", 1, "a") == [":", "1"]
         assert c.request("ZRANGEBYSCORE", "z", 0, 3, "LIMIT", 1 << 32, 1) == ["*", []]
-        assert c.request("XADD", "s", "9007199254740993-1", "f", "v")[0] == "$"
+        assert c.request("ZPOPMIN", "z", 1 << 32) == ["*", [["$", b"a".hex()], ["$", b"1".hex()]]]
+        assert c.request("XADD", "s", "MAXLEN", 1 << 32, "9007199254740993-1", "f", "v")[0] == "$"
         assert c.request("JSON.SET", "j", "$", '{"n":1}') == OK
         # Both stream IDs and module IDs must survive the RDB length encoding.
         for key in ("s", "j"):

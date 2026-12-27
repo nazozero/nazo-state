@@ -76,8 +76,10 @@ pub(super) fn run(
         }
         let mut rng = Random::new();
         if name == b"SPOP" {
-            let take = usize::try_from(requested)
-                .map_err(|_| invalid("ERR value is out of range, must be positive"))?;
+            if requested < 0 {
+                return Err(invalid("ERR value is out of range, must be positive"));
+            }
+            let take = super::count_limit(requested);
             let values = db.spop_count(a.at(1), take, |limit| rng.next(limit))?;
             if n == 2 {
                 item(out, values.first().map(Vec::as_slice), ver)
@@ -208,8 +210,7 @@ pub(super) fn run(
         if name == b"HSCAN" && opt.eq_ignore_ascii_case(b"NOVALUES") {
             values = false
         } else if opt.eq_ignore_ascii_case(b"COUNT") {
-            limit = integer::<usize>(opts.next().ok_or_else(|| invalid("ERR syntax error"))?)
-                .map_err(|_| invalid("ERR value is not an integer or out of range"))?;
+            limit = super::parse_limit(opts.next().ok_or_else(|| invalid("ERR syntax error"))?)?;
             if limit == 0 {
                 return Err(invalid("ERR syntax error"));
             }

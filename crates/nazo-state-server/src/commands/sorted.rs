@@ -185,7 +185,7 @@ pub(super) fn run(
         b"ZPOPMIN" | b"ZPOPMAX" if n == 2 || n == 3 => {
             let take = a
                 .get(2)
-                .map(integer::<usize>)
+                .map(super::parse_limit)
                 .transpose()
                 .map_err(|_| invalid("ERR value is out of range, must be positive"))?
                 .unwrap_or(1);
