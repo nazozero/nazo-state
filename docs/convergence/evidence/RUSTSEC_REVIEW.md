@@ -51,7 +51,7 @@ semver 1.0.28, spin 0.9.9 and stable_deref_trait 1.2.1.
 
 All entries below are unwithdrawn at the fixed database commit. The nine
 heapless entries are classified by RustSec as `informational = "unsound"`;
-that is not evidence that they are harmless. No exploit of Nazo-State was
+that is not evidence that they are harmless. No exploit of NazoState was
 demonstrated.
 
 | Advisory | Original package | Function/issue scope in database |
@@ -104,7 +104,7 @@ The atomic-polyfill dependency is target-specific; its lockfile warning is not
 a claim that it executed on x86_64. Postcard's registry manifest declares
 `default = ["heapless-cas"]` separately from `use-std = ["serde/std", "alloc"]`.
 
-Nazo-State's production references are `postcard::to_stdvec`,
+NazoState's production references are `postcard::to_stdvec`,
 `postcard::take_from_bytes` and the error type. The installed, checksummed
 postcard 1.2.0 source shows `to_stdvec` forwards to the allocator-backed Vec
 serializer, and `take_from_bytes` deserializes a byte slice. These engine calls
