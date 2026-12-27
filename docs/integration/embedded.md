@@ -49,10 +49,16 @@ checkpoints and subsequent writes between x86_64, i686 and ARMv7 Linux. It uses
 the target linkers and runners configured in [CI](../../.github/workflows/ci.yml).
 Android, iOS and OpenHarmony on ARM64 have compile checks. The
 [mobile tests](../../tools/acceptance/mobile.sh) run Rust test executables on
-an x86_64 Android emulator and an ARM64 iOS Simulator. They exchange WAL files
-in both directions with the host and reopen after a process exits immediately
-after sync without dropping the store. Verify app sandbox access and filesystem
-durability on the deployment device.
+an x86_64 Android emulator and an ARM64 iOS Simulator. They exchange complete store
+directories (including checkpoint generations) with the host in both directions
+and reopen after a process exits immediately after sync without dropping the store.
+
+On Android and iOS, place the store below an existing, durable app directory.
+Opening a writer syncs the immediate parent and all newly created names. It
+continues up the accessible ancestor chain until the sandbox denies opening
+a higher directory. All sync failures propagate. The simulator checks run
+standalone Rust binaries. Verify app permissions and power-loss durability
+on the deployment device.
 
 Install `@nazozero/nazo-state` with npm. Its single ESM entry includes TypeScript
 declarations for windows and dedicated workers. The browser package includes `wasm32-unknown-unknown` and `wasm64-unknown-unknown`.

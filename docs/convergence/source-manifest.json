@@ -1658,8 +1658,8 @@
       "sha256": "6f5dea6826466e58e97bd5ac3fcda58aade91e312425e31aae6fe2df695c5533"
     },
     "crates/nazo-state/src/journal.rs": {
-      "bytes": 21280,
-      "sha256": "dbb1e0adc7a8cf4416eb95556adae1d160dd6ac7f82e1dc970b046166f4ac945"
+      "bytes": 21919,
+      "sha256": "830f434777c599fa380609390fa32b8147186a566b7a1ed0ac22e668f5c2c8d9"
     },
     "crates/nazo-state/src/journal/fixed.rs": {
       "bytes": 8992,
@@ -2810,8 +2810,8 @@
       "sha256": "64b581e7ad66a492d1a29da35b9fbc7ae02a568a7cce5bdaec52829e1ca914bc"
     },
     "docs/integration/embedded.md": {
-      "bytes": 14526,
-      "sha256": "e270b1bec3a871c6e955d8445f9b9fb6cb333f6aa8dc58b4a1f95a8f56f3a26c"
+      "bytes": 14906,
+      "sha256": "3c0d31b76aaa9f2093d12bb2914f51bd24b5627605567e812d73d54cd090c741"
     },
     "docs/milestones/native-semantics.md": {
       "bytes": 10851,
@@ -2914,8 +2914,8 @@
       "sha256": "1a29adce2ddbb58370037b876dc402f7bb604bec346ad74f1d5f70f984188b78"
     },
     "tools/acceptance/mobile.sh": {
-      "bytes": 2067,
-      "sha256": "b70a019514a7f17b8995782af714891493e95126d147d9ee4d87d7e187e79cdc"
+      "bytes": 2119,
+      "sha256": "15ecf4212f763f65153aa28680e9ec11feb9dc4cda05de6ff18461221f8d6d01"
     },
     "tools/acceptance/owned_many_wal_probe.c": {
       "bytes": 2972,

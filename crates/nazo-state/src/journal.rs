@@ -607,8 +607,21 @@ fn create_directory(path: &Path) -> io::Result<PathBuf> {
     // retry that directory already exists, so `missing` cannot establish which
     // names are durable. Re-establish the ancestor chain before returning a
     // writer; the WAL and its containing directory are synced by `open`.
-    for parent in path.ancestors().skip(1) {
-        open_directory(parent)?.sync_all()?;
+    for (depth, parent) in path.ancestors().skip(1).enumerate() {
+        match open_directory(parent) {
+            Ok(directory) => directory.sync_all()?,
+            // Mobile apps can traverse system directories outside their container
+            // without being allowed to open them. Always sync at least the parent
+            // and every directory containing a name created during this open.
+            Err(error)
+                if cfg!(any(target_os = "android", target_os = "ios"))
+                    && error.kind() == io::ErrorKind::PermissionDenied
+                    && depth >= missing.len().max(1) =>
+            {
+                break;
+            }
+            Err(error) => return Err(error),
+        }
     }
     Ok(path)
 }
