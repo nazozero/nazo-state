@@ -1,74 +1,202 @@
-# NazoState for browsers
+# NazoState for the browser
 
-Install with `npm install @nazozero/nazo-state`. The package includes TypeScript
-declarations and automatically loads one WebAssembly module (wasm32 or wasm64).
+Save a draft offline, pick it up after a reload, and tell another tab it changed.
+NazoState is an embedded key-value database for JavaScript and TypeScript.
+It runs inside the browser using WebAssembly. You don't need a database server
+or a network connection to read and write local data.
 
-```js
-import * as NazoState from "@nazozero/nazo-state";
+- **Temporary state** — use synchronous reads and writes with optional per-key expiry.
+- **Persistent data** — open a named database in the browser's Origin Private File System (OPFS).
+- **Multiple tabs** — share a database and send live updates with Pub/Sub.
+- **Event history** — append to a stream and read it back later, even if nobody was listening.
 
-const db = await NazoState.open();
-db.set("alice", { name: "Alice", age: 27 });
-console.log(db.get("alice")); // { name: "Alice", age: 27 }
-db.delete("alice");
-db.close();
+## Install
+
+```sh
+npm install @nazozero/nazo-state
 ```
 
-## Share a named database across tabs
+The package includes ES modules, TypeScript declarations, and both WebAssembly
+builds. `open()` loads the one your browser supports (wasm32 or wasm64).
+Run the examples in a browser module. For Vite, see [Bundling](#bundling).
 
-Open the same name on pages of the same origin and storage partition. Run
-the subscriber first. Each page can close its own connection independently.
+## Save a draft across reloads
 
-```js
-// Page B
-import * as NazoState from "@nazozero/nazo-state";
-
-const db = await NazoState.open("app");
-const unsubscribe = await db.subscribe("login", user => console.log(user));
-// Later, await unsubscribe() or await db.close().
-```
+Run this example on HTTPS or localhost in a browser with OPFS, Web Locks, and
+module SharedWorker support. Reload the page to see the previous draft.
 
 ```js
-// Page A
-import * as NazoState from "@nazozero/nazo-state";
+import { open } from "@nazozero/nazo-state";
 
-const db = await NazoState.open("app");
-const user = { name: "Alice" };
-await db.set("alice", user, 60_000); // optional TTL in milliseconds
-await db.publish("login", user);
-await db.close();
+const db = await open("notebook");
+try {
+  const draft = await db.get("draft:1");
+  console.log(draft?.text ?? "No draft yet");
+  await db.set("draft:1", { text: "Meet at the library", savedAt: Date.now() });
+} finally {
+  await db.close();
+}
 ```
 
-Page B can now read `await db.get("alice")`. Use Stream commands for events
-that must survive a disconnect. Named databases require a secure context
-with OPFS and Web Locks. Pages also require module SharedWorker support.
+In an editor, keep the handle open across edits and close it when you're done.
+A named database is local to the browser's storage partition. It doesn't sync
+across devices. Browser quotas, eviction, and clearing site data still apply.
 
-| Where | Open | Operations |
+## Choose where the data lives
+
+| Open with | Where it runs | Reads and writes | Lifetime |
+| --- | --- | --- | --- |
+| `await open()` | Page or worker | Synchronous | Private to this handle |
+| `await open("notebook")` | Page | Asynchronous | Persistent, shared across tabs |
+| `await open("notebook")` | Dedicated worker | Synchronous | Persistent, exclusive access |
+
+Use either shared page access or direct worker access for a given name at a
+time. If persistent storage is unavailable, opening a named database rejects
+so you can decide whether to offer an in-memory session.
+
+### Cache a result for one minute
+
+```js
+import { open } from "@nazozero/nazo-state";
+
+const cache = await open();
+try {
+  cache.set("search:maps", ["Atlas", "Street map"], 60_000);
+  console.log(cache.get("search:maps")); // ["Atlas", "Street map"]
+  cache.delete("search:maps");
+  console.log(cache.get("search:maps")); // undefined
+} finally {
+  cache.close();
+}
+```
+
+The third argument to `set` is an optional TTL in milliseconds.
+Missing, deleted, and expired keys return `undefined`.
+
+## Notify another tab
+
+Open two tabs on the same origin, in the same storage partition, using the
+same worker URL. Run the listener first.
+
+**Tab A** — listen for saves. Leave the connection open.
+
+```js
+import { open } from "@nazozero/nazo-state";
+
+const db = await open("notebook");
+const unsubscribe = await db.subscribe("draft:saved", ({ key }) => {
+  console.log("Draft changed", key);
+});
+
+// When the view closes, call await unsubscribe() and await db.close().
+```
+
+**Tab B** — save the draft before sending the notification.
+
+```js
+import { open } from "@nazozero/nazo-state";
+
+const db = await open("notebook");
+try {
+  const key = "draft:1";
+  await db.set(key, { text: "Meet at noon", savedAt: Date.now() });
+  await db.publish("draft:saved", { key });
+} finally {
+  await db.close();
+}
+```
+
+Tab A logs `Draft changed draft:1` and can read the new value with
+`await db.get("draft:1")`. Pub/Sub delivers live notifications. A tab that was
+closed can still read the saved draft, but it won't receive old notifications.
+
+## Keep a replayable event log
+
+When you need every edit, append events to a named stream. Stream keys,
+field names, and values are bytes. The included `utf8` and `json` codecs
+handle conversion. Entry IDs are strings to preserve precision.
+
+```js
+import { open, utf8, json } from "@nazozero/nazo-state";
+
+const db = await open("notebook");
+try {
+  const stream = utf8.encode("edits");
+  const id = await db.xadd(stream, [
+    utf8.encode("edit"), json.encode({ key: "draft:1", action: "save" }),
+  ]);
+  const [[, fields]] = await db.xrange(stream, id, id);
+  console.log(json.decode(fields[1])); // { key: "draft:1", action: "save" }
+} finally {
+  await db.close();
+}
+```
+
+Use `xread` to read from several streams, `xtrim` to cap history, and
+`xreadgroup` with `xack` to track work across consumers.
+
+## TypeScript and value formats
+
+String keys and JSON values are the default. Give `open` a type parameter
+for editor completion and compile-time checks.
+
+```ts
+import { open } from "@nazozero/nazo-state";
+
+type Draft = { text: string; savedAt: number };
+const db = await open<Draft>("notebook");
+try {
+  const draft: Draft | undefined = await db.get("draft:1");
+  console.log(draft?.text);
+} finally {
+  await db.close();
+}
+```
+
+The type parameter doesn't validate stored values at runtime. Reopen a database
+with the same encoding you used to write it. Stored bytes have no type tags.
+
+| Option | Keys | Values |
 | --- | --- | --- |
-| Window or worker | `open()` | Local memory, synchronous |
-| Window | `open("app")` | Shared OPFS, asynchronous |
-| Dedicated worker | `open("app")` | Direct OPFS, synchronous KV and Stream |
+| `{ encoding: "json" }` | `string` | JSON-serializable values |
+| `{ encoding: "utf8" }` | `string` | `string` |
+| `{ encoding: "bytes" }` | `Uint8Array` | `Uint8Array` |
+| `{ encoding: myCodec }` | `string` | Your type, via `encode(value)` and `decode(bytes)` |
 
-Use either shared or direct access for a given name at a time. Always
-`await db.close()` on named handles.
+## Durability and maintenance
 
-Batch concurrent calls with `await`. A shared handle permits 512 outstanding
-requests and 512 undelivered notifications. Each database admits 2,048 requests.
-Overload rejects with `Shared database busy` before execution or broadcast.
-Close remains available. After a WAL failure, close the handle and reopen
-the database to recover.
+Named databases write changes to a local write-ahead log. Choose a policy
+with `await open("notebook", { durability: "sync" })`. All connections to
+the same database must agree on the policy.
 
-Keys are strings and values use JSON by default. Missing keys return
-`undefined`. In TypeScript, use `NazoState.open<User>("app")` for a known
-record shape. The type parameter does not validate stored data at runtime.
+| Policy | When a write completes |
+| --- | --- |
+| `"write"` (default) | After the OPFS write. Use `await db.flush()` for an explicit flush. |
+| `"sync"` | After the write and its flush. |
+| `"everysec"` | After the write. A timer flushes dirty data about once a second, subject to browser scheduling. |
 
-- Use `open({ encoding: "bytes" })` for Uint8Array keys and values in memory.
-- Use `open("app", { encoding: "utf8" })` for plain string values on disk.
-- Reopen existing data with its original encoding. The WAL stores bytes
-  without added type tags.
+- `await db.close()` flushes pending writes and releases your connection.
+- `await db.checkpoint()` compacts the log. It requires OPFS `move()` support
+  and enough free space for a temporary snapshot.
+- If the writer disappears during a mutation, check the stored result before
+  retrying. After a log write or flush failure, close and reopen the database.
+- Keep concurrent requests bounded. A shared handle allows 512 pending requests
+  and 512 undelivered notifications. A database admits 2,048 requests.
+  If you get `Shared database busy`, let outstanding work finish.
 
-Bundle the package with support for dynamic imports and asset URLs relative to
-`import.meta.url`, or serve the unpacked directory intact and import `./index.js`.
-For a Vite production build with a worker, set `worker: { format: "es" }`
-in the Vite config so the worker can load the selected module.
-See the [browser guide](https://github.com/nazozero/nazo-state/blob/main/docs/integration/embedded.md)
-for durability, checkpoints, streams and Pub/Sub.
+## Bundling
+
+Use a bundler that preserves dynamic imports and asset URLs relative to
+`import.meta.url`. For Vite production builds, enable ES module workers in
+`vite.config.js`.
+
+```js
+export default {
+  worker: { format: "es" },
+};
+```
+
+Without a bundler, serve the unpacked package directory intact over HTTP(S)
+and import `open` from its `index.js`. Serve `.wasm` files as `application/wasm`.
+
+[Browser API types](https://github.com/nazozero/nazo-state/blob/main/crates/nazo-state/examples/browser/npm/index.d.ts) · [Report an issue](https://github.com/nazozero/nazo-state/issues) · [Apache-2.0](https://github.com/nazozero/nazo-state/blob/main/LICENSE)

@@ -1618,8 +1618,8 @@
       "sha256": "50e33620e045265c4ec53339ce36be8ded1b4d42e1fff22149456d8d7fb6c758"
     },
     "crates/nazo-state/examples/browser/npm/README.md": {
-      "bytes": 2951,
-      "sha256": "470e3865831d4a49e0a7fd871a2947bf1f50f67065fd6130d2e5fed2e93da79d"
+      "bytes": 7261,
+      "sha256": "26792d58252e568892a6a3ec03a2d044b073f1c8c3d4c5b491435848d217ee49"
     },
     "crates/nazo-state/examples/browser/npm/index.d.ts": {
       "bytes": 2417,
@@ -1630,8 +1630,8 @@
       "sha256": "ed9a3f05682233f2d6561bc95bbf63f695a3cd83f72aa264888704b426c05d42"
     },
     "crates/nazo-state/examples/browser/npm/package.json": {
-      "bytes": 581,
-      "sha256": "16f878ea4544e9ca2030c4d4498e0dd5561ec504ea278c52de5d4899a7b5c9e7"
+      "bytes": 1325,
+      "sha256": "e3601bc3e0afc50898a64254dae8b11bdd1ed2b2bf54038761ff0c607c6b24ac"
     },
     "crates/nazo-state/examples/browser/opfs.js": {
       "bytes": 4988,
@@ -4152,5 +4152,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "51fd1bb5129d40ea760fdc64c3dfa831db6994ec"
+  "upstream_main": "6d502541f7cd908b0fbfa79c0542f6c02d53b210"
 }
