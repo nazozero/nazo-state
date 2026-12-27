@@ -29,7 +29,7 @@ fn verify<const SYNC: bool>(store: &PersistentStore<SYNC>, updated: bool) -> io:
 
 fn phase(dir: &Path, action: &str) -> io::Result<()> {
     match action {
-        "write" => {
+        "write" | "write-exit" => {
             let store = WriteStore::open_with_shards(dir, 4)?;
             store.put(b"blob", &vec![0xa5; 131073], None)?;
             store.put(
@@ -55,6 +55,10 @@ fn phase(dir: &Path, action: &str) -> io::Result<()> {
             };
             assert_eq!(db.visit_xreadgroup(b"events", request, |_, _| Ok(()))?, 1);
             store.written_prefix()?.sync()?;
+            if action == "write-exit" {
+                // Exit with a distinctive status before the store's destructor runs.
+                std::process::exit(75);
+            }
         }
         "checkpoint" => {
             let store = DurableStore::open_with_shards(dir, 8)?;
@@ -74,7 +78,7 @@ fn phase(dir: &Path, action: &str) -> io::Result<()> {
             store.put(b"web", b"native", None)?;
             store.export_wal(fs::File::create_new(dir.join("export.wal"))?)?;
         }
-        "read" => verify(&WriteStore::open_with_shards(dir, 2)?, true)?,
+        "read" | "reopen" => verify(&WriteStore::open_with_shards(dir, 2)?, action == "read")?,
         _ => panic!("unexpected phase"),
     }
     Ok(())

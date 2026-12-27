@@ -10,8 +10,8 @@
       "sha256": "6d7196a18fccd23da959aecc280981e49c5158114e3887d0a98b1f8062709f3d"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 19377,
-      "sha256": "4bd8b87a68770ea49ec4d08e5bc2c4882fb146a74fa15dadc3c906f48b439cff"
+      "bytes": 20930,
+      "sha256": "de071abe2968f791082662dd217986bbe2aebdfb9b2f9768a111903c9013f182"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 23709,
@@ -2142,8 +2142,8 @@
       "sha256": "3c99fa4295637cf48e2c410268670a93e1ff9e66457d33a8fe358d2ee22b97b7"
     },
     "crates/nazo-state/tests/cross_recovery.rs": {
-      "bytes": 3634,
-      "sha256": "af9a5bf3606d127e54b03bc4627506890ce689a014b4b0501d0f322c3540a7e5"
+      "bytes": 3852,
+      "sha256": "bfc2d78cd31a48e02f4445b1fc2b636edba34ca3482c5adb808b335ce74af412"
     },
     "crates/nazo-state/tests/databases.rs": {
       "bytes": 4038,
@@ -2810,8 +2810,8 @@
       "sha256": "64b581e7ad66a492d1a29da35b9fbc7ae02a568a7cce5bdaec52829e1ca914bc"
     },
     "docs/integration/embedded.md": {
-      "bytes": 14225,
-      "sha256": "907305aa89827274a585bdb92ce637a0ebd3f750b530f9d9ffefeb9c9b364e07"
+      "bytes": 14526,
+      "sha256": "e270b1bec3a871c6e955d8445f9b9fb6cb333f6aa8dc58b4a1f95a8f56f3a26c"
     },
     "docs/milestones/native-semantics.md": {
       "bytes": 10851,
@@ -2912,6 +2912,10 @@
     "tools/acceptance/directory_sync_probe.c": {
       "bytes": 1439,
       "sha256": "1a29adce2ddbb58370037b876dc402f7bb604bec346ad74f1d5f70f984188b78"
+    },
+    "tools/acceptance/mobile.sh": {
+      "bytes": 2067,
+      "sha256": "b70a019514a7f17b8995782af714891493e95126d147d9ee4d87d7e187e79cdc"
     },
     "tools/acceptance/owned_many_wal_probe.c": {
       "bytes": 2972,

@@ -47,7 +47,11 @@ a host buffer. Oversized images may require a 64-bit host for recovery.
 The [round-trip check](../../tools/acceptance/cross-recovery.sh) exchanges WAL,
 checkpoints and subsequent writes between x86_64, i686 and ARMv7 Linux. It uses
 the target linkers and runners configured in [CI](../../.github/workflows/ci.yml).
-Android, iOS and OpenHarmony on ARM64 have compile checks. Verify filesystem
+Android, iOS and OpenHarmony on ARM64 have compile checks. The
+[mobile tests](../../tools/acceptance/mobile.sh) run Rust test executables on
+an x86_64 Android emulator and an ARM64 iOS Simulator. They exchange WAL files
+in both directions with the host and reopen after a process exits immediately
+after sync without dropping the store. Verify app sandbox access and filesystem
 durability on the deployment device.
 
 Install `@nazozero/nazo-state` with npm. Its single ESM entry includes TypeScript
