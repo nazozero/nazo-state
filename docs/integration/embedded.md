@@ -50,7 +50,8 @@ the target linkers and runners configured in [CI](../../.github/workflows/ci.yml
 Android, iOS and OpenHarmony on ARM64 have compile checks. Verify filesystem
 durability on the deployment device.
 
-The browser package includes `wasm32-unknown-unknown` and `wasm64-unknown-unknown`.
+Install `@nazozero/nazo-state` with npm. Its single ESM entry includes TypeScript
+declarations for windows and dedicated workers. The browser package includes `wasm32-unknown-unknown` and `wasm64-unknown-unknown`.
 Both use Web Crypto for hash seeds and web-time for clocks.
 Use `web_time::Instant` for absolute deadlines. Keep each store in a single
 window or worker with Web Crypto and performance.now available. A plain Store lives
@@ -65,7 +66,7 @@ patch or global compiler flags are required. Memory64 enables wider addressing,
 but available memory still depends on the browser and device.
 
 Run the [example](../../crates/nazo-state/examples/browser.rs) from the repository
-root with a wasm-bindgen CLI matching the wasm-bindgen version in Cargo.lock.
+root with Node 24, npm, Python 3.11+ and a wasm-bindgen CLI matching the wasm-bindgen version in Cargo.lock.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -77,14 +78,28 @@ python3 -m http.server 8789 --bind 127.0.0.1 --directory target/web
 
 Open [the smoke test](http://127.0.0.1:8789/browser.html). It runs the
 [same checks](../../crates/nazo-state/examples/browser/check.js) in a window and
-a module worker with independent instances. Deploy the contents of `target/web` (or the
-`nazo-state-browser` CI artifact) with both subdirectories intact. The loader
+a module worker with independent instances. To self-host, import `./index.js`
+from `target/web` with both subdirectories intact. The loader
 validates a minimal Memory64 module before importing only the matching bindings.
 Unsupported engines select wasm32. A download or initialization failure is
 reported to the caller. Await `init()` before using the exported classes.
 Use static named imports as below, or read classes from the module namespace
 after initialization. Keep the generated `snippets/` directory under each
 architecture. Both widths use the same WAL and OPFS directory.
+
+Run `npm pack ./target/web` to reproduce the `nazo-state-browser` CI archive.
+Install the resulting `.tgz` directly with npm to test a pending release.
+The [release workflow](../../.github/workflows/release.yml) uses the server's
+`v<workspace version>` tag. After the server release succeeds it publishes the
+same archive verified in Chromium. Stable versions use `latest`, prereleases use
+`next`. Pull requests and manual runs never publish.
+
+For the first publication, set a temporary GitHub Actions secret `NPM_TOKEN`
+with publish access to the `@nazozero` scope and permission for unattended
+publishing. Then register `nazozero/nazo-state` and workflow `release.yml` as an
+[npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) before the
+next release and revoke and remove the bootstrap token. The publish job has
+OIDC permission and needs no stored token once trusted publishing is configured.
 
 The automatic loader shares one 8 KiB input buffer across Store and WalStore
 instances in the same module. For synchronous put, get and delete it stages
@@ -96,11 +111,10 @@ Returned byte arrays are independent copies and remain valid after writes,
 memory growth and store disposal. Direct imports of an architecture's bindings
 support `initSync` and use the ordinary input path.
 
-The optional values.js module provides explicit codecs.
+Use explicit codecs for typed views. Decoding JSON yields `unknown`.
 
 ```js
-import init, { Store, PubSub } from "./browser.js";
-import { typed, utf8, json } from "./values.js";
+import init, { Store, PubSub, typed, utf8, json } from "@nazozero/nazo-state";
 
 await init();
 const db = new Store();
@@ -155,9 +169,7 @@ The in-memory Store still works in a window. Opening OPFS never requests
 persistent storage permission and never falls back to memory.
 
 ```js
-import init from "./browser.js";
-import { withOPFS } from "./opfs.js";
-import { typed, json } from "./values.js";
+import init, { withOPFS, typed, json } from "@nazozero/nazo-state";
 
 await init();
 await withOPFS("app", async (db, checkpoint, flush) => {

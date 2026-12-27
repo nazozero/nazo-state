@@ -1,0 +1,53 @@
+name: Browser package
+
+on: workflow_call
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          targets: wasm32-unknown-unknown
+      - name: Build browser example and matching JS bindings
+        run: |
+          cargo check --locked -p nazo-state --target wasm32-unknown-unknown --no-default-features
+          rustup toolchain install nightly-2026-12-26 --profile minimal --component rust-src
+          version=$(python3 -c 'import tomllib; print(next(p["version"] for p in tomllib.load(open("Cargo.lock", "rb"))["package"] if p["name"] == "wasm-bindgen"))')
+          cli="wasm-bindgen-$version-x86_64-unknown-linux-musl"
+          curl -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/$cli.tar.gz" | tar xz "$cli/wasm-bindgen"
+          PATH="$PWD/$cli:$PATH" tools/build-browser.sh
+      - name: Pack, install and check the public TypeScript API
+        run: |
+          archive=$(npm pack ./target/web --silent)
+          npm publish --dry-run --access public --tag next "./$archive"
+          npm install --prefix consumer --ignore-scripts --no-fund --no-audit "./$archive" typescript@5.9.3
+          cp tools/acceptance/browser.mts consumer/
+          cd consumer
+          for lib in DOM WebWorker; do
+            node_modules/.bin/tsc --strict --noEmit --target ES2022 --module NodeNext --lib "ES2022,$lib" browser.mts
+          done
+      - name: Verify installed package and native WAL exchange in Chromium
+        timeout-minutes: 10
+        run: |
+          python3 -m pip install playwright
+          web=consumer/node_modules/@nazozero/nazo-state
+          cp crates/nazo-state/examples/browser.html crates/nazo-state/examples/browser/check.js tools/acceptance/browser-recovery.js "$web/"
+          python3 -m http.server 8789 --bind 127.0.0.1 --directory "$web" &
+          trap 'kill $!' EXIT
+          python3 tools/acceptance/browser_recovery.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nazo-state-browser
+          path: nazozero-nazo-state-*.tgz
+          if-no-files-found: error

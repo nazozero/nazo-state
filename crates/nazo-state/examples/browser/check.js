@@ -1,6 +1,4 @@
-import { withOPFS } from "./opfs.js";
-import { json, typed, utf8 } from "./values.js";
-import init, { Store, PubSub } from "./browser.js";
+import init, { Store, PubSub, json, typed, utf8, withOPFS } from "./index.js";
 
 function assert(ok, label) {
     if (!ok) throw Error(label);

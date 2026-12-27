@@ -53,7 +53,7 @@ def open_page(browser, arch):
     expect(page.locator("output")).to_have_text("Passed", timeout=15000)
     assert loaded == {f"http://127.0.0.1:8789/{arch}/browser_bg.wasm"}, loaded
     page.evaluate("""async arch => {
-        const bindings = await import("./browser.js");
+        const bindings = await import("./index.js");
         const {memory} = await bindings.default();
         const db = new bindings.Store();
         const key = Uint8Array.of(1);

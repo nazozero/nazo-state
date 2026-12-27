@@ -1,7 +1,5 @@
 // Module worker served beside the browser example by the acceptance job.
-import init from "./browser.js";
-import { withOPFS } from "./opfs.js";
-import { typed, utf8 } from "./values.js";
+import init, { typed, utf8, withOPFS } from "./index.js";
 
 onmessage = ({data}) => exchange(data).catch(error => postMessage(error.stack));
 
