@@ -233,6 +233,10 @@ subscriptions and flushes pending writes. If the hosting page leaves, a remainin
 client starts a new writer on demand and recovers the same WAL. A read interrupted
 by owner loss can be retried once. A rejected mutation may have already committed.
 The adapter never retries it automatically. This includes consumer-group delivery.
+After a persistence failure, close the affected handle and reopen the database.
+Any page can reopen it, even if the original host is still connected. The new
+connection retires the failed writer before recovering the WAL. Other pages
+keep their subscriptions and use the recovered writer for subsequent commands.
 
 ### Direct browser persistence with OPFS
 

@@ -34,10 +34,8 @@ async function attach(client) {
     catch (error) { lost(client); throw error; }
 }
 
-async function disconnect(client) {
-    if (!clients.delete(client)) return;
-    if (!writer) return;
-    if (writer.client !== client) return request("flush");
+async function closeWriter() {
+    const { client } = writer;
     try { await request("close"); }
     finally { lost(client); }
 }
@@ -55,12 +53,22 @@ async function execute(client, method, args) {
                 clients.delete(client);
                 client.port.close();
             });
-            if (!writer) await attach(client);
+            // A peer may reopen while the fenced owner's page is still alive.
+            // Wait for close to release the OPFS lock even when it reports the fence.
+            if (writer) {
+                try { await request("healthy"); }
+                catch {
+                    if (writer) await closeWriter().catch(() => {});
+                }
+            }
+            if (!writer && !client.gone) await attach(client);
             if (client.gone) throw Error("Page disconnected");
             clients.add(client);
             return;
         }
-        case "close": return disconnect(client);
+        case "close":
+            if (!clients.delete(client) || !writer) return;
+            return writer.client === client ? closeWriter() : request("flush");
         case "subscribe": client.subs.set(args[1], args[0]); return;
         case "unsubscribe": client.subs.delete(args[0]); return;
         case "publish": {

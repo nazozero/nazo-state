@@ -97,6 +97,35 @@ def open_page(browser, arch):
     return page
 
 
+def shared_reopen_after_failure(host, peer):
+    # Only the original host fails. Keep its page and connection alive throughout.
+    def fail_move(route):
+        route.fulfill(content_type="text/javascript", body=route.fetch().text() + """
+            FileSystemFileHandle.prototype.move = () => { throw Error("move failed"); };
+        """)
+
+    host.route("**/owner.js", fail_move, times=1)
+    host.evaluate("""async () => {
+        window.fault = await api.open("fenced");
+        await fault.set("before", 1);
+    }""")
+    assert peer.evaluate("""async () => {
+        const handle = await api.open("fenced");
+        const failed = await handle.checkpoint().then(() => false, e => e.message === "move failed");
+        const fenced = await handle.get("before").then(() => false, () => true);
+        const closed = await handle.close().then(() => false, () => true);
+        return failed && fenced && closed;
+    }""")
+    assert peer.evaluate("""async () => {
+        window.fault = await api.open("fenced");
+        await fault.set("after", 2);
+        return await fault.get("before") === 1;
+    }""")
+    assert host.evaluate("fault.get('after')") == 2
+    host.evaluate("fault.close()")
+    peer.evaluate("fault.close()")
+
+
 def shared_pages(browser, arch):
     context = browser.new_context()
     if arch == "wasm32":
@@ -111,6 +140,7 @@ def shared_pages(browser, arch):
             window.db = await api.open("shared");
         }""")
     a, b, c = pages
+    shared_reopen_after_failure(a, b)
     # Fill the port in one JS turn. Close must drain admitted writes even at capacity.
     assert a.evaluate("""async () => {
         const {maxPending, busy} = await import("./wire.js");

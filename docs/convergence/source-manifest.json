@@ -1614,8 +1614,8 @@
       "sha256": "45c906227ddb6542ef63388206e69839a142b3c26f3cb47ae8e3b503312ef1de"
     },
     "crates/nazo-state/examples/browser/hub.js": {
-      "bytes": 4589,
-      "sha256": "da77dd27bdf2a1b5775332513babe0bf0c4ea29689f4ccf2e8ad677779b16d89"
+      "bytes": 4986,
+      "sha256": "50e33620e045265c4ec53339ce36be8ded1b4d42e1fff22149456d8d7fb6c758"
     },
     "crates/nazo-state/examples/browser/npm/README.md": {
       "bytes": 2951,
@@ -3074,8 +3074,8 @@
       "sha256": "64b581e7ad66a492d1a29da35b9fbc7ae02a568a7cce5bdaec52829e1ca914bc"
     },
     "docs/integration/embedded.md": {
-      "bytes": 18388,
-      "sha256": "a166b6128d9d1dfa4ee060df79b339a1343bffdc51bfdc487443bbc5ce2e2a91"
+      "bytes": 18701,
+      "sha256": "e416927d1ee12f639fc18bdabd2cdb1ee99698d26acc5fea110b25712ec7892f"
     },
     "docs/milestones/native-semantics.md": {
       "bytes": 10851,
@@ -3158,8 +3158,8 @@
       "sha256": "c34f020310b4ca9e6c57aacfe7b2bbfe31b8858dcc653b8e85b4f3e43b639582"
     },
     "tools/acceptance/browser_recovery.py": {
-      "bytes": 10852,
-      "sha256": "f3396ea7f83754f768136ffbe62f1d54cd9180302f2c0296eed58323bd8bb1ce"
+      "bytes": 12127,
+      "sha256": "fcf687031c89d1d6fd8bccc18497e06ba151df43ba95c3ae87cf4d1fc4fd4dad"
     },
     "tools/acceptance/check_directory_sync.py": {
       "bytes": 4992,
