@@ -1,132 +1,36 @@
-name: Server and browser release
+name: Browser package 0.2.1 metadata release
 
 on:
-  pull_request:
-    paths:
-      - .github/workflows/release.yml
-      - tools/pgo/**
   workflow_dispatch:
-  push:
-    tags: ['v*']
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Package ${{ matrix.platform }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {platform: linux-amd64, runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu}
-          - {platform: linux-arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu}
-          - {platform: windows-amd64, runner: windows-2025, target: x86_64-pc-windows-msvc}
-          - {platform: macos-arm64, runner: macos-15, target: aarch64-apple-darwin}
-          - {platform: macos-amd64, runner: macos-15-intel, target: x86_64-apple-darwin}
-    env:
-      CARGO_PROFILE_RELEASE_DEBUG: '0'
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - name: Check native target and tag
-        shell: bash
-        run: |
-          set -euo pipefail
-          rustup component add llvm-tools-preview
-          rustc -vV | grep -Fx 'host: ${{ matrix.target }}'
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            version=$(python -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["version"])')
-            test "$GITHUB_REF_NAME" = "v$version"
-          fi
-          openssl version
-      - name: Build the standalone TLS server
-        run: python -B tools/pgo/release.py --single-tls
-      - name: Verify binaries, archives, recovery and mTLS
-        run: python -B tools/pgo/distribute.py ${{ matrix.platform }} ${{ matrix.target }}
-      - uses: actions/upload-artifact@v7
-        with:
-          name: release-${{ matrix.platform }}
-          path: dist/*
-          if-no-files-found: error
-          retention-days: 7
-
-  browser:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    uses: ./.github/workflows/browser.yml
-
-  publish:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [build, browser]
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: release-*
-          merge-multiple: true
-          path: dist
-      - name: Check inventory and hash release assets
-        run: |
-          set -euo pipefail
-          cp LICENSE dist/
-          cd dist
-          test "$(find . -type f | wc -l)" = 16
-          for platform in linux-amd64 linux-arm64 macos-amd64 macos-arm64 windows-amd64; do
-            exe='' ext=tar.gz
-            if [[ "$platform" == windows-* ]]; then exe=.exe; ext=zip; fi
-            test -s "nazo-state-server-$platform$exe"
-            test -s "nazo-state-${GITHUB_REF_NAME#v}-$platform.$ext"
-            test -s "THIRD_PARTY_NOTICES-$platform.txt"
-          done
-          sha256sum * > SHA256SUMS
-          sha256sum --check SHA256SUMS
-      - uses: actions/attest-build-provenance@v4
-        with:
-          subject-path: dist/*
-      - name: Stage, download and verify before publishing
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag="$GITHUB_REF_NAME"
-          gh release create "$tag" --draft --verify-tag --title "NazoState $tag" --notes-file "docs/releases/$tag.md" dist/*
-          gh release download "$tag" --dir verify
-          cmp dist/SHA256SUMS verify/SHA256SUMS
-          (cd verify && sha256sum --check SHA256SUMS)
-          gh release edit "$tag" --draft=false
-
   publish-npm:
-    needs: publish
+    if: github.ref == 'refs/heads/release/npm-0.2.1'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       id-token: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@v7
         with:
-          name: nazo-state-browser
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: '24.24.0'
           registry-url: https://registry.npmjs.org
-      - name: Publish the tested browser archive
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Repack the unchanged 0.2.0 browser runtime and verify the tested archive
         run: |
-          version=${GITHUB_REF_NAME#v}
-          tag=latest
-          if [[ "$version" == *-* ]]; then tag=next; fi
-          npm publish --access public --tag "$tag" "./nazozero-nazo-state-$version.tgz"
+          set -euo pipefail
+          curl --retry 3 -fsSL https://registry.npmjs.org/@nazozero/nazo-state/-/nazo-state-0.2.0.tgz -o previous.tgz
+          echo '7f01d9990957600f33637fdda832b354cdee2d454576caba180082c3a5646dc3  previous.tgz' | sha256sum --check
+          mkdir -p target/web
+          tar xzf previous.tgz --strip-components=1 -C target/web
+          cp crates/nazo-state/examples/browser/npm/{README.md,package.json} target/web/
+          (cd target/web && npm pkg set version=0.2.1)
+          npm pack ./target/web
+          echo '16ab9943ddd72f06a30dd563d38f901b35dc36fedae5a33b2be147bfff71494c  nazozero-nazo-state-0.2.1.tgz' | sha256sum --check
+      - name: Publish only the verified npm archive with OIDC
+        run: npm publish --access public --tag latest ./nazozero-nazo-state-0.2.1.tgz

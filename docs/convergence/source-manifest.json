@@ -18,8 +18,8 @@
       "sha256": "c24c4f06568240af380ed45066908071ba9f5820de730676165b14b1af84e4c2"
     },
     ".github/workflows/release.yml": {
-      "bytes": 4567,
-      "sha256": "5347efe3ccb913b7932de62904499c629d485d8d452bae5283955d973e4fe18e"
+      "bytes": 1412,
+      "sha256": "7d56ea93174ce6dbeabad4abff4e762a703ede93312148ba4aac5013371dccfb"
     },
     ".gitignore": {
       "bytes": 296,
@@ -4152,5 +4152,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "6d502541f7cd908b0fbfa79c0542f6c02d53b210"
+  "upstream_main": "5b8b7b8220165bf873b78cdc4d7a8d2d079cf6eb"
 }
