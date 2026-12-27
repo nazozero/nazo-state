@@ -3238,8 +3238,8 @@
       "sha256": "dda0849c5e340e57df2eb82e6997a5b322c75e14cdbe01535a9ecbbb651fd719"
     },
     "tools/pgo/distribute.py": {
-      "bytes": 4409,
-      "sha256": "7f5903b159e84c8406fb61afa382cfe963beda85b8ccb21176890838a43aa3c4"
+      "bytes": 4794,
+      "sha256": "a05f07075ee8c89b6d892c113fd3afd479e6ef0f8faf0856d0830f851ecc39ab"
     },
     "tools/pgo/licenses/i_key_sort-0.10.3.txt": {
       "bytes": 1068,
