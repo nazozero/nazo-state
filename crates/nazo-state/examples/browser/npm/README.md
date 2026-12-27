@@ -13,20 +13,43 @@ db.delete("alice");
 db.close();
 ```
 
-For persistence, give the database a name in a dedicated worker on a secure
-origin. Keep it open for multiple operations. Await close to flush writes and
-release the name before reopening.
+## Share a named database across tabs
+
+Open the same name on pages of the same origin and storage partition. Run
+the subscriber first. Each page can close its own connection independently.
 
 ```js
+// Page B
 import * as NazoState from "@nazozero/nazo-state";
 
 const db = await NazoState.open("app");
-try {
-    db.set("alice", { name: "Alice" }, 60_000); // optional TTL in milliseconds
-} finally {
-    await db.close();
-}
+const unsubscribe = await db.subscribe("login", user => console.log(user));
+// Later, await unsubscribe() or await db.close().
 ```
+
+```js
+// Page A
+import * as NazoState from "@nazozero/nazo-state";
+
+const db = await NazoState.open("app");
+const user = { name: "Alice" };
+await db.set("alice", user, 60_000); // optional TTL in milliseconds
+await db.publish("login", user);
+await db.close();
+```
+
+Page B can now read `await db.get("alice")`. Use Stream commands for events
+that must survive a disconnect. Named databases require a secure context
+with OPFS and Web Locks. Pages also require module SharedWorker support.
+
+| Where | Open | Operations |
+| --- | --- | --- |
+| Window or worker | `open()` | Local memory, synchronous |
+| Window | `open("app")` | Shared OPFS, asynchronous |
+| Dedicated worker | `open("app")` | Direct OPFS, synchronous KV and Stream |
+
+Use either shared or direct access for a given name at a time. Always
+`await db.close()` on named handles.
 
 Keys are strings and values use JSON by default. Missing keys return
 `undefined`. In TypeScript, use `NazoState.open<User>("app")` for a known

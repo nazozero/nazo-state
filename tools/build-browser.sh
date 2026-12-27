@@ -11,7 +11,7 @@ for arch in wasm32 wasm64; do
     wasm-bindgen --target web --out-dir "target/web/$arch" \
         "target/$arch-unknown-unknown/release/examples/browser.wasm"
 done
-cp crates/nazo-state/examples/browser/{browser,opfs,values}.js target/web/
+cp crates/nazo-state/examples/browser/{browser,opfs,values,shared,hub,owner,wire}.js target/web/
 cp LICENSE crates/nazo-state/examples/browser/npm/* target/web/
 version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
 (cd target/web && npm pkg set version="$version")

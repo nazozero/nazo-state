@@ -15,3 +15,12 @@ export const json = {
     },
     decode: bytes => JSON.parse(utf8.decode(bytes)),
 };
+
+export function codecFor(encoding = "json") {
+    if (encoding === "bytes") return null;
+    if (encoding === "json") return json;
+    if (encoding === "utf8") return utf8;
+    if (typeof encoding?.encode !== "function" || typeof encoding?.decode !== "function")
+        throw TypeError("Unknown value encoding");
+    return encoding;
+}

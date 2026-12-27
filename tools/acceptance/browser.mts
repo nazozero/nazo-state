@@ -20,10 +20,12 @@ const count: number | undefined = counters.get("count");
 
 await using db = await NazoState.open("events", { encoding: "bytes", durability: "everysec" });
 const key = NazoState.utf8.encode("events");
-db.set(key, key, 1000);
-const id: string = db.xadd(key, [key, key]);
-db.xrange(key, id, id);
-db.flush();
+await db.set(key, key, 1000);
+const result: typeof globalThis extends { window: unknown } ? Promise<string> : string =
+    db.xadd(key, [key, key]);
+const id = await result;
+await db.xrange(key, id, id);
+await db.flush();
 await db.checkpoint();
 await db.close();
 const bus = new NazoState.PubSub();
@@ -46,3 +48,10 @@ db.free();
 NazoState.open("events", { durability: "async" });
 // @ts-expect-error memory stores do not flush
 users.flush();
+
+declare const shared: NazoState.SharedStore<User>;
+const stop = await shared.subscribe("login", user => user.name);
+const sent: number = await shared.publish("login", { name: "Alice" });
+await stop();
+// @ts-expect-error page reads return promises
+const immediate: User | undefined = shared.get("alice");

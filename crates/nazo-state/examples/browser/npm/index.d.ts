@@ -29,11 +29,22 @@ export interface PersistentStore<V = unknown, K = string> extends KV<V, K>, Asyn
     close(): Promise<void>;
 }
 
+type AsyncMethods<T> = {
+    [P in keyof T]: T[P] extends (...args: infer A) => infer R ? (...args: A) => Promise<Awaited<R>> : never;
+};
+export interface SharedStore<V = unknown, K = string> extends AsyncMethods<PersistentStore<V, K>> {
+    publish(channel: string, message: V): Promise<number>;
+    subscribe(channel: string, listener: (message: V) => void): Promise<() => Promise<void>>;
+}
+
+/** Windows share a database. A dedicated worker owns a direct synchronous handle. */
+type NamedStore<V, K = string> = typeof globalThis extends { window: unknown }
+    ? SharedStore<V, K> : PersistentStore<V, K>;
 type Persistence = { durability?: "write" | "sync" | "everysec" };
 type Encoding<V> = { encoding?: "json" | Codec<V> };
 export function open(options: { encoding: "bytes" }): Promise<Store<Uint8Array, Uint8Array>>;
 export function open(options: { encoding: "utf8" }): Promise<Store<string>>;
 export function open<V = unknown>(options?: Encoding<V>): Promise<Store<V>>;
-export function open(name: string, options: Persistence & { encoding: "bytes" }): Promise<PersistentStore<Uint8Array, Uint8Array>>;
-export function open(name: string, options: Persistence & { encoding: "utf8" }): Promise<PersistentStore<string>>;
-export function open<V = unknown>(name: string, options?: Persistence & Encoding<V>): Promise<PersistentStore<V>>;
+export function open(name: string, options: Persistence & { encoding: "bytes" }): Promise<NamedStore<Uint8Array, Uint8Array>>;
+export function open(name: string, options: Persistence & { encoding: "utf8" }): Promise<NamedStore<string>>;
+export function open<V = unknown>(name: string, options?: Persistence & Encoding<V>): Promise<NamedStore<V>>;

@@ -7,6 +7,11 @@ import tempfile
 
 from playwright.sync_api import expect, sync_playwright
 
+SHARED = """async ([encoded, phase]) => {
+    const { exchange } = await import("./browser-recovery.js");
+    return new Uint8Array(await exchange({wal: Uint8Array.fromBase64(encoded), phase})).toBase64();
+}"""
+
 EXCHANGE = """([encoded, action]) => new Promise((resolve, reject) => {
     const worker = new Worker("./browser-recovery.js", {type: "module"});
     worker.onerror = event => reject(Error(event.message));
@@ -28,9 +33,9 @@ def phase(directory, action):
     )
 
 
-def exchange(page, source, dest, action):
+def exchange(page, source, dest, action, script):
     wal = base64.b64encode(source.read_bytes()).decode()
-    result = page.evaluate(EXCHANGE, [wal, action])
+    result = page.evaluate(script, [wal, action])
     dest.mkdir()
     (dest / "state.wal").write_bytes(base64.b64decode(result))
 
@@ -92,16 +97,102 @@ def open_page(browser, arch):
     return page
 
 
+def shared_pages(browser, arch):
+    context = browser.new_context()
+    if arch == "wasm32":
+        context.route("http://127.0.0.1:8789/browser.js", simulate_no_memory64)
+    pages = [context.new_page() for _ in range(3)]
+    for page in pages:
+        page.goto("http://127.0.0.1:8789/")
+        page.evaluate("""async () => {
+            window.api = await import("./index.js");
+            window.key = api.utf8.encode("stream");
+            window.group = api.utf8.encode("group");
+            window.db = await api.open("shared");
+        }""")
+    a, b, c = pages
+    assert b.evaluate("""async () => {
+        const [raw, text] = await Promise.all([
+            api.open("shared", { encoding: "bytes" }), api.open("shared", { encoding: "utf8" })
+        ]);
+        await text.set("临时", "value");
+        const value = await raw.get(api.utf8.encode("临时"));
+        await Promise.all([text.close(), raw.close()]);
+        return api.utf8.decode(value) === "value";
+    }""")
+    assert a.evaluate("""async () => {
+        try { await api.open("shared", {durability: "sync"}); }
+        catch (error) { return error.message.includes("durability"); }
+    }""")
+    b.evaluate("""async () => {
+        window.messages = [];
+        window.stop = await db.subscribe("news", msg => messages.push(msg.id));
+    }""")
+    assert a.evaluate("db.publish('news', { id: 1 })") == 1
+    b.wait_for_function("messages.length === 1")
+    assert b.evaluate("messages") == [1]
+    assert c.evaluate("""async () => {
+        const other = await api.open("other");
+        await other.set("isolated", true);
+        const count = await other.publish("news", {id: 2});
+        await other.close();
+        return count === 0 && await db.get("isolated") === undefined;
+    }""")
+    for i, page in enumerate(pages):
+        page.evaluate("""i => {
+            window.writes = Promise.all(Array.from({ length: 64 }, (_, j) => {
+                const id = i * 64 + j;
+                return Promise.all([db.set(String(id), {id}), db.xadd(key, [group, Uint8Array.of(id)])]);
+            }));
+        }""", i)
+    a.evaluate("db.checkpoint()")
+    for page in pages:
+        page.evaluate("writes.then(() => true)")
+    assert b.evaluate("""async () => {
+        const rows = await db.xrange(key, "-", "+");
+        const values = await Promise.all(Array.from({length:192}, (_, i) => db.get(String(i))));
+        return rows.length === 192 && new Set(rows.map(r => r[1][1][0])).size === 192 &&
+            values.every((v, i) => v.id === i);
+    }""")
+    a.evaluate("db.xgroup_create(key, group, '0', false)")
+    first = b.evaluate("db.xreadgroup(key, group, key, '>', 1).then(rows => rows[0][0])")
+    assert c.evaluate("db.xpending_count(key, group)") == 1
+    a.close()  # Kill the hosting page without calling close.
+    assert c.evaluate("db.xlen(key)") == 192
+    assert c.evaluate("id => db.xack(key, group, [id])", first) == 1
+    assert b.evaluate("db.xpending_count(key, group)") == 0
+    assert c.evaluate("db.publish('news', {id: 3})") == 1
+    b.wait_for_function("messages.length === 2")
+    b.evaluate("stop()")
+    assert c.evaluate("db.publish('news', {id: 4})") == 0
+    c.evaluate("async () => { await db.subscribe('news', () => {}); await db.close(); }")
+    assert b.evaluate("db.publish('news', {id: 5})") == 0
+    assert b.evaluate("db.delete('0')")
+    b.evaluate("db.close()")
+    assert b.evaluate("""async () => {
+        const reopened = await api.open("shared");
+        const ok = await reopened.get("0") === undefined && (await reopened.get("191")).id === 191 &&
+            await reopened.xlen(key) === 192 && await reopened.xpending_count(key, group) === 0;
+        await reopened.close();
+        return ok;
+    }""")
+    context.close()
+    print(f"{arch}: three pages, 192 keys and stream entries, owner exit and reopen", flush=True)
+
+
 with sync_playwright() as api, tempfile.TemporaryDirectory() as temp:
     browser = api.chromium.launch(channel="chrome")
     pages = {arch: open_page(browser, arch) for arch in ("wasm64", "wasm32")}
-    for arch, other in (("wasm32", "wasm64"), ("wasm64", "wasm32")):
-        print(f"native -> {arch} -> {other} -> native -> {arch} -> native", flush=True)
-        a, relay, b, c = (Path(temp) / f"{arch}-{name}" for name in ("a", "relay", "b", "c"))
-        phase(a, "write")
-        exchange(pages[arch], a / "state.wal", relay, "checkpoint")
-        exchange(pages[other], relay / "state.wal", b, "relay")
-        phase(b, "browser")
-        exchange(pages[arch], b / "export.wal", c, "ack")
-        phase(c, "read")
+    for arch in pages:
+        shared_pages(browser, arch)
+    for label, script in (("direct", EXCHANGE), ("shared", SHARED)):
+        for arch, other in (("wasm32", "wasm64"), ("wasm64", "wasm32")):
+            print(f"{label}: native -> {arch} -> {other} -> native -> {arch} -> native", flush=True)
+            a, relay, b, c = (Path(temp) / f"{label}-{arch}-{name}" for name in ("a", "relay", "b", "c"))
+            phase(a, "write")
+            exchange(pages[arch], a / "state.wal", relay, "checkpoint", script)
+            exchange(pages[other], relay / "state.wal", b, "relay", script)
+            phase(b, "browser")
+            exchange(pages[arch], b / "export.wal", c, "ack", script)
+            phase(c, "read")
     browser.close()

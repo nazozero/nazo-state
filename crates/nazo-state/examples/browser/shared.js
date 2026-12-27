@@ -1,0 +1,94 @@
+import { open as local } from "./browser.js";
+import { codecFor, utf8 } from "./values.js";
+import { methods } from "./wire.js";
+
+export async function open(name, options = {}) {
+    if (typeof name !== "string" || typeof window === "undefined") return local(name, options);
+    if (typeof SharedWorker === "undefined") throw Error("Shared databases require SharedWorker");
+    const codec = codecFor(options.encoding);
+    function key(value) {
+        if (!codec) return value;
+        if (typeof value !== "string") throw TypeError("Expected a string key");
+        return utf8.encode(value);
+    }
+    const encode = value => codec ? codec.encode(value) : value;
+    const decode = value => codec && value !== undefined ? codec.decode(value) : value;
+    const worker = new SharedWorker(new URL("./hub.js", import.meta.url), {
+        type: "module", name: "nazo-state:" + name,
+    });
+    const { port } = worker;
+    const pending = new Map(), listeners = new Map();
+    let next = 0, closing, release;
+    const lifetime = new Promise(resolve => { release = resolve; });
+
+    function call(method, ...args) {
+        if (closing) return Promise.reject(Error("Database closed"));
+        return new Promise((resolve, reject) => {
+            const id = ++next;
+            port.postMessage([id, method, ...args]);
+            pending.set(id, { resolve, reject });
+        });
+    }
+    function dispose() {
+        port.close();
+        release();
+        listeners.clear();
+    }
+    worker.onerror = () => {
+        closing = Promise.resolve();
+        for (const task of pending.values()) task.reject(Error("Shared worker failed"));
+        pending.clear();
+        dispose();
+    };
+    port.onmessage = ({ data: [id, value, detail], ports }) => {
+        if (id === "host") {
+            // Chromium exposes neither Worker nor sync file handles in SharedWorker.
+            const failed = () => port.postMessage(["failed", value]);
+            try {
+                const owner = new Worker(new URL("./owner.js", import.meta.url), { type: "module" });
+                owner.onerror = failed;
+                owner.postMessage(ports[0], ports);
+            } catch { failed(); }
+        } else if (id === "event") {
+            listeners.get(value)?.(decode(detail));
+        } else {
+            const task = pending.get(id);
+            pending.delete(id);
+            if (detail) task.reject(Error(detail));
+            else task.resolve(value);
+        }
+    };
+    // The browser releases this connection's lock even if its page disappears.
+    const token = crypto.randomUUID();
+    try {
+        await new Promise((resolve, reject) => {
+            navigator.locks.request(token, () => {
+                resolve();
+                return lifetime;
+            }).catch(reject);
+        });
+        await call("open", token, name, options.durability ?? "write");
+    } catch (error) {
+        dispose();
+        throw error;
+    }
+    const db = {
+        async set(k, v, ttl) { await call("set", key(k), encode(v), ttl); },
+        async get(k) { return decode(await call("get", key(k))); },
+        async delete(k) { return call("delete", key(k)); },
+        async publish(channel, message) { return call("publish", channel, encode(message)); },
+        async subscribe(channel, listener) {
+            const id = ++next;
+            listeners.set(id, listener);
+            try { await call("subscribe", channel, id); }
+            catch (error) { listeners.delete(id); throw error; }
+            return async () => {
+                if (listeners.delete(id)) await call("unsubscribe", id);
+            };
+        },
+        close() { return closing ??= call("close").finally(dispose); },
+    };
+    for (const method of methods) db[method] = (...args) => call(method, ...args);
+    if (Symbol.asyncDispose) db[Symbol.asyncDispose] = db.close;
+    return db;
+}

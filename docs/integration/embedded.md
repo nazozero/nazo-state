@@ -95,8 +95,8 @@ from `target/web` with both subdirectories intact. The loader
 validates a minimal Memory64 module before importing only the matching bindings.
 Unsupported engines select wasm32. A download or initialization failure is
 reported to the caller. `NazoState.open()` initializes Wasm on
-first use. If you only need Pub/Sub or supply your own module, await the
-default export `init()` before using the named constructors. Keep the generated
+first use in the database owner. To construct a standalone PubSub in a
+page without an in-memory store, await the default export `init()` first. Keep the generated
 `snippets/` directory under each architecture. Both widths use the same WAL and OPFS directory.
 
 Run `npm pack ./target/web` to reproduce the `nazo-state-browser` CI archive.
@@ -183,29 +183,52 @@ db.close();
   byte patterns. tryRecv returns [channel, payload, matchedPattern] or undefined.
   The optional callback runs as a microtask when the queue becomes nonempty.
   Drain it fully. Exceeding the byte budget closes the queue and tryRecv throws.
-  Free subscriptions after any queued callback has run. Use one Worker as
-  the owner and pass messages to it if multiple callers need the same state.
+  Free subscriptions after any queued callback has run.
 
-### Browser persistence with OPFS
+### Shared databases in pages
 
-Run the [OPFS adapter](../../crates/nazo-state/examples/browser/opfs.js) inside
-a dedicated module worker in a secure context. A Web Lock protects each name, including
-during checkpoint replacement. A second open of the same name rejects while
-the first handle is live. I/O uses an exclusive FileSystemSyncAccessHandle.
-The in-memory Store still works in a window. Opening OPFS never requests
-persistent storage permission and never falls back to memory.
+Pages with the same origin, storage partition and worker URL can open the
+same name concurrently. Named page handles return promises for KV, Stream,
+Pub/Sub and maintenance operations. An unnamed store remains local and
+synchronous. Use the DOM declarations for pages and WebWorker declarations for
+dedicated workers.
 
 ```js
 import * as NazoState from "@nazozero/nazo-state";
 
 const db = await NazoState.open("app");
-try {
-    db.set("user", { name: "Nazo" });
-    console.log(db.get("user"));
-} finally {
-    await db.close();
-}
+const stop = await db.subscribe("login", user => console.log(user));
+// Another page can perform these two operations.
+await db.set("user", { name: "Nazo" });
+await db.publish("login", await db.get("user"));
+await stop();
+await db.close();
 ```
+
+Subscribe before publishing. Channels are exact strings scoped to the database.
+Messages use the handle's value codec. Publish returns the number of matching
+subscriptions sent a message, without waiting for callbacks. These messages
+are transient. Use XADD and consumer groups for recoverable deliveries. Stream
+arguments and results keep the same binary format as direct handles.
+
+A named SharedWorker orders commands and routes notifications. One connected
+page starts a dedicated worker that holds the Wasm instance and OPFS writer.
+Other pages use message ports. They do not load a separate copy of the database.
+Connections must agree on durability. An explicit close releases that client's
+subscriptions and flushes pending writes. If the hosting page leaves, a remaining
+client starts a new writer on demand and recovers the same WAL. A read interrupted
+by owner loss can be retried once. A rejected mutation may have already committed.
+The adapter never retries it automatically. This includes consumer-group delivery.
+
+### Direct browser persistence with OPFS
+
+In a dedicated worker, `await NazoState.open("app")` opens the file directly
+and KV and Stream calls stay synchronous. Direct access and page sharing
+cannot own the same file simultaneously. The [OPFS adapter](../../crates/nazo-state/examples/browser/opfs.js)
+protects the name through checkpoint replacement with a Web Lock. It uses
+an exclusive FileSystemSyncAccessHandle for I/O. Named stores require a secure
+context and never fall back to memory. Pages also require module SharedWorker
+support. With Vite use `worker: { format: "es" }` for dynamic imports.
 
 Keep the handle open for a batch. Every mutation appends a native WAL frame
 before publishing the change. Close waits for any pending checkpoint, flushes

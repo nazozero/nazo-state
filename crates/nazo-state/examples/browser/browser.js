@@ -1,5 +1,5 @@
 import { openFile } from "./opfs.js";
-import { encoder, utf8, json } from "./values.js";
+import { encoder, utf8, codecFor } from "./values.js";
 
 // Minimal Wasm module with one zero-page i64 memory (memory section, flags = 4).
 const memory64 = WebAssembly.validate(Uint8Array.of(
@@ -30,14 +30,11 @@ export async function open(name, options) {
     }
     if (name !== undefined && typeof name !== "string") throw TypeError("Expected a database name");
     const { encoding = "json", durability } = options ?? {};
-    const bytes = encoding === "bytes";
-    const codec = encoding === "json" ? json : encoding === "utf8" ? utf8 : encoding;
-    if (!bytes && (typeof codec?.encode !== "function" || typeof codec?.decode !== "function"))
-        throw TypeError("Unknown value encoding");
+    const codec = codecFor(encoding);
     if (name === undefined && durability !== undefined) throw TypeError("Durability requires a database name");
     await init();
     const stores = name === undefined ? memoryStores : fileStores;
-    const Store = bytes ? stores.Bytes : stores.Values;
+    const Store = codec ? stores.Values : stores.Bytes;
     let db;
     if (name === undefined) {
         db = new Store();
@@ -50,7 +47,7 @@ export async function open(name, options) {
     } else {
         db = await openFile(name, Store, durability);
     }
-    if (!bytes) db.codec = codec;
+    if (codec) db.codec = codec;
     return db;
 }
 
