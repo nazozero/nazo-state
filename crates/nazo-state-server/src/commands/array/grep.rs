@@ -61,7 +61,7 @@ pub(super) fn run(
             if value <= 0 {
                 return Err(invalid("ERR LIMIT must be positive"));
             }
-            limit = value as usize;
+            limit = crate::commands::count_limit(value);
         } else if token.eq_ignore_ascii_case(b"WITHVALUES") {
             withvalues = true;
         } else if token.eq_ignore_ascii_case(b"NOCASE") {

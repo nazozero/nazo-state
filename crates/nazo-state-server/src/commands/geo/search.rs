@@ -195,7 +195,7 @@ fn select<'a>(value: Option<&'a [u8]>, name: &[u8], a: Args<'_>) -> io::Result<S
             if count <= 0 {
                 return Err(invalid("ERR COUNT must be > 0"));
             }
-            limit = Some(count as usize);
+            limit = Some(crate::commands::count_limit(count));
             i += 1;
         } else if (token.eq_ignore_ascii_case(b"STORE") || token.eq_ignore_ascii_case(b"STOREDIST"))
             && !search

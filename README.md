@@ -37,6 +37,8 @@ cargo build --release --locked -p nazo-state-server
 target/release/nazo-state-server 127.0.0.1:6380 128
 ```
 
+For 32-bit Linux, use the `linux-armv7` or `linux-i686` archive. Both retain TLS and all default server features except Vector Sets. See the [32-bit build instructions](docs/integration/embedded.md#linux-32-bit-server).
+
 Linux GNU server binaries use jemalloc by default. At startup these binaries request that Linux disable transparent huge pages for this process to reduce memory use by sparsely populated worker arenas. Building them requires a C compiler and GNU Make. The embedded crate uses the host allocator. For a system-allocator server with the same command set, append `--no-default-features --features replication,cluster,sentinel,vector,timeseries,probabilistic,json,search`.
 
 In another terminal, write over RESP2 and read over RESP3.

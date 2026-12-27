@@ -209,9 +209,9 @@ fn lcs(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, ver: RespVersion) -
             } else if token.eq_ignore_ascii_case(b"WITHMATCHLEN") {
                 with_length = true;
             } else if token.eq_ignore_ascii_case(b"MINMATCHLEN") {
-                options.minimum_match_length =
-                    integer::<i64>(tokens.next().ok_or_else(|| invalid("ERR syntax error"))?)?
-                        .max(0) as usize;
+                options.minimum_match_length = super::count_limit(integer(
+                    tokens.next().ok_or_else(|| invalid("ERR syntax error"))?,
+                )?);
             } else {
                 return Err(invalid("ERR syntax error"));
             }

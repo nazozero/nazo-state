@@ -39,7 +39,9 @@ fn length_errors_and_incomplete_headers_keep_their_precedence() {
     assert_eq!(header(b"$xx\r\n", 0, b'$'), Err("invalid frame length"));
     assert_eq!(
         header(b"$99999999999999999\r\n", 0, b'$'),
-        Ok(Some((99_999_999_999_999_999, 20)))
+        usize::try_from(99_999_999_999_999_999_u64)
+            .map(|n| Some((n, 20)))
+            .map_err(|_| "invalid frame length")
     );
     assert_eq!(
         header(b"$999999999999999999", 0, b'$'),

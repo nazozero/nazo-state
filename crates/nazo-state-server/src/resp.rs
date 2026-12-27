@@ -307,8 +307,7 @@ fn header(buf: &[u8], cursor: usize, marker: u8) -> Result<Option<(usize, usize)
         return Err("expected multibulk command");
     }
     let after = &buf[cursor + 1..];
-    // With a 64-bit usize, all accepted headers (at most 17 digits)
-    // fit without overflowing. Defer malformed-digit diagnostics until CRLF.
+    // Defer invalid digits and lengths outside the host address space until CRLF.
     let mut n: usize = 0;
     let mut valid = true;
     for (i, &b) in after.iter().take(18).enumerate() {

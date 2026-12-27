@@ -37,6 +37,8 @@ cargo build --release --locked -p nazo-state-server
 target/release/nazo-state-server 127.0.0.1:6380 128
 ```
 
+32 位 Linux 可使用 `linux-armv7` 或 `linux-i686` 发布包。两者均保留 TLS 和除向量集合外的全部默认服务端功能。参见 [32 位构建说明](docs/integration/embedded.md#linux-32-bit-server)。
+
 Linux GNU 独立服务默认使用 jemalloc，启动时会请求 Linux 仅对本进程禁用透明大页，以降低 Worker 分配区稀疏使用时的内存占用。构建需要 C 编译器和 GNU Make。嵌入式库沿用宿主分配器。若要保留相同的命令集并使用系统分配器，在构建命令后追加 `--no-default-features --features replication,cluster,sentinel,vector,timeseries,probabilistic,json,search`。
 
 在另一个终端用 RESP2 写入，用 RESP3 读取。

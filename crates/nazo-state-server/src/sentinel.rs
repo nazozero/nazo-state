@@ -756,7 +756,9 @@ impl Sentinel {
             }
             b"monitor" if a.len() == 6 => {
                 let (name, host) = (text(a.at(2)), text(a.at(3)));
-                let Some(quorum) = integer(a.at(5)) else {
+                let Some(quorum) =
+                    integer(a.at(5)).filter(|&q| q <= 0 || usize::try_from(q).is_ok())
+                else {
                     resp::error(out, "-ERR Invalid quorum");
                     return true;
                 };
@@ -1065,7 +1067,10 @@ impl Sentinel {
             };
             match key.as_str() {
                 "down-after-milliseconds" | "failover-timeout" | "parallel-syncs" | "quorum" => {
-                    let Some(v) = positive(raw) else {
+                    let Some(v) = positive(raw).filter(|&v| {
+                        !matches!(key.as_str(), "parallel-syncs" | "quorum")
+                            || v <= usize::MAX as u64
+                    }) else {
                         resp::error(
                             out,
                             &format!(

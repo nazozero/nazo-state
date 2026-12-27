@@ -342,7 +342,7 @@ pub(super) fn execute(
                 PendingRange {
                     start: a.at(offset),
                     end: a.at(offset + 1),
-                    count: integer::<i64>(a.at(offset + 2))?.max(0) as usize,
+                    count: super::count_limit(integer(a.at(offset + 2))?),
                     consumer: a.get(offset + 3),
                     min_idle_ms: idle,
                 },

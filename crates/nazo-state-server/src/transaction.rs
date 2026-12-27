@@ -1106,11 +1106,8 @@ impl Transaction {
                 Keys::Bitmap => qualified.extend(args.tail(2).map(|key| (selected, key))),
                 Keys::SetMove => qualified.extend(args.tail(1).take(2).map(|k| (selected, k))),
                 Keys::Counted => {
-                    use nazo_state::Codec;
-                    if let Ok(n) = nazo_state::DecimalI64::decode(args.at(1))
-                        && n > 0
-                    {
-                        qualified.extend(args.tail(2).take(n as usize).map(|k| (selected, k)));
+                    if let Ok(n) = crate::commands::integer::<usize>(args.at(1)) {
+                        qualified.extend(args.tail(2).take(n).map(|k| (selected, k)));
                     }
                 }
                 Keys::CountedPairs => {

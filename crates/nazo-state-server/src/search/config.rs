@@ -192,7 +192,8 @@ impl Settings {
                     ));
                 }
                 if legacy == b"MIN_PHONETIC_TERM_LEN" {
-                    self.min_phonetic = number as usize;
+                    self.min_phonetic = usize::try_from(number)
+                        .map_err(|_| "argument couldn't be parsed into an integer".to_owned())?;
                     return Ok(());
                 }
             }
@@ -266,7 +267,7 @@ impl Settings {
                 let value = if number < 0 {
                     UNLIMITED
                 } else {
-                    (number as usize).min(UNLIMITED)
+                    number.min(UNLIMITED as i64) as usize
                 };
                 if name.eq_ignore_ascii_case(b"MAXSEARCHRESULTS") {
                     self.max_search = value;
@@ -275,47 +276,50 @@ impl Settings {
                 }
             }
             b"MAX_AGGREGATE_GROUPS" => {
-                let value = integer(raw, 1)? as usize;
+                let value = integer(raw, 1)?;
                 if value > 1 << 26 {
                     return Err(invalid(
                         "SEARCH_LIMIT_OVER Value exceeds maximum possible aggregate groups",
                     ));
                 }
-                self.max_groups = value;
+                self.max_groups = value as usize;
             }
             b"CURSOR_MAX_IDLE" => self.cursor_idle = (integer(raw, 1)? as u64).min(u32::MAX as u64),
-            b"INDEX_CURSOR_LIMIT" => self.cursor_limit = integer(raw, 0)? as usize,
+            b"INDEX_CURSOR_LIMIT" => {
+                self.cursor_limit = usize::try_from(integer(raw, 0)?)
+                    .map_err(|_| invalid("SEARCH_PARSE_ARGS Value is outside acceptable bounds"))?
+            }
             b"BM25STD_TANH_FACTOR" => {
-                let value = integer(raw, 1)? as usize;
+                let value = integer(raw, 1)?;
                 if value > 10_000 {
                     return Err(invalid(
                         "SEARCH_LIMIT_OVER BM25STD_TANH_FACTOR must be between 1 and 10000 inclusive",
                     ));
                 }
-                self.tanh_factor = value;
+                self.tanh_factor = value as usize;
             }
-            b"MINPREFIX" => self.min_prefix = (integer(raw, 1)? as usize).min(u32::MAX as usize),
+            b"MINPREFIX" => self.min_prefix = integer(raw, 1)?.min(i64::from(u32::MAX)) as usize,
             b"MIN_PHONETIC_TERM_LEN" => {
                 self.min_phonetic = u32::try_from(integer(raw, 1)?).map_err(|_| {
                     invalid("SEARCH_PARSE_ARGS Could not convert argument to expected type")
                 })? as usize
             }
             b"MAXEXPANSIONS" | b"MAXPREFIXEXPANSIONS" => {
-                self.max_expansions = (integer(raw, 1)? as usize).min(u32::MAX as usize)
+                self.max_expansions = integer(raw, 1)?.min(i64::from(u32::MAX)) as usize
             }
             b"MINSTEMLEN" => {
-                let value = integer(raw, 1)? as usize;
+                let value = integer(raw, 1)?;
                 if value < 2 {
                     return Err(invalid(
                         "SEARCH_SYNTAX Minimum stem length cannot be lower than 2",
                     ));
                 }
-                if value > u32::MAX as usize {
+                if value > i64::from(u32::MAX) {
                     return Err(invalid(
                         "SEARCH_PARSE_ARGS Could not convert argument to expected type",
                     ));
                 }
-                self.min_stem = value;
+                self.min_stem = value as usize;
             }
             b"WORKERS" => {
                 return Err(invalid(

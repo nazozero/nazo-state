@@ -1,6 +1,8 @@
 """Prepare and exercise the exact files shipped by a native release job."""
 from contextlib import closing, contextmanager
 from pathlib import Path
+import os
+import shlex
 import shutil
 import ssl
 import subprocess
@@ -19,9 +21,9 @@ from wire import Connection
 
 
 @contextmanager
-def connect(binary, root, *args, tls=None):
+def connect(command, root, *args, tls=None):
     port = free_port()
-    proc = subprocess.Popen([binary, f"{HOST}:{port}", "128", *args], cwd=root)
+    proc = subprocess.Popen([*command, f"{HOST}:{port}", "128", *args], cwd=root)
     try:
         deadline = time.monotonic() + 30
         while proc.poll() is None:
@@ -43,11 +45,17 @@ def connect(binary, root, *args, tls=None):
         proc.wait(timeout=15)
 
 
-def verify(raw, unpacked, root):
+def verify(raw, unpacked, root, runner):
     assert raw.read_bytes() == unpacked.read_bytes()
+    raw = [*runner, raw]
+    unpacked = [*runner, unpacked]
     with connect(raw, root) as c:
         assert c.request("SET", "test", "memory") == OK
         assert c.request("GET", "test") == ["$", b"memory".hex()]
+        assert c.request("ZADD", "z", 1, "a") == [":", "1"]
+        assert c.request("ZRANGEBYSCORE", "z", 0, 3, "LIMIT", 1 << 32, 1) == ["*", []]
+        assert c.request("XADD", "s", "1-0", "f", "v")[0] == "$"
+        assert c.request("XCFGSET", "s", "IDMP-MAXSIZE", (1 << 32) + 1)[0] == "-"
     db = root / "db"
     with connect(raw, root, db) as c:
         assert c.request("SET", "test", "disk") == OK
@@ -97,7 +105,8 @@ def main(platform, target):
                 f.extractall(check, filter="data")
         for item in folder.iterdir():
             assert (check / name / item.name).read_bytes() == item.read_bytes()
-        verify(raw, check / name / exe.name, root)
+        runner = os.getenv("CARGO_TARGET_" + target.upper().replace("-", "_") + "_RUNNER", "")
+        verify(raw, check / name / exe.name, root, shlex.split(runner))
         print(f"{platform} passed archive, TCP, WAL restart and mTLS checks")
 
 
