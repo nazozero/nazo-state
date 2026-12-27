@@ -3,7 +3,11 @@ name = "nazo-state-server"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Bounded loopback RESP2 and RESP3 service for Nazo-State"
+description = "NazoState server for Redis clients, with RESP2 and RESP3 support over TCP and in-process command sessions."
+repository.workspace = true
+readme.workspace = true
+keywords = ["database", "key-value", "redis", "resp", "server"]
+categories = ["database-implementations"]
 license.workspace = true
 publish.workspace = true
 

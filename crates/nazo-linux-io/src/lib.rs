@@ -1,4 +1,4 @@
-//! Operating-system interfaces used by Nazo-State on Linux.
+//! Operating-system interfaces used by NazoState on Linux.
 #![cfg(target_os = "linux")]
 
 use std::{

@@ -1,5 +1,5 @@
 <div align="center">
-  <h1>Nazo-State</h1>
+  <h1>NazoState</h1>
   <p>可嵌入 Rust 应用，也能独立运行的 RESP 数据库。</p>
   <p>
     <a href="https://github.com/nazozero/nazo-state/actions/workflows/ci.yml"><img src="https://github.com/nazozero/nazo-state/actions/workflows/ci.yml/badge.svg?branch=main" alt="Code quality"></a>
@@ -17,7 +17,16 @@
   </p>
 </div>
 
-Nazo-State 可以嵌入 Rust 应用，也可以独立运行，供 Redis 客户端通过 TCP 访问。两种方式使用相同的磁盘格式。你可以在 Rust 里写入一个计数器，关闭数据库，再用服务端打开同一目录，通过 `redis-cli` 给计数器加一。
+NazoState 可以嵌入 Rust 应用，也可以独立运行，供 Redis 客户端通过 TCP 访问。两种方式使用相同的磁盘格式。你可以在 Rust 里写入一个计数器，关闭数据库，再用服务端打开同一目录，通过 `redis-cli` 给计数器加一。
+
+<div align="center">
+  <p>
+    <a href="https://nazozero.github.io/benchmarks/resp/#results"><img src="https://img.shields.io/badge/%E6%80%A7%E8%83%BD%E5%9F%BA%E5%87%86-2563eb" alt="性能基准"></a> ·
+    <a href="https://nazozero.github.io/benchmarks/correctness/">正确性验证</a> ·
+    <a href="https://nazozero.github.io/benchmarks/guide/">复现测试</a>
+  </p>
+  <a href="https://nazozero.github.io/benchmarks/resp/#results"><img src="https://nazozero.github.io/benchmarks/resp/measurements/readme.zh-CN.svg" width="800" alt="各数据库在共同负载下的 RESP2 内存吞吐量和 P99 延迟对比，点击查看交互报告。"></a>
+</div>
 
 ## 快速开始
 
@@ -119,4 +128,4 @@ fn main() -> std::io::Result<()> {
 
 ## 许可证
 
-Nazo-State 采用 [Apache License 2.0](LICENSE)。随仓库分发的第三方代码和数据保留各自的许可证。[服务端发行包](tools/pgo/README.md#distribution)内附 THIRD_PARTY_NOTICES。
+NazoState 采用 [Apache License 2.0](LICENSE)。随仓库分发的第三方代码和数据保留各自的许可证。[服务端发行包](tools/pgo/README.md#distribution)内附 THIRD_PARTY_NOTICES。

@@ -25,7 +25,7 @@ use std::{
 };
 
 pub(crate) const AOF_UNSUPPORTED: &str =
-    "-ERR Redis AOF persistence is not supported; use native Nazo-State persistence";
+    "-ERR Redis AOF persistence is not supported; use native NazoState persistence";
 
 #[derive(Clone)]
 pub(crate) struct Options {

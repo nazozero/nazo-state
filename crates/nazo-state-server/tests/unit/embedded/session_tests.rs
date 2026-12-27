@@ -291,7 +291,7 @@ fn mixed_native_config_is_visible_to_following_exec_children() {
 #[test]
 fn atomic_slot_migration_is_rejected_without_changing_embedded_state() {
     const DISABLED: &[u8] = b"-ERR This instance has cluster support disabled\r\n";
-    const ERROR: &[u8] = b"-ERR atomic slot migration is not supported by Nazo-State\r\n";
+    const ERROR: &[u8] = b"-ERR atomic slot migration is not supported by NazoState\r\n";
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let store = ByteStore::new(1);
         let runtime = EmbeddedCommands::memory(&store);

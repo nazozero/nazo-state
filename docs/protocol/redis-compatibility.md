@@ -1,8 +1,8 @@
 # Redis command compatibility
 
-Nazo-State implements Redis-style commands and RESP2/RESP3 on its native storage
+NazoState implements Redis-style commands and RESP2/RESP3 on its native storage
 engine. Redis 8.12.0 is the behavior reference for supported commands. It is not
-a specification for Nazo-State's storage layout, persistence files, allocator or
+a specification for NazoState's storage layout, persistence files, allocator or
 execution model. A command whose contract conflicts with the native architecture
 is explicitly unsupported; it must not silently acquire different guarantees.
 
@@ -444,7 +444,7 @@ checkpoint. These operations retain their native errors, ordering and durability
 guarantees. A Redis command or optional network feature
 cannot disable native logging or weaken a successful Sync acknowledgement.
 
-| Redis-specific capability | Nazo-State boundary |
+| Redis-specific capability | NazoState boundary |
 | --- | --- |
 | Redis AOF files, manifests, replay and rewrite | Unsupported; no second persistence log or startup replay |
 | `CONFIG SET appendonly yes` and AOF-specific runtime settings | Explicitly rejected |
@@ -487,7 +487,7 @@ CLUSTER MIGRATION CANCEL ID <task-id>
 CLUSTER MIGRATION CANCEL ALL
 ```
 
-Use two Nazo-State primaries without attached replicas, with matching codecs,
+Use two NazoState primaries without attached replicas, with matching codecs,
 empty destination slots and enough free memory for the incoming data. Use [mutual TLS](tls.md) for node links.
 Keep plaintext cluster buses on a trusted network. The peers check the cluster secret,
 node IDs and slot claims. The transfer uses native records with a checksum,
@@ -557,7 +557,7 @@ three primaries, RESP2/3, Memory/Write/Sync modes, independent native WAL reopen
 and a real Redis replica with `WAIT` on the original connection. The
 [timeout fixture](../../tools/redis_compat/search_cluster_catalog_timeout.py)
 keeps that connection's known local commit position even when a remote shard
-has not completed. Nazo-State bounds coordination by a five-second service
+has not completed. NazoState bounds coordination by a five-second service
 deadline; the tested Redis reference instead waits for the delayed shard.
 That completion difference is explicit. A timeout does not roll back an
 already committed shard.
@@ -604,7 +604,7 @@ what those controls establish.
 
 ## Command documentation
 
-Nazo-State supplies its own wording for `COMMAND DOCS` and `HELP`. Use the
+NazoState supplies its own wording for `COMMAND DOCS` and `HELP`. Use the
 structured command names, arguments, flags and version fields for discovery.
 The compatibility suite keeps both raw replies and compares the ordered
 syntax, field types and history versions separately from descriptive text.
