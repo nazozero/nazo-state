@@ -39,7 +39,10 @@ The server package exposes `EmbeddedCommands::memory`, `::write` and `::sync` ov
 The memory engine requires Rust std and 64-bit atomics. Its indexes and logical
 counts can exceed the addressable memory of a 32-bit host. Keep individual
 allocations within the target's limits. Persistence and the RESP server still
-require 64-bit targets. Cross-compilation checks cover Android, iOS and
+require 64-bit targets. In particular, list WAL replay consumes eight-byte
+indices and WAL recovery converts file lengths to host sizes. A 32-bit port
+must preserve the on-disk widths and bound reads before narrowing. The writer
+also needs background threads, which plain wasm32-wasip1 lacks. Cross-compilation checks cover Android, iOS and
 OpenHarmony on ARM64. Test filesystem durability on the deployment device.
 
 For a browser, compile a Rust application for `wasm32-unknown-unknown`.
@@ -56,10 +59,59 @@ root with a wasm-bindgen CLI matching the wasm-bindgen version in Cargo.lock.
 rustup target add wasm32-unknown-unknown
 cargo build --locked -p nazo-state --example browser --target wasm32-unknown-unknown
 wasm-bindgen --target web --out-dir target/web target/wasm32-unknown-unknown/debug/examples/browser.wasm
-cp crates/nazo-state/examples/browser.html target/web/
+cp crates/nazo-state/examples/browser.html crates/nazo-state/examples/browser/*.js target/web/
 python3 -m http.server 8789 --bind 127.0.0.1 --directory target/web
 ```
 
-Open [the smoke test](http://127.0.0.1:8789/browser.html). It checks binary
-values, deletion and expiry. See the [JS calls](../../crates/nazo-state/examples/browser.html)
-for the synchronous put, get and delete API after asynchronous initialization.
+Open [the smoke test](http://127.0.0.1:8789/browser.html). It runs the
+[same checks](../../crates/nazo-state/examples/browser/check.js) in a window and
+a module worker with independent instances. Serve browser.js and browser_bg.wasm
+together. The optional values.js module provides explicit codecs.
+
+```js
+import init, { Store, PubSub } from "./browser.js";
+import { typed, utf8, json } from "./values.js";
+
+await init();
+const db = new Store();
+const users = typed(db, json);
+users.put("user:1", { name: "Nazo" }, 60000);
+const key = utf8.encode("events");
+const body = json.encode(users.get("user:1"));
+const id = db.xadd(key, [utf8.encode("user"), body]);
+const [[, fields]] = db.xrange(key, id, id);
+console.log(json.decode(fields[1]));
+
+const bus = new PubSub();
+const sub = bus.subscriber(65536, () => {
+    let msg;
+    while ((msg = sub.tryRecv()) !== undefined) console.log(json.decode(msg[1]));
+});
+sub.subscribe(key);
+bus.publish(key, body);
+await Promise.resolve(); // Let this publication's queued callback run.
+sub.free();
+bus.free();
+db.free();
+```
+
+- `typed(store, valueCodec, keyCodec = utf8)` shares the store's key space. Each
+  codec implements encode(value) returning Uint8Array and decode(bytes).
+  A miss returns undefined. JSON follows JSON.stringify semantics. Use custom
+  codecs for other formats. Raw get/put access the stored bytes directly.
+- Stream keys, group names, consumers, fields and values are bytes. IDs are
+  decimal strings to preserve full precision. Alternating names and values
+  preserve order and duplicate field names. Reads are synchronous and
+  nonblocking. Use xread(keys, ids, count) for a multi-key snapshot and
+  xtrim(key, maxLen) for exact trimming.
+- Create a group with xgroup_create(key, group, "0", true). Use xreadgroup
+  with ">" for new messages or "0" for the consumer's pending messages.
+  A deleted pending record has null fields. Use xpending_count, xautoclaim
+  and xack to track, transfer and acknowledge deliveries. See browser.d.ts
+  for argument and result types.
+- Each PubSub owns its routes. subscribe and psubscribe register channels and
+  byte patterns. tryRecv returns [channel, payload, matchedPattern] or undefined.
+  The optional callback runs as a microtask when the queue becomes nonempty.
+  Drain it fully. Exceeding the byte budget closes the queue and tryRecv throws.
+  Free subscriptions after any queued callback has run. Use one Worker as
+  the owner and pass messages to it if multiple callers need the same state.

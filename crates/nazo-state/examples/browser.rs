@@ -1,6 +1,12 @@
 //! Minimal JavaScript interface over the embedded store. One instance per JS owner.
 #![cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 
+#[path = "browser/pubsub.rs"]
+mod pubsub;
+#[path = "browser/stream.rs"]
+mod stream;
+
+use js_sys::Uint8Array;
 use nazo_state::ByteStore;
 use wasm_bindgen::prelude::*;
 use web_time::{Duration, Instant};
@@ -20,8 +26,8 @@ impl Store {
         Ok(self.0.put(key, value, deadline)?)
     }
 
-    pub fn get(&self, key: &[u8]) -> Option<Vec<u8>> {
-        self.0.get_owned(key)
+    pub fn get(&self, key: &[u8]) -> Option<Uint8Array> {
+        self.0.read(key, |value| value.map(Uint8Array::from))
     }
 
     pub fn delete(&self, key: &[u8]) -> Result<bool, JsError> {

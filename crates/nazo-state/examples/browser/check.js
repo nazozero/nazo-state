@@ -1,0 +1,99 @@
+import { json, typed, utf8 } from "./values.js";
+import init, { Store, PubSub } from "./browser.js";
+
+function assert(ok, label) {
+    if (!ok) throw Error(label);
+}
+
+function rejects(run, label) {
+    try { run(); } catch (error) {
+        if (error instanceof WebAssembly.RuntimeError) throw error;
+        return;
+    }
+    throw Error(label);
+}
+
+export async function check() {
+    await init();
+    const store = new Store();
+    const key = Uint8Array.of(0, 255);
+    const bytes = Uint8Array.of(3, 0, 128);
+    store.put(key, bytes);
+    bytes[0] = 42;
+    assert(String(store.get(key)) === "3,0,128", "binary round trip");
+    assert(store.delete(key) && store.get(key) === undefined, "delete");
+    store.put(key, bytes, 250);
+    assert(store.get(key)?.[0] === 42, "early expiry");
+    await new Promise(resolve => setTimeout(resolve, 350));
+    assert(store.get(key) === undefined, "missed expiry");
+
+    const users = typed(store, json);
+    const text = typed(store, utf8);
+    users.put("用户", { name: "Nazo", roles: ["a", "b"], active: true });
+    assert(users.get("用户").roles[1] === "b" && JSON.parse(text.get("用户")).active, "shared codecs");
+    users.put("用户", null);
+    assert(users.get("用户") === null && users.delete("用户") && users.get("用户") === undefined, "missing vs null");
+    rejects(() => users.put("bad", undefined), "undefined JSON");
+    text.put("txt", "\uFEFF你好");
+    assert(text.get("txt") === "\uFEFF你好", "text round trip");
+    rejects(() => store.xadd(utf8.encode("txt"), [key, bytes]), "wrong type");
+    assert(text.get("txt") === "\uFEFF你好", "unchanged after error");
+    const field = utf8.encode("f");
+    const group = utf8.encode("g");
+    const user = utf8.encode("u");
+    rejects(() => store.xadd(key, [field]), "incomplete field");
+    const first = store.xadd(key, [field, bytes, field, key], "9007199254740993-1");
+    const last = store.xadd(key, [field, bytes]);
+    const [[id, fields]] = store.xrange(key, "-", "+", 1);
+    assert(id === "9007199254740993-1" && fields.length === 4 &&
+        String(fields[1]) === "42,0,128" && String(fields[3]) === "0,255", "ordered fields");
+    assert(store.xlen(key) === 2 && store.xread([field, key], ["0", first])[0][1][0][0] === last, "cursor");
+    store.xgroup_create(key, group, "0", false);
+    assert(store.xreadgroup(key, group, user, ">", 1)[0][0] === first, "delivery");
+    assert(store.xpending_count(key, group) === 1, "pending");
+    assert(store.xreadgroup(key, group, user, "0")[0][0] === first, "replay");
+    const other = utf8.encode("other");
+    const [next, claimed, deleted] = store.xautoclaim(key, group, other, 0, "0-0", 10);
+    assert(next === "0-0" && claimed[0][0] === first && !deleted.length, "claim");
+    assert(!store.xreadgroup(key, group, user, "0").length, "transferred");
+    assert(store.xack(key, group, [first]) === 1, "ack");
+    assert(store.xreadgroup(key, group, user, ">", 1, true)[0][0] === last, "no ack");
+    assert(store.xpending_count(key, group) === 0 && store.xgroup_destroy(key, group), "group cleanup");
+    assert(store.xtrim(key, 1) === 1 && store.xdel(key, [last]) === 1, "trim and delete");
+    store.free();
+
+    const bus = new PubSub();
+    const messages = [];
+    const sub = bus.subscriber(4096, () => {
+        let message;
+        while ((message = sub.tryRecv()) !== undefined) messages.push(message);
+    });
+    const glob = bus.subscriber(4096);
+    const pattern = utf8.encode("*");
+    sub.subscribe(key);
+    glob.psubscribe(pattern);
+    assert(bus.publish(key, bytes) === 2 && bus.publish(key, field) === 2, "fan out");
+    bytes[0] = 0;
+    assert(!messages.length, "deferred notification");
+    await Promise.resolve();
+    assert(messages.length === 2 && String(messages[0][1]) === "42,0,128" &&
+        messages[0][2] === undefined && String(messages[1][1]) === String(field), "FIFO");
+    const [channel, , matched] = glob.tryRecv();
+    assert(String(channel) === String(key) && String(matched) === String(pattern), "pattern");
+    sub.unsubscribe(key);
+    glob.punsubscribe(pattern);
+    assert(bus.publish(key, bytes) === 0, "unsubscribe");
+    const slow = bus.subscriber(1);
+    slow.subscribe(key);
+    assert(bus.publish(key, bytes) === 0, "budget");
+    rejects(() => slow.tryRecv(), "overflow");
+    slow.free();
+    sub.free();
+    glob.free();
+    bus.free();
+}
+
+if (typeof document === "undefined") {
+    await check();
+    postMessage("Passed");
+}

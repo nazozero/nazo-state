@@ -370,8 +370,8 @@ jobs:
           cli="wasm-bindgen-$version-x86_64-unknown-linux-musl"
           curl -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/$cli.tar.gz" | tar xz "$cli/wasm-bindgen"
           "$cli/wasm-bindgen" --target web --out-dir target/web target/wasm32-unknown-unknown/debug/examples/browser.wasm
-          cp crates/nazo-state/examples/browser.html target/web/
-      - name: Verify binary values, deletion and expiry in Chrome
+          cp crates/nazo-state/examples/browser.html crates/nazo-state/examples/browser/*.js target/web/
+      - name: Verify values, streams and subscriptions in a window and worker
         run: |
           python3 -m pip install playwright
           python3 -m http.server 8789 --bind 127.0.0.1 --directory target/web &
