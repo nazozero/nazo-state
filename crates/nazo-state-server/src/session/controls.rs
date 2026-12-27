@@ -158,7 +158,7 @@ impl Controls<'_> {
             {
                 error(
                     out,
-                    "-ERR atomic slot migration is not supported by Nazo-State",
+                    "-ERR atomic slot migration is not supported by NazoState",
                 );
                 return Ok(true);
             }

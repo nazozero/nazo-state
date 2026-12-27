@@ -135,7 +135,7 @@ def browser():
 
 
 def render(sections, product, target, variant):
-    result = [f"Nazo-State {product} | {target}\nThird-party notices for the {variant} build, including build tools.\n"
+    result = [f"NazoState {product} | {target}\nThird-party notices for the {variant} build, including build tools.\n"
               "Crate labels indicate the license selected for distribution. Additional upstream texts are retained."]
     for text, names in sections.items():
         result.append("\n".join(sorted(names)) + "\n\n" + text)

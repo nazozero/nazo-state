@@ -103,7 +103,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
-          gh release create "$tag" --draft --verify-tag --title "Nazo-State $tag" --notes-file "docs/releases/$tag.md" dist/*
+          gh release create "$tag" --draft --verify-tag --title "NazoState $tag" --notes-file "docs/releases/$tag.md" dist/*
           gh release download "$tag" --dir verify
           cmp dist/SHA256SUMS verify/SHA256SUMS
           (cd verify && sha256sum --check SHA256SUMS)

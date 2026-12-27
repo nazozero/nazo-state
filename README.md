@@ -1,5 +1,5 @@
 <div align="center">
-  <h1>Nazo-State</h1>
+  <h1>NazoState</h1>
   <p>An embedded Rust database that also speaks RESP.</p>
   <p>
     <a href="https://github.com/nazozero/nazo-state/actions/workflows/ci.yml"><img src="https://github.com/nazozero/nazo-state/actions/workflows/ci.yml/badge.svg?branch=main" alt="Code quality"></a>
@@ -17,7 +17,16 @@
   </p>
 </div>
 
-Nazo-State runs inside a Rust application or as a standalone database for Redis clients. Both use the same on-disk format. You can write a counter in Rust, close the database, then open it with the server and increment it with `redis-cli`.
+NazoState runs inside a Rust application or as a standalone database for Redis clients. Both use the same on-disk format. You can write a counter in Rust, close the database, then open it with the server and increment it with `redis-cli`.
+
+<div align="center">
+  <p>
+    <a href="https://nazozero.github.io/benchmarks/resp/#results"><img src="https://img.shields.io/badge/Benchmarks-2563eb" alt="Benchmarks"></a> ·
+    <a href="https://nazozero.github.io/benchmarks/correctness/">Correctness</a> ·
+    <a href="https://nazozero.github.io/benchmarks/guide/">Reproduce</a>
+  </p>
+  <a href="https://nazozero.github.io/benchmarks/resp/#results"><img src="https://nazozero.github.io/benchmarks/resp/measurements/readme.svg" width="800" alt="In-memory RESP2 throughput and P99 latency across shared workloads. Open the interactive results."></a>
+</div>
 
 ## Quick start
 
@@ -119,4 +128,4 @@ The virtual Cargo workspace builds the core by default. Run `cargo test --worksp
 
 ## License
 
-Nazo-State is licensed under the [Apache License 2.0](LICENSE). Bundled third-party code and data retain their own licenses. [Server archives](tools/pgo/README.md#distribution) include `THIRD_PARTY_NOTICES`.
+NazoState is licensed under the [Apache License 2.0](LICENSE). Bundled third-party code and data retain their own licenses. [Server archives](tools/pgo/README.md#distribution) include `THIRD_PARTY_NOTICES`.

@@ -3,9 +3,11 @@ name = "nazo-state"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Embedded byte state with typed views, atomic transactions and optional persistence"
-repository = "https://github.com/nazozero/nazo-state"
+description = "NazoState is an embedded key-value database for Rust with typed views, atomic transactions and optional persistence."
+repository.workspace = true
 readme.workspace = true
+keywords = ["database", "embedded", "key-value", "transactions", "persistence"]
+categories = ["database-implementations"]
 license.workspace = true
 publish.workspace = true
 
