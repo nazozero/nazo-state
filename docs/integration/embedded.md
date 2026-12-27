@@ -24,6 +24,23 @@ Integer codecs use fixed-width little-endian bytes. Strings use UTF-8 and valida
 
 Rust object addresses, capacity, custom destructors and application-defined equality have no persisted representation here. A record is identified by its encoded key, including its length. Formats that admit several encodings for a logically equal key must canonicalize keys before writing. Applications control their schema on reopen and across host languages.
 
+## Attaching an independent backend
+
+Implement `nazo_state::TypedBackend` for the byte operations used by
+`TypedStore::<K, V, _>::from_bytes(Arc::clone(&store))`. Implement
+`nazo_state::native::NativeBackend` on the same owner to use
+`Native::new(store.as_ref())`. The views share wire bytes, deadlines and
+publication boundaries. Use `EntryRef::borrowed` for rows without resident
+allocation or eviction metadata. The backend owns the lifetime of those bytes
+and must keep them valid until the callback returns.
+
+The [disk contract test](../../crates/nazo-state/tests/disk_contract.rs)
+uses an in-memory offset index and reads selected payloads from a file.
+Hash edits exercise the encoded fallback. The fixture replaces its index on
+commit and tests reopen after failed publication. It has no compaction,
+multi-process locking or power-loss guarantees. Its files are private to the
+test and cannot be opened by the WAL recovery code.
+
 ## Atomic operations and expiration
 
 `update` runs the callback with the current live value under the shard write guard. `transaction` locks its distinct keys in shard order, observes one time after acquiring the locks, and publishes all staged changes together. For runtime key lists, `ByteStore::transaction_dyn` and `PersistentStore::transaction_dyn` allow up to 64 distinct keys; the callback returns one change per key or an error. On persistent stores this produces one recoverable write set. A rejected or panicking callback preserves the previous state. `replace_many_slice` accepts up to 64 submitted positions and uses the last value for a repeated key. `read_many_dyn` preserves input order and repeated positions.

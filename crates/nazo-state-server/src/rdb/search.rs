@@ -847,14 +847,7 @@ impl TransactionRead for Loaded<'_> {
         if let Some(Change::Put { value, expires_at }) = self.image.get(key)
             && expires_at.is_none_or(|at| at > self.now)
         {
-            Some(EntryRef {
-                allocated_bytes: 0,
-                access: None,
-                access_word: 0,
-                no_evict: false,
-                value,
-                expires_at: *expires_at,
-            })
+            Some(EntryRef::borrowed(value, *expires_at))
         } else {
             None
         }

@@ -48,7 +48,9 @@ pub use byte_memory::{
 #[cfg(feature = "key-watch")]
 #[doc(hidden)]
 pub use byte_memory::{KeyObserver, KeyPublication, KeyWatch};
-pub use codec::{Codec, DecimalI64, OwnedBytes, TypedEntry, TypedSnapshot, TypedStore};
+pub use codec::{
+    Backend as TypedBackend, Codec, DecimalI64, OwnedBytes, TypedEntry, TypedSnapshot, TypedStore,
+};
 pub use contract::{
     Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, SweepStats, TooManyKeys,
     TooManyWriteKeys, TransactionEdit, default_shard_count,
