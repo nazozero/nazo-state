@@ -35,11 +35,11 @@
     },
     "Cargo.lock": {
       "bytes": 49184,
-      "sha256": "826a10fde10864b5f2930c651ff38d4f9bc64dcb633296128e279cd760847245"
+      "sha256": "cad1c6f8374eb399d7e8ea1ad73b1035502d4f2c395c8f7ed5d48c3b8a0f78db"
     },
     "Cargo.toml": {
       "bytes": 1004,
-      "sha256": "0a47ae22d8500a29fc95b35f8a8f17a0bd49246817e8010ca4a057baa348a6cf"
+      "sha256": "e3136aa687de68da83f0f0709631578c7b750c6050c8f5bf0e9b4182d4b6ea9c"
     },
     "LICENSE": {
       "bytes": 11358,
@@ -2411,7 +2411,7 @@
     },
     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.lock": {
       "bytes": 19549,
-      "sha256": "b63e8faf8c7210b70d210ff67acd9cf5a73a6bf1f5bc052f6e02555d97e2896a"
+      "sha256": "7cb33c76b80b9e8c925dd058237ec20f41fe969911ec0ecd106b8c553e6e81aa"
     },
     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml": {
       "bytes": 560,
@@ -3113,10 +3113,6 @@
       "bytes": 4287,
       "sha256": "64bd93917cb028e25c40420aabf9fb2d333580f916ef0afcc1a7f4433797d958"
     },
-    "docs/releases/unreleased.md": {
-      "bytes": 561,
-      "sha256": "85d0c4da975398095a8b8b009bbbd01c91ecf0346f27ed6a97abb7eae179b6cd"
-    },
     "docs/releases/v0.1.0.md": {
       "bytes": 1915,
       "sha256": "2dac92e9ab81d1de054ebb3f1fe63538dffd8e78036b61ca44498f4cf10f3e7f"
@@ -3128,6 +3124,10 @@
     "docs/releases/v0.1.2.md": {
       "bytes": 2310,
       "sha256": "9be2ec9fb760788bce76b4c927e930d70555d419753a52ab319d4b3ed286f37b"
+    },
+    "docs/releases/v0.2.0.md": {
+      "bytes": 3047,
+      "sha256": "c55dd6363b7919eb8c70e0dedbc09f79e128cfc5e2976d3754c297a51b20d24b"
     },
     "rust-toolchain.toml": {
       "bytes": 87,
