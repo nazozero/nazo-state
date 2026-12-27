@@ -122,6 +122,7 @@ export async function check() {
     rejects(() => store.xadd(key, [field]), "incomplete field");
     const first = store.xadd(key, [field, bytes, field, key], "9007199254740993-1");
     const last = store.xadd(key, [field, bytes]);
+    rejects(() => store.get(key), "wrong type on buffered GET");
     const [[id, fields]] = store.xrange(key, "-", "+", 1);
     assert(id === "9007199254740993-1" && fields.length === 4 &&
         String(fields[1]) === "42,0,128" && String(fields[3]) === "0,255", "ordered fields");

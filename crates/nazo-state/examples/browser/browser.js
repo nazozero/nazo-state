@@ -153,7 +153,8 @@ function buffered(bindings, memory) {
                     const dst = view();
                     dst.set(key);
                     dst.set(value, n);
-                    return super.putFrom(input, n, end, ttl);
+                    const error = super.putFrom(input, n, end, ttl);
+                    if (error) throw error;
                 } finally {
                     busy = false;
                 }
@@ -162,7 +163,9 @@ function buffered(bindings, memory) {
             get(key) {
                 const len = key.length;
                 if (busy || len > capacity) return super.get(key);
-                return withKey(this, super.getFrom, key, len);
+                const value = withKey(this, super.getFrom, key, len);
+                if (value instanceof Error) throw value;
+                return value;
             }
 
             delete(key) {

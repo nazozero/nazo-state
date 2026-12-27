@@ -1606,20 +1606,20 @@
       "sha256": "1350e2f42648155d8b8cad9ace40ded312bba657d2431f46fb3c423058e92b8f"
     },
     "crates/nazo-state/examples/browser/browser.js": {
-      "bytes": 6899,
-      "sha256": "1d0fb48173418af0a2fdbebbc851e4e6b7642b8a249f5b90acb8cc5d21632e10"
+      "bytes": 7044,
+      "sha256": "1b1b48156e61186ed402732c2549ab12fce63495f8a451096ebe8855fcb7eade"
     },
     "crates/nazo-state/examples/browser/bytes.js": {
       "bytes": 332,
       "sha256": "9dd95820c766d4faeddecc4ea09d5354f9a5fadf496568735aaeeb1abd7ba2b0"
     },
     "crates/nazo-state/examples/browser/bytes.rs": {
-      "bytes": 3250,
-      "sha256": "08e591d25fa6c98eb9fe9050c5d2a0c901cb58a6bb9945824c4f0d328a8e5c06"
+      "bytes": 3510,
+      "sha256": "e677725d1e59dc799e0387623a0238611d7bffb6c4bc83fbe60ff6cb0f83224b"
     },
     "crates/nazo-state/examples/browser/check.js": {
-      "bytes": 15321,
-      "sha256": "8052dd4306ea9199ffda46ca46542494c9cae6d1882ee77e6296faa6ca9d1dfe"
+      "bytes": 15386,
+      "sha256": "680a0949e081b4ca5e2bfda07dbaa1ed7a8391b4c7d85f602a34702d55d46ee8"
     },
     "crates/nazo-state/examples/browser/commands.rs": {
       "bytes": 6137,
