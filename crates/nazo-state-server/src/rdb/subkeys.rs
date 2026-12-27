@@ -1,5 +1,5 @@
 //! Hash and set encodings with subkey deadlines, and shared hash templates.
-use super::{Change, len, length, listpack, listpack_typed, string, string_out, take};
+use super::{Change, len, length, listpack, listpack_typed, string, string_out, take, unsigned};
 use nazo_state::native::{
     encode_hash_expirations, encode_set_expirations, hash_next_expiration, set_next_expiration,
     visit_hash_fields, visit_set_members,
@@ -60,7 +60,7 @@ fn minimum(s: &mut &[u8]) -> Result<u64, String> {
 }
 
 fn relative_expiration(s: &mut &[u8], minimum: u64, relative: bool) -> Result<u64, String> {
-    let ttl = length(s)? as u64;
+    let ttl = unsigned(s)?;
     let at = if relative && ttl != 0 {
         ttl.checked_add(minimum)
             .and_then(|at| at.checked_sub(1))

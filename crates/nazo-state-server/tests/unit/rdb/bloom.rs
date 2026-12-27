@@ -1,5 +1,5 @@
 use super::*;
-use crate::rdb::length;
+use crate::rdb::unsigned;
 
 #[test]
 fn layered_snapshot_retains_false_positives_and_continues_growing() {
@@ -11,7 +11,7 @@ fn layered_snapshot_retains_false_positives_and_continues_growing() {
     let mut encoded = Vec::new();
     save(&native, &mut encoded).unwrap();
     let mut input = &encoded[1..];
-    let id = length(&mut input).unwrap() as u64;
+    let id = unsigned(&mut input).unwrap();
     let raw = load(id, &mut input, &mut (1 << 20)).unwrap();
     assert!(input.is_empty());
     assert_eq!(native, raw);

@@ -1,5 +1,5 @@
 //! Redis Stream listpacks, consumer groups, ordered NACKs and producer IDs.
-use super::{len, length, listpack_typed, string, string_out, take};
+use super::{len, length, listpack_typed, string, string_out, take, unsigned};
 use nazo_state::{
     Codec, DecimalI64,
     native::stream_snapshot::{
@@ -31,7 +31,7 @@ fn raw_id_out(out: &mut Vec<u8>, id: StreamId) {
     out.extend_from_slice(&id.1.to_be_bytes());
 }
 fn id(s: &mut &[u8]) -> Result<StreamId, String> {
-    Ok((length(s)? as u64, length(s)? as u64))
+    Ok((unsigned(s)?, unsigned(s)?))
 }
 fn id_out(out: &mut Vec<u8>, id: StreamId) {
     len(out, id.0);
@@ -365,7 +365,7 @@ fn group(
     let name = string(s, budget)?;
     let last = id(s)?;
     let entries_read = if op >= 19 {
-        let read = length(s)? as u64;
+        let read = unsigned(s)?;
         (read != u64::MAX).then_some(read)
     } else {
         estimated_entries(image, nodes.live_count(), last, nodes.first_live())
@@ -375,7 +375,7 @@ fn group(
     for _ in 0..length(s)? {
         let id = raw_id(s)?;
         let delivered_at = time(s)?;
-        let deliveries = length(s)? as u64;
+        let deliveries = unsigned(s)?;
         if positions.insert(id, pending.len()).is_some() {
             return Err("duplicate stream pending entry".into());
         }
@@ -478,7 +478,7 @@ pub(super) fn decode(
     if op >= 19 {
         id(s)?;
         image.max_deleted = id(s)?;
-        image.entries_added = length(s)? as u64;
+        image.entries_added = unsigned(s)?;
     } else {
         image.entries_added = length_ as u64;
     }
@@ -489,7 +489,7 @@ pub(super) fn decode(
         image.groups.push(group(op, s, budget, &image, &nodes)?);
     }
     if op >= 26 {
-        image.duration = length(s)? as u64;
+        image.duration = unsigned(s)?;
         image.max_size = length(s)?;
         for _ in 0..length(s)? {
             let name = Cow::Owned(string(s, budget)?);
@@ -499,8 +499,8 @@ pub(super) fn decode(
             }
             image.producers.push(Producer { name, entries });
         }
-        image.iids_added = length(s)? as u64;
-        image.iids_duplicates = length(s)? as u64;
+        image.iids_added = unsigned(s)?;
+        image.iids_duplicates = unsigned(s)?;
     }
     nodes
         .with_metadata(&image, now())
