@@ -3,11 +3,11 @@
 //! inode reconstructs their bodies and field edits when they survive the prefix.
 use super::{Operation, byte_recovery, invalid, recovered_deadline};
 use crate::ByteStore;
+use crate::time::{Instant, SystemTime};
 use std::{
     collections::HashMap,
     fs::File,
     io::{self, Seek, SeekFrom},
-    time::{Instant, SystemTime},
 };
 
 type Stamp = Option<super::WireStamp>;
@@ -80,6 +80,14 @@ impl<'a> Recovery<'a> {
             }
             file.seek(SeekFrom::Start(0))?;
         }
+        self.serial(file, length)
+    }
+
+    pub(super) fn serial<R: io::Read + Seek>(
+        &mut self,
+        file: &mut R,
+        length: u64,
+    ) -> io::Result<Option<u64>> {
         let mut waiting = HashMap::new();
         let suffix = crate::journal::scan(file, length, &mut |reader, n, crc, end| {
             byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
@@ -108,7 +116,7 @@ impl<'a> Recovery<'a> {
                     Ok(())
                 })
             })?;
-            if again.is_some() || file.metadata()?.len() != length {
+            if again.is_some() || file.seek(SeekFrom::End(0))? != length {
                 return Err(invalid("ordinary WAL prefix changed during recovery"));
             }
             // Length-changing redos can reach the required final size from
@@ -133,7 +141,7 @@ impl<'a> Recovery<'a> {
                         Ok(())
                     })
                 })?;
-                if again.is_some() || file.metadata()?.len() != length {
+                if again.is_some() || file.seek(SeekFrom::End(0))? != length {
                     return Err(invalid("ordinary WAL prefix changed during recovery"));
                 }
             }

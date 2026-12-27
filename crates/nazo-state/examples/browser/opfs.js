@@ -1,57 +1,111 @@
-import { Store } from "./browser.js";
+import { WalStore } from "./browser.js";
 
-async function existingFile(directory, name) {
-    try {
-        return await directory.getFileHandle(name);
-    } catch (error) {
-        if (error.name !== "NotFoundError") throw error;
+// A single dedicated worker owns this cursor and the exclusive access handle.
+class WalFile {
+    end = 0;
+    dirty = false;
+    constructor(handle, sync) {
+        this.handle = handle;
+        this.sync = sync;
+    }
+    size() { return this.handle.getSize(); }
+    read(at, dst) {
+        return this.handle.read(dst, { at });
+    }
+    position(end) {
+        if (this.size() !== end) this.handle.truncate(end);
+        this.end = end;
+        this.handle.flush();
+        this.dirty = false;
+    }
+    append(bytes) {
+        if (this.failure) throw this.failure;
+        let offset = 0;
+        while (offset < bytes.length) {
+            const n = this.handle.write(bytes.subarray(offset), { at: this.end });
+            if (!n) throw Error("OPFS write made no progress");
+            offset += n;
+            this.end += n;
+        }
+        this.dirty = true;
+        if (this.sync) this.flush();
+    }
+    flush() {
+        if (this.failure) throw this.failure;
+        if (this.dirty) {
+            try { this.handle.flush(); }
+            catch (error) { this.failure = error; throw error; }
+            this.dirty = false;
+        }
     }
 }
 
-async function save(handle, bytes) {
-    const writer = await handle.createWritable();
+async function compact(root, directory, name, wal, db) {
+    const staging = await root.getDirectoryHandle("nazo-state-tmp", { create: true });
+    const temp = await staging.getFileHandle(name, { create: true });
     try {
-        await writer.write(bytes);
-        await writer.close();
+        if (!temp.move) throw Error("OPFS checkpoint requires FileSystemHandle.move");
+        const output = await temp.createSyncAccessHandle();
+        try {
+            output.truncate(0);
+            db.checkpoint(new WalFile(output, false));
+            output.flush();
+        } finally {
+            output.close();
+        }
+        // The cut and closing the retired writer share a synchronous worker turn.
+        wal.flush();
+        wal.handle.close();
+        wal.handle = null;
+        await temp.move(directory, name);
     } catch (error) {
-        await writer.abort().catch(() => {});
+        await staging.removeEntry(name);
         throw error;
     }
+    wal.handle = await temp.createSyncAccessHandle();
+    wal.end = wal.size();
 }
 
-// Serialize the entire read-modify-checkpoint session across windows and workers.
-export async function withOPFS(name, run) {
+export async function withOPFS(name, run, mode = "write") {
+    if (typeof FileSystemSyncAccessHandle === "undefined") throw Error("OPFS requires a dedicated worker");
+    if (!["write", "sync", "everysec"].includes(mode)) throw Error("Unknown WAL mode");
     return navigator.locks.request("nazo-state:" + name, async () => {
         const root = await navigator.storage.getDirectory();
         const directory = await root.getDirectoryHandle("nazo-state", { create: true });
-        let handle = await existingFile(directory, name);
-        const file = await handle?.getFile();
-        const store = file ? Store.restore(new Uint8Array(await file.arrayBuffer())) : new Store();
-
-        async function commit(bytes) {
-            if (handle) return save(handle, bytes);
-            const first = await directory.getFileHandle(name, { create: true });
-            try {
-                await save(first, bytes);
-                handle = first;
-            } catch (error) {
-                // A failed first write otherwise leaves an empty, invalid image.
-                await directory.removeEntry(name);
-                throw error;
-            }
+        let file, fresh = false;
+        try { file = await directory.getFileHandle(name); }
+        catch (error) {
+            if (error.name !== "NotFoundError") throw error;
+            file = await directory.getFileHandle(name, { create: true });
+            fresh = true;
         }
-
-        let pending;
+        let wal, db, timer, pending;
         function checkpoint() {
-            if (pending) throw new Error("Checkpoint already in progress");
-            pending = commit(store.snapshot()).finally(() => { pending = undefined; });
+            if (pending) throw Error("Checkpoint already in progress");
+            pending = compact(root, directory, name, wal, db).finally(() => { pending = undefined; });
             return pending;
         }
         try {
-            return await run(store, checkpoint);
+            wal = new WalFile(await file.createSyncAccessHandle(), mode === "sync");
+            if (!fresh && !wal.size()) throw Error("Incomplete WAL header");
+            db = new WalStore(wal);
+            if (mode === "everysec") {
+                timer = setInterval(() => {
+                    try { wal.flush(); }
+                    catch { clearInterval(timer); }
+                }, 1000);
+            }
+            return await run(db, checkpoint, () => wal.flush());
         } finally {
-            store.free();
-            await pending;
+            clearInterval(timer);
+            try {
+                await pending;
+                wal?.flush();
+            } finally {
+                db?.free();
+                wal?.handle?.close();
+                if (fresh && !db) await directory.removeEntry(name);
+            }
         }
     });
 }

@@ -1,12 +1,12 @@
 //! Minimal JavaScript interface over the embedded store. One instance per JS owner.
-#![cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+#![cfg(all(target_family = "wasm", target_os = "unknown"))]
 
 #[path = "browser/pubsub.rs"]
 mod pubsub;
-#[path = "browser/snapshot.rs"]
-mod snapshot;
 #[path = "browser/stream.rs"]
 mod stream;
+#[path = "browser/wal.rs"]
+mod wal;
 
 use js_sys::Uint8Array;
 use nazo_state::ByteStore;
@@ -34,5 +34,11 @@ impl Store {
 
     pub fn delete(&self, key: &[u8]) -> Result<bool, JsError> {
         Ok(self.0.delete(key)?)
+    }
+}
+
+impl Store {
+    fn native(&self) -> nazo_state::native::Native<&ByteStore> {
+        nazo_state::native::Native::new(&self.0)
     }
 }

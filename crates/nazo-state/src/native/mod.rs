@@ -1224,7 +1224,7 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     fn native_time_millis(&self) -> u64 {
         self.times()
             .ok()
-            .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
+            .and_then(|(wall, _)| wall.duration_since(crate::time::UNIX_EPOCH).ok())
             .map_or(0, |d| d.as_millis() as u64)
     }
     fn native_expire_if(

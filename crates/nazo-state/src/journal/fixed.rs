@@ -255,6 +255,7 @@ pub(super) fn recover(
     }
     // The scratch file is only a two-pass replay cursor. Keep the published
     // root and append to its existing active generation, even after a crash.
+    #[cfg(not(target_family = "wasm"))]
     drop(rebuilt);
     // Repair the interrupted cut before new writes make the predecessor sealed.
     if let Some(end) = predecessor_tail {

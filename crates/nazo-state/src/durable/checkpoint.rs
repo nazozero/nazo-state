@@ -85,7 +85,7 @@ impl SnapshotFile {
         value: crate::byte_memory::SnapshotValue<'_>,
         at: Option<Instant>,
         no_evict: bool,
-        wall: std::time::SystemTime,
+        wall: crate::time::SystemTime,
         mono: Instant,
     ) -> io::Result<()> {
         use crate::byte_memory::SnapshotValue;
@@ -130,5 +130,35 @@ impl SnapshotFile {
         };
         postcard::to_io(&put, &mut self.buffer).map_err(codec_error)?;
         Ok(())
+    }
+}
+
+impl<const SYNC: bool> PersistentStore<SYNC> {
+    /// Stream one ordinary WAL to a fresh destination, including after a multi-file checkpoint.
+    /// Exclusive access fixes the cut without an online checkpoint's concurrent tail.
+    pub fn export_wal(&mut self, mut dst: impl io::Write) -> io::Result<()> {
+        self.healthy()?;
+        let (wall, mono) = self.times()?;
+        dst.write_all(crate::journal::MAGIC)?;
+        let mut out = SnapshotFile::with_capacity(online::BLOCK);
+        let mut count = 0;
+        for shard in 0..self.inner.shard_count() {
+            self.inner.snapshot_shard(shard, |table| {
+                table.visit_payloads(|key, value, at, flag| {
+                    if at.is_some_and(|deadline| deadline <= mono) {
+                        return Ok(());
+                    }
+                    out.row(key, value, at, flag, wall, mono)?;
+                    count += 1;
+                    if out.buffer.len() >= online::BLOCK {
+                        online::write_frame(&mut dst, count, &out.buffer)?;
+                        out.buffer.clear();
+                        count = 0;
+                    }
+                    Ok(())
+                })
+            })?;
+        }
+        online::write_frame(dst, count, &out.buffer)
     }
 }

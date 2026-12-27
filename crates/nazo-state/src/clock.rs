@@ -1,7 +1,5 @@
-use std::{
-    sync::OnceLock,
-    time::{Instant, SystemTime},
-};
+use crate::time::{Instant, SystemTime};
+use std::sync::OnceLock;
 
 /// One fixed UTC/monotonic correspondence.
 ///

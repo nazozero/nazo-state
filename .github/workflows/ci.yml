@@ -377,27 +377,19 @@ jobs:
       - name: Build browser example and matching JS bindings
         run: |
           cargo check --locked -p nazo-state --target wasm32-unknown-unknown --no-default-features
-          cargo build --locked -p nazo-state --target wasm32-unknown-unknown --example browser
+          cargo build --locked -p nazo-state --target wasm32-unknown-unknown --features persistence --example browser
           version=$(python3 -c 'import tomllib; print(next(p["version"] for p in tomllib.load(open("Cargo.lock", "rb"))["package"] if p["name"] == "wasm-bindgen"))')
           cli="wasm-bindgen-$version-x86_64-unknown-linux-musl"
           curl -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/$cli.tar.gz" | tar xz "$cli/wasm-bindgen"
           "$cli/wasm-bindgen" --target web --out-dir target/web target/wasm32-unknown-unknown/debug/examples/browser.wasm
           cp crates/nazo-state/examples/browser.html crates/nazo-state/examples/browser/*.js target/web/
-      - name: Verify values, streams, subscriptions and OPFS in a window and worker
+          cp tools/acceptance/browser-recovery.js target/web/
+      - name: Verify browser API and native WAL exchange in Chromium
         run: |
           python3 -m pip install playwright
           python3 -m http.server 8789 --bind 127.0.0.1 --directory target/web &
           trap 'kill $!' EXIT
-          python3 - <<'PY'
-          from playwright.sync_api import sync_playwright, expect
-          with sync_playwright() as api:
-              browser = api.chromium.launch(channel="chrome")
-              page = browser.new_page()
-              page.on("pageerror", lambda error: print(error.stack))
-              page.goto("http://127.0.0.1:8789/browser.html")
-              expect(page.locator("output")).to_have_text("Passed")
-              browser.close()
-          PY
+          python3 tools/acceptance/browser_recovery.py
 
   native-service:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'

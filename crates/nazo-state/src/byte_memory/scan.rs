@@ -50,28 +50,19 @@ impl ByteStore {
         &self,
         mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
     ) -> io::Result<()> {
-        self.visit_live_entries(|key, value, _| visit(key, value))
-    }
-
-    /// Visit live values and their deadlines at one read-consistent cut.
-    /// As with visit_live_rows, the visitor must not reenter the store.
-    pub fn visit_live_entries(
-        &self,
-        mut visit: impl FnMut(&[u8], &[u8], Option<Instant>) -> io::Result<()>,
-    ) -> io::Result<()> {
-        self.visit_live_payloads(|key, value, deadline| visit(key, value.as_bytes(), deadline))
+        self.visit_live_payloads(|key, value| visit(key, value.as_bytes()))
     }
 
     pub(crate) fn visit_live_payloads(
         &self,
-        mut visit: impl FnMut(&[u8], super::SnapshotValue<'_>, Option<Instant>) -> io::Result<()>,
+        mut visit: impl FnMut(&[u8], super::SnapshotValue<'_>) -> io::Result<()>,
     ) -> io::Result<()> {
         let guards: Vec<_> = self.shards.iter().map(|s| s.table.read()).collect();
         let now = Instant::now();
         for table in guards {
             table.visit_payloads(|key, value, deadline, _| {
                 if deadline.is_none_or(|t| t > now) {
-                    visit(key, value, deadline)?;
+                    visit(key, value)?;
                 }
                 Ok(())
             })?;

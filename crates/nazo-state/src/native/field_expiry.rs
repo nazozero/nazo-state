@@ -433,7 +433,7 @@ impl ByteStore {
             u64::MAX
         };
         if self.native_expiry_rebuild.swap(false, Ordering::AcqRel) {
-            let scanned = self.visit_live_payloads(|key, value, _| {
+            let scanned = self.visit_live_payloads(|key, value| {
                 if value.has_subexpiry() {
                     self.note_subexpiry(key);
                 }

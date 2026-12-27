@@ -3,13 +3,10 @@ use super::{
     Operation, PersistentStore, WalOp, can_shorten_deadline, codec_error, invalid, operation,
 };
 use crate::byte_memory::RowChange;
+use crate::time::{Instant, SystemTime};
 use crate::{Change, EntryRef, MAX_WRITE_KEYS, TooManyWriteKeys};
 use smallvec::SmallVec;
-use std::{
-    cell::Cell,
-    io,
-    time::{Instant, SystemTime},
-};
+use std::{cell::Cell, io};
 
 const _: () = assert!(MAX_WRITE_KEYS <= u64::BITS as usize);
 

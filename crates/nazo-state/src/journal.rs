@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 pub(crate) mod fixed;
 pub(crate) mod retire;
 
-const MAGIC: &[u8; 8] = b"NZSTLOG1";
+pub(crate) const MAGIC: &[u8; 8] = b"NZSTLOG1";
 pub(crate) const FRAME_HEADER_LEN: usize = 20;
 // A short Write frame uses this much staging space on the I/O leader's
 // stack, independent of queue length.
@@ -474,10 +474,10 @@ pub(crate) fn parse_frame_header(header: &[u8]) -> io::Result<(u64, u32)> {
     Ok((frame_length, checksum))
 }
 
-pub(crate) fn scan(
-    file: &mut File,
+pub(crate) fn scan<R: Read>(
+    file: &mut R,
     length: u64,
-    frame: &mut impl FnMut(&mut BufReader<&mut File>, usize, u32, u64) -> io::Result<()>,
+    frame: &mut impl FnMut(&mut BufReader<&mut R>, usize, u32, u64) -> io::Result<()>,
 ) -> io::Result<Option<u64>> {
     let capacity = length.clamp(1, 32 * 1024) as usize;
     let mut reader = BufReader::with_capacity(capacity, file);
@@ -485,11 +485,11 @@ pub(crate) fn scan(
     scan_frames(&mut reader, start, length, frame)
 }
 
-pub(crate) fn scan_frames(
-    reader: &mut BufReader<&mut File>,
+pub(crate) fn scan_frames<R: Read>(
+    reader: &mut BufReader<&mut R>,
     mut valid_end: u64,
     length: u64,
-    frame: &mut impl FnMut(&mut BufReader<&mut File>, usize, u32, u64) -> io::Result<()>,
+    frame: &mut impl FnMut(&mut BufReader<&mut R>, usize, u32, u64) -> io::Result<()>,
 ) -> io::Result<Option<u64>> {
     while valid_end < length {
         let remaining = length - valid_end;

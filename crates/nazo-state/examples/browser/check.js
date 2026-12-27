@@ -92,7 +92,7 @@ export async function check() {
     sub.free();
     glob.free();
     bus.free();
-    await checkPersistence();
+    if (typeof document === "undefined") await checkPersistence();
 }
 
 if (typeof document === "undefined") {
@@ -113,11 +113,23 @@ async function checkPersistence() {
             db.xadd(stream, [key, group], "1-0");
             db.xgroup_create(stream, group, "0", false);
             db.xreadgroup(stream, group, key, ">");
+        }, "sync");
+        const original = await directory.getFileHandle(name);
+        const length = (await original.getFile()).size;
+        const handle = await original.createSyncAccessHandle();
+        handle.write(Uint8Array.of(1, 2, 3), { at: length });
+        handle.close();
+        await withOPFS(name, async (db, checkpoint, flush) => {
+            assert(db.get(key)?.[131072] === 251, "WAL without checkpoint");
+            assert((await original.getFile()).size === length, "repair torn tail");
+            db.put(key.subarray(0, 1), group);
+            flush();
+            const delta = (await original.getFile()).size - length;
+            assert(delta > 0 && delta < 64, "incremental WAL");
             const saved = checkpoint();
-            db.delete(key);
             rejects(checkpoint, "overlapping checkpoint");
             await saved;
-        });
+        }, "everysec");
         await new Promise(resolve => setTimeout(resolve, 350));
         await withOPFS(name, async (db, checkpoint) => {
             assert(db.get(key)?.[131072] === 251, "checkpoint cut");
@@ -132,8 +144,20 @@ async function checkPersistence() {
             assert(db.xrange(stream, "-", "+")[0][0] === "1-0", "event after restore");
         });
         const file = await directory.getFileHandle(name);
+        const proto = FileSystemSyncAccessHandle.prototype;
+        const write = proto.write;
+        await withOPFS(name, db => {
+            try {
+                proto.write = () => 0;
+                rejects(() => db.put(key, group), "write failure");
+            } finally { proto.write = write; }
+            rejects(() => db.put(key, group), "failed handle fenced");
+        });
+        await withOPFS(name, db => assert(db.get(key) === undefined, "failed write absent"));
         const writer = await file.createWritable();
-        await writer.write(new Uint8Array(32));
+        const data = new Uint8Array(await (await file.getFile()).arrayBuffer());
+        data[data.length-1] ^= 1;
+        await writer.write(data);
         await writer.close();
         let rejected = false;
         try { await withOPFS(name, () => {}); } catch (error) {

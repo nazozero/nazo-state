@@ -62,7 +62,7 @@ root with a wasm-bindgen CLI matching the wasm-bindgen version in Cargo.lock.
 
 ```sh
 rustup target add wasm32-unknown-unknown
-cargo build --locked -p nazo-state --example browser --target wasm32-unknown-unknown
+cargo build --locked -p nazo-state --features persistence --example browser --target wasm32-unknown-unknown
 wasm-bindgen --target web --out-dir target/web target/wasm32-unknown-unknown/debug/examples/browser.wasm
 cp crates/nazo-state/examples/browser.html crates/nazo-state/examples/browser/*.js target/web/
 python3 -m http.server 8789 --bind 127.0.0.1 --directory target/web
@@ -123,9 +123,11 @@ db.free();
 
 ### Browser persistence with OPFS
 
-Use the [OPFS adapter](../../crates/nazo-state/examples/browser/opfs.js) from a
-secure context with Web Locks and origin-private file access. Initialize Wasm
-once in each window or worker.
+Run the [OPFS adapter](../../crates/nazo-state/examples/browser/opfs.js) inside
+a dedicated module worker in a secure context. It uses Web Locks to serialize
+sessions for the same name and an exclusive FileSystemSyncAccessHandle for I/O.
+The in-memory Store still works in a window. Opening OPFS never requests
+persistent storage permission and never falls back to memory.
 
 ```js
 import init from "./browser.js";
@@ -133,24 +135,51 @@ import { withOPFS } from "./opfs.js";
 import { typed, json } from "./values.js";
 
 await init();
-await withOPFS("app", async (db, checkpoint) => {
-    typed(db, json).put("user", { name: "Nazo" }, 60000);
+await withOPFS("app", async (db, checkpoint, flush) => {
+    const users = typed(db, json);
+    users.put("user", { name: "Nazo" }, 60000);
+    flush();
+    // Optional maintenance after many changes, independent of flush().
     await checkpoint();
-});
+}, "write");
 const user = await withOPFS("app", db => typed(db, json).get("user"));
 ```
 
-The adapter serializes sessions for the same name across cooperating tabs and
-workers. It releases the store on callback exit. Keep a session open for a
-batch of operations and await each checkpoint before starting the next one.
-Only checkpoint publishes changes. It captures the current rows synchronously,
-then replaces the file on successful writer close. Later mutations need another
-checkpoint. A rejected checkpoint must be handled by the caller.
+Keep the session open for a batch. The callback owns the store until it returns.
+Every mutation appends a native WAL frame before publishing the change.
+Closing the session flushes pending writes. Throwing from the callback does
+not roll back earlier successful operations.
 
-Each snapshot contains the complete live keys and values (including streams
-and group state), absolute expiry times and an XXH3-64 checksum. It uses a versioned
-browser format separate from the native WAL. Pub/Sub queues are transient.
-Opening and saving need memory for the full image and incur JS/Wasm copies.
-Use a worker for large datasets. Storage quotas, eviction, clearing site data
-and device power-loss behavior are controlled by the browser. An empty or
-damaged existing file raises an error. Inspect it before removing it.
+| Mode | Acknowledgement |
+| --- | --- |
+| write (default) | Complete OPFS write. Call flush() for an explicit barrier. |
+| sync | Flush after every frame before returning. |
+| everysec | Complete write and schedule a flush every second while dirty. Browser scheduling and a busy worker can delay this timer. |
+
+Use checkpoint() to compact a growing WAL. Await it before the next operation.
+It streams live rows using the native checkpoint encoder into a temporary file
+and replaces the WAL using OPFS move(). Allow room for both files and memory
+for a block or the largest row. Compaction requires move() support. Reopen
+after an I/O failure. Recovery trims only an incomplete final frame and rejects
+bad checksums and unknown headers, including the earlier NZWEB001 prototype.
+
+#### Moving data between native and browser stores
+
+Close the writer before copying. The OPFS file under `nazo-state/<name>` is
+an ordinary NZSTLOG1 journal. Copy it as `state.wal` into an empty native
+directory. In the other direction, copy a closed ordinary journal or call
+`store.export_wal(&mut output)?` with an exclusive store and a fresh file.
+Flush and close that file before transfer. After a native online checkpoint,
+`state.wal` can be a generation root (NZSTFIX1) referencing sibling files.
+Use export_wal in that case. The [exchange test](../../tools/acceptance/browser_recovery.py)
+covers both directions, including TTL, lists, streams and pending group messages.
+Pub/Sub queues remain transient.
+
+Browser quotas, eviction and clearing site data still apply. Applications can
+request navigator.storage.persist() separately. A successful flush cannot
+guarantee survival of device power loss. The tested Rust target is
+wasm32-unknown-unknown. Memory64 support in a browser alone is insufficient
+for the current wasm64 dependency chain.
+The locked getrandom 0.3.4 browser backend requires wasm32. The wasm64
+experiment used a local change to that dependency's target conditions, with
+the same Web Crypto calls. That change is outside the supported build.

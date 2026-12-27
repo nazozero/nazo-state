@@ -99,7 +99,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         &self,
         key: &[u8],
         delta: &[MemberEdit<'_>],
-        deadline: Option<std::time::Instant>,
+        deadline: Option<Instant>,
     ) -> io::Result<()> {
         let expires_at = if let Some(at) = deadline {
             let (wall, mono) = self.times()?;
@@ -133,7 +133,7 @@ pub(super) fn replay_set(
     before: usize,
     after: usize,
 ) -> io::Result<()> {
-    let mut verify = |ops: &[MemberEdit], _: Option<std::time::Instant>| {
+    let mut verify = |ops: &[MemberEdit], _: Option<Instant>| {
         if ops.len() == 1 && (ops[0].before, ops[0].after) == (before, after) {
             Ok(())
         } else {
@@ -331,7 +331,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         &self,
         old: Option<crate::EntryRef<'a, [u8]>>,
         op: &super::WalOp<'a>,
-        at: Option<std::time::Instant>,
+        at: Option<Instant>,
     ) -> Option<super::WalOp<'a>> {
         let Operation::Put {
             key,
@@ -397,7 +397,7 @@ pub(super) fn apply_delta(
     prior: Option<usize>,
     len: usize,
     edits: &[(&[u8], Option<u64>)],
-    deadline: Option<std::time::Instant>,
+    deadline: Option<Instant>,
     no_evict: bool,
 ) -> io::Result<()> {
     if let Some(before) = prior

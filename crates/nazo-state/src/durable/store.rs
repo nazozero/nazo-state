@@ -377,7 +377,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     pub fn index_entries(
         &self,
         previous: &[crate::native::search::ShardStamp],
-        visit: impl FnMut(usize, Option<(&[u8], &[u8], Option<std::time::Instant>)>) -> io::Result<bool>,
+        visit: impl FnMut(usize, Option<(&[u8], &[u8], Option<Instant>)>) -> io::Result<bool>,
     ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
         self.healthy()?;
         self.inner.index_entries(previous, visit)

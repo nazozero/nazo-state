@@ -2,6 +2,7 @@
 //! overtake any previously admitted frame, even from another connection.
 use super::PersistentStore;
 use crate::commit::{self, Cut};
+use crate::time::{Duration, Instant};
 use std::{
     io,
     sync::{
@@ -10,7 +11,6 @@ use std::{
         mpsc,
     },
     thread,
-    time::{Duration, Instant},
 };
 
 // Only IDLE -> NOTIFIED posts a token. While the owner is appending,
@@ -74,7 +74,7 @@ impl CheckpointWorker {
                     let requests = std::iter::once(first)
                         .chain(receiver.try_iter())
                         .collect::<Vec<_>>();
-                    let result = if retry_at.is_some_and(|t| std::time::Instant::now() < t) {
+                    let result = if retry_at.is_some_and(|t| Instant::now() < t) {
                         Err(io::ErrorKind::WouldBlock.into())
                     } else {
                         let result = store.online_checkpoint(false);
@@ -82,7 +82,7 @@ impl CheckpointWorker {
                             .as_ref()
                             .err()
                             .filter(|e| e.kind() == io::ErrorKind::WouldBlock)
-                            .map(|_| std::time::Instant::now() + std::time::Duration::from_secs(1));
+                            .map(|_| Instant::now() + Duration::from_secs(1));
                         result
                     };
                     if let Err(e) = &result

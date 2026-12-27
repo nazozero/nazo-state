@@ -1,4 +1,8 @@
 //! Persistent byte transactions with selectable visibility and acknowledgement boundaries.
+#[cfg(all(target_family = "wasm", target_os = "unknown"))]
+mod browser;
+#[cfg(all(target_family = "wasm", target_os = "unknown"))]
+pub use browser::BrowserWal;
 mod append;
 mod byte_recovery;
 mod checkpoint;
@@ -29,15 +33,12 @@ pub use store::{
 use crate::byte_memory::{BytePreparedRead, detached_value};
 use crate::commit::Committer;
 use crate::journal::Journal;
+use crate::time::{Duration, Instant, SystemTime};
 use crate::{ByteStore, Change, EntryRef, SweepStats};
 use checkpoint::CheckpointCut;
 use serde::{Deserialize, Serialize};
 use set_redo::replay_set;
-use std::{
-    io,
-    path::Path,
-    time::{Duration, Instant, SystemTime},
-};
+use std::{io, path::Path};
 use wire::{
     Bytes, Operation, WalOp, WireStamp, absolute_deadline, can_shorten_deadline, codec_error,
     encode_put, encode_put_many, invalid, operation, put_operation, recovered_deadline,
