@@ -178,20 +178,6 @@ struct Attributes {
     in_order: Option<bool>,
     phonetic: Option<bool>,
 }
-impl Attributes {
-    fn apply_order(&self, options: &mut QueryOptions) -> Option<u64> {
-        if let Some(in_order) = self.in_order {
-            options.in_order = in_order;
-        }
-        // Keep the original distance for EXPLAIN. Only token positions use usize.
-        if let Some(slop) = self.slop {
-            options.slop = slop.map(|n| usize::try_from(n).unwrap_or(usize::MAX));
-            slop
-        } else {
-            options.slop.map(|n| n as u64)
-        }
-    }
-}
 enum Node<'q> {
     Ignore,
     Empty,
@@ -879,7 +865,12 @@ impl<'i> Evaluation<'i> {
             }
             Node::Attributes(attributes, child) => {
                 let saved = self.options;
-                attributes.apply_order(&mut self.options);
+                if let Some(slop) = attributes.slop {
+                    self.options.slop = slop.map(|n| usize::try_from(n).unwrap_or(usize::MAX));
+                }
+                if let Some(in_order) = attributes.in_order {
+                    self.options.in_order = in_order;
+                }
                 if let Some(phonetic) = attributes.phonetic
                     && child.is_term()
                 {

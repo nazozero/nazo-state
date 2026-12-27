@@ -60,12 +60,11 @@ fn normalized_bounds(length: u64, start: i64, end: i64) -> Range<u64> {
     let last = (relative(end).max(0) + 1).min(n) as u64;
     first..last.max(first)
 }
-fn position(offset: u64) -> io::Result<(usize, u8)> {
+fn position(offset: u64) -> io::Result<(u64, u8)> {
     if offset > i64::MAX as u64 {
         return Err(offset_error());
     }
-    let index = usize::try_from(offset / 8).map_err(|_| offset_error())?;
-    Ok((index, 0x80 >> (offset % 8)))
+    Ok((offset / 8, 0x80 >> (offset % 8)))
 }
 fn offset_error() -> io::Error {
     invalid("ERR bit offset is not an integer or out of range")
@@ -244,7 +243,7 @@ impl<B: NativeBackend> Native<B> {
         max_len: usize,
     ) -> io::Result<bool> {
         let (index, mask) = position(offset)?;
-        if index >= max_len {
+        if index >= max_len as u64 {
             return Err(offset_error());
         }
         self.edit(key, |raw| {
@@ -252,10 +251,10 @@ impl<B: NativeBackend> Native<B> {
             let previous = bits.get(offset)?;
             let sparse = matches!(bits, Bits::Roaring(_)) || self.0.native_bitmap_roaring();
             if sparse {
-                if offset / 8 >= roaring::MAX_BYTES {
+                if index >= roaring::MAX_BYTES {
                     return Err(invalid("ERR bit offset is out of range"));
                 }
-                if matches!(bits, Bits::Roaring(_)) && previous == bit && offset / 8 < bits.len() {
+                if matches!(bits, Bits::Roaring(_)) && previous == bit && index < bits.len() {
                     return Ok((Change::Keep, previous));
                 }
                 let mut map = bits.owned()?;
@@ -265,13 +264,14 @@ impl<B: NativeBackend> Native<B> {
                     map.remove(offset);
                 }
                 return Ok((
-                    Change::set(roaring::encode(bits.len().max(offset / 8 + 1), &map)?),
+                    Change::set(roaring::encode(bits.len().max(index + 1), &map)?),
                     previous,
                 ));
             }
             let Bits::String(old) = bits else {
                 unreachable!()
             };
+            let index = index as usize;
             if previous == bit && index < old.len() {
                 return Ok((Change::Keep, previous));
             }

@@ -252,12 +252,9 @@ fn wide_slop_keeps_the_query_distance_in_matches_and_explain() {
         dialect: 2,
         ..Default::default()
     };
-    assert!(
-        index
-            .explain(query, options)
-            .unwrap()
-            .contains("$slop: 4294967296;")
-    );
+    let nested = b"((apple orange)=>{$inorder:true} blue)=>{$slop:4294967296}";
+    let plan = index.explain(nested, options).unwrap();
+    assert_eq!(plan.matches("$slop: 4294967296;").count(), 2);
 }
 
 #[test]
