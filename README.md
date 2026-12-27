@@ -37,7 +37,9 @@ cargo build --release --locked -p nazo-state-server
 target/release/nazo-state-server 127.0.0.1:6380 128
 ```
 
-For 32-bit Linux, use the `linux-armv7` or `linux-i686` archive. Both retain TLS and all default server features except Vector Sets. See the [32-bit build instructions](docs/integration/embedded.md#linux-32-bit-server).
+[Release archives](https://github.com/nazozero/nazo-state/releases) cover Linux (AMD64, ARM64, ARMv7 hard-float and i686), macOS and Windows (AMD64 and ARM64). On Linux choose the regular glibc build or the static `-musl` build. Both include TLS. The 32-bit builds omit Vector Sets. See [32-bit builds](docs/integration/embedded.md#linux-32-bit-server).
+
+On Linux, run the [multi-platform container](docs/operations/reliability.md#container) on host loopback with `docker run --rm --network host ghcr.io/nazozero/nazo-state:latest`. It listens on port 6379. Bridge networking requires mutual TLS.
 
 Linux GNU server binaries use jemalloc by default. At startup these binaries request that Linux disable transparent huge pages for this process to reduce memory use by sparsely populated worker arenas. Building them requires a C compiler and GNU Make. The embedded crate uses the host allocator. For a system-allocator server with the same command set, append `--no-default-features --features replication,cluster,sentinel,vector,timeseries,probabilistic,json,search`.
 

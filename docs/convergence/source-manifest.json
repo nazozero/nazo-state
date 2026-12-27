@@ -18,8 +18,8 @@
       "sha256": "c24c4f06568240af380ed45066908071ba9f5820de730676165b14b1af84e4c2"
     },
     ".github/workflows/release.yml": {
-      "bytes": 5659,
-      "sha256": "cc7ef58a2f89a06e99278cdc02a166d5d324636f695a81923f46682e0ac0b2fb"
+      "bytes": 9337,
+      "sha256": "fc9c4df2992e840a5cd947d5775e72a281b397a7ca8b933f5f229bf17fc00a03"
     },
     ".gitignore": {
       "bytes": 296,
@@ -41,17 +41,21 @@
       "bytes": 1004,
       "sha256": "e3136aa687de68da83f0f0709631578c7b750c6050c8f5bf0e9b4182d4b6ea9c"
     },
+    "Dockerfile": {
+      "bytes": 324,
+      "sha256": "d47fbebf6c30b1df5abd2ebff3ce48eef410116049c1ff9e00a9056cb1b7f2d8"
+    },
     "LICENSE": {
       "bytes": 11358,
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
     "README.md": {
-      "bytes": 8019,
-      "sha256": "8cf07fa98da39827f57a975f7ada50e4bcaf339dfcb5c06cafbeb84b9c45acbf"
+      "bytes": 8396,
+      "sha256": "9ef66b5be893e3fbe0cb280354dedd4b5db6fc7be360ffb24f7f8f70357b176c"
     },
     "README.zh-CN.md": {
-      "bytes": 8004,
-      "sha256": "2636c08c505c816e878651c470ea72f3fa64ec7bd9b83e171e4ce1874ac47281"
+      "bytes": 8369,
+      "sha256": "29cc9cfed4e4e63cd66551284b01d8936c478703e1db5951eb91947c8d0bd545"
     },
     "crates/nazo-linux-io/Cargo.toml": {
       "bytes": 387,
@@ -3090,8 +3094,8 @@
       "sha256": "b93113bd8095ef9d75c9861b7b17a70f4e35802e5af0424b53bebe065f1bf6d9"
     },
     "docs/operations/reliability.md": {
-      "bytes": 19218,
-      "sha256": "7a35b52d184afc029ee5db0c78acbed14e51c67789bdf6603090727d1545be6d"
+      "bytes": 20321,
+      "sha256": "8b6b361442b1178578144f39a83a8ec927a618edbd8f211217eb065366ed1668"
     },
     "docs/operations/server.md": {
       "bytes": 11584,
@@ -3233,13 +3237,21 @@
       "bytes": 2371,
       "sha256": "126c68012722856c2b4bdd52064b30567c7fd2083d48482b272579127cef6505"
     },
+    "tools/pgo/LICENSE-musl": {
+      "bytes": 6204,
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+    },
     "tools/pgo/README.md": {
       "bytes": 5742,
       "sha256": "dda0849c5e340e57df2eb82e6997a5b322c75e14cdbe01535a9ecbbb651fd719"
     },
+    "tools/pgo/container.py": {
+      "bytes": 1771,
+      "sha256": "35b8de86d4e6ec2c9e20df5f511073815b8ff62a478de972568cc918863ac207"
+    },
     "tools/pgo/distribute.py": {
-      "bytes": 4794,
-      "sha256": "a05f07075ee8c89b6d892c113fd3afd479e6ef0f8faf0856d0830f851ecc39ab"
+      "bytes": 5002,
+      "sha256": "be16a686af918cbcd1cf29eda24d6fd6162a08cfa46fcedab30b2b10367445cf"
     },
     "tools/pgo/licenses/i_key_sort-0.10.3.txt": {
       "bytes": 1068,
@@ -3250,8 +3262,8 @@
       "sha256": "75667a4132334a0f1691bd57bfaab987304cad59d03bd269ed9dfdac89c50caa"
     },
     "tools/pgo/notices.py": {
-      "bytes": 9636,
-      "sha256": "bad8f24b59e47517520755d64faf0030c59b813619820b2d5f6edf4e8db5328f"
+      "bytes": 9747,
+      "sha256": "05cfec41fe88b4a4bc4766c8b756031cd8eed71a54545b3837823e6c813c5e59"
     },
     "tools/pgo/release.py": {
       "bytes": 9693,
@@ -3266,8 +3278,8 @@
       "sha256": "560e475e2742a9c86c34102a7a389451d28ccd208d621582804b324f352ecede"
     },
     "tools/pgo/test_notices.py": {
-      "bytes": 4296,
-      "sha256": "0aba221052a6e86dbf8c3baebbe5a805fd8c4edea313df795d5a7782bb5d08a1"
+      "bytes": 4855,
+      "sha256": "0694632570fee53213a116e4aeb909471ae6193948aacdf3dd3102dd355fb441"
     },
     "tools/pgo/test_residency.py": {
       "bytes": 2173,

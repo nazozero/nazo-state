@@ -114,7 +114,7 @@ def server_features(target, tls):
     # Build and attribution must resolve the same features. Only DiskANN requires 64 bits.
     flags = []
     features = []
-    if target in ("armv7-unknown-linux-gnueabihf", "i686-unknown-linux-gnu"):
+    if target.startswith(("armv7-unknown-linux-", "i686-unknown-linux-")):
         flags.append("--no-default-features")
         manifest = tomllib.loads((ROOT / "crates" / SERVER / "Cargo.toml").read_text())
         features = manifest["features"]["default"]
@@ -129,6 +129,8 @@ def server_features(target, tls):
 def generate(target, tls=False):
     features = server_features(target, tls)
     sections = collect(packages(target, SERVER, features, "normal,build"))
+    if "-linux-musl" in target:
+        sections[read(Path(__file__).with_name("LICENSE-musl"))].add("musl libc")
     for name, file in [
         ("Friso vocabulary", "search/text/chinese/LICENSE"),
         ("TongWen character mappings", "search/text/chinese/LICENSE-TONGWEN"),

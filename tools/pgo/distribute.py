@@ -92,6 +92,9 @@ def main(platform, target):
         with tarfile.open(source) as tar:
             tar.extractall(folder, filter="data")
         exe = folder / (SERVER + ext)
+        if "-linux-musl" in target:
+            elf = subprocess.check_output(["readelf", "-lWd", exe], text=True)
+            assert "INTERP" not in elf and "NEEDED" not in elf, "musl server must be static"
         shutil.copy2(exe, raw)
         shutil.copyfile(folder / "THIRD_PARTY_NOTICES", dest / f"THIRD_PARTY_NOTICES-{platform}.txt")
         for doc in ("README.md", "README.zh-CN.md"):
