@@ -1,13 +1,17 @@
 use super::{
     Args, Native, NativeBackend, RespVersion, bulk, count, index, integer, invalid, io, unsigned,
 };
+use crate::commands::scan;
 use nazo_regex::Expression;
+use nazo_state::ByteGlob;
+use smallvec::SmallVec;
+use std::collections::HashSet;
 
-enum Predicate<'a> {
+enum Predicate<'a, G = ByteGlob, R = Expression> {
     Exact(&'a [u8]),
     Contains(&'a [u8]),
-    Glob(&'a [u8]),
-    Regular(&'a [u8], Option<Expression>),
+    Glob(G),
+    Regular(R),
 }
 
 pub(super) fn run(
@@ -23,7 +27,8 @@ pub(super) fn run(
     };
     let start = bound(a.at(2))?;
     let end = bound(a.at(3))?;
-    let mut predicates = Vec::new();
+    let mut raw = SmallVec::<[Predicate<'_, &[u8], &[u8]>; 4]>::new();
+    let mut regex_count = 0;
     let (mut withvalues, mut nocase, mut all) = (false, false, false);
     let mut limit = usize::MAX;
     let mut args = a.tail(4);
@@ -33,10 +38,10 @@ pub(super) fn run(
             .any(|name| token.eq_ignore_ascii_case(name))
         {
             let pattern = args.next().ok_or_else(|| invalid("ERR syntax error"))?;
-            if predicates.len() == 250 {
+            if raw.len() == 250 {
                 return Err(invalid("ERR too many predicates, maximum is 250"));
             }
-            predicates.push(if token.eq_ignore_ascii_case(b"EXACT") {
+            raw.push(if token.eq_ignore_ascii_case(b"EXACT") {
                 Predicate::Exact(pattern)
             } else if token.eq_ignore_ascii_case(b"MATCH") {
                 Predicate::Contains(pattern)
@@ -48,7 +53,8 @@ pub(super) fn run(
                         "ERR regular expression is too long, maximum is 2048 bytes",
                     ));
                 }
-                Predicate::Regular(pattern, None)
+                regex_count += 1;
+                Predicate::Regular(pattern)
             });
         } else if token.eq_ignore_ascii_case(b"LIMIT") {
             let value = integer::<i64>(args.next().ok_or_else(|| invalid("ERR syntax error"))?)?;
@@ -68,13 +74,30 @@ pub(super) fn run(
             return Err(invalid("ERR syntax error"));
         }
     }
-    if predicates.is_empty() {
+    if raw.is_empty() {
         return Err(invalid("ERR syntax error"));
     }
-    for predicate in &mut predicates {
-        if let Predicate::Regular(raw, compiled) = predicate {
-            *compiled = Some(Expression::compile(raw, nocase)?);
-        }
+    // Validate the original count before deduplication. NOCASE can follow the patterns.
+    let mut seen = (regex_count > 1).then(HashSet::new);
+    let mut predicates = Vec::with_capacity(raw.len());
+    for predicate in raw {
+        predicates.push(match predicate {
+            Predicate::Exact(s) => Predicate::Exact(s),
+            Predicate::Contains(s) => Predicate::Contains(s),
+            Predicate::Glob(s) => Predicate::Glob(if nocase {
+                ByteGlob::new(&s.to_ascii_lowercase())
+            } else {
+                ByteGlob::new(s)
+            }),
+            Predicate::Regular(s) => {
+                if let Some(seen) = &mut seen
+                    && !seen.insert(s)
+                {
+                    continue;
+                }
+                Predicate::Regular(Expression::compile(s, nocase)?)
+            }
+        });
     }
     db.read_array(a.at(1), |array| {
         let start = if start.1 {
@@ -94,23 +117,21 @@ pub(super) fn run(
                 a == b
             }
         };
-        let matches = |predicate: &Predicate<'_>, value: &[u8]| match predicate {
-            Predicate::Exact(pattern) => Ok(equal(pattern, value)),
-            Predicate::Contains(pattern) => Ok(pattern.is_empty()
-                || value
-                    .windows(pattern.len())
-                    .any(|part| equal(part, pattern))),
-            Predicate::Glob(pattern) => {
-                if nocase {
-                    Ok(super::super::scan::binary_matches(
-                        &pattern.to_ascii_lowercase(),
-                        &value.to_ascii_lowercase(),
-                    ))
-                } else {
-                    Ok(super::super::scan::binary_matches(pattern, value))
+        let matches = |predicate: &Predicate<'_>, value: &[u8]| -> io::Result<bool> {
+            Ok(match predicate {
+                Predicate::Exact(pattern) => equal(pattern, value),
+                Predicate::Contains(pattern) => {
+                    pattern.is_empty()
+                        || value
+                            .windows(pattern.len())
+                            .any(|part| equal(part, pattern))
                 }
-            }
-            Predicate::Regular(_, compiled) => compiled.as_ref().unwrap().is_match(value),
+                Predicate::Glob(pattern) if nocase => {
+                    pattern.matches_ascii_lowercase(value, scan::MATCH_WORK)
+                }
+                Predicate::Glob(pattern) => scan::member_matches(pattern, value),
+                Predicate::Regular(compiled) => return compiled.is_match(value),
+            })
         };
         let mut selected = Vec::new();
         for item in array.range(start, end)? {

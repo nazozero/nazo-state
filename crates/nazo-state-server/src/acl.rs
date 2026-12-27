@@ -432,16 +432,7 @@ pub(crate) fn current_prefixes_allowed(prefixes: &[Vec<u8>], access: u8) -> bool
                     .chain(&settings.selectors)
                     .any(|selector| {
                         selector.keys.iter().any(|(granted, pattern)| {
-                            granted & access == access
-                                && pattern.last() == Some(&b'*')
-                                && pattern[..pattern.len() - 1]
-                                    .iter()
-                                    .rev()
-                                    .take_while(|&&byte| byte == b'\\')
-                                    .count()
-                                    % 2
-                                    == 0
-                                && commands::scan::binary_matches(pattern, prefix)
+                            granted & access == access && pattern.covers_prefix(prefix)
                         })
                     })
             })
