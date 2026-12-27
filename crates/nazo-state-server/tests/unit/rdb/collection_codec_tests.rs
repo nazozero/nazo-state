@@ -102,3 +102,37 @@ fn time_series_aggregation_id_must_not_wrap_to_sum() {
     decode(3).unwrap();
     assert!(decode((1 << 32) + 3).is_err());
 }
+
+#[test]
+fn shared_hash_template_ids_are_independent_of_pointer_width() {
+    let id = (1_u64 << 32) + 1;
+    let mut raw = b"REDIS0017".to_vec();
+    // Both IDs have the same low 32 bits.
+    for (template, field) in [(1, b"x"), (id, b"f")] {
+        raw.push(242);
+        len(&mut raw, template);
+        raw.push(1);
+        string_out(&mut raw, field);
+    }
+    // Plain reference, then a listpack containing the same 64-bit ID and value.
+    raw.extend_from_slice(b"\x20\x01a");
+    len(&mut raw, id);
+    raw.extend_from_slice(b"\x01v\x1e\x01b");
+    string_out(&mut raw, &bytes("140000000200f4010000000100000009817602ff"));
+    raw.push(255);
+    raw.extend_from_slice(&crc64(&raw).to_le_bytes());
+    let (image, _, _) = decode(
+        &raw,
+        Default::default(),
+        Default::default(),
+        Default::default(),
+    )
+    .unwrap();
+    assert_eq!(image.len(), 2);
+    for entry in image.values() {
+        let Change::Put { value, .. } = entry else {
+            panic!("expected hash")
+        };
+        assert_eq!(object(value).unwrap(), b"\x04\x01\x01f\x01v");
+    }
+}

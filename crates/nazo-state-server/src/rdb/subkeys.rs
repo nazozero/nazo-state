@@ -7,7 +7,7 @@ use nazo_state::native::{
 use std::{collections::BTreeMap, io};
 
 const MAX_EXPIRATION: u64 = (1 << 48) - 1;
-pub(super) type Templates = BTreeMap<usize, Vec<Vec<u8>>>;
+pub(super) type Templates = BTreeMap<u64, Vec<Vec<u8>>>;
 
 pub(super) fn hash(value: &[u8], count: usize, out: &mut Vec<u8>) -> io::Result<()> {
     let earliest = hash_next_expiration(value)?;
@@ -200,7 +200,7 @@ pub(super) fn template(
     budget: &mut usize,
     templates: &mut Templates,
 ) -> Result<(), String> {
-    let id = length(s)?;
+    let id = unsigned(s)?;
     let count = length(s)?;
     let fields = strings(s, budget, count)?;
     validate_fields(&fields)?;
@@ -281,11 +281,11 @@ pub(super) fn decode(
             let (id, packed_values) = if op == 30 {
                 let (id, values) = template_values(s, budget, version)?;
                 (
-                    usize::try_from(id).map_err(|_| "negative RDB template identifier")?,
+                    u64::try_from(id).map_err(|_| "negative RDB template identifier")?,
                     Some(values),
                 )
             } else {
-                (length(s)?, None)
+                (unsigned(s)?, None)
             };
             let fields = templates
                 .get(&id)
