@@ -12,6 +12,38 @@ import 'package:test/test.dart';
 Uint8List b(String s) => utf8.encode(s);
 
 void main() {
+  test('a direct subscriber yields while draining a backlog', () async {
+    final db = await NazoState.open(const NazoOptions(background: false));
+    addTearDown(db.close);
+    const count = 1024;
+    final turn = Completer<int>();
+    final done = Completer<void>();
+    var received = 0;
+    late final StreamSubscription<Uint8List> sub;
+    sub = db.subscribe('burst').listen((_) {
+      if (++received == 1) {
+        Timer.run(() {
+          sub.pause();
+          turn.complete(received);
+        });
+      }
+      if (received == count) done.complete();
+    });
+    addTearDown(sub.cancel);
+    sub.pause();
+    final value = b('message');
+    for (var i = 0; i < count; i++) {
+      await db.publish('burst', value);
+    }
+    sub.resume();
+    final pausedAt = await turn.future;
+    expect(pausedAt, lessThan(count));
+    await Future<void>.delayed(Duration.zero);
+    expect(received, pausedAt);
+    sub.resume();
+    await done.future;
+  });
+
   test(
     'concurrent transactions commit exactly one winner and its marker',
     () async {

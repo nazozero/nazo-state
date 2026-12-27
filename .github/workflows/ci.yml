@@ -342,7 +342,10 @@ jobs:
           RUSTUP_TOOLCHAIN: "1.100.0"
         run: |
           dart pub get
-          dart format --output=none --set-exit-if-changed lib hook test example
+          cargo install --locked --debug --version 0.29.2 cbindgen
+          C_INCLUDE_PATH="$(cc -print-file-name=include)" dart run tool/ffigen.dart
+          git diff --exit-code -- lib/src/bindings.g.dart
+          dart format --output=none --set-exit-if-changed lib hook test example tool
           dart analyze
           dart test -p vm test/native_test.dart test/reactive_test.dart
           dart test -p chrome test/web_test.dart

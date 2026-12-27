@@ -217,6 +217,23 @@ hooks:
       vector: true
 ```
 
+## Regenerate the native bindings
+
+The Rust exports in [native/src/lib.rs](native/src/lib.rs) define the ABI.
+After changing them, install libclang with the C headers and run the following
+in this directory.
+
+```sh
+cargo install --locked --version 0.29.2 cbindgen
+dart pub get
+dart run tool/ffigen.dart
+```
+
+The generator writes its temporary C header under `.dart_tool/`. Commit the
+generated [Dart declarations](lib/src/bindings.g.dart) with the Rust change.
+Apps use these declarations directly through Native Assets. They do not run
+either generator. Web uses the browser module.
+
 ## Verify
 
 Run `dart pub get`, `dart analyze`, `dart test -p vm` and

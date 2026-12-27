@@ -164,7 +164,7 @@ function buffered(bindings, memory) {
                 const len = key.length;
                 if (busy || len > capacity) return super.get(key);
                 const value = withKey(this, super.getFrom, key, len);
-                if (value instanceof Error) throw value;
+                if (value !== undefined && !(value instanceof Uint8Array)) throw value;
                 return value;
             }
 

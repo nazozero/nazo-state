@@ -7,31 +7,12 @@ import 'dart:typed_data';
 import 'package:ffi/ffi.dart';
 
 import 'backend.dart';
+import 'bindings.g.dart' as native;
 
 part 'events.dart';
 part 'isolate.dart';
 
 typedef _Ready = Void Function(Int64);
-@Native<Void Function(Pointer<Void>, Pointer<NativeFunction<_Ready>>)>(
-  symbol: 'nazo_events',
-)
-external void _events(
-  Pointer<Void> handle,
-  Pointer<NativeFunction<_Ready>> notify,
-);
-
-@Native<Pointer<Void> Function()>(symbol: 'nazo_new')
-external Pointer<Void> _create();
-@Native<Void Function(Pointer<Void>)>(symbol: 'nazo_drop')
-external void _destroy(Pointer<Void> handle);
-@Native<Pointer<Uint8> Function(Pointer<Void>, Pointer<Uint8>, Size)>(
-  symbol: 'nazo_call',
-)
-external Pointer<Uint8> _call(
-  Pointer<Void> handle,
-  Pointer<Uint8> data,
-  int length,
-);
 
 Future<Backend> openBackend(NazoOptions options) async {
   final background =
@@ -73,16 +54,16 @@ final class _Direct extends _Observable {
 
 // A handle and its input buffer belong to exactly one isolate.
 final class _Session implements Finalizable {
-  static final _finalizer = NativeFinalizer(Native.addressOf(_destroy));
+  static final _finalizer = NativeFinalizer(native.addresses.nazo_drop.cast());
   static final _free = NativeFinalizer(malloc.nativeFree);
-  final Pointer<Void> _handle = _create();
+  final _handle = native.nazo_new();
   final _input = malloc<Uint8>(8192);
   late final _bytes = _input.asTypedList(8192);
   final void Function(int) ready;
   NativeCallable<_Ready>? _notify;
 
   _Session(this.ready) {
-    _finalizer.attach(this, _handle, detach: this);
+    _finalizer.attach(this, _handle.cast(), detach: this);
     _free.attach(this, _input.cast(), detach: this);
   }
 
@@ -91,7 +72,7 @@ final class _Session implements Finalizable {
       if (method == '_publish') return 0;
       _notify = NativeCallable<_Ready>.listener(ready)
         ..keepIsolateAlive = false;
-      _events(_handle, _notify!.nativeFunction);
+      native.nazo_events(_handle, _notify!.nativeFunction);
     }
     var size = 4 + method.length;
     for (final arg in args) {
@@ -116,7 +97,7 @@ final class _Session implements Finalizable {
         bytes.setRange(offset, offset + part.length, part);
         offset += part.length;
       }
-      final reply = _call(_handle, input, size);
+      final reply = native.nazo_call(_handle, input, size);
       final length = ByteData.sublistView(
         reply.asTypedList(4),
       ).getUint32(0, Endian.little);
@@ -129,7 +110,7 @@ final class _Session implements Finalizable {
   void close() {
     _finalizer.detach(this);
     _free.detach(this);
-    _destroy(_handle);
+    native.nazo_drop(_handle);
     _notify?.close();
     malloc.free(_input);
   }

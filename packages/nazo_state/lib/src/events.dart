@@ -95,6 +95,7 @@ final class _Listener {
 
   Future<void> _drain() async {
     _busy = true;
+    var batch = 0;
     try {
       while (_pending && _active && !out.isPaused) {
         _pending = false;
@@ -108,6 +109,12 @@ final class _Listener {
         } else {
           out.add(next);
           _pending = true;
+          // Direct calls complete in microtasks. Give frames and timers a
+          // turn during long bursts. Worker replies already use the event loop.
+          if (db is _Direct && ++batch == 256) {
+            batch = 0;
+            await Future<void>.delayed(Duration.zero);
+          }
         }
       }
     } catch (error, stack) {
