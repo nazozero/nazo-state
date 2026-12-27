@@ -91,9 +91,9 @@ fn parallel_and_serial_recovery_are_equivalent() {
         let short = Instant::now() + Duration::from_millis(25);
         store.put(b"ttl-live", b"alive", Some(far)).unwrap();
         store.put(b"ttl-dead", b"gone", Some(short)).unwrap();
-        store.put(b"ttl-renew", b"revived", Some(short)).unwrap();
+        store.put(b"ttl-renew", b"revived", Some(far)).unwrap();
         let native = Native::new(&store);
-        assert!(native.expire(b"ttl-renew", 3600).unwrap());
+        assert!(native.expire(b"ttl-renew", 7200).unwrap());
 
         // no_evict: false -> true (kept across overwrite) and true -> false (cleared)
         native.set_no_evict(b"k-000010", true).unwrap();
@@ -148,7 +148,9 @@ fn parallel_and_serial_recovery_are_equivalent() {
         get_val(&parallel, b"ttl-renew").as_deref(),
         Some(b"revived".as_slice())
     );
-    assert!(parallel.ttl(b"ttl-renew").unwrap().flatten().is_some());
+    for db in [&sn, &pn] {
+        assert!(db.ttl(b"ttl-renew").unwrap() > 3600);
+    }
     assert_eq!(sn.no_evict(b"k-000010").unwrap(), Some(true));
     assert_eq!(pn.no_evict(b"k-000010").unwrap(), Some(true));
     assert_eq!(sn.no_evict(b"k-000011").unwrap(), Some(false));

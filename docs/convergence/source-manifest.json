@@ -2198,8 +2198,8 @@
       "sha256": "8fe4eb0ee764c2a8c2d1f42ea521fb108d243f5ac3881ee7650466d917c1a966"
     },
     "crates/nazo-state/tests/parallel_recovery.rs": {
-      "bytes": 13586,
-      "sha256": "9dd02f5dca680517a3b64c7399806f14d811230a2345731eacce344eeabcfe64"
+      "bytes": 13602,
+      "sha256": "1852d4d67ad868d317167dcd387c3c41428ba2840c3c1a532913f2937e2dba50"
     },
     "crates/nazo-state/tests/persistence.rs": {
       "bytes": 12047,
