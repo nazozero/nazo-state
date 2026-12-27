@@ -1,0 +1,41 @@
+name: Publish NazoState 0.2.0 to crates.io
+on:
+  push:
+    branches: [release/crates-0.2.0]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Prepare the exact tagged sources and pinned dependencies
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch v0.2.0 https://github.com/nazozero/nazo-state.git source
+          test "$(git -C source rev-parse HEAD)" = "6d502541f7cd908b0fbfa79c0542f6c02d53b210"
+          git init -q fork
+          git -C fork fetch --depth=1 https://github.com/nazozero/DiskANN.git 9de63228d0ed8d179845908246c246773e953c19
+          git -C fork checkout --detach FETCH_HEAD
+          mkdir "$RUNNER_TEMP/staging"
+          git -C source archive HEAD | tar -xC "$RUNNER_TEMP/staging"
+          echo 'tomli-w==1.2.0 --hash=sha256:188306098d013b691fcadc011abd66727d3c414c571bb01b1a174ba8c983cf90' | python3 -m pip install --require-hashes -r /dev/stdin
+          rustup toolchain install 1.100.0 --profile minimal
+          cd "$RUNNER_TEMP/staging"
+          python3 "$GITHUB_WORKSPACE/stage.py" "$GITHUB_WORKSPACE/fork"
+          # The tag pins serde 1.0.229, which was yanked before registry packaging.
+          cargo update -p serde --precise 1.0.230
+          cargo test --locked -p nazo-state --all-features --lib
+          cargo publish --workspace --locked --registry crates-io --dry-run
+      - name: Publish the verified dependency chain
+        working-directory: ${{ runner.temp }}/staging
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: cargo publish --workspace --locked --registry crates-io
