@@ -157,7 +157,9 @@ def shared_pages(browser, arch):
     a.evaluate("db.xgroup_create(key, group, '0', false)")
     first = b.evaluate("db.xreadgroup(key, group, key, '>', 1).then(rows => rows[0][0])")
     assert c.evaluate("db.xpending_count(key, group)") == 1
-    a.close()  # Kill the hosting page without calling close.
+    # Simulate page loss without the normal pagehide notification.
+    a.evaluate("addEventListener('pagehide', e => e.stopImmediatePropagation(), true)")
+    a.close()
     assert c.evaluate("db.xlen(key)") == 192
     assert c.evaluate("id => db.xack(key, group, [id])", first) == 1
     assert b.evaluate("db.xpending_count(key, group)") == 0
@@ -165,8 +167,10 @@ def shared_pages(browser, arch):
     b.wait_for_function("messages.length === 2")
     b.evaluate("stop()")
     assert c.evaluate("db.publish('news', {id: 4})") == 0
-    c.evaluate("async () => { await db.subscribe('news', () => {}); await db.close(); }")
-    assert b.evaluate("db.publish('news', {id: 5})") == 0
+    c.evaluate("async () => { await db.subscribe('news', () => {}); }")
+    assert b.evaluate("db.publish('news', {id: 5})") == 1
+    c.close()
+    assert b.evaluate("db.publish('news', {id: 6})") == 0
     assert b.evaluate("db.delete('0')")
     b.evaluate("db.close()")
     assert b.evaluate("""async () => {

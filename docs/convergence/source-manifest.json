@@ -1422,8 +1422,8 @@
       "sha256": "55cb4f02728b58a1015fb9d60ce42d3860fe84be3ff8c8cab5427b3e4ef77c31"
     },
     "crates/nazo-state/examples/browser/shared.js": {
-      "bytes": 3881,
-      "sha256": "ea1627c292f660559c169ddf238f37943889ca00d90cd6addfb25d61571fba59"
+      "bytes": 4142,
+      "sha256": "c42e243b3213a2156fca21327aa39781f47da4739d5e1eab787ed3d64dddb0ec"
     },
     "crates/nazo-state/examples/browser/stream.rs": {
       "bytes": 7873,
@@ -2906,8 +2906,8 @@
       "sha256": "c34f020310b4ca9e6c57aacfe7b2bbfe31b8858dcc653b8e85b4f3e43b639582"
     },
     "tools/acceptance/browser_recovery.py": {
-      "bytes": 8630,
-      "sha256": "df0329fc138457a083757d82daab4c1c59802dd638e4ff6bb14c9637cf1c06af"
+      "bytes": 8791,
+      "sha256": "746693c3107ab415b0358a690966a393061ab7a350ad2bd7a6bd1ff73b575e25"
     },
     "tools/acceptance/check_directory_sync.py": {
       "bytes": 4992,

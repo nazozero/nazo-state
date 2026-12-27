@@ -29,7 +29,12 @@ export async function open(name, options = {}) {
             pending.set(id, { resolve, reject });
         });
     }
+    // Notify the hub before a normal unload. The lock covers abrupt termination.
+    function leave(event) {
+        if (!event.persisted) db.close();
+    }
     function dispose() {
+        window.removeEventListener("pagehide", leave);
         port.close();
         release();
         listeners.clear();
@@ -90,5 +95,6 @@ export async function open(name, options = {}) {
     };
     for (const method of methods) db[method] = (...args) => call(method, ...args);
     if (Symbol.asyncDispose) db[Symbol.asyncDispose] = db.close;
+    window.addEventListener("pagehide", leave);
     return db;
 }
