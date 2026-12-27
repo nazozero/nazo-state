@@ -4,7 +4,7 @@ targets=(x86_64-unknown-linux-gnu i686-unknown-linux-musl armv7-unknown-linux-mu
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 phase() {
-    NAZO_CROSS_PHASE="$1" cargo test -q --locked -p nazo-state --features persistence \
+    NAZO_CROSS_PHASE="$1" cargo test -q --locked -p nazo-state --no-default-features --features persistence \
         --target "$2" --test cross_recovery
 }
 for writer in "${targets[@]}"; do

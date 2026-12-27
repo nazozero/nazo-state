@@ -185,6 +185,7 @@ fn staged_changes_publish_together_without_bytes() {
                     published: || {},
                 },
                 false,
+                || panic!("unexpected apply error"),
                 &mut |s, _| {
                     assert_eq!(
                         s.change_set_index(k, &[b"a", b"a", b"b"], true).unwrap()?,
@@ -261,6 +262,7 @@ fn staged_expiry_removes_only_due_predecessors_and_respects_commit_failure() {
                     resident_only: false,
                 },
                 false,
+                || panic!("unexpected apply error"),
                 &mut |s, _| {
                     let v = s.staged_members(key).unwrap();
                     assert_eq!(v.purge(at), Some(at));
@@ -313,6 +315,7 @@ fn deletion_cuts_off_the_base_and_discards_private_deadlines() {
                     resident_only: false,
                 },
                 false,
+                || panic!("unexpected apply error"),
                 &mut |s, _| {
                     let v = s.staged_members(key).unwrap();
                     assert!(v.assign(xs[0], MemberState::present(100)));

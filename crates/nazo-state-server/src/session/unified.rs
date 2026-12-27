@@ -100,8 +100,8 @@ impl Session {
     ///   and diagnostics recorded.
     /// - `Ok(false)`: command or active instance mode requires the full slow
     ///   session path (`MULTI`/`EXEC`, `SUBSCRIBE`, control/blocking/MIGRATE/unknown
-    ///   command, pause, shutdown, replication, cluster, or sentinel). No state
-    ///   or output was mutated.
+    ///   command, pause, shutdown, replication, cluster, or sentinel). The frame
+    ///   is unconsumed and a postponed TCP frame can carry a retry barrier.
     #[inline(always)]
     pub(crate) fn try_execute_unified<const IS_TCP: bool, E: Engine>(
         &mut self,
@@ -127,13 +127,35 @@ impl Session {
             id: client_id,
             ..
         } = self;
-        let Some(admission) = admit_unified(db, waiters, record, ctx.membarrier, || {
+        let admission = admit_unified(db, waiters, record, ctx.membarrier, || {
             cmd.touches_storage()
-        })?
-        else {
-            return Ok(false);
+        })?;
+        #[cfg(feature = "lua")]
+        let (_activity, _guard);
+        let active = match &admission {
+            Some(admission) => admission.active,
+            #[cfg(feature = "lua")]
+            None if IS_TCP => {
+                _activity = waiters.clients.fast_activity_with(record, ctx.membarrier);
+                let revision = waiters.deferred.revision();
+                let active = waiters.modes.raw();
+                if active & !(modes::ACL_RESTRICTED | modes::TRACKING) != modes::DEFERRED_COMMAND {
+                    return Ok(false);
+                }
+                if cmd.touches_storage() {
+                    let Some(guard) = waiters.deferred.independent(db, *db_id, cmd, args) else {
+                        self.wait = Some(Box::new(super::Blocked::DeferredBarrier(
+                            waiters.deferred.since(revision),
+                        )));
+                        return Ok(false);
+                    };
+                    _guard = guard;
+                }
+                active & !modes::DEFERRED_COMMAND
+            }
+            None => return Ok(false),
         };
-        let result = execute_unified_admitted::<IS_TCP, E>(
+        execute_unified_admitted::<IS_TCP, E>(
             record,
             auth,
             last_client,
@@ -145,11 +167,9 @@ impl Session {
             args,
             out,
             ctx,
-            admission.active,
+            active,
             emit,
-        );
-        drop(admission);
-        result
+        )
     }
 
     /// Execute a pipelined batch of plain 3-arg `SET key val` commands through the

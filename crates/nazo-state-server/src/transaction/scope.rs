@@ -1,3 +1,5 @@
+#[cfg(all(feature = "lua", feature = "search"))]
+use super::queued::Operation as Queued;
 use super::{AtomicRows, Keys, Transaction, Watches, client_control};
 use crate::{
     blocking_list::Operation,
@@ -140,42 +142,23 @@ impl<'a> ScopeRows<'a> {
             waiters.cluster_mode(),
         ) {
             Ok(operation) => {
-                DatabaseId(operation.source.0).with_key(operation.source.1, |source| {
-                    DatabaseId(operation.destination.0).with_key(
-                        operation.destination.1,
-                        |destination| {
-                            let pair = [source, destination];
-                            let keys = if source == destination {
-                                &pair[..1]
-                            } else {
-                                &pair[..]
-                            };
-                            let staged = Staged::new(&[], self)
-                                .with_publications(publications)
-                                .with_transaction_config(db, waiters);
-                            #[cfg(feature = "replication")]
-                            let mut effects = crate::replication::effects::Command::begin(
-                                &staged, selected, args,
-                            );
-                            #[cfg(feature = "replication")]
-                            effects.observe(&staged, destination);
-                            let pushed = operation.commit(&staged, keys, |entries| {
-                                let mut values = AtomicRows::new(entries, staged.command_time());
-                                operation.apply(&mut values, 0, keys.len() - 1, reply)?;
-                                Ok((values.changes, !values.list_pushes.is_empty()))
-                            });
-                            #[cfg(not(feature = "search"))]
-                            let pushed = crate::indexing::reply(pushed, reply, reply_start, false);
-                            let pushed = pushed?;
-                            if pushed {
-                                staged.list_pushed(destination);
-                            }
-                            #[cfg(feature = "replication")]
-                            effects.finish(&staged, selected, args, &reply[reply_start..]);
-                            Ok::<_, io::Error>(())
-                        },
-                    )
-                })?;
+                let staged = Staged::new(&[], self)
+                    .with_publications(publications)
+                    .with_transaction_config(db, waiters);
+                #[cfg(feature = "replication")]
+                let mut effects =
+                    crate::replication::effects::Command::begin(&staged, selected, args);
+                #[cfg(feature = "replication")]
+                DatabaseId(operation.destination.0)
+                    .with_key(operation.destination.1, |key| effects.observe(&staged, key));
+                let result = staged
+                    .transfer(&operation)
+                    .map(|(outcome, _)| outcome.append(reply));
+                #[cfg(not(feature = "search"))]
+                let result = crate::indexing::reply(result, reply, reply_start, ());
+                result?;
+                #[cfg(feature = "replication")]
+                effects.finish(&staged, selected, args, &reply[reply_start..]);
             }
             Err(error) => resp::error(reply, error),
         }
@@ -243,6 +226,78 @@ impl<'a> ScopeRows<'a> {
         }
         (edits, wakes)
     }
+}
+
+/// Run on the same index-aware overlay as EXEC without giving Lua access to
+/// undeclared data rows. Native edits still see their private index records.
+#[cfg(feature = "lua")]
+pub(super) fn run_scoped_script(
+    db: &impl Engine,
+    database: u64,
+    waiters: &Waiters,
+    (logical, physical): (&[&[u8]], &[&[u8]]),
+    publications: &crate::pubsub::Pending<'_>,
+    run: impl FnOnce(
+        crate::engine::DynEngineRef<'_>,
+        Option<&crate::scripting::ScriptQuery<'_>>,
+    ) -> io::Result<Vec<u8>>,
+    #[cfg(feature = "replication")] images: Option<&mut crate::replication::effects::ScriptImages>,
+) -> io::Result<(Vec<u8>, Vec<Vec<u8>>, bool)> {
+    #[cfg(feature = "search")]
+    let search = waiters.search.scope(waiters.search_distributed());
+    db.command_scope(|read| {
+        let mut rows = ScopeRows::new(read);
+        let scope_policy = crate::pipeline::ScopePolicy {
+            declared: Some(crate::pipeline::DeclaredKeys::Scoped { physical, logical }),
+            database,
+        };
+        let engine = Staged::new(&[], &mut rows)
+            .with_transaction_config(db, waiters)
+            .with_publications(publications)
+            .with_scope_policy(&scope_policy);
+        let scoped = Database::new(&engine, database).with_waiters(waiters);
+        #[cfg(feature = "search")]
+        let query = |args: resp::Args<'_>, version: RespVersion, out: &mut Vec<u8>| {
+            search.run(&engine, DatabaseId(database), args, version, out)
+        };
+        let reply = run(
+            crate::engine::DynEngineRef(&scoped),
+            #[cfg(feature = "search")]
+            Some(&query),
+            #[cfg(not(feature = "search"))]
+            None,
+        )?;
+        if crate::scripting::ldb::discard_writes() {
+            return Ok((Vec::new(), (reply, Vec::new(), false)));
+        }
+        #[cfg(feature = "search")]
+        search.finish(&engine)?;
+        #[cfg(feature = "replication")]
+        if !publications.can_publish_script_scope() {
+            return Err(io::Error::other(
+                crate::scripting::KeyRejection::ReplicationBudget,
+            ));
+        }
+        #[cfg(feature = "replication")]
+        if let Some(images) = images {
+            // The dynamic row map already owns every resolved physical key,
+            // including cross-database operations. Keep only logical keys in
+            // the admitted domain; internal index/catalog effects have their
+            // own semantic replication frame. Capture actual edits once.
+            rows.rows.capture_script_images(
+                images,
+                rows.indexes.iter().filter_map(|(key, &index)| {
+                    let (_, name) = crate::database::unpack(key).ok()?;
+                    logical.binary_search(&name).ok()?;
+                    Some((key.as_slice(), index))
+                }),
+            )?;
+        }
+        #[cfg(not(feature = "replication"))]
+        let _ = logical;
+        let (edits, wakes) = rows.finish();
+        Ok((edits, (reply, wakes, true)))
+    })
 }
 
 impl Rows for ScopeRows<'_> {
@@ -469,6 +524,7 @@ impl Transaction {
         watches: Option<&Watches>,
         waiters: &Waiters,
         subscriptions: &mut crate::session::pubsub::Context<'_, '_>,
+        #[cfg(feature = "lua")] mut batch: super::queued::Batch<'_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
         let ConnectionState {
@@ -488,7 +544,13 @@ impl Transaction {
         let search = self
             .commands
             .iter()
-            .any(|command| crate::search::is_command(command.args().at(0)))
+            .any(|command| {
+                #[cfg(all(feature = "lua", feature = "search"))]
+                if matches!(command.keys, Keys::Extension(Queued::Eval | Queued::Fcall)) {
+                    return true;
+                }
+                crate::search::is_command(command.args().at(0))
+            })
             .then(|| waiters.search.scope(waiters.search_distributed()));
 
         let mut imported = self
@@ -509,6 +571,8 @@ impl Transaction {
         #[cfg(feature = "cluster")]
         let mut cluster_pending = None;
         let _tracking = crate::client::tracking::atomic();
+        #[cfg(feature = "lua")]
+        let mut catalog = None;
         let result = db.command_scope(|read| {
             if watches.is_some_and(|w| w.changed_at(read.command_time())) {
                 return Ok((Vec::new(), (false, Vec::new())));
@@ -546,11 +610,34 @@ impl Transaction {
                 for (key, role) in candidates {
                     let joint = *role == super::RowUse::Members;
                     let mut entry = read.scope_entry(key);
+                    #[cfg(feature = "vector")]
+                    if *role == super::RowUse::Vectors
+                        && matches!(entry, ScopeEntry::Bytes(None))
+                        && !read.expired(key)
+                    {
+                        entry = ScopeEntry::Vector {
+                            base: None,
+                            expires_at: None,
+                            no_evict: false,
+                            access: None,
+                        };
+                    }
                     if role.uses_fields() != matches!(entry, ScopeEntry::Hash { .. })
                         || (*role == super::RowUse::Sequences)
                             != matches!(entry, ScopeEntry::Sequences { .. })
                         || (*role == super::RowUse::Scores)
                             != matches!(entry, ScopeEntry::Scores { .. })
+                        || {
+                            #[cfg(feature = "vector")]
+                            {
+                                (*role == super::RowUse::Vectors)
+                                    != matches!(entry, ScopeEntry::Vector { .. })
+                            }
+                            #[cfg(not(feature = "vector"))]
+                            {
+                                false
+                            }
+                        }
                     {
                         joint_ready &= !joint;
                         continue;
@@ -612,6 +699,8 @@ impl Transaction {
                 }
             }
             rows.rows.members = sets.backend();
+            #[cfg(all(feature = "lua", feature = "replication"))]
+            let mut replicated_script_writes = false;
             for command in &self.commands {
                 replies.filter(&mut reply, reply_start);
                 reply_start = reply.len();
@@ -684,10 +773,37 @@ impl Transaction {
                 if scope_control(db, waiters, args, version, &mut reply)? {
                     continue;
                 }
+                #[cfg(feature = "lua")]
+                if batch.control(command, selected, waiters, version, &mut reply)? {
+                    if super::reply_exceeds_limit(&replies, &reply, reply_start) {
+                        return Err(io::Error::other("transaction result exceeds service limit"));
+                    }
+                    continue;
+                }
                 let staged = Staged::new(&[], &mut rows)
                     .with_set(sets.backend())
                     .with_publications(&publications)
                     .with_transaction_config(db, waiters);
+                #[cfg(feature = "lua")]
+                if let Keys::Extension(op) = command.keys {
+                    let _changed = batch.execute(
+                        op,
+                        batch.command(args, selected, waiters, version),
+                        staged,
+                        &mut catalog,
+                        #[cfg(feature = "search")]
+                        search.as_ref(),
+                        &mut reply,
+                    )?;
+                    #[cfg(feature = "replication")]
+                    {
+                        replicated_script_writes |= _changed;
+                    }
+                    if super::reply_exceeds_limit(&replies, &reply, reply_start) {
+                        return Err(io::Error::other("transaction result exceeds service limit"));
+                    }
+                    continue;
+                }
                 command.execute_in_scope(
                     &staged,
                     waiters,
@@ -712,6 +828,12 @@ impl Transaction {
                         .with_index_state(db)
                         .with_memory_view(db.memory_view()),
                 )?;
+            }
+            #[cfg(all(feature = "lua", feature = "replication"))]
+            if replicated_script_writes && !publications.can_publish_script_scope() {
+                return Err(io::Error::other(
+                    crate::scripting::KeyRejection::ReplicationBudget,
+                ));
             }
             sets.finish(|index, edit| rows.rows.changes[index] = edit)?;
             let (edits, wakes) = rows.finish();
@@ -747,12 +869,27 @@ impl Transaction {
             Ok(result) => result,
             Err(error) => {
                 subscriptions.rollback();
+                #[cfg(all(feature = "lua", feature = "replication"))]
+                if let Some(rejection @ crate::scripting::KeyRejection::ReplicationBudget) = error
+                    .get_ref()
+                    .and_then(|cause| cause.downcast_ref::<crate::scripting::KeyRejection>())
+                {
+                    rejection.reply(out);
+                    return Ok(());
+                }
                 return Err(error);
             }
         };
         if committed {
+            #[cfg(feature = "lua")]
+            {
+                catalog.map(|staged| staged.commit()).transpose()?;
+                batch.publish()?;
+            }
             subscriptions.commit();
             publications.commit()?;
+            #[cfg(feature = "lua")]
+            drop(batch);
             waiters.clients.publish_pause(db, pause);
             if let Some(imported) = imported {
                 *fieldsets = imported;

@@ -19,8 +19,12 @@ mod members;
 mod ranks;
 mod sequence;
 mod transaction;
+#[cfg(feature = "vector")]
+mod vector_tx;
 mod zset;
 
+#[cfg(feature = "vector")]
+pub use directory::ResidentVector;
 pub(crate) use directory::{Container, Payload};
 pub use directory::{Directory, Leaf, NativeSet};
 use directory::{

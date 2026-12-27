@@ -59,6 +59,9 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
     fn set_backend(&self) -> Option<&dyn nazo_state::native::SetBackend> {
         Some(self.store)
     }
+    fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
+        nazo_state::native::Native::new(self.store).exists(key)
+    }
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         Some(self.store)
     }
@@ -259,6 +262,9 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
             crate::indexing::remove_many(self.store, &keys.collect::<Vec<_>>())
         }
     }
+    fn count_existing(&self, keys: &[&[u8]]) -> io::Result<usize> {
+        self.store.count_existing(keys)
+    }
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
@@ -390,11 +396,9 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         })
     }
     fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
-        let _peek = nazo_state::AccessNoTouch::enter();
-        self.entry(key, |row| row.map(|entry| entry.expires_at))
+        self.store.expiration(key)
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
-        let _peek = nazo_state::AccessNoTouch::enter();
         self.store.ttl(key)
     }
     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {

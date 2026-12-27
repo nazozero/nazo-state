@@ -54,9 +54,21 @@ impl Source for Pending<'_> {
 }
 impl<'a> Pending<'a> {
     pub(crate) fn new(waiters: &'a Waiters) -> Self {
+        Self::with_owner(waiters, true)
+    }
+
+    /// A standalone script is already part of its enclosing command's effect
+    /// owner. Keep the same physical-key identity for its afterimages.
+    #[cfg(feature = "lua")]
+    pub(crate) fn script(waiters: &'a Waiters) -> Self {
+        Self::with_owner(waiters, false)
+    }
+
+    fn with_owner(waiters: &'a Waiters, owner: bool) -> Self {
+        let _ = owner;
         Self {
             #[cfg(feature = "replication")]
-            _owner: crate::replication::effects::Owner::enter(waiters.primary.active()),
+            _owner: crate::replication::effects::Owner::enter(owner && waiters.primary.active()),
             waiters,
             batches: RefCell::new(None),
             #[cfg(feature = "cluster")]
@@ -98,6 +110,11 @@ impl<'a> Pending<'a> {
         }
         Ok(count)
     }
+    #[cfg(all(feature = "lua", feature = "replication"))]
+    pub(crate) fn can_publish_script_scope(&self) -> bool {
+        self.replications.borrow().can_publish_script_scope()
+    }
+
     /// Called after the data operation has durably published. No subscriber
     /// sees an uncommitted publication, including on a WAL error or WATCH abort.
     pub(crate) fn commit(self) -> io::Result<()> {
@@ -148,7 +165,12 @@ pub(crate) fn publish(
     Ok(count)
 }
 
-pub(crate) fn command(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
+pub(crate) fn command(
+    db: &impl Engine,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    emit: impl FnOnce(&mut Vec<u8>, i64),
+) -> io::Result<()> {
     if a.at(0).eq_ignore_ascii_case(b"PUBSUB") {
         let empty = PubSub::default();
         introspect(
@@ -160,7 +182,7 @@ pub(crate) fn command(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
     } else if a.len() != 3 {
         resp::wrong_arity(out, a.at(0));
     } else {
-        int(
+        emit(
             out,
             db.publish(a.at(1), a.at(2), a.at(0).eq_ignore_ascii_case(b"SPUBLISH"))? as i64,
         );

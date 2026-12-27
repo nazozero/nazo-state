@@ -15,7 +15,7 @@ impl BrowserWal {
             append(crate::journal::MAGIC)?;
             crate::journal::MAGIC.len() as u64
         } else {
-            Recovery::new(&mut inner, SystemTime::now(), Instant::now())
+            Recovery::new(&mut inner, None, SystemTime::now(), Instant::now())
                 .ordinary(&mut file)?
                 .unwrap_or(length)
         };

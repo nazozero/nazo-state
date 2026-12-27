@@ -9,6 +9,8 @@ mod countmin;
 mod cuckoo;
 #[cfg(feature = "probabilistic")]
 mod digest;
+#[cfg(feature = "lua")]
+pub(crate) mod function_payload;
 #[cfg(feature = "json")]
 mod json;
 #[cfg(test)]
@@ -224,6 +226,8 @@ fn decode_prefix(
 
     #[cfg(feature = "search")]
     let mut search = search::Snapshot::default();
+    #[cfg(feature = "lua")]
+    let mut functions = function_payload::Snapshot::default();
     let mut templates = subkeys::Templates::new();
     let mut budget = bytes.len().saturating_mul(132);
     let mut effective_db = 0;
@@ -233,6 +237,9 @@ fn decode_prefix(
     loop {
         match take(&mut body, 1)?[0] {
             241 => no_evict = true,
+            #[cfg(feature = "lua")]
+            function_payload::FUNCTION2 => functions.read(&mut body, &mut budget)?,
+            #[cfg(not(feature = "lua"))]
             245 => {
                 return Err("Lua function RDB decoding is unsupported".into());
             }
@@ -328,6 +335,8 @@ fn decode_prefix(
 
                 #[cfg(feature = "search")]
                 search.finish(&mut entries)?;
+                #[cfg(feature = "lua")]
+                functions.finish(&mut entries, &mut protected)?;
                 return Ok((entries, protected, stream_db, bytes.len() - body.len()));
             }
             op => return Err(format!("unsupported Redis RDB object or opcode {op}")),
@@ -996,6 +1005,7 @@ pub(crate) fn command(
 mod expired_snapshot_tests;
 
 #[cfg(test)]
+#[cfg(not(feature = "lua"))]
 #[path = "../tests/unit/rdb/function_snapshot_tests.rs"]
 mod function_snapshot_tests;
 
@@ -1006,6 +1016,8 @@ mod collection_codec_tests;
 #[derive(Clone, Copy, Default)]
 pub(crate) struct SnapshotOptions {
     pub(crate) exclude_data: bool,
+    #[cfg(feature = "lua")]
+    pub(crate) exclude_functions: bool,
     pub(crate) no_checksum: bool,
 }
 
@@ -1079,9 +1091,19 @@ fn encode_snapshot(
             "Search capability required to encode the persisted index catalog as RDB",
         ));
     }
+    #[cfg(feature = "lua")]
+    if !options.exclude_functions
+        && let Some(row) = read.entry(function_payload::KEY)
+    {
+        function_payload::write(row, &mut out)?;
+    }
     let mut selected = None;
     if !options.exclude_data {
         read.visit(&mut |physical, row| {
+            #[cfg(feature = "lua")]
+            if physical == function_payload::KEY {
+                return Ok(());
+            }
             if nazo_state::native::catalog::search_metadata(physical) {
                 #[cfg(feature = "search")]
                 return Ok(());

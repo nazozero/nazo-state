@@ -92,6 +92,8 @@ impl SnapshotFile {
         use io::Write;
         let value = match value {
             SnapshotValue::Bytes(v) => v,
+            #[cfg(feature = "vector")]
+            SnapshotValue::Vector(_) => return Ok(()),
             v @ (SnapshotValue::Set(_)
             | SnapshotValue::Hash(_)
             | SnapshotValue::Sequence(_)

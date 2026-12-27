@@ -3,6 +3,63 @@ use super::super::{ByteStore, Duration, Instant, SystemTime};
 use super::super::{Bytes, WalOp};
 use super::*;
 
+#[cfg(feature = "vector")]
+#[test]
+fn vector_replay_rejects_unknown_encodings_and_partial_floats_with_valid_crc() {
+    use super::super::{recovery::SnapshotReader, wire::vector_payload};
+    use crate::{ByteStore, native::Quantization};
+    use std::time::{Instant, SystemTime};
+
+    let reject = |op: WalOp<'_>| {
+        let bytes = postcard::to_stdvec(&[op][..]).unwrap();
+        let mut table = ByteStore::new(1);
+        let mut snapshot = SnapshotReader {
+            _dir: None,
+            pending: None,
+        };
+        let error = visit_buffered(&bytes, crc32fast::hash(&bytes), |op| {
+            op.replay(
+                &mut table,
+                SystemTime::UNIX_EPOCH,
+                Instant::now(),
+                Some(&mut snapshot),
+            )
+        })
+        .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert!(!table.contains_key(b"v"));
+        assert!(snapshot.pending.is_none());
+    };
+
+    let q8 = Quantization::Q8 as u8;
+    for (enc, tail) in [(u8::MAX, 0), (q8, 1), (q8, 2), (q8, 3)] {
+        let mut data = vector_payload(&[1.0, 0.0], 2, 16, 64, enc).unwrap();
+        data.extend_from_slice(&[0; 3][..tail]);
+        reject(Operation::VectorDelta {
+            key: Bytes(b"v"),
+            op: 1,
+            member: Bytes(b"a"),
+            vector: Bytes(&data),
+            attr: None,
+            expires_at: None,
+            no_evict: false,
+        });
+        let mut start = 1.0f32.to_le_bytes().to_vec();
+        start.resize(8 + tail, 0);
+        reject(Operation::VectorBegin {
+            key: Bytes(b"v"),
+            dim: 2,
+            input_dim: 2,
+            m: 16,
+            ef: 64,
+            enc,
+            start_vec: Bytes(&start),
+            expires_at: None,
+            no_evict: false,
+        });
+    }
+}
+
 #[cfg(all(test, target_os = "linux"))]
 #[test]
 fn frame_errors_take_precedence_over_deadline_conversion() {
@@ -19,7 +76,7 @@ fn frame_errors_take_precedence_over_deadline_conversion() {
     let check = |mut data: &[u8], crc, length| {
         let mut table = ByteStore::new(1);
         visit(&mut data, length, crc, &mut Vec::new(), |op| {
-            op.replay(&mut table, wall, now)
+            op.replay(&mut table, wall, now, None)
         })
         .unwrap_err()
     };

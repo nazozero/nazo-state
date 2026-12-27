@@ -22,7 +22,7 @@ pub struct MemoryUsage {
     pub peak_bytes: usize,
 }
 #[derive(Default)]
-pub(super) struct Totals {
+pub(crate) struct Totals {
     // Base ownership plus signed corrections for concurrent observations or overflow.
     allocated: AtomicUsize,
     payload: AtomicUsize,
@@ -36,7 +36,7 @@ pub(super) struct Totals {
 }
 
 impl Totals {
-    pub(in crate::byte_memory) fn resident_delta(&self, delta: usize) {
+    pub(crate) fn resident_delta(&self, delta: usize) {
         self.resident.fetch_add(delta, Ordering::SeqCst);
     }
     pub(super) fn add_base(&self, bytes: usize) {

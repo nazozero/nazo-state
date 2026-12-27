@@ -44,6 +44,11 @@ space. WAL file offsets and list indices retain their 64-bit disk representation
 An individual WAL frame must fit usize and a single decoded operation must fit
 a host buffer. Oversized images may require a 64-bit host for recovery.
 
+For 32-bit Linux and WebAssembly use `--no-default-features`, adding
+`--features persistence` for Linux or the browser. The default vector engine
+requires a 64-bit native target. The browser package uses the persistence-only
+build. Use WAL files without vector records for portable recovery.
+
 The [round-trip check](../../tools/acceptance/cross-recovery.sh) exchanges WAL,
 checkpoints and subsequent writes between x86_64, i686 and ARMv7 Linux. It uses
 the target linkers and runners configured in [CI](../../.github/workflows/ci.yml).

@@ -10,6 +10,18 @@ native transfer, expiry, peer links and removal, plus replica discovery with
 `--failover`. These native checks do not count as Redis differential matches. Ordinary transactions,
 RDB interchange, replication and native durability checks remain required.
 
+For the optional scripting build, Redis 8.12 is the host API oracle, not
+the Lua-language oracle. Nazo-State uses Lua 5.5, while Redis uses Lua 5.1.
+The Lua differential helpers report `host_checks` and separately declared
+`language_checks`; declared differences check the exact result from both
+engines rather than skipping mismatches. Run `lua_transport_deferral.py`
+with a scripting-enabled server and `--output` to check an actual one-reactor
+service, same-row contention, cancellation, and Memory/Write/Sync across
+EVAL, queued EXEC, and FCALL. The additional `--drain-rounds` runs check
+that ordinary traffic continues and the reactor responds while those peers
+are still active after the final script is cancelled. This native scheduling
+check does not count as a Redis differential match.
+
 The matrix writes `inventory.jsonl` to the directory passed to `--output`. Querying `COMMAND` and `COMMAND DOCS` on the Redis 8.12.0 reference processes below yielded 715 distinct commands and subcommands. The official Debian bookworm package `6:8.12.0-1rl1~bookworm1` supplies the server and the four module binaries. The core reply schemas come from Redis tag `8.12.0` at `215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2`. A null schema means the supplied source does not describe it. A row records reference discovery. It acquires behavioral evidence only through the individual operations exercised on both servers.
 
 | Reference process | Top-level | Including subcommands | Configuration |

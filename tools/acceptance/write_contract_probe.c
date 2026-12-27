@@ -8,6 +8,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
+#include <sys/uio.h>
 #include <unistd.h>
 
 static int same(int fd, const char *name) {
@@ -37,6 +38,15 @@ static void event(const char *s) {
     int fd=open(path, O_WRONLY|O_CREAT|O_APPEND|O_CLOEXEC, 0600);
     if (fd < 0 || syscall(SYS_write,fd,s,strlen(s)) != (ssize_t)strlen(s)) _exit(100);
     close(fd);
+}
+ssize_t writev(int fd, const struct iovec *iov, int count) {
+    // TCP may emit the complete native frame through scatter/gather.
+    if (mode("eio") && same(fd,"state.wal")) {
+        event("header-fault\n");
+        errno = EIO;
+        return -1;
+    }
+    return syscall(SYS_writev,fd,iov,count);
 }
 ssize_t write(int fd, const void *buf, size_t n) {
     // Target an offset in the first armed frame, independent of how many

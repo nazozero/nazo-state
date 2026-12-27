@@ -65,7 +65,7 @@ fn seed(store: &impl NativeBackend) {
 fn final_state(store: &impl NativeBackend) {
     let native = Keyspace::select(store, 0);
     for (key, tail) in LISTS.into_iter().zip(TAILS) {
-        let expected = if key == LISTS[2] {
+        let expected = if key == LISTS[2] && !cfg!(feature = "lua") {
             vec![b"seed".to_vec()]
         } else {
             vec![b"seed".to_vec(), tail.to_vec()]
@@ -163,16 +163,25 @@ fn exercise(runtime: &EmbeddedCommands<'_>, store: &impl NativeBackend, version:
     assert_eq!(row(store, b"document"), protected);
 
     let script = b"local n=redis.call('RPUSH',KEYS[1],'discarded'); local h=redis.call('LPUSH',KEYS[1],'lua-head'); local v=redis.call('LPOP',KEYS[1]); redis.call('LTRIM',KEYS[1],0,0); redis.call('RPUSHX',KEYS[1],'lua-final'); local wrong=redis.pcall('LPUSH',KEYS[2],'forbidden'); local denied=redis.pcall('HSET',KEYS[2],'field','forbidden'); local protected=string.find(denied.err,'search capability required',1,true) and 'protected' or 'unprotected'; return {n,h,v,redis.call('LRANGE',KEYS[1],0,-1),string.sub(wrong.err,1,9),protected}";
+    #[cfg(not(feature = "lua"))]
     let lua_before = row(store, LISTS[2]);
     let reply = client
         .command(&[b"EVAL", script, b"2", LISTS[2], b"document"])
         .unwrap();
 
-    let mut expected = b"-ERR unknown command 'EVAL', with args beginning with: '".to_vec();
-    expected.extend_from_slice(&script[..128]);
-    expected.extend_from_slice(b"' \r\n");
-    assert_eq!(reply, expected);
-    assert_eq!(row(store, LISTS[2]), lua_before);
+    #[cfg(not(feature = "lua"))]
+    {
+        let mut expected = b"-ERR unknown command 'EVAL', with args beginning with: '".to_vec();
+        expected.extend_from_slice(&script[..128]);
+        expected.extend_from_slice(b"' \r\n");
+        assert_eq!(reply, expected);
+        assert_eq!(row(store, LISTS[2]), lua_before);
+    }
+    #[cfg(feature = "lua")]
+    assert_eq!(
+        reply,
+        b"*6\r\n:2\r\n:3\r\n$8\r\nlua-head\r\n*2\r\n$4\r\nseed\r\n$9\r\nlua-final\r\n$9\r\nWRONGTYPE\r\n$9\r\nprotected\r\n"
+    );
 
     assert_eq!(client.command(&[b"PING"]).unwrap(), b"+PONG\r\n");
     assert_eq!(row(store, b"document"), protected);

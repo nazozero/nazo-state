@@ -221,7 +221,12 @@ fn vector_capability_absence_rejects_direct_transaction_entry() {
     );
     assert!(reply.starts_with(b"-ERR"), "{reply:?}");
 
-    assert!(reply.starts_with(b"-ERR unknown command '"));
+    let expected = if cfg!(feature = "lua") {
+        b"-ERR Unknown Redis command called from script".as_slice()
+    } else {
+        b"-ERR unknown command 'EVAL'"
+    };
+    assert!(reply.starts_with(expected), "{reply:?}");
 
     let reply = request(
         &mut socket,

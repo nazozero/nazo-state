@@ -156,12 +156,17 @@ fn probabilistic_capability_absence_rejects_each_family_and_execution_entry() {
         assert_eq!(reply, unavailable);
         let reply = request(&mut socket, RespVersion::Resp2, &[b"EXEC"]);
         assert!(reply.starts_with(b"-EXECABORT"), "{reply:?}");
-        let mut script: Vec<&[u8]> = vec![b"EVAL", b"return redis.call(unpack(ARGV))", b"0"];
+        let mut script: Vec<&[u8]> = vec![b"EVAL", b"return redis.call(table.unpack(ARGV))", b"0"];
         script.extend_from_slice(command);
         let reply = request(&mut socket, RespVersion::Resp2, &script);
         assert!(reply.starts_with(b"-ERR"), "{reply:?}");
 
-        assert!(reply.starts_with(b"-ERR unknown command '"));
+        let expected = if cfg!(feature = "lua") {
+            b"-ERR Unknown Redis command called from script".as_slice()
+        } else {
+            b"-ERR unknown command 'EVAL'"
+        };
+        assert!(reply.starts_with(expected), "{reply:?}");
     }
     expect(
         &mut socket,

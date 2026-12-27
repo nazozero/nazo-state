@@ -583,13 +583,15 @@ impl ByteStore {
                     *expires_at = at
                 }
                 let keep = guard.bucket_protected(b);
-                let retired = self.apply_change(
-                    &mut guard.track(),
-                    route,
-                    key,
-                    Some(b),
-                    crate::byte_memory::transaction::RowChange::Value(change).inherit(keep),
-                );
+                let retired = self
+                    .apply_change(
+                        &mut guard.track(),
+                        route,
+                        key,
+                        Some(b),
+                        crate::byte_memory::transaction::RowChange::Value(change).inherit(keep),
+                    )
+                    .expect("infallible zset byte edit");
                 drop(retired);
                 return Some(Ok(result));
             }

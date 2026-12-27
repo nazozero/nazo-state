@@ -237,11 +237,11 @@ fn change(
         let target = if shard { &mut *shard_sub } else { &mut *normal };
         if target.is_none() {
             let inbox = if shard {
-                let wake = delivery.notifier()?;
+                let (wake, target) = delivery.subscription_notifier(slot)?;
                 delivery
                     .waiters
                     .shards
-                    .subscriber(resp::MAX_FRAME, move || wake.ready(slot))
+                    .subscriber(resp::MAX_FRAME, move || wake.ready(target))
             } else {
                 delivery.subscriber(slot)?
             };

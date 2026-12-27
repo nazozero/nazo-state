@@ -53,14 +53,17 @@ jobs:
       - run: cargo +1.100.0 fmt --all -- --check
       - run: cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo +1.100.0 test -p nazo-state --no-default-features --locked
-      - name: Check standalone document and vector dependencies
+      - name: Check standalone document, vector and Lua dependencies
         run: |
           cargo +1.100.0 check --locked -p nazo-state --no-default-features --features json
           cargo +1.100.0 check --locked -p nazo-state --no-default-features --features vector
+          cargo +1.100.0 check --locked -p nazo-state-server --no-default-features --features lua
       - name: Check reduced native document admission with both WAL modes
         run: cargo +1.100.0 test -p nazo-state --no-default-features --features persistence --locked
       - run: cargo +1.100.0 test -p nazo-state --features persistence --locked
       - run: cargo +1.100.0 test --workspace --all-features --locked
+      - name: Verify strict Lua catalog and cache publication under native WAL faults
+        run: python3 -B crates/nazo-state-server/tests/linux/scripting_catalog_contract.py target/debug/nazo-state-server --output target/script-catalog-contract.json
       - name: Verify TLS transport and node authentication
         run: |
           cargo +1.100.0 build --locked -p nazo-state-server --features tls
@@ -332,10 +335,10 @@ jobs:
         env:
           CARGO_TARGET_I686_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
         run: |
-          cargo test --locked -p nazo-state --target i686-unknown-linux-musl --lib --test portability
-          cargo check --locked -p nazo-state --lib --features persistence --target armv7-unknown-linux-gnueabihf
+          cargo test --locked -p nazo-state --no-default-features --target i686-unknown-linux-musl --lib --test portability
+          cargo check --locked -p nazo-state --lib --no-default-features --features persistence --target armv7-unknown-linux-gnueabihf
           CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/tools/acceptance/wasi.cjs" \
-            cargo test --locked -p nazo-state --test portability --target wasm32-wasip1
+            cargo test --locked -p nazo-state --no-default-features --test portability --target wasm32-wasip1
       - name: Exchange WAL and checkpoints between x86_64, i686 and ARMv7
         env:
           CARGO_TARGET_I686_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
@@ -345,7 +348,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y qemu-user
           for target in i686-unknown-linux-musl armv7-unknown-linux-musleabihf; do
-            cargo test --locked -p nazo-state --features persistence --target "$target" --lib --test parallel_recovery -- journal_indices_must_not_wrap_to_zero parallel_recovery_truncates_incomplete_frame_larger_than_u32
+            cargo test --locked -p nazo-state --no-default-features --features persistence --target "$target" --lib --test parallel_recovery -- journal_indices_must_not_wrap_to_zero parallel_recovery_truncates_incomplete_frame_larger_than_u32
           done
           bash tools/acceptance/cross-recovery.sh
       - name: Check 64-bit embedded targets with persistence

@@ -46,7 +46,7 @@ fn main() {
             // module tags; WAIT and ROLE also serve standalone connections.
             documents.retain(|name, document| {
                 if document["group"] == "scripting" {
-                    return false;
+                    return cfg!(feature = "lua");
                 }
                 if !cfg!(feature = "replication")
                     && matches!(
