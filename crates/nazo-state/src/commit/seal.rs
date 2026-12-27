@@ -95,10 +95,9 @@ impl Plan {
     pub(crate) fn prepare(dir: PathBuf) -> io::Result<(Self, File, File)> {
         let current = Root::read(&dir)?;
         let area = dir.join(fixed::DIR);
-        let input = match current {
-            Some(root) => File::open(fixed::wal(&dir, root.active))?,
-            None => fixed::prepare(&dir)?,
-        };
+        if current.is_none() {
+            fixed::prepare(&dir)?;
+        }
         let root = current.unwrap_or(Root {
             snapshot: 0,
             length: 0,
@@ -106,6 +105,12 @@ impl Plan {
             active: 1,
             start: HEADER,
         });
+        // Android keeps the initial WAL at its original name until the exchange.
+        let input = File::open(if cfg!(target_os = "android") && current.is_none() {
+            dir.join(crate::journal::WAL_NAME)
+        } else {
+            fixed::wal(&dir, root.active)
+        })?;
         // Reserve one more compact image plus recovery headroom. The live
         // WAL remains authoritative on refusal. No allocator or append hook.
         space(&input, root.length.saturating_add(input.metadata()?.len()))?;

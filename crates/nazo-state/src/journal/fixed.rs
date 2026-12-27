@@ -51,7 +51,7 @@ pub(crate) fn cleanup(dir: &Path, root: Option<Root>) -> io::Result<()> {
     Ok(())
 }
 
-pub(crate) fn prepare(dir: &Path) -> io::Result<File> {
+pub(crate) fn prepare(dir: &Path) -> io::Result<()> {
     let area = dir.join(DIR);
     match fs::create_dir(&area) {
         Ok(()) => {
@@ -70,7 +70,7 @@ pub(crate) fn prepare(dir: &Path) -> io::Result<File> {
     }
     #[cfg(not(target_os = "android"))]
     fs::hard_link(dir.join(WAL_NAME), wal(dir, 1))?;
-    File::open(dir.join(WAL_NAME))
+    Ok(())
 }
 
 impl Root {

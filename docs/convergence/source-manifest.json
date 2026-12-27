@@ -1566,8 +1566,8 @@
       "sha256": "8888dba66615da3ebf85546105070b4da4e72a71502cac8eceee4cd3e39d68e4"
     },
     "crates/nazo-state/src/commit/seal.rs": {
-      "bytes": 8543,
-      "sha256": "f5a9c0e36261b158e3c649738a8fadcf9d1a5c87e1ac311374bbe6e97935edd5"
+      "bytes": 8745,
+      "sha256": "8e43330c5cb6ab60ae9f55d075cd64e5a4d4fd297cf6702279f39ca61afddc02"
     },
     "crates/nazo-state/src/contract.rs": {
       "bytes": 6397,
@@ -1658,12 +1658,12 @@
       "sha256": "6f5dea6826466e58e97bd5ac3fcda58aade91e312425e31aae6fe2df695c5533"
     },
     "crates/nazo-state/src/journal.rs": {
-      "bytes": 21919,
-      "sha256": "830f434777c599fa380609390fa32b8147186a566b7a1ed0ac22e668f5c2c8d9"
+      "bytes": 21930,
+      "sha256": "63d290e836ce8f89ed2d3fd1edeaf58655fff864729c34796652abfcc79ec2dc"
     },
     "crates/nazo-state/src/journal/fixed.rs": {
-      "bytes": 9741,
-      "sha256": "982f0cbdc18a704f2b74ca412eeb32383f70f8eecf8f1ca2624d7d1a31fcf96a"
+      "bytes": 9715,
+      "sha256": "bc8f614761d16683a1e8ab0c0d99488669cd68059a7e9ebf61dabe4f0c1632e7"
     },
     "crates/nazo-state/src/journal/retire.rs": {
       "bytes": 2680,

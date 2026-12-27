@@ -18,7 +18,7 @@ pub(crate) const FRAME_HEADER_LEN: usize = 20;
 // stack, independent of queue length.
 const SMALL_FRAME: usize = 128;
 pub(crate) const SMALL_PAYLOAD: usize = SMALL_FRAME - FRAME_HEADER_LEN;
-const WAL_NAME: &str = "state.wal";
+pub(crate) const WAL_NAME: &str = "state.wal";
 pub(crate) const TEMP_NAME: &str = "checkpoint.tmp";
 const LOCK_NAME: &str = ".lock";
 
