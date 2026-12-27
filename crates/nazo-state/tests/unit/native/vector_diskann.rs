@@ -1160,6 +1160,52 @@ fn binary_reranking_only_reads_the_cutoff_tie() {
 }
 
 #[test]
+fn migrating_q8_limits_graph_candidates_but_truth_and_filters_still_scan() {
+    // Encoded cosine prefers a. Rounding makes b win by stored score.
+    let q = [1.0, 0.48];
+    let nv = super::NativeVector::from_first(&q, 2, 8, 32, Quantization::Q8).unwrap();
+    nv.vadd(b"flat", &[-1.0, -1.0], None).unwrap();
+    nv.vadd(b"a", &[1.0, 0.484], None).unwrap();
+    nv.vadd(b"b", &[1.0, 0.485], Some(br#"{"tag":"hot"}"#))
+        .unwrap();
+    for i in 0..16u8 {
+        nv.vadd(&[i], &[-1.0, f32::from(i) / 16.0], None).unwrap();
+    }
+    {
+        let mut flat = nv.flat.write();
+        while flat.ids.len() > 1 {
+            let last = flat.ids.len() - 1;
+            nv.link_row(&mut flat, last, true).unwrap();
+        }
+    }
+    let search = |query, truth, filter| {
+        nv.vsearch(
+            query,
+            &VectorSearch {
+                count: 1,
+                ef: 16,
+                truth,
+                filter,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .remove(0)
+    };
+    let values = VectorQuery::Values(&q);
+    let nearest = search(values, false, None);
+    assert_eq!(nearest.member, b"a");
+    assert!(nearest.score < 0.9995);
+    assert_eq!(search(values, true, None).member, b"b");
+    let filter = VectorFilter::parse(br#".tag == "hot""#).unwrap();
+    assert_eq!(search(values, false, Some(&filter)).member, b"b");
+    assert_eq!(
+        search(VectorQuery::Element(b"flat"), false, None).member,
+        b"flat"
+    );
+}
+
+#[test]
 fn binary_boundary_ties_use_query_magnitude_without_changing_scores() {
     let q = [0.25, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
     let nv = super::NativeVector::from_first(&q, 8, 8, 32, Quantization::Binary).unwrap();
@@ -1168,12 +1214,23 @@ fn binary_boundary_ties_use_query_magnitude_without_changing_scores() {
         v[i] = -v[i];
         nv.vadd(&[i as u8], &v, None).unwrap();
     }
-    for linked in [false, true] {
-        if linked {
+    for i in 0..16 {
+        nv.vadd(&[i + 8], &[-1.0; 8], None).unwrap();
+    }
+    for phase in [super::FLAT, super::LINKING, super::LINKED] {
+        if phase == super::LINKING {
+            // Leave 7 and 6 flat. The reverse query must still pick them.
+            let mut flat = nv.flat.write();
+            while flat.ids.len() > 2 {
+                let last = flat.ids.len() - 1;
+                nv.link_row(&mut flat, last, true).unwrap();
+            }
+        } else if phase == super::LINKED {
             nv.vlinks(&[0]).unwrap().unwrap();
         }
         let search = VectorSearch {
             count: 2,
+            ef: 16,
             ..Default::default()
         };
         let hits = nv.vsearch(VectorQuery::Values(&q), &search).unwrap();

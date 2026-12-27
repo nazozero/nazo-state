@@ -127,48 +127,49 @@ impl Session {
             id: client_id,
             ..
         } = self;
-        let membarrier = ctx.membarrier;
-        let run = |active| {
-            execute_unified_admitted::<IS_TCP, E>(
-                record,
-                auth,
-                last_client,
-                *db_id,
-                *version,
-                *client_id,
-                db,
-                cmd,
-                args,
-                out,
-                ctx,
-                active,
-                emit,
-            )
-        };
-        if let Some(admission) =
-            admit_unified(db, waiters, record, membarrier, || cmd.touches_storage())?
-        {
-            return run(admission.active);
-        }
+        let admission = admit_unified(db, waiters, record, ctx.membarrier, || {
+            cmd.touches_storage()
+        })?;
         #[cfg(feature = "lua")]
-        if IS_TCP {
-            let _activity = waiters.clients.fast_activity_with(record, membarrier);
-            let revision = waiters.deferred.revision();
-            let active = waiters.modes.raw();
-            if active & !(modes::ACL_RESTRICTED | modes::TRACKING) == modes::DEFERRED_COMMAND {
-                let inline = active & !modes::DEFERRED_COMMAND;
-                if !cmd.touches_storage() {
-                    return run(inline);
+        let (_activity, _guard);
+        let active = match &admission {
+            Some(admission) => admission.active,
+            #[cfg(feature = "lua")]
+            None if IS_TCP => {
+                _activity = waiters.clients.fast_activity_with(record, ctx.membarrier);
+                let revision = waiters.deferred.revision();
+                let active = waiters.modes.raw();
+                if active & !(modes::ACL_RESTRICTED | modes::TRACKING) != modes::DEFERRED_COMMAND {
+                    return Ok(false);
                 }
-                if let Some(_guard) = waiters.deferred.independent(db, *db_id, cmd, args) {
-                    return run(inline);
+                if cmd.touches_storage() {
+                    let Some(guard) = waiters.deferred.independent(db, *db_id, cmd, args) else {
+                        self.wait = Some(Box::new(super::Blocked::DeferredBarrier(
+                            waiters.deferred.since(revision),
+                        )));
+                        return Ok(false);
+                    };
+                    _guard = guard;
                 }
-                self.wait = Some(Box::new(super::Blocked::DeferredBarrier(
-                    waiters.deferred.since(revision),
-                )));
+                active & !modes::DEFERRED_COMMAND
             }
-        }
-        Ok(false)
+            None => return Ok(false),
+        };
+        execute_unified_admitted::<IS_TCP, E>(
+            record,
+            auth,
+            last_client,
+            *db_id,
+            *version,
+            *client_id,
+            db,
+            cmd,
+            args,
+            out,
+            ctx,
+            active,
+            emit,
+        )
     }
 
     /// Execute a pipelined batch of plain 3-arg `SET key val` commands through the

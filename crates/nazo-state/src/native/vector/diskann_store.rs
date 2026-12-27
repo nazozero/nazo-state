@@ -1683,8 +1683,7 @@ impl NativeVector {
                         consider(id, dist, dist);
                     };
                     if !opt.truth
-                        && self.enc == Quantization::Float
-                        && len.saturating_sub(flat.ids.len()) > opt.ef.max(opt.count)
+                        && len.saturating_sub(flat.ids.len()) > l_search
                         && self.links.drain()
                     {
                         let q = raw_to_encoded(self.enc, &q_emb.data)?;
@@ -1692,7 +1691,9 @@ impl NativeVector {
                         let reader = index
                             .reader()
                             .ok_or_else(|| io::Error::other("vector read failed"))?;
-                        for (id, _) in reader.search_ann(&q, opt.count, opt.ef, None)? {
+                        // Only rescore graph candidates in the stored metric. Keep the
+                        // extra BIN candidates until ties across both sides are resolved.
+                        for (id, _) in reader.search_ann(&q, k, l_search, None)? {
                             reader.with_bytes(id, |raw| score(id, raw));
                         }
                     } else {

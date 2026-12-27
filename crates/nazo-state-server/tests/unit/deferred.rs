@@ -133,6 +133,30 @@ fn native_tasks_progress_while_all_script_workers_are_occupied() {
         embedded_tick: None,
     };
     let mut out = Vec::new();
+    // A pipelined GET borrows the frame. The independence check must cover
+    // consumption of the reply, then release its guard for the next command.
+    store.insert(&free, b"read");
+    let frame = [b"GET".as_slice(), &free].concat();
+    let spans = [(0, 3), (3, frame.len())];
+    let args = Args::from_spans(&frame, &spans);
+    assert!(
+        client
+            .try_execute_unified::<true, _>(
+                store.as_ref(),
+                args,
+                &mut out,
+                &mut ctx,
+                |out, reply, version| {
+                    assert!(waiters.deferred.active.try_write().is_err());
+                    reply.append(out, version);
+                    0
+                }
+            )
+            .unwrap()
+    );
+    assert_eq!(out, b"$4\r\nread\r\n");
+    assert!(waiters.deferred.active.try_write().is_ok());
+    out.clear();
     let mut run = |key: &[u8]| {
         client
             .try_execute_unified::<true, _>(
