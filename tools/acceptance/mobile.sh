@@ -49,6 +49,7 @@ run pubsub
 echo "Host WAL -> $target checkpoint and tail -> host"
 host write
 upload
+if [[ "$target" == x86_64-linux-android ]]; then adb shell "id; ls -laZ $dir/state; ln $dir/state/state.wal $dir/link-test; rm -f $dir/link-test"; fi
 run cross_recovery checkpoint
 rm -rf "$root/state"
 download
