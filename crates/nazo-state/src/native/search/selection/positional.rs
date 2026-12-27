@@ -1,6 +1,6 @@
 //! Positional checks touch only posting candidates. They reuse committed field
 //! projections and add no permanent per-token allocation to ordinary indexes.
-use super::{SearchIndex, Term, TermKind, allows, pattern, text};
+use super::{Evaluation, Term, TermKind, expandable, pattern, text};
 use crate::native::search::{Document, positions};
 use std::{borrow::Cow, io};
 
@@ -13,11 +13,10 @@ fn work(used: &mut usize, amount: usize) -> io::Result<()> {
     }
     Ok(())
 }
-struct Target {
-    word: Vec<u8>,
+pub(super) struct Target {
+    pattern: pattern::Pattern<'static>,
     stem: Option<Vec<u8>>,
     phonetic: Option<Vec<u8>>,
-    kind: TermKind,
 }
 struct Token {
     word: Vec<u8>,
@@ -25,77 +24,75 @@ struct Token {
     phonetic: Option<Vec<u8>>,
     position: usize,
 }
-#[allow(clippy::too_many_arguments)]
-pub(super) fn matches(
-    index: &SearchIndex,
-    doc: &Document,
+pub(super) fn targets(
+    evaluation: &Evaluation<'_>,
     terms: &[Term<'_>],
     scope: Option<&[usize]>,
     exact: bool,
-    slop: usize,
-    options: super::QueryOptions,
-    used: &mut usize,
-) -> io::Result<bool> {
-    let targets: Vec<_> = terms
+) -> Vec<Target> {
+    let options = evaluation.options;
+    let expand = !exact && !options.verbatim;
+    let stems = expand && options.expander.stems() && expandable(evaluation.index, scope);
+    let phonetics = expand && options.expander.phonetics(options.phonetic != Some(false));
+    terms
         .iter()
         .map(|term| {
             let word = if term.kind == TermKind::Glob {
-                text::lowercase(&Cow::Borrowed(term.raw))
+                text::lowercase(term.raw)
             } else {
                 term.normalized(false)
             };
-            let stem = (!exact
-                && !term.verbatim()
-                && !options.verbatim
-                && options.expander.stems()
-                && (scope.is_none()
-                    || index
-                        .schema
-                        .fields
-                        .iter()
-                        .enumerate()
-                        .any(|(i, field)| allows(scope, i) && !field.options.nostem))
-                && term.kind == TermKind::Word)
-                .then(|| text::stem(&options.language.unwrap_or(index.stemmer), &word))
-                .flatten();
+            let plain = term.kind == TermKind::Word && !term.verbatim();
             Target {
-                phonetic: (!exact
-                    && !term.verbatim()
-                    && !options.verbatim
-                    && options.expander.phonetics(options.phonetic != Some(false))
-                    && term.kind == TermKind::Word)
+                stem: (plain && stems)
+                    .then(|| {
+                        text::stem(&options.language.unwrap_or(evaluation.index.stemmer), &word)
+                    })
+                    .flatten(),
+                phonetic: (plain && phonetics)
                     .then(|| text::phonetic(&word))
                     .flatten(),
-                word,
-                stem,
-                kind: term.kind,
+                pattern: pattern::Pattern::new(term.kind, Cow::Owned(word)),
             }
         })
-        .collect();
+        .collect()
+}
+
+pub(super) fn matches(
+    evaluation: &mut Evaluation<'_>,
+    doc: &Document,
+    targets: &[Target],
+    scope: Option<&[usize]>,
+    exact: bool,
+    slop: usize,
+) -> io::Result<bool> {
+    let options = evaluation.options;
+    let used = &mut evaluation.positional_work;
     let mut tokens = Vec::new();
-    positions::visit(index, doc, !exact, |word, stem, phonetic, position| {
-        options.check_deadline()?;
-        work(used, word.len().saturating_add(1))?;
-        tokens.push(Token {
-            word,
-            stem,
-            phonetic,
-            position,
-        });
-        Ok(())
-    })?;
+    positions::visit(
+        evaluation.index,
+        doc,
+        !exact,
+        |word, stem, phonetic, position| {
+            options.check_deadline()?;
+            work(used, word.len().saturating_add(1))?;
+            tokens.push(Token {
+                word,
+                stem,
+                phonetic,
+                position,
+            });
+            Ok(())
+        },
+    )?;
     let accepts = |target: &Target, token: &Token| {
-        if target.kind != TermKind::Word {
-            return pattern::matches(target.kind, &target.word, &token.word);
-        }
-        target.word == token.word
-            || !exact && target.phonetic.is_some() && target.phonetic == token.phonetic
-            || !exact
-                && target.stem.as_ref().is_some_and(|stem| {
-                    token.word == stem[1..]
-                        || token.stem.as_ref() == Some(stem)
-                        || scope.is_none() && token.word == *stem
-                })
+        target.pattern.matches(&token.word)
+            || target.phonetic.is_some() && target.phonetic == token.phonetic
+            || target.stem.as_ref().is_some_and(|stem| {
+                token.word == stem[1..]
+                    || token.stem.as_ref() == Some(stem)
+                    || scope.is_none() && token.word == *stem
+            })
     };
     if exact || options.in_order {
         for start in 0..tokens.len().saturating_add(1).saturating_sub(targets.len()) {
@@ -106,7 +103,7 @@ pub(super) fn matches(
                 .position
                 .saturating_add(targets.len().saturating_sub(1))
                 .saturating_add(if exact { 0 } else { slop });
-            for target in &targets {
+            for target in targets {
                 loop {
                     work(used, 1)?;
                     if next == tokens.len() || tokens[next].position > limit {

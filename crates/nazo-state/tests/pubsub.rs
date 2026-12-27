@@ -174,3 +174,17 @@ fn nested_publication_abort_keeps_only_the_outer_prefix_and_suffix() {
     }
     assert!(sub.try_recv().unwrap().is_none());
 }
+
+#[test]
+fn channel_globs_preserve_empty_input_and_signed_ranges() {
+    let broker = PubSub::default();
+    let mut sub = broker.subscriber(4096, || {});
+    sub.psubscribe(b"*");
+    assert_eq!(broker.publish(b"", b""), 0);
+    sub.psubscribe(b"");
+    assert_eq!(broker.publish(b"", b""), 1);
+    sub.psubscribe(b"[\x7f-\x80]");
+    assert_eq!(broker.publish(b"A", b""), 2);
+    sub.psubscribe(&b"*a".repeat(1001));
+    assert_eq!(broker.publish(&vec![b'a'; 1001], b""), 1);
+}
