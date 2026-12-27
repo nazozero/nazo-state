@@ -216,6 +216,14 @@ subscriptions sent a message, without waiting for callbacks. These messages
 are transient. Use XADD and consumer groups for recoverable deliveries. Stream
 arguments and results keep the same binary format as direct handles.
 
+Each page handle allows 512 pending calls and 512 undelivered notifications.
+The worker admits up to 2,048 concurrent requests per database. Close remains
+available at capacity. Excess calls reject with `Shared database busy` before
+execution. A publish that would overflow any subscriber rejects before sending
+to anyone. Delivery credit returns when the page receives the event, without
+waiting for an async listener. Limit batch sizes for large values as these
+bounds count messages rather than bytes.
+
 A named SharedWorker orders commands and routes notifications. One connected
 page starts a dedicated worker that holds the Wasm instance and OPFS writer.
 Other pages use message ports. They do not load a separate copy of the database.
@@ -251,8 +259,11 @@ Select a mode with `NazoState.open("app", { durability: "sync" })`.
 Use `await db.checkpoint()` to compact a growing WAL between operations.
 It streams live rows using the native checkpoint encoder into a temporary file
 and replaces the WAL using OPFS move(). Allow room for both files and memory
-for a block or the largest row. Compaction requires move() support. Reopen
-after an I/O failure. Recovery trims only an incomplete final frame and rejects
+for a block or the largest row. Compaction requires move() support. A failed
+temporary snapshot leaves the original writer usable. A WAL write or flush
+failure (including the everysec timer), or a failure during writer replacement,
+stops further reads and writes. Close reports the failure and releases the
+handle. Reopen to recover. Recovery trims only an incomplete final frame and rejects
 bad checksums and unknown headers, including the earlier NZWEB001 prototype.
 
 #### Moving data between native and browser stores
@@ -261,7 +272,9 @@ Close the writer before copying. The OPFS file under `nazo-state/<name>` is
 an ordinary NZSTLOG1 journal. Copy it as `state.wal` into an empty native
 directory. In the other direction, copy a closed ordinary journal or call
 `store.export_wal(&mut output)?` with an exclusive store and a fresh file.
-Flush and close that file before transfer. After a native online checkpoint,
+Export returns `Unsupported` for live resident vectors. Use a native checkpoint
+for those databases. Discard partial output on any error. Flush and close a
+successful export before transfer. After a native online checkpoint,
 `state.wal` can be a generation root (NZSTFIX1) referencing sibling files.
 Use export_wal in that case. The [exchange test](../../tools/acceptance/browser_recovery.py)
 covers both directions, including TTL, lists, streams and pending group messages.

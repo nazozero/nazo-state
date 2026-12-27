@@ -111,6 +111,37 @@ def shared_pages(browser, arch):
             window.db = await api.open("shared");
         }""")
     a, b, c = pages
+    # Fill the port in one JS turn. Close must drain admitted writes even at capacity.
+    assert a.evaluate("""async () => {
+        const {maxPending, busy} = await import("./wire.js");
+        const h = await api.open("shared");
+        const batch = Array.from({length:maxPending}, () => h.get("missing"));
+        const refused = h.set("excess", 1).then(() => false, e => e.message === busy);
+        await Promise.all([...batch, h.close()]);
+        return await refused && await db.get("excess") === undefined;
+    }""")
+    # A slow subscriber must not cause a partial broadcast to earlier clients.
+    a.evaluate("""async () => {
+        window.received = [];
+        window.off = await db.subscribe("burst", value => received.push(value));
+    }""")
+    b.evaluate("""async () => {
+        const {maxPending} = await import("./wire.js");
+        window.hits = 0;
+        window.stops = await Promise.all(Array.from({length:maxPending},
+            () => db.subscribe("burst", () => hits++)));
+        window.extra = await db.subscribe("burst", () => hits++);
+    }""")
+    assert c.evaluate("""async () => {
+        const {busy} = await import("./wire.js");
+        return db.publish("burst", 0).then(() => false, e => e.message === busy);
+    }""")
+    b.evaluate("extra()")
+    assert c.evaluate("db.publish('burst', 1)") == b.evaluate("stops.length + 1")
+    b.wait_for_function("hits === stops.length")
+    b.evaluate("Promise.all(stops.map(stop => stop()))")
+    a.evaluate("off()")
+    assert a.evaluate("received") == [1]
     assert b.evaluate("""async () => {
         const [raw, text] = await Promise.all([
             api.open("shared", { encoding: "bytes" }), api.open("shared", { encoding: "utf8" })

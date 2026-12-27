@@ -114,21 +114,15 @@ impl<'a> Recovery<'a> {
         #[cfg(not(target_family = "wasm"))] file: &mut File,
         #[cfg(target_family = "wasm")] file: &mut (impl io::Read + Seek),
     ) -> io::Result<Option<u64>> {
-        // Keep native replay on a concrete File, including the metadata checks on
-        // renewal passes. OPFS has one exclusive cursor and no parallel file reader.
         #[cfg(not(target_family = "wasm"))]
-        macro_rules! length {
-            () => {
-                file.metadata()?.len()
-            };
+        fn log_len(file: &File) -> io::Result<u64> {
+            Ok(file.metadata()?.len())
         }
         #[cfg(target_family = "wasm")]
-        macro_rules! length {
-            () => {
-                file.seek(SeekFrom::End(0))?
-            };
+        fn log_len(file: &mut impl Seek) -> io::Result<u64> {
+            file.seek(SeekFrom::End(0))
         }
-        let length = length!();
+        let length = log_len(file)?;
         #[cfg(target_family = "wasm")]
         file.rewind()?;
         #[cfg(not(target_family = "wasm"))]
@@ -175,7 +169,7 @@ impl<'a> Recovery<'a> {
                     Ok(())
                 })
             })?;
-            if again.is_some() || length!() != length {
+            if again.is_some() || log_len(file)? != length {
                 return Err(invalid("ordinary WAL prefix changed during recovery"));
             }
             // Length-changing redos can reach the required final size from
@@ -200,7 +194,7 @@ impl<'a> Recovery<'a> {
                         Ok(())
                     })
                 })?;
-                if again.is_some() || length!() != length {
+                if again.is_some() || log_len(file)? != length {
                     return Err(invalid("ordinary WAL prefix changed during recovery"));
                 }
             }

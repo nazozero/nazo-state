@@ -32,6 +32,13 @@ impl BrowserWal {
         ))
     }
 
+    /// Stop reads and writes after an out-of-band host I/O failure.
+    pub fn fence(&self) {
+        self.0.journal.fence();
+    }
+    pub fn healthy(&self) -> io::Result<()> {
+        self.0.healthy()
+    }
     pub fn checkpoint(&mut self, dst: impl io::Write) -> io::Result<()> {
         self.0.export_wal(dst)
     }

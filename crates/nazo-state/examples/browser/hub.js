@@ -1,7 +1,9 @@
-import { methods, transfer } from "./wire.js";
+import { busy, maxPending, methods, transfer } from "./wire.js";
 
 // One named SharedWorker per database. The owner holds the only Wasm store.
 const clients = new Set();
+const maxRequests = 2048;
+let requests = 0;
 let writer, mode, sequence = 0, queue = Promise.resolve();
 
 function lost(client) {
@@ -62,11 +64,20 @@ async function execute(client, method, args) {
         case "subscribe": client.subs.set(args[1], args[0]); return;
         case "unsubscribe": client.subs.delete(args[0]); return;
         case "publish": {
+            // Reserve room for the entire fan-out before notifying any subscriber.
+            for (const peer of clients) {
+                if (peer.events + peer.subs.size <= maxPending) continue;
+                let needed = peer.events;
+                for (const channel of peer.subs.values()) {
+                    if (channel === args[0] && ++needed > maxPending) throw Error(busy);
+                }
+            }
             let count = 0;
             for (const peer of clients) {
                 for (const [id, channel] of peer.subs) {
                     if (channel !== args[0]) continue;
                     peer.port.postMessage(["event", id, args[1]]);
+                    peer.events++;
                     count++;
                 }
             }
@@ -88,19 +99,30 @@ async function execute(client, method, args) {
 }
 
 onconnect = ({ ports: [port] }) => {
-    const client = { port, subs: new Map() };
+    const client = { port, subs: new Map(), events: 0 };
     port.onmessage = ({ data: [id, method, ...args] }) => {
+        if (id === "received") {
+            client.events--;
+            return;
+        }
         if (id === "failed") {
             if (writer?.generation === method) lost(client);
             return;
         }
+        if (requests >= maxRequests && method !== "close") {
+            port.postMessage([id, undefined, busy]);
+            return;
+        }
+        requests++;
         queue = queue.then(async () => {
-            if (client.gone) return;
             try {
+                if (client.gone) return;
                 const value = await execute(client, method, args);
                 port.postMessage([id, value], transfer(value));
             } catch (error) {
                 port.postMessage([id, undefined, error.message]);
+            } finally {
+                requests--;
             }
         });
     };

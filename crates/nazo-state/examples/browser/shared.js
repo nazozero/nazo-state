@@ -1,6 +1,6 @@
 import { open as local } from "./browser.js";
 import { codecFor, utf8 } from "./values.js";
-import { methods } from "./wire.js";
+import { busy, maxPending, methods } from "./wire.js";
 
 export async function open(name, options = {}) {
     if (typeof name !== "string" || typeof window === "undefined") return local(name, options);
@@ -23,6 +23,7 @@ export async function open(name, options = {}) {
 
     function call(method, ...args) {
         if (closing) return Promise.reject(Error("Database closed"));
+        if (pending.size >= maxPending && method !== "close") return Promise.reject(Error(busy));
         return new Promise((resolve, reject) => {
             const id = ++next;
             port.postMessage([id, method, ...args]);
@@ -55,6 +56,7 @@ export async function open(name, options = {}) {
                 owner.postMessage(ports[0], ports);
             } catch { failed(); }
         } else if (id === "event") {
+            port.postMessage(["received"]);
             listeners.get(value)?.(decode(detail));
         } else {
             const task = pending.get(id);
@@ -88,7 +90,9 @@ export async function open(name, options = {}) {
             try { await call("subscribe", channel, id); }
             catch (error) { listeners.delete(id); throw error; }
             return async () => {
-                if (listeners.delete(id)) await call("unsubscribe", id);
+                if (!listeners.has(id)) return;
+                await call("unsubscribe", id);
+                listeners.delete(id);
             };
         },
         close() { return closing ??= call("close").finally(dispose); },

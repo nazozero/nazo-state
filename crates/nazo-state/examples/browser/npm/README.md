@@ -51,6 +51,12 @@ with OPFS and Web Locks. Pages also require module SharedWorker support.
 Use either shared or direct access for a given name at a time. Always
 `await db.close()` on named handles.
 
+Batch concurrent calls with `await`. A shared handle permits 512 outstanding
+requests and 512 undelivered notifications. Each database admits 2,048 requests.
+Overload rejects with `Shared database busy` before execution or broadcast.
+Close remains available. After a WAL failure, close the handle and reopen
+the database to recover.
+
 Keys are strings and values use JSON by default. Missing keys return
 `undefined`. In TypeScript, use `NazoState.open<User>("app")` for a known
 record shape. The type parameter does not validate stored data at runtime.

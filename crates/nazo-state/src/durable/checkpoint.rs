@@ -93,7 +93,12 @@ impl SnapshotFile {
         let value = match value {
             SnapshotValue::Bytes(v) => v,
             #[cfg(feature = "vector")]
-            SnapshotValue::Vector(_) => return Ok(()),
+            SnapshotValue::Vector(_) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    "portable WAL export does not support resident vectors",
+                ));
+            }
             v @ (SnapshotValue::Set(_)
             | SnapshotValue::Hash(_)
             | SnapshotValue::Sequence(_)
@@ -138,6 +143,7 @@ impl SnapshotFile {
 impl<const SYNC: bool> PersistentStore<SYNC> {
     /// Stream one ordinary WAL to a fresh destination, including after a multi-file checkpoint.
     /// Exclusive access fixes the cut without an online checkpoint's concurrent tail.
+    /// Resident vectors require a native checkpoint. Discard the destination on any error.
     pub fn export_wal(&mut self, mut dst: impl io::Write) -> io::Result<()> {
         self.healthy()?;
         let (wall, mono) = self.times()?;

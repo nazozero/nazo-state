@@ -89,6 +89,12 @@ impl WalStore {
     pub fn delete(&self, key: &[u8]) -> Result<bool, JsError> {
         Ok(self.0.delete(key)?)
     }
+    pub fn fence(&self) {
+        self.0.fence();
+    }
+    pub fn healthy(&self) -> Result<(), JsError> {
+        Ok(self.0.healthy()?)
+    }
     #[wasm_bindgen(js_name = writeCheckpoint)]
     pub fn write_checkpoint(&mut self, file: &WalFile) -> Result<(), JsError> {
         Ok(self.0.checkpoint(file)?)

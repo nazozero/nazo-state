@@ -1,3 +1,7 @@
+// Keep both ends of each message port bounded, even with a stalled peer.
+export const maxPending = 512;
+export const busy = "Shared database busy";
+
 // Operations forwarded without value conversion by the page adapter.
 export const methods = [
     "xack", "xadd", "xautoclaim", "xdel", "xgroup_create", "xgroup_destroy",

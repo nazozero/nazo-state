@@ -232,8 +232,9 @@ async function checkPersistence() {
                 rejects(() => db.set(key, group), "write failure");
             } finally { proto.write = write; }
             rejects(() => db.set(key, group), "failed handle fenced");
-            await db.close();
+            assert(await db.close().then(() => false, () => true), "failed write reported at close");
         }
+        for (const fault of ["timer", "move", "reopen"]) await checkFencing(name, fault);
         const failing = await open(name);
         failing.set("closing", true);
         const flush = proto.flush;
@@ -260,4 +261,42 @@ async function checkPersistence() {
     } finally {
         await directory.removeEntry(name);
     }
+}
+
+async function checkFencing(name, fault) {
+    const db = await open(name, { durability: fault === "timer" ? "everysec" : "write" });
+    db.set("cut", fault);
+    const fail = () => { throw Error(fault); };
+    if (fault === "timer") {
+        const proto = FileSystemSyncAccessHandle.prototype;
+        const flush = proto.flush;
+        try {
+            await new Promise(resolve => {
+                proto.flush = () => { resolve(); fail(); };
+            });
+        } finally { proto.flush = flush; }
+    } else {
+        const proto = FileSystemFileHandle.prototype;
+        const method = fault === "move" ? "move" : "createSyncAccessHandle";
+        const original = proto[method];
+        let opened = 0;
+        try {
+            proto[method] = function (...args) {
+                if (fault === "move" || ++opened === 2) fail();
+                return original.apply(this, args);
+            };
+            await db.checkpoint().then(
+                () => { throw Error("expected " + fault); },
+                error => assert(error.message === fault, "injected " + fault),
+            );
+        } finally { proto[method] = original; }
+    }
+    rejects(() => db.get("cut"), fault + " allowed read");
+    rejects(() => db.xlen(utf8.encode("s")), fault + " allowed stream read");
+    rejects(() => db.set("cut", "late"), fault + " allowed write");
+    rejects(db.flush, fault + " allowed flush");
+    assert(await db.close().then(() => false, () => true), fault + " close");
+    const restored = await open(name);
+    assert(restored.get("cut") === fault, fault + " recovery");
+    await restored.close();
 }

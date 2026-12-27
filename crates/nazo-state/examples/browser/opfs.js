@@ -17,7 +17,6 @@ class WalFile {
         this.dirty = false;
     }
     append(bytes) {
-        if (this.failure) throw this.failure;
         let offset = 0;
         while (offset < bytes.length) {
             const n = this.handle.write(bytes.subarray(offset), { at: this.end });
@@ -29,10 +28,8 @@ class WalFile {
         if (this.sync) this.flush();
     }
     flush() {
-        if (this.failure) throw this.failure;
         if (this.dirty) {
-            try { this.handle.flush(); }
-            catch (error) { this.failure = error; throw error; }
+            this.handle.flush();
             this.dirty = false;
         }
     }
@@ -52,16 +49,25 @@ async function compact(root, directory, name, wal, db) {
             output.close();
         }
         // The cut and closing the retired writer share a synchronous worker turn.
-        wal.flush();
-        wal.handle.close();
-        wal.handle = null;
-        await temp.move(directory, name);
+        db.flush();
     } catch (error) {
         await staging.removeEntry(name);
         throw error;
     }
-    wal.handle = await temp.createSyncAccessHandle();
-    wal.end = wal.size();
+    let moved = false;
+    try {
+        wal.handle.close();
+        wal.handle = null;
+        await temp.move(directory, name);
+        moved = true;
+        wal.handle = await temp.createSyncAccessHandle();
+        wal.end = wal.size();
+    } catch (error) {
+        // After retiring the writer, only reopening can establish a valid cursor.
+        db.fence();
+        if (!moved) await staging.removeEntry(name);
+        throw error;
+    }
 }
 
 export function openFile(name, Store, mode = "write") {
@@ -87,6 +93,11 @@ export function openFile(name, Store, mode = "write") {
             fresh = true;
         }
         let wal, db, timer, pending, closing = false;
+        function flush() {
+            db.healthy();
+            try { wal.flush(); }
+            catch (error) { db.fence(); throw error; }
+        }
         function checkpoint() {
             if (closing) throw Error("Database closed");
             if (pending) throw Error("Checkpoint already in progress");
@@ -98,10 +109,10 @@ export function openFile(name, Store, mode = "write") {
             if (!fresh && !wal.size()) throw Error("Incomplete WAL header");
             db = new Store(wal);
             db.checkpoint = checkpoint;
-            db.flush = () => wal.flush();
+            db.flush = flush;
             if (mode === "everysec") {
                 timer = setInterval(() => {
-                    try { wal.flush(); }
+                    try { flush(); }
                     catch { clearInterval(timer); }
                 }, 1000);
             }
@@ -119,7 +130,7 @@ export function openFile(name, Store, mode = "write") {
             clearInterval(timer);
             try {
                 await pending;
-                wal?.flush();
+                if (db) flush();
             } finally {
                 db?.free();
                 wal?.handle?.close();
