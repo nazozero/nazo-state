@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nazo-State browser smoke test</title>
+<output>Running</output>
+<script type="module">
+import { check } from "./check.js";
+
+await check();
+const worker = new Worker("./check.js", { type: "module" });
+try {
+    await new Promise((resolve, reject) => {
+        worker.onmessage = resolve;
+        worker.onerror = event => reject(new Error(event.message));
+    });
+} finally {
+    worker.terminate();
+}
+document.querySelector("output").textContent = "Passed";
+</script>

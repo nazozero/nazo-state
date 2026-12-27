@@ -1,6 +1,7 @@
 //! Statistics describe the native index's actual work and owned payloads.
 //! They do not manufacture Redis allocation sizes or background GC activity.
 use super::{Document, FieldKind, SearchIndex};
+use crate::time::{Duration, Instant};
 use std::{
     collections::BTreeMap,
     fmt, io,
@@ -9,7 +10,6 @@ use std::{
         Arc, OnceLock,
         atomic::{AtomicU8, AtomicU64, Ordering},
     },
-    time::{Duration, Instant},
 };
 
 #[derive(Debug)]

@@ -28,8 +28,8 @@ pub use scoring::{ScoreExplanation, Scorer};
 pub use statistics::{IndexErrors, IndexFailure, IndexStatistics};
 mod presentation;
 mod text;
+use crate::time::Instant;
 pub use presentation::{SummaryOptions, TextMatches, TextPresentation, TextSpan};
-use std::time::Instant;
 pub use text::{Language, default_stopwords};
 pub fn validate_language(language: &str) -> io::Result<()> {
     text::stemmer(language).map(|_| ())
@@ -1342,8 +1342,8 @@ impl SearchIndex {
         if raw.len() > 8 * 1024 * 1024 {
             return Err(invalid("ERR document exceeds search index limit"));
         }
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
+        let now = crate::time::SystemTime::now()
+            .duration_since(crate::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis()
             .min(u64::MAX as u128) as u64;
@@ -1678,8 +1678,8 @@ impl SearchIndex {
             deadline: Option<Instant>,
             field_deadline: Option<u64>,
         }
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
+        let now = crate::time::SystemTime::now()
+            .duration_since(crate::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis()
             .min(u64::MAX as u128) as u64;

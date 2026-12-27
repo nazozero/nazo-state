@@ -42,7 +42,9 @@ fn missing_or_unknown_root_never_initializes_a_fresh_store() {
 fn intent_with_empty_successor_and_torn_active_tail() {
     for tail in [false, true] {
         let d = fixture("intent");
-        data(&wal(&d, 1), b"old");
+        let original = d.join(WAL_NAME);
+        data(&original, b"old");
+        prepare(&d).unwrap();
         let active = wal(&d, 2);
         if tail {
             data(&active, b"next");
@@ -56,7 +58,7 @@ fn intent_with_empty_successor_and_torn_active_tail() {
             Journal::new_generation(&active).unwrap();
             OpenOptions::new()
                 .append(true)
-                .open(wal(&d, 1))
+                .open(original)
                 .unwrap()
                 .write_all(b"torn")
                 .unwrap();

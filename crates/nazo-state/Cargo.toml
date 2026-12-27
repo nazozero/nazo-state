@@ -22,7 +22,7 @@ key-watch = []
 search = ["key-watch", "json", "dep:serde", "dep:arc-swap", "dep:rphonetic", "dep:pagefind_stem", "dep:geo", "dep:rstar", "dep:geographiclib-rs"]
 json = ["dep:serde_json", "dep:serde", "dep:serde_json_path", "serde_json/preserve_order", "dep:half", "dep:ciborium", "dep:bson", "dep:ryu", "dep:regex"]
 postcard-codec = ["dep:serde", "dep:postcard"]
-persistence = ["dep:rtrb", "dep:crc32fast", "dep:serde", "dep:postcard"]
+persistence = ["web-time/serde", "dep:rtrb", "dep:crc32fast", "dep:rustix", "dep:serde", "dep:postcard"]
 fixed-clock = ["persistence"]
 
 [dependencies]
@@ -60,6 +60,22 @@ rustc_apfloat = "0.2.3"
 diskann-wide = { git = "https://github.com/nazozero/DiskANN", rev = "9de63228d0ed8d179845908246c246773e953c19", optional = true }
 diskann-inmem = { git = "https://github.com/nazozero/DiskANN", rev = "9de63228d0ed8d179845908246c246773e953c19", optional = true, default-features = false }
 dashmap = { version = "6.2.1", optional = true }
+
+[target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]
+getrandom = { version = "0.3", features = ["wasm_js"] }
+web-time = "1.1"
+
+[target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dev-dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+
+[[example]]
+name = "browser"
+required-features = ["persistence"]
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+rustix = { version = "1", features = ["fs"], optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 nazo-linux-io.workspace = true

@@ -1,9 +1,9 @@
 //! Numeric database selection over one physical keyspace and one persistence contract.
 use crate::native::{Native, NativeBackend};
+use crate::time::{Duration, Instant};
 use crate::{Change, EntryRef};
 use smallvec::SmallVec;
 use std::io;
-use std::time::{Duration, Instant};
 
 /// A sparse database identifier. Selecting an identifier never allocates a database.
 #[derive(Debug, Default, Copy, Clone, PartialEq, Eq)]

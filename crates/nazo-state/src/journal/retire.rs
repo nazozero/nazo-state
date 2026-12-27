@@ -57,6 +57,7 @@ pub(crate) fn retire_unlinked(files: [Option<File>; 2]) {
             crate::journal::fixed::tests::before_close(&files);
             #[cfg(target_os = "linux")]
             nazo_linux_io::background_retirement();
+            #[cfg(not(target_family = "wasm"))]
             for file in files.into_iter().flatten() {
                 #[cfg(target_os = "linux")]
                 retire_file(file, nazo_linux_io::discard_pages);

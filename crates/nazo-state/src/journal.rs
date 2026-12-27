@@ -12,13 +12,13 @@ use std::path::{Path, PathBuf};
 pub(crate) mod fixed;
 pub(crate) mod retire;
 
-const MAGIC: &[u8; 8] = b"NZSTLOG1";
+pub(crate) const MAGIC: &[u8; 8] = b"NZSTLOG1";
 pub(crate) const FRAME_HEADER_LEN: usize = 20;
 // A short Write frame uses this much staging space on the I/O leader's
 // stack, independent of queue length.
 const SMALL_FRAME: usize = 128;
 pub(crate) const SMALL_PAYLOAD: usize = SMALL_FRAME - FRAME_HEADER_LEN;
-const WAL_NAME: &str = "state.wal";
+pub(crate) const WAL_NAME: &str = "state.wal";
 pub(crate) const TEMP_NAME: &str = "checkpoint.tmp";
 const LOCK_NAME: &str = ".lock";
 
@@ -474,10 +474,10 @@ pub(crate) fn parse_frame_header(header: &[u8]) -> io::Result<(u64, u32)> {
     Ok((frame_length, checksum))
 }
 
-pub(crate) fn scan(
-    file: &mut File,
+pub(crate) fn scan<R: Read>(
+    file: &mut R,
     length: u64,
-    frame: &mut impl FnMut(&mut BufReader<&mut File>, usize, u32, u64) -> io::Result<()>,
+    frame: &mut impl FnMut(&mut BufReader<&mut R>, usize, u32, u64) -> io::Result<()>,
 ) -> io::Result<Option<u64>> {
     let capacity = length.clamp(1, 32 * 1024) as usize;
     let mut reader = BufReader::with_capacity(capacity, file);
@@ -485,11 +485,11 @@ pub(crate) fn scan(
     scan_frames(&mut reader, start, length, frame)
 }
 
-pub(crate) fn scan_frames(
-    reader: &mut BufReader<&mut File>,
+pub(crate) fn scan_frames<R: Read>(
+    reader: &mut BufReader<&mut R>,
     mut valid_end: u64,
     length: u64,
-    frame: &mut impl FnMut(&mut BufReader<&mut File>, usize, u32, u64) -> io::Result<()>,
+    frame: &mut impl FnMut(&mut BufReader<&mut R>, usize, u32, u64) -> io::Result<()>,
 ) -> io::Result<Option<u64>> {
     while valid_end < length {
         let remaining = length - valid_end;
@@ -607,8 +607,21 @@ fn create_directory(path: &Path) -> io::Result<PathBuf> {
     // retry that directory already exists, so `missing` cannot establish which
     // names are durable. Re-establish the ancestor chain before returning a
     // writer; the WAL and its containing directory are synced by `open`.
-    for parent in path.ancestors().skip(1) {
-        open_directory(parent)?.sync_all()?;
+    for (depth, parent) in path.ancestors().skip(1).enumerate() {
+        match open_directory(parent) {
+            Ok(directory) => directory.sync_all()?,
+            // Mobile apps can traverse system directories outside their container
+            // without being allowed to open them. Always sync at least the parent
+            // and every directory containing a name created during this open.
+            Err(error)
+                if cfg!(any(target_os = "android", target_os = "ios"))
+                    && error.kind() == io::ErrorKind::PermissionDenied
+                    && depth >= missing.len().max(1) =>
+            {
+                break;
+            }
+            Err(error) => return Err(error),
+        }
     }
     Ok(path)
 }

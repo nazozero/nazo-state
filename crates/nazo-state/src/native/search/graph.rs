@@ -5,6 +5,7 @@ use super::{
     Algorithm, VectorField,
     quantized::{Calibration, Point},
 };
+use crate::time::Instant;
 use smallvec::SmallVec;
 use std::{
     cmp::{Ordering, Reverse},
@@ -135,7 +136,7 @@ impl Graph {
         entry: usize,
         level: usize,
         window: usize,
-        deadline: Option<std::time::Instant>,
+        deadline: Option<Instant>,
     ) -> Vec<Candidate> {
         let first = Candidate {
             distance: self.dist(q, &self.node(entry).coordinates),
@@ -148,9 +149,7 @@ impl Graph {
         let mut visits = 0usize;
         while let Some(Reverse(current)) = pending.pop() {
             visits += 1;
-            if visits & 63 == 0
-                && deadline.is_some_and(|deadline| std::time::Instant::now() >= deadline)
-            {
+            if visits & 63 == 0 && deadline.is_some_and(|deadline| Instant::now() >= deadline) {
                 break;
             }
             if best.len() == window && current > *best.peek().unwrap() {
@@ -195,7 +194,7 @@ impl Graph {
         q: &Point,
         mut entry: usize,
         bottom: usize,
-        deadline: Option<std::time::Instant>,
+        deadline: Option<Instant>,
     ) -> usize {
         for level in (bottom + 1..self.node(entry).links.len()).rev() {
             entry = self.closest(q, entry, level, 1, deadline)[0].id;

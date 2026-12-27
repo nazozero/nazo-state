@@ -2,7 +2,8 @@
 //! and queries retain no byte-offset array or duplicate query-term plan.
 use super::selection::{ScorePart, ScoreTerm, ScoreTerms};
 use super::{Document, FieldKind, Language, SearchIndex, SearchMatch, projection, text};
-use std::{collections::BTreeMap, io, ops::Range, time::Instant};
+use crate::time::Instant;
+use std::{collections::BTreeMap, io, ops::Range};
 
 pub struct TextMatches {
     parts: ScoreTerms,

@@ -89,7 +89,9 @@ pub(crate) fn prepare(dir: &Path) -> io::Result<()> {
         }
         Err(e) => return Err(e),
     }
-    fs::hard_link(dir.join(WAL_NAME), wal(dir, 1))
+    #[cfg(not(target_os = "android"))]
+    fs::hard_link(dir.join(WAL_NAME), wal(dir, 1))?;
+    Ok(())
 }
 
 impl Root {
@@ -165,6 +167,23 @@ impl Root {
         f.write_all(bytes.as_flattened())?;
         f.write_all(&crc32fast::hash(bytes.as_flattened()).to_le_bytes())?;
         f.sync_all()?;
+        // Android can deny hard links. On the first switch, atomically put
+        // the intent at state.wal and the still-open log at wal-1 instead.
+        #[cfg(target_os = "android")]
+        if self.previous == 1 {
+            use rustix::fs::{CWD, RenameFlags, renameat_with};
+            let previous = wal(dir, 1);
+            fs::rename(tmp, &previous)?;
+            renameat_with(
+                CWD,
+                previous,
+                CWD,
+                dir.join(WAL_NAME),
+                RenameFlags::EXCHANGE,
+            )?;
+            open_directory(&dir.join(DIR))?.sync_all()?;
+            return open_directory(dir)?.sync_all();
+        }
         install(dir, &tmp, self.previous == 0)
     }
 }
@@ -276,6 +295,7 @@ pub(super) fn recover(
     }
     // The scratch file is only a two-pass replay cursor. Keep the published
     // root and append to its existing active generation, even after a crash.
+    #[cfg(not(target_family = "wasm"))]
     drop(rebuilt);
     // Repair the interrupted cut before new writes make the predecessor sealed.
     if let Some(end) = predecessor_tail {

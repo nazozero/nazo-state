@@ -3,13 +3,9 @@
 //! A collection occupies one physical key. Its kind, size and packed elements
 //! commit together, so expiry, deletion, snapshots and crash recovery need no
 //! secondary namespace or side table. Scalar lookups borrow the raw payload.
+use crate::time::{Duration, Instant};
 use crate::{ByteStore, Change, EntryRef};
-use std::{
-    borrow::Cow,
-    io,
-    sync::Arc,
-    time::{Duration, Instant},
-};
+use std::{borrow::Cow, io, sync::Arc};
 
 #[cfg(all(test, not(feature = "search"), feature = "persistence"))]
 #[path = "../../tests/support/native/admission_test_hook.rs"]
@@ -316,8 +312,8 @@ pub trait NativeBackend {
         Instant::now()
     }
     fn native_time_millis(&self) -> u64 {
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
+        crate::time::SystemTime::now()
+            .duration_since(crate::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis() as u64
     }
@@ -1229,7 +1225,7 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     fn native_time_millis(&self) -> u64 {
         self.times()
             .ok()
-            .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
+            .and_then(|(wall, _)| wall.duration_since(crate::time::UNIX_EPOCH).ok())
             .map_or(0, |d| d.as_millis() as u64)
     }
     fn native_expire_if(

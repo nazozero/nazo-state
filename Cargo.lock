@@ -896,14 +896,14 @@ checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 
 [[package]]
 name = "nazo-linux-io"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "libc",
 ]
 
 [[package]]
 name = "nazo-regex"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "regex-automata",
  "regex-syntax",
@@ -911,7 +911,7 @@ dependencies = [
 
 [[package]]
 name = "nazo-state"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "ahash",
  "arc-swap",
@@ -923,8 +923,10 @@ dependencies = [
  "diskann-wide",
  "geo",
  "geographiclib-rs",
+ "getrandom 0.3.4",
  "half",
  "hashbrown 0.17.2",
+ "js-sys",
  "nazo-linux-io",
  "pagefind_stem",
  "parking_lot",
@@ -935,17 +937,20 @@ dependencies = [
  "rstar",
  "rtrb",
  "rustc_apfloat",
+ "rustix",
  "ryu",
  "serde",
  "serde_json",
  "serde_json_path",
  "smallvec",
+ "wasm-bindgen",
+ "web-time",
  "xxhash-rust",
 ]
 
 [[package]]
 name = "nazo-state-server"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "getrandom 0.3.4",
  "indexmap",
@@ -1764,6 +1769,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "web-time"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a6580f308b1fad9207618087a65c04e7a10bc77e02c8e84e9b00dd4b12fa0bb"
+dependencies = [
+ "js-sys",
+ "serde",
+ "wasm-bindgen",
 ]
 
 [[package]]

@@ -2,13 +2,13 @@
 
 mod backend;
 mod decimal;
+use crate::time::{Duration, Instant};
 use crate::{ByteStore, Change, EntryRef};
 use backend::Backend;
 pub use decimal::DecimalI64;
 use std::io;
 use std::marker::PhantomData;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 mod private {
     pub trait Sealed {

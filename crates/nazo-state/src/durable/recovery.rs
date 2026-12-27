@@ -3,12 +3,14 @@
 //! inode reconstructs their bodies and field edits when they survive the prefix.
 use super::{Operation, byte_recovery, invalid, recovered_deadline};
 use crate::ByteStore;
+use crate::time::{Instant, SystemTime};
 use std::{
     collections::HashMap,
-    fs::File,
     io::{self, Seek, SeekFrom},
-    time::{Instant, SystemTime},
 };
+
+#[cfg(not(target_family = "wasm"))]
+use std::fs::File;
 
 type Stamp = Option<super::WireStamp>;
 type Op<'a> = Operation<&'a [u8], &'a [u8]>;
@@ -94,7 +96,11 @@ impl<'a> Recovery<'a> {
         }
     }
 
-    pub(crate) fn ordinary(&mut self, file: &mut File) -> io::Result<Option<u64>> {
+    pub(crate) fn ordinary(
+        &mut self,
+        #[cfg(not(target_family = "wasm"))] file: &mut File,
+        #[cfg(target_family = "wasm")] file: &mut (impl io::Read + Seek),
+    ) -> io::Result<Option<u64>> {
         let tail = self.replay_log(file)?;
         #[cfg(feature = "vector")]
         if self.snapshot.pending.is_some() {
@@ -103,19 +109,36 @@ impl<'a> Recovery<'a> {
         Ok(tail)
     }
 
-    fn replay_log(&mut self, file: &mut File) -> io::Result<Option<u64>> {
-        let length = file.metadata()?.len();
-        const MIN_PARALLEL_BYTES: u64 = 16 * 1024 * 1024;
-        let workers = std::thread::available_parallelism()
-            .map(usize::from)
-            .unwrap_or(1)
-            .min(self.table.shard_count())
-            .min(8);
-        if length >= MIN_PARALLEL_BYTES && workers >= 2 {
-            if let Some(suffix) = self.try_ordinary_parallel(file, length, workers)? {
-                return Ok(suffix);
+    fn replay_log(
+        &mut self,
+        #[cfg(not(target_family = "wasm"))] file: &mut File,
+        #[cfg(target_family = "wasm")] file: &mut (impl io::Read + Seek),
+    ) -> io::Result<Option<u64>> {
+        #[cfg(not(target_family = "wasm"))]
+        fn log_len(file: &File) -> io::Result<u64> {
+            Ok(file.metadata()?.len())
+        }
+        #[cfg(target_family = "wasm")]
+        fn log_len(file: &mut impl Seek) -> io::Result<u64> {
+            file.seek(SeekFrom::End(0))
+        }
+        let length = log_len(file)?;
+        #[cfg(target_family = "wasm")]
+        file.rewind()?;
+        #[cfg(not(target_family = "wasm"))]
+        {
+            const MIN_PARALLEL_BYTES: u64 = 16 * 1024 * 1024;
+            let workers = std::thread::available_parallelism()
+                .map(usize::from)
+                .unwrap_or(1)
+                .min(self.table.shard_count())
+                .min(8);
+            if length >= MIN_PARALLEL_BYTES && workers >= 2 {
+                if let Some(suffix) = self.try_ordinary_parallel(file, length, workers)? {
+                    return Ok(suffix);
+                }
+                file.seek(SeekFrom::Start(0))?;
             }
-            file.seek(SeekFrom::Start(0))?;
         }
         let mut waiting = HashMap::new();
         let dir = &mut self.snapshot;
@@ -146,7 +169,7 @@ impl<'a> Recovery<'a> {
                     Ok(())
                 })
             })?;
-            if again.is_some() || file.metadata()?.len() != length {
+            if again.is_some() || log_len(file)? != length {
                 return Err(invalid("ordinary WAL prefix changed during recovery"));
             }
             // Length-changing redos can reach the required final size from
@@ -171,7 +194,7 @@ impl<'a> Recovery<'a> {
                         Ok(())
                     })
                 })?;
-                if again.is_some() || file.metadata()?.len() != length {
+                if again.is_some() || log_len(file)? != length {
                     return Err(invalid("ordinary WAL prefix changed during recovery"));
                 }
             }
@@ -195,6 +218,7 @@ impl<'a> Recovery<'a> {
     /// On-demand parallel single-WAL replay over bounded 4 MiB slabs.
     /// Reuses `journal::read_magic`, `journal::parse_frame_header`,
     /// `byte_recovery::visit_encoded`, and `ByteStore::restore_parallel_shards`.
+    #[cfg(not(target_family = "wasm"))]
     fn try_ordinary_parallel(
         &mut self,
         file: &mut File,
@@ -228,7 +252,7 @@ impl<'a> Recovery<'a> {
         }
 
         let nshards = self.table.shard_count();
-        let mut slab = Vec::with_capacity(SLAB_BYTES.min(length as usize));
+        let mut slab = Vec::with_capacity(length.min(SLAB_BYTES as u64) as usize);
         let mut carry = 0usize;
         let mut frames: Vec<(usize, usize, u32)> = Vec::new();
         let mut mutated = false;
@@ -236,7 +260,7 @@ impl<'a> Recovery<'a> {
 
         while valid_end < length {
             let file_pos = valid_end + carry as u64;
-            let to_read = ((length - file_pos) as usize).min(SLAB_BYTES.saturating_sub(carry));
+            let to_read = (length - file_pos).min(SLAB_BYTES.saturating_sub(carry) as u64) as usize;
             if to_read > 0 {
                 slab.resize(carry + to_read, 0);
                 file.read_exact(&mut slab[carry..carry + to_read])?;
@@ -254,9 +278,7 @@ impl<'a> Recovery<'a> {
                     break;
                 }
                 let (frame_len, crc) = crate::journal::parse_frame_header(&slab[off..off + HDR])?;
-                let payload_len = usize::try_from(frame_len)
-                    .map_err(|_| invalid("journal frame does not fit this address space"))?;
-                if payload_len > rem - HDR {
+                if frame_len > (rem - HDR) as u64 {
                     let frame_end = valid_end
                         .checked_add((off + HDR) as u64)
                         .and_then(|v| v.checked_add(frame_len));
@@ -271,6 +293,9 @@ impl<'a> Recovery<'a> {
                         // Oversized frame (> SLAB_BYTES): stream via existing bounded
                         // `byte_recovery::visit` instead of growing `slab` to `payload_len`.
                         let frame_end = frame_end.unwrap();
+                        let payload_len = usize::try_from(frame_len).map_err(|_| {
+                            invalid("journal frame does not fit this address space")
+                        })?;
                         file.seek(SeekFrom::Start(valid_end + HDR as u64))?;
                         let mut waiting = HashMap::new();
                         let dir = &mut self.snapshot;
@@ -292,6 +317,8 @@ impl<'a> Recovery<'a> {
                     }
                     break;
                 }
+                // The entire payload fits in the current slab.
+                let payload_len = frame_len as usize;
                 frames.push((off + HDR, payload_len, crc));
                 off += HDR + payload_len;
             }

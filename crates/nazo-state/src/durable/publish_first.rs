@@ -1,10 +1,7 @@
 use super::{OrderedBatch, PersistentStore};
 use crate::SweepStats;
-use std::{
-    io,
-    path::Path,
-    time::{Duration, Instant},
-};
+use crate::time::{Duration, Instant};
+use std::{io, path::Path};
 
 /// Publish to memory after reserving a WAL position and wait for the selected
 /// OS write (false) or sync (true) before returning success. Concurrent readers

@@ -333,3 +333,22 @@ fn put_many_borrowed_prefix_semantics_and_checkpoint_recovery() -> std::io::Resu
     }
     Ok(())
 }
+
+#[cfg(feature = "vector")]
+#[test]
+fn portable_export_rejects_resident_vectors_without_breaking_native_checkpoint()
+-> std::io::Result<()> {
+    use nazo_state::native::Native;
+    let dir = Directory::new();
+    let mut store = DurableStore::open(&dir.0)?;
+    store.put(b"k", b"value", None)?;
+    Native::new(&store).vadd(b"vectors", b"a", &[1.; 128])?;
+    let error = store.export_wal(Vec::new()).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::Unsupported);
+    store.checkpoint()?;
+    drop(store);
+    let store = DurableStore::open(&dir.0)?;
+    assert_eq!(Native::new(&store).vcard(b"vectors")?, 1);
+    assert!(store.read(b"k", |v| v == Some(&b"value"[..]))?);
+    Ok(())
+}

@@ -419,3 +419,16 @@ fn bulk_creation_and_direct_push_share_list_order_and_raw_access() -> io::Result
     }
     Ok(())
 }
+
+#[cfg(feature = "persistence")]
+#[test]
+fn journal_indices_must_not_wrap_to_zero() -> io::Result<()> {
+    let base = pages::Pages::load(&ring::encode(&[b"value"])?, false)?;
+    for (tag, first, second) in [(128, 1u64 << 32, 1u64), (132, 1, 1 << 32)] {
+        let mut log = vec![tag];
+        log.extend_from_slice(&first.to_le_bytes());
+        log.extend_from_slice(&second.to_le_bytes());
+        assert!(base.patch().apply(&base, &log).is_err());
+    }
+    Ok(())
+}

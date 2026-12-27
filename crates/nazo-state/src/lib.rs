@@ -9,8 +9,20 @@
 //! ```
 #![forbid(unsafe_code)]
 
-#[cfg(all(feature = "persistence", not(target_pointer_width = "64")))]
-compile_error!("nazo-state persistence requires a 64-bit target");
+#[cfg(all(
+    feature = "persistence",
+    not(any(
+        all(target_family = "wasm", target_os = "unknown"),
+        target_pointer_width = "64",
+        all(target_os = "linux", target_pointer_width = "32")
+    ))
+))]
+compile_error!("nazo-state persistence requires a 64-bit target, 32-bit Linux or browser Wasm");
+
+#[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
+use std::time;
+#[cfg(all(target_family = "wasm", target_os = "unknown"))]
+use {getrandom as _, web_time as time};
 
 mod byte_edit;
 mod byte_memory;
@@ -62,3 +74,5 @@ pub use durable::{
 mod clock;
 #[cfg(feature = "fixed-clock")]
 pub use clock::FixedClock;
+#[cfg(all(feature = "persistence", target_family = "wasm", target_os = "unknown"))]
+pub use durable::BrowserWal;

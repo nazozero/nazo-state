@@ -37,7 +37,7 @@ pub enum FieldState {
 pub type FieldEdits = smallvec::SmallVec<[(Vec<u8>, FieldState); 1]>;
 #[doc(hidden)]
 pub type HashEdit<'a> =
-    dyn FnMut(&dyn HashView, Option<std::time::Instant>) -> io::Result<FieldEdits> + 'a;
+    dyn FnMut(&dyn HashView, Option<crate::time::Instant>) -> io::Result<FieldEdits> + 'a;
 
 impl<B: NativeBackend> Native<B> {
     fn resident_edit<R>(

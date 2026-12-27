@@ -1,5 +1,5 @@
 //! Shared clock types keep callback and result types out of table algorithms.
-use std::time::Instant;
+use crate::time::Instant;
 
 // Constructing either clock does not observe time. A snapshot keeps its first
 // requested time in the caller's existing cache, including a supplied time.

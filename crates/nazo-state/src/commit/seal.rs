@@ -113,7 +113,12 @@ impl Plan {
             active: 1,
             start: HEADER,
         });
-        let input = File::open(fixed::wal(&dir, root.active))?;
+        // Android keeps the initial WAL at its original name until the exchange.
+        let input = File::open(if cfg!(target_os = "android") && current.is_none() {
+            dir.join(crate::journal::WAL_NAME)
+        } else {
+            fixed::wal(&dir, root.active)
+        })?;
         // Reserve one more compact image plus recovery headroom. The live
         // WAL remains authoritative on refusal. No allocator or append hook.
         space(&input, root.length.saturating_add(input.metadata()?.len()))?;

@@ -320,6 +320,97 @@ jobs:
             target/write-service.json
           if-no-files-found: warn
 
+  embedded-platforms:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          targets: i686-unknown-linux-musl,armv7-unknown-linux-musleabihf,armv7-unknown-linux-gnueabihf,x86_64-unknown-linux-musl,aarch64-linux-android,aarch64-apple-ios,aarch64-unknown-linux-ohos,wasm32-wasip1
+      - name: Exercise 32-bit layouts and integer boundaries
+        env:
+          CARGO_TARGET_I686_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+        run: |
+          cargo test --locked -p nazo-state --no-default-features --target i686-unknown-linux-musl --lib --test portability
+          cargo check --locked -p nazo-state --lib --no-default-features --features persistence --target armv7-unknown-linux-gnueabihf
+          CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/tools/acceptance/wasi.cjs" \
+            cargo test --locked -p nazo-state --no-default-features --test portability --target wasm32-wasip1
+      - name: Exchange WAL and checkpoints between x86_64, i686 and ARMv7
+        env:
+          CARGO_TARGET_I686_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+          CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER: rust-lld
+          CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_RUNNER: qemu-arm
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y qemu-user
+          for target in i686-unknown-linux-musl armv7-unknown-linux-musleabihf; do
+            cargo test --locked -p nazo-state --no-default-features --features persistence --target "$target" --lib --test parallel_recovery -- journal_indices_must_not_wrap_to_zero parallel_recovery_truncates_incomplete_frame_larger_than_u32
+          done
+          bash tools/acceptance/cross-recovery.sh
+      - name: Check 64-bit embedded targets with persistence
+        run: |
+          for target in x86_64-unknown-linux-musl aarch64-linux-android aarch64-apple-ios aarch64-unknown-linux-ohos; do
+            cargo check --locked -p nazo-state --lib --features persistence --target "$target"
+          done
+
+  android:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          targets: x86_64-linux-android
+      - name: Enable emulator acceleration and select the NDK linker
+        run: |
+          sudo chown "$USER" /dev/kvm
+          echo "CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android35-clang" >> "$GITHUB_ENV"
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: bash tools/acceptance/mobile.sh x86_64-linux-android
+
+  ios:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          targets: aarch64-apple-ios-sim
+      - name: Boot iPhone Simulator and exercise embedded recovery
+        run: |
+          device=$(xcrun simctl list devices available -j | jq -er '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl bootstatus "$device" -b
+          bash tools/acceptance/mobile.sh aarch64-apple-ios-sim "$device"
+
+  embedded-arm64:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: cargo test --locked -p nazo-state --lib --test portability --features persistence,search
+
+  browser:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/browser.yml
+
   native-service:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     strategy:

@@ -13,6 +13,10 @@ pub(crate) const STRIDE: usize = 16;
 const INDEX_MIN: usize = 64;
 const OFFSET_BYTES: usize = size_of::<u64>();
 
+fn index_offset(bytes: &[u8; OFFSET_BYTES]) -> io::Result<usize> {
+    usize::try_from(u64::from_le_bytes(*bytes)).map_err(|_| corrupt())
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct Ordered<'a> {
     pub pack: Pack<'a>,
@@ -122,9 +126,8 @@ impl<'a> Ordered<'a> {
 
     fn block(self, number: usize) -> io::Result<Pack<'a>> {
         let index = (number - 1) * OFFSET_BYTES;
-        let offset =
-            u64::from_le_bytes(self.index[index..index + OFFSET_BYTES].try_into().unwrap());
-        let data = self.pack.data.get(offset as usize..).ok_or_else(corrupt)?;
+        let offset = index_offset(self.index[index..index + OFFSET_BYTES].try_into().unwrap())?;
+        let data = self.pack.data.get(offset..).ok_or_else(corrupt)?;
         Ok(Pack { data, ..self.pack })
     }
 }
@@ -171,11 +174,11 @@ impl<'a> RawSetCursor<'a> {
     #[inline(always)]
     fn block_first(&self, block: usize) -> io::Result<(&'a [u8], &'a [u8])> {
         let off_idx = (block - 1) * OFFSET_BYTES;
-        let offset = u64::from_le_bytes(
+        let offset = index_offset(
             self.index[off_idx..off_idx + OFFSET_BYTES]
                 .try_into()
                 .unwrap(),
-        ) as usize;
+        )?;
         let slice = self.base.get(offset..).ok_or_else(corrupt)?;
         let (hdr, after_hdr) = slice.split_first_chunk::<4>().ok_or_else(corrupt)?;
         let len = u32::from_le_bytes(*hdr) as usize;
@@ -383,7 +386,7 @@ impl<'a> Ordered<'a> {
             .iter_mut()
             .rev()
         {
-            let offset = u64::from_le_bytes(*slot) as usize;
+            let offset = index_offset(slot)?;
             if offset < start - base {
                 break;
             }

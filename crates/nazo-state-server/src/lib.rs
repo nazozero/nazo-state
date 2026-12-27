@@ -1,4 +1,8 @@
 //! RESP command sessions over the native store, in process or over TCP.
+
+#[cfg(not(target_pointer_width = "64"))]
+compile_error!("nazo-state-server requires a 64-bit target");
+
 mod acknowledgement;
 mod acl;
 mod admission;

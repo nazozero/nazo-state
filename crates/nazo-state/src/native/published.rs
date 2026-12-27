@@ -1,10 +1,7 @@
 use super::NativeBackend;
+use crate::time::{Duration, Instant};
 use crate::{Change, EntryRef, MAX_WRITE_KEYS, PublishFirstStore};
-use std::{
-    collections::BTreeMap,
-    io,
-    time::{Duration, Instant},
-};
+use std::{collections::BTreeMap, io};
 
 impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
     fn native_opaque_search_catalog(&self) -> bool {

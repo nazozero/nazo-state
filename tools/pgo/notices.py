@@ -1,4 +1,4 @@
-"""Collect the locked server's build and runtime notices for one release target."""
+"""Collect the locked release's build and runtime notices for one release target."""
 import argparse
 from collections import defaultdict
 import io
@@ -34,16 +34,15 @@ def cargo(*args):
     return subprocess.check_output(["cargo", *args], cwd=ROOT, encoding="utf-8")
 
 
-def packages(target, tls=False):
+def packages(target, crate, features, edges):
     # Cargo tree selects just this binary's package, features and target, including
     # host build dependencies. Metadata supplies the local source paths.
-    features = ["--features", SERVER + "/tls"] if tls else []
     data = json.loads(cargo("metadata", "--format-version=1", "--locked", *features))
     index = {(p["name"], p["version"]): p for p in data["packages"]}
     if len(index) != len(data["packages"]):
         raise ValueError("ambiguous crate version from multiple sources")
-    tree = cargo("tree", "--locked", "-p", SERVER, "--target", target,
-                 "--edges", "normal,build", "--prefix", "none", "--format", "{p}", *features)
+    tree = cargo("tree", "--locked", "-p", crate, "--target", target,
+                 "--edges", edges, "--prefix", "none", "--format", "{p}", *features)
     for name, version in sorted({tuple(line.split()[:2]) for line in tree.splitlines() if line}):
         p = index[name, version.removeprefix("v")]
         if p["id"] in data["workspace_members"]:
@@ -92,14 +91,27 @@ def dependency(p):
     return f"{label} ({choice})", texts
 
 
-def generate(target, tls=False):
+def collect(packages):
     sections = defaultdict(set)
-    for package in packages(target, tls):
+    for package in packages:
         name, texts = dependency(package)
         for text in texts:
             sections[text].add(name)
     if not sections:
-        raise ValueError("Empty server dependency graph")
+        raise ValueError("Empty dependency graph")
+    return sections
+
+
+def source_notice(file, marker):
+    comment = read(NATIVE / file).split("/*", 1)[1].split("*/", 1)[0]
+    if marker not in comment or "Copyright" not in comment:
+        raise ValueError(f"Review {file} attribution")
+    return re.sub(r"^ *\* ?", "", comment, flags=re.M).strip()
+
+
+def generate(target, tls=False):
+    features = ["--features", SERVER + "/tls"] if tls else []
+    sections = collect(packages(target, SERVER, features, "normal,build"))
     for name, file in [
         ("Friso vocabulary", "search/text/chinese/LICENSE"),
         ("TongWen character mappings", "search/text/chinese/LICENSE-TONGWEN"),
@@ -107,20 +119,29 @@ def generate(target, tls=False):
         ("Boost.Geometry", "search/geometry/LICENSE-BOOST"),
     ]:
         sections[read(NATIVE / file)].add(name)
-    for name, file, marker in [("Unicode case folding", "suggest/fold.rs", "UNICODE LICENSE"),
-                               ("fpconv", "number/fpconv.rs", "Boost Software License")]:
-        source = read(NATIVE / file)
-        comment = source.split("/*", 1)[1].split("*/", 1)[0]
-        if marker not in comment or "Copyright" not in comment:
-            raise ValueError(f"Review {file} attribution")
-        sections[re.sub(r"^ *\* ?", "", comment, flags=re.M).strip()].add(name)
+    sections[source_notice("suggest/fold.rs", "UNICODE LICENSE")].add("Unicode case folding")
+    sections[source_notice("number/fpconv.rs", "Boost Software License")].add("fpconv")
     winding = read(NATIVE / "search/geometry/winding.rs").splitlines()
     attribution = "\n".join(x[3:] for x in winding if x.startswith("// "))
     if "Copyright (c)" not in attribution:
         raise ValueError("Missing Boost.Geometry attribution")
     sections[attribution].add("Boost.Geometry")
     variant = "TLS" if tls else "default"
-    result = [f"NazoState server | {target}\nThird-party notices for the {variant} build, including build tools.\n"
+    return render(sections, "server", target, variant)
+
+
+def browser():
+    targets = ("wasm32-unknown-unknown", "wasm64-unknown-unknown")
+    # The browser example also links the package's JS dev dependencies.
+    crates = {p["id"]: p for target in targets for p in packages(
+        target, "nazo-state", ["--no-default-features", "--features", "nazo-state/persistence"], "normal,build,dev")}
+    sections = collect(crates.values())
+    sections[source_notice("number/fpconv.rs", "Boost Software License")].add("fpconv")
+    return render(sections, "browser", ", ".join(targets), "persistence")
+
+
+def render(sections, product, target, variant):
+    result = [f"NazoState {product} | {target}\nThird-party notices for the {variant} build, including build tools.\n"
               "Crate labels indicate the license selected for distribution. Additional upstream texts are retained."]
     for text, names in sections.items():
         result.append("\n".join(sorted(names)) + "\n\n" + text)
@@ -159,7 +180,9 @@ if __name__ == "__main__":
     parser.add_argument("binary", type=Path, nargs="?")
     parser.add_argument("--tls", action="store_true")
     args = parser.parse_args()
-    if args.binary:
+    if args.target == "browser":
+        (ROOT / "target/web/THIRD_PARTY_NOTICES").write_bytes(browser())
+    elif args.binary:
         print(package(args.binary, args.target, ROOT / "target/official", args.tls))
     else:
         print(f"{args.target}: {len(generate(args.target, args.tls))} notice bytes")

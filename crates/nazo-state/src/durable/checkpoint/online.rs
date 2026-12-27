@@ -14,9 +14,9 @@ use std::io::{self, BufRead, BufReader, BufWriter, Seek, SeekFrom, Write};
 const STRIPES: usize = 2;
 // Split only between complete Put records. Keep two ordinary blocks
 // between guards; an oversized row never sets the next stripe's budget.
-const BLOCK: usize = 1 << 20;
+pub(super) const BLOCK: usize = 1 << 20;
 
-fn write_frame(mut dst: impl Write, count: usize, body: &[u8]) -> io::Result<()> {
+pub(super) fn write_frame(mut dst: impl Write, count: usize, body: &[u8]) -> io::Result<()> {
     if count == 0 {
         return Ok(());
     }
@@ -122,13 +122,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         snapshot_id: u64,
         file: &mut std::fs::File,
         seal: impl FnOnce() -> io::Result<(u64, u64, u64)>,
-    ) -> io::Result<(u64, u64, Option<std::time::Instant>)> {
+    ) -> io::Result<(u64, u64, Option<crate::time::Instant>)> {
         #[cfg(not(feature = "vector"))]
         let _ = (dir, snapshot_id);
         let (wall, mono) = self.times()?;
         let wal = &self.journal;
         let mut frame = 0u64;
-        let mut first_expiry: Option<std::time::Instant> = None;
+        let mut first_expiry: Option<crate::time::Instant> = None;
         let mut out = SnapshotFile::with_capacity(BLOCK);
         let mut ready = Vec::new();
         let mut spare = None;

@@ -9,7 +9,9 @@ use std::{
 /// Lower only the calling retirement thread's priority. A restricted host
 /// may deny both requests. Neither is required for correct reclamation.
 pub fn background_retirement() {
-    let param = libc::sched_param { sched_priority: 0 };
+    // SAFETY: Linux sched_param contains only integers and timespecs.
+    // SCHED_IDLE requires priority zero, including on libc variants with extra fields.
+    let param: libc::sched_param = unsafe { std::mem::zeroed() };
     // SAFETY: pid 0 selects the calling thread on Linux. The parameter
     // stays live for the call and setpriority takes only scalar arguments.
     unsafe {

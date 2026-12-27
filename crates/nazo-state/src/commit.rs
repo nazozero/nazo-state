@@ -236,8 +236,13 @@ struct State {
     queued_bytes: usize,
 }
 
+#[cfg(all(target_family = "wasm", target_os = "unknown"))]
+type FrameWriter = dyn Fn(&[u8]) -> io::Result<()> + Send + Sync;
+
 pub(crate) struct Committer<const SYNC: bool = true> {
     state: Mutex<State>,
+    #[cfg(all(target_family = "wasm", target_os = "unknown"))]
+    append: Option<Box<FrameWriter>>,
     ingress: Ingress,
     ready: Condvar,
     // Serializes explicit fences, periodic sync and descriptor replacement.
@@ -260,12 +265,27 @@ impl Drop for GroupSlot<'_> {
 
 impl<const SYNC: bool> Committer<SYNC> {
     pub(crate) fn new(journal: Journal) -> Self {
+        Self::with_journal(Some(journal))
+    }
+
+    #[cfg(all(target_family = "wasm", target_os = "unknown"))]
+    pub(crate) fn single_writer(
+        append: impl Fn(&[u8]) -> io::Result<()> + Send + Sync + 'static,
+    ) -> Self {
+        let mut writer = Self::with_journal(None);
+        writer.append = Some(Box::new(append));
+        writer
+    }
+
+    fn with_journal(journal: Option<Journal>) -> Self {
         Self {
+            #[cfg(all(target_family = "wasm", target_os = "unknown"))]
+            append: None,
             ingress: Ingress::default(),
             state: Mutex::new(State {
                 lanes: Box::default(),
                 last_lane: 0,
-                journal: Some(journal),
+                journal,
                 pending: Vec::new(),
                 next_ticket: 0,
                 frame_bias: 0,
@@ -326,6 +346,11 @@ impl<const SYNC: bool> Committer<SYNC> {
     }
 
     pub(crate) fn append_framed(&self, frame: Vec<u8>) -> io::Result<()> {
+        #[cfg(all(target_family = "wasm", target_os = "unknown"))]
+        if let Some(append) = &self.append {
+            self.healthy()?;
+            return append(&frame).inspect_err(|_| self.fence());
+        }
         if self.capturing() {
             return self.defer(1, Payload::Single(frame));
         }
@@ -372,7 +397,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         )
     }
 
-    #[cfg(all(test, any(target_os = "linux", feature = "fixed-clock")))]
+    #[cfg(test)]
     pub(crate) fn append_frames(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         self.append_frames_framed(
             frames
@@ -382,7 +407,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         )
     }
 
-    #[cfg(any(target_os = "linux", feature = "fixed-clock"))]
+    #[cfg(any(test, target_os = "linux", feature = "fixed-clock"))]
     pub(crate) fn append_frames_framed(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
         self.enqueue(1, frames.into_iter().map(Payload::Single))
     }

@@ -6,9 +6,9 @@ use crate::{Change, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS};
 use ahash::RandomState;
 use hashbrown::HashTable;
 
+use crate::time::Instant;
 use std::io;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::time::Instant;
 
 // Each input is one complete byte key. AHash::write mixes the full slice
 // and its length; there are no tuple-field boundaries to encode here.
@@ -56,7 +56,7 @@ pub(crate) use table::resident::NativeHash;
 pub(crate) use table::resident::ResidentVector;
 pub(crate) use table::resident::{Ids, NativeZSet};
 pub use table::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
-#[cfg(feature = "persistence")]
+#[cfg(all(feature = "persistence", not(target_family = "wasm")))]
 pub(crate) type ShardRestoreOp<'a> = (u64, &'a [u8], Option<&'a [u8]>, Option<Instant>, bool);
 
 #[cfg(feature = "persistence")]
@@ -119,6 +119,7 @@ struct Shard {
     long_deadline: AtomicU64,
 }
 
+#[cfg(target_pointer_width = "64")]
 const _: () = assert!(size_of::<Shard>() == 320);
 impl Shard {
     fn deadline_hint(&self, key: &[u8]) -> &AtomicU64 {
@@ -702,7 +703,7 @@ impl ByteStore {
         );
     }
     /// Replay a validated operation while the opener still owns every shard exclusively.
-    #[cfg(feature = "persistence")]
+    #[cfg(all(feature = "persistence", not(target_family = "wasm")))]
     #[inline]
     pub(crate) fn route_hash(&self, key: &[u8]) -> (u64, usize) {
         self.write_route(key)
@@ -745,7 +746,7 @@ impl ByteStore {
         Self::restore_in_table(&self.hash, &mut table, hash, key, value, at, None);
     }
 
-    #[cfg(feature = "persistence")]
+    #[cfg(all(feature = "persistence", not(target_family = "wasm")))]
     pub(crate) fn restore_parallel_shards(
         &mut self,
         worker_buckets: &[Vec<Vec<ShardRestoreOp<'_>>>],

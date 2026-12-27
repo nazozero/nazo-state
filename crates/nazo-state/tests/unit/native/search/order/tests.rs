@@ -639,29 +639,39 @@ fn non_document_deques_keep_delta_publication_under_matching_document_prefixes()
         native.rpop(b"d:list").unwrap();
         native.set_no_evict(b"d:list", true).unwrap();
         let deadline = Instant::now() + std::time::Duration::from_secs(600);
-        backend.native_expire(b"d:list", Some(deadline)).unwrap();
-        let pointer = backend
-            .native_entry(b"d:list", |row| row.unwrap().value.as_ptr())
-            .unwrap();
-        let before = wal.map(|path| std::fs::metadata(path).unwrap().len());
-        for i in 0..64u8 {
-            native.lpush(b"d:list", &[&[i]]).unwrap();
-            native.rpop(b"d:list").unwrap();
-            backend
-                .native_entry(b"d:list", |row| {
-                    let row = row.unwrap();
-                    assert_eq!(
-                        row.value.as_ptr(),
-                        pointer,
-                        "unrelated index copied the live list"
-                    );
-                    assert_eq!(row.expires_at, Some(deadline));
-                    assert!(row.no_evict);
-                })
+        for expiry in [None, Some(deadline)] {
+            if expiry.is_some() {
+                backend.native_expire(b"d:list", expiry).unwrap();
+            }
+            let pointer = backend
+                .native_entry(b"d:list", |row| row.unwrap().value.as_ptr())
                 .unwrap();
-        }
-        if let Some(path) = wal {
-            assert!(std::fs::metadata(path).unwrap().len() - before.unwrap() < 40_000);
+            let before = wal.map(|path| std::fs::metadata(path).unwrap().len());
+            for i in 0..64u8 {
+                native.lpush(b"d:list", &[&[i]]).unwrap();
+                native.rpop(b"d:list").unwrap();
+                backend
+                    .native_entry(b"d:list", |row| {
+                        let row = row.unwrap();
+                        assert_eq!(
+                            row.value.as_ptr(),
+                            pointer,
+                            "unrelated index copied the live list"
+                        );
+                        assert_eq!(row.expires_at, expiry);
+                        assert!(row.no_evict);
+                    })
+                    .unwrap();
+            }
+            if let Some(path) = wal {
+                let growth = std::fs::metadata(path).unwrap().len() - before.unwrap();
+                // Relative clocks cannot rely on a timed predecessor during replay.
+                if expiry.is_some() && !cfg!(feature = "fixed-clock") {
+                    assert!(growth >= 64 * 4096 * 32, "{growth}");
+                } else {
+                    assert!(growth < 40_000, "{growth}");
+                }
+            }
         }
         assert_eq!(sequence(backend, b"d:document"), sequence_before);
         assert_eq!(sequence(backend, b"d:list"), None);

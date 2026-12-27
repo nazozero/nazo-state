@@ -1,0 +1,16 @@
+{
+  "name": "@nazozero/nazo-state",
+  "description": "NazoState embedded browser database with automatic wasm32/wasm64 selection and optional OPFS persistence",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nazozero/nazo-state.git"
+  },
+  "type": "module",
+  "exports": {
+    "types": "./index.d.ts",
+    "default": "./index.js"
+  },
+  "types": "./index.d.ts",
+  "files": ["THIRD_PARTY_NOTICES", "index.js", "index.d.ts", "browser.js", "opfs.js", "shared.js", "hub.js", "owner.js", "wire.js", "values.js", "wasm32", "wasm64"]
+}

@@ -77,7 +77,7 @@ pub(super) fn visit_encoded<'a>(
 }
 
 pub(super) fn visit_input(
-    reader: &mut BufReader<&mut std::fs::File>,
+    reader: &mut BufReader<&mut impl Read>,
     n: usize,
     checksum: u32,
     window: &mut Vec<u8>,
@@ -119,6 +119,10 @@ pub(super) fn visit(
         let n = remaining.min(WINDOW);
         let available = buffered + n;
         if window.len() < available {
+            #[cfg(target_pointer_width = "32")]
+            window
+                .try_reserve(available - window.len())
+                .map_err(io::Error::other)?;
             window.resize(available, 0);
         }
         let next = &mut window[buffered..available];
