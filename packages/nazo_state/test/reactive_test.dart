@@ -20,7 +20,7 @@ void main() {
     final done = Completer<void>();
     var received = 0;
     late final StreamSubscription<Uint8List> sub;
-    sub = db.subscribe('burst').listen((_) {
+    sub = db.subscribe<Uint8List>('burst').listen((_) {
       if (++received == 1) {
         Timer.run(() {
           sub.pause();
@@ -106,7 +106,7 @@ void main() {
             late NazoTransaction captured;
             final result = await db.transaction((tx) async {
               captured = tx;
-              final read = (await tx.get(k))!;
+              final read = (await tx.get<Uint8List>(k))!;
               read[0] = 1;
               expect(await tx.get(k), k);
               tx.set(k, read);

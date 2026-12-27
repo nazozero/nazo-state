@@ -5,9 +5,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'src/adapter.dart';
 import 'src/backend.dart';
 import 'src/native.dart' if (dart.library.js_interop) 'src/web.dart';
 
+export 'src/adapter.dart' show NazoModel, NazoAdapter;
 export 'src/backend.dart' show NazoMode, NazoOptions;
 
 part 'src/transaction.dart';
@@ -22,7 +24,8 @@ final class NazoStreamEntry {
 }
 
 final class NazoState {
-  NazoState._(this._backend);
+  NazoState._(this._backend, this._values);
+  final ValueCodec _values;
   final Backend _backend;
   Future<void>? _closing;
   bool get _closed => _closing != null;
@@ -31,92 +34,125 @@ final class NazoState {
     NazoOptions options = const NazoOptions(),
   ]) async {
     options.validate();
-    return NazoState._(await openBackend(options));
+    final values = ValueCodec(options.adapters);
+    return NazoState._(await openBackend(options), values);
   }
 
   /// Lowercase native operation with binary arguments. Numeric inputs use
   /// decimal UTF-8. On Web, only operations exported by the Wasm binding work.
   Future<Object?> execute(String method, List<Uint8List> args) {
-    if (_closed) return Future.error(StateError('Database is closed'));
-    if (method.startsWith('_') || method == 'open' || method == 'commit')
+    if (method.startsWith('_') || method == 'open' || method == 'commit') {
       return Future.error(UnsupportedError(method));
+    }
+    return Future.sync(() => _invoke(method, args));
+  }
+
+  FutureOr<Object?> _invoke(String method, List<Uint8List> args) {
+    if (_closed) throw StateError('Database is closed');
     return _backend.invoke(method, args);
   }
 
-  Future<Uint8List?> get(Uint8List key) async =>
-      await execute('get', [key]) as Uint8List?;
+  /// Pass a type argument or use a typed assignment. Unconstrained reads
+  /// return raw bytes. Missing keys return null for every type.
+  Future<T?> get<T extends Object>(Object key) async {
+    final reply = _invoke('get', [keyBytes(key)]);
+    final bytes = (reply is Future ? await reply : reply) as Uint8List?;
+    return bytes == null ? null : _values.decode<T>(bytes);
+  }
 
-  Future<void> set(Uint8List key, Uint8List value, {Duration? ttl}) async {
+  Future<void> set<T extends Object>(
+    Object key,
+    T value, {
+    Duration? ttl,
+  }) async {
     if (ttl != null && ttl.inMilliseconds <= 0) {
       throw ArgumentError.value(ttl, 'ttl', 'Must be at least one millisecond');
     }
-    await execute('set', [
-      key,
-      value,
+    final reply = _invoke('set', [
+      keyBytes(key),
+      _values.encode(value),
       if (ttl != null) _number(ttl.inMilliseconds),
     ]);
+    if (reply is Future) await reply;
   }
 
-  Future<bool> delete(Uint8List key) async =>
-      await execute('delete', [key]) as bool;
+  Future<bool> delete(Object key) async =>
+      await execute('delete', [keyBytes(key)]) as bool;
 
-  Future<int> increment(Uint8List key, [int delta = 1]) async =>
-      await execute('incr', [key, _number(delta)]) as int;
+  Future<int> increment(Object key, [int delta = 1]) async =>
+      await execute('incr', [keyBytes(key), _number(delta)]) as int;
 
-  Future<List<Uint8List?>> getMany(List<Uint8List> keys) async =>
-      (await execute('mget', keys) as List).cast<Uint8List?>();
+  Future<List<T?>> getMany<T extends Object>(List<Object> keys) async {
+    final args = keys is List<Uint8List>
+        ? keys
+        : [for (final k in keys) keyBytes(k)];
+    final reply = _invoke('mget', args);
+    final values = (reply is Future ? await reply : reply) as List;
+    if (rawBytes<T>()) return values.cast<T?>();
+    return [
+      for (final v in values)
+        v == null ? null : _values.decode<T>(v as Uint8List),
+    ];
+  }
 
-  Future<void> setMany(List<(Uint8List, Uint8List)> pairs) async {
-    await execute('mset', [
-      for (final (k, v) in pairs) ...[k, v],
+  Future<void> setMany<T extends Object>(List<(Object, T)> pairs) async {
+    final reply = _invoke('mset', [
+      for (final (k, v) in pairs) ...[keyBytes(k), _values.encode(v)],
     ]);
+    if (reply is Future) await reply;
   }
 
-  Future<int> setHash(Uint8List key, Map<String, Uint8List> fields) async =>
+  Future<int> setHash(Object key, Map<String, Object> fields) async =>
       await execute('hset', [
-            key,
+            keyBytes(key),
             for (final field in fields.entries) ...[
               utf8.encode(field.key),
-              field.value,
+              _values.encode(field.value),
             ],
           ])
           as int;
 
-  Future<Uint8List?> getField(Uint8List key, String field) async =>
-      await execute('hget', [key, utf8.encode(field)]) as Uint8List?;
+  Future<T?> getField<T extends Object>(Object key, String field) async {
+    final value =
+        await execute('hget', [keyBytes(key), utf8.encode(field)])
+            as Uint8List?;
+    return value == null ? null : _values.decode<T>(value);
+  }
 
-  Future<bool> setJson(
-    Uint8List key,
-    Object? value, {
-    String path = r'$',
-  }) async =>
+  Future<bool> setJson(Object key, Object? value, {String path = r'$'}) async =>
       await execute('json.set', [
-            key,
+            keyBytes(key),
             utf8.encode(path),
-            utf8.encode(jsonEncode(value)),
+            _values.encodeJson(value),
           ])
           as bool;
 
-  Future<Object?> getJson(Uint8List key, {String? path}) async {
+  Future<T?> getJson<T extends Object>(Object key, {String? path}) async {
     final bytes =
-        await execute('json.get', [key, if (path != null) utf8.encode(path)])
+        await execute('json.get', [
+              keyBytes(key),
+              if (path != null) utf8.encode(path),
+            ])
             as Uint8List?;
-    return bytes == null ? null : jsonDecode(utf8.decode(bytes));
+    if (bytes == null) return null;
+    final json = jsonDecode(utf8.decode(bytes));
+    return json == null ? null : _values.fromJson<T>(json);
   }
 
   Future<String> xadd(
-    Uint8List key,
+    Object key,
     List<Uint8List> fields, {
     String id = '*',
   }) async {
     if (fields.isEmpty || fields.length.isOdd) {
       throw ArgumentError('Expected one or more field/value pairs');
     }
-    return await execute('xadd', [key, utf8.encode(id), ...fields]) as String;
+    return await execute('xadd', [keyBytes(key), utf8.encode(id), ...fields])
+        as String;
   }
 
   Future<List<NazoStreamEntry>> xrange(
-    Uint8List key, {
+    Object key, {
     String min = '-',
     String max = '+',
     int? count,
@@ -124,7 +160,7 @@ final class NazoState {
     if (count != null && count <= 0) throw ArgumentError.value(count, 'count');
     final rows =
         await execute('xrange', [
-              key,
+              keyBytes(key),
               utf8.encode(min),
               utf8.encode(max),
               if (count != null) _number(count),
@@ -139,28 +175,32 @@ final class NazoState {
     ];
   }
 
-  /// The current string value followed by committed snapshots, or null when
-  /// absent. Rapid changes can coalesce. Cancel the subscription when unused.
-  Stream<Uint8List?> watch(Uint8List key) {
+  /// Emit the current snapshot first. Deletion and expiry emit null.
+  /// Rapid changes can coalesce. Cancel the subscription when unused.
+  Stream<T?> watch<T extends Object>(Object key) {
     if (_closed) throw StateError('Database is closed');
-    return _backend.watch(Uint8List.fromList(key));
+    final stream = _backend.watch(_snapshotKey(key));
+    if (rawBytes<T>()) return stream as Stream<T?>;
+    return stream.map((v) => v == null ? null : _values.decode<T>(v));
   }
 
   /// Invalidations for any data type, including hashes and JSON. The initial
   /// event lets the subscriber read a snapshot after registration.
-  Stream<void> watchKey(Uint8List key) {
+  Stream<void> watchKey(Object key) {
     if (_closed) throw StateError('Database is closed');
-    return _backend.watchKey(Uint8List.fromList(key));
+    return _backend.watchKey(_snapshotKey(key));
   }
 
-  Stream<Uint8List> subscribe(String channel) {
+  Stream<T> subscribe<T extends Object>(String channel) {
     if (_closed) throw StateError('Database is closed');
-    return _backend.subscribe(channel);
+    final stream = _backend.subscribe(channel);
+    if (rawBytes<T>()) return stream as Stream<T>;
+    return stream.map(_values.decode<T>);
   }
 
-  Future<int> publish(String channel, Uint8List data) {
+  Future<int> publish<T extends Object>(String channel, T data) {
     if (_closed) return Future.error(StateError('Database is closed'));
-    return _backend.publish(channel, data);
+    return Future.sync(() => _backend.publish(channel, _values.encode(data)));
   }
 
   /// Optimistic binary KV transaction. A conflict never retries the callback.
@@ -197,5 +237,8 @@ final class NazoState {
 
   Future<void> close() => _closing ??= _backend.close();
 }
+
+Uint8List _snapshotKey(Object key) =>
+    key is Uint8List ? Uint8List.fromList(key) : keyBytes(key);
 
 Uint8List _number(int n) => utf8.encode(n.toString());

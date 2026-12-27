@@ -42,7 +42,7 @@ final class _Direct extends _Observable {
   late final _session = _Session(ready);
 
   @override
-  Future<Object?> invoke(String method, List<Uint8List> args) async =>
+  Object? invoke(String method, List<Uint8List> args) =>
       _session.call(method, args);
 
   @override

@@ -23,29 +23,38 @@ final class NazoTransaction {
   final _changes = <String, _Edit>{};
   bool _finished = false;
 
-  _Edit _edit(Uint8List key) {
+  _Edit _edit(Object key) {
     if (_finished) throw StateError('Transaction is closed');
-    return _changes.putIfAbsent(String.fromCharCodes(key), () => _Edit(key));
+    final bytes = keyBytes(key);
+    return _changes.putIfAbsent(
+      String.fromCharCodes(bytes),
+      () => _Edit(bytes),
+    );
   }
 
-  Future<Uint8List?> get(Uint8List key) async {
+  Future<T?> get<T extends Object>(Object key) async {
     final edit = _edit(key);
     final value = edit.written
         ? edit.value
-        : await (edit.read ??= _db.get(edit.key));
-    return value == null ? null : Uint8List.fromList(value);
+        : await (edit.read ??= _db.get<Uint8List>(edit.key));
+    if (value == null) return null;
+    if (rawBytes<T>()) return Uint8List.fromList(value) as T;
+    return _db._values.decode<T>(value);
   }
 
-  void set(Uint8List key, Uint8List value, {Duration? ttl}) {
+  void set<T extends Object>(Object key, T value, {Duration? ttl}) {
     final ms = ttl?.inMilliseconds;
     if (ms != null) RangeError.checkValueInInterval(ms, 1, 0xffffffff, 'ttl');
+    final bytes = value is Uint8List
+        ? Uint8List.fromList(value)
+        : _db._values.encode(value);
     _edit(key)
       ..written = true
-      ..value = Uint8List.fromList(value)
+      ..value = bytes
       ..ttl = ms;
   }
 
-  void delete(Uint8List key) {
+  void delete(Object key) {
     _edit(key)
       ..written = true
       ..value = null

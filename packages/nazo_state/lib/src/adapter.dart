@@ -1,0 +1,145 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+/// Marks a model for the optional nazo_state_generator development tool.
+final class NazoModel {
+  const NazoModel();
+}
+
+/// A per-database mapping. Its callbacks run on the calling isolate.
+final class NazoAdapter<T extends Object> {
+  const NazoAdapter({
+    required Map<String, dynamic> Function(T) toJson,
+    required T Function(Map<String, dynamic>) fromJson,
+  }) : _toJson = toJson,
+       _fromJson = fromJson;
+
+  final Map<String, dynamic> Function(T) _toJson;
+  final T Function(Map<String, dynamic>) _fromJson;
+
+  Type get _type => T;
+  Type get _listType => List<T>;
+  Object _encode(Object value) => _toJson(value as T);
+  T _decode(Object? json) => _fromJson(json as Map<String, dynamic>);
+  List<T> _decodeList(List values) => values.map<T>(_decode).toList();
+}
+
+Uint8List keyBytes(Object key) => switch (key) {
+  Uint8List bytes => bytes,
+  String text => utf8.encode(text),
+  _ => throw ArgumentError.value(key, 'key', 'Expected String or Uint8List'),
+};
+
+// Dynamic reads expose the same bytes as the native API. There is no type tag
+// in the store: a decimal integer is also a valid input to native increment.
+bool rawBytes<T>() => T == Uint8List || T == dynamic || T == Object;
+
+// Only dart2js represents integers as JS numbers. A rounded integer must
+// never become a transaction's replacement value.
+int _exactInt(int n) {
+  if (identical(1, 1.0) && (n < -9007199254740991 || n > 9007199254740991)) {
+    throw RangeError.value(
+      n,
+      'value',
+      'Use a String for integers outside the safe JS range',
+    );
+  }
+  return n;
+}
+
+final class ValueCodec {
+  final Map<Type, NazoAdapter> _adapters;
+
+  ValueCodec(List<NazoAdapter> adapters)
+    : _adapters = adapters.isEmpty ? const {} : {} {
+    for (final adapter in adapters) {
+      if (_adapters.containsKey(adapter._type)) {
+        throw ArgumentError('Duplicate adapter for ${adapter._type}');
+      }
+      _adapters[adapter._type] = adapter;
+      _adapters[adapter._listType] = adapter;
+    }
+  }
+
+  Uint8List encode(Object value) {
+    if (value is Uint8List) return value;
+    if (value is String) return utf8.encode(value);
+    if (identical(1, 1.0) && value is int) _exactInt(value);
+    if (value is num) return utf8.encode(value.toString());
+    if (value is bool) return Uint8List(1)..[0] = value ? 1 : 0;
+    if (value is DateTime) return utf8.encode(value.toIso8601String());
+    return encodeJson(value);
+  }
+
+  late final _encoder = JsonUtf8Encoder(null, _toJson);
+
+  Uint8List encodeJson(Object? value) {
+    final bytes = _encoder.convert(value);
+    return bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
+  }
+
+  Object? _toJson(dynamic value) {
+    final adapter = _adapters[value.runtimeType];
+    return adapter == null ? value.toJson() : adapter._encode(value);
+  }
+
+  T decode<T>(Uint8List bytes) {
+    if (rawBytes<T>()) return bytes as T;
+    if (T == bool) {
+      if (bytes.length != 1 || bytes[0] > 1) {
+        throw const FormatException('Invalid boolean');
+      }
+      return (bytes[0] == 1) as T;
+    }
+    final text = utf8.decode(bytes);
+    if (T == String) {
+      // The UTF-8 decoder consumes an initial BOM, but a KV string retains it.
+      return (bytes.length >= 3 &&
+                  bytes[0] == 0xef &&
+                  bytes[1] == 0xbb &&
+                  bytes[2] == 0xbf
+              ? '\ufeff$text'
+              : text)
+          as T;
+    }
+    if (T == int) return _exactInt(int.parse(text, radix: 10)) as T;
+    if (T == double) return double.parse(text) as T;
+    if (T == num) return num.parse(text) as T;
+    if (T == DateTime) return DateTime.parse(text) as T;
+    return fromJson<T>(jsonDecode(text));
+  }
+
+  T fromJson<T>(Object? json) {
+    if (json is T) return json;
+    final adapter = _adapters[T];
+    if (adapter != null) {
+      return (json is List ? adapter._decodeList(json) : adapter._decode(json))
+          as T;
+    }
+    if (json is List) {
+      if (T == List<String>) return List<String>.from(json) as T;
+      if (T == List<int>) return List<int>.from(json) as T;
+      if (T == List<double>)
+        return [for (final n in json) (n as num).toDouble()] as T;
+      if (T == List<num>) return List<num>.from(json) as T;
+      if (T == List<bool>) return List<bool>.from(json) as T;
+      if (T == List<Map<String, dynamic>>)
+        return List<Map<String, dynamic>>.from(json) as T;
+    }
+    if (json is Map) {
+      if (T == Map<String, String>) return Map<String, String>.from(json) as T;
+      if (T == Map<String, int>) return Map<String, int>.from(json) as T;
+      if (T == Map<String, double>)
+        return <String, double>{
+              for (final entry in json.entries)
+                entry.key as String: (entry.value as num).toDouble(),
+            }
+            as T;
+      if (T == Map<String, num>) return Map<String, num>.from(json) as T;
+      if (T == Map<String, bool>) return Map<String, bool>.from(json) as T;
+    }
+    throw UnsupportedError(
+      'Cannot decode ${json.runtimeType} as $T. Check the requested type or register a NazoAdapter.',
+    );
+  }
+}

@@ -11,6 +11,54 @@ void check(bool ok, String operation) {
   if (!ok) throw StateError('Web smoke failed at $operation');
 }
 
+final class _User {
+  const _User(this.name);
+  final String name;
+}
+
+final _adapter = NazoAdapter<_User>(
+  toJson: (user) => {'name': user.name},
+  fromJson: (data) => _User(data['name'] as String),
+);
+
+Future<void> _checkTyped(NazoState db, NazoState peer) async {
+  final key = utf8.encode('用户');
+  await db.set('用户', const _User('Ada'));
+  final updates = StreamIterator(db.watch<_User>(key));
+  check(
+    await updates.moveNext() && updates.current?.name == 'Ada',
+    'typed key',
+  );
+  await peer.transaction((tx) async {
+    final user = (await tx.get<_User>(key))!;
+    tx.set('用户', _User('${user.name}!'));
+  });
+  check(
+    await updates.moveNext() && updates.current?.name == 'Ada!',
+    'typed transaction',
+  );
+  await updates.cancel();
+
+  await db.set('visits', 40);
+  check(await peer.increment('visits', 2) == 42, 'typed increment');
+  final message = db.subscribe<_User>('users').first;
+  // Complete registration on this port before publishing from the other.
+  check(await db.get<int>(utf8.encode('visits')) == 42, 'typed counter');
+  check(await peer.publish('users', const _User('Lin')) == 1, 'typed publish');
+  check((await message).name == 'Lin', 'typed message');
+
+  await db.set('samples', [1, 2.5]);
+  final samples = (await db.get<List<double>>('samples'))!;
+  check(samples.first == 1.0 && samples.last == 2.5, 'JSON doubles');
+  const large = '9007199254740993';
+  await db.set('large', large);
+  try {
+    check((await db.get<int>('large')).toString() == large, 'exact integer');
+  } on RangeError {
+    check(identical(1, 1.0), 'only JavaScript should reject this integer');
+  }
+}
+
 Future<void> main() async {
   const search = bool.fromEnvironment('NAZO_SEARCH');
   final key = Uint8List.fromList([0xff, 0, 1]);
@@ -42,7 +90,7 @@ Future<void> main() async {
     check(await invalidations.moveNext(), 'hash watch');
     await invalidations.cancel();
     check(
-      utf8.decode((await peer.getField(book, 'price'))!) == '12',
+      utf8.decode((await peer.getField<Uint8List>(book, 'price'))!) == '12',
       'hash read',
     );
     check(await peer.increment(utf8.encode('counter'), -5) == -5, 'counter');
@@ -85,13 +133,13 @@ Future<void> main() async {
   Future<void> checkLive(NazoState db, NazoState peer) async {
     final other = utf8.encode('other');
     final empty = Uint8List(0);
-    final messages = db.subscribe('events').first;
+    final messages = db.subscribe<Uint8List>('events').first;
     // Register on the first port before publishing from a different one.
     await db.get(other);
     check(await peer.publish('events', data) == 1, 'subscriber');
     check((await messages).join() == data.join(), 'binary message');
 
-    final changes = StreamIterator(db.watch(other));
+    final changes = StreamIterator(db.watch<Uint8List>(other));
     Future<void> expectValue(Uint8List? expected) async {
       check(
         await changes.moveNext().timeout(const Duration(seconds: 3)),
@@ -103,7 +151,7 @@ Future<void> main() async {
     await expectValue(null);
     await peer.setMany([(key, data), (other, empty)]);
     await expectValue(empty);
-    final values = await db.getMany([other, key, other, stream]);
+    final values = await db.getMany<Uint8List>([other, key, other, stream]);
     check(
       values.length == 4 &&
           values[0]!.isEmpty &&
@@ -114,10 +162,13 @@ Future<void> main() async {
     );
 
     await peer.transaction((tx) async {
-      check((await tx.get(other))!.isEmpty, 'read empty');
+      check((await tx.get<Uint8List>(other))!.isEmpty, 'read empty');
       tx.set(other, data);
       tx.delete(key);
-      check((await tx.get(other))?.join() == data.join(), 'staged read');
+      check(
+        (await tx.get<Uint8List>(other))?.join() == data.join(),
+        'staged read',
+      );
     });
     await expectValue(data);
     check(await db.get(key) == null, 'atomic delete');
@@ -130,7 +181,7 @@ Future<void> main() async {
       throw StateError('conflicting transaction committed');
     } on NazoConflict {
       check(
-        (await db.get(other))?.join() == data.join(),
+        (await db.get<Uint8List>(other))?.join() == data.join(),
         'conflict leaked an edit',
       );
     }
@@ -145,15 +196,16 @@ Future<void> main() async {
     await peer.set(other, data);
     await expectValue(data);
     await changes.cancel();
-    await db.watch(other).listen((_) {}).cancel();
+    await db.watch<Uint8List>(other).listen((_) {}).cancel();
     await db.subscribe('cancelled').listen((_) {}).cancel();
     check(await peer.publish('cancelled', data) == 0, 'unsubscribe');
   }
 
   for (final options in [
-    const NazoOptions(),
+    NazoOptions(adapters: [_adapter]),
     NazoOptions(
       mode: NazoMode.persistent,
+      adapters: [_adapter],
       path: 'nazo-smoke-${DateTime.now().microsecondsSinceEpoch}',
     ),
   ]) {
@@ -164,13 +216,16 @@ Future<void> main() async {
           ? db
           : await NazoState.open(options);
       try {
+        await _checkTyped(db, peer);
         await checkLive(db, peer);
         await checkIndexes(db, peer);
         if (!identical(peer, db)) {
           final messages = db.subscribe('busy').listen((_) {});
           final watch = StreamIterator(db.watchKey(key));
           check(await watch.moveNext(), 'registered before saturation');
-          final reads = Future.wait(List.generate(512, (_) => db.get(key)));
+          final reads = Future.wait(
+            List.generate(512, (_) => db.get<Uint8List>(key)),
+          );
           await Future.wait([messages.cancel(), watch.cancel()]);
           await reads;
           check(
@@ -183,7 +238,7 @@ Future<void> main() async {
       }
       await db.set(key, data, ttl: const Duration(minutes: 1));
       check(
-        (await db.get(key))?.join(',') == data.join(','),
+        (await db.get<Uint8List>(key))?.join(',') == data.join(','),
         'binary round trip',
       );
       check(await db.delete(key) && !await db.delete(key), 'delete');
@@ -212,8 +267,13 @@ Future<void> main() async {
       final reopened = await NazoState.open(options);
       try {
         check(
-          (await reopened.get(key))?.join(',') == data.join(','),
+          (await reopened.get<Uint8List>(key))?.join(',') == data.join(','),
           'OPFS reopen',
+        );
+        check(
+          (await reopened.get<_User>('用户'))?.name == 'Ada!' &&
+              await reopened.get<int>('visits') == 42,
+          'typed OPFS reopen',
         );
         if (search) {
           // The first mutation after OPFS recovery must update existing indexes.

@@ -37,11 +37,12 @@ void main() {
           'lang': NazoField.tag,
         },
       );
-      await db.setHash(second, {
-        'title': b('rust guide'),
-        'price': b('30'),
-        'lang': b('en'),
+      await db.setHash('h:2', {
+        'title': 'rust guide',
+        'price': 30,
+        'lang': 'en',
       });
+      expect(await db.getField<int>(second, 'price'), 30);
       await db.setHash(b('hidden'), {'title': b('rust')});
       expect(await db.getField(first, 'price'), b('14'));
       final page = await db.search('books', 'rust', offset: 1, limit: 1);

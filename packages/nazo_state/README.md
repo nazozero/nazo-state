@@ -47,7 +47,6 @@ The same [disk directory](../../docs/integration/embedded.md#disk-resident-value
 can alternate between disk and tiered after close.
 
 ```dart
-import 'dart:convert';
 import 'package:nazo_state/nazo_state.dart';
 
 Future<String?> saveDraft(String directoryOrName) async {
@@ -56,10 +55,8 @@ Future<String?> saveDraft(String directoryOrName) async {
     path: directoryOrName,
   ));
   try {
-    final key = utf8.encode('draft');
-    await db.set(key, utf8.encode('hello'), ttl: const Duration(hours: 1));
-    final value = await db.get(key);
-    return value == null ? null : utf8.decode(value);
+    await db.set('draft', 'hello', ttl: const Duration(hours: 1));
+    return await db.get<String>('draft');
   } finally {
     await db.close();
   }
@@ -83,25 +80,115 @@ the browser's quota and origin isolation. No mode silently falls back to memory.
 
 ## Operations
 
-Keys, fields and payloads are `Uint8List`. A missing value returns `null`,
-distinct from an empty value. The typed interface includes `get`, `set` with
-optional millisecond TTL, `delete`, `increment`, `getMany`, atomic `setMany`,
-`setHash`, `getField`, `setJson`, `getJson`, `xadd` and `xrange` on both backends.
+Use a String or Uint8List key. A text key addresses exactly the same record as
+its UTF-8 bytes. Use a type argument or let Dart infer the type from a typed
+assignment. A missing key returns null. To remove a value use `delete`.
+
+```dart
+await db.set('name', 'Ada');
+String? name = await db.get('name');
+await db.set('views', 41);
+await db.increment('views');
+final views = await db.get<int>('views'); // 42
+await db.setMany([('enabled', true), ('visible', false)]);
+final flags = await db.getMany<bool>(['visible', 'missing']); // [false, null]
+await db.set('tags', ['dart', 'rust']);
+final tags = await db.get<List<String>>('tags');
+```
+
+The caller selects the interpretation of the bytes. A read without a type
+argument or type context has static type `Object?` and returns raw bytes.
+Use `get<Uint8List>` explicitly when passing the result to a function
+expecting `List<int>`, which selects a JSON integer list. Use a non-nullable
+type argument. For instance,
+`get<User>` returns a nullable result of type `User?`.
+There are no per-value Dart type IDs or schema records. A mismatched read may
+fail decoding or reinterpret the same bytes, for example `get<String>('views')`
+returns `'42'`.
+
+| Value | KV representation |
+|---|---|
+| Uint8List | Unmodified bytes |
+| String | UTF-8 |
+| int, double, num | Numeric text. Integer keys can also use `increment` |
+| bool | One byte, 0 or 1 |
+| DateTime | ISO 8601 text |
+| List, Map with String keys, model | UTF-8 JSON, including nested JSON data |
+
+For typed collections, read lists or String-keyed maps of String, int, double,
+num or bool, lists of registered models, or JSON shapes such as
+`Map<String, dynamic>`. JavaScript scalar int reads and writes require the safe
+integer range. For larger identifiers use strings, including inside JSON.
+Conversions run on the calling isolate. Pass already encoded bytes or run heavy
+object conversions in an application worker for large documents.
+
+### Dart models
+
+For an existing class with JSON methods, register its adapter once at open.
+
+```dart
+final db = await NazoState.open(NazoOptions(adapters: [
+  NazoAdapter<User>(toJson: (user) => user.toJson(), fromJson: User.fromJson),
+]));
+```
+
+Alternatively, put annotated data classes in `lib/models.dart`.
+
+```dart
+import 'package:nazo_state/nazo_state.dart';
+
+@NazoModel()
+class User {
+  const User(this.name, this.age);
+  final String name;
+  final int age;
+}
+```
+
+Add the optional development package (Dart 3.13+) to the app's pubspec.
+
+```yaml
+dev_dependencies:
+  nazo_state_generator:
+    path: ../nazo-state/packages/nazo_state_generator
+```
+
+Run `dart pub get`, then `dart run nazo_state_generator lib/models.dart`
+after model changes. Import `models.dart` and `models.nazo.dart` in your app.
+The generator maps public fields to matching constructor parameters, including
+nullable values, annotated nested models, lists, String-keyed maps, DateTime
+and Uint8List. Use a manual adapter for other representations.
+
+```dart
+final db = await NazoState.open(const NazoOptions(adapters: nazoAdapters));
+await db.set('user:1', const User('Ada', 27));
+final user = await db.get<User>('user:1');
+await db.set('team', [user!]);
+final team = await db.get<List<User>>('team');
+```
+
+Adapters match the exact runtime type of each model. Register them once per
+database, including when reopening. See the [generator guide](../nazo_state_generator/README.md)
+for combining models from multiple libraries.
+Ordinary `set` stores a KV value usable with transactions and `watch`. To index
+the model as a native JSON document, use `setJson('user:1', user)` and
+`getJson<User>('user:1')` with `watchKey`. Enable the Search build on Web for
+native JSON. Typed KV works with the lightweight browser build too.
 
 ### Callback transactions
 
 ```dart
-final draft = utf8.encode('draft');
+const draft = 'draft';
 final saved = await db.transaction((tx) async {
-  final text = await tx.get(draft);
+  final text = await tx.get<String>(draft);
   if (text == null) return false;
-  tx.set(utf8.encode('published'), text);
+  tx.set('published', text);
   tx.delete(draft);
   return true;
 });
 ```
 
-Use `tx.get`, `tx.set` and `tx.delete` for binary KV. Reads see staged changes.
+Transactions use the same codecs as `get` and `set`. Reads see staged changes.
 The first read of each key is cached. At commit the engine atomically checks
 the bytes or absence of every key read and applies the last edit per key.
 A changed value raises `NazoConflict`. An edit without a prior read is
@@ -114,16 +201,16 @@ the transaction completes. Calls on `db` inside the callback run independently.
 ### Watch and Pub/Sub
 
 ```dart
-final key = utf8.encode('draft');
-final changes = db.watch(key).listen((v) => print(v?.length));
-final messages = db.subscribe('saved').listen((v) => print(utf8.decode(v)));
-await db.set(key, utf8.encode('hello'));
-await db.publish('saved', key);
+final changes = db.watch<User>('user:1').listen((u) => print(u?.name));
+final messages = db.subscribe<User>('saved').listen((u) => print(u.name));
+const user = User('Ada', 28);
+await db.set('user:1', user);
+await db.publish('saved', user);
 await changes.cancel();
 await messages.cancel();
 ```
 
-`watch` emits a binary string snapshot on registration and on changes, with
+`watch<T>` emits a decoded KV snapshot on registration and on changes, with
 `null` for absence, deletion or expiry. For hashes, JSON or large values use
 `watchKey` for initial and subsequent invalidations without fetching a value.
 Refresh the view on each event. Fast updates can coalesce. These streams
@@ -152,13 +239,13 @@ await db.createIndex('books', prefix: 'book:', fields: {
   'title': NazoField.text,
   'price': NazoField.numeric,
 });
-await db.setHash(utf8.encode('book:1'), {
-  'title': utf8.encode('Rust guide'),
-  'price': utf8.encode('18'),
+await db.setHash('book:1', {
+  'title': 'Rust guide',
+  'price': 18,
 });
 final page = await db.search('books', 'rust @price:[0 20]', limit: 5);
 for (final hit in page.hits) {
-  print((utf8.decode(hit.key), hit.score));
+  print((hit.key, hit.score));
 }
 ```
 
@@ -180,6 +267,7 @@ stream IDs retain their textual representation. Streams preserve field order
 and duplicate names. Unsupported Web operations throw `UnsupportedError`.
 
 ```dart
+// With import 'dart:convert'
 final key = utf8.encode('profile');
 await db.execute('hset', [key, utf8.encode('name'), utf8.encode('Ada')]);
 final name = await db.execute('hget', [key, utf8.encode('name')]);

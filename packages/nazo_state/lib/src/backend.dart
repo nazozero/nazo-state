@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:typed_data';
+
+import 'adapter.dart';
 
 enum NazoMode { memory, persistent, disk, tiered }
 
@@ -9,6 +12,7 @@ final class NazoOptions {
     this.cacheBytes = 0,
     this.sync = true,
     this.background,
+    this.adapters = const [],
     this.webModule = './nazo_state/index.js',
   });
 
@@ -26,6 +30,7 @@ final class NazoOptions {
   /// Use a dedicated owner isolate on native platforms. Flutter defaults to
   /// this for file-backed stores. Set false inside an existing worker.
   final bool? background;
+  final List<NazoAdapter> adapters;
   final String webModule;
 
   void validate() {
@@ -46,7 +51,9 @@ final class NazoOptions {
 }
 
 abstract interface class Backend {
-  Future<Object?> invoke(String method, List<Uint8List> args);
+  // A direct FFI call already has the result. Only the public boundary
+  // needs to wrap it in a Future, while workers return their pending reply.
+  FutureOr<Object?> invoke(String method, List<Uint8List> args);
   Stream<Uint8List> subscribe(String channel);
   Future<int> publish(String channel, Uint8List data);
   Stream<Uint8List?> watch(Uint8List key);

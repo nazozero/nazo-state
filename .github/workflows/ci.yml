@@ -347,8 +347,17 @@ jobs:
           git diff --exit-code -- lib/src/bindings.g.dart
           dart format --output=none --set-exit-if-changed lib hook test example tool
           dart analyze
-          dart test -p vm test/native_test.dart test/reactive_test.dart
+          dart test -p vm test/native_test.dart test/reactive_test.dart test/typed_test.dart
           dart test -p chrome test/web_test.dart
+      - name: Check generated model adapters
+        working-directory: packages/nazo_state_generator
+        env:
+          RUSTUP_TOOLCHAIN: "1.100.0"
+        run: |
+          dart pub get
+          dart format --output=none --set-exit-if-changed bin lib test
+          dart analyze
+          dart test
       - name: Exercise the optional Search binding
         working-directory: packages/nazo_state
         env:
