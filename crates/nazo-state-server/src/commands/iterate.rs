@@ -201,7 +201,7 @@ pub(super) fn run(
         resp::wrong_arity(out, name);
         return Ok(true);
     }
-    let cursor = integer::<usize>(a.at(2)).map_err(|_| invalid("ERR invalid cursor"))?;
+    let cursor = super::parse_limit(a.at(2)).map_err(|_| invalid("ERR invalid cursor"))?;
     let mut limit = 10usize;
     let mut pattern = None;
     let mut values = true;

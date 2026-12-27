@@ -52,6 +52,7 @@ def verify(raw, unpacked, root, runner):
         assert c.request("ZADD", "z", 1, "a") == [":", "1"]
         assert c.request("ZRANGEBYSCORE", "z", 0, 3, "LIMIT", 1 << 32, 1) == ["*", []]
         assert c.request("ZINTERCARD", 1, "z", "LIMIT", 1 << 32) == [":", "1"]
+        assert c.request("ZSCAN", "z", 1 << 32) == ["*", [["$", b"0".hex()], ["*", []]]]
         assert c.request("RPUSH", "l", "a") == [":", "1"]
         assert c.request("LMPOP", 1, "l", "LEFT", "COUNT", 1 << 32) == [
             "*", [["$", b"l".hex()], ["*", [["$", b"a".hex()]]]]
