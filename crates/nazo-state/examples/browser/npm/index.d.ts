@@ -13,6 +13,8 @@ export interface Codec<T> {
 }
 export const utf8: Codec<string>;
 export const json: Codec<unknown>;
+/** Whether the Flutter Web adapter can use JSON documents and Search. */
+export const supportsSearch: boolean;
 
 type Streams = Pick<BindingStore, Extract<keyof BindingStore, `x${string}`>>;
 interface KV<V, K> extends Streams {

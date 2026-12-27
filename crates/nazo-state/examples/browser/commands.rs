@@ -19,7 +19,6 @@ fn snapshot(value: Option<Uint8Array>, ttl: Option<Duration>) -> Array {
 
 // A Dart JS integer must remain exact. Reject overflow before publication
 // so retrying an error cannot increment the counter twice.
-#[cfg(feature = "search")]
 fn increment(backend: &impl NativeBackend, key: &[u8], delta: i64) -> std::io::Result<f64> {
     use nazo_state::{
         ByteEdit, Change,
@@ -45,8 +44,8 @@ macro_rules! commands {
     ($store:ty) => {
         #[wasm_bindgen]
         impl $store {
-            #[cfg(feature = "search")]
             pub fn command(&self, method: &str, args: Vec<Uint8Array>) -> Result<JsValue, JsError> {
+                #[cfg(feature = "search")]
                 use nazo_state::native::{DocumentPath, JsonSetMode};
                 let fields = fields(&args);
                 let parts: Vec<_> = fields.iter().map(Vec::as_slice).collect();
@@ -67,9 +66,11 @@ macro_rules! commands {
                     ("hget", [key, field]) => db
                         .hread_fields(key, &[field], |values| values[0].map(bytes::copy))?
                         .into(),
+                    #[cfg(feature = "search")]
                     ("json.set", [key, path, value]) => db
                         .json_set(key, &DocumentPath::parse(path)?, value, JsonSetMode::Set)?
                         .into(),
+                    #[cfg(feature = "search")]
                     ("json.get", [key, paths @ ..]) => db
                         .json_get_paths_raw(key, paths)?
                         .as_deref()
@@ -82,6 +83,7 @@ macro_rules! commands {
                         };
                         increment(db.backend(), key, delta)?.into()
                     }
+                    #[cfg(feature = "search")]
                     _ if method.starts_with("ft.") => return self.search(method, &parts),
                     _ => return Err(JsError::new("Invalid operation or arguments")),
                 })

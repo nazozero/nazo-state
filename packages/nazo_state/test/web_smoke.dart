@@ -1,5 +1,6 @@
 // Compile with dart compile js and serve the output alongside nazo_state/
 // from tools/build-browser.sh on localhost or HTTPS. Use a fresh browser profile.
+// With tools/build-browser.sh --search, compile with -DNAZO_SEARCH=true.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -11,6 +12,7 @@ void check(bool ok, String operation) {
 }
 
 Future<void> main() async {
+  const search = bool.fromEnvironment('NAZO_SEARCH');
   final key = Uint8List.fromList([0xff, 0, 1]);
   final data = Uint8List.fromList([0xff, 0, 17]);
   final stream = Uint8List.fromList([255, ...utf8.encode('events')]);
@@ -39,14 +41,23 @@ Future<void> main() async {
     );
     check(await invalidations.moveNext(), 'hash watch');
     await invalidations.cancel();
+    check(
+      utf8.decode((await peer.getField(book, 'price'))!) == '12',
+      'hash read',
+    );
+    check(await peer.increment(utf8.encode('counter'), -5) == -5, 'counter');
+    if (!search) {
+      try {
+        await db.listIndexes();
+        throw StateError('unexpected Search support');
+      } on UnsupportedError {
+        return;
+      }
+    }
     await db.createIndex(
       'books',
       prefix: 'books:',
       fields: {'title': NazoField.text, 'price': NazoField.numeric},
-    );
-    check(
-      utf8.decode((await peer.getField(book, 'price'))!) == '12',
-      'hash read',
     );
     final hit = (await peer.search('books', '@price:[10 20]')).hits.single;
     check(hit.key.join() == book.join() && hit.score.isFinite, 'hash index');
@@ -69,7 +80,6 @@ Future<void> main() async {
     check((await db.search('docs', '@title:hello')).total == 1, 'JSON index');
     await db.dropIndex('docs');
     check((await peer.listIndexes()).single == 'books', 'index catalog');
-    check(await peer.increment(utf8.encode('counter'), -5) == -5, 'counter');
   }
 
   Future<void> checkLive(NazoState db, NazoState peer) async {
@@ -205,18 +215,20 @@ Future<void> main() async {
           (await reopened.get(key))?.join(',') == data.join(','),
           'OPFS reopen',
         );
-        // The first mutation after OPFS recovery must update existing indexes.
-        await reopened.setHash(utf8.encode('books:2'), {
-          'title': utf8.encode('dart'),
-        });
-        check(
-          (await reopened.search('books', 'rust')).total == 0,
-          'stale postings',
-        );
-        check(
-          (await reopened.search('books', 'dart')).total == 1,
-          'recovered index',
-        );
+        if (search) {
+          // The first mutation after OPFS recovery must update existing indexes.
+          await reopened.setHash(utf8.encode('books:2'), {
+            'title': utf8.encode('dart'),
+          });
+          check(
+            (await reopened.search('books', 'rust')).total == 0,
+            'stale postings',
+          );
+          check(
+            (await reopened.search('books', 'dart')).total == 1,
+            'recovered index',
+          );
+        }
         await checkStream(reopened);
         check(
           await reopened.execute('xdel', [stream, utf8.encode(id)]) == 1,

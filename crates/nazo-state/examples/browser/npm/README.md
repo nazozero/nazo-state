@@ -77,9 +77,14 @@ Missing, deleted, and expired keys return `undefined`.
 
 Deploy the complete browser module built from the same revision as the
 [nazo_state package](https://github.com/nazozero/nazo-state/tree/main/packages/nazo_state).
-Point `NazoOptions.webModule` at its `index.js`. The adapter uses database 0
-for binary keys, strings, hashes, JSON documents and streams. Search indexes
-share the store and survive checkpoint and reopen.
+Point `NazoOptions.webModule` at its `index.js`. The default build includes
+binary keys and values, hashes, counters, streams, transactions, watches and
+Pub/Sub. JSON as a JavaScript value codec works in both builds.
+
+For JSON document operations and Search, run `tools/build-browser.sh --search`
+in the repository and serve the resulting `target/web/` directory. The module
+exports `supportsSearch` so the adapter can identify this build. Use it every
+time you open an indexed database. Indexes survive checkpoint and reopen.
 
 `getMany` reads a batch in one
 snapshot. `setMany` and the final validation and writes of a `transaction`

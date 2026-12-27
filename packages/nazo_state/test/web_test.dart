@@ -10,6 +10,7 @@ import 'package:test/test.dart';
 // requiring Wasm artifacts, OPFS permissions or a worker in this unit test.
 final _module = Uri.dataFromString(
   r'''
+export const supportsSearch = true;
 export async function open(name, options) {
   const shared = typeof name === "string";
   if (!shared) options = name;

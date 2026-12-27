@@ -13,6 +13,7 @@ Future<Backend> openBackend(NazoOptions options) async {
     );
   }
   final module = await importModule(options.webModule.toJS).toDart;
+  final search = (module['supportsSearch'] as JSBoolean).toDart;
   final config = JSObject()..['encoding'] = 'bytes'.toJS;
   final persistent = options.mode == NazoMode.persistent;
   if (persistent) {
@@ -25,7 +26,7 @@ Future<Backend> openBackend(NazoOptions options) async {
         persistent ? config : null,
       )
       .toDart;
-  return _WebBackend(store, persistent);
+  return _WebBackend(store, persistent, search);
 }
 
 // The Wasm bindings use u32 milliseconds and wasm32 counts. Never silently
@@ -46,8 +47,9 @@ typedef _Stop = Future<void> Function();
 final class _WebBackend implements Backend {
   final JSObject _store;
   final bool _persistent;
+  final bool _search;
 
-  _WebBackend(this._store, this._persistent);
+  _WebBackend(this._store, this._persistent, this._search);
   final _stops = <_Stop>{};
   int _next = 0;
   bool _closed = false;
@@ -79,6 +81,12 @@ final class _WebBackend implements Backend {
       case 'ft.drop':
       case 'ft.list':
       case 'ft.search':
+        if (!_search &&
+            (method.startsWith('ft.') || method.startsWith('json.'))) {
+          throw UnsupportedError(
+            'Build the Web module with tools/build-browser.sh --search',
+          );
+        }
         final result = await _call(
           'command',
           method.toJS,

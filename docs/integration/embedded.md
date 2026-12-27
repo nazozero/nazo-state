@@ -86,6 +86,12 @@ migration. The [contract tests](../../crates/nazo-state/tests/disk_contract.rs)
 exercise both views, recovery and failure handling. With this feature enabled,
 other byte backends can use `EntryRef::borrowed` for the duration of a callback.
 
+With `disk,search`, embedded stores also support hash and JSON indexes.
+The durable catalog and document projections share each source update's
+commit. Query accelerators use additional RAM and rebuild on demand.
+An indexed directory requires a Search-enabled embedded reader. Drop its
+indexes before switching to the standalone disk TCP service.
+
 See the [Flutter and Dart package](../../packages/nazo_state/README.md) for native and browser bindings.
 
 ## Atomic operations and expiration
@@ -110,8 +116,9 @@ a host buffer. Oversized images may require a 64-bit host for recovery.
 
 For 32-bit Linux and WebAssembly use `--no-default-features`, adding
 `--features persistence` for Linux or the browser. The default vector engine
-requires a 64-bit native target. The browser package uses the persistence-only
-build. Use WAL files without vector records for portable recovery.
+requires a 64-bit native target. The default browser build uses persistence.
+Pass `--search` to `tools/build-browser.sh` to add JSON and Search. Use WAL
+files without vector records for portable recovery.
 
 The [round-trip check](../../tools/acceptance/cross-recovery.sh) exchanges WAL,
 checkpoints and subsequent writes between x86_64, i686 and ARMv7 Linux. It uses
@@ -338,7 +345,9 @@ bad checksums and unknown headers, including the earlier NZWEB001 prototype.
 #### Moving data between native and browser stores
 
 Close the writer before copying. The OPFS file under `nazo-state/<name>` is
-an ordinary NZSTLOG1 journal. Copy it as `state.wal` into an empty native
+an ordinary NZSTLOG1 journal. The browser uses native DB 0 for application
+keys, including binary keys beginning with `0xff`. Use
+`Keyspace::select(backend, 0)` from Rust. Copy the journal as `state.wal` into an empty native
 directory. In the other direction, copy a closed ordinary journal or call
 `store.export_wal(&mut output)?` with an exclusive store and a fresh file.
 Export returns `Unsupported` for live resident vectors. Use a native checkpoint

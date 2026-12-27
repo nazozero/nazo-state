@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/browser.yml": {
-      "bytes": 2488,
-      "sha256": "f61887919605eaa4d52e0712f86512efe3afc59b78a6d5959adf05cda74bd50a"
+      "bytes": 2635,
+      "sha256": "f78773b66c3cc38988637fc503a96be579372cd27eadf3a3c9dbda1d98d0b0c6"
     },
     ".github/workflows/ci.yml": {
       "bytes": 22901,
@@ -1622,8 +1622,8 @@
       "sha256": "8052dd4306ea9199ffda46ca46542494c9cae6d1882ee77e6296faa6ca9d1dfe"
     },
     "crates/nazo-state/examples/browser/commands.rs": {
-      "bytes": 6019,
-      "sha256": "53626ab3a552b6606b3be7d173f66cbd16f7cd00f2a96d0bf0d1229d738eb538"
+      "bytes": 6137,
+      "sha256": "6507abaaf92323129697d58dc0e869844a455773fdd0c48ff05ea94b37157824"
     },
     "crates/nazo-state/examples/browser/entropy.rs": {
       "bytes": 875,
@@ -1634,12 +1634,12 @@
       "sha256": "8a534c1fb5939dd836bfb73de0353f09eb7edbdce6e39cba493a4bc413e0502e"
     },
     "crates/nazo-state/examples/browser/npm/README.md": {
-      "bytes": 8405,
-      "sha256": "5d85dd16029f6891d9453459dce1bf2a0752a597e90ba25047bf9e4dce1a205b"
+      "bytes": 8727,
+      "sha256": "c0d87bbeb3f1bdcf334345fb271a06a8317ef2c1941668b8327c859d860926ab"
     },
     "crates/nazo-state/examples/browser/npm/index.d.ts": {
-      "bytes": 2417,
-      "sha256": "bfe9aa81123ab4831f126c6d67a1555469a7ee975032b65245ad3c315c2fcfad"
+      "bytes": 2529,
+      "sha256": "61130fbe4225b078addbbefdf1bfeba87f3651fe7a90b2ab671988116114ffb2"
     },
     "crates/nazo-state/examples/browser/npm/index.js": {
       "bytes": 140,
@@ -3158,8 +3158,8 @@
       "sha256": "64b581e7ad66a492d1a29da35b9fbc7ae02a568a7cce5bdaec52829e1ca914bc"
     },
     "docs/integration/embedded.md": {
-      "bytes": 22100,
-      "sha256": "39bee855b83e2fd165edccfe2231afb9793d2f32084c41692e514c74ecc88cd7"
+      "bytes": 22658,
+      "sha256": "07d08778b951a418a74780fa78293a42612f127cd9ad6fe7179a560cbc1ccfcc"
     },
     "docs/milestones/native-semantics.md": {
       "bytes": 10851,
@@ -3218,8 +3218,8 @@
       "sha256": "6c05225876d832a86e95ece72a732a71eff869330413877c7a947f3eeafa464b"
     },
     "packages/nazo_state/README.md": {
-      "bytes": 10048,
-      "sha256": "12af08962460eb71f5c1d6fd1e2db489c5f3fb13c7c14b3f6533a435b2b5f720"
+      "bytes": 10244,
+      "sha256": "08ff0189b11e8ccd2fea210af33021e16e83e2019a24a3017a973ac5fd125242"
     },
     "packages/nazo_state/example/main.dart": {
       "bytes": 363,
@@ -3258,8 +3258,8 @@
       "sha256": "419ee53038af614832673291379b128dffddc825fb5b47e3125d2850a412195c"
     },
     "packages/nazo_state/lib/src/web.dart": {
-      "bytes": 10708,
-      "sha256": "51fe945da119c96b189862701224076cc3ccbed1d592986f622f8e7400ebe06e"
+      "bytes": 11043,
+      "sha256": "06bfa3a9e43380d44ba1781ba772aaa65997b2e8ea176d3f76382082f5807e93"
     },
     "packages/nazo_state/native/Cargo.toml": {
       "bytes": 431,
@@ -3306,12 +3306,12 @@
       "sha256": "6ecacf23dcc2ce97dacb97410add0d94f79571322c8f36d4372d1394669cf9ee"
     },
     "packages/nazo_state/test/web_smoke.dart": {
-      "bytes": 8517,
-      "sha256": "b63eb4fbfeb30cd0cdbceadcf2324cb2775e0e65e8a8289c04deef7eb678faba"
+      "bytes": 8879,
+      "sha256": "1b332d553bc2973563e0176e9bbae617cf3a2852341bbd1a1f459b2ed9c45dad"
     },
     "packages/nazo_state/test/web_test.dart": {
-      "bytes": 4672,
-      "sha256": "5bda3b77e1247fd9a5edbc1b631902bfdc04458961c3d5634b149ca4eca09a71"
+      "bytes": 4708,
+      "sha256": "9b978abc7428bf1dfe122084450f97db91f6d74def213040dcbe472437a2e508"
     },
     "rust-toolchain.toml": {
       "bytes": 87,
@@ -3382,8 +3382,8 @@
       "sha256": "85afc769bbabd90e1c30cacebe3a370017f8828b78d3ac9b2e77473ee12fda3a"
     },
     "tools/build-browser.sh": {
-      "bytes": 978,
-      "sha256": "2d23a04d865c36beb8cd1fb0ef721254f8e86a67796024bc90410b1805187bca"
+      "bytes": 1240,
+      "sha256": "398d1de3f272d8eb88fe1f60b0542b5c377800db25fa831ceefc6cba657abd9b"
     },
     "tools/capabilities/capability_probe.py": {
       "bytes": 19251,
@@ -3434,8 +3434,8 @@
       "sha256": "75667a4132334a0f1691bd57bfaab987304cad59d03bd269ed9dfdac89c50caa"
     },
     "tools/pgo/notices.py": {
-      "bytes": 9042,
-      "sha256": "5a6293ed53a0f1aebc87a96bc94826b50271c3272b40cc7dc4f4a1384d840c0d"
+      "bytes": 9322,
+      "sha256": "581d459a772022f5c23f505a4cd87d0c3ff5d397351066774a0684bd9f31c2ac"
     },
     "tools/pgo/release.py": {
       "bytes": 9684,
@@ -3450,8 +3450,8 @@
       "sha256": "560e475e2742a9c86c34102a7a389451d28ccd208d621582804b324f352ecede"
     },
     "tools/pgo/test_notices.py": {
-      "bytes": 4296,
-      "sha256": "0aba221052a6e86dbf8c3baebbe5a805fd8c4edea313df795d5a7782bb5d08a1"
+      "bytes": 4592,
+      "sha256": "5b0d8e72cc0b9db8484c3da83d9c6af23d28fb563fe0997290835381b32aa16a"
     },
     "tools/pgo/test_residency.py": {
       "bytes": 2173,

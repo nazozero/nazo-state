@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from notices import ROOT, SERVER, dependency, generate, package
+from notices import ROOT, SERVER, browser, dependency, generate, package
 
 
 class ReleaseTests(unittest.TestCase):
@@ -53,6 +53,13 @@ class ReleaseTests(unittest.TestCase):
         for name in (b"aws-lc-sys-", b"aws-lc-rs-", b"rustls-", b"AWS Libcrypto"):
             self.assertNotIn(name, default)
             self.assertIn(name, tls)
+
+    def test_browser_search_sources(self):
+        default = browser()
+        search = browser(search=True)
+        for name in (b"pagefind_stem-", b"TongWen", b"Friso vocabulary", b"Barend Gehrels"):
+            self.assertNotIn(name, default)
+            self.assertIn(name, search)
 
     def test_unreviewed_and_missing_licenses(self):
         with TemporaryDirectory() as tmp:

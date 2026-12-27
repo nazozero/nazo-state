@@ -135,7 +135,9 @@ OPFS handles for the same database also share notifications across tabs.
 
 ### Search
 
-Browser builds include Search. To include it in a native build, add the
+Run `tools/build-browser.sh --search` to include JSON and Search on Web.
+The default browser module omits both to keep the Wasm download small.
+To include Search in a native build, add the
 following to the consuming application's `pubspec.yaml` and run `dart pub get`.
 
 ```yaml
@@ -222,4 +224,6 @@ Run `dart pub get`, `dart analyze`, `dart test -p vm` and
 `dart test -p vm test/search_smoke.dart`. For a real browser test compile
 [test/web_smoke.dart](test/web_smoke.dart) with `dart compile js` or
 `dart compile wasm` and serve it alongside `nazo_state/` on localhost in a
-fresh browser profile. The smoke test writes, checkpoints and reopens OPFS.
+fresh browser profile. When testing the Search build, pass
+`-DNAZO_SEARCH=true` to the Dart compiler. The smoke test writes, checkpoints
+and reopens OPFS.
