@@ -6,8 +6,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from distribute import HOST, OK, Peer, authority, free_port, identity
-from topology import wait_for
+from distribute import HOST, OK, Peer, authority, identity
+from topology import free_port, wait_for
 
 
 def verify(image, platforms):

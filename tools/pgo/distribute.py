@@ -1,6 +1,7 @@
 """Prepare and exercise the exact files shipped by a native release job."""
 from contextlib import closing, contextmanager
 from pathlib import Path
+from threading import Timer
 import os
 import shlex
 import shutil
@@ -9,37 +10,33 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import time
 import tomllib
 import zipfile
 
 from notices import ROOT, SERVER
 
 sys.path.insert(0, str(ROOT / "tools/redis_compat"))
-from tls_transport import HOST, OK, Peer, authority, free_port, identity
+from tls_transport import HOST, OK, Peer, authority, identity
 from wire import Connection
 
 
 @contextmanager
 def connect(command, root, *args, tls=None):
-    port = free_port()
-    proc = subprocess.Popen([*command, f"{HOST}:{port}", "128", *args], cwd=root)
+    # The listener binds before recovery. The server prints its address once workers are ready.
+    proc = subprocess.Popen([*command, f"{HOST}:0", "128", *args], cwd=root, stdout=subprocess.PIPE)
+    timeout = Timer(30, proc.kill)
     try:
-        deadline = time.monotonic() + 30
-        while proc.poll() is None:
-            try:
-                client = Peer(port, tls) if tls else Connection(port)
-                break
-            except ConnectionRefusedError:
-                if time.monotonic() >= deadline:
-                    raise
-                time.sleep(.05)
-        else:
-            raise RuntimeError(f"startup failed ({proc.returncode})")
-        with closing(client):
+        timeout.start()
+        address = proc.stdout.readline()
+        timeout.cancel()
+        if not address:
+            raise RuntimeError(f"startup failed ({proc.poll()})")
+        port = int(address.rsplit(b":", 1)[1])
+        with closing(Peer(port, tls) if tls else Connection(port)) as client:
             assert client.request("PING") == ["+", "PONG"]
             yield client
     finally:
+        proc.stdout.close()
         if proc.poll() is None:
             proc.kill()
         proc.wait(timeout=15)
