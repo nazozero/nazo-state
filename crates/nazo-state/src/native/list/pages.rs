@@ -586,6 +586,10 @@ impl Patch {
     }
     #[cfg(feature = "persistence")]
     pub(crate) fn apply(&mut self, base: &Pages, mut log: &[u8]) -> io::Result<()> {
+        fn index(bytes: [u8; 8]) -> io::Result<usize> {
+            usize::try_from(u64::from_le_bytes(bytes)).map_err(|_| corrupt())
+        }
+
         while !log.is_empty() {
             if matches!(log[0], 130 | 131) {
                 let (h, tail) = log.split_at_checked(5).ok_or_else(corrupt)?;
@@ -605,24 +609,23 @@ impl Patch {
             }
             if log[0] == 132 {
                 let (h, tail) = log.split_at_checked(9).ok_or_else(corrupt)?;
-                let count = usize::from_le_bytes(h[1..].try_into().unwrap());
-                let (indices, tail) = tail
+                let count = index(h[1..].try_into().unwrap())?;
+                let (encoded, tail) = tail
                     .split_at_checked(count.checked_mul(8).ok_or_else(corrupt)?)
                     .ok_or_else(corrupt)?;
-                let indices: Vec<_> = indices
-                    .as_chunks::<8>()
-                    .0
-                    .iter()
-                    .copied()
-                    .map(usize::from_le_bytes)
-                    .collect();
+                let words = encoded.as_chunks::<8>().0.iter().copied();
+                // Preserve the exact-size bulk decode on 64-bit hosts.
+                #[cfg(target_pointer_width = "64")]
+                let indices: Vec<_> = words.map(usize::from_le_bytes).collect();
+                #[cfg(target_pointer_width = "32")]
+                let indices: Vec<_> = words.map(index).collect::<io::Result<_>>()?;
                 self.remove_many(base, &indices)?;
                 log = tail;
                 continue;
             }
             let (h, tail) = log.split_at_checked(17).ok_or_else(corrupt)?;
-            let i = usize::from_le_bytes(h[1..9].try_into().unwrap());
-            let n = usize::from_le_bytes(h[9..].try_into().unwrap());
+            let i = index(h[1..9].try_into().unwrap())?;
+            let n = index(h[9..].try_into().unwrap())?;
             log = tail;
             let value = match h[0] {
                 128 if n != 0 => None,

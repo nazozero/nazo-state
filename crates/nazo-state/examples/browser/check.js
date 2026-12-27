@@ -1,3 +1,4 @@
+import { withOPFS } from "./opfs.js";
 import { json, typed, utf8 } from "./values.js";
 import init, { Store, PubSub } from "./browser.js";
 
@@ -91,9 +92,55 @@ export async function check() {
     sub.free();
     glob.free();
     bus.free();
+    await checkPersistence();
 }
 
 if (typeof document === "undefined") {
     await check();
     postMessage("Passed");
+}
+
+async function checkPersistence() {
+    const name = crypto.randomUUID();
+    const key = Uint8Array.of(0, 255);
+    const stream = utf8.encode("s");
+    const group = utf8.encode("g");
+    const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle("nazo-state", {create:true});
+    try {
+        await withOPFS(name, async (db, checkpoint) => {
+            db.put(key, new Uint8Array(131073).fill(251));
+            db.put(group, key, 250);
+            db.xadd(stream, [key, group], "1-0");
+            db.xgroup_create(stream, group, "0", false);
+            db.xreadgroup(stream, group, key, ">");
+            const saved = checkpoint();
+            db.delete(key);
+            rejects(checkpoint, "overlapping checkpoint");
+            await saved;
+        });
+        await new Promise(resolve => setTimeout(resolve, 350));
+        await withOPFS(name, async (db, checkpoint) => {
+            assert(db.get(key)?.[131072] === 251, "checkpoint cut");
+            assert(db.get(group) === undefined, "offline expiry");
+            assert(db.xpending_count(stream, group) === 1, "pending after restore");
+            assert(db.xack(stream, group, ["1-0"]) === 1, "ack after restore");
+            db.delete(key);
+            await checkpoint();
+        });
+        await withOPFS(name, db => {
+            assert(db.get(key) === undefined && db.xpending_count(stream, group) === 0, "replaced checkpoint");
+            assert(db.xrange(stream, "-", "+")[0][0] === "1-0", "event after restore");
+        });
+        const file = await directory.getFileHandle(name);
+        const writer = await file.createWritable();
+        await writer.write(new Uint8Array(32));
+        await writer.close();
+        let rejected = false;
+        try { await withOPFS(name, () => {}); } catch (error) {
+            rejected = error.message.includes("checksum");
+        }
+        assert(rejected, "corrupt checkpoint");
+    } finally {
+        await directory.removeEntry(name);
+    }
 }

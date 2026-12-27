@@ -327,15 +327,27 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.0"
-          targets: i686-unknown-linux-musl,armv7-unknown-linux-gnueabihf,x86_64-unknown-linux-musl,aarch64-linux-android,aarch64-apple-ios,aarch64-unknown-linux-ohos,wasm32-wasip1
+          targets: i686-unknown-linux-musl,armv7-unknown-linux-musleabihf,armv7-unknown-linux-gnueabihf,x86_64-unknown-linux-musl,aarch64-linux-android,aarch64-apple-ios,aarch64-unknown-linux-ohos,wasm32-wasip1
       - name: Exercise 32-bit layouts and integer boundaries
         env:
           CARGO_TARGET_I686_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
         run: |
           cargo test --locked -p nazo-state --target i686-unknown-linux-musl --lib --test portability
-          cargo check --locked -p nazo-state --lib --target armv7-unknown-linux-gnueabihf
+          cargo check --locked -p nazo-state --lib --features persistence --target armv7-unknown-linux-gnueabihf
           CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/tools/acceptance/wasi.cjs" \
             cargo test --locked -p nazo-state --test portability --target wasm32-wasip1
+      - name: Exchange WAL and checkpoints between x86_64, i686 and ARMv7
+        env:
+          CARGO_TARGET_I686_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+          CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER: rust-lld
+          CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_RUNNER: qemu-arm
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y qemu-user
+          for target in i686-unknown-linux-musl armv7-unknown-linux-musleabihf; do
+            cargo test --locked -p nazo-state --features persistence --target "$target" --lib --test parallel_recovery -- journal_indices_must_not_wrap_to_zero parallel_recovery_truncates_incomplete_frame_larger_than_u32
+          done
+          bash tools/acceptance/cross-recovery.sh
       - name: Check 64-bit embedded targets with persistence
         run: |
           for target in x86_64-unknown-linux-musl aarch64-linux-android aarch64-apple-ios aarch64-unknown-linux-ohos; do
@@ -371,7 +383,7 @@ jobs:
           curl -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/$cli.tar.gz" | tar xz "$cli/wasm-bindgen"
           "$cli/wasm-bindgen" --target web --out-dir target/web target/wasm32-unknown-unknown/debug/examples/browser.wasm
           cp crates/nazo-state/examples/browser.html crates/nazo-state/examples/browser/*.js target/web/
-      - name: Verify values, streams and subscriptions in a window and worker
+      - name: Verify values, streams, subscriptions and OPFS in a window and worker
         run: |
           python3 -m pip install playwright
           python3 -m http.server 8789 --bind 127.0.0.1 --directory target/web &

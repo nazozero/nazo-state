@@ -3,6 +3,8 @@
 
 #[path = "browser/pubsub.rs"]
 mod pubsub;
+#[path = "browser/snapshot.rs"]
+mod snapshot;
 #[path = "browser/stream.rs"]
 mod stream;
 

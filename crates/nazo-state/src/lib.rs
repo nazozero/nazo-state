@@ -9,8 +9,14 @@
 //! ```
 #![forbid(unsafe_code)]
 
-#[cfg(all(feature = "persistence", not(target_pointer_width = "64")))]
-compile_error!("nazo-state persistence requires a 64-bit target");
+#[cfg(all(
+    feature = "persistence",
+    not(any(
+        target_pointer_width = "64",
+        all(target_os = "linux", target_pointer_width = "32")
+    ))
+))]
+compile_error!("nazo-state persistence requires a 64-bit target or 32-bit Linux");
 
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use std::time;

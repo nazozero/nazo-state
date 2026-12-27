@@ -36,20 +36,25 @@ The server package exposes `EmbeddedCommands::memory`, `::write` and `::sync` ov
 
 ## Platforms and browser WebAssembly
 
-The memory engine requires Rust std and 64-bit atomics. Its indexes and logical
-counts can exceed the addressable memory of a 32-bit host. Keep individual
-allocations within the target's limits. Persistence and the RESP server still
-require 64-bit targets. In particular, list WAL replay consumes eight-byte
-indices and WAL recovery converts file lengths to host sizes. A 32-bit port
-must preserve the on-disk widths and bound reads before narrowing. The writer
-also needs background threads, which plain wasm32-wasip1 lacks. Cross-compilation checks cover Android, iOS and
-OpenHarmony on ARM64. Test filesystem durability on the deployment device.
+The memory engine needs Rust std and 64-bit atomics. Native persistence
+supports 64-bit hosts and 32-bit Linux with threads and file locking. The RESP
+server still requires 64 bits. WASI remains memory-only. On 32-bit systems keep
+the live dataset, recovery buffers and each allocation within the address
+space. WAL file offsets and list indices retain their 64-bit disk representation.
+An individual WAL frame must fit usize and a single decoded operation must fit
+a host buffer. Oversized images may require a 64-bit host for recovery.
+
+The [round-trip check](../../tools/acceptance/cross-recovery.sh) exchanges WAL,
+checkpoints and subsequent writes between x86_64, i686 and ARMv7 Linux. It uses
+the target linkers and runners configured in [CI](../../.github/workflows/ci.yml).
+Android, iOS and OpenHarmony on ARM64 have compile checks. Verify filesystem
+durability on the deployment device.
 
 For a browser, compile a Rust application for `wasm32-unknown-unknown`.
 The core uses Web Crypto for hash seeds and web-time for clocks on this target.
 Use `web_time::Instant` for absolute deadlines. Keep each store in a single
-window or worker with Web Crypto and performance.now available. Data lives
-only for the lifetime of the instance. The JS example copies bytes across the
+window or worker with Web Crypto and performance.now available. A plain Store lives
+only for the lifetime of its instance. The JS example copies bytes across the
 WebAssembly boundary. Rust callbacks can still borrow values inside Wasm.
 
 Run the [example](../../crates/nazo-state/examples/browser.rs) from the repository
@@ -115,3 +120,37 @@ db.free();
   Drain it fully. Exceeding the byte budget closes the queue and tryRecv throws.
   Free subscriptions after any queued callback has run. Use one Worker as
   the owner and pass messages to it if multiple callers need the same state.
+
+### Browser persistence with OPFS
+
+Use the [OPFS adapter](../../crates/nazo-state/examples/browser/opfs.js) from a
+secure context with Web Locks and origin-private file access. Initialize Wasm
+once in each window or worker.
+
+```js
+import init from "./browser.js";
+import { withOPFS } from "./opfs.js";
+import { typed, json } from "./values.js";
+
+await init();
+await withOPFS("app", async (db, checkpoint) => {
+    typed(db, json).put("user", { name: "Nazo" }, 60000);
+    await checkpoint();
+});
+const user = await withOPFS("app", db => typed(db, json).get("user"));
+```
+
+The adapter serializes sessions for the same name across cooperating tabs and
+workers. It releases the store on callback exit. Keep a session open for a
+batch of operations and await each checkpoint before starting the next one.
+Only checkpoint publishes changes. It captures the current rows synchronously,
+then replaces the file on successful writer close. Later mutations need another
+checkpoint. A rejected checkpoint must be handled by the caller.
+
+Each snapshot contains the complete live keys and values (including streams
+and group state), absolute expiry times and an XXH3-64 checksum. It uses a versioned
+browser format separate from the native WAL. Pub/Sub queues are transient.
+Opening and saving need memory for the full image and incur JS/Wasm copies.
+Use a worker for large datasets. Storage quotas, eviction, clearing site data
+and device power-loss behavior are controlled by the browser. An empty or
+damaged existing file raises an error. Inspect it before removing it.

@@ -187,7 +187,7 @@ impl<'a> Recovery<'a> {
         }
 
         let nshards = self.table.shard_count();
-        let mut slab = Vec::with_capacity(SLAB_BYTES.min(length as usize));
+        let mut slab = Vec::with_capacity(length.min(SLAB_BYTES as u64) as usize);
         let mut carry = 0usize;
         let mut frames: Vec<(usize, usize, u32)> = Vec::new();
         let mut mutated = false;
@@ -195,7 +195,7 @@ impl<'a> Recovery<'a> {
 
         while valid_end < length {
             let file_pos = valid_end + carry as u64;
-            let to_read = ((length - file_pos) as usize).min(SLAB_BYTES.saturating_sub(carry));
+            let to_read = (length - file_pos).min(SLAB_BYTES.saturating_sub(carry) as u64) as usize;
             if to_read > 0 {
                 slab.resize(carry + to_read, 0);
                 file.read_exact(&mut slab[carry..carry + to_read])?;
@@ -213,9 +213,7 @@ impl<'a> Recovery<'a> {
                     break;
                 }
                 let (frame_len, crc) = crate::journal::parse_frame_header(&slab[off..off + HDR])?;
-                let payload_len = usize::try_from(frame_len)
-                    .map_err(|_| invalid("journal frame does not fit this address space"))?;
-                if payload_len > rem - HDR {
+                if frame_len > (rem - HDR) as u64 {
                     let frame_end = valid_end
                         .checked_add((off + HDR) as u64)
                         .and_then(|v| v.checked_add(frame_len));
@@ -230,6 +228,9 @@ impl<'a> Recovery<'a> {
                         // Oversized frame (> SLAB_BYTES): stream via existing bounded
                         // `byte_recovery::visit` instead of growing `slab` to `payload_len`.
                         let frame_end = frame_end.unwrap();
+                        let payload_len = usize::try_from(frame_len).map_err(|_| {
+                            invalid("journal frame does not fit this address space")
+                        })?;
                         file.seek(SeekFrom::Start(valid_end + HDR as u64))?;
                         let mut waiting = HashMap::new();
                         byte_recovery::visit(file, payload_len, crc, &mut self.window, |op| {
@@ -250,6 +251,8 @@ impl<'a> Recovery<'a> {
                     }
                     break;
                 }
+                // The entire payload fits in the current slab.
+                let payload_len = frame_len as usize;
                 frames.push((off + HDR, payload_len, crc));
                 off += HDR + payload_len;
             }

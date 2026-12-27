@@ -340,3 +340,27 @@ fn parallel_recovery_survives_sigkill() {
         );
     }
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn parallel_recovery_truncates_incomplete_frame_larger_than_u32() {
+    let dir = TempDir::new("wide-tail");
+    let path = dir.0.join("state.wal");
+    let open = || PersistentStore::<false>::open_with_shards(&dir.0, 4);
+    {
+        let db = open().unwrap();
+        db.put(b"live", b"value", None).unwrap();
+        db.durability_barrier().unwrap();
+    }
+    let mut file = OpenOptions::new().append(true).open(&path).unwrap();
+    let end = file.metadata().unwrap().len();
+    let length = 1u64 << 32;
+    file.write_all(&length.to_le_bytes()).unwrap();
+    file.write_all(&(!length).to_le_bytes()).unwrap();
+    file.write_all(&[0; 4]).unwrap();
+    // Sparse extension leaves exactly 4 GiB after the eight-byte WAL magic.
+    file.set_len(length + 8).unwrap();
+    drop(file);
+    assert_eq!(get_val(&open().unwrap(), b"live").unwrap(), b"value");
+    assert_eq!(fs::metadata(path).unwrap().len(), end);
+}
