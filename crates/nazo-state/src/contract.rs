@@ -19,20 +19,6 @@ pub struct EntryRef<'a, V: ?Sized> {
     pub value: &'a V,
     pub expires_at: Option<Instant>,
 }
-impl<'a, V: ?Sized> EntryRef<'a, V> {
-    /// Borrow a value without resident allocation, access or eviction metadata.
-    pub fn borrowed(value: &'a V, expires_at: Option<Instant>) -> Self {
-        Self {
-            value,
-            expires_at,
-            allocated_bytes: 0,
-            no_evict: false,
-            access_word: 0,
-            access: None,
-        }
-    }
-}
-
 impl<V: ?Sized> Copy for EntryRef<'_, V> {}
 impl<V: ?Sized> Clone for EntryRef<'_, V> {
     fn clone(&self) -> Self {

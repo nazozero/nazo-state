@@ -24,6 +24,7 @@ json = ["dep:serde_json", "dep:serde", "dep:serde_json_path", "serde_json/preser
 postcard-codec = ["dep:serde", "dep:postcard"]
 persistence = ["web-time/serde", "dep:rtrb", "dep:crc32fast", "dep:rustix", "dep:serde", "dep:postcard"]
 fixed-clock = ["persistence"]
+disk = ["persistence"]
 
 [dependencies]
 rtrb = { workspace = true, optional = true }

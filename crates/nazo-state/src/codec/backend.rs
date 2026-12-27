@@ -6,11 +6,6 @@ use std::io;
 
 type BytesEntry<'a> = Option<EntryRef<'a, [u8]>>;
 
-/// Wire operations behind [`crate::TypedStore`]. Backends own synchronization
-/// and publication. Borrowed rows live only through the callback. Batch reads
-/// preserve input order and repeats. Transactions reject duplicate keys before
-/// invoking the callback and publish all changes together. Expired rows are
-/// absent, and a failed field edit must preserve the original value and TTL.
 pub trait Backend {
     fn read_bytes<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R>;
     fn read_many_bytes<R>(

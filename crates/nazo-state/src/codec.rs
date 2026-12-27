@@ -4,7 +4,7 @@ mod backend;
 mod decimal;
 use crate::time::{Duration, Instant};
 use crate::{ByteStore, Change, EntryRef};
-pub use backend::Backend;
+use backend::Backend;
 pub use decimal::DecimalI64;
 use std::io;
 use std::marker::PhantomData;
@@ -251,11 +251,11 @@ impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
     /// Atomically modify a fixed-width field at a byte offset in the wire schema.
     /// The caller supplies the offset and field encoding. An absent or expired key
     /// returns false. An invalid range, callback error or panic leaves the original
-    /// bytes intact. The full codec is skipped. Unrelated bytes and the deadline
-    /// are preserved. The callback must not re-enter the collection.
-    /// ByteStore preserves the allocation and saves only the field for rollback.
-    /// PersistentStore journals the entire resulting value. On a journal or
+    /// bytes intact. Only the chosen field is saved for rollback; the full codec is
+    /// skipped. Unrelated bytes, the allocation and deadline are preserved.
+    /// Durable views journal the entire resulting value. On a journal or subsequent
     /// health-check error, recovery follows the store's ordinary commit protocol.
+    /// The callback runs under the shard lock and must not re-enter the collection.
     pub fn update_field<const N: usize>(
         &self,
         key: &K,
@@ -326,7 +326,7 @@ impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
         self.bytes.ttl_bytes(key.encode()?.as_ref())
     }
 
-    /// Change the deadline of a live key without invoking the value codec.
+    /// Change the deadline of a live key without decoding or copying its value.
     pub fn expire(&self, key: &K, at: Option<Instant>) -> io::Result<bool> {
         self.bytes.expire_bytes(key.encode()?.as_ref(), at)
     }
@@ -359,7 +359,7 @@ impl<K: Codec + ?Sized, V: Codec, B: Backend> TypedStore<K, V, B> {
         key: &K,
         edit: impl for<'a> FnOnce(Option<TypedEntry<V::View<'a>>>) -> io::Result<(Change<V>, R)>,
     ) -> io::Result<R> {
-        // The backend runs the closure under its write guard. A codec may fail
+        // The backend runs the closure under its shard guard. A codec may fail
         // before the edit is invoked, or after it has produced an arbitrary R.
         // Keep both owners in this frame so dropping them can safely use the store.
         let mut pending = Some(edit);
@@ -399,7 +399,7 @@ impl<K: Codec + ?Sized, V: Codec, B: Backend> TypedStore<K, V, B> {
                     let (changes, result) = pending.take().unwrap()(entries)?;
                     returned = Some(result);
                     // In a rejected transaction, later application-owned values
-                    // have not entered a codec. Retire them outside the backend guard.
+                    // have not entered a codec. Retire them outside all shard locks.
                     let changes = remaining.insert(changes.into_iter());
                     try_array(|_| encode_change(changes.next().unwrap(), V::into_encoded))
                 };
@@ -465,3 +465,6 @@ fn try_array<const N: usize, T>(mut get: impl FnMut(usize) -> io::Result<T>) -> 
     }
     Ok(slots.map(Option::unwrap))
 }
+
+#[cfg(all(feature = "disk", any(unix, windows)))]
+pub use backend::Backend as TypedBackend;

@@ -60,3 +60,8 @@ mod replay_prefix_tests;
 #[cfg(test)]
 #[path = "../../tests/unit/durable.rs"]
 mod tests;
+
+#[cfg(all(feature = "disk", any(unix, windows)))]
+mod disk;
+#[cfg(all(feature = "disk", any(unix, windows)))]
+pub use disk::DiskStore;

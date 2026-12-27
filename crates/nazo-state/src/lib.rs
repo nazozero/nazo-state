@@ -48,9 +48,7 @@ pub use byte_memory::{
 #[cfg(feature = "key-watch")]
 #[doc(hidden)]
 pub use byte_memory::{KeyObserver, KeyPublication, KeyWatch};
-pub use codec::{
-    Backend as TypedBackend, Codec, DecimalI64, OwnedBytes, TypedEntry, TypedSnapshot, TypedStore,
-};
+pub use codec::{Codec, DecimalI64, OwnedBytes, TypedEntry, TypedSnapshot, TypedStore};
 pub use contract::{
     Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, SweepStats, TooManyKeys,
     TooManyWriteKeys, TransactionEdit, default_shard_count,
@@ -78,3 +76,8 @@ mod clock;
 pub use clock::FixedClock;
 #[cfg(all(feature = "persistence", target_family = "wasm", target_os = "unknown"))]
 pub use durable::BrowserWal;
+
+#[cfg(all(feature = "disk", any(unix, windows)))]
+pub use codec::TypedBackend;
+#[cfg(all(feature = "disk", any(unix, windows)))]
+pub use durable::DiskStore;

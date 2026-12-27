@@ -1,116 +1,321 @@
-//! Exercise both public views over one file-backed fixture.
-#![cfg(all(feature = "persistence", not(target_family = "wasm")))]
+//! Independent disk ownership, visibility and recovery through the public APIs.
+#![cfg(all(feature = "disk", any(unix, windows)))]
 
-#[path = "support/disk.rs"]
-mod disk;
-use disk::Disk;
-use nazo_state::{Change, DecimalI64, TypedStore, native::Native};
-use std::{fs, io, sync::Arc, time::SystemTime};
+use nazo_state::{
+    Change, DecimalI64, DiskStore, TransactionEdit, TypedStore,
+    native::{Native, NativeBackend},
+};
+use std::{
+    env, fs,
+    io::{self, Seek, SeekFrom, Write},
+    path::Path,
+    process::{self, Command},
+    sync::Arc,
+    time::{Duration, Instant, SystemTime},
+};
 
-fn test_dir(name: &str) -> io::Result<std::path::PathBuf> {
+fn with_dir(name: &str, run: impl FnOnce(&Path) -> io::Result<()>) -> io::Result<()> {
     let nonce = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = std::env::temp_dir().join(format!("nazo-disk-{name}-{}-{nonce}", std::process::id()));
+    let dir = env::temp_dir().join(format!("nazo-disk-{name}-{}-{nonce}", process::id()));
     fs::create_dir(&dir)?;
-    Ok(dir)
+    run(&dir)?;
+    fs::remove_dir_all(dir)
 }
 
 #[test]
-fn native_and_typed_views_reopen_one_file_index() -> io::Result<()> {
-    let dir = test_dir("reopen")?;
-    {
-        let store = Arc::new(Disk::open(&dir)?);
-        let db = Native::new(store.as_ref());
-        let typed = TypedStore::<str, DecimalI64, _>::from_bytes(store.clone());
-        typed.set("a", &DecimalI64(40))?;
-        assert_eq!(db.incr(b"a", 2)?, 42);
-        assert!(db.expire(b"a", 3600)?);
-        typed.transaction(["a", "b"], |[a, b]| {
-            let a = a.unwrap();
-            assert_eq!(a.value, 42);
-            assert!(b.is_none());
-            Ok((
-                [
-                    Change::until(DecimalI64(41), a.expires_at.unwrap()),
-                    Change::set(DecimalI64(1)),
-                ],
-                (),
-            ))
-        })?;
-        assert_eq!(db.hset(b"h", b"field", b"before")?, 1);
-        assert_eq!(db.hset(b"h", b"field", b"after")?, 0);
-        db.set(b"h2", b"string")?;
-        assert!(db.hset(b"h2", b"field", b"x").is_err());
-        assert_eq!(db.get(b"h2")?, Some(b"string".to_vec()));
-        db.mset(&[(b"", b""), (b"\xff", b"\xff\0"), (b"old", b"value")])?;
-        assert!(db.expire(b"old", 0)?);
-        assert!(db.del(b"h2")?);
-        typed.read_many(&["b", "old", "b"], |rows| {
-            assert_eq!(rows.get(0)?, Some(1));
-            assert_eq!(rows.get(1)?, None);
-            assert_eq!(rows.get(2)?, Some(1));
-            Ok(())
-        })?;
+fn native_and_typed_views_reopen_the_same_rows() -> io::Result<()> {
+    with_dir("views", |dir| {
+        {
+            let store = Arc::new(DiskStore::open(dir)?);
+            let db = Native::new(store.as_ref());
+            let typed = TypedStore::<str, DecimalI64, _>::from_bytes(store.clone());
+            typed.set("a", &DecimalI64(40))?;
+            assert_eq!(db.incr(b"a", 2)?, 42);
+            assert!(!db.persist(b"a")?);
+            assert!(db.expire(b"a", 3600)?);
+            typed.transaction(["a", "b"], |[a, b]| {
+                let a = a.unwrap();
+                assert_eq!(a.value, 42);
+                assert!(b.is_none());
+                Ok((
+                    [
+                        Change::until(DecimalI64(41), a.expires_at.unwrap()),
+                        Change::set(DecimalI64(1)),
+                    ],
+                    (),
+                ))
+            })?;
+            assert_eq!(db.hset(b"h", b"field", b"before")?, 1);
+            assert_eq!(db.hset(b"h", b"field", b"after")?, 0);
+            assert!(db.hset(b"a", b"field", b"x").is_err());
+            db.mset(&[
+                (b"", b""),
+                (b"\xff", b"first"),
+                (b"\xff", b"\xff\0"),
+                (b"old", b"value"),
+            ])?;
+            assert!(db.expire(b"old", 0)?);
+            typed.read_many(&["b", "old", "b"], |rows| {
+                assert_eq!(rows.get(0)?, Some(1));
+                assert_eq!(rows.get(1)?, None);
+                assert_eq!(rows.get(2)?, Some(1));
+                Ok(())
+            })?;
+        }
+        let db = Native::new(DiskStore::open(dir)?);
+        assert_eq!(
+            db.mget(&[b"a", b"b", b"old"])?,
+            [Some(b"41".to_vec()), Some(b"1".to_vec()), None]
+        );
+        assert!(db.pttl(b"a")? > 0);
+        assert_eq!(db.get(b"")?, Some(vec![]));
+        assert_eq!(db.get(b"\xff")?, Some(vec![255, 0]));
+        assert_eq!(db.hget(b"h", b"field")?, Some(b"after".to_vec()));
+        Ok(())
+    })
+}
+
+#[test]
+fn rejected_edits_never_reach_the_log() -> io::Result<()> {
+    with_dir("rollback", |dir| {
+        let typed = TypedStore::<str, DecimalI64, _>::from_bytes(Arc::new(DiskStore::open(dir)?));
+        typed.set("n", &DecimalI64(41))?;
+        let file = dir.join("state.wal");
+        let before = fs::metadata(&file)?.len();
         assert!(
             typed
-                .transaction::<2, ()>(["a", "a"], |_| panic!("duplicate"))
+                .transaction::<2, ()>(["n", "n"], |_| panic!("duplicate"))
                 .is_err()
         );
         let error = typed
-            .update_field::<1>("a", 0, |field| {
+            .update_field::<1>("n", 0, |field| {
                 field[0] = b'9';
                 Err(io::ErrorKind::InvalidData.into())
             })
             .unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
-        // Fail publication after both new payloads have been appended.
-        let before = fs::metadata(dir.join("data"))?.len();
-        fs::create_dir(dir.join("index.tmp"))?;
         assert!(
             typed
-                .transaction(["a", "b"], |_| Ok((
-                    [Change::set(DecimalI64(0)), Change::set(DecimalI64(42))],
-                    ()
-                )))
+                .raw()
+                .native_transaction(&[b"n", b"missing"], |_| {
+                    Ok((
+                        vec![Change::Delete.into(), TransactionEdit::Expiration(None)],
+                        (),
+                    ))
+                })
                 .is_err()
         );
-        assert_eq!(fs::metadata(dir.join("data"))?.len(), before + 3);
-        assert_eq!(
-            db.mget(&[b"a", b"b"])?,
-            [Some(b"41".to_vec()), Some(b"1".to_vec())]
-        );
-    }
-    {
-        let db = Native::new(Disk::open(&dir)?);
-        assert_eq!(db.get(b"a")?.as_deref(), Some(&b"41"[..]));
-        assert_eq!(db.get(b"b")?.as_deref(), Some(&b"1"[..]));
-        assert!(db.pttl(b"a")? > 0);
-        assert_eq!(db.get(b"old")?, None);
-        assert_eq!(db.get(b"h2")?, None);
-        assert_eq!(db.get(b"")?, Some(vec![]));
-        assert_eq!(db.get(b"\xff")?, Some(vec![255, 0]));
-        assert_eq!(db.hget(b"h", b"field")?, Some(b"after".to_vec()));
-    }
-    fs::remove_dir_all(dir)
+        assert_eq!(typed.read("n", |v| v)?, Some(41));
+        assert_eq!(fs::metadata(file)?.len(), before);
+        Ok(())
+    })
 }
 
 #[test]
-fn reads_only_fetch_the_selected_payload() -> io::Result<()> {
-    let dir = test_dir("truncate")?;
-    {
-        let db = Native::new(Disk::open(&dir)?);
-        db.set(b"a", b"41")?;
-        db.set(b"last", b"payload")?;
-        let data = fs::File::options().write(true).open(dir.join("data"))?;
-        data.set_len(data.metadata()?.len() - 1)?;
-        assert_eq!(db.get(b"a")?, Some(b"41".to_vec()));
-        // A truncated payload is an I/O error, never a cache hit or a missing key.
+fn compaction_retains_live_rows_deadlines_and_writer_lock() -> io::Result<()> {
+    with_dir("compact", |dir| {
+        let file = dir.join("state.wal");
+        {
+            let store = DiskStore::open(dir)?;
+            let db = Native::new(&store);
+            let large = vec![1; 65536];
+            db.mset(&[(b"key", &large), (b"expired", &large), (b"deleted", &large)])?;
+            assert!(db.del(b"deleted")?);
+            store.native_transaction(&[b"key", b"expired"], |_| {
+                Ok((
+                    vec![
+                        Change::until(b"live".to_vec(), Instant::now() + Duration::from_secs(3600))
+                            .into(),
+                        TransactionEdit::Expiration(Some(Instant::now())),
+                    ],
+                    (),
+                ))
+            })?;
+            store.compact()?;
+            assert!(fs::metadata(file)?.len() < large.len() as u64);
+            assert!(
+                matches!(DiskStore::open(dir), Err(e) if e.kind() == io::ErrorKind::WouldBlock)
+            );
+            assert_eq!(db.get(b"key")?, Some(b"live".to_vec()));
+            db.set(b"tail", b"after")?;
+        }
+        let db = Native::new(DiskStore::open(dir)?);
         assert_eq!(
-            db.get(b"last").unwrap_err().kind(),
-            io::ErrorKind::UnexpectedEof
+            db.mget(&[b"key", b"expired", b"deleted", b"tail"])?,
+            [Some(b"live".to_vec()), None, None, Some(b"after".to_vec())]
         );
+        assert!(db.pttl(b"key")? > 0);
+        Ok(())
+    })
+}
+
+#[test]
+fn torn_last_batch_is_discarded_as_one_unit() -> io::Result<()> {
+    with_dir("torn", |dir| {
+        let file = dir.join("state.wal");
+        let db = Native::new(DiskStore::open(dir)?);
+        db.set(b"a", b"one")?;
+        let prefix = fs::metadata(&file)?.len();
+        db.mset(&[(b"a", b"two"), (b"b", b"three")])?;
+        drop(db);
+        let bytes = fs::read(&file)?;
+        for end in [prefix as usize + 1, bytes.len() - 1] {
+            fs::write(&file, &bytes[..end])?;
+            let db = Native::new(DiskStore::open(dir)?);
+            assert_eq!(db.mget(&[b"a", b"b"])?, [Some(b"one".to_vec()), None]);
+            assert_eq!(fs::metadata(&file)?.len(), prefix);
+        }
+        Ok(())
+    })
+}
+
+#[test]
+fn selected_payload_and_recovery_both_detect_corruption() -> io::Result<()> {
+    with_dir("crc", |dir| {
+        let file = dir.join("state.wal");
+        let db = Native::new(DiskStore::open(dir)?);
+        db.set(b"a", b"one")?;
+        let payload = b"selected-payload";
+        db.set(b"b", payload)?;
+        let bytes = fs::read(&file)?;
+        let pos = bytes
+            .windows(payload.len())
+            .position(|v| v == payload)
+            .unwrap();
+        let mut data = fs::File::options().write(true).open(&file)?;
+        data.seek(SeekFrom::Start(pos as u64))?;
+        data.write_all(&[payload[0] ^ 1])?;
+        drop(data);
+        assert_eq!(db.get(b"a")?, Some(b"one".to_vec()));
+        assert_eq!(db.get(b"b").unwrap_err().kind(), io::ErrorKind::InvalidData);
+        drop(db);
+        assert!(matches!(DiskStore::open(dir), Err(e) if e.kind() == io::ErrorKind::InvalidData));
+        assert_eq!(fs::metadata(file)?.len(), bytes.len() as u64);
+        Ok(())
+    })
+}
+
+#[test]
+fn acknowledged_batch_survives_process_exit() -> io::Result<()> {
+    const CHILD: &str = "NAZO_DISK_EXIT_DIR";
+    if let Some(dir) = env::var_os(CHILD) {
+        let db = Native::new(DiskStore::open(Path::new(&dir))?);
+        db.mset(&[(b"a", b"one"), (b"b", b"two")])?;
+        process::exit(75);
     }
-    fs::remove_dir_all(dir)
+    with_dir("exit", |dir| {
+        let status = Command::new(env::current_exe()?)
+            .args(["--exact", "acknowledged_batch_survives_process_exit"])
+            .env(CHILD, dir)
+            .status()?;
+        assert_eq!(status.code(), Some(75));
+        let db = Native::new(DiskStore::open(dir)?);
+        assert_eq!(
+            db.mget(&[b"a", b"b"])?,
+            [Some(b"one".to_vec()), Some(b"two".to_vec())]
+        );
+        Ok(())
+    })
+}
+
+#[test]
+fn concurrent_transactions_and_reads_observe_complete_pairs() -> io::Result<()> {
+    with_dir("threads", |dir| {
+        let typed = TypedStore::<str, u64, _>::from_bytes(Arc::new(DiskStore::open(dir)?));
+        std::thread::scope(|scope| {
+            for _ in 0..2 {
+                scope.spawn(|| {
+                    for _ in 0..16 {
+                        typed
+                            .transaction(["a", "b"], |[a, b]| {
+                                let n = a.map_or(0, |v| v.value);
+                                assert_eq!(n, b.map_or(0, |v| v.value));
+                                Ok(([Change::set(n + 1), Change::set(n + 1)], ()))
+                            })
+                            .unwrap();
+                        typed
+                            .read_many(&["a", "b"], |rows| {
+                                assert_eq!(rows.get(0)?, rows.get(1)?);
+                                Ok(())
+                            })
+                            .unwrap();
+                    }
+                });
+            }
+        });
+        assert_eq!(typed.read("a", |v| v)?, Some(32));
+        Ok(())
+    })
+}
+
+#[test]
+fn store_formats_reject_each_other_without_changing_the_root() -> io::Result<()> {
+    use nazo_state::DurableStore;
+    for disk in [true, false] {
+        with_dir("format", |dir| {
+            if disk {
+                drop(DiskStore::open(dir)?)
+            } else {
+                drop(DurableStore::open(dir)?)
+            }
+            let root = dir.join("state.wal");
+            let before = fs::read(&root)?;
+            if disk {
+                assert!(DurableStore::open(dir).is_err())
+            } else {
+                assert!(DiskStore::open(dir).is_err())
+            }
+            assert_eq!(fs::read(root)?, before);
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
+#[test]
+fn renewing_a_large_value_only_appends_metadata() -> io::Result<()> {
+    with_dir("renew", |dir| {
+        let root = dir.join("state.wal");
+        let value = vec![7; 128 * 1024];
+        {
+            let db = Native::new(DiskStore::open(dir)?);
+            db.set(b"k", &value)?;
+            let size = fs::metadata(&root)?.len();
+            assert!(db.expire(b"k", 600)?);
+            assert!(db.persist(b"k")?);
+            assert!(!db.persist(b"k")?);
+            assert!(fs::metadata(root)?.len() - size < 128);
+        }
+        let db = Native::new(DiskStore::open(dir)?);
+        assert_eq!(db.ttl(b"k")?, -1);
+        assert_eq!(db.get(b"k")?, Some(value));
+        Ok(())
+    })
+}
+
+#[test]
+fn incomplete_compaction_never_supersedes_the_live_file() -> io::Result<()> {
+    with_dir("compact-fail", |dir| {
+        let store = DiskStore::open(dir)?;
+        let db = Native::new(&store);
+        db.set(b"a", b"first")?;
+        let tmp = dir.join("disk.tmp");
+        fs::create_dir(&tmp)?;
+        assert!(store.compact().is_err());
+        db.set(b"b", b"second")?;
+        drop(store);
+        fs::remove_dir(&tmp)?;
+        fs::write(&tmp, b"unfinished")?;
+        let store = DiskStore::open(dir)?;
+        store.compact()?;
+        let db = Native::new(store);
+        assert_eq!(
+            db.mget(&[b"a", b"b"])?,
+            [Some(b"first".to_vec()), Some(b"second".to_vec())]
+        );
+        Ok(())
+    })
 }

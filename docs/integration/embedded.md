@@ -24,22 +24,47 @@ Integer codecs use fixed-width little-endian bytes. Strings use UTF-8 and valida
 
 Rust object addresses, capacity, custom destructors and application-defined equality have no persisted representation here. A record is identified by its encoded key, including its length. Formats that admit several encodings for a logically equal key must canonicalize keys before writing. Applications control their schema on reopen and across host languages.
 
-## Attaching an independent backend
+## Disk-resident values
 
-Implement `nazo_state::TypedBackend` for the byte operations used by
-`TypedStore::<K, V, _>::from_bytes(Arc::clone(&store))`. Implement
-`nazo_state::native::NativeBackend` on the same owner to use
-`Native::new(store.as_ref())`. The views share wire bytes, deadlines and
-publication boundaries. Use `EntryRef::borrowed` for rows without resident
-allocation or eviction metadata. The backend owns the lifetime of those bytes
-and must keep them valid until the callback returns.
+Enable the optional `disk` feature on Unix or Windows. Open one dedicated
+directory per store and share the handle between typed and native callers.
 
-The [disk contract test](../../crates/nazo-state/tests/disk_contract.rs)
-uses an in-memory offset index and reads selected payloads from a file.
-Hash edits exercise the encoded fallback. The fixture replaces its index on
-commit and tests reopen after failed publication. It has no compaction,
-multi-process locking or power-loss guarantees. Its files are private to the
-test and cannot be opened by the WAL recovery code.
+```rust
+use nazo_state::{DecimalI64, DiskStore, TypedStore, native::Native};
+use std::sync::Arc;
+
+fn main() -> std::io::Result<()> {
+    let store = Arc::new(DiskStore::open("counts.disk")?);
+    let counts = TypedStore::<str, DecimalI64, _>::from_bytes(Arc::clone(&store));
+    let db = Native::new(store.as_ref());
+    counts.set("visits", &DecimalI64(40))?;
+    assert_eq!(db.incr(b"visits", 2)?, 42);
+    assert_eq!(counts.read("visits", |n| n)?, Some(42));
+    Ok(())
+}
+```
+
+Keys, offsets, lengths, checksums and deadlines stay in memory. Reads fetch the
+selected values from the file, which the OS may cache. Finish each callback
+before re-entering the store. A blind SET or MSET skips the previous value.
+A TTL change records only metadata. Encoded container edits can rewrite a whole
+value. A typed field edit reads a private copy and appends the entire replacement,
+preserving the other bytes and deadline. In-place allocation guarantees apply
+only to resident values. Transactions support value, expiration and touch edits.
+
+One writer appends and syncs each changed batch before publishing it. After a
+write or sync failure, close all handles and reopen to resolve the last batch.
+Opening scans the log, checks each frame and discards an incomplete final frame.
+Budget temporary memory for the largest frame. Call `store.compact()?` to
+reclaim space from superseded, deleted and expired values. Compaction holds
+writers, builds a second index and replaces the file after syncing the live rows.
+
+This embedded format reserves `state.wal` and `disk.tmp`. Use a separate directory
+from the TCP service and existing persistent stores. There is no automatic
+migration. The [contract tests](../../crates/nazo-state/tests/disk_contract.rs)
+exercise both views, recovery and failure handling. With this feature enabled,
+other backends can implement `TypedBackend` and `native::NativeBackend` and use
+`EntryRef::borrowed` to expose a row for the duration of a callback.
 
 ## Atomic operations and expiration
 

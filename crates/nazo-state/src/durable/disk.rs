@@ -1,0 +1,202 @@
+//! A disk-resident value log. An upgradable guard serializes blind appends
+//! and compaction while readers use the previous index. Read-modify-write
+//! holds an exclusive guard from its TTL observation through publication.
+use super::{WalOp, invalid};
+use crate::journal::{self, DirectoryLock, FRAME_HEADER_LEN, WAL_NAME};
+use parking_lot::{RwLock, RwLockUpgradableReadGuard};
+use std::fs::{self, File};
+use std::io::{self, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+use std::time::{Instant, SystemTime};
+
+mod backend;
+mod index;
+
+use index::Index;
+
+// Share the root filename so a different engine cannot silently create a
+// second database here. Only the frame and record codecs are shared.
+const MAGIC: &[u8; 8] = b"NZSTDSK1";
+
+struct State {
+    writer: File,
+    end: u64,
+    index: Index,
+    failed: bool,
+}
+
+impl State {
+    fn install(path: &Path, mut writer: File, index: Index) -> io::Result<Self> {
+        let end = writer.seek(SeekFrom::End(0))?;
+        journal::open_directory(path)?.sync_all()?;
+        Ok(Self {
+            writer,
+            end,
+            index,
+            failed: false,
+        })
+    }
+
+    fn healthy(&self) -> io::Result<&Index> {
+        if self.failed {
+            return Err(io::Error::other("reopen disk store after failed commit"));
+        }
+        Ok(&self.index)
+    }
+
+    fn append(&self, frame: &mut [u8]) -> io::Result<()> {
+        journal::seal_frame(frame);
+        (&self.writer).write_all(frame)?;
+        self.writer.sync_data()
+    }
+
+    fn publish(&mut self, appended: io::Result<()>, frame: &[u8], clock: Clock) -> io::Result<()> {
+        self.failed = true;
+        appended?;
+        self.index.apply(frame, self.end, clock)?;
+        self.end += frame.len() as u64;
+        self.failed = false;
+        Ok(())
+    }
+}
+
+/// Synchronously committed embedded backend with a resident key/offset index.
+/// Use a dedicated directory. Values are fetched from the file on demand.
+/// Use [`Self::compact`] to reclaim old versions. A failed append or sync
+/// requires closing all handles and reopening the directory.
+pub struct DiskStore {
+    state: RwLock<State>,
+    dir: PathBuf,
+    _lock: DirectoryLock,
+}
+
+impl DiskStore {
+    /// Exclusively open a store, verifying frames and trimming only a torn tail.
+    pub fn open(dir: impl AsRef<Path>) -> io::Result<Self> {
+        let (dir, lock) = journal::lock_directory(dir.as_ref())?;
+        let path = dir.join(WAL_NAME);
+        let (writer, index) = match File::options().read(true).write(true).open(&path) {
+            Ok(mut file) => {
+                let mut index = Index::new(&path)?;
+                index.recover(&mut file)?;
+                file.sync_all()?;
+                (file, index)
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                if dir.join(journal::fixed::DIR).try_exists()?
+                    || dir.join(".nazo-parts/base").try_exists()?
+                {
+                    return Err(invalid("use a dedicated disk store directory"));
+                }
+                let (temp, file) = fresh(&dir)?;
+                file.sync_all()?;
+                fs::rename(temp, &path)?;
+                (file, Index::new(&path)?)
+            }
+            Err(e) => return Err(e),
+        };
+        let state = State::install(&dir, writer, index)?;
+        Ok(Self {
+            state: RwLock::new(state),
+            dir,
+            _lock: lock,
+        })
+    }
+
+    fn read<R>(&self, f: impl FnOnce(&Index) -> io::Result<R>) -> io::Result<R> {
+        f(self.state.read().healthy()?)
+    }
+
+    fn put_frame(&self, mut frame: Vec<u8>) -> io::Result<()> {
+        let state = self.state.upgradable_read();
+        state.healthy()?;
+        let appended = state.append(&mut frame);
+        RwLockUpgradableReadGuard::upgrade(state).publish(appended, &frame, Clock::now())
+    }
+
+    fn write<R>(
+        &self,
+        prepare: impl FnOnce(&Index, Clock) -> io::Result<(Vec<u8>, R)>,
+    ) -> io::Result<R> {
+        let mut state = self.state.write();
+        let clock = Clock::now();
+        let (mut frame, result) = prepare(state.healthy()?, clock)?;
+        if !frame.is_empty() {
+            let appended = state.append(&mut frame);
+            state.publish(appended, &frame, clock)?;
+        }
+        Ok(result)
+    }
+
+    /// Rewrite live records one at a time, then atomically install the synced
+    /// file. Writers wait for the rewrite. Readers can still use the old file.
+    pub fn compact(&self) -> io::Result<()> {
+        let guard = self.state.upgradable_read();
+        let old = guard.healthy()?;
+        let (temp, mut file) = fresh(&self.dir)?;
+        let mut index = Index::new(&temp)?;
+        let clock = Clock::now();
+        let mut end = MAGIC.len() as u64;
+        for (key, pos) in &old.rows {
+            if !pos.live(clock.mono) {
+                continue;
+            }
+            let value = pos.load(&old.file)?;
+            let op = super::put_operation(key, &value, pos.deadline, || Ok(clock.times()))?;
+            let mut frame = encode(&[op])?;
+            journal::seal_frame(&mut frame);
+            file.write_all(&frame)?;
+            index.apply(&frame, end, clock)?;
+            end += frame.len() as u64;
+        }
+        file.sync_all()?;
+        let mut state = RwLockUpgradableReadGuard::upgrade(guard);
+        fs::rename(temp, self.dir.join(WAL_NAME))?;
+        state.failed = true;
+        let next = State::install(&self.dir, file, index)?;
+        let retired = std::mem::replace(&mut *state, next);
+        drop(state);
+        drop(retired);
+        Ok(())
+    }
+}
+
+fn fresh(dir: &Path) -> io::Result<(PathBuf, File)> {
+    let temp = dir.join("disk.tmp");
+    if temp.try_exists()? {
+        fs::remove_file(&temp)?;
+    }
+    let mut file = File::create_new(&temp)?;
+    file.write_all(MAGIC)?;
+    Ok((temp, file))
+}
+
+#[derive(Clone, Copy)]
+struct Clock {
+    mono: Instant,
+    wall: SystemTime,
+}
+impl Clock {
+    fn now() -> Self {
+        Self {
+            mono: Instant::now(),
+            wall: SystemTime::now(),
+        }
+    }
+    fn times(self) -> (SystemTime, Instant) {
+        (self.wall, self.mono)
+    }
+}
+
+fn encode(ops: &[WalOp<'_>]) -> io::Result<Vec<u8>> {
+    if ops.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut frame = vec![0; FRAME_HEADER_LEN];
+    postcard::to_io(ops, &mut frame).map_err(super::codec_error)?;
+    Ok(frame)
+}
+
+#[cfg(test)]
+#[path = "../../tests/unit/durable/disk.rs"]
+mod tests;
