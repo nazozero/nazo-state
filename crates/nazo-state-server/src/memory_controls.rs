@@ -22,20 +22,41 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(feature = "lua")]
+thread_local! {
+    static SCRIPT_OOM: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 #[derive(Default)]
 pub(crate) struct Pressure {
     oom: bool,
+    #[cfg(feature = "lua")]
+    previous_oom: bool,
     thread: std::marker::PhantomData<std::rc::Rc<()>>,
 }
 impl Pressure {
     pub(crate) fn enter(oom: bool) -> Self {
         Self {
             oom,
+            #[cfg(feature = "lua")]
+            previous_oom: oom && SCRIPT_OOM.with(|state| state.replace(true)),
             thread: Default::default(),
         }
     }
     pub(crate) fn oom(&self) -> bool {
         self.oom
+    }
+    #[cfg(feature = "lua")]
+    pub(crate) fn script_oom() -> bool {
+        SCRIPT_OOM.with(std::cell::Cell::get)
+    }
+}
+#[cfg(feature = "lua")]
+impl Drop for Pressure {
+    fn drop(&mut self) {
+        if self.oom {
+            SCRIPT_OOM.with(|state| state.set(self.previous_oom));
+        }
     }
 }
 

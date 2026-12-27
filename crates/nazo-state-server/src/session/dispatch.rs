@@ -25,6 +25,8 @@ pub(crate) struct Command<'a, E> {
     pub db: &'a E,
     pub args: Args<'a>,
     pub slot: usize,
+    /// True only for a TCP command after the configured cluster router admitted it.
+    pub cluster_routed: bool,
 }
 
 #[cfg(feature = "replication")]
@@ -87,21 +89,32 @@ impl Session {
     #[inline]
     pub(crate) fn replica_permits(
         &mut self,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))] db: &impl Engine,
         waiters: &Waiters,
         args: Args<'_>,
         out: &mut Vec<u8>,
-    ) -> bool {
+    ) -> io::Result<bool> {
         let start = out.len();
+        #[cfg(feature = "lua")]
+        if waiters.follower.active() && crate::scripting::is_invocation(args.at(0)) {
+            if let Some(reason) = crate::scripting::replica_script_rejection(db, waiters, args)? {
+                self.poison();
+                crate::resp::error(out, reason);
+                diagnostics::rejected(args, &out[start..]);
+                return Ok(false);
+            }
+            return Ok(true);
+        }
         if waiters.follower.active() && crate::commands::replica_write(args) {
             self.reject_replica_write(out);
         } else if !waiters.follower.permits(args) {
             self.poison();
             crate::resp::error(out, crate::replication::follower::STALE_ERROR);
         } else {
-            return true;
+            return Ok(true);
         }
         diagnostics::rejected(args, &out[start..]);
-        false
+        Ok(false)
     }
 
     #[inline]
@@ -111,14 +124,15 @@ impl Session {
         waiters: &Waiters,
         args: Args<'_>,
         out: &mut Vec<u8>,
-    ) -> io::Result<bool> {
-        if waiters.memory.preflight(db, waiters)?.oom() && self.deny_oom(args) {
+    ) -> io::Result<Option<crate::memory_controls::Pressure>> {
+        let pressure = waiters.memory.preflight(db, waiters)?;
+        if pressure.oom() && self.deny_oom(db, waiters, args)? {
             let start = out.len();
             self.reject_oom(args, out);
             diagnostics::rejected(args, &out[start..]);
-            return Ok(false);
+            return Ok(None);
         }
-        Ok(true)
+        Ok(Some(pressure))
     }
 
     /// Admission stays live in the caller until it registers a wait or finishes the reply.
@@ -131,7 +145,12 @@ impl Session {
         #[cfg(feature = "replication")] history: Option<History<'_>>,
         reply: &mut impl Reply,
     ) -> io::Result<(bool, bool)> {
-        let Command { db, args, slot } = command;
+        let Command {
+            db,
+            args,
+            slot,
+            cluster_routed,
+        } = command;
         let mut scratch = [0; 32];
         let word = engine::command_word(args.at(0), &mut scratch);
         let plain = self.transaction.is_none()
@@ -154,21 +173,30 @@ impl Session {
         let mut reply_start = start;
         let mut result = Ok(false);
         if !plain {
-            if let Some(transaction) = self.transaction(db, args, out, delivery, slot) {
+            if let Some(transaction) =
+                self.transaction(db, args, out, delivery, slot, cluster_routed)
+            {
                 control = true;
                 result = transaction.map(|()| false);
                 if result.is_err() {
                     reply_start = out.len();
                 }
             } else {
-                control = self.control(db, args, out, delivery, slot)?;
+                control = self.control(db, args, out, delivery, slot, cluster_routed)?;
             }
         }
         if !control {
             let version = self.version;
-            result = engine::execute_observed(&named, args, word, out, version, |out, value| {
-                direct = reply.emit(out, value, version);
-            });
+            result = engine::execute_observed::<true, _>(
+                &named,
+                args,
+                word,
+                out,
+                version,
+                |out, value| {
+                    direct = reply.emit(out, value, version);
+                },
+            );
         }
         let result = result.or_else(|error| reply.failed(out, reply_start, error));
         #[cfg(feature = "replication")]

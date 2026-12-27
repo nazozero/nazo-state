@@ -77,6 +77,12 @@ pub struct EvictionCandidate {
 /// Store-local allocation and access controls. Atomic totals are safe to read
 /// while a transaction holds row guards; row inspection must use its own view.
 pub trait MemoryIntrospection {
+    /// Physical shard of a key, including absent keys. The number is local to
+    /// this store, stable for its lifetime and computed without taking a row lock.
+    /// Backends without independent shards may leave the placement unknown.
+    fn key_shard(&self, _key: &[u8]) -> Option<usize> {
+        None
+    }
     fn access_config(&self) -> AccessConfig;
     fn configure_access(&self, config: AccessConfig) -> std::io::Result<()>;
     /// Enable constant-time admission checks while a memory limit is configured.
@@ -111,6 +117,9 @@ impl super::ByteStore {
     }
 }
 impl MemoryIntrospection for super::ByteStore {
+    fn key_shard(&self, key: &[u8]) -> Option<usize> {
+        Some(self.write_route(key).1)
+    }
     fn track_access(&self, word: u32) -> Option<Box<AccessState>> {
         self.local_access(word).map(Box::new)
     }

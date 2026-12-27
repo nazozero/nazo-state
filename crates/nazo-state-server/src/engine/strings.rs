@@ -242,11 +242,7 @@ pub(super) fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
             .tail(1)
             .try_fold(0i64, |n, key| Ok(n + i64::from(db.contains_key(key)?)));
     }
-    with_read_keys(args, |keys| {
-        db.read_many_dyn(keys, |values| {
-            values.iter().filter(|v| v.is_some()).count() as i64
-        })
-    })
+    with_read_keys(args, |keys| db.count_existing(keys).map(|n| n as i64))
 }
 
 // Wide reads have already been routed separately. Keep the wire-only scratch

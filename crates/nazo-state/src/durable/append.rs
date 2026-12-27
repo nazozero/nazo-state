@@ -45,10 +45,101 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             Some(pair) => Ok(pair),
             None => Ok(*sample.insert(self.times()?)),
         };
+        #[cfg(feature = "vector")]
+        let mut owned_vbytes: Vec<Vec<u8>> = Vec::new();
+        #[cfg(feature = "vector")]
+        for ((_, _), edit) in edits.iter() {
+            if let crate::TransactionEdit::ContainerDelta(d) = edit
+                && let Some((vops, dim, m, ef, enc, ..)) = d.vector_ops()
+            {
+                for vop in vops {
+                    if let crate::native::vector::diskann_store::VectorTxOp::Add {
+                        vector, ..
+                    } = vop
+                    {
+                        let b = super::wire::vector_payload(vector, dim, m, ef, enc)?;
+                        owned_vbytes.push(b);
+                    }
+                }
+            }
+        }
         let mut operations = smallvec::SmallVec::<[WalOp<'_>; 2]>::new();
+        #[cfg(feature = "vector")]
+        let mut vb_idx = 0usize;
         for (index, ((key, row), edit)) in edits.into_iter().enumerate() {
             let op = match edit {
                 crate::TransactionEdit::ContainerDelta(d) => {
+                    #[cfg(feature = "vector")]
+                    if let Some((vops, .., reset, at, protect)) = d.vector_ops() {
+                        if reset {
+                            operations.push(Operation::Delete { key: Bytes(key) });
+                        }
+                        let expires_at = match at {
+                            None => None,
+                            Some(deadline) => {
+                                let (wall, mono) = times()?;
+                                super::absolute_deadline(Some(deadline), wall, mono)?
+                            }
+                        };
+                        // Renew an expired predecessor before replaying member changes.
+                        if let Some((value_len, no_evict)) = d.renewal() {
+                            operations.push(Operation::Renew {
+                                key: Bytes(key),
+                                value_len,
+                                expires_at,
+                                no_evict,
+                            });
+                        }
+                        for vop in vops {
+                            match vop {
+                                crate::native::vector::diskann_store::VectorTxOp::Add {
+                                    member,
+                                    attr,
+                                    ..
+                                } => {
+                                    let vb = owned_vbytes[vb_idx].as_slice();
+                                    vb_idx += 1;
+                                    operations.push(Operation::VectorDelta {
+                                        key: Bytes(key),
+                                        op: 1,
+                                        member: Bytes(member),
+                                        vector: Bytes(vb),
+                                        attr: attr.as_deref().map(Bytes),
+                                        expires_at,
+                                        no_evict: protect,
+                                    });
+                                }
+                                crate::native::vector::diskann_store::VectorTxOp::Rem {
+                                    member,
+                                } => {
+                                    operations.push(Operation::VectorDelta {
+                                        key: Bytes(key),
+                                        op: 2,
+                                        member: Bytes(member),
+                                        vector: Bytes(&[]),
+                                        attr: None,
+                                        expires_at,
+                                        no_evict: protect,
+                                    });
+                                }
+                                crate::native::vector::diskann_store::VectorTxOp::SetAttr {
+                                    member,
+                                    attr,
+                                } => {
+                                    operations.push(Operation::VectorDelta {
+                                        key: Bytes(key),
+                                        op: 3,
+                                        member: Bytes(member),
+                                        vector: Bytes(&[]),
+                                        attr: Some(Bytes(attr)),
+                                        expires_at,
+                                        no_evict: protect,
+                                    });
+                                }
+                            }
+                        }
+                        continue;
+                    }
                     if let Some((ops, before, after, at, protect)) = d.sequences() {
                         if !ops.is_empty() {
                             operations.push(

@@ -19,6 +19,8 @@ pub(crate) const PRIMARY: u32 = 1 << 7;
 pub(crate) const MEMORY_LIMIT: u32 = 1 << 8;
 pub(crate) const TRACKING: u32 = 1 << 9;
 pub(crate) const ACL_RESTRICTED: u32 = 1 << 10;
+#[cfg(feature = "lua")]
+pub(crate) const DEFERRED_COMMAND: u32 = 1 << 13;
 #[cfg(feature = "cluster")]
 pub(crate) const CLUSTER: u32 = 1 << 11;
 #[cfg(feature = "sentinel")]
@@ -31,6 +33,10 @@ pub(crate) const SENTINEL: u32 = 1 << 12;
 pub(crate) const SLOW_MODES: u32 = {
     #[allow(unused_mut)]
     let mut m = PAUSE_TRANSITION | PAUSE_STATE | SHUTDOWN | FAILOVER;
+    #[cfg(feature = "lua")]
+    {
+        m |= DEFERRED_COMMAND;
+    }
     #[cfg(feature = "replication")]
     {
         m |= FOLLOWER | PRIMARY;

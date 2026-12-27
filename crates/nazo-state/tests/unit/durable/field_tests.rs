@@ -61,7 +61,7 @@ fn compact_field_rejects_missing_timed_and_out_of_range_bases() {
             offset,
             bytes: &b"xy"[..],
         }
-        .replay(inner, SystemTime::UNIX_EPOCH, mono)
+        .replay(inner, SystemTime::UNIX_EPOCH, mono, None)
     };
     assert_eq!(
         apply(&mut inner, 0).unwrap_err().kind(),
@@ -124,7 +124,7 @@ fn live_timed_field_requires_its_exact_predecessor_deadline() {
                 .unwrap(),
             bytes: &b"X"[..],
         }
-        .replay(inner, wall, mono)
+        .replay(inner, wall, mono, None)
     };
     assert!(apply(&mut inner).is_err());
     inner.restore(b"k", Some(b"ABC"), None);
@@ -153,7 +153,7 @@ fn deadline_redo_rejects_a_live_extension_without_a_body() {
             .unwrap(),
     };
     assert_eq!(
-        op.replay(&mut table, epoch, mono).unwrap_err().kind(),
+        op.replay(&mut table, epoch, mono, None).unwrap_err().kind(),
         io::ErrorKind::InvalidData
     );
 }

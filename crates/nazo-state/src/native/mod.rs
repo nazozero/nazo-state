@@ -106,7 +106,8 @@ pub mod timeseries;
 /// Shared dimension bound for vector sets and Search vector fields.
 pub const MAX_VECTOR_DIMENSIONS: usize = 65536;
 #[cfg(feature = "vector")]
-mod vector;
+#[doc(hidden)]
+pub mod vector;
 pub use stream::{
     PendingEntry, PendingRange, PendingSummary, StreamAddOptions, StreamAutoClaim, StreamClaim,
     StreamClaimOptions, StreamClaimPage, StreamClaimTime, StreamConsumerInfo, StreamDeletePolicy,
@@ -1514,7 +1515,16 @@ impl<B: NativeBackend> Native<B> {
             })
     }
     pub fn exists(&self, key: &[u8]) -> io::Result<bool> {
-        self.0.native_read(key, |value| value.is_some())
+        self.0.native_set_read(key, |view| match view {
+            SetView::List(v) => Ok(v.count() != 0),
+            SetView::Stream(_) | SetView::Scores(_) | SetView::Hash(_) | SetView::Resident(_) => {
+                Ok(true)
+            }
+            #[cfg(feature = "vector")]
+            SetView::Vector(_) => Ok(true),
+            SetView::Overlay(_, _, n) => Ok(n != 0),
+            SetView::Bytes(value) => Ok(value.is_some()),
+        })
     }
     pub fn key_type(&self, key: &[u8]) -> io::Result<&'static str> {
         self.0.native_set_read(key, |view| match view {
@@ -1522,6 +1532,8 @@ impl<B: NativeBackend> Native<B> {
             SetView::Stream(_) => Ok("stream"),
             SetView::Scores(_) => Ok("zset"),
             SetView::Hash(_) => Ok("hash"),
+            #[cfg(feature = "vector")]
+            SetView::Vector(_) => Ok("vectorset"),
             SetView::Bytes(value) => value.map_or(Ok("none"), value_type),
             SetView::Overlay(_, _, 0) => Ok("none"),
             SetView::Resident(_) | SetView::Overlay(..) => Ok("set"),

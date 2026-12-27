@@ -129,6 +129,11 @@ impl Publications {
         }
     }
 
+    #[cfg(feature = "lua")]
+    pub(crate) fn can_publish_script_scope(&self) -> bool {
+        !self.failed && self.omitted == 0 && self.bytes <= BACKLOG
+    }
+
     pub(crate) fn publish(&mut self, channel: &[u8], payload: &[u8], shard: bool) {
         let mut bytes = Vec::new();
         wire(
@@ -212,6 +217,8 @@ impl From<Options> for crate::rdb::SnapshotOptions {
     fn from(options: Options) -> Self {
         Self {
             exclude_data: options.exclude_data,
+            #[cfg(feature = "lua")]
+            exclude_functions: options.exclude_functions,
             no_checksum: options.no_checksum,
         }
     }
@@ -266,6 +273,26 @@ impl State {
             }
             let read = read.ok_or_else(|| io::Error::other("missing replication read boundary"))?;
             let row = read.entry(physical);
+            #[cfg(feature = "lua")]
+            if physical == crate::rdb::function_payload::KEY {
+                // A catalog writer may have entered before the first replica
+                // enabled command collection, but published after its snapshot.
+                // The protected source bundle is the authoritative afterimage.
+                if let Some(row) = row {
+                    if row.expires_at.is_some() || !row.no_evict {
+                        return Err(io::Error::other("unprotected Lua function catalog"));
+                    }
+                    use crate::rdb::function_payload as catalog;
+                    catalog::decode(row.value, catalog::MAX_LIBRARIES, catalog::MAX_BYTES)?;
+                    wire(
+                        &mut fallback,
+                        &[b"FUNCTION", b"RESTORE", row.value, b"FLUSH"],
+                    );
+                } else {
+                    wire(&mut fallback, &[b"FUNCTION", b"FLUSH", b"SYNC"]);
+                }
+                continue;
+            }
             if nazo_state::native::catalog::search_metadata(physical) {
                 return Err(io::Error::other("unjournaled Search catalog publication"));
             }

@@ -11,7 +11,7 @@ use nazo_state::{Change, DatabaseId};
 use std::io;
 
 #[derive(Clone, Copy, PartialEq)]
-enum Kind {
+pub(crate) enum Kind {
     Rename,
     RenameNx,
     Copy,
@@ -24,78 +24,68 @@ pub(super) fn handles(raw: &[u8]) -> bool {
         .any(|name| raw.eq_ignore_ascii_case(name))
 }
 
+pub(super) fn valid_arity(a: Args<'_>) -> bool {
+    a.len() >= 3 && (a.len() == 3 || a.at(0).eq_ignore_ascii_case(b"COPY"))
+}
+
+fn with_pair<R>(source: &[u8], destination: &[u8], run: impl FnOnce(&[&[u8]]) -> R) -> R {
+    let pair = [source, destination];
+    run(if source == destination {
+        &pair[..1]
+    } else {
+        &pair[..]
+    })
+}
+
 pub(super) struct Transfer<'a> {
     pub(super) source: (u64, &'a [u8]),
     pub(super) destination: (u64, &'a [u8]),
-    kind: Kind,
+    pub(super) kind: Kind,
     replace: bool,
 }
 
 impl<'a> Transfer<'a> {
-    pub(super) fn commit<R>(
+    /// Produce the native edits and typed outcome once, irrespective of which
+    /// command entry point owns the transaction or reply.
+    pub(super) fn stage(
         &self,
-        db: &impl Engine,
+        entries: &[Option<nazo_state::EntryRef<'_, [u8]>>],
+        at: std::time::Instant,
+    ) -> io::Result<(Vec<nazo_state::TransactionEdit>, (Outcome, bool))> {
+        let mut rows = AtomicRows::new(entries, at);
+        let outcome = self.apply_result(&mut rows, 0, entries.len() - 1)?;
+        Ok((rows.changes, (outcome, !rows.list_pushes.is_empty())))
+    }
+
+    pub(super) fn commit(
+        &self,
+        db: &(impl Engine + ?Sized),
         keys: &[&[u8]],
-        run: impl FnOnce(
-            &[Option<nazo_state::EntryRef<'_, [u8]>>],
-        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
+    ) -> io::Result<(Outcome, bool)> {
+        let run = |entries: &[Option<nazo_state::EntryRef<'_, [u8]>>]| {
+            self.stage(entries, db.command_time())
+        };
         if self.kind == Kind::Move {
             db.indexed_move(keys, run)
         } else if matches!(self.kind, Kind::Rename | Kind::RenameNx) {
             db.indexed_rename(keys, run)
         } else {
-            #[cfg(feature = "search")]
-            {
-                use nazo_state::native::search::order::{BatchPlan, CATALOG};
-                db.command_scope(|read| {
-                    let plan = BatchPlan::from_catalog(
-                        read.entry(CATALOG).map(|entry| entry.value),
-                        keys,
-                        db.search_indexing_options(),
-                    )?;
-                    if let Some(plan) = plan {
-                        let plan = plan.copying();
-                        let keys = plan.keys();
-                        let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
-                        let now = crate::engine::clock()
-                            .sample_at(read.command_time())
-                            .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-                            .map_or(0, |elapsed| elapsed.as_millis() as u64);
-                        let (edits, result) = plan.apply(&entries, now, &mut Some(run))?;
-                        let changes = keys
-                            .into_iter()
-                            .zip(edits)
-                            .filter(|(_, edit)| {
-                                !matches!(edit, nazo_state::TransactionEdit::Value(Change::Keep))
-                            })
-                            .map(|(key, edit)| (key.to_vec(), edit))
-                            .collect();
-                        Ok((changes, result))
-                    } else {
-                        let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
-                        let (edits, result) = run(&entries)?;
-                        if edits.len() != entries.len() {
-                            return Err(io::Error::other(
-                                "transfer edit count differs from its source set",
-                            ));
-                        }
-                        Ok((
-                            keys.iter()
-                                .zip(edits)
-                                .map(|(key, edit)| (key.to_vec(), edit))
-                                .collect(),
-                            result,
-                        ))
-                    }
-                })
-            }
-            #[cfg(not(feature = "search"))]
-            {
-                db.indexed_commit(keys, run)
-            }
+            db.indexed_copy(keys, run)
         }
     }
+
+    pub(super) fn physical_keys<R>(&self, run: impl FnOnce(&[&[u8]]) -> R) -> R {
+        DatabaseId(self.source.0).with_key(self.source.1, |source| {
+            DatabaseId(self.destination.0).with_key(self.destination.1, |destination| {
+                with_pair(source, destination, run)
+            })
+        })
+    }
+
+    pub(super) fn logical_keys<R>(&self, run: impl FnOnce(&[&[u8]]) -> R) -> R {
+        with_pair(self.source.1, self.destination.1, run)
+    }
+
     pub(super) fn parse(
         a: Args<'a>,
         current: u64,
@@ -148,28 +138,24 @@ impl<'a> Transfer<'a> {
         })
     }
 
-    pub(super) fn apply(
+    pub(super) fn apply_result(
         &self,
         rows: &mut impl Rows,
         src: usize,
         dst: usize,
-        out: &mut Vec<u8>,
-    ) -> io::Result<()> {
+    ) -> io::Result<Outcome> {
         let Some(entry) = rows.entry(src) else {
-            if matches!(self.kind, Kind::Rename | Kind::RenameNx) {
-                resp::error(out, "-ERR no such key")
+            return Ok(if matches!(self.kind, Kind::Rename | Kind::RenameNx) {
+                Outcome::Error("-ERR no such key")
             } else {
-                resp::int(out, 0)
-            }
-            return Ok(());
+                Outcome::Integer(0)
+            });
         };
         if !self.replace && rows.entry(dst).is_some() {
-            resp::int(out, 0);
-            return Ok(());
+            return Ok(Outcome::Integer(0));
         }
         if self.kind == Kind::Copy && nazo_state::native::value_type(entry.value)? == "trietype0" {
-            resp::error(out, "-ERR not supported for this module key");
-            return Ok(());
+            return Ok(Outcome::Error("-ERR not supported for this module key"));
         }
         if src != dst {
             let list = matches!(
@@ -192,12 +178,26 @@ impl<'a> Transfer<'a> {
                 rows.list_pushed(dst)
             }
         }
-        if self.kind == Kind::Rename {
-            out.extend_from_slice(resp::OK)
+        Ok(if self.kind == Kind::Rename {
+            Outcome::Status
         } else {
-            resp::int(out, 1)
+            Outcome::Integer(1)
+        })
+    }
+}
+
+pub(super) enum Outcome {
+    Status,
+    Integer(i64),
+    Error(&'static str),
+}
+impl Outcome {
+    pub(super) fn append(self, out: &mut Vec<u8>) {
+        match self {
+            Self::Status => out.extend_from_slice(resp::OK),
+            Self::Integer(n) => resp::int(out, n),
+            Self::Error(error) => resp::error(out, error),
         }
-        Ok(())
     }
 }
 
@@ -211,7 +211,7 @@ pub(super) fn run<E: Engine>(
     if !handles(a.at(0)) {
         return Ok(false);
     }
-    if a.len() < 3 || (a.len() != 3 && !a.at(0).eq_ignore_ascii_case(b"COPY")) {
+    if !valid_arity(a) {
         resp::wrong_arity(out, a.at(0));
         return Ok(true);
     }
@@ -239,17 +239,8 @@ pub(super) fn run<E: Engine>(
         .with_key(op.destination.1, |key| effects.observe(&effects_db, key));
     #[cfg(feature = "replication")]
     let reply_start = out.len();
-    let pushed = DatabaseId(current).with_key(op.source.1, |s| {
-        dest.with_key(op.destination.1, |d| {
-            let pair = [s, d];
-            let keys = if s == d { &pair[..1] } else { &pair[..] };
-            op.commit(db, keys, |entries| {
-                let mut rows = AtomicRows::new(entries, db.command_time());
-                op.apply(&mut rows, 0, keys.len() - 1, out)?;
-                Ok((rows.changes, !rows.list_pushes.is_empty()))
-            })
-        })
-    })?;
+    let (outcome, pushed) = db.transfer(&op)?;
+    outcome.append(out);
     if pushed {
         waiters.lists.pushed(dest, op.destination.1)
     }

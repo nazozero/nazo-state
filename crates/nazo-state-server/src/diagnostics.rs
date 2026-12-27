@@ -3,7 +3,7 @@
 //! the configured duration is reached. No process-global allocator is changed.
 pub(crate) mod clock;
 mod cpu;
-pub(crate) use cpu::{Sample, Window};
+pub(crate) use cpu::{Sample, Window, process_cpu_micros};
 mod hotkeys;
 
 use crate::{

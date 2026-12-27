@@ -146,7 +146,14 @@ pub fn encode_vector_snapshot(
             bytes = bytes.checked_add(size).ok_or_else(corrupt)?;
         }
     }
-    if bytes > MAX_SET_BYTES {
+    // Logical rows exported by the native engine carry no HNSW topology.
+    // Rebuild their derived index on use instead of traversing an empty graph.
+    let logical = projection.is_none()
+        && !nodes.is_empty()
+        && nodes
+            .iter()
+            .all(|n| n.links.len() == 1 && n.links[0].is_empty());
+    if !logical && bytes > MAX_SET_BYTES {
         return Err(super::invalid("ERR vector set limit exceeded"));
     }
     let mut identities = BTreeMap::new();
@@ -180,9 +187,36 @@ pub fn encode_vector_snapshot(
                 })
                 .ok_or_else(corrupt)?;
         }
-        if bytes > MAX_SET_BYTES {
+        if !logical && bytes > MAX_SET_BYTES {
             return Err(super::invalid("ERR vector set limit exceeded"));
         }
+    }
+    if logical {
+        let c = Config {
+            dim: config.dimensions,
+            input_dim: config.input_dimensions,
+            enc: config.encoding,
+            metric: GraphMetric::Cosine,
+            m: config.m,
+            uid: random() >> 1,
+            serial: nodes.iter().map(|n| n.id).max().unwrap_or(0),
+            entry: 0,
+            max_level: 0,
+            attrs: nodes.iter().filter(|n| n.attributes.is_some()).count(),
+        };
+        let mut image =
+            super::graph::LogicalImage::new(c, nodes.len(), super::VectorAdd::default().ef)?;
+        let mut sorted: Vec<_> = nodes.iter().collect();
+        sorted.sort_unstable_by_key(|node| node.member);
+        for row in sorted {
+            let e = Embedding {
+                data: Cow::Borrowed(row.vector),
+                l2: row.norm,
+                range: row.range,
+            };
+            image.push(row.id, row.member, row.attributes, &e)?;
+        }
+        return Ok(image.finish());
     }
     let mut imported = Vec::new();
     imported

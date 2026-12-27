@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import struct
 import subprocess
 import sys
 import time
@@ -108,6 +109,21 @@ def common(c):
             "XREVRANGE x + - COUNT 4", "XRANGE x - +", "XDEL x 1-0",
         ):
             send(*op.split())
+
+    vectors(c)
+
+
+def vectors(c):
+    # Train the full write-scan-link sequence for each vector encoding.
+    for mode in ("NOQUANT", "Q8", "BIN"):
+        key = f"vec:{mode}"
+        for i in range(64):
+            row = struct.pack("<32f", *((i * 7 + j * 13) % 127 - 63 for j in range(32)))
+            if c.request("VADD", key, "FP32", row, i, mode)[0] != ":":
+                raise RuntimeError(f"Vector training failed for {mode}")
+        for verb, args in (("VSIM", ("ELE", 0)), ("VLINKS", (0,))):
+            if c.request(verb, key, *args)[0] != "*":
+                raise RuntimeError(f"Vector training failed for {verb}")
 
 
 def sweep(c):

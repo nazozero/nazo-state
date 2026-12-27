@@ -76,6 +76,15 @@ impl ByteStore {
         &self,
         cursor: u64,
         count: usize,
+        visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
+    ) -> io::Result<u64> {
+        self.scan_prefixes::<true>(cursor, count, visit)
+    }
+
+    pub(super) fn scan_prefixes<const VALUE: bool>(
+        &self,
+        cursor: u64,
+        count: usize,
         mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
     ) -> io::Result<u64> {
         let mut shard = (cursor & 0xffff) as usize;
@@ -90,7 +99,7 @@ impl ByteStore {
             while rank < RANK_END {
                 let home = (rank << 16).reverse_bits() & mask;
                 let mut more = true;
-                table.scan_home(&self.hash, home, mask, |(key, value, expires)| {
+                table.scan_home::<VALUE>(&self.hash, home, mask, |(key, value, expires)| {
                     if expires.is_none_or(|at| at > now) {
                         more &= visit(key, value)?;
                     }

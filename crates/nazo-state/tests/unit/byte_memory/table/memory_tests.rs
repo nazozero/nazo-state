@@ -217,6 +217,115 @@ fn stamp(store: &ByteStore, key: &[u8], word: u32) {
     table.set_access_word(table.find(hash, key).unwrap(), word);
 }
 
+#[cfg(feature = "vector")]
+#[test]
+fn vector_owner_and_deadlines_do_not_require_a_cached_image() -> std::io::Result<()> {
+    for key in [b"vec".as_slice(), &[b'k'; 4096]] {
+        let store = ByteStore::new(1);
+        let table = &store.shards[0].table;
+        let base =
+            store.memory_usage().allocated_bytes - table.read().memory_usage().allocated_bytes;
+        store.configure_access(config(AccessMode::Lfu))?;
+        store.track_memory_limit(true);
+        let db = crate::native::Native::new(&store);
+        db.vadd(key, b"seed", &[1., 0.])?;
+        assert_eq!(db.ttl(key)?, -1);
+        let deadline = Instant::now() + Duration::from_secs(3600);
+        assert!(store.expire(key, Some(deadline))?);
+        stamp(&store, key, old_word());
+        assert_eq!(store.expiration(key), Some(Some(deadline)));
+        assert!(db.pttl(key)? > 0);
+        assert_eq!(store.key_memory(key).unwrap().frequency, 42);
+
+        let (_, candidates) = store.eviction_candidates(0, 64)?;
+        assert_eq!(candidates.len(), 1);
+        let suffix = if key.len() > SHORT_KEY { key.len() } else { 0 };
+        let expected = {
+            let guard = table.read();
+            let bucket = guard.find(store.write_route(key).0, key).unwrap();
+            assert!(guard.capture_access(Some(bucket)).is_some());
+            let vector = guard.resident_vector(bucket).unwrap();
+            assert!(!vector.inner.image_was_materialized());
+            let owner = size_of::<resident::Container>() + suffix;
+            assert_eq!(
+                guard.heap.allocated.allocated + guard.long.allocated.allocated,
+                owner
+            );
+            assert_eq!(vector.allocated(), owner + vector.inner.memory_bytes());
+            base + guard.memory_usage().allocated_bytes + vector.inner.memory_bytes()
+        };
+        assert_eq!(store.memory_usage().allocated_bytes, expected);
+        assert_eq!(store.memory_allocated()?, expected);
+        let image = store.read(key, |value| value.unwrap().len()) + suffix;
+        assert_eq!(store.memory_allocated()?, expected + image);
+        assert!(!db.vadd(key, b"seed", &[1., 0.])?);
+        assert_eq!(store.memory_allocated()?, expected);
+        assert!(store.delete(key)?);
+        assert_eq!(
+            store.memory_allocated()?,
+            base + table.read().memory_usage().allocated_bytes
+        );
+    }
+    Ok(())
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn vector_access_stamps_do_not_require_exclusive_publication() {
+    use crate::native::{Native, VectorAdd};
+
+    let store = ByteStore::new(1);
+    let key = b"vec";
+    let db = Native::new(&store);
+    db.vadd(key, b"seed", &[1., 0.]).unwrap();
+    for mode in [AccessMode::Lru, AccessMode::Lrm, AccessMode::Lfu] {
+        store.configure_access(config(mode)).unwrap();
+        stamp(&store, key, old_word());
+        let write = |fail: bool| {
+            store.vec_vadd_with_wal(
+                key,
+                b"next",
+                &[0., 1.],
+                VectorAdd::default(),
+                |_, _| {
+                    assert!(store.shards[0].table.try_read().is_some());
+                    if fail {
+                        return Err(std::io::Error::other("reject before publish"));
+                    }
+                    Ok(())
+                },
+                |_| unreachable!(),
+            )
+        };
+        assert!(write(true).is_err());
+        assert!(store.key_memory(key).unwrap().idle_seconds >= 10);
+        assert!(write(false).unwrap().is_some());
+        let meta = store.key_memory(key).unwrap();
+        if mode == AccessMode::Lfu {
+            assert_eq!(meta.frequency, 42);
+        } else {
+            assert!(meta.idle_seconds < 10);
+        }
+    }
+    #[cfg(feature = "key-watch")]
+    {
+        let watches = store.watch_keys(&[key]).unwrap();
+        assert!(!db.vadd(key, b"next", &[1., 1.]).unwrap());
+        assert!(!watches[0].unchanged_at(std::time::Instant::now()));
+    }
+    // Fresh snapshot encodings have independent UIDs. Check the decoded contents.
+    let copy = ByteStore::new(1);
+    let snapshot = Native::new(&copy);
+    copy.put(key, &store.get_owned(key).unwrap(), None).unwrap();
+    assert_eq!(snapshot.vcard(key).unwrap(), 2);
+    let cached = store.get(key, |v| v.unwrap().to_vec()).unwrap();
+    assert_eq!(store.get_owned(key).unwrap(), cached);
+    assert!(db.vadd(key, b"other", &[1., 1.]).unwrap());
+    copy.put(key, &store.get_owned(key).unwrap(), None).unwrap();
+    assert_eq!(snapshot.vcard(key).unwrap(), 3);
+    assert!(snapshot.vismember(key, b"other").unwrap());
+}
+
 #[test]
 fn owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim() {
     let store = ByteStore::new(4);
@@ -1228,4 +1337,55 @@ fn heap_small_seen_resets_across_ttl_and_upsert_interleaving() {
     db3.put(b"k", &[3; 64], None).unwrap();
     assert_eq!(db3.key_memory(b"k").unwrap().encoding, "compact");
     check(&db3);
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn vector_read_holds_the_transaction_guard_and_expiry_is_scheduled() -> std::io::Result<()> {
+    use crate::native::{Native, Quantization, vector::diskann_store::NativeVector};
+    let store = ByteStore::new(1);
+    let key = b"guard";
+    let (hash, shard) = store.write_route(key);
+    let table = &store.shards[shard].table;
+    Native::new(&store).vadd(key, b"a", &[1., 0.])?;
+    store
+        .with_vector(key, None, |v| {
+            // EXEC cannot change the borrowed row until the reader has finished.
+            assert!(table.try_write().is_none());
+            assert!(v.vismember(b"a"));
+            Ok(())
+        })?
+        .unwrap();
+    assert!(table.try_write().is_some());
+    let replacement = NativeVector::new(2, 2, 16, 64, Quantization::Q8, &[1., 0.])?;
+    replacement.vadd(b"b", &[1., 0.], None)?;
+    let at = Instant::now();
+    let mut guard = table.write();
+    let retired = store.install_vector_locked(&mut guard, hash, key, replacement, Some(at), false);
+    drop(guard);
+    drop(retired);
+    assert_eq!(store.sweep_budget(1).removed, 1);
+    assert!(table.read().find(hash, key).is_none());
+    Ok(())
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn expired_vector_edits_respect_paused_reclamation() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = crate::native::Native::new(&store);
+    let key = b"v";
+    db.vadd(key, b"a", &[1., 0.])?;
+    let (hash, shard) = store.write_route(key);
+    let table = &store.shards[shard].table;
+    let bucket = table.read().find(hash, key).unwrap();
+    store.set_expiry_pause(u64::MAX);
+    table.write().set_deadline(bucket, Some(Instant::now()));
+    assert!(!db.vrem(key, b"a")?);
+    assert!(!db.vsetattr(key, b"a", b"{}")?);
+    assert!(table.read().find(hash, key).is_some());
+    store.set_expiry_pause(0);
+    assert!(!db.vrem(key, b"a")?);
+    assert!(table.read().find(hash, key).is_none());
+    Ok(())
 }

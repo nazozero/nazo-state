@@ -270,7 +270,12 @@ fn getkeys(
     v: RespVersion,
     with_flags: bool,
 ) -> Result<(), &'static str> {
-    let result = key_arguments(a, 2)?;
+    let result = collect_keys::<false>(a, 2).map_err(|error| match error {
+        "-ERR wrong number of key-value pairs" | "-ERR invalid numkeys value" => {
+            "-ERR Invalid arguments specified for command"
+        }
+        _ => error,
+    })?;
     count(out, b'*', result.len());
     for (key, flags) in result {
         if with_flags {
@@ -288,31 +293,94 @@ pub(crate) fn key_arguments(
     a: Args<'_>,
     base: usize,
 ) -> Result<Vec<(&[u8], &'static Value)>, &'static str> {
-    let (_, metadata) =
-        super::metadata::named(a.at(base)).ok_or("-ERR Invalid command specified")?;
-    let metadata = a
-        .get(base + 1)
-        .and_then(|sub| super::metadata::child(metadata, sub))
-        .map_or(metadata, |(_, metadata)| metadata);
-    let name = metadata.lookup;
-    let specs = metadata.details().specs().as_array().unwrap();
-    if specs.is_empty() {
+    collect_keys::<true>(a, base)
+}
+
+fn collect_keys<const EXECUTION: bool>(
+    a: Args<'_>,
+    base: usize,
+) -> Result<Vec<(&[u8], &'static Value)>, &'static str> {
+    let metadata = metadata::resolve(a.skip(base))
+        .map(|(_, metadata)| metadata)
+        .ok_or("-ERR Invalid command specified")?;
+    if metadata.details().specs().as_array().unwrap().is_empty()
+        && !(EXECUTION && metadata.lookup == "ft.mget")
+    {
         return Err("-ERR The command has no key arguments");
     }
+    let mut result = Vec::new();
+    let append = |key, flags| {
+        result.push((key, flags));
+        Ok(())
+    };
+    if EXECUTION {
+        visit_keys(a, base, metadata, append)?;
+    } else {
+        visit_key_spec::<false>(a, base, metadata, append)?;
+    }
+    Ok(result)
+}
+
+/// Walk the actual data keys for ACL, routing, and scoped execution.
+pub(crate) fn visit_keys<'a>(
+    a: Args<'a>,
+    base: usize,
+    metadata: &'static Metadata,
+    visit: impl FnMut(&'a [u8], &'static Value) -> Result<(), &'static str>,
+) -> Result<(), &'static str> {
+    visit_key_spec::<true>(a, base, metadata, visit)
+}
+
+fn visit_key_spec<'a, const EXECUTION: bool>(
+    a: Args<'a>,
+    base: usize,
+    metadata: &'static Metadata,
+    mut visit: impl FnMut(&'a [u8], &'static Value) -> Result<(), &'static str>,
+) -> Result<(), &'static str> {
+    let name = metadata.lookup;
+    let specs = metadata.details().specs().as_array().unwrap();
     let n = a.len() - base;
     let arity = metadata.arity;
     if n < arity.unsigned_abs() as usize || arity > 0 && n != arity as usize {
         return Err("-ERR Invalid number of arguments specified for command");
     }
+    if !EXECUTION && matches!(name, "ft.get" | "ft.del") && n < 3 {
+        return Err("-ERR Invalid arguments specified for command");
+    }
+    // Redis 8.12 advertises FT.GET as RW and FT.MGET as keyless. The
+    // native readers actually access the document keys without modifying them.
+    // Keep public COMMAND metadata/queue admission intact, but enforce the
+    // real key scope consistently across ACL, routing, EXEC and Lua.
+    if EXECUTION && matches!(name, "ft.get" | "ft.mget") {
+        if n < 3 || (name == "ft.get" && n != 3) {
+            return Err("-ERR Invalid number of arguments specified for command");
+        }
+        static READ_FLAGS: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+        let flags = READ_FLAGS.get_or_init(|| serde_json::json!(["RO", "access"]));
+        for index in 2..n {
+            visit(a.at(base + index), flags)?;
+        }
+        return Ok(());
+    }
     if name == "migrate" {
         static FLAGS: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
         let flags = FLAGS.get_or_init(|| serde_json::json!(["RW", "access", "delete"]));
-        return Ok(super::migrate::keys(a, base)
-            .into_iter()
-            .map(|key| (key, flags))
-            .collect());
+        for key in super::migrate::keys(a, base) {
+            visit(key, flags)?;
+        }
+        return Ok(());
     }
-    let mut result = Vec::new();
+    if matches!(name, "sort" | "sort_ro") {
+        let args = a.skip(base);
+        let (options, _) = super::sort::parse_options(args, args.at(0), |_, _| Ok(()))
+            .map_err(|_| "-ERR Invalid arguments specified for command")?;
+        visit(args.at(1), &specs[0]["flags"])?;
+        if let Some(destination) = options.destination {
+            visit(destination, &specs[2]["flags"])?;
+        }
+        return Ok(());
+    }
+    let mut found_key = false;
     for rule in specs {
         let begin = &rule["begin_search"];
         let find = &rule["find_keys"];
@@ -344,12 +412,14 @@ pub(crate) fn key_arguments(
         let (first, count_keys) = match find["type"].as_str() {
             Some("keynum") => {
                 let idx = start + which["keynumidx"].as_u64().unwrap() as usize;
-                let Some(amount) = a
-                    .get(idx + base)
-                    .and_then(|raw| std::str::from_utf8(raw).ok())
-                    .and_then(|s| s.parse::<usize>().ok())
-                else {
-                    return Err("-ERR Invalid arguments specified for command");
+                let amount = if name == "msetex" {
+                    // Reuse the same counted-pair parse as EXEC and the native command.
+                    crate::engine::multi_set::count(a.skip(base))?
+                } else {
+                    a.get(idx + base)
+                        .and_then(|raw| std::str::from_utf8(raw).ok())
+                        .and_then(|s| s.parse::<usize>().ok())
+                        .ok_or("-ERR Invalid arguments specified for command")?
                 };
                 (start + which["firstkey"].as_u64().unwrap() as usize, amount)
             }
@@ -374,13 +444,14 @@ pub(crate) fn key_arguments(
             return Err("-ERR Invalid arguments specified for command");
         }
         for i in 0..count_keys {
-            result.push((a.at(base + first + i * step), &rule["flags"]));
+            visit(a.at(base + first + i * step), &rule["flags"])?;
+            found_key = true;
         }
     }
-    if result.is_empty() && matches!(name, "xread" | "xreadgroup") {
+    if !found_key && matches!(name, "xread" | "xreadgroup") {
         return Err("-ERR Invalid arguments specified for command");
     }
-    Ok(result)
+    Ok(())
 }
 
 pub(crate) fn replica_write(a: Args<'_>) -> bool {

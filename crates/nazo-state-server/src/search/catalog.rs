@@ -75,7 +75,7 @@ impl Idle {
 
 impl State {
     pub fn reload(&mut self, db: &impl Engine) -> io::Result<()> {
-        let stale = db.get(CATALOG, |raw| {
+        let stale = db.index_projection_get(CATALOG, |raw| {
             (raw != self.image.as_deref()).then(|| raw.map(<[u8]>::to_vec))
         })?;
         if let Some(image) = stale {
@@ -201,7 +201,7 @@ impl State {
         if !changed && !force_scan {
             return Ok(());
         }
-        let committed = db.command_scope(|read| {
+        let committed = db.index_projection_scope(|read| {
             if read.entry(CATALOG).map(|v| v.value) != self.image.as_deref() {
                 return Ok((Vec::new(), false));
             }

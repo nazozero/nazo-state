@@ -72,6 +72,11 @@ impl<'a> RouteKeys<'a> {
     pub(crate) fn command(a: Args<'a>) -> Self {
         let mut keys = Self::empty();
         keys.writes = crate::commands::replica_write(a);
+        #[cfg(feature = "lua")]
+        {
+            keys.writes |=
+                a.at(0).eq_ignore_ascii_case(b"EVAL") || a.at(0).eq_ignore_ascii_case(b"EVALSHA");
+        }
         if a.at(0).eq_ignore_ascii_case(b"SPUBLISH") && a.len() == 3 {
             keys.names.push(a.at(1));
             keys.sharded = true;

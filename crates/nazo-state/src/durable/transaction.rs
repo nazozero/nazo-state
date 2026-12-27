@@ -84,7 +84,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         published: &mut dyn FnMut(),
     ) -> io::Result<()> {
         self.healthy()?;
-        self.inner.try_transaction_with_publish(
+        let mut wal_committed = false;
+        let res = self.inner.try_transaction_with_publish(
             keys,
             |entries| {
                 self.healthy()?;
@@ -97,10 +98,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                             .zip(edits.iter()),
                     )
                 })?;
+                wal_committed = true;
                 Ok((edits, ()))
             },
             published,
-        )?;
+        );
+        if let Err(err) = res {
+            if wal_committed {
+                self.journal.fence();
+            }
+            return Err(err);
+        }
         self.healthy()?;
         Ok(())
     }
@@ -143,7 +151,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             ));
         }
         self.healthy()?;
-        self.inner.try_transaction_observed_with_publish(
+        let mut wal_committed = false;
+        let res = self.inner.try_transaction_observed_with_publish(
             keys,
             |entries, expired| {
                 self.healthy()?;
@@ -156,10 +165,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                             .zip(edits.iter()),
                     )
                 })?;
+                wal_committed = true;
                 Ok((edits, ()))
             },
             published,
-        )?;
+        );
+        if let Err(err) = res {
+            if wal_committed {
+                self.journal.fence();
+            }
+            return Err(err);
+        }
         self.healthy()?;
         Ok(())
     }
@@ -230,8 +246,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         published: &mut dyn FnMut(),
     ) -> io::Result<()> {
         self.healthy()?;
-        self.inner.transaction_scope_mode_after(
+        self.inner.transaction_on_shards(
             physical,
+            &[],
             |read| {
                 self.healthy()?;
                 Ok((run(read)?, ()))
@@ -243,6 +260,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     }),
                 )
             },
+            |_| self.journal.fence(),
             published,
         )?;
         self.healthy()?;

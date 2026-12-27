@@ -46,6 +46,12 @@ pub(super) struct Waiters {
     pub(super) embedded_sweep: std::sync::atomic::AtomicU64,
     pub(super) config: crate::config::Config,
     pub(super) memory: crate::memory_controls::Manager,
+    #[cfg(feature = "lua")]
+    pub(super) scripts: std::sync::LazyLock<Box<crate::scripting::Cache>>,
+    #[cfg(feature = "lua")]
+    pub(super) deferred: crate::deferred::Coordinator,
+    #[cfg(feature = "lua")]
+    pub(super) functions: crate::scripting::Functions,
     pub(super) migrations: crate::commands::migrate::Cache,
     pub(super) shutdown: Arc<crate::shutdown::Shutdown>,
     #[cfg(feature = "replication")]
@@ -110,6 +116,12 @@ impl Waiters {
             config: Default::default(),
             memory,
             migrations: Default::default(),
+            #[cfg(feature = "lua")]
+            scripts: std::sync::LazyLock::new(Box::default),
+            #[cfg(feature = "lua")]
+            deferred: Default::default(),
+            #[cfg(feature = "lua")]
+            functions: Default::default(),
             shutdown: Default::default(),
             #[cfg(feature = "replication")]
             failover: Default::default(),
@@ -233,6 +245,10 @@ impl Waiters {
 }
 
 pub(super) enum Blocked {
+    #[cfg(feature = "lua")]
+    Deferred(crate::deferred::Pending),
+    #[cfg(feature = "lua")]
+    DeferredBarrier(crate::deferred::Barrier),
     #[cfg(feature = "cluster")]
     Pause(crate::cluster::failover::Pause),
     ClientPause(crate::client::pause::Wait),
@@ -267,6 +283,8 @@ impl Blocked {
             #[cfg(feature = "cluster")]
             Self::Pause(_) => true,
             Self::ClientPause(_) => true,
+            #[cfg(feature = "lua")]
+            Self::DeferredBarrier(_) => true,
             _ => false,
         }
     }
@@ -277,6 +295,8 @@ impl Blocked {
             Self::ClientPause(pause) => pause.deadline(),
 
             Self::Shutdown(_) => None,
+            #[cfg(feature = "lua")]
+            Self::Deferred(_) | Self::DeferredBarrier(_) => None,
             #[cfg(feature = "timeseries")]
             Self::Timeseries(wait) => Some(wait.deadline()),
             #[cfg(all(feature = "search", feature = "cluster"))]
@@ -298,6 +318,10 @@ impl Blocked {
             Self::Pause(pause) => Ok(pause.poll()),
             Self::ClientPause(pause) => Ok(pause.poll()),
 
+            #[cfg(feature = "lua")]
+            Self::Deferred(_) => Err(io::Error::other("deferred session owns its completion")),
+            #[cfg(feature = "lua")]
+            Self::DeferredBarrier(barrier) => Ok(barrier.poll()),
             Self::Replicas(w) => Ok(w.poll(out)),
             Self::Shutdown(w) => w.poll(out),
             #[cfg(feature = "timeseries")]
@@ -316,6 +340,8 @@ pub(super) struct Delivery<'a> {
     pub(super) waiters: &'a Waiters,
     pub(super) deadlines: BTreeSet<(std::time::Instant, usize)>,
     pipe: Option<(WakeStream, Arc<Wake>)>,
+    #[cfg(feature = "lua")]
+    subscription_target: Option<(Arc<Wake>, usize)>,
 }
 
 impl<'a> Delivery<'a> {
@@ -325,7 +351,15 @@ impl<'a> Delivery<'a> {
             waiters,
             deadlines: BTreeSet::new(),
             pipe: None,
+            #[cfg(feature = "lua")]
+            subscription_target: None,
         }
+    }
+
+    #[cfg(feature = "lua")]
+    pub(super) fn with_subscription_target(mut self, wake: Arc<Wake>, slot: usize) -> Self {
+        self.subscription_target = Some((wake, slot));
+        self
     }
 
     pub(super) fn notifier(&mut self) -> io::Result<Arc<Wake>> {
@@ -382,11 +416,19 @@ impl<'a> Delivery<'a> {
         self.take_ready()?;
         Ok(())
     }
+    fn subscription_notifier(&mut self, slot: usize) -> io::Result<(Arc<Wake>, usize)> {
+        #[cfg(feature = "lua")]
+        if let Some((wake, target)) = &self.subscription_target {
+            return Ok((wake.clone(), *target));
+        }
+        Ok((self.notifier()?, slot))
+    }
+
     fn subscriber(&mut self, slot: usize) -> io::Result<Subscription> {
-        let w = self.notifier()?;
+        let (wake, target) = self.subscription_notifier(slot)?;
         Ok(self
             .broker
-            .subscriber(resp::MAX_FRAME, move || w.ready(slot)))
+            .subscriber(resp::MAX_FRAME, move || wake.ready(target)))
     }
     pub(super) fn fd(&self) -> Option<RawSocket> {
         self.pipe.as_ref().map(|(r, _)| raw_socket(r))
@@ -470,6 +512,8 @@ pub(super) struct Session {
     sub: Option<Box<Subscriber>>,
     shard_sub: Option<Box<Subscriber>>,
     transaction: Option<Box<crate::transaction::Transaction>>,
+    #[cfg(feature = "lua")]
+    pub(super) lua_debugger: crate::scripting::ldb::Mode,
     pub(super) replies: crate::client::ReplyState,
     pub(super) version: RespVersion,
     reply_handled: bool,
@@ -489,6 +533,12 @@ impl Default for Session {
         static ID: AtomicI64 = AtomicI64::new(1);
         let id = ID.fetch_add(1, Ordering::Relaxed);
         let record = crate::client::Record::new(id);
+        Self::from_record(id, record)
+    }
+}
+
+impl Session {
+    fn from_record(id: i64, record: Arc<crate::client::Record>) -> Self {
         Self {
             auth: crate::acl::Auth::new(&record),
             record,
@@ -503,6 +553,8 @@ impl Default for Session {
             sub: None,
             shard_sub: None,
             transaction: None,
+            #[cfg(feature = "lua")]
+            lua_debugger: Default::default(),
             wait: None,
             watches: None,
             himports: Default::default(),
@@ -512,6 +564,77 @@ impl Default for Session {
     }
 }
 
+#[cfg(feature = "lua")]
+impl Session {
+    /// Cache/catalog edits publish in-process state only after native persistence
+    /// has completed. They must not use a captured publish-first WAL turn.
+    pub(super) fn requires_strict_commit(&self, args: Args<'_>) -> bool {
+        match &self.transaction {
+            Some(tx) => args.at(0).eq_ignore_ascii_case(b"EXEC") && tx.requires_strict_commit(),
+            None => crate::scripting::FunctionWrite::parse(args).is_some(),
+        }
+    }
+
+    pub(super) fn deferrable(&self, args: Args<'_>) -> bool {
+        let verb = args.at(0);
+        if self.lua_debugger != crate::scripting::ldb::Mode::Off {
+            return self.requires_strict_commit(args);
+        }
+        if let Some(transaction) = &self.transaction {
+            return verb.eq_ignore_ascii_case(b"EXEC") && transaction.requires_deferred_execution();
+        }
+        crate::scripting::is_invocation(verb)
+            || crate::scripting::FunctionWrite::parse(args).is_some()
+    }
+
+    pub(super) fn can_run_on_worker(&self, args: Args<'_>) -> bool {
+        use route::Route;
+        let word = args.at(0);
+        let route = route::classify(word);
+        if matches!(route, Route::Native | Route::Transaction | Route::Transfer) {
+            return true;
+        }
+        #[cfg(feature = "search")]
+        if matches!(route, Route::Search) {
+            return true;
+        }
+        #[cfg(feature = "timeseries")]
+        if matches!(route, Route::TimeseriesQuery) {
+            return true;
+        }
+        false
+    }
+
+    /// These operations need the reactor's own transport or can remain
+    /// blocked indefinitely. Preserve their frame until deferred activity drains.
+    pub(super) fn pure_connection_control(&self, args: Args<'_>) -> bool {
+        self.transaction.is_none()
+            && (args.at(0).eq_ignore_ascii_case(b"AUTH")
+                || args.at(0).eq_ignore_ascii_case(b"HELLO")
+                || args.at(0).eq_ignore_ascii_case(b"QUIT"))
+    }
+
+    pub(super) fn interrupt_status(&self, args: Args<'_>) -> bool {
+        self.transaction.is_none()
+            && args.len() == 2
+            && args.at(0).eq_ignore_ascii_case(b"FUNCTION")
+            && args.at(1).eq_ignore_ascii_case(b"STATS")
+    }
+
+    pub(super) fn postpone_during_active(&self, args: Args<'_>) -> bool {
+        !self.pure_connection_control(args)
+            && !self.interrupt_status(args)
+            && self.interrupt_kind(args).is_none()
+    }
+
+    pub(super) fn suspend(&mut self) -> Self {
+        // Client IDs start at one; zero belongs only to this temporary
+        // non-owning session. No extra field on ordinary connections.
+        let mut placeholder = Self::from_record(0, self.record.clone());
+        placeholder.version = self.version;
+        std::mem::replace(self, placeholder)
+    }
+}
 impl Session {
     pub(super) fn detached(&self) -> bool {
         #[cfg(feature = "replication")]
@@ -523,6 +646,10 @@ impl Session {
 
 impl Drop for Session {
     fn drop(&mut self) {
+        #[cfg(feature = "lua")]
+        if self.id == 0 {
+            return;
+        }
         if self.detached() {
             self.record.forget_tracking();
             return;
@@ -815,6 +942,10 @@ impl Session {
         self
     }
     fn reset(&mut self, _waiters: &Waiters) {
+        #[cfg(feature = "lua")]
+        {
+            self.lua_debugger = Default::default();
+        }
         self.record.forget_tracking();
         _waiters.clients.diagnostics.monitors.disable(&self.record);
         self.record.reset_options();
@@ -901,7 +1032,12 @@ impl Session {
             crate::commands::replica_write(args)
         }
     }
-    pub(super) fn deny_oom(&self, args: Args<'_>) -> bool {
+    pub(super) fn deny_oom(
+        &self,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))] db: &impl crate::engine::Engine,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))] waiters: &Waiters,
+        args: Args<'_>,
+    ) -> io::Result<bool> {
         #[cfg(feature = "cluster")]
         let args = if self.auth.internal() {
             search_operation_args(args)
@@ -909,10 +1045,18 @@ impl Session {
             args
         };
         if args.at(0).eq_ignore_ascii_case(b"EXEC") && args.len() == 1 {
-            self.transaction.as_ref().is_some_and(|tx| tx.deny_oom())
-        } else {
-            crate::memory_controls::deny_oom(args)
+            if let Some(tx) = self.transaction.as_ref() {
+                return tx.deny_oom(db, waiters);
+            }
+            return Ok(false);
         }
+        if crate::memory_controls::deny_oom(args) {
+            return Ok(true);
+        }
+        #[cfg(feature = "lua")]
+        return crate::scripting::command_denies_oom(db, waiters, args);
+        #[cfg(not(feature = "lua"))]
+        Ok(false)
     }
     pub(super) fn reject_oom(&mut self, args: Args<'_>, out: &mut Vec<u8>) {
         if args.at(0).eq_ignore_ascii_case(b"EXEC") && self.transaction.is_some() {
@@ -1036,6 +1180,32 @@ impl Session {
         )
     }
 
+    #[cfg(feature = "lua")]
+    pub(crate) fn has_transaction(&self) -> bool {
+        self.transaction.is_some()
+    }
+
+    #[cfg(feature = "lua")]
+    pub(super) fn interrupt_kind(
+        &self,
+        args: Args<'_>,
+    ) -> Option<crate::scripting::interrupt::Kind> {
+        if self.transaction.is_some()
+            || args.len() != 2
+            || !args.at(1).eq_ignore_ascii_case(b"KILL")
+        {
+            return None;
+        }
+        use crate::scripting::interrupt::Kind;
+        if args.at(0).eq_ignore_ascii_case(b"SCRIPT") {
+            Some(Kind::Eval)
+        } else if args.at(0).eq_ignore_ascii_case(b"FUNCTION") {
+            Some(Kind::Function)
+        } else {
+            None
+        }
+    }
+
     pub(super) fn transaction<E: crate::engine::Engine>(
         &mut self,
         db: &E,
@@ -1043,6 +1213,7 @@ impl Session {
         out: &mut Vec<u8>,
         delivery: &mut Delivery<'_>,
         slot: usize,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))] cluster_routed: bool,
     ) -> Option<io::Result<()>> {
         let waiters = delivery.waiters;
         if !E::ATOMIC_COMMANDS {
@@ -1050,6 +1221,37 @@ impl Session {
         }
         let verb = args.at(0);
         let buffered = self.transaction.is_some();
+        #[cfg(feature = "lua")]
+        if buffered && route::classify(verb) == route::Route::Scripting {
+            let reason = if crate::scripting::is_eval(verb) {
+                crate::scripting::unavailable_for_queued_eval(
+                    waiters,
+                    cluster_routed && self.db == 0,
+                )
+            } else if crate::scripting::is_fcall(verb)
+                || crate::scripting::FunctionRead::parse(args).is_some()
+                || crate::scripting::FunctionWrite::parse(args).is_some()
+            {
+                crate::scripting::unavailable_for_function(
+                    waiters,
+                    args,
+                    cluster_routed && self.db == 0,
+                )
+            } else if let Some(control) = crate::scripting::Control::parse(args) {
+                if control.writes() {
+                    crate::scripting::unavailable(waiters)
+                } else {
+                    None
+                }
+            } else {
+                Some("-ERR scripting inside MULTI is not supported for this command")
+            };
+            if let Some(reason) = reason {
+                self.poison();
+                error(out, reason);
+                return Some(Ok(()));
+            }
+        }
         if verb.eq_ignore_ascii_case(b"QUIT") {
             self.transaction = None;
             self.watches = None;
@@ -1116,6 +1318,8 @@ impl Session {
                 );
                 let watches = self.watches.take();
                 if is(b"EXEC") {
+                    #[cfg(feature = "lua")]
+                    transaction.admit_cluster_lua(cluster_routed && self.db == 0);
                     let mut subscriptions = pubsub::Context::new(
                         &mut self.sub,
                         &mut self.shard_sub,
@@ -1195,11 +1399,12 @@ impl Session {
         out: &mut Vec<u8>,
         delivery: &mut Delivery<'_>,
         slot: usize,
+        cluster_routed: bool,
     ) -> io::Result<bool> {
         let read = crate::client::tracking::read(a, false);
         #[cfg(not(feature = "search"))]
         let start = out.len();
-        let result = self.control_inner(db, a, out, delivery, slot);
+        let result = self.control_inner(db, a, out, delivery, slot, cluster_routed);
         #[cfg(not(feature = "search"))]
         let result = crate::indexing::reply(result, out, start, true);
         read.finish(result.as_ref().is_ok_and(|handled| *handled));
@@ -1212,6 +1417,7 @@ impl Session {
         out: &mut Vec<u8>,
         delivery: &mut Delivery<'_>,
         slot: usize,
+        #[cfg_attr(not(feature = "lua"), allow(unused_variables))] cluster_routed: bool,
     ) -> io::Result<bool> {
         use route::Route;
         if self.version == RespVersion::Resp2
@@ -1229,6 +1435,19 @@ impl Session {
         }
         match route::classify(a.at(0)) {
             Route::Native | Route::Transaction => Ok(false),
+            #[cfg(feature = "lua")]
+            Route::Scripting => {
+                crate::scripting::dispatch(
+                    db,
+                    self.db,
+                    delivery.waiters,
+                    self.version,
+                    a,
+                    out,
+                    cluster_routed,
+                )?;
+                Ok(true)
+            }
             #[cfg(all(feature = "search", feature = "cluster"))]
             Route::LocalCatalog => {
                 if !self.auth.internal() {

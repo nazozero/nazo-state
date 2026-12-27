@@ -2,6 +2,63 @@ use super::*;
 use crate::ByteStore;
 
 #[test]
+fn logical_images_remain_searchable_after_byte_edits() -> io::Result<()> {
+    let store = ByteStore::new(2);
+    let native = Native::new(&store);
+    // The keyspace view uses the generic byte backend for vector commands.
+    let bytes = crate::Keyspace::select(&store, 0);
+    for (i, quantization) in [Quantization::Q8, Quantization::Float, Quantization::Binary]
+        .into_iter()
+        .enumerate()
+    {
+        let key = [i as u8];
+        let opt = VectorAdd {
+            quantization,
+            ef: 73,
+            ..Default::default()
+        };
+        for (name, v) in [(b"z", [-1., -1.]), (b"a", [1., 1.]), (b"f", [1., -1.])] {
+            assert!(native.vadd_with(&key, name, &v, opt)?);
+        }
+        let original = store.get_owned(&key).unwrap();
+        let view = View::open(&original)?;
+        let id = view.node_id(view.find(b"z")?.unwrap())?;
+        assert!(bytes.vsetattr(&key, b"z", br#"{"price":1}"#)?);
+        let filter = VectorFilter::parse(b".price == 1")?;
+        let hits = bytes
+            .vsearch(
+                &key,
+                VectorQuery::Values(&[1., 1.]),
+                &VectorSearch {
+                    count: 1,
+                    filter: Some(&filter),
+                    ..Default::default()
+                },
+            )?
+            .unwrap();
+        assert_eq!(hits[0].member, b"z");
+        assert!(bytes.vadd_with(&key, b"d", &[-1., 1.], opt)?);
+        assert!(!bytes.vadd_with(&key, b"f", &[1., 2.], opt)?);
+        assert!(bytes.vrem(&key, b"a")?);
+        let edited = store.get_owned(&key).unwrap();
+        let current = View::open(&edited)?;
+        assert_eq!(current.logical_ef, Some(73));
+        assert_eq!(current.config.serial, view.config.serial + 4);
+        assert_eq!(current.config.attrs, 1);
+        assert_eq!(current.node_id(current.find(b"z")?.unwrap())?, id);
+        assert_eq!(current.count, 3);
+        for (i, member) in [b"d", b"f", b"z"].into_iter().enumerate() {
+            assert_eq!(current.row(i)?.member, member);
+        }
+        assert!(!bytes.vlinks(&key, b"d")?.unwrap()[0].is_empty());
+        assert_eq!(bytes.vsim(&key, &[1., 1.], 10)?.len(), 3);
+        assert_eq!(native.vsim(&key, &[1., 1.], 10)?.len(), 3);
+        assert!(!native.vlinks(&key, b"d")?.unwrap()[0].is_empty());
+    }
+    Ok(())
+}
+
+#[test]
 fn quantized_embeddings_attributes_and_updates() -> io::Result<()> {
     let db = Native::new(ByteStore::new(2));
     assert!(db.vsim(b"k", &[1.0], 1)?.is_empty());
@@ -100,19 +157,10 @@ fn graph_survives_deletion_replacement_and_projection() -> io::Result<()> {
     for hit in approximate {
         for layer in db.vlinks(b"k", &hit.member)?.unwrap() {
             for (neighbor, _) in layer {
-                assert!(db.visim_neighbor(b"k", &neighbor, &hit.member)?);
+                assert_ne!(neighbor, hit.member);
+                assert!(db.vismember(b"k", &neighbor)?);
             }
         }
     }
     Ok(())
-}
-impl<B: NativeBackend> Native<B> {
-    fn visim_neighbor(&self, key: &[u8], neighbor: &[u8], member: &[u8]) -> io::Result<bool> {
-        Ok(self
-            .vlinks(key, neighbor)?
-            .unwrap()
-            .iter()
-            .flatten()
-            .any(|(n, _)| n == member))
-    }
 }

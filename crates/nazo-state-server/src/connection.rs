@@ -3,6 +3,8 @@ use super::*;
 use resp::{Decoder, MAX_FRAME, error};
 
 mod turn;
+#[cfg(feature = "lua")]
+pub(super) use turn::execute_deferred;
 mod wire;
 
 #[cfg(test)]

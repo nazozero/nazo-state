@@ -26,7 +26,10 @@ impl<T: Send + 'static> Queue<T> {
         let mut queue = self.0.lock().unwrap();
         let sender = match queue.as_ref() {
             Some(sender) => sender,
-            None => queue.insert(start_workers(name, worker())?),
+            None => {
+                let run = worker();
+                queue.insert(crate::admission::start_workers(name, 4, 64, move || run)?)
+            }
         };
         match sender.try_send(task) {
             Ok(()) => Ok(()),
@@ -49,6 +52,11 @@ pub(crate) fn lock_reply<T>(reply: &std::sync::Mutex<T>) -> std::sync::MutexGuar
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
+#[cfg(any(
+    test,
+    feature = "timeseries",
+    all(feature = "search", feature = "cluster")
+))]
 pub(crate) fn run_worker(
     run: impl FnOnce(),
     client: std::sync::Weak<crate::client::Record>,
@@ -60,32 +68,6 @@ pub(crate) fn run_worker(
             client.wake();
         }
     }
-}
-
-/// Each service owns its pool. Release the receiver lock before executing
-/// a task so all four workers can run concurrently.
-fn start_workers<T: Send + 'static>(
-    name: &str,
-    run: impl Fn(T) + Clone + Send + 'static,
-) -> std::io::Result<std::sync::mpsc::SyncSender<T>> {
-    let (send, receive) = std::sync::mpsc::sync_channel(64);
-    let receive = Arc::new(std::sync::Mutex::new(receive));
-    for index in 0..4 {
-        let receive = receive.clone();
-        let run = run.clone();
-        std::thread::Builder::new()
-            .name(format!("{name}-{index}"))
-            .spawn(move || {
-                loop {
-                    let task = receive.lock().unwrap().recv();
-                    let Ok(task) = task else {
-                        break;
-                    };
-                    run(task);
-                }
-            })?;
-    }
-    Ok(send)
 }
 
 const MAX_PENDING_BYTES: usize = 2 * MAX_FRAME;

@@ -157,6 +157,15 @@ pub trait Engine {
         ))
     }
 
+    /// Transfer one native object between database-qualified keys. A private
+    /// transaction may resolve the same operation against its staged rows.
+    fn transfer(
+        &self,
+        op: &crate::transfer::Transfer<'_>,
+    ) -> io::Result<(crate::transfer::Outcome, bool)> {
+        op.physical_keys(|keys| op.commit(self, keys))
+    }
+
     fn indexed_move<R>(
         &self,
         keys: &[&[u8]],
@@ -175,6 +184,64 @@ pub trait Engine {
     ) -> io::Result<R> {
         self.indexed_commit(keys, run)
     }
+    fn indexed_copy<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        #[cfg(feature = "search")]
+        {
+            use nazo_state::native::search::order::{BatchPlan, CATALOG};
+            self.command_scope(|read| {
+                let plan = BatchPlan::from_catalog(
+                    read.entry(CATALOG).map(|entry| entry.value),
+                    keys,
+                    self.search_indexing_options(),
+                )?;
+                if let Some(plan) = plan {
+                    let plan = plan.copying();
+                    let keys = plan.keys();
+                    let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
+                    let now = crate::engine::clock()
+                        .sample_at(read.command_time())
+                        .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map_or(0, |elapsed| elapsed.as_millis() as u64);
+                    let (edits, result) = plan.apply(&entries, now, &mut Some(run))?;
+                    let changes = keys
+                        .into_iter()
+                        .zip(edits)
+                        .filter(|(_, edit)| {
+                            !matches!(edit, nazo_state::TransactionEdit::Value(Change::Keep))
+                        })
+                        .map(|(key, edit)| (key.to_vec(), edit))
+                        .collect();
+                    Ok((changes, result))
+                } else {
+                    let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
+                    let (edits, result) = run(&entries)?;
+                    if edits.len() != entries.len() {
+                        return Err(io::Error::other(
+                            "transfer edit count differs from its source set",
+                        ));
+                    }
+                    Ok((
+                        keys.iter()
+                            .zip(edits)
+                            .map(|(key, edit)| (key.to_vec(), edit))
+                            .collect(),
+                        result,
+                    ))
+                }
+            })
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            self.indexed_commit(keys, run)
+        }
+    }
+
     fn indexed_commit<R>(
         &self,
         keys: &[&[u8]],
@@ -389,6 +456,13 @@ pub trait Engine {
             "atomic keyspace scope",
         ))
     }
+    #[cfg(feature = "search")]
+    fn index_projection_scope<R>(
+        &self,
+        run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<ScopeEdits<R>>,
+    ) -> io::Result<R> {
+        self.command_scope(run)
+    }
     fn indexed_scope<R>(
         &self,
         now_ms: u64,
@@ -490,6 +564,14 @@ pub trait Engine {
     }
 
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R>;
+    #[cfg(feature = "search")]
+    fn index_projection_get<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(Option<&[u8]>) -> R,
+    ) -> io::Result<R> {
+        self.get(key, f)
+    }
     fn entry<R>(
         &self,
         key: &[u8],
@@ -611,6 +693,9 @@ pub trait Engine {
         })
     }
     fn sweep(&self) -> io::Result<()>;
+    fn count_existing(&self, keys: &[&[u8]]) -> io::Result<usize> {
+        self.read_many_dyn(keys, |rows| rows.iter().flatten().count())
+    }
     fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],

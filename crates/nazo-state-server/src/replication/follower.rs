@@ -207,6 +207,10 @@ impl Follower {
     pub(crate) fn set_serve_stale(&self, enabled: bool) {
         self.serve_stale.store(enabled, Ordering::Release);
     }
+    #[cfg(feature = "lua")]
+    pub(crate) fn lua_apply(&self) -> std::sync::MutexGuard<'_, ()> {
+        self.apply.lock().unwrap()
+    }
     pub(crate) fn stale(&self) -> bool {
         !self.serve_stale() && self.active() && !self.connected()
     }
@@ -567,6 +571,8 @@ fn receive(
                 shared.primary.snapshot_installed(state);
             }
         })?;
+        #[cfg(feature = "lua")]
+        shared.functions.invalidate();
         if let Some(state) = history.as_mut() {
             shared.primary.capture(state, db);
         }
@@ -643,7 +649,7 @@ fn receive(
             let resp::Frame::Command(end) = frame else {
                 return Err(io::Error::other("unexpected upstream command framing"));
             };
-            let _replay = crate::replay::Replay::enter();
+            let _replay = crate::replay::Replay::from_upstream();
             let _clock = crate::command_clock::CommandClock::enter();
             let original = decoder.command(&buf);
             #[cfg(feature = "search")]
@@ -699,13 +705,13 @@ fn receive(
                 acknowledge = true;
             } else {
                 let mut out = Vec::new();
-                if let Some(done) = session.transaction(db, a, &mut out, &mut delivery, 0) {
+                if let Some(done) = session.transaction(db, a, &mut out, &mut delivery, 0, false) {
                     done?;
                 } else if !verb.eq_ignore_ascii_case(b"SELECT")
                     && !verb.eq_ignore_ascii_case(b"PING")
                 {
                     session.replay_command(db, a, &mut out, &mut delivery)?;
-                } else if !session.control(db, a, &mut out, &mut delivery, 0)? {
+                } else if !session.control(db, a, &mut out, &mut delivery, 0, false)? {
                     let named = Database::new(db, session.db).with_waiters(shared);
                     execute_version(&named, a, &mut out, RespVersion::Resp2)?;
                 }

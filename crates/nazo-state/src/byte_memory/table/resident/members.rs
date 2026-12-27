@@ -246,7 +246,9 @@ impl Table {
             Bucket::Long(i) => {
                 let row = &mut self.long.rows.get_bucket_mut(i)?.body;
                 let before = row.footprint();
+                let key_len = row.key().len();
                 let old = row.bytes.detach()?;
+                row.value_len = (row.value_len & PACKED_NO_EVICT) | (row.bytes.len() - key_len);
                 self.long.allocated = self.long.allocated - before + row.footprint();
                 Some(old)
             }
@@ -311,21 +313,23 @@ impl Table {
                     .expect("validated set predecessor")
                     .body;
                 let before = body.footprint();
+                let key_len = body.key().len();
                 let prior = body.bytes.install_container(base);
+                body.value_len = (body.value_len & PACKED_NO_EVICT) | (body.bytes.len() - key_len);
                 bank.allocated = bank.allocated - before + body.footprint();
                 prior
             }
             Bucket::Short(_) => unreachable!("indexed set exceeds inline capacity"),
         }
     }
-    pub(super) fn bucket_protected(&self, b: Bucket) -> bool {
+    pub(in crate::byte_memory) fn bucket_protected(&self, b: Bucket) -> bool {
         match b {
             Bucket::Heap(j) => self.heap.rows.get_bucket(j).unwrap().body.no_evict(),
             Bucket::Long(j) => self.long.rows.get_bucket(j).unwrap().body.no_evict(),
             Bucket::Short(j) => self.short.physical_entry(j).no_evict,
         }
     }
-    pub(super) fn set_deadline_at(&self, b: Bucket) -> Option<Instant> {
+    pub(in crate::byte_memory) fn set_deadline_at(&self, b: Bucket) -> Option<Instant> {
         match b {
             Bucket::Heap(i) => self.heap_bucket_expiry(i),
             Bucket::Long(i) => self.long.rows.get_bucket(i)?.expires_at,
@@ -534,6 +538,10 @@ impl ByteStore {
         }
         if let Some(h) = t.resident_hash(b) {
             return Some(f(SetView::Hash(h)));
+        }
+        #[cfg(feature = "vector")]
+        if let Some(vector) = t.resident_vector(b) {
+            return Some(f(SetView::Vector(Some(vector))));
         }
         let raw = match b {
             Bucket::Heap(i) => t.heap.rows.get_bucket(i)?.body.value(),
