@@ -67,6 +67,8 @@ fn an_extended_deadline_survives_replay_past_the_initial_deadline() -> io::Resul
                 no_evict: false,
             }])?,
             super::Clock::now(),
+            &[],
+            None,
         )?;
         store.put_frame(
             super::encode(&[Operation::Renew {
@@ -76,6 +78,8 @@ fn an_extended_deadline_survives_replay_past_the_initial_deadline() -> io::Resul
                 no_evict: false,
             }])?,
             super::Clock::now(),
+            &[],
+            None,
         )?;
     }
     let db = Native::new(DiskStore::open(&dir)?);

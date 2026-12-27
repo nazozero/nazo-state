@@ -1,6 +1,9 @@
 //! Each argument has a little-endian u32 byte length. Results carry a type tag
 //! to distinguish absent values, bytes, text, booleans and signed counters.
+use smallvec::SmallVec;
 use std::io;
+
+type Args<'a> = SmallVec<[&'a [u8]; 4]>;
 
 pub(super) enum Reply {
     Null,
@@ -11,7 +14,7 @@ pub(super) enum Reply {
     List(Vec<Reply>),
 }
 
-pub(super) fn parse(mut input: &[u8]) -> io::Result<(&str, Vec<&[u8]>)> {
+pub(super) fn parse(mut input: &[u8]) -> io::Result<(&str, Args<'_>)> {
     fn next<'a>(input: &mut &'a [u8]) -> io::Result<&'a [u8]> {
         let (len, rest) = input
             .split_first_chunk::<4>()
@@ -23,7 +26,7 @@ pub(super) fn parse(mut input: &[u8]) -> io::Result<(&str, Vec<&[u8]>)> {
         Ok(value)
     }
     let method = str::from_utf8(next(&mut input)?).map_err(io::Error::other)?;
-    let mut args = Vec::new();
+    let mut args = Args::new();
     while !input.is_empty() {
         args.push(next(&mut input)?);
     }
@@ -73,7 +76,7 @@ fn encoded_len(value: &Reply) -> usize {
     }
 }
 
-pub(super) fn encode(out: &mut Vec<u8>, result: io::Result<Reply>) {
+fn begin(out: &mut Vec<u8>) {
     // Repeated keys can produce a much larger reply than the request. Keep
     // small buffers for reuse, but never pin an earlier bulk read indefinitely.
     if out.capacity() > 64 * 1024 {
@@ -81,6 +84,10 @@ pub(super) fn encode(out: &mut Vec<u8>, result: io::Result<Reply>) {
     }
     out.clear();
     out.extend([0; 4]);
+}
+
+pub(super) fn encode(out: &mut Vec<u8>, result: io::Result<Reply>) {
+    begin(out);
     match result {
         Ok(value) => {
             let n = encoded_len(&value);
@@ -100,6 +107,50 @@ pub(super) fn encode(out: &mut Vec<u8>, result: io::Result<Reply>) {
             sized(out, e.to_string().as_bytes());
         }
     }
+    finish(out);
+}
+
+fn finish(out: &mut [u8]) {
     let n = out.len() as u32;
     out[..4].copy_from_slice(&n.to_le_bytes());
+}
+
+// Encode while the core lends the slices. This avoids allocating and copying
+// an owned value for every GET or MGET result before building the FFI reply.
+pub(super) fn read<B: nazo_state::native::NativeBackend>(
+    store: &nazo_state::native::Native<B>,
+    method: &str,
+    keys: &[&[u8]],
+    out: &mut Vec<u8>,
+) -> io::Result<()> {
+    let db = nazo_state::Keyspace::select(store.backend(), 0);
+    begin(out);
+    let mut append = |values: &[Option<&[u8]>]| {
+        let n = values.iter().fold(0usize, |n, v| {
+            n.saturating_add(v.map_or(1, |b| b.len() + 5))
+        });
+        if n > i32::MAX as usize - 9 || out.try_reserve(n + 5).is_err() {
+            return Err(io::Error::other("reply too large"));
+        }
+        if method == "mget" {
+            out.push(6);
+            out.extend((values.len() as u32).to_le_bytes());
+        }
+        for value in values {
+            if let Some(b) = value {
+                out.push(4);
+                sized(out, b);
+            } else {
+                out.push(0);
+            }
+        }
+        Ok(())
+    };
+    match (method, keys) {
+        ("get", [key]) => db.read(key, |value| append(&[value]))??,
+        ("mget", [_, ..]) => db.mread(keys, append)??,
+        _ => return Err(io::ErrorKind::InvalidInput.into()),
+    }
+    finish(out);
+    Ok(())
 }

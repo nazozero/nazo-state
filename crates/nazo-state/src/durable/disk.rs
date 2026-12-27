@@ -16,6 +16,8 @@ mod compact;
 mod index;
 mod maintenance;
 mod rows;
+#[cfg(feature = "search")]
+mod search;
 mod transaction;
 #[cfg(feature = "key-watch")]
 mod watch;
@@ -85,6 +87,8 @@ pub struct DiskStore {
     dir: PathBuf,
     peak: AtomicUsize,
     compaction: Mutex<()>,
+    #[cfg(feature = "search")]
+    search: crate::native::search::order::Cache,
     _lock: DirectoryLock,
 }
 
@@ -121,12 +125,23 @@ impl DiskStore {
             }
             Err(e) => return Err(e),
         };
+        #[cfg(not(feature = "search"))]
+        if index.rows.get(crate::native::catalog::SEARCH).is_some() {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                crate::native::catalog::MissingSearch,
+            ));
+        }
+        #[cfg(feature = "search")]
+        let search = index.search_cache()?;
         let state = State::install(&dir, writer, index)?;
         Ok(Self {
             state: RwLock::new(state),
             dir,
             peak: AtomicUsize::new(0),
             compaction: Mutex::new(()),
+            #[cfg(feature = "search")]
+            search,
             _lock: lock,
         })
     }
@@ -135,9 +150,38 @@ impl DiskStore {
         f(self.state.read().healthy()?)
     }
 
-    fn put_frame(&self, mut frame: Vec<u8>, clock: Clock) -> io::Result<()> {
+    fn put_frame(
+        &self,
+        mut frame: Vec<u8>,
+        clock: Clock,
+        _replacements: &[(&[u8], &[u8])],
+        _deadline: Option<Instant>,
+    ) -> io::Result<()> {
         let state = self.state.upgradable_read();
         state.healthy()?;
+        // A concurrent CREATE must not fall between prefix admission and append.
+        #[cfg(feature = "search")]
+        if self.search.generation() != 0
+            && _replacements
+                .iter()
+                .any(|(key, _)| self.search.matches(key))
+        {
+            drop(state);
+            drop(frame);
+            use crate::native::search::order;
+            if let [(key, value)] = _replacements {
+                return order::borrowed_update(self, key, |_| {
+                    (
+                        crate::Change::Put {
+                            value: *value,
+                            expires_at: _deadline,
+                        },
+                        (),
+                    )
+                });
+            }
+            return order::replace_many(self, _replacements);
+        }
         let appended = state.append(&mut frame);
         RwLockUpgradableReadGuard::upgrade(state).publish(appended, &frame, clock, true)
     }

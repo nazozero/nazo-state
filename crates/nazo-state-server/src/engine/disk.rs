@@ -24,6 +24,12 @@ pub(crate) struct Disk {
 
 impl Disk {
     pub(crate) fn new(store: DiskStore) -> io::Result<Self> {
+        if store.native_opaque_search_catalog() {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "standalone disk service cannot maintain embedded Search indexes",
+            ));
+        }
         let store = Arc::new(store);
         let maintenance = Arc::downgrade(&store);
         // A full rewrite must never run on a reactor or a foreground append.

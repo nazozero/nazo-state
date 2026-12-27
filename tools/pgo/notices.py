@@ -134,10 +134,10 @@ def browser():
     targets = ("wasm32-unknown-unknown", "wasm64-unknown-unknown")
     # The browser example also links the package's JS dev dependencies.
     crates = {p["id"]: p for target in targets for p in packages(
-        target, "nazo-state", ["--no-default-features", "--features", "nazo-state/persistence"], "normal,build,dev")}
+        target, "nazo-state", ["--no-default-features", "--features", "nazo-state/persistence,nazo-state/search"], "normal,build,dev")}
     sections = collect(crates.values())
     sections[source_notice("number/fpconv.rs", "Boost Software License")].add("fpconv")
-    return render(sections, "browser", ", ".join(targets), "persistence")
+    return render(sections, "browser", ", ".join(targets), "persistence,search")
 
 
 def render(sections, product, target, variant):

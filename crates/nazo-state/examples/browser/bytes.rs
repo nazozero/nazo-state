@@ -1,7 +1,12 @@
 //! Shared JS byte transfers for the in-memory and OPFS bindings.
 use super::{Store, wal::WalStore};
 use js_sys::Uint8Array;
+use nazo_state::{
+    Change,
+    native::{NativeBackend, WriteIntent, encode_string},
+};
 use wasm_bindgen::prelude::*;
+use web_time::{Duration, Instant};
 
 #[wasm_bindgen(module = "/examples/browser/bytes.js")]
 extern "C" {
@@ -43,9 +48,38 @@ impl Input {
 }
 
 macro_rules! buffered {
-    ($store:ty, $result:ty) => {
+    ($store:ty) => {
         #[wasm_bindgen]
         impl $store {
+            #[wasm_bindgen(js_name = set)]
+            pub fn put(
+                &self,
+                key: &[u8],
+                value: &[u8],
+                ttl_ms: Option<u32>,
+            ) -> Result<(), JsError> {
+                let db = self.native();
+                if let Some(ms) = ttl_ms {
+                    let deadline = Instant::now() + Duration::from_millis(ms.into());
+                    let value = encode_string(value).into_owned();
+                    db.backend()
+                        .native_indexed_update(key, WriteIntent::All, |_| {
+                            (Change::until(value, deadline), ())
+                        })?;
+                } else {
+                    db.set(key, value)?;
+                }
+                Ok(())
+            }
+
+            pub fn get(&self, key: &[u8]) -> Result<Option<Uint8Array>, JsError> {
+                Ok(self.native().read(key, |value| value.map(copy))?)
+            }
+
+            pub fn delete(&self, key: &[u8]) -> Result<bool, JsError> {
+                Ok(self.native().del(key)?)
+            }
+
             #[wasm_bindgen(js_name = putFrom)]
             pub fn put_from(
                 &self,
@@ -59,7 +93,11 @@ macro_rules! buffered {
             }
 
             #[wasm_bindgen(js_name = getFrom)]
-            pub fn get_from(&self, input: &Input, end: usize) -> $result {
+            pub fn get_from(
+                &self,
+                input: &Input,
+                end: usize,
+            ) -> Result<Option<Uint8Array>, JsError> {
                 self.get(&input.0[..end])
             }
 
@@ -71,5 +109,5 @@ macro_rules! buffered {
     };
 }
 
-buffered!(Store, Option<Uint8Array>);
-buffered!(WalStore, Result<Option<Uint8Array>, JsError>);
+buffered!(Store);
+buffered!(WalStore);

@@ -1,4 +1,6 @@
 //! A secondary index over Redis hash or JSON documents.
+mod embedded;
+pub use embedded::Indexes;
 pub mod expression;
 mod geometry;
 mod graph;

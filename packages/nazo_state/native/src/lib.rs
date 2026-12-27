@@ -8,7 +8,24 @@ use std::{
     panic::{self, AssertUnwindSafe},
 };
 
+// Keep the store choice at the binding boundary and monomorphize each call.
+macro_rules! with_store {
+    ($store:expr, $db:ident => $call:expr) => {
+        match $store {
+            crate::Store::Memory($db) => $call,
+            crate::Store::Sync($db) => $call,
+            crate::Store::Write($db) => $call,
+            crate::Store::Disk($db) => $call,
+        }
+    };
+}
+
 mod commands;
+mod events;
+#[cfg(feature = "search")]
+mod search;
+#[path = "../../../../crates/nazo-state/bindings/transaction.rs"]
+mod transaction;
 mod wire;
 use wire::Reply;
 
@@ -62,10 +79,7 @@ impl Store {
                 return Ok(Reply::Int(db.backend().cached_bytes() as i64));
             }
             (Disk(db), "purge", []) => db.backend().purge_cache()?,
-            (Memory(db), _, _) => return commands::invoke(db, method, args),
-            (Sync(db), _, _) => return commands::invoke(db, method, args),
-            (Write(db), _, _) => return commands::invoke(db, method, args),
-            (Disk(db), _, _) => return commands::invoke(db, method, args),
+            _ => return with_store!(self, db => commands::invoke(db, method, args)),
         }
         Ok(Reply::Null)
     }
@@ -75,25 +89,50 @@ impl Store {
 struct Handle {
     store: Option<Box<Store>>,
     reply: Vec<u8>,
+    events: Option<Box<events::Events>>,
+    #[cfg(feature = "search")]
+    search: nazo_state::native::search::Indexes,
 }
 
 impl Handle {
-    fn execute(&mut self, input: &[u8]) -> io::Result<Reply> {
+    fn execute(&mut self, input: &[u8]) -> io::Result<Option<Reply>> {
         let (method, args) = wire::parse(input)?;
-        if let Some(db) = &self.store {
-            return db.invoke(method, &args);
+        if let Some(db) = self.store.as_deref() {
+            if method == "get" || method == "mget" {
+                with_store!(db, store => wire::read(store, method, &args, &mut self.reply))?;
+                return Ok(None);
+            }
+            #[cfg(feature = "search")]
+            if method.starts_with("ft.") {
+                return search::invoke(&mut self.search, db, method, &args).map(Some);
+            }
+            if method.starts_with('_') {
+                if let Some(events) = &mut self.events {
+                    return events.invoke(db, method, &args).map(Some);
+                }
+                return Err(io::ErrorKind::NotConnected.into());
+            }
+            return db.invoke(method, &args).map(Some);
         }
         if method != "open" {
             return Err(io::ErrorKind::NotConnected.into());
         }
         self.store = Some(Box::new(Store::open(&args)?));
-        Ok(Reply::Null)
+        Ok(Some(Reply::Null))
     }
 }
 
 #[unsafe(no_mangle)]
 extern "C" fn nazo_new() -> *mut Handle {
     Box::into_raw(Box::default())
+}
+
+// The callback only posts an integer to the owning isolate. It is never
+// called from a foreign store or after this handle has been dropped.
+#[unsafe(no_mangle)]
+unsafe extern "C" fn nazo_events(handle: *mut Handle, ready: extern "C" fn(i64)) {
+    // SAFETY: the same single-owner contract as nazo_call.
+    unsafe { &mut *handle }.events = Some(Box::new(events::Events::new(ready)));
 }
 
 // SAFETY: the binding owns one live handle per Dart object. It detaches the
@@ -112,11 +151,13 @@ unsafe extern "C" fn nazo_call(handle: *mut Handle, input: *const u8, len: usize
     let input = unsafe { std::slice::from_raw_parts(input, len) };
     let result = panic::catch_unwind(AssertUnwindSafe(|| handle.execute(input)));
     let reply = result.unwrap_or_else(|_| {
-        handle.store = None;
+        *handle = Handle::default();
         Err(io::Error::other(
             "native operation panicked; reopen the database",
         ))
     });
-    wire::encode(&mut handle.reply, reply);
+    if let Some(result) = reply.transpose() {
+        wire::encode(&mut handle.reply, result);
+    }
     handle.reply.as_ptr()
 }

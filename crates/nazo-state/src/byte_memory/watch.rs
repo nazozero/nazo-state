@@ -166,11 +166,11 @@ impl Watches {
     }
 
     #[cfg(feature = "search")]
-    pub(super) fn index_epoch(&self) -> u64 {
+    pub(crate) fn index_epoch(&self) -> u64 {
         self.0.as_ref().map_or(0, |x| x.epoch)
     }
     #[cfg(feature = "search")]
-    pub(super) fn track_index(&mut self) {
+    pub(crate) fn track_index(&mut self) {
         let t = self.0.get_or_insert_with(Default::default);
         t.epoch = t.epoch.max(1);
     }

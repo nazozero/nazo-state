@@ -370,3 +370,100 @@ fn incomplete_compaction_never_supersedes_the_live_file() -> io::Result<()> {
         Ok(())
     })
 }
+
+#[cfg(feature = "search")]
+#[test]
+fn indexed_edits_survive_compaction_and_mode_changes() -> io::Result<()> {
+    use nazo_state::{
+        TypedBackend,
+        native::search::{Indexes, order},
+    };
+
+    fn count(indexes: &mut Indexes, store: &DiskStore, query: &[u8]) -> io::Result<usize> {
+        let (total, _) = indexes.search(store, b"books", query, 0, 10, |previous, visit| {
+            store.index_snapshot(previous, visit)
+        })?;
+        Ok(total)
+    }
+
+    with_dir("search", |dir| {
+        {
+            let mut indexes = Indexes::default();
+            let store = DiskStore::open_tiered(dir, 4096)?;
+            let db = Native::new(&store);
+            db.hset(b"book:a", b"title", b"green")?;
+            db.hset(b"outside", b"title", b"green")?;
+            indexes.create(
+                &store,
+                b"books",
+                b"hash",
+                b"book:",
+                &[b"title", b"title", b"text"],
+            )?;
+            db.hset(b"book:b", b"title", b"green")?;
+            assert_eq!(count(&mut indexes, &store, b"green")?, 2);
+            assert_eq!(store.cached_bytes(), 0);
+            let deadline = store.native_time_millis() + 60_000;
+            db.hfield_expire(b"book:b", &[b"title"], Some(deadline), Default::default())?;
+            let mut observed = None;
+            indexes.search(&store, b"books", b"green", 0, 10, |previous, visit| {
+                store.index_snapshot(previous, &mut |id, row| {
+                    if let Some(row) = &row
+                        && row.key == b"book:b"
+                    {
+                        observed = row.field_deadline;
+                    }
+                    visit(id, row)
+                })
+            })?;
+            assert_eq!(observed, Some(deadline));
+            store.compact()?;
+            indexes.search(&store, b"books", b"green", 0, 10, |previous, _| {
+                store.index_snapshot(previous, &mut |_, _| panic!("unchanged index"))
+            })?;
+            db.mset(&[(b"book:a", b"text"), (b"book:a", b"last")])?;
+            assert_eq!(count(&mut indexes, &store, b"green")?, 1);
+        }
+        let store = DiskStore::open(dir)?;
+        assert!(store.native_opaque_search_catalog());
+        let db = Native::new(&store);
+        db.hset(b"book:b", b"title", b"red")?;
+        let mut indexes = Indexes::default();
+        assert_eq!(count(&mut indexes, &store, b"green")?, 0);
+        assert_eq!(count(&mut indexes, &store, b"red")?, 1);
+        let green = store.native_read(b"outside", |row| row.unwrap().to_vec())?;
+        let at = Some(Instant::now() + Duration::from_secs(60));
+        store.put(b"book:b", &green, at)?;
+        store.put(b"book:c", &green, at)?;
+        assert_eq!(count(&mut indexes, &store, b"red")?, 0);
+        assert_eq!(count(&mut indexes, &store, b"green")?, 2);
+        assert_eq!(store.expiration(b"book:b")?, Some(at));
+        assert_eq!(store.remove_many_borrowed(vec![b"book:b", b"book:b"])?, 1);
+        assert!(store.delete_bytes(b"book:c")?);
+        // Check before the next query has a chance to reclaim stale postings.
+        let removed = [b"book:b".to_vec(), b"book:c".to_vec()];
+        store.native_search_scope(|read| {
+            assert!(order::collect_garbage(read, &removed, store.native_time_millis())?.is_empty());
+            Ok((vec![], ()))
+        })?;
+        assert_eq!(count(&mut indexes, &store, b"green")?, 0);
+        Ok(())
+    })
+}
+
+#[cfg(not(feature = "search"))]
+#[test]
+fn opening_without_search_preserves_existing_index_ownership() -> io::Result<()> {
+    use nazo_state::native::catalog;
+    with_dir("search-disabled", |dir| {
+        let store = DiskStore::open(dir)?;
+        store.put(catalog::SEARCH, b"[[],[],[],1]", None)?;
+        drop(store);
+        let path = dir.join("state.wal");
+        let before = fs::read(&path)?;
+        let error = DiskStore::open_tiered(dir, 4096).err().unwrap();
+        assert!(catalog::missing_search(&error));
+        assert_eq!(fs::read(path)?, before);
+        Ok(())
+    })
+}

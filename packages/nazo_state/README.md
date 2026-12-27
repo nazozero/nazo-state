@@ -21,7 +21,8 @@ dependencies:
 For Web, copy the contents of the built `target/web/` from
 [tools/build-browser.sh](../../tools/build-browser.sh) into the application's
 `web/nazo_state/`, preserving the worker scripts and both Wasm directories.
-The published `@nazozero/nazo-state` 0.2.0 package has the same layout.
+Build the module from the same checkout as the Dart package. The browser and
+native bindings use the same DB 0 key mapping and typed value encoding.
 Serve Wasm with the `application/wasm` MIME type. Use localhost or HTTPS.
 Change `webModule` for another same-origin module location.
 
@@ -65,12 +66,13 @@ Future<String?> saveDraft(String directoryOrName) async {
 }
 ```
 
-The API returns futures on all platforms. **Native work runs synchronously on
-the isolate that owns the handle.** Open and use write-heavy or persistent
-databases off the UI isolate. For a bounded job use Flutter's `compute` with
-the top-level function above, for example `await compute(saveDraft, path)`.
-Keep a long-lived handle on its owning isolate for repeated operations. Avoid
-opening a directory per frame. Explicitly await `close()` before reopening.
+Flutter opens file-backed native stores in a long-lived background isolate.
+The owner runs blocking operations in request order. Native memory and plain
+Dart default to direct calls. Set `background: true` for large in-memory
+queries or `false` inside your own worker. Reads and writes cross the isolate
+boundary once per call, so use `getMany` and `setMany` for batches. Named Web
+stores run in a worker. Browser memory runs in the current JS context.
+Always await `close()` to release listeners, the owner and directory handles.
 
 On native platforms, call `sweep()` periodically for idle expired keys. A disk
 sweep can also reclaim old log records. Call `checkpoint()` for an explicit
@@ -83,8 +85,91 @@ the browser's quota and origin isolation. No mode silently falls back to memory.
 
 Keys, fields and payloads are `Uint8List`. A missing value returns `null`,
 distinct from an empty value. The typed interface includes `get`, `set` with
-optional millisecond TTL, `delete`, `xadd` and `xrange` on both backends.
-Native also provides `increment`, `getMany` and atomic `setMany`.
+optional millisecond TTL, `delete`, `increment`, `getMany`, atomic `setMany`,
+`setHash`, `getField`, `setJson`, `getJson`, `xadd` and `xrange` on both backends.
+
+### Callback transactions
+
+```dart
+final draft = utf8.encode('draft');
+final saved = await db.transaction((tx) async {
+  final text = await tx.get(draft);
+  if (text == null) return false;
+  tx.set(utf8.encode('published'), text);
+  tx.delete(draft);
+  return true;
+});
+```
+
+Use `tx.get`, `tx.set` and `tx.delete` for binary KV. Reads see staged changes.
+The first read of each key is cached. At commit the engine atomically checks
+the bytes or absence of every key read and applies the last edit per key.
+A changed value raises `NazoConflict`. An edit without a prior read is
+unconditional. A value restored to the original bytes or a TTL-only change
+does not conflict. A positive `ttl` on `tx.set` starts at commit and must fit
+in 32-bit milliseconds. Throwing aborts the callback's edits. No lock spans
+an `await`, and the callback runs once. Keep external side effects after
+the transaction completes. Calls on `db` inside the callback run independently.
+
+### Watch and Pub/Sub
+
+```dart
+final key = utf8.encode('draft');
+final changes = db.watch(key).listen((v) => print(v?.length));
+final messages = db.subscribe('saved').listen((v) => print(utf8.decode(v)));
+await db.set(key, utf8.encode('hello'));
+await db.publish('saved', key);
+await changes.cancel();
+await messages.cancel();
+```
+
+`watch` emits a binary string snapshot on registration and on changes, with
+`null` for absence, deletion or expiry. For hashes, JSON or large values use
+`watchKey` for initial and subsequent invalidations without fetching a value.
+Refresh the view on each event. Fast updates can coalesce. These streams
+are single-subscription. A channel delivers ordered binary messages to its
+current subscribers and `publish` returns the delivery count. A slow subscriber
+can receive an error and disconnect. Use durable streams for replay.
+The scope is the open database handle on native and in browser memory. Named
+OPFS handles for the same database also share notifications across tabs.
+
+### Search
+
+Browser builds include Search. To include it in a native build, add the
+following to the consuming application's `pubspec.yaml` and run `dart pub get`.
+
+```yaml
+hooks:
+  user_defines:
+    nazo_state:
+      search: true
+```
+
+```dart
+await db.createIndex('books', prefix: 'book:', fields: {
+  'title': NazoField.text,
+  'price': NazoField.numeric,
+});
+await db.setHash(utf8.encode('book:1'), {
+  'title': utf8.encode('Rust guide'),
+  'price': utf8.encode('18'),
+});
+final page = await db.search('books', 'rust @price:[0 20]', limit: 5);
+for (final hit in page.hits) {
+  print((utf8.decode(hit.key), hit.score));
+}
+```
+
+Use `on: NazoDocument.json` with paths such as `r'$.title'` and an alias
+map such as `{r'$.title': 'title'}`. Fields support text, numeric, tag and
+geo. A search returns the total count and a page of binary keys and scores.
+Use `listIndexes()` after reopening and `dropIndex(name)` to remove an index
+while keeping the documents. Catalogs and projections persist alongside
+the data. The in-memory query index consumes memory outside `cacheBytes`.
+Reopen an indexed disk directory with Search enabled. The standalone disk
+TCP entry point rejects such a directory.
+
+### Additional commands
 
 Use `execute(method, arguments)` for additional native calls. Methods are
 lowercase, arguments are raw bytes, and numeric arguments are decimal UTF-8.
@@ -110,17 +195,17 @@ final name = await db.execute('hget', [key, utf8.encode('name')]);
 | Documents and time series | json.get, json.set, json.merge, json.del, ts.add, ts.get, ts.range, ts.del |
 | Probabilistic | pfadd, pfcount, bf.add, bf.exists |
 | Maintenance | sweep, flush, checkpoint, cachedBytes and purge for disk-backed handles |
+| Search | ft.create, ft.list, ft.search, ft.drop |
 | Optional vectors | vadd, vsim, vrem, vcard, vdim |
 
-Web supports the stream methods, get, set, delete and persistent flush and
-checkpoint. Browser TTLs and range counts must fit in unsigned 32 bits.
-The [native mapping](native/src/commands.rs) specifies each argument list.
-For example, `xadd` takes key, ID, then field/value pairs. `zadd` takes key,
-then score/member pairs. The binding does not expose arbitrary RESP, Lua,
-Search, Pub/Sub subscriptions or general callback transactions.
+Web supports the typed operations above plus `xlen`, `xtrim`, `xdel` and
+persistent flush and checkpoint. Web TTLs and range counts must fit in
+unsigned 32 bits. Web counter results must be exact JS integers. The
+[native mapping](native/src/commands.rs) specifies the additional argument
+lists. The binding excludes arbitrary RESP, Lua and server facilities.
 
 Enable the optional vector operations in a consuming application's pubspec.
-The hook skips them for 32-bit Android. Use `vadd` with key, member and
+Add `vector: true` next to `search: true` to enable both. The hook skips vectors for 32-bit Android. Use `vadd` with key, member and
 coordinates, or `vsim` with key, result count and coordinates.
 
 ```yaml
@@ -133,7 +218,8 @@ hooks:
 ## Verify
 
 Run `dart pub get`, `dart analyze`, `dart test -p vm` and
-`dart test -p chrome` in this directory. For a real browser test compile
+`dart test -p chrome` in this directory. With the Search hook enabled also run
+`dart test -p vm test/search_smoke.dart`. For a real browser test compile
 [test/web_smoke.dart](test/web_smoke.dart) with `dart compile js` or
 `dart compile wasm` and serve it alongside `nazo_state/` on localhost in a
 fresh browser profile. The smoke test writes, checkpoints and reopens OPFS.

@@ -100,6 +100,33 @@ pub fn flush_changes(
     Ok(changes)
 }
 
+pub(crate) fn document_key(key: &[u8]) -> bool {
+    key.len() == 8 && key.starts_with(DOCUMENT)
+}
+
+/// Persisted schemas, aliases, dictionaries and catalog epoch, in wire order.
+/// Mutation planning below skips the two collections it never consults.
+#[derive(Default, Deserialize, serde::Serialize)]
+pub struct Catalog(
+    pub Vec<(Vec<u8>, Schema)>,
+    pub Vec<(Vec<u8>, Vec<u8>)>,
+    pub Vec<(Vec<u8>, BTreeSet<Vec<u8>>)>,
+    pub u64,
+);
+
+impl Catalog {
+    pub fn decode(raw: Option<&[u8]>) -> io::Result<Self> {
+        raw.map(serde_json::from_slice)
+            .transpose()
+            .map(Option::unwrap_or_default)
+            .map_err(io::Error::other)
+    }
+
+    pub fn encode(&self) -> io::Result<Vec<u8>> {
+        serde_json::to_vec(self).map_err(io::Error::other)
+    }
+}
+
 #[derive(Deserialize)]
 struct Stored(
     Vec<(Vec<u8>, Schema)>,
@@ -221,7 +248,7 @@ impl Cache {
     /// name. This covers moves outside an index prefix without consulting a
     /// catalog that may be published later in the same atomic frame.
     pub(crate) fn note_metadata(&self, key: &[u8], raw: Option<&[u8]>) {
-        if key.len() != 8 || !key.starts_with(DOCUMENT) {
+        if !document_key(key) {
             return;
         }
         let state = self.state.get_or_init(Box::default);
@@ -515,7 +542,7 @@ pub(super) fn visit(
     index: &[u8],
     mut emit: impl FnMut(RecordView<'_>),
 ) -> io::Result<bool> {
-    if key.len() != 8 || !key.starts_with(DOCUMENT) {
+    if !document_key(key) {
         return Ok(false);
     }
     decode(raw, |name, view| {
@@ -998,7 +1025,7 @@ pub fn drop_index_changes(
         .transpose()?;
     let mut sources = BTreeSet::new();
     read.visit(&mut |key, entry| {
-        if key.len() == 8 && key.starts_with(DOCUMENT) {
+        if document_key(key) {
             decode(entry.value, |name, record| {
                 if name == index
                     && projection::admitted(record.projection)?
@@ -1029,7 +1056,7 @@ pub fn drop_index_changes(
             .into_iter()
             .collect();
     read.visit(&mut |key, entry| {
-        if key.len() != 8 || !key.starts_with(DOCUMENT) {
+        if !document_key(key) {
             return Ok(());
         }
         let raw = match pending.get(key) {
@@ -1552,7 +1579,7 @@ pub fn swap_changes(
     let mut pending = BTreeMap::<Vec<u8>, Change<Vec<u8>>>::new();
     let mut moves = Vec::new();
     read.visit(&mut |key, entry| {
-        if key.len() != 8 || !key.starts_with(DOCUMENT) {
+        if !document_key(key) {
             return Ok(());
         }
         let mut rows = records(Some(entry.value))?;

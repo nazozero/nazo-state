@@ -1,6 +1,6 @@
 import { open as local } from "./browser.js";
 import { codecFor, utf8 } from "./values.js";
-import { busy, maxPending, methods } from "./wire.js";
+import { busy, maxPending, methods, releasing } from "./wire.js";
 
 export async function open(name, options = {}) {
     if (typeof name !== "string" || typeof window === "undefined") return local(name, options);
@@ -17,7 +17,7 @@ export async function open(name, options = {}) {
         type: "module", name: "nazo-state:" + name,
     });
     const { port } = worker;
-    const pending = new Map(), listeners = new Map();
+    const pending = new Map(), listeners = new Map(), watches = new Map();
     let next = 0, closing, release;
     const lifetime = new Promise(resolve => { release = resolve; });
 
@@ -31,7 +31,7 @@ export async function open(name, options = {}) {
 
     function call(method, ...args) {
         if (closing) return Promise.reject(Error("Database closed"));
-        if (pending.size >= maxPending && method !== "close") return Promise.reject(Error(busy));
+        if (pending.size >= maxPending && !releasing(method)) return Promise.reject(Error(busy));
         return new Promise((resolve, reject) => {
             const id = ++next;
             port.postMessage([id, method, ...args]);
@@ -48,6 +48,7 @@ export async function open(name, options = {}) {
         port.close();
         release();
         listeners.clear();
+        watches.clear();
     }
     worker.onerror = () => {
         closing = Promise.resolve();
@@ -64,6 +65,8 @@ export async function open(name, options = {}) {
                 owner.onerror = failed;
                 owner.postMessage(ports[0], ports);
             } catch { failed(); }
+        } else if (id === "change") {
+            watches.get(value)?.();
         } else if (id === "event") {
             if (++received === 1) timer = setTimeout(acknowledge, 8);
             if (received === 64) acknowledge();
@@ -93,6 +96,13 @@ export async function open(name, options = {}) {
         async set(k, v, ttl) { await call("set", key(k), encode(v), ttl); },
         async get(k) { return decode(await call("get", key(k))); },
         async delete(k) { return call("delete", key(k)); },
+        watch(k, id, notify, keysOnly) {
+            watches.set(id, notify);
+            return call("watch", k, id, keysOnly);
+        },
+        unwatch(id) {
+            if (watches.delete(id) && !closing) return call("unwatch", id);
+        },
         async publish(channel, message) { return call("publish", channel, encode(message)); },
         async subscribe(channel, listener) {
             const id = ++next;

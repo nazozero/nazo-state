@@ -944,6 +944,7 @@ dependencies = [
  "serde_json",
  "serde_json_path",
  "smallvec",
+ "uuid",
  "wasm-bindgen",
  "web-time",
  "xxhash-rust",
@@ -954,6 +955,7 @@ name = "nazo-state-flutter"
 version = "0.2.0"
 dependencies = [
  "nazo-state",
+ "smallvec",
 ]
 
 [[package]]

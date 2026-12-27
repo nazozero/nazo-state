@@ -232,6 +232,10 @@ impl DiskStore {
             |_index, _edits| {
                 #[cfg(feature = "key-watch")]
                 for (key, edit) in &_edits {
+                    #[cfg(feature = "search")]
+                    if crate::native::catalog::search_metadata(key.as_ref()) {
+                        self.publish_search(key.as_ref(), edit);
+                    }
                     let kind = match edit {
                         TransactionEdit::Value(crate::Change::Keep)
                         | TransactionEdit::Representation { .. } => continue,

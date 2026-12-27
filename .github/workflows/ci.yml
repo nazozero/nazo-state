@@ -334,7 +334,7 @@ jobs:
       - uses: dart-lang/setup-dart@v1
       - name: Check mobile and desktop bindings
         run: |
-          cargo check --locked -p nazo-state-flutter --target armv7-linux-androideabi --target aarch64-linux-android \
+          cargo check --locked -p nazo-state-flutter --features search --target armv7-linux-androideabi --target aarch64-linux-android \
             --target aarch64-apple-ios --target aarch64-apple-darwin --target x86_64-pc-windows-msvc
       - name: Exercise the native build hook, FFI and browser adapter
         working-directory: packages/nazo_state
@@ -344,8 +344,16 @@ jobs:
           dart pub get
           dart format --output=none --set-exit-if-changed lib hook test example
           dart analyze
-          dart test -p vm test/native_test.dart
+          dart test -p vm test/native_test.dart test/reactive_test.dart
           dart test -p chrome test/web_test.dart
+      - name: Exercise the optional Search binding
+        working-directory: packages/nazo_state
+        env:
+          RUSTUP_TOOLCHAIN: "1.100.0"
+        run: |
+          printf '\nhooks:\n  user_defines:\n    nazo_state:\n      search: true\n' >> pubspec.yaml
+          dart pub get
+          dart test -p vm test/search_smoke.dart
 
   embedded-platforms:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'

@@ -8,6 +8,7 @@ final class NazoOptions {
     this.path,
     this.cacheBytes = 0,
     this.sync = true,
+    this.background,
     this.webModule = './nazo_state/index.js',
   });
 
@@ -21,6 +22,10 @@ final class NazoOptions {
 
   /// For NazoMode.persistent, wait for the WAL sync on each commit.
   final bool sync;
+
+  /// Use a dedicated owner isolate on native platforms. Flutter defaults to
+  /// this for file-backed stores. Set false inside an existing worker.
+  final bool? background;
   final String webModule;
 
   void validate() {
@@ -42,5 +47,9 @@ final class NazoOptions {
 
 abstract interface class Backend {
   Future<Object?> invoke(String method, List<Uint8List> args);
+  Stream<Uint8List> subscribe(String channel);
+  Future<int> publish(String channel, Uint8List data);
+  Stream<Uint8List?> watch(Uint8List key);
+  Stream<void> watchKey(Uint8List key);
   Future<void> close();
 }

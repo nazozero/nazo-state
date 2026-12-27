@@ -1,0 +1,92 @@
+part of 'native.dart';
+
+// One long-lived owner for blocking work. Requests run to completion in
+// port order. Async transaction callbacks stay on the caller's isolate.
+final class _Worker extends _Observable {
+  final _port = ReceivePort();
+  final _pending = <int, Completer<Object?>>{};
+  final _stopped = Completer<void>();
+  late final SendPort _owner;
+  int _sequence = 0;
+
+  static Future<_Worker> start() async {
+    final worker = _Worker();
+    final opened = Completer<void>();
+    worker._port.listen((message) {
+      switch (message) {
+        case SendPort port:
+          worker._owner = port;
+          opened.complete();
+        case int id:
+          worker.ready(id);
+        case (int id, Object? value, Object? error):
+          final request = worker._pending.remove(id)!;
+          if (error != null) {
+            request.completeError(error);
+          } else {
+            request.complete(value);
+          }
+        case null:
+          final error = StateError('Database isolate stopped');
+          if (!opened.isCompleted) opened.completeError(error);
+          for (final request in worker._pending.values) {
+            request.completeError(error);
+          }
+          worker._pending.clear();
+          worker.stopListening();
+          worker._port.close();
+          worker._stopped.complete();
+      }
+    });
+    try {
+      await Isolate.spawn(
+        _run,
+        worker._port.sendPort,
+        onExit: worker._port.sendPort,
+        debugName: 'nazo_state',
+      );
+      await opened.future;
+      return worker;
+    } catch (_) {
+      worker._port.close();
+      rethrow;
+    }
+  }
+
+  static void _run(SendPort client) {
+    final requests = ReceivePort();
+    final session = _Session(client.send);
+    client.send(requests.sendPort);
+    requests.listen((message) {
+      if (message == null) {
+        requests.close();
+        session.close();
+        return;
+      }
+      final (id, method, args) = message as (int, String, List<Uint8List>);
+      try {
+        client.send((id, session.call(method, args), null));
+      } catch (error) {
+        client.send((id, null, error));
+      }
+    });
+  }
+
+  @override
+  Future<Object?> invoke(String method, List<Uint8List> args) {
+    if (_stopped.isCompleted)
+      return Future.error(StateError('Database isolate stopped'));
+    final id = ++_sequence;
+    final request = Completer<Object?>();
+    _owner.send((id, method, args));
+    _pending[id] = request;
+    return request.future;
+  }
+
+  @override
+  Future<void> close() {
+    stopListening();
+    _owner.send(null);
+    return _stopped.future;
+  }
+}

@@ -12,7 +12,7 @@ onmessage = ({ data: port }) => {
                 port.postMessage([]);
             } else {
                 const value = await db[method](...args);
-                port.postMessage([value], transfer(value));
+                port.postMessage([value], transfer(value, method));
             }
         } catch (error) {
             port.postMessage([undefined, error.message]);

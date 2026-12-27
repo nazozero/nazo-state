@@ -9,6 +9,9 @@ void main(List<String> args) => build(args, (input, output) async {
       input.config.code.targetArchitecture != Architecture.arm;
   await RustBuilder(
     assetName: 'src/native.dart',
-    features: [if (vector) 'vector'],
+    features: [
+      if (vector) 'vector',
+      if (input.userDefines['search'] == true) 'search',
+    ],
   ).run(input: input, output: output);
 });

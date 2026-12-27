@@ -19,6 +19,12 @@ export async function open(name, options) {
   }
   let value, fields, id;
   const store = {
+    command(method, args) {
+      if (method === 'ft.search' && args.length === 4) return [1,[new Uint8Array([255,0]),'1.25']];
+      if (method === 'ft.list') return [new Uint8Array([120])];
+      if (method === 'incr') return 42;
+      throw Error('unexpected method');
+    },
     get(key) {
       if (!(key instanceof Uint8Array) || key.join() !== "255,0") throw Error("key");
       return value;
@@ -76,6 +82,12 @@ void main() {
 
         final key = Uint8List.fromList([255, 0]);
         final data = Uint8List.fromList([0, 1, 255]);
+        expect(await db.increment(key), 42);
+        expect(await db.listIndexes(), ['x']);
+        final result = await db.search('x', '*');
+        expect(result.total, 1);
+        expect(result.hits.single.key, key);
+        expect(result.hits.single.score, 1.25);
         expect(await db.get(key), isNull);
         await db.set(key, data, ttl: const Duration(seconds: 5));
         expect(await db.get(key), data);
@@ -108,6 +120,13 @@ void main() {
       },
     );
   }
+
+  test('streams created before close cannot register after close', () async {
+    final db = await NazoState.open(NazoOptions(webModule: _module));
+    final pending = db.watchKey(Uint8List(0));
+    await db.close();
+    await expectLater(pending, emitsError(isStateError));
+  });
 
   test(
     'browser rejects native storage modes before loading any module',

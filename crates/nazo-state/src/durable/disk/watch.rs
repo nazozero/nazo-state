@@ -6,7 +6,7 @@ use std::{collections::BTreeSet, io, sync::Arc, time::Instant};
 
 #[derive(Default)]
 pub(super) struct WatchSet {
-    registrations: Watches,
+    pub(super) registrations: Watches,
     expired: BTreeSet<Box<[u8]>>,
 }
 

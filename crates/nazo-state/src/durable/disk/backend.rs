@@ -91,24 +91,54 @@ impl DiskStore {
         }
         let clock = Clock::now();
         let op = put_operation(key, value, deadline, || Ok(clock.times()))?;
-        self.put_frame(encode(&[op])?, clock)
+        self.put_frame(encode(&[op])?, clock, &[(key, value)], deadline)
     }
     /// Remove distinct live keys atomically without materializing old values.
     pub fn remove_many_borrowed(&self, mut keys: Vec<&[u8]>) -> io::Result<usize> {
         keys.sort_unstable();
         keys.dedup();
-        self.write(|index, clock| {
-            let ops: Vec<WalOp> = keys
+        self.remove_distinct(&keys)
+    }
+
+    fn remove_distinct(&self, keys: &[&[u8]]) -> io::Result<usize> {
+        #[cfg(feature = "search")]
+        use crate::native::search::order;
+        let result = self.write(|index, clock| {
+            #[cfg(feature = "search")]
+            order::admit_unindexed(&self.search, keys.iter().copied())?;
+            let ops: SmallVec<[WalOp; 1]> = keys
                 .iter()
                 .filter(|key| index.live(key, clock.mono).is_some())
                 .map(|key| Operation::Delete { key: Bytes(key) })
                 .collect();
             Ok((encode(&ops)?, ops.len()))
-        })
+        });
+        #[cfg(feature = "search")]
+        if result.as_ref().is_err_and(order::deferred) {
+            return order::remove_many(self, keys);
+        }
+        result
     }
 }
 
 impl NativeBackend for DiskStore {
+    #[cfg(feature = "search")]
+    fn native_opaque_search_catalog(&self) -> bool {
+        self.search.has_catalog()
+    }
+    #[cfg(feature = "search")]
+    fn native_search_cache(&self) -> Option<&crate::native::search::order::Cache> {
+        Some(&self.search)
+    }
+    #[cfg(feature = "search")]
+    fn native_search_scope<R>(
+        &self,
+        run: impl FnOnce(
+            &dyn crate::TransactionRead,
+        ) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
+    ) -> io::Result<R> {
+        self.transaction_scope_with_publish(run, || {})
+    }
     fn native_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.native_entry(key, |entry| f(entry.map(|row| row.value)))
     }
@@ -141,6 +171,8 @@ impl NativeBackend for DiskStore {
         self.put_frame(
             encode_put_many(pairs, &protection, Vec::new(), FRAME_HEADER_LEN)?,
             Clock::now(),
+            pairs,
+            None,
         )
     }
     fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
@@ -223,18 +255,15 @@ impl TypedBackend for DiskStore {
         self.put_frame(
             encode_put(key, value, Vec::new(), FRAME_HEADER_LEN)?,
             Clock::now(),
+            &[(key, value)],
+            None,
         )
     }
     fn contains_bytes(&self, key: &[u8]) -> io::Result<bool> {
         self.read(|index| Ok(index.live(key, Instant::now()).is_some()))
     }
     fn delete_bytes(&self, key: &[u8]) -> io::Result<bool> {
-        self.write(|index, clock| {
-            if index.live(key, clock.mono).is_none() {
-                return Ok((vec![], false));
-            }
-            Ok((encode(&[Operation::Delete { key: Bytes(key) }])?, true))
-        })
+        self.remove_distinct(&[key]).map(|count| count != 0)
     }
     fn ttl_bytes(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.native_ttl(key)

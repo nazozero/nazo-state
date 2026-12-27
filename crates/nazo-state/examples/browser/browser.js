@@ -1,3 +1,4 @@
+import { mutations, Watches } from "./wire.js";
 import { openFile } from "./opfs.js";
 import { encoder, utf8, codecFor } from "./values.js";
 
@@ -86,6 +87,64 @@ function buffered(bindings, memory) {
 
     return Base => {
         class Bytes extends Base {
+            publish(channel, bytes) {
+                return this.bus?.publish(encoder.encode(channel), bytes) ?? 0;
+            }
+
+            subscribe(channel, listener, failed) {
+                if (!this.bus) {
+                    this.bus = new PubSub();
+                    this.consumers = 0;
+                }
+                let sub = this.bus.subscriber(1024 * 1024, () => {
+                    if (!sub) return;
+                    try {
+                        let message;
+                        while (sub && (message = sub.tryRecv()) !== undefined) listener(message[1]);
+                    } catch (error) { failed(error.message); }
+                });
+                sub.subscribe(encoder.encode(channel));
+                this.consumers++;
+                return () => {
+                    if (!sub) return;
+                    sub.free();
+                    sub = undefined;
+                    if (--this.consumers === 0) {
+                        this.bus.free();
+                        this.bus = undefined;
+                    }
+                };
+            }
+
+            // Ordinary stores keep the original methods. Only a local handle
+            // with active observers pays for tracking writes.
+            watch(key, id, notify, keysOnly) {
+                if (!this.observers) {
+                    const changes = new Watches();
+                    this.observers = new Map();
+                    for (const name of mutations) {
+                        const write = this[name];
+                        this[name] = function (...args) {
+                            const result = write.apply(this, args);
+                            changes.published(name, args, result);
+                            return result;
+                        };
+                    }
+                    this.changes = changes;
+                }
+                this.observers.get(id)?.();
+                this.observers.set(id, this.changes.once(key, notify));
+                return this.snapshot(key, keysOnly);
+            }
+
+            unwatch(id) {
+                this.observers?.get(id)?.();
+                if (this.observers?.delete(id) && !this.observers.size) {
+                    for (const name of mutations) delete this[name];
+                    this.observers = this.changes = undefined;
+                }
+            }
+
             set(key, value, ttl) {
                 const n = key.length, end = n + value.length;
                 if (busy || end > capacity) return super.set(key, value, ttl);

@@ -1,0 +1,237 @@
+@TestOn('vm')
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:nazo_state/nazo_state.dart';
+import 'package:test/test.dart';
+
+Uint8List b(String s) => utf8.encode(s);
+
+void main() {
+  test(
+    'concurrent transactions commit exactly one winner and its marker',
+    () async {
+      final db = await NazoState.open(const NazoOptions(background: true));
+      addTearDown(db.close);
+      final key = b('winner');
+      final markers = List.generate(32, (i) => b('writer-$i'));
+      final allRead = Completer<void>();
+      var ready = 0;
+
+      Future<bool> compete(Uint8List marker) async {
+        try {
+          await db.transaction((tx) async {
+            final value = await tx.get(key);
+            if (++ready == markers.length) allRead.complete();
+            await allRead.future;
+            expect(value, isNull);
+            tx.set(key, marker);
+            tx.set(marker, marker);
+          });
+          return true;
+        } on NazoConflict {
+          return false;
+        }
+      }
+
+      final commits = await Future.wait(markers.map(compete));
+      expect(commits.where((ok) => ok), hasLength(1));
+      final winner = markers[commits.indexOf(true)];
+      expect(await db.get(key), winner);
+      expect((await db.getMany(markers)).nonNulls, [winner]);
+    },
+  );
+
+  for (final mode in NazoMode.values) {
+    for (final background in [false, true]) {
+      group('$mode background=$background', () {
+        late NazoState db;
+        late NazoOptions options;
+        final k = Uint8List.fromList([255, 0, 254]);
+        final other = b('other');
+
+        setUp(() async {
+          final dir = await Directory.systemTemp.createTemp('nazo-stream-');
+          addTearDown(() => dir.delete(recursive: true));
+          options = NazoOptions(
+            mode: mode,
+            background: background,
+            path: mode == NazoMode.memory ? null : dir.path,
+            cacheBytes: mode == NazoMode.tiered ? 8192 : 0,
+          );
+          db = await NazoState.open(options);
+          addTearDown(() => db.close());
+        });
+
+        test(
+          'repeatable reads, read your writes, rollback and reopen',
+          () async {
+            await db.set(k, k);
+            late NazoTransaction captured;
+            final result = await db.transaction((tx) async {
+              captured = tx;
+              final read = (await tx.get(k))!;
+              read[0] = 1;
+              expect(await tx.get(k), k);
+              tx.set(k, read);
+              read[0] = 2;
+              expect(await tx.get(k), [1, 0, 254]);
+              tx.delete(k);
+              expect(await tx.get(k), isNull);
+              tx.set(other, k, ttl: const Duration(minutes: 1));
+              return 7;
+            });
+            expect(result, 7);
+            expect(() => captured.delete(k), throwsStateError);
+            await expectLater(
+              db.transaction((tx) {
+                tx.set(k, k);
+                tx.delete(other);
+                throw StateError('rollback');
+              }),
+              throwsStateError,
+            );
+            if (mode != NazoMode.memory) {
+              await db.close();
+              db = await NazoState.open(options);
+            }
+            expect(await db.getMany([k, other]), [null, k]);
+            expect(await db.execute('pttl', [other]), greaterThan(0));
+          },
+        );
+
+        test(
+          'conflicts publish no partial edits and never replay the callback',
+          () async {
+            int calls = 0;
+            await expectLater(
+              db.transaction((tx) async {
+                calls++;
+                tx.set(other, k);
+                expect(await tx.get(k), isNull);
+                await db.set(k, Uint8List(0));
+                expect(await tx.get(k), isNull);
+              }),
+              throwsA(isA<NazoConflict>()),
+            );
+            expect(calls, 1);
+            expect(await db.getMany([k, other]), [isEmpty, null]);
+            await db.set(k, b('old'), ttl: const Duration(milliseconds: 120));
+            await expectLater(
+              db.transaction((tx) async {
+                expect(await tx.get(k), b('old'));
+                tx.set(other, k);
+                await Future<void>.delayed(const Duration(milliseconds: 150));
+              }),
+              throwsA(isA<NazoConflict>()),
+            );
+            expect(await db.get(other), isNull);
+          },
+        );
+
+        test(
+          'watch sees committed values, coalesces while paused and expires',
+          () async {
+            final it = StreamIterator(db.watch(k));
+            Future<void> expectNext(Uint8List? value) async {
+              expect(
+                await it.moveNext().timeout(const Duration(seconds: 3)),
+                isTrue,
+              );
+              expect(it.current, value);
+            }
+
+            await expectNext(null);
+            await db.setMany([(other, k), (k, k)]);
+            await expectNext(k);
+            await db.transaction((tx) => tx.set(k, b('next')));
+            await expectNext(b('next'));
+            await db.set(k, b('replaced'));
+            await db.set(k, b('ttl'), ttl: const Duration(milliseconds: 200));
+            await expectNext(b('ttl'));
+            await expectNext(null);
+            await it.cancel();
+            await db.set(k, k);
+          },
+        );
+
+        test(
+          'pub/sub fanout, binary payload, pause, unsubscribe and close',
+          () async {
+            final a = StreamIterator(db.subscribe('a'));
+            final c = StreamIterator(db.subscribe('a'));
+            final fa = a.moveNext(), fc = c.moveNext();
+            expect(await db.publish('b', k), 0);
+            expect(await db.publish('a', k), 2);
+            expect(await fa, isTrue);
+            expect(await fc, isTrue);
+            expect(a.current, k);
+            expect(c.current, k);
+            await a.cancel();
+            expect(await db.publish('a', b('1')), 1);
+            expect(await db.publish('a', b('2')), 1);
+            expect(await c.moveNext(), isTrue);
+            expect(c.current, b('1'));
+            expect(await c.moveNext(), isTrue);
+            expect(c.current, b('2'));
+            final done = c.moveNext();
+            await db.close();
+            expect(await done, isFalse);
+            await expectLater(db.publish('a', k), throwsStateError);
+          },
+        );
+
+        test(
+          'watchKey invalidates typed values and releases cancelled listeners',
+          () async {
+            final it = StreamIterator(db.watchKey(k));
+            expect(await it.moveNext(), isTrue);
+            await db.setHash(k, {'name': other});
+            expect(await it.moveNext(), isTrue);
+            expect(await db.getField(k, 'name'), other);
+            await it.cancel();
+            final changed = Completer<void>();
+            final sub = db.watchKey(k).listen((_) {
+              changed.complete();
+            });
+            await changed.future;
+            await sub.cancel();
+            await db.delete(k);
+            await db.subscribe('cancel').listen((_) {}).cancel();
+            expect(await db.publish('cancel', k), 0);
+          },
+        );
+
+        test(
+          'a slow subscriber fails without blocking other channels',
+          () async {
+            final it = StreamIterator(db.subscribe('slow'));
+            final first = it.moveNext();
+            await db.publish('slow', k);
+            expect(await first, isTrue);
+            await db.publish('slow', Uint8List(1 << 20));
+            await db.publish('slow', k);
+            await expectLater(it.moveNext(), throwsException);
+            await it.cancel();
+            expect(await db.publish('slow', k), 0);
+            expect(await db.increment(other), 1);
+          },
+        );
+
+        test('close while listening and waiting for a write', () async {
+          final watched = db.watch(k);
+          final sub = db.subscribe('x').listen((_) {});
+          final work = db.set(k, k);
+          await db.close();
+          await work;
+          await sub.cancel();
+          await expectLater(watched, emitsError(isA<StateError>()));
+        });
+      });
+    }
+  }
+}

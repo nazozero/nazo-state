@@ -1,7 +1,14 @@
-import { busy, maxPending, methods, transfer } from "./wire.js";
+import { busy, maxPending, methods, releasing, transfer, Watches } from "./wire.js";
 
 // One named SharedWorker per database. The owner holds the only Wasm store.
 const clients = new Set();
+const watches = new Watches();
+
+function detach(client) {
+    for (const stop of client.watches.values()) stop();
+    client.watches.clear();
+    return clients.delete(client);
+}
 const maxRequests = 2048;
 let requests = 0;
 let writer, mode, sequence = 0, queue = Promise.resolve();
@@ -50,7 +57,7 @@ async function execute(client, method, args) {
             navigator.locks.request(token, () => {
                 client.gone = true;
                 lost(client);
-                clients.delete(client);
+                detach(client);
                 client.port.close();
             });
             // A peer may reopen while the fenced owner's page is still alive.
@@ -67,8 +74,25 @@ async function execute(client, method, args) {
             return;
         }
         case "close":
-            if (!clients.delete(client) || !writer) return;
+            if (!detach(client) || !writer) return;
             return writer.client === client ? closeWriter() : request("flush");
+        case "unwatch": {
+            const [id] = args;
+            client.watches.get(id)?.();
+            client.watches.delete(id);
+            return;
+        }
+        case "watch": {
+            const [key, id, keysOnly] = args;
+            client.watches.get(id)?.();
+            client.watches.set(id, watches.once(key, () => {
+                client.watches.delete(id);
+                client.port.postMessage(["change", id]);
+            }));
+            method = "snapshot";
+            args = [key, keysOnly];
+            break;
+        }
         case "subscribe": client.subs.set(args[1], args[0]); return;
         case "unsubscribe": client.subs.delete(args[0]); return;
         case "publish": {
@@ -96,10 +120,12 @@ async function execute(client, method, args) {
         throw Error("Unknown database operation");
     if (!writer) await attach(client);
     try {
-        return await request(method, ...args);
+        const result = await request(method, ...args);
+        watches.published(method, args, result);
+        return result;
     } catch (error) {
         // An owner can exit between dispatch and reply. Never replay a mutation.
-        if (writer || client.gone || !["get", "xlen", "xrange", "xread", "xpending_count"].includes(method))
+        if (writer || client.gone || !["get", "mget", "snapshot", "xlen", "xrange", "xread", "xpending_count"].includes(method))
             throw error;
         await attach(client);
         return request(method, ...args);
@@ -107,7 +133,7 @@ async function execute(client, method, args) {
 }
 
 onconnect = ({ ports: [port] }) => {
-    const client = { port, subs: new Map(), events: 0 };
+    const client = { port, subs: new Map(), watches: new Map(), events: 0 };
     port.onmessage = ({ data: [id, method, ...args] }) => {
         if (id === "received") {
             client.events -= method;
@@ -117,7 +143,7 @@ onconnect = ({ ports: [port] }) => {
             if (writer?.generation === method) lost(client);
             return;
         }
-        if (requests >= maxRequests && method !== "close") {
+        if (requests >= maxRequests && !releasing(method)) {
             port.postMessage([id, undefined, busy]);
             return;
         }
@@ -126,7 +152,7 @@ onconnect = ({ ports: [port] }) => {
             try {
                 if (client.gone) return;
                 const value = await execute(client, method, args);
-                port.postMessage([id, value], transfer(value));
+                port.postMessage([id, value], transfer(value, method));
             } catch (error) {
                 port.postMessage([id, undefined, error.message]);
             } finally {

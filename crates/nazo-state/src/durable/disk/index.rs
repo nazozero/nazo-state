@@ -56,7 +56,7 @@ pub(super) struct Position {
     pub(super) len: usize,
     crc: u32,
     // Only the native type tag, so memory probes never load cold values.
-    tag: u8,
+    pub(super) tag: u8,
     pub(super) deadline: Option<Instant>,
 }
 

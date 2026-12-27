@@ -9,11 +9,11 @@ use nazo_state::native::{
 use nazo_state::{Change, Keyspace};
 use std::{io, str::FromStr, time::Duration};
 
-fn invalid(message: &'static str) -> io::Error {
+pub(super) fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }
 
-fn number<T: FromStr>(raw: &[u8]) -> io::Result<T> {
+pub(super) fn number<T: FromStr>(raw: &[u8]) -> io::Result<T> {
     std::str::from_utf8(raw)
         .ok()
         .and_then(|s| s.parse().ok())
@@ -76,7 +76,7 @@ pub(super) fn invoke<B: NativeBackend>(
     // DB 0 escapes binary keys beginning with FF, including catalog names.
     let db = Keyspace::select(db.backend(), 0);
     Ok(match (method, args) {
-        ("get", [k]) => optional(db.get(k)?),
+        ("commit", _) => Bool(super::transaction::commit(db.backend(), args)?),
         ("set", [k, v]) => {
             db.set(k, v)?;
             Null
@@ -99,7 +99,6 @@ pub(super) fn invoke<B: NativeBackend>(
         ("delete", [k]) => Bool(db.del(k)?),
         ("exists", [k]) => Bool(db.exists(k)?),
         ("type", [k]) => Text(db.key_type(k)?.into()),
-        ("mget", [_, ..]) => db.mread(args, optional_values)?,
         ("mset", _) => {
             db.mset(&pairs(args, Ok)?)?;
             Null

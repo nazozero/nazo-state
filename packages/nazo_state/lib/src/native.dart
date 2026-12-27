@@ -1,10 +1,24 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:ffi';
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
 import 'backend.dart';
+
+part 'events.dart';
+part 'isolate.dart';
+
+typedef _Ready = Void Function(Int64);
+@Native<Void Function(Pointer<Void>, Pointer<NativeFunction<_Ready>>)>(
+  symbol: 'nazo_events',
+)
+external void _events(
+  Pointer<Void> handle,
+  Pointer<NativeFunction<_Ready>> notify,
+);
 
 @Native<Pointer<Void> Function()>(symbol: 'nazo_new')
 external Pointer<Void> _create();
@@ -20,7 +34,11 @@ external Pointer<Uint8> _call(
 );
 
 Future<Backend> openBackend(NazoOptions options) async {
-  final db = _NativeBackend();
+  final background =
+      options.background ??
+      (const bool.fromEnvironment('dart.library.ui') &&
+          options.mode != NazoMode.memory);
+  final db = background ? await _Worker.start() : _Direct();
   final mode = switch (options.mode) {
     NazoMode.memory => 'memory',
     NazoMode.persistent => options.sync ? 'sync' : 'write',
@@ -39,27 +57,60 @@ Future<Backend> openBackend(NazoOptions options) async {
   }
 }
 
-// An owning handle stays in a single isolate. There is no per-call channel,
-// global handle table or cross-isolate synchronization.
-final class _NativeBackend implements Backend, Finalizable {
-  static final _finalizer = NativeFinalizer(Native.addressOf(_destroy));
-  final Pointer<Void> _handle = _create();
-
-  _NativeBackend() {
-    _finalizer.attach(this, _handle, detach: this);
-  }
+final class _Direct extends _Observable {
+  late final _session = _Session(ready);
 
   @override
-  Future<Object?> invoke(String method, List<Uint8List> args) async {
-    final parts = [utf8.encode(method), ...args];
-    final size = parts.fold<int>(0, (n, bytes) => n + 4 + bytes.length);
+  Future<Object?> invoke(String method, List<Uint8List> args) async =>
+      _session.call(method, args);
+
+  @override
+  Future<void> close() async {
+    stopListening();
+    _session.close();
+  }
+}
+
+// A handle and its input buffer belong to exactly one isolate.
+final class _Session implements Finalizable {
+  static final _finalizer = NativeFinalizer(Native.addressOf(_destroy));
+  static final _free = NativeFinalizer(malloc.nativeFree);
+  final Pointer<Void> _handle = _create();
+  final _input = malloc<Uint8>(8192);
+  late final _bytes = _input.asTypedList(8192);
+  final void Function(int) ready;
+  NativeCallable<_Ready>? _notify;
+
+  _Session(this.ready) {
+    _finalizer.attach(this, _handle, detach: this);
+    _free.attach(this, _input.cast(), detach: this);
+  }
+
+  Object? call(String method, List<Uint8List> args) {
+    if (_notify == null && method.startsWith('_')) {
+      if (method == '_publish') return 0;
+      _notify = NativeCallable<_Ready>.listener(ready)
+        ..keepIsolateAlive = false;
+      _events(_handle, _notify!.nativeFunction);
+    }
+    var size = 4 + method.length;
+    for (final arg in args) {
+      size += 4 + arg.length;
+    }
     if (size > 0x7fffffff) throw ArgumentError('Request exceeds 2 GiB');
-    final input = malloc<Uint8>(size);
+    final small = size <= _bytes.length;
+    final input = small ? _input : malloc<Uint8>(size);
     try {
-      final bytes = input.asTypedList(size);
+      final bytes = small ? _bytes : input.asTypedList(size);
       final data = ByteData.sublistView(bytes);
-      var offset = 0;
-      for (final part in parts) {
+      data.setUint32(0, method.length, Endian.little);
+      var offset = 4;
+      for (var i = 0; i < method.length; i++) {
+        final c = method.codeUnitAt(i);
+        if (c > 127) throw UnsupportedError(method);
+        bytes[offset++] = c;
+      }
+      for (final part in args) {
         data.setUint32(offset, part.length, Endian.little);
         offset += 4;
         bytes.setRange(offset, offset + part.length, part);
@@ -71,14 +122,16 @@ final class _NativeBackend implements Backend, Finalizable {
       ).getUint32(0, Endian.little);
       return _Reader(reply.asTypedList(length)).read();
     } finally {
-      malloc.free(input);
+      if (!small) malloc.free(input);
     }
   }
 
-  @override
-  Future<void> close() async {
+  void close() {
     _finalizer.detach(this);
+    _free.detach(this);
     _destroy(_handle);
+    _notify?.close();
+    malloc.free(_input);
   }
 }
 

@@ -73,6 +73,26 @@ try {
 The third argument to `set` is an optional TTL in milliseconds.
 Missing, deleted, and expired keys return `undefined`.
 
+## Use the Flutter Web adapter
+
+Deploy the complete browser module built from the same revision as the
+[nazo_state package](https://github.com/nazozero/nazo-state/tree/main/packages/nazo_state).
+Point `NazoOptions.webModule` at its `index.js`. The adapter uses database 0
+for binary keys, strings, hashes, JSON documents and streams. Search indexes
+share the store and survive checkpoint and reopen.
+
+`getMany` reads a batch in one
+snapshot. `setMany` and the final validation and writes of a `transaction`
+each run in one storage operation. A conflicting value aborts the entire
+transaction. No storage lock spans the Dart callback.
+
+`watch` streams the current value and subsequent snapshots. `watchKey`
+sends an initial signal and invalidations without transferring the value.
+A watch can coalesce rapid changes. Expiry refreshes use the remaining TTL
+and are subject to browser timer throttling. Cancel unused subscriptions.
+In memory, each handle owns its listeners. On a named page database,
+watches and Pub/Sub work across tabs connected to the same SharedWorker.
+
 ## Notify another tab
 
 Open two tabs on the same origin, in the same storage partition, using the
@@ -154,7 +174,8 @@ try {
 ```
 
 The type parameter doesn't validate stored values at runtime. Reopen a database
-with the same encoding you used to write it. Stored bytes have no type tags.
+with the same encoding you used to write it. JSON, UTF-8 and byte codecs all
+store native strings. The database does not record the choice of codec.
 
 | Option | Keys | Values |
 | --- | --- | --- |

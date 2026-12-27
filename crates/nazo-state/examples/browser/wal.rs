@@ -1,9 +1,7 @@
 //! Synchronous host I/O on the worker that owns the store.
-use js_sys::Uint8Array;
 use nazo_state::{BrowserWal, native::Native};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use wasm_bindgen::prelude::*;
-use web_time::{Duration, Instant};
 
 #[wasm_bindgen]
 extern "C" {
@@ -53,11 +51,18 @@ impl Write for &WalFile {
 }
 
 #[wasm_bindgen]
-pub struct WalStore(BrowserWal);
+pub struct WalStore(
+    pub(super) BrowserWal,
+    #[cfg(feature = "search")] pub(super) super::Indexes,
+);
 
 impl WalStore {
-    pub(super) fn native(&self) -> Native<impl nazo_state::native::NativeBackend + '_> {
+    #[cfg(feature = "search")]
+    pub(super) fn raw(&self) -> Native<impl nazo_state::native::NativeBackend + '_> {
         self.0.native()
+    }
+    pub(super) fn native(&self) -> Native<impl nazo_state::native::NativeBackend + '_> {
+        self.0.database(0)
     }
 }
 
@@ -72,22 +77,11 @@ impl WalStore {
             move |bytes| sink.append(bytes).map_err(error),
         )?;
         file.position(end as f64).map_err(error)?;
-        Ok(Self(store))
-    }
-    #[wasm_bindgen(js_name = set)]
-    pub fn put(&self, key: &[u8], value: &[u8], ttl_ms: Option<u32>) -> Result<(), JsError> {
-        self.0.put(
-            key,
-            value,
-            ttl_ms.map(|ms| Instant::now() + Duration::from_millis(ms.into())),
-        )?;
-        Ok(())
-    }
-    pub fn get(&self, key: &[u8]) -> Result<Option<Uint8Array>, JsError> {
-        Ok(self.0.read(key, |v| v.map(super::bytes::copy))?)
-    }
-    pub fn delete(&self, key: &[u8]) -> Result<bool, JsError> {
-        Ok(self.0.delete(key)?)
+        Ok(Self(
+            store,
+            #[cfg(feature = "search")]
+            Default::default(),
+        ))
     }
     pub fn fence(&self) {
         self.0.fence();

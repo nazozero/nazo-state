@@ -31,9 +31,45 @@ function checkTransfers(db) {
     assert(db.get(longKey)[0] === 17 && db.delete(longKey), "large key fallback");
 }
 
+function checkTransactions(db) {
+    const a = Uint8Array.of(255, 0, 97), b = utf8.encode("tx:b");
+    const empty = new Uint8Array();
+    db.mset([a, b, b, empty]);
+    const [first, second, again] = db.mget([a, b, a]);
+    assert(String(first) === String(b) && !second.length && String(again) === String(first), "batch read");
+
+    const values = [];
+    let pulses = 0;
+    function read() { values.push(db.watch(b, 1, read)[0]); }
+    function pulse() {
+        assert(!db.watch(b, 2, pulse, true)[0], "key-only watch copied bytes");
+        pulses++;
+    }
+    read();
+    pulse();
+    const remove = [a, Uint8Array.of(10), b, empty];
+    assert(!db.commit([...remove, b, Uint8Array.of(5), empty, a]), "absent check");
+    rejects(() => db.commit([...remove, b, Uint8Array.of(4, 0, 0, 0, 0), empty, a]), "zero TTL");
+    assert(db.get(a).length && pulses === 1 && values.length === 1, "aborted transaction leaked");
+    assert(db.commit([...remove, b, Uint8Array.of(6), empty, a]), "replace empty");
+    assert(db.get(a) === undefined && String(values[1]) === String(a), "atomic write");
+    db.set(b, empty);
+    db.unwatch(1);
+    db.delete(b);
+    db.unwatch(2);
+    assert(values.length === 3 && !values[2].length && pulses === 4, "watch rearm and cancel");
+
+    db.set(a, utf8.encode("9007199254740991"));
+    rejects(() => db.command("incr", [a]), "unsafe JS counter");
+    assert(utf8.decode(db.get(a)) === "9007199254740991", "overflow published a change");
+    assert(db.command("incr", [a, utf8.encode("-1")]) === 9007199254740990, "exact JS counter");
+    db.delete(a);
+}
+
 export async function check() {
     const [store, nested] = await Promise.all([open({ encoding: "bytes" }), open({ encoding: "bytes" })]);
     checkTransfers(store);
+    checkTransactions(store);
     // A nested call during conversion must not overwrite the outer key.
     const value = { valueOf() { nested.set([8], [9]); return 10; } };
     store.set([7], [value]);
@@ -165,6 +201,7 @@ async function checkPersistence() {
         {
             const db = await open(name, { ...options, durability: "sync" });
             checkTransfers(db);
+            checkTransactions(db);
             db.set(key, new Uint8Array(131073).fill(251));
             db.set(group, key, 250);
             db.xadd(stream, [key, group], "1-0");

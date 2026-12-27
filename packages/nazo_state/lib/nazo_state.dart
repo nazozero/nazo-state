@@ -1,6 +1,7 @@
 /// Embedded NazoState. Native calls run on the owning isolate.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -8,6 +9,9 @@ import 'src/backend.dart';
 import 'src/native.dart' if (dart.library.js_interop) 'src/web.dart';
 
 export 'src/backend.dart' show NazoMode, NazoOptions;
+
+part 'src/transaction.dart';
+part 'src/search.dart';
 
 final class NazoStreamEntry {
   const NazoStreamEntry(this.id, this.fields);
@@ -20,7 +24,8 @@ final class NazoStreamEntry {
 final class NazoState {
   NazoState._(this._backend);
   final Backend _backend;
-  bool _closed = false;
+  Future<void>? _closing;
+  bool get _closed => _closing != null;
 
   static Future<NazoState> open([
     NazoOptions options = const NazoOptions(),
@@ -31,8 +36,10 @@ final class NazoState {
 
   /// Lowercase native operation with binary arguments. Numeric inputs use
   /// decimal UTF-8. On Web, only operations exported by the Wasm binding work.
-  Future<Object?> execute(String method, List<Uint8List> args) async {
-    if (_closed) throw StateError('Database is closed');
+  Future<Object?> execute(String method, List<Uint8List> args) {
+    if (_closed) return Future.error(StateError('Database is closed'));
+    if (method.startsWith('_') || method == 'open' || method == 'commit')
+      return Future.error(UnsupportedError(method));
     return _backend.invoke(method, args);
   }
 
@@ -63,6 +70,38 @@ final class NazoState {
     await execute('mset', [
       for (final (k, v) in pairs) ...[k, v],
     ]);
+  }
+
+  Future<int> setHash(Uint8List key, Map<String, Uint8List> fields) async =>
+      await execute('hset', [
+            key,
+            for (final field in fields.entries) ...[
+              utf8.encode(field.key),
+              field.value,
+            ],
+          ])
+          as int;
+
+  Future<Uint8List?> getField(Uint8List key, String field) async =>
+      await execute('hget', [key, utf8.encode(field)]) as Uint8List?;
+
+  Future<bool> setJson(
+    Uint8List key,
+    Object? value, {
+    String path = r'$',
+  }) async =>
+      await execute('json.set', [
+            key,
+            utf8.encode(path),
+            utf8.encode(jsonEncode(value)),
+          ])
+          as bool;
+
+  Future<Object?> getJson(Uint8List key, {String? path}) async {
+    final bytes =
+        await execute('json.get', [key, if (path != null) utf8.encode(path)])
+            as Uint8List?;
+    return bytes == null ? null : jsonDecode(utf8.decode(bytes));
   }
 
   Future<String> xadd(
@@ -100,6 +139,49 @@ final class NazoState {
     ];
   }
 
+  /// The current string value followed by committed snapshots, or null when
+  /// absent. Rapid changes can coalesce. Cancel the subscription when unused.
+  Stream<Uint8List?> watch(Uint8List key) {
+    if (_closed) throw StateError('Database is closed');
+    return _backend.watch(Uint8List.fromList(key));
+  }
+
+  /// Invalidations for any data type, including hashes and JSON. The initial
+  /// event lets the subscriber read a snapshot after registration.
+  Stream<void> watchKey(Uint8List key) {
+    if (_closed) throw StateError('Database is closed');
+    return _backend.watchKey(Uint8List.fromList(key));
+  }
+
+  Stream<Uint8List> subscribe(String channel) {
+    if (_closed) throw StateError('Database is closed');
+    return _backend.subscribe(channel);
+  }
+
+  Future<int> publish(String channel, Uint8List data) {
+    if (_closed) return Future.error(StateError('Database is closed'));
+    return _backend.publish(channel, data);
+  }
+
+  /// Optimistic binary KV transaction. A conflict never retries the callback.
+  /// Do not perform external side effects that assume the commit succeeded.
+  Future<T> transaction<T>(
+    FutureOr<T> Function(NazoTransaction tx) body,
+  ) async {
+    if (_closed) throw StateError('Database is closed');
+    final tx = NazoTransaction._(this);
+    try {
+      final result = await body(tx);
+      tx._finished = true;
+      if (tx._changes.isNotEmpty && !await tx._commit()) {
+        throw const NazoConflict();
+      }
+      return result;
+    } finally {
+      tx._finished = true;
+    }
+  }
+
   Future<void> flush() async {
     await execute('flush', const []);
   }
@@ -113,11 +195,7 @@ final class NazoState {
     await execute('sweep', const []);
   }
 
-  Future<void> close() async {
-    if (_closed) return;
-    _closed = true;
-    await _backend.close();
-  }
+  Future<void> close() => _closing ??= _backend.close();
 }
 
 Uint8List _number(int n) => utf8.encode(n.toString());
