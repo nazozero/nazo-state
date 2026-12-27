@@ -12,8 +12,8 @@ use smallvec::SmallVec;
 use std::io;
 use std::time::{Duration, Instant};
 
-fn distinct(keys: &[&[u8]]) -> io::Result<()> {
-    let mut ordered = SmallVec::<[&[u8]; 4]>::from_slice(keys);
+pub(super) fn distinct<'a>(keys: impl Iterator<Item = &'a [u8]>) -> io::Result<()> {
+    let mut ordered: SmallVec<[&[u8]; 4]> = keys.collect();
     ordered.sort_unstable();
     if ordered.windows(2).any(|p| p[0] == p[1]) {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, DuplicateKey));
@@ -21,7 +21,12 @@ fn distinct(keys: &[&[u8]]) -> io::Result<()> {
     Ok(())
 }
 
-fn renewal(key: &[u8], len: usize, at: Option<Instant>, clock: Clock) -> io::Result<WalOp<'_>> {
+pub(super) fn renewal(
+    key: &[u8],
+    len: usize,
+    at: Option<Instant>,
+    clock: Clock,
+) -> io::Result<WalOp<'_>> {
     if at.is_some_and(|t| t <= clock.mono) {
         return Ok(Operation::Delete { key: Bytes(key) });
     }
@@ -34,16 +39,21 @@ fn renewal(key: &[u8], len: usize, at: Option<Instant>, clock: Clock) -> io::Res
 }
 
 impl DiskStore {
-    fn expiration(
+    fn change_expiration(
         &self,
         key: &[u8],
         at: Option<Instant>,
         require_change: bool,
+        accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
+        let mut pending = Some(accept);
         self.write(|index, clock| {
             let Some(pos) = index.live(key, clock.mono) else {
                 return Ok((vec![], false));
             };
+            if !pending.take().unwrap()(pos.deadline) {
+                return Ok((vec![], false));
+            }
             if at.is_none() && pos.deadline.is_none() {
                 return Ok((vec![], !require_change));
             }
@@ -51,30 +61,49 @@ impl DiskStore {
         })
     }
 
-    fn batch<C, R>(
+    /// Update a deadline conditionally without reading the stored value.
+    pub fn expire_if(
         &self,
-        keys: &[&[u8]],
-        edit: impl FnOnce(&[Row<'_>]) -> io::Result<(C, R)>,
-        frame: impl FnOnce(&[Row<'_>], C, Clock) -> io::Result<Vec<u8>>,
-    ) -> io::Result<R> {
-        distinct(keys)?;
-        // A rejected result or an unused callback may re-enter from Drop.
-        let mut pending = Some(edit);
-        let mut returned = None;
-        self.write(|index, clock| {
-            let values = index.many(keys, clock.mono)?;
-            let rows: Vec<_> = values
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<Instant>) -> bool,
+    ) -> io::Result<bool> {
+        self.change_expiration(key, at, false, accept)
+    }
+    /// Read the current deadline directly from the live index.
+    pub fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        self.read(|index| Ok(index.live(key, Instant::now()).map(|p| p.deadline)))
+    }
+    /// Count live positions, including repeated keys.
+    pub fn count_existing(&self, keys: &[&[u8]]) -> io::Result<usize> {
+        self.read(|index| {
+            let now = Instant::now();
+            Ok(keys
                 .iter()
-                .map(|v| {
-                    v.as_ref()
-                        .map(|(b, at)| EntryRef::borrowed(b.as_slice(), *at))
-                })
+                .filter(|key| index.live(key, now).is_some())
+                .count())
+        })
+    }
+    /// Publish a value and optional deadline in a single frame.
+    pub fn put(&self, key: &[u8], value: &[u8], deadline: Option<Instant>) -> io::Result<()> {
+        if deadline.is_none() {
+            return self.put_bytes(key, value);
+        }
+        let op = put_operation(key, value, deadline, || Ok(Clock::now().times()))?;
+        self.put_frame(encode(&[op])?)
+    }
+    /// Remove distinct live keys atomically without materializing old values.
+    pub fn remove_many_borrowed(&self, mut keys: Vec<&[u8]>) -> io::Result<usize> {
+        keys.sort_unstable();
+        keys.dedup();
+        self.write(|index, clock| {
+            let ops: Vec<WalOp> = keys
+                .iter()
+                .filter(|key| index.live(key, clock.mono).is_some())
+                .map(|key| Operation::Delete { key: Bytes(key) })
                 .collect();
-            let (changes, result) = pending.take().unwrap()(&rows)?;
-            returned = Some(result);
-            Ok((frame(&rows, changes, clock)?, ()))
-        })?;
-        Ok(returned.unwrap())
+            Ok((encode(&ops)?, ops.len()))
+        })
     }
 }
 
@@ -84,7 +113,7 @@ impl NativeBackend for DiskStore {
     }
     fn native_entry<R>(&self, key: &[u8], f: impl FnOnce(Row<'_>) -> R) -> io::Result<R> {
         // The snapshot belongs to this call. Release the guard before decoding.
-        let mut bytes = SmallVec::new();
+        let mut bytes = Default::default();
         let entry = self.read(|index| index.entry(key, Instant::now(), &mut bytes))?;
         Ok(f(entry))
     }
@@ -122,7 +151,7 @@ impl NativeBackend for DiskStore {
         })
     }
     fn native_expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
-        self.expiration(key, at, true)
+        self.change_expiration(key, at, true, |_| true)
     }
     fn native_update<R>(
         &self,
@@ -136,25 +165,47 @@ impl NativeBackend for DiskStore {
         keys: &[&[u8]],
         edit: impl FnOnce(&[Row<'_>]) -> io::Result<(Vec<TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        self.batch(keys, edit, |rows, edits, clock| {
-            TransactionEdit::validate(&edits, rows)?;
-            let mut ops = SmallVec::<[WalOp; 2]>::new();
-            for ((key, entry), edit) in keys.iter().zip(rows).zip(&edits) {
-                match edit {
-                    TransactionEdit::Value(change) => {
-                        if let Some(op) = operation(key, change, || Ok(clock.times()))? {
-                            ops.push(op);
-                        }
+        self.native_transaction_with_publish(keys, edit, || {})
+    }
+
+    fn native_transaction_with_publish<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Row<'_>]) -> io::Result<(Vec<TransactionEdit>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        self.transaction_keys(
+            keys,
+            |rows, expired| {
+                let (mut edits, out) = edit(rows)?;
+                for (i, (row, change)) in rows.iter().zip(&mut edits).enumerate() {
+                    if row.is_none()
+                        && matches!(
+                            change,
+                            TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch
+                        )
+                        && expired(i)
+                    {
+                        *change = Change::Delete.into();
                     }
-                    TransactionEdit::Expiration(at) => {
-                        ops.push(renewal(key, entry.unwrap().value.len(), *at, clock)?)
-                    }
-                    TransactionEdit::Touch => {}
-                    _ => return Err(io::ErrorKind::Unsupported.into()),
                 }
-            }
-            encode(&ops)
-        })
+                Ok((edits, out))
+            },
+            published,
+        )
+    }
+
+    fn native_transaction_lookup<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Row<'_>], &dyn Fn(usize) -> bool) -> io::Result<(Vec<TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.transaction_keys(keys, edit, || {})
+    }
+
+    #[cfg(feature = "key-watch")]
+    fn native_observe_keys(&self, observer: &std::sync::Arc<crate::KeyObserver>) -> io::Result<()> {
+        self.observe_keys(observer)
     }
 }
 
@@ -187,7 +238,7 @@ impl TypedBackend for DiskStore {
         self.native_ttl(key)
     }
     fn expire_bytes(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
-        self.expiration(key, at, false)
+        self.change_expiration(key, at, false, |_| true)
     }
     fn update_field_bytes<const N: usize>(
         &self,
@@ -218,7 +269,7 @@ impl TypedBackend for DiskStore {
         let mut pending = Some(edit);
         let mut returned = None;
         self.write(|index, clock| {
-            let mut bytes = SmallVec::new();
+            let mut bytes = Default::default();
             let row = index.entry(key, clock.mono, &mut bytes)?;
             let (change, result) = pending.take().unwrap()(row);
             returned = Some(result);
@@ -232,18 +283,26 @@ impl TypedBackend for DiskStore {
         keys: [&[u8]; N],
         edit: impl FnOnce([Row<'_>; N]) -> ([Change<W>; N], R),
     ) -> io::Result<R> {
-        self.batch(
-            &keys,
-            |rows| Ok(edit(rows.try_into().unwrap())),
-            |_, changes, clock| {
-                let mut ops = SmallVec::<[WalOp; 2]>::new();
-                for (key, change) in keys.iter().zip(&changes) {
-                    if let Some(op) = operation(key, change, || Ok(clock.times()))? {
-                        ops.push(op);
-                    }
+        distinct(keys.iter().copied())?;
+        let mut pending = Some(edit);
+        let mut returned = None;
+        self.write(|index, clock| {
+            let values = index.many(&keys, clock.mono)?;
+            let rows = std::array::from_fn(|i| {
+                values[i]
+                    .as_ref()
+                    .map(|(bytes, at)| EntryRef::borrowed(bytes.as_slice(), *at))
+            });
+            let (changes, result) = pending.take().unwrap()(rows);
+            returned = Some(result);
+            let mut ops = SmallVec::<[WalOp; 2]>::new();
+            for (key, change) in keys.iter().zip(&changes) {
+                if let Some(op) = operation(key, change, || Ok(clock.times()))? {
+                    ops.push(op)
                 }
-                encode(&ops)
-            },
-        )
+            }
+            Ok((encode(&ops)?, ()))
+        })?;
+        Ok(returned.unwrap())
     }
 }

@@ -13,6 +13,7 @@ publish.workspace = true
 
 [features]
 server-jemalloc = ["dep:tikv-jemallocator"]
+disk = ["nazo-state/disk"]
 default = ["server-jemalloc", "replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic", "json", "search"]
 replication = ["nazo-state/replication"]
 cluster = ["replication"]

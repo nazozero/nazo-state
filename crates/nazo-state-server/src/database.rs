@@ -740,7 +740,11 @@ impl<E: Engine> Engine for Database<'_, E> {
     }
 
     const MAY_BLOCK: bool = E::MAY_BLOCK;
+    #[cfg(feature = "disk")]
+    const DISK: bool = E::DISK;
     const ATOMIC_COMMANDS: bool = E::ATOMIC_COMMANDS;
+    #[cfg(feature = "replication")]
+    const REPLICATION: bool = E::REPLICATION;
 
     fn commit_observed<R>(
         &self,

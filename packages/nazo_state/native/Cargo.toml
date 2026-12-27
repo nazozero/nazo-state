@@ -1,0 +1,19 @@
+[package]
+name = "nazo-state-flutter"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+vector = ["nazo-state/vector"]
+
+[dependencies]
+nazo-state = { workspace = true, features = ["disk", "json", "timeseries", "probabilistic"] }
+
+[lints]
+workspace = true

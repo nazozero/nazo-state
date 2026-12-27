@@ -654,6 +654,17 @@ where
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);
     }
+    // Check before queueing, starting a Lua debugger, or touching catalog state.
+    #[cfg(feature = "disk")]
+    if E::DISK
+        && let Some(reason) = session.disk_rejection(args)
+    {
+        session.poison();
+        resp::error(tx, reason);
+        diagnostics::rejected(args, &tx[response_start..]);
+        session.finish_command(tx, response_start);
+        return Ok(SlowOutcome::Continue);
+    }
     let _authority = session.authority_scope();
     #[cfg(feature = "cluster")]
     let asking = session.asking();
@@ -730,7 +741,9 @@ where
             *buffered = true;
             return Ok(SlowOutcome::Break);
         }
-        let failure = if waiters.failover.active() {
+        let failure = if !E::REPLICATION {
+            Some("-ERR storage does not support replication".to_owned())
+        } else if waiters.failover.active() {
             Some("-NOMASTERLINK Can't SYNC while failing over".to_owned())
         } else if handoff {
             waiters

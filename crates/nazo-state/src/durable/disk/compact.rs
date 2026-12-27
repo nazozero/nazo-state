@@ -1,0 +1,95 @@
+//! Copy live values from a stable prefix, then catch up the exact committed
+//! suffix under the writer guard. The old root remains authoritative until rename.
+use super::{Clock, DiskStore, Index, MAGIC, State, WAL_NAME, encode, fresh, invalid, journal};
+use parking_lot::RwLockUpgradableReadGuard;
+use std::fs::{self, File};
+use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
+
+impl DiskStore {
+    /// Reclaim obsolete versions. The bulk copy runs without holding the store
+    /// lock. Concurrent writes are copied and validated before installing the file.
+    pub fn compact(&self) -> io::Result<()> {
+        let _compaction = self.compaction.lock();
+        self.rewrite()
+    }
+
+    pub(super) fn rewrite(&self) -> io::Result<()> {
+        self.copy_and_install().inspect_err(|_| {
+            let _ = super::remove_temporary(&self.dir);
+        })
+    }
+
+    fn copy_and_install(&self) -> io::Result<()> {
+        let root = self.dir.join(WAL_NAME);
+        let mut source = File::open(&root)?;
+        let state = self.state.read();
+        let old = state.healthy()?;
+        let clock = Clock::now();
+        let mut cut = state.end;
+        let mut live: Vec<_> = old
+            .rows
+            .table
+            .iter()
+            .filter(|(key, pos)| old.keep_for_compaction(key, pos, clock.mono))
+            .cloned()
+            .collect();
+        let budget = old.cache_limit();
+        let hash = old.rows.hash.clone();
+        drop(state);
+
+        let (temp, file) = fresh(&self.dir)?;
+        let mut index = Index::new(&temp, budget)?;
+        index.rows.hash = hash;
+        let mut file = BufWriter::with_capacity(128 * 1024, file);
+        let mut end = MAGIC.len() as u64;
+        live.sort_unstable_by_key(|(_, pos)| pos.offset);
+        for (key, pos) in live {
+            let value = pos.load(&source)?;
+            let op = super::super::put_operation(&key, &value, pos.deadline, || Ok(clock.times()))?;
+            let mut frame = encode(&[op])?;
+            journal::seal_frame(&mut frame);
+            file.write_all(&frame)?;
+            index.apply(&frame, end, clock, false)?;
+            end += frame.len() as u64;
+        }
+        let mut file = file.into_inner().map_err(|e| e.into_error())?;
+        // Copy the writes accumulated during the bulk pass before excluding
+        // writers. Only the last delta and root installation need the gate.
+        let mut catch_up = |target: u64, file: &mut File| -> io::Result<()> {
+            let tail = target - cut;
+            if tail != 0 {
+                source.seek(SeekFrom::Start(cut))?;
+                if io::copy(&mut (&source).take(tail), file)? != tail {
+                    return Err(io::ErrorKind::UnexpectedEof.into());
+                }
+                file.seek(SeekFrom::Start(end))?;
+                if index.replay(file, end, end + tail, clock)?.is_some() {
+                    return Err(invalid("incomplete disk compaction suffix"));
+                }
+                end += tail;
+                cut = target;
+            }
+            Ok(())
+        };
+        let copied = self.state.read().end;
+        catch_up(copied, &mut file)?;
+        file.sync_all()?;
+
+        let guard = self.state.upgradable_read();
+        guard.healthy()?;
+        if guard.end != copied {
+            catch_up(guard.end, &mut file)?;
+            file.sync_all()?;
+        }
+        let mut state = RwLockUpgradableReadGuard::upgrade(guard);
+        fs::rename(temp, root)?;
+        state.failed = true;
+        #[cfg(feature = "key-watch")]
+        index.take_watches_from(&mut state.index);
+        let next = State::install(&self.dir, file, index)?;
+        let retired = std::mem::replace(&mut *state, next);
+        drop(state);
+        drop(retired);
+        Ok(())
+    }
+}

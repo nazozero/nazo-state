@@ -1143,6 +1143,8 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
     }
     const STAGED: bool = true;
     const ATOMIC_COMMANDS: bool = true;
+    #[cfg(feature = "replication")]
+    const REPLICATION: bool = false;
     fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         self.batch.borrow().visit(visit)
     }

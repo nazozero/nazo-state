@@ -115,6 +115,45 @@ fn rejected_edits_never_reach_the_log() -> io::Result<()> {
 }
 
 #[test]
+fn representation_requires_a_live_row_and_preserves_its_deadline() -> io::Result<()> {
+    with_dir("representation", |dir| {
+        let store = DiskStore::open_tiered(dir, 4096)?;
+        store.put(
+            b"k",
+            b"old",
+            Some(Instant::now() + Duration::from_secs(600)),
+        )?;
+        let file = dir.join("state.wal");
+        let before = fs::metadata(&file)?.len();
+        let rewrite = |expires_at| TransactionEdit::Representation {
+            value: b"new".to_vec(),
+            expires_at,
+        };
+        for key in [b"k".as_slice(), b"missing"] {
+            let error = store.transaction_scope_with_publish(
+                |_| Ok((vec![(key.to_vec(), rewrite(None))], ())),
+                || panic!("invalid representation published"),
+            );
+            assert_eq!(error.unwrap_err().kind(), io::ErrorKind::InvalidInput);
+        }
+        assert_eq!(fs::metadata(file)?.len(), before);
+        let deadline = store.native_transaction(&[b"k"], |rows| {
+            let row = rows[0].unwrap();
+            assert_eq!(row.value, b"old");
+            Ok((vec![rewrite(row.expires_at)], row.expires_at))
+        })?;
+        assert_eq!(store.expiration(b"k")?, Some(deadline));
+        store.native_read(b"k", |v| assert_eq!(v.unwrap(), b"new"))?;
+        drop(store);
+        DiskStore::open(dir)?.native_entry(b"k", |row| {
+            let row = row.unwrap();
+            assert_eq!(row.value, b"new");
+            assert!(row.expires_at.is_some());
+        })
+    })
+}
+
+#[test]
 fn compaction_retains_live_rows_deadlines_and_writer_lock() -> io::Result<()> {
     with_dir("compact", |dir| {
         let file = dir.join("state.wal");
@@ -176,7 +215,8 @@ fn torn_last_batch_is_discarded_as_one_unit() -> io::Result<()> {
 fn selected_payload_and_recovery_both_detect_corruption() -> io::Result<()> {
     with_dir("crc", |dir| {
         let file = dir.join("state.wal");
-        let db = Native::new(DiskStore::open(dir)?);
+        let store = DiskStore::open(dir)?;
+        let db = Native::new(&store);
         db.set(b"a", b"one")?;
         let payload = b"selected-payload";
         db.set(b"b", payload)?;
@@ -191,7 +231,18 @@ fn selected_payload_and_recovery_both_detect_corruption() -> io::Result<()> {
         drop(data);
         assert_eq!(db.get(b"a")?, Some(b"one".to_vec()));
         assert_eq!(db.get(b"b").unwrap_err().kind(), io::ErrorKind::InvalidData);
-        drop(db);
+        let error = store
+            .transaction_scope_with_publish(
+                |view| {
+                    assert!(view.entry(b"b").is_none());
+                    Ok((vec![(b"a".to_vec(), Change::Delete.into())], ()))
+                },
+                || panic!("corrupt input published"),
+            )
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(db.get(b"a")?, Some(b"one".to_vec()));
+        drop(store);
         assert!(matches!(DiskStore::open(dir), Err(e) if e.kind() == io::ErrorKind::InvalidData));
         assert_eq!(fs::metadata(file)?.len(), bytes.len() as u64);
         Ok(())

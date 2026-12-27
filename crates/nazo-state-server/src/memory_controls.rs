@@ -608,3 +608,16 @@ fn real(out: &mut Vec<u8>, v: RespVersion, n: f64) {
         resp::bulk(out, Some(raw.as_bytes()));
     }
 }
+
+#[cfg(feature = "disk")]
+impl Options {
+    pub(crate) fn validate_disk(&self) -> io::Result<()> {
+        if self.limit != 0 || self.policy != "noeviction" {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "disk storage uses a cache budget and does not evict keys",
+            ));
+        }
+        Ok(())
+    }
+}

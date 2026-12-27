@@ -685,8 +685,8 @@ impl Primary {
         {
             return Err(io::Error::other("invalid SYNC/PSYNC arguments"));
         }
-        if !atomic(db) {
-            return Err(io::Error::other("replication requires atomic storage"));
+        if !supports_replication(db) {
+            return Err(io::Error::other("storage does not support replication"));
         }
         if (options.exclude_data || options.exclude_functions) && !options.eof {
             return Err(io::Error::other("Filtered replica requires EOF capability"));
@@ -886,8 +886,8 @@ impl Primary {
         }
     }
 }
-fn atomic<E: Engine>(_: &E) -> bool {
-    E::ATOMIC_COMMANDS
+fn supports_replication<E: Engine>(_: &E) -> bool {
+    E::REPLICATION
 }
 
 #[cfg(test)]

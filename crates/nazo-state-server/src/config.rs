@@ -472,7 +472,24 @@ impl Config {
             } else {
                 None
             };
+            // EXEC presents a staged engine. Its backing storage mode is
+            // fixed at startup and shared by every command in the batch.
+            #[cfg(feature = "disk")]
+            if memory_changed
+                && persistence.disk
+                && let Err(error) = memory.validate_disk()
+            {
+                failed(out, b"maxmemory", &error.to_string());
+                return Ok(true);
+            }
             if persistence_changed {
+                #[cfg(feature = "disk")]
+                if persistence.disk
+                    && let Err(reason) = persistence.validate_disk_filename()
+                {
+                    failed(out, b"dbfilename", reason);
+                    return Ok(true);
+                }
                 waiters.persistence.configure(persistence);
             }
             if diagnostics_changed {

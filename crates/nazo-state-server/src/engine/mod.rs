@@ -42,3 +42,8 @@ use dispatch::execute;
 #[cfg(test)]
 #[path = "../../tests/unit/engine.rs"]
 mod tests;
+
+#[cfg(feature = "disk")]
+mod disk;
+#[cfg(feature = "disk")]
+pub(crate) use disk::Disk;

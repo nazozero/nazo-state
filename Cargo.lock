@@ -916,6 +916,7 @@ dependencies = [
  "ahash",
  "arc-swap",
  "bson",
+ "bumpalo",
  "ciborium",
  "crc32fast",
  "dashmap",
@@ -946,6 +947,13 @@ dependencies = [
  "wasm-bindgen",
  "web-time",
  "xxhash-rust",
+]
+
+[[package]]
+name = "nazo-state-flutter"
+version = "0.2.0"
+dependencies = [
+ "nazo-state",
 ]
 
 [[package]]

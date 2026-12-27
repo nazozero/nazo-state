@@ -29,6 +29,8 @@ pub(crate) const AOF_UNSUPPORTED: &str =
 
 #[derive(Clone)]
 pub(crate) struct Options {
+    #[cfg(feature = "disk")]
+    pub(crate) disk: bool,
     pub(crate) appendonly: Option<bool>,
     pub(crate) appendfsync: Option<Fsync>,
     pub(crate) ack_after_write: Option<bool>,
@@ -42,6 +44,8 @@ pub(crate) struct Options {
 impl Default for Options {
     fn default() -> Self {
         Self {
+            #[cfg(feature = "disk")]
+            disk: false,
             appendonly: None,
             appendfsync: None,
             ack_after_write: None,
@@ -86,6 +90,18 @@ impl Fsync {
 }
 
 impl Options {
+    #[cfg(feature = "disk")]
+    pub(crate) fn validate_disk_filename(&self) -> Result<(), &'static str> {
+        // CONFIG SET can move the snapshot directory after startup.
+        if ["state.wal", "disk.tmp", ".lock"]
+            .iter()
+            .any(|name| self.filename.eq_ignore_ascii_case(name))
+        {
+            return Err("dbfilename is reserved by disk storage");
+        }
+        Ok(())
+    }
+
     pub(crate) fn resolve(
         &mut self,
         path: Option<PathBuf>,

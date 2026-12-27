@@ -24,6 +24,32 @@ cargo +1.100.0 build -p nazo-state-server --release --locked --features lua,tls
 See [the scripting contract and resource boundaries](../protocol/redis-compatibility.md#optional-lua-scripting).
 
 
+## Disk and tiered storage
+
+Build with the optional `disk` feature on Unix or Windows. Choose one command
+for a dedicated directory. The final argument in tiered mode is a positive byte budget for cached values.
+
+```sh
+cargo build -p nazo-state-server --locked --release --features disk
+target/release/nazo-state-server 127.0.0.1:6380 128 ./values disk
+target/release/nazo-state-server 127.0.0.1:6380 128 ./values tiered 64mb
+```
+
+Both modes sync each changed batch before replying. They share the
+[embedded disk format](../integration/embedded.md#disk-resident-values).
+Switch between them after shutdown. Keep the existing WAL directories
+for resident stores separate. A dedicated maintenance thread sweeps expired
+keys and compacts obsolete versions. `NZCHECKPOINT` forces compaction and
+`MEMORY PURGE` drops cached values. `MEMORY USAGE` estimates resident bytes
+for a key, excluding filesystem pages. The key index stays in memory in both
+modes. Size the cache for the working set and leave disk space for rewrites.
+
+These modes support standalone service only. Replication, Cluster, Sentinel,
+Search, Lua, BLESS and maxmemory key eviction are unavailable. Use the tiered
+byte budget to control cached payload. `INFO`, `MEMORY STATS`, `MEMORY DOCTOR`
+and `MEMORY PURGE` must run outside MULTI. Keep snapshot filenames distinct
+from the store's reserved names.
+
 ## Configuration files
 
 Start with an existing file, for example

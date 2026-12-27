@@ -30,7 +30,8 @@ jobs:
       - name: Pack, install and check the public TypeScript API
         run: |
           archive=$(npm pack ./target/web --silent)
-          npm publish --dry-run --access public --tag next "./$archive"
+          # Check the archive independently of versions already on the registry.
+          npm publish --dry-run --offline --cache "$RUNNER_TEMP/npm-pack-check" --access public --tag next "./$archive"
           npm install --prefix consumer --ignore-scripts --no-fund --no-audit "./$archive" typescript@5.9.3
           cp tools/acceptance/browser.mts consumer/
           cd consumer

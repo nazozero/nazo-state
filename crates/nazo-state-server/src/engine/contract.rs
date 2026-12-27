@@ -418,7 +418,12 @@ pub trait Engine {
         Err(io::Error::new(io::ErrorKind::Unsupported, "SCAN"))
     }
 
+    #[cfg(feature = "disk")]
+    const DISK: bool = false;
     const ATOMIC_COMMANDS: bool = false;
+    // Replicas also require snapshot replacement and control over local expiry.
+    #[cfg(feature = "replication")]
+    const REPLICATION: bool = Self::ATOMIC_COMMANDS;
     const STAGED: bool = false;
     #[inline]
     fn is_staged(&self) -> bool {

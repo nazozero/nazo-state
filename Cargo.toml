@@ -5,6 +5,7 @@ members = [
     "crates/nazo-state-server",
     "crates/nazo-linux-io",
     "crates/nazo-regex",
+    "packages/nazo_state/native",
 ]
 default-members = ["crates/nazo-state"]
 

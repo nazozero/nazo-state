@@ -44,27 +44,49 @@ fn main() -> std::io::Result<()> {
 }
 ```
 
-Keys, offsets, lengths, checksums and deadlines stay in memory. Reads fetch the
-selected values from the file, which the OS may cache. Finish each callback
-before re-entering the store. A blind SET or MSET skips the previous value.
-A TTL change records only metadata. Encoded container edits can rewrite a whole
-value. A typed field edit reads a private copy and appends the entire replacement,
-preserving the other bytes and deadline. In-place allocation guarantees apply
-only to resident values. Transactions support value, expiration and touch edits.
+Keys, offsets, lengths, checksums and deadlines stay in memory. With
+`DiskStore::open`, selected values come from the file, which the OS may cache.
+`DiskStore::open_tiered("counts.disk", 64 << 20)` uses the same file format and
+adds a 64 MiB read cache. Zero disables it. Both choices require an exclusive
+directory. Close one handle and all its clones before changing modes or
+opening the directory with the [TCP service](../operations/server.md#disk-and-tiered-storage).
 
-One writer appends and syncs each changed batch before publishing it. After a
-write or sync failure, close all handles and reopen to resolve the last batch.
-Opening scans the log, checks each frame and discards an incomplete final frame.
-Budget temporary memory for the largest frame. Call `store.compact()?` to
-reclaim space from superseded, deleted and expired values. Compaction holds
-writers, builds a second index and replaces the file after syncing the live rows.
+The cache retains verified encoded values. A repeated hit gives the entry a
+second chance during eviction. Replacing a hot key updates its cached version.
+Larger-than-budget values and scans bypass admission. `cached_bytes()` counts
+payload only. Allow extra space for keys, metadata, outstanding snapshots,
+and filesystem pages. `purge_cache()?`, restart and compaction leave a cold cache.
 
-This embedded format reserves `state.wal` and `disk.tmp`. Use a separate directory
-from the TCP service and existing persistent stores. There is no automatic
+A blind SET or MSET skips the previous value. A TTL change records only
+metadata. A typed field edit loads a private copy and appends the replacement
+with its prior deadline. Encoded collection edits can rewrite the entire value.
+In-place allocation guarantees apply only to resident stores. Finish each
+transaction or scan callback before re-entering the store.
+
+One writer appends and syncs each changed batch before publication. Readers
+can use the previous index during blind appends. Read-modify-write operations
+hold exclusive access through publication. After an append or sync failure,
+close all handles and reopen to resolve the last batch. Recovery verifies
+each frame and trims only an incomplete tail. Budget temporary memory for
+the largest frame.
+
+The embedded handle starts no maintenance thread. Call `store.sweep()?`
+periodically off latency-sensitive paths. A sweep checks up to 128 buckets
+for expired keys and may compact after at least 64 MiB of log growth when
+the estimated live data is less than half the log. `store.compact()?` forces
+a rewrite. It snapshots the index, copies the live prefix, then catches up
+concurrent writes before switching files. Writers pause for the index
+snapshot and the final catch-up and install. Reserve room for a second file
+and index. Top-level expiry is independent of the sweep. Idle sub-items do
+not get a background scan.
+
+The disk format reserves `state.wal`, `disk.tmp` and `.lock`. Use a separate
+directory from memory-backed persistent stores. There is no automatic
 migration. The [contract tests](../../crates/nazo-state/tests/disk_contract.rs)
 exercise both views, recovery and failure handling. With this feature enabled,
-other backends can implement `TypedBackend` and `native::NativeBackend` and use
-`EntryRef::borrowed` to expose a row for the duration of a callback.
+other byte backends can use `EntryRef::borrowed` for the duration of a callback.
+
+See the [Flutter and Dart package](../../packages/nazo_state/README.md) for native and browser bindings.
 
 ## Atomic operations and expiration
 

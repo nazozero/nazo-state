@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 
 // Each input is one complete byte key. AHash::write mixes the full slice
 // and its length; there are no tuple-field boundaries to encode here.
-trait HashBytes {
+pub(crate) trait HashBytes {
     fn hash_bytes(&self, key: &[u8]) -> u64;
 }
 impl HashBytes for RandomState {
@@ -45,7 +45,7 @@ pub(crate) use usage::{TableLock, TableWrite};
 mod clock;
 mod edit;
 mod read;
-mod scan;
+pub(crate) mod scan;
 mod scope;
 pub(crate) mod signals;
 mod table;
@@ -97,7 +97,7 @@ impl<'a> SnapshotValue<'a> {
 }
 mod transaction;
 #[cfg(feature = "key-watch")]
-mod watch;
+pub(crate) mod watch;
 pub use scope::{TransactionRead, TransactionVisitor};
 #[cfg(feature = "persistence")]
 pub(crate) use transaction::RowChange;

@@ -413,6 +413,12 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     if sentinel::enabled() && data_role {
         return Err("Sentinel mode cannot be combined with a data-node role".into());
     }
+    #[cfg(feature = "disk")]
+    if let [path, mode, rest @ ..] = options.as_slice()
+        && (mode == "disk" || mode == "tiered")
+    {
+        return serve_disk(address, clients, path, mode, rest, persistence_options);
+    }
     let mut positional = options.into_iter();
     let durable = positional.next().map(PathBuf::from);
     let policy = positional.next();
@@ -458,3 +464,52 @@ fn serve_durable(
 #[cfg(test)]
 #[path = "../tests/unit/startup.rs"]
 mod tests;
+
+#[cfg(feature = "disk")]
+fn serve_disk(
+    address: SocketAddr,
+    clients: usize,
+    path: &std::ffi::OsStr,
+    mode: &std::ffi::OsStr,
+    rest: &[std::ffi::OsString],
+    mut options: persistence::Options,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let budget = match rest {
+        [] if mode == "disk" => 0,
+        [bytes] if mode == "tiered" => {
+            config::integer(bytes.as_encoded_bytes(), 1, usize::MAX as u64, true)? as usize
+        }
+        _ => return Err("expected DIRECTORY disk or DIRECTORY tiered CACHE_BYTES".into()),
+    };
+    if path.is_empty() || cluster_configured() {
+        return Err("disk storage requires a dedicated standalone directory".into());
+    }
+    #[cfg(feature = "replication")]
+    if replication::follower::INITIAL.get().is_some() {
+        return Err("disk storage does not support replica mode".into());
+    }
+    #[cfg(feature = "sentinel")]
+    if sentinel::enabled() {
+        return Err("disk storage cannot be combined with Sentinel".into());
+    }
+    if options.ack_after_write == Some(false)
+        || options
+            .appendfsync
+            .is_some_and(|sync| sync != persistence::Fsync::Always)
+    {
+        return Err("disk storage requires synchronous commits".into());
+    }
+    if let Some(memory) = memory_controls::INITIAL.get() {
+        memory.validate_disk()?;
+    }
+    options.resolve(Some(path.into()), None)?;
+    options.validate_disk_filename()?;
+    options.disk = true;
+    persistence::INITIAL
+        .set(options)
+        .map_err(|_| "persistence already configured")?;
+    let socket = TcpListener::bind(address)?;
+    let store = nazo_state::DiskStore::open_tiered(path, budget)?;
+    admission::serve(socket, engine::Disk::new(store)?, clients)?;
+    Ok(())
+}

@@ -282,6 +282,12 @@ impl Session {
         {
             return Ok(false);
         }
+        // BLESS is a native command, but disk has no key-eviction metadata.
+        // Let the ordinary session path reject it after permission checks.
+        #[cfg(feature = "disk")]
+        if E::DISK && name == b"BLESS" {
+            return Ok(false);
+        }
         // The previous ID is a hint only. Check the complete verb in the
         // active catalog. Families still need their subcommand resolved.
         let last = usize::from(*ctx.last_cmd_id);

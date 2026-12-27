@@ -14,10 +14,15 @@
     not(any(
         all(target_family = "wasm", target_os = "unknown"),
         target_pointer_width = "64",
-        all(target_os = "linux", target_pointer_width = "32")
+        all(
+            any(target_os = "linux", target_os = "android"),
+            target_pointer_width = "32"
+        )
     ))
 ))]
-compile_error!("nazo-state persistence requires a 64-bit target, 32-bit Linux or browser Wasm");
+compile_error!(
+    "nazo-state persistence requires a 64-bit target, 32-bit Linux or Android, or browser Wasm"
+);
 
 #[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
 use std::time;

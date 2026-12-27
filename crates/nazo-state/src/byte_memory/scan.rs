@@ -15,7 +15,7 @@ const TAG_SHIFT: u32 = usize::BITS - 7;
 const RANK_BITS: u32 = 48;
 const RANK_END: u64 = 1 << RANK_BITS;
 
-pub(super) fn visit_home<T>(
+pub(crate) fn visit_home<T>(
     table: &HashTable<T>,
     hash: &RandomState,
     home: u64,

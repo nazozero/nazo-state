@@ -1,5 +1,7 @@
 mod catalog_family;
 mod diagnostics;
+#[cfg(feature = "disk")]
+mod disk;
 mod json_capability;
 
 #[cfg(not(feature = "lua"))]

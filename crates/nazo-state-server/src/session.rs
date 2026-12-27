@@ -538,6 +538,34 @@ impl Default for Session {
 }
 
 impl Session {
+    #[cfg(feature = "disk")]
+    pub(super) fn disk_rejection(&self, args: Args<'_>) -> Option<&'static str> {
+        let verb = args.at(0);
+        match route::classify(verb) {
+            _ if verb.eq_ignore_ascii_case(b"BLESS") => {
+                Some("-ERR command not supported by disk storage")
+            }
+            #[cfg(feature = "search")]
+            route::Route::Search => Some("-ERR command not supported by disk storage"),
+            #[cfg(feature = "lua")]
+            route::Route::Scripting => Some("-ERR command not supported by disk storage"),
+            // The staged view can inspect individual keys but cannot sample or
+            // reclaim the cache while EXEC holds the disk writer guard.
+            _ if self.transaction.is_some()
+                && (verb.eq_ignore_ascii_case(b"INFO")
+                    || (verb.eq_ignore_ascii_case(b"MEMORY")
+                        && args.get(1).is_some_and(|sub| {
+                            sub.eq_ignore_ascii_case(b"PURGE")
+                                || sub.eq_ignore_ascii_case(b"STATS")
+                                || sub.eq_ignore_ascii_case(b"DOCTOR")
+                        }))) =>
+            {
+                Some("-ERR disk memory statistics and purge are unavailable inside MULTI")
+            }
+            _ => None,
+        }
+    }
+
     fn from_record(id: i64, record: Arc<crate::client::Record>) -> Self {
         Self {
             auth: crate::acl::Auth::new(&record),

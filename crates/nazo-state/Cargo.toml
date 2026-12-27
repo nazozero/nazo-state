@@ -24,9 +24,10 @@ json = ["dep:serde_json", "dep:serde", "dep:serde_json_path", "serde_json/preser
 postcard-codec = ["dep:serde", "dep:postcard"]
 persistence = ["web-time/serde", "dep:rtrb", "dep:crc32fast", "dep:rustix", "dep:serde", "dep:postcard"]
 fixed-clock = ["persistence"]
-disk = ["persistence"]
+disk = ["persistence", "dep:bumpalo"]
 
 [dependencies]
+bumpalo = { version = "3.20", optional = true }
 rtrb = { workspace = true, optional = true }
 ahash = { version = "0.8.12", default-features = false, features = ["std", "runtime-rng"] }
 # SCAN uses the pinned table probe geometry (see byte_memory/scan.rs).
