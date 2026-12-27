@@ -1,5 +1,3 @@
-import init, { WalStore } from "./browser.js";
-
 // A single dedicated worker owns this cursor and the exclusive access handle.
 class WalFile {
     end = 0;
@@ -66,11 +64,19 @@ async function compact(root, directory, name, wal, db) {
     wal.end = wal.size();
 }
 
-export async function withOPFS(name, run, mode = "write") {
+export function openFile(name, Store, mode = "write") {
     if (typeof FileSystemSyncAccessHandle === "undefined") throw Error("OPFS requires a dedicated worker");
     if (!["write", "sync", "everysec"].includes(mode)) throw Error("Unknown WAL mode");
-    await init();
-    return navigator.locks.request("nazo-state:" + name, async () => {
+    // Hold the name across checkpoint's close/move/reopen window.
+    let done;
+    return new Promise((resolve, reject) => {
+        done = navigator.locks.request("nazo-state:" + name, { ifAvailable: true }, lock =>
+            session(lock, resolve));
+        done.catch(reject);
+    });
+
+    async function session(lock, ready) {
+        if (!lock) throw Error("Database already open");
         const root = await navigator.storage.getDirectory();
         const directory = await root.getDirectoryHandle("nazo-state", { create: true });
         let file, fresh = false;
@@ -80,8 +86,9 @@ export async function withOPFS(name, run, mode = "write") {
             file = await directory.getFileHandle(name, { create: true });
             fresh = true;
         }
-        let wal, db, timer, pending;
+        let wal, db, timer, pending, closing = false;
         function checkpoint() {
+            if (closing) throw Error("Database closed");
             if (pending) throw Error("Checkpoint already in progress");
             pending = compact(root, directory, name, wal, db).finally(() => { pending = undefined; });
             return pending;
@@ -89,7 +96,7 @@ export async function withOPFS(name, run, mode = "write") {
         try {
             wal = new WalFile(await file.createSyncAccessHandle(), mode === "sync");
             if (!fresh && !wal.size()) throw Error("Incomplete WAL header");
-            db = new WalStore(wal);
+            db = new Store(wal);
             db.checkpoint = checkpoint;
             db.flush = () => wal.flush();
             if (mode === "everysec") {
@@ -98,7 +105,16 @@ export async function withOPFS(name, run, mode = "write") {
                     catch { clearInterval(timer); }
                 }, 1000);
             }
-            return await run(db);
+            await new Promise(release => {
+                db.close = () => {
+                    closing = true;
+                    release();
+                    return done;
+                };
+                if (Symbol.asyncDispose) db[Symbol.asyncDispose] = db.close;
+                if (Symbol.dispose) db[Symbol.dispose] = undefined;
+                ready(db);
+            });
         } finally {
             clearInterval(timer);
             try {
@@ -110,5 +126,5 @@ export async function withOPFS(name, run, mode = "write") {
                 if (fresh && !db) await directory.removeEntry(name);
             }
         }
-    });
+    }
 }

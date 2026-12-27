@@ -72,10 +72,10 @@ fn phase(dir: &Path, action: &str) -> io::Result<()> {
         "browser" => {
             let mut store = DurableStore::open_with_shards(dir, 8)?;
             verify(&store, false)?;
-            assert!(store.read(b"web", |v| v == Some(b"tail"))?);
+            assert!(store.read(b"web", |v| v == Some(br#"{"source":"tail"}"#))?);
             store.checkpoint()?;
             Native::new(&store).lset(b"list", 130, b"new")?;
-            store.put(b"web", b"native", None)?;
+            store.put(b"web", br#"{"source":"native"}"#, None)?;
             store.export_wal(fs::File::create_new(dir.join("export.wal"))?)?;
         }
         "read" | "reopen" => verify(&WriteStore::open_with_shards(dir, 2)?, action == "read")?,

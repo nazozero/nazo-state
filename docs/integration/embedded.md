@@ -94,7 +94,7 @@ a module worker with independent instances. To self-host, import `./index.js`
 from `target/web` with both subdirectories intact. The loader
 validates a minimal Memory64 module before importing only the matching bindings.
 Unsupported engines select wasm32. A download or initialization failure is
-reported to the caller. Both `open()` and `withOPFS()` initialize Wasm on
+reported to the caller. `NazoState.open()` initializes Wasm on
 first use. If you only need Pub/Sub or supply your own module, await the
 default export `init()` before using the named constructors. Keep the generated
 `snippets/` directory under each architecture. Both widths use the same WAL and OPFS directory.
@@ -114,7 +114,7 @@ next release and revoke and remove the bootstrap token. The publish job has
 OIDC permission and needs no stored token once trusted publishing is configured.
 
 The automatic loader shares one 8 KiB input buffer across Store and WalStore
-instances in the same module. For synchronous put, get and delete it stages
+instances in the same module. For synchronous set, get and delete it stages
 the key and any value together. Larger inputs and nested calls use temporary
 wasm-bindgen allocations. They cannot enlarge the reusable buffer. WebAssembly
 linear memory can stay at its high-water mark even after allocations are freed.
@@ -123,16 +123,35 @@ Returned byte arrays are independent copies and remain valid after writes,
 memory growth and store disposal. Direct imports of an architecture's bindings
 support `initSync` and use the ordinary input path.
 
-Use explicit codecs for typed views. Decoding JSON yields `unknown`.
+Open an in-memory database in a window or worker. A miss returns `undefined`.
+The optional third argument to `set` is the TTL in milliseconds.
 
 ```js
-import { open, PubSub, typed, utf8, json } from "@nazozero/nazo-state";
+import * as NazoState from "@nazozero/nazo-state";
 
-const db = await open();
-const users = typed(db, json);
-users.put("user:1", { name: "Nazo" }, 60000);
+const db = await NazoState.open();
+db.set("user:1", { name: "Nazo" }, 60000);
+console.log(db.get("user:1"));
+db.delete("user:1");
+db.close();
+```
+
+String keys use UTF-8. Values follow JSON.stringify and JSON.parse by default.
+In TypeScript, `open<User>()` supplies the expected value type without runtime
+validation. Use `open({ encoding: "utf8" })` for plain strings or pass a codec
+with `encode(value): Uint8Array` and `decode(bytes)` as the encoding.
+`open({ encoding: "bytes" })` takes Uint8Array keys and values directly.
+The encoding is local to the handle. Match the original format when reopening
+a database, including WAL files produced by native applications.
+
+```js
+import * as NazoState from "@nazozero/nazo-state";
+
+const db = await NazoState.open();
+const { PubSub, utf8, json } = NazoState;
+db.set("user:1", { name: "Nazo" });
 const key = utf8.encode("events");
-const body = json.encode(users.get("user:1"));
+const body = json.encode(db.get("user:1"));
 const id = db.xadd(key, [utf8.encode("user"), body]);
 const [[, fields]] = db.xrange(key, id, id);
 console.log(json.decode(fields[1]));
@@ -147,13 +166,9 @@ bus.publish(key, body);
 await Promise.resolve(); // Let this publication's queued callback run.
 sub.free();
 bus.free();
-db.free();
+db.close();
 ```
 
-- `typed(store, valueCodec, keyCodec = utf8)` shares the store's key space. Each
-  codec implements encode(value) returning Uint8Array and decode(bytes).
-  A miss returns undefined. JSON follows JSON.stringify semantics. Use custom
-  codecs for other formats. Raw get/put access the stored bytes directly.
 - Stream keys, group names, consumers, fields and values are bytes. IDs are
   decimal strings to preserve full precision. Alternating names and values
   preserve order and duplicate field names. Reads are synchronous and
@@ -174,24 +189,29 @@ db.free();
 ### Browser persistence with OPFS
 
 Run the [OPFS adapter](../../crates/nazo-state/examples/browser/opfs.js) inside
-a dedicated module worker in a secure context. It uses Web Locks to serialize
-sessions for the same name and an exclusive FileSystemSyncAccessHandle for I/O.
+a dedicated module worker in a secure context. A Web Lock protects each name, including
+during checkpoint replacement. A second open of the same name rejects while
+the first handle is live. I/O uses an exclusive FileSystemSyncAccessHandle.
 The in-memory Store still works in a window. Opening OPFS never requests
 persistent storage permission and never falls back to memory.
 
 ```js
-import { withOPFS, typed, json } from "@nazozero/nazo-state";
+import * as NazoState from "@nazozero/nazo-state";
 
-await withOPFS("app", db => {
-    typed(db, json).put("user", { name: "Nazo" }, 60000);
-});
-const user = await withOPFS("app", db => typed(db, json).get("user"));
+const db = await NazoState.open("app");
+try {
+    db.set("user", { name: "Nazo" });
+    console.log(db.get("user"));
+} finally {
+    await db.close();
+}
 ```
 
-Keep the session open for a batch. The callback owns the store until it returns.
-Every mutation appends a native WAL frame before publishing the change.
-Closing the session flushes pending writes. Throwing from the callback does
-not roll back earlier successful operations.
+Keep the handle open for a batch. Every mutation appends a native WAL frame
+before publishing the change. Close waits for any pending checkpoint, flushes
+writes and releases the lock. Where supported, use `await using db = await NazoState.open("app")`
+for automatic asynchronous cleanup, or `using db = await NazoState.open()`
+for a memory store.
 
 | Mode | Acknowledgement |
 | --- | --- |
@@ -199,7 +219,7 @@ not roll back earlier successful operations.
 | sync | Flush after every frame before returning. |
 | everysec | Complete write and schedule a flush every second while dirty. Browser scheduling and a busy worker can delay this timer. |
 
-Pass `"sync"` or `"everysec"` as the optional third argument to `withOPFS`.
+Select a mode with `NazoState.open("app", { durability: "sync" })`.
 Use `await db.checkpoint()` to compact a growing WAL between operations.
 It streams live rows using the native checkpoint encoder into a temporary file
 and replaces the WAL using OPFS move(). Allow room for both files and memory

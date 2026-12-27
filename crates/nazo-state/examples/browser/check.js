@@ -1,4 +1,4 @@
-import { open, PubSub, json, typed, utf8, withOPFS } from "./index.js";
+import { open, PubSub, utf8 } from "./index.js";
 
 function assert(ok, label) {
     if (!ok) throw Error(label);
@@ -15,11 +15,11 @@ function rejects(run, label) {
 function checkTransfers(db) {
     const key = Uint8Array.of(17);
     const empty = new Uint8Array();
-    db.put(empty, empty);
+    db.set(empty, empty);
     assert(db.get(empty).length === 0 && db.delete(empty), "empty key and value");
     for (const size of [8191, 8192, 131073, 2]) {
         const value = new Uint8Array(size).fill(23);
-        db.put(key, value);
+        db.set(key, value);
         value[0] = 0;
         const result = db.get(key);
         assert(result.length === size && result[0] === 23 && result.at(-1) === 23, "input ownership");
@@ -27,41 +27,56 @@ function checkTransfers(db) {
         assert(db.get(key)[0] === 23 && db.delete(key), "output ownership");
     }
     const longKey = new Uint8Array(8193).fill(5);
-    db.put(longKey, key);
+    db.set(longKey, key);
     assert(db.get(longKey)[0] === 17 && db.delete(longKey), "large key fallback");
 }
 
 export async function check() {
-    const [store, nested] = await Promise.all([open(), open()]);
+    const [store, nested] = await Promise.all([open({ encoding: "bytes" }), open({ encoding: "bytes" })]);
     checkTransfers(store);
     // A nested call during conversion must not overwrite the outer key.
-    const value = { valueOf() { nested.put([8], [9]); return 10; } };
-    store.put([7], [value]);
+    const value = { valueOf() { nested.set([8], [9]); return 10; } };
+    store.set([7], [value]);
     assert(store.get([7])[0] === 10 && nested.get([8])[0] === 9, "nested transfer");
     assert(store.get([8]) === undefined, "independent stores");
-    nested.free();
+    nested.close();
     const key = Uint8Array.of(0, 255);
     const bytes = Uint8Array.of(3, 0, 128);
-    store.put(key, bytes);
+    store.set(key, bytes);
     bytes[0] = 42;
     assert(String(store.get(key)) === "3,0,128", "binary round trip");
     assert(store.delete(key) && store.get(key) === undefined, "delete");
-    store.put(key, bytes, 250);
+    store.set(key, bytes, 250);
     assert(store.get(key)?.[0] === 42, "early expiry");
     await new Promise(resolve => setTimeout(resolve, 350));
     assert(store.get(key) === undefined, "missed expiry");
 
-    const users = typed(store, json);
-    const text = typed(store, utf8);
-    users.put("用户", { name: "Nazo", roles: ["a", "b"], active: true });
-    assert(users.get("用户").roles[1] === "b" && JSON.parse(text.get("用户")).active, "shared codecs");
-    users.put("用户", null);
+    const users = await open();
+    const text = await open({ encoding: "utf8" });
+    users.set("用户", { name: "Nazo", roles: ["a", "b"], active: true });
+    assert(users.get("用户").roles[1] === "b" && users.get("用户").active, "default JSON");
+    users.set("用户", null);
     assert(users.get("用户") === null && users.delete("用户") && users.get("用户") === undefined, "missing vs null");
-    rejects(() => users.put("bad", undefined), "undefined JSON");
-    text.put("txt", "\uFEFF你好");
+    rejects(() => users.set("bad", undefined), "undefined JSON");
+    text.set("txt", "\uFEFF你好");
     assert(text.get("txt") === "\uFEFF你好", "text round trip");
-    rejects(() => store.xadd(utf8.encode("txt"), [key, bytes]), "wrong type");
+    rejects(() => text.xadd(utf8.encode("txt"), [key, bytes]), "wrong type");
     assert(text.get("txt") === "\uFEFF你好", "unchanged after error");
+    for (const key of ["", "键".repeat(2730), "键".repeat(2731), "😀".repeat(3000)]) {
+        users.set(key, "value");
+        assert(users.get(key) === "value" && users.delete(key), "UTF-8 key boundary");
+    }
+    users.close();
+    users.close();
+    rejects(() => users.get("closed"), "closed store");
+    text.close();
+    const custom = await open({ encoding: {
+        encode: n => Uint8Array.of(n),
+        decode: bytes => bytes[0],
+    } });
+    custom.set("count", 42);
+    assert(custom.get("count") === 42, "custom encoding");
+    custom.close();
     const field = utf8.encode("f");
     const group = utf8.encode("g");
     const user = utf8.encode("u");
@@ -84,7 +99,7 @@ export async function check() {
     assert(store.xreadgroup(key, group, user, ">", 1, true)[0][0] === last, "no ack");
     assert(store.xpending_count(key, group) === 0 && store.xgroup_destroy(key, group), "group cleanup");
     assert(store.xtrim(key, 1) === 1 && store.xdel(key, [last]) === 1, "trim and delete");
-    store.free();
+    store.close();
 
     const bus = new PubSub();
     const messages = [];
@@ -129,48 +144,71 @@ async function checkPersistence() {
     const stream = utf8.encode("s");
     const group = utf8.encode("g");
     const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle("nazo-state", {create:true});
+    const options = { encoding: "bytes" };
     try {
-        await withOPFS(name, db => {
+        const users = await open(name);
+        users.set("alice", { name: "Alice" });
+        const busy = await open(name).then(() => false, e => e.message.includes("already open"));
+        assert(busy, "same name lock");
+        const saved = users.checkpoint();
+        await Promise.all([saved, users.close(), users.close()]);
+        rejects(users.checkpoint, "closed checkpoint");
+        const restored = await open(name);
+        assert(restored.get("alice").name === "Alice", "persistent JSON");
+        await restored.close();
+        const raw = await open(name, options);
+        assert(utf8.decode(raw.get(utf8.encode("alice"))) === '{"name":"Alice"}', "plain JSON bytes");
+        await raw.close();
+        {
+            const db = await open(name, { ...options, durability: "sync" });
             checkTransfers(db);
-            db.put(key, new Uint8Array(131073).fill(251));
-            db.put(group, key, 250);
+            db.set(key, new Uint8Array(131073).fill(251));
+            db.set(group, key, 250);
             db.xadd(stream, [key, group], "1-0");
             db.xgroup_create(stream, group, "0", false);
             db.xreadgroup(stream, group, key, ">");
-        }, "sync");
+            await db.close();
+        }
         const original = await directory.getFileHandle(name);
         const length = (await original.getFile()).size;
         const handle = await original.createSyncAccessHandle();
         handle.write(Uint8Array.of(1, 2, 3), { at: length });
         handle.close();
-        await withOPFS(name, async db => {
+        {
+            const db = await open(name, { ...options, durability: "everysec" });
             assert(db.get(key)?.[131072] === 251, "WAL without checkpoint");
             assert((await original.getFile()).size === length, "repair torn tail");
-            db.put(key.subarray(0, 1), group);
+            db.set(key.subarray(0, 1), group);
             db.flush();
             const delta = (await original.getFile()).size - length;
             assert(delta > 0 && delta < 64, "incremental WAL");
             const saved = db.checkpoint();
             rejects(db.checkpoint, "overlapping checkpoint");
             await saved;
-        }, "everysec");
+            await db.close();
+        }
         await new Promise(resolve => setTimeout(resolve, 350));
-        await withOPFS(name, async db => {
+        {
+            const db = await open(name, options);
             assert(db.get(key)?.[131072] === 251, "checkpoint cut");
             assert(db.get(group) === undefined, "offline expiry");
             assert(db.xpending_count(stream, group) === 1, "pending after restore");
             assert(db.xack(stream, group, ["1-0"]) === 1, "ack after restore");
             db.delete(key);
             await db.checkpoint();
-        });
-        await withOPFS(name, db => {
+            await db.close();
+        }
+        {
+            const db = await open(name, options);
             assert(db.get(key) === undefined && db.xpending_count(stream, group) === 0, "replaced checkpoint");
             assert(db.xrange(stream, "-", "+")[0][0] === "1-0", "event after restore");
-        });
+            await db.close();
+        }
         const file = await directory.getFileHandle(name);
         const proto = FileSystemSyncAccessHandle.prototype;
         const write = proto.write;
-        await withOPFS(name, async db => {
+        {
+            const db = await open(name, options);
             try {
                 proto.write = () => 0;
                 await db.checkpoint().then(
@@ -178,26 +216,41 @@ async function checkPersistence() {
                     error => assert(error.message.includes("no progress"), "checkpoint write failed"),
                 );
             } finally { proto.write = write; }
-            db.put(key, group);
-        });
-        await withOPFS(name, db => {
+            db.set(key, group);
+            await db.close();
+        }
+        {
+            const db = await open(name, options);
             assert(String(db.get(key)) === String(group), "continued on original WAL");
             assert(db.xlen(stream) === 1, "failed checkpoint preserved stream");
             db.delete(key);
             try {
                 proto.write = () => 0;
-                rejects(() => db.put(key, group), "write failure");
+                rejects(() => db.set(key, group), "write failure");
             } finally { proto.write = write; }
-            rejects(() => db.put(key, group), "failed handle fenced");
-        });
-        await withOPFS(name, db => assert(db.get(key) === undefined, "failed write absent"));
+            rejects(() => db.set(key, group), "failed handle fenced");
+            await db.close();
+        }
+        const failing = await open(name);
+        failing.set("closing", true);
+        const flush = proto.flush;
+        try {
+            proto.flush = () => { throw Error("flush failed"); };
+            await failing.close().then(
+                () => { throw Error("close unexpectedly succeeded"); },
+                error => assert(error.message === "flush failed", "close reports flush error"),
+            );
+        } finally { proto.flush = flush; }
+        const reopened = await open(name, options);
+        assert(reopened.get(key) === undefined, "failed write absent");
+        await reopened.close();
         const writer = await file.createWritable();
         const data = new Uint8Array(await (await file.getFile()).arrayBuffer());
         data[data.length-1] ^= 1;
         await writer.write(data);
         await writer.close();
         let rejected = false;
-        try { await withOPFS(name, () => {}); } catch (error) {
+        try { await open(name); } catch (error) {
             rejected = error.message.includes("checksum");
         }
         assert(rejected, "corrupt checkpoint");

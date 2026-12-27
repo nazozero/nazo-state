@@ -1,11 +1,32 @@
-import { open, PubSub, json, typed, utf8, withOPFS, type Codec } from "@nazozero/nazo-state";
+import * as NazoState from "@nazozero/nazo-state";
 
-using db = await open();
-const key = utf8.encode("events");
-db.put(key, key, 1000);
+interface User { name: string }
+using users = await NazoState.open<User>();
+users.set("alice", { name: "Alice" }, 1000);
+const user: User | undefined = users.get("alice");
+// @ts-expect-error invalid record
+users.set("bob", 42);
+using names = await NazoState.open({ encoding: "utf8" });
+names.set("id", "Nazo");
+const name: string | undefined = names.get("id");
+
+const byte: NazoState.Codec<number> = {
+    encode: n => Uint8Array.of(n),
+    decode: bytes => bytes[0],
+};
+using counters = await NazoState.open({ encoding: byte });
+counters.set("count", 7);
+const count: number | undefined = counters.get("count");
+
+await using db = await NazoState.open("events", { encoding: "bytes", durability: "everysec" });
+const key = NazoState.utf8.encode("events");
+db.set(key, key, 1000);
 const id: string = db.xadd(key, [key, key]);
 db.xrange(key, id, id);
-const bus = new PubSub();
+db.flush();
+await db.checkpoint();
+await db.close();
+const bus = new NazoState.PubSub();
 const sub = bus.subscriber(1024);
 sub.subscribe(key);
 bus.publish(key, key);
@@ -13,27 +34,15 @@ sub.tryRecv();
 sub.free();
 bus.free();
 
-const byte: Codec<number> = {
-    encode: n => Uint8Array.of(n),
-    decode: bytes => bytes[0],
-};
-const names = typed(db, utf8, byte);
-names.put(1, "Nazo");
-const name: string | undefined = names.get(1);
-// @ts-expect-error custom key codec requires numbers
-names.get("1");
+// @ts-expect-error bytes require binary keys
+db.get("events");
 // @ts-expect-error the input buffer belongs to the loader
 db.getFrom(null, 0);
-
-const count: number = await withOPFS("events", async store => {
-    typed(store, json).put("record", { name });
-    store.flush();
-    await store.checkpoint();
-    // @ts-expect-error the OPFS adapter owns the output file
-    store.writeCheckpoint(null);
-    // @ts-expect-error withOPFS owns this handle
-    store.free();
-    return store.xlen(key);
-}, "everysec");
+// @ts-expect-error the adapter owns the output file
+db.writeCheckpoint(null);
+// @ts-expect-error close owns the file and Wasm allocation
+db.free();
 // @ts-expect-error invalid WAL mode
-withOPFS("events", () => {}, "async");
+NazoState.open("events", { durability: "async" });
+// @ts-expect-error memory stores do not flush
+users.flush();

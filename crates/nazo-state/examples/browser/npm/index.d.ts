@@ -1,16 +1,11 @@
 /// <reference lib="esnext.disposable" />
 import type initWasm from "./wasm32/browser.js";
-import type { Store as BindingStore, WalStore } from "./wasm32/browser.js";
+import type { Store as BindingStore } from "./wasm32/browser.js";
 
 export { PubSub, Subscription } from "./wasm32/browser.js";
 
-/** Await initialization before reading any exported constructor. */
+/** open() initializes Wasm automatically. Use init() for standalone PubSub. */
 export default function init(options?: Parameters<typeof initWasm>[0]): Promise<{ readonly memory: WebAssembly.Memory }>;
-
-type BufferedMethods = "putFrom" | "getFrom" | "deleteFrom";
-export type Store = Omit<BindingStore, BufferedMethods>;
-export const Store: new () => Store;
-export function open(): Promise<Store>;
 
 export interface Codec<T> {
     encode(value: T): Uint8Array;
@@ -19,23 +14,26 @@ export interface Codec<T> {
 export const utf8: Codec<string>;
 export const json: Codec<unknown>;
 
-export interface TypedStore<K, V> {
-    put(key: K, value: V, ttlMs?: number | null): void;
+type Streams = Pick<BindingStore, Extract<keyof BindingStore, `x${string}`>>;
+interface KV<V, K> extends Streams {
+    set(key: K, value: V, ttlMs?: number): void;
     get(key: K): V | undefined;
     delete(key: K): boolean;
 }
-type KV = Pick<Store, "put" | "get" | "delete">;
-export function typed<V>(store: KV, codec: Codec<V>): TypedStore<string, V>;
-export function typed<V, K>(store: KV, codec: Codec<V>, keys: Codec<K>): TypedStore<K, V>;
-
-export type OPFSStore = Omit<WalStore, BufferedMethods | "writeCheckpoint" | "free" | typeof Symbol.dispose> & {
+export interface Store<V = unknown, K = string> extends KV<V, K>, Disposable {
+    close(): void;
+}
+export interface PersistentStore<V = unknown, K = string> extends KV<V, K>, AsyncDisposable {
     flush(): void;
     checkpoint(): Promise<void>;
-};
+    close(): Promise<void>;
+}
 
-/** The dedicated worker owns the database only for the duration of run. */
-export function withOPFS<T>(
-    name: string,
-    run: (db: OPFSStore) => T,
-    mode?: "write" | "sync" | "everysec",
-): Promise<Awaited<T>>;
+type Persistence = { durability?: "write" | "sync" | "everysec" };
+type Encoding<V> = { encoding?: "json" | Codec<V> };
+export function open(options: { encoding: "bytes" }): Promise<Store<Uint8Array, Uint8Array>>;
+export function open(options: { encoding: "utf8" }): Promise<Store<string>>;
+export function open<V = unknown>(options?: Encoding<V>): Promise<Store<V>>;
+export function open(name: string, options: Persistence & { encoding: "bytes" }): Promise<PersistentStore<Uint8Array, Uint8Array>>;
+export function open(name: string, options: Persistence & { encoding: "utf8" }): Promise<PersistentStore<string>>;
+export function open<V = unknown>(name: string, options?: Persistence & Encoding<V>): Promise<PersistentStore<V>>;

@@ -55,9 +55,9 @@ def open_page(browser, arch):
     page.evaluate("""async arch => {
         const bindings = await import("./index.js");
         const {memory} = await bindings.default();
-        const db = new bindings.Store();
+        const db = await bindings.open({encoding: "bytes"});
         const key = Uint8Array.of(1);
-        db.put(key, key);
+        db.set(key, key);
         const first = db.get(key);
         // Detach both cached views. Exercise addresses above 4 GiB on Memory64.
         memory.grow(arch === "wasm64" ? 65536n : 1);
@@ -66,20 +66,20 @@ def open_page(browser, arch):
         const other = await import(`./${arch}/browser.js?second`);
         await other.default();
         const second = new other.Store();
-        second.put(key, Uint8Array.of(2));
+        second.set(key, Uint8Array.of(2));
         if (second.get(key)[0] !== 2) throw Error("second instance");
         assertValue(1);
         second.free();
         const large = new Uint8Array(4 * 1024 * 1024).fill(7);
         for (let i = 0; i < 3; i++) {
-            db.put(key, large);
+            db.set(key, large);
             assertValue(7);
             db.delete(key);
         }
-        db.put(key, Uint8Array.of(9));
+        db.set(key, Uint8Array.of(9));
         assertValue(9);
         if (first[0] !== 1) throw Error("detached result");
-        db.free();
+        db.close();
 
         function assertValue(expected) {
             if (db.get(key).at(-1) !== expected) throw Error("memory growth round trip");

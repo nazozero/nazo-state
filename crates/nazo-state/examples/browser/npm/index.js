@@ -1,3 +1,2 @@
-export { default, open, Store, PubSub, Subscription } from "./browser.js";
-export { typed, utf8, json } from "./values.js";
-export { withOPFS } from "./opfs.js";
+export { default, open, PubSub, Subscription } from "./browser.js";
+export { utf8, json } from "./values.js";

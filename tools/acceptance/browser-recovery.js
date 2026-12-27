@@ -1,5 +1,5 @@
 // Module worker served beside the browser example by the acceptance job.
-import { typed, utf8, withOPFS } from "./index.js";
+import { open, utf8 } from "./index.js";
 
 onmessage = ({data}) => exchange(data).catch(error => postMessage(error.stack));
 
@@ -11,22 +11,29 @@ async function exchange({wal, phase}) {
     await writer.write(wal);
     await writer.close();
     const stream = utf8.encode("events"), group = utf8.encode("group");
-    await withOPFS(name, async db => {
-        const text = typed(db, utf8);
-        if (text.get("ttl") !== "live" || db.get(utf8.encode("blob"))?.[131072] !== 165 ||
-            db.xpending_count(stream, group) !== 1) throw Error("native WAL mismatch");
+    const raw = await open(name, { encoding: "bytes" });
+    try {
+        if (utf8.decode(raw.get(utf8.encode("ttl"))) !== "live" || raw.get(utf8.encode("blob"))?.[131072] !== 165 ||
+            raw.xpending_count(stream, group) !== 1) throw Error("native WAL mismatch");
+    } finally {
+        await raw.close();
+    }
+    const db = await open(name, { durability: phase === "ack" ? "sync" : "write" });
+    try {
         if (phase === "ack") {
-            if (text.get("web") !== "native" || db.xack(stream, group, ["9007199254740993-1"]) !== 1)
+            if (db.get("web").source !== "native" || db.xack(stream, group, ["9007199254740993-1"]) !== 1)
                 throw Error("native checkpoint mismatch");
-            text.delete("gone");
+            db.delete("gone");
         } else if (phase === "relay") {
-            if (text.get("web") !== "checkpoint") throw Error("browser checkpoint mismatch");
-            text.put("web", "tail");
+            if (db.get("web").source !== "checkpoint") throw Error("browser checkpoint mismatch");
+            db.set("web", { source: "tail" });
         } else {
-            text.put("web", "checkpoint");
+            db.set("web", { source: "checkpoint" });
             await db.checkpoint();
         }
-    }, phase === "ack" ? "sync" : "write");
+    } finally {
+        await db.close();
+    }
     const file = await directory.getFileHandle(name);
     const result = await (await file.getFile()).arrayBuffer();
     await directory.removeEntry(name);

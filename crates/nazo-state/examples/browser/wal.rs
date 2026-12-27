@@ -74,6 +74,7 @@ impl WalStore {
         file.position(end as f64).map_err(error)?;
         Ok(Self(store))
     }
+    #[wasm_bindgen(js_name = set)]
     pub fn put(&self, key: &[u8], value: &[u8], ttl_ms: Option<u32>) -> Result<(), JsError> {
         self.0.put(
             key,
