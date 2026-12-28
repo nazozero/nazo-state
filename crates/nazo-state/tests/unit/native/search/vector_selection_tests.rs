@@ -319,10 +319,10 @@ fn flat_tag_masks_follow_deleted_and_reused_slots() {
     let mut index = SearchIndex::with_content_loader(schema.schema().clone()).unwrap();
     let native = Native::new(&store);
     let q = blob(Precision::Float32, &[0., 1.]);
-    for i in 0..65 {
+    for i in 0..257 {
         let key = format!("d:{i}");
         let values = blob(Precision::Float32, &[i as f64, 1.]);
-        let tag = if i % 16 == 0 { b"keep" } else { b"drop" };
+        let tag = if i % 64 == 0 { b"keep" } else { b"drop" };
         native
             .hset_multiple(key.as_bytes(), &[(b"v", &values), (b"group", tag)])
             .unwrap();

@@ -438,10 +438,11 @@ impl Graph {
         };
         if let Point::Float(values) = &q
             && self.len() == self.documents
-            && selected.is_none_or(|keys| keys.len() >= self.tiles.len())
+            && selected.is_none_or(|keys| keys.len() >= self.tiles.len().div_ceil(16))
         {
-            // With at least one hit per tile on average, score occupied tiles
-            // in storage order. Sparse filters still visit individual rows.
+            // A sparse posting can fill entire tiles after a bulk load. Scan
+            // only occupied tiles, bounding mask work to 16 tiles per hit.
+            // Smaller postings still probe individual rows directly.
             let mut masks = Vec::new();
             if let Some(keys) = selected {
                 masks.resize(self.tiles.len(), 0u16);

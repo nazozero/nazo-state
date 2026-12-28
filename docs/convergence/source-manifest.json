@@ -2114,8 +2114,8 @@
       "sha256": "67f8a40013b56791c390136f7973ebb30e4ffc17f3631f453cb832d87e4cfe98"
     },
     "crates/nazo-state/src/native/search/graph.rs": {
-      "bytes": 29094,
-      "sha256": "584e664cfccd11c9dc7ebbeaf0687513da47dff5ec8b8341b822ceb7a2af4afe"
+      "bytes": 29175,
+      "sha256": "526853ec70478e2d4c416f587c8aa336f036025f1b1c4cf0107874be7a164404"
     },
     "crates/nazo-state/src/native/search/order.rs": {
       "bytes": 70781,
@@ -2742,8 +2742,8 @@
       "sha256": "a93170a4c9d7ae66503c775d6bd5c01fa0b05d4999f9e28734fb7d2c9ee3dfd4"
     },
     "crates/nazo-state/tests/unit/native/search/vector_selection_tests.rs": {
-      "bytes": 29282,
-      "sha256": "3cace0108b35e1b17c3fc04497a4e35434fb90c83e8c3fa6dafb1e6ff114e307"
+      "bytes": 29283,
+      "sha256": "f7a73d6114a73d33823cf62648122ab10b73fb8d6b1103367afe2924d6513cf1"
     },
     "crates/nazo-state/tests/unit/native/set/tests.rs": {
       "bytes": 8793,
