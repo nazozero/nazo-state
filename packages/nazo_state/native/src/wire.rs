@@ -4,9 +4,9 @@ use super::Reply;
 use smallvec::SmallVec;
 use std::io;
 
-type Args<'a> = SmallVec<[&'a [u8]; 4]>;
+pub(super) type Args<'a> = SmallVec<[&'a [u8]; 16]>;
 
-pub(super) fn parse(mut input: &[u8]) -> io::Result<(&str, Args<'_>)> {
+pub(super) fn parse<'a>(mut input: &'a [u8], args: &mut Args<'a>) -> io::Result<&'a str> {
     fn next<'a>(input: &mut &'a [u8]) -> io::Result<&'a [u8]> {
         let (len, rest) = input
             .split_first_chunk::<4>()
@@ -18,11 +18,10 @@ pub(super) fn parse(mut input: &[u8]) -> io::Result<(&str, Args<'_>)> {
         Ok(value)
     }
     let method = str::from_utf8(next(&mut input)?).map_err(io::Error::other)?;
-    let mut args = Args::new();
     while !input.is_empty() {
         args.push(next(&mut input)?);
     }
-    Ok((method, args))
+    Ok(method)
 }
 
 fn sized(out: &mut Vec<u8>, data: &[u8]) {

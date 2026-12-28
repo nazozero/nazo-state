@@ -3310,12 +3310,12 @@
       "sha256": "ccc9772dc075b5de567f56c903942890fd49407d77ccb7fb33e5dec83fda2aa5"
     },
     "packages/nazo_state/native/src/lib.rs": {
-      "bytes": 6768,
-      "sha256": "2e97de01ad78211a9cb87a2eb812aedbd87f155f0b446ce854e387d0df752e41"
+      "bytes": 6813,
+      "sha256": "2b59e18e461479e22a2a7820580dcb6ee788ce6dbe0dbf35f687587d511a77cd"
     },
     "packages/nazo_state/native/src/wire.rs": {
-      "bytes": 4439,
-      "sha256": "98b5d5f36753b3bd9eada244b86b2d70d5542a5e5806975a6ac8ea12d9246ce1"
+      "bytes": 4430,
+      "sha256": "b3ab65ae50aabd65df6a5ba3fa642f33b3c51d5f6b67a3c40a4af9aa17053065"
     },
     "packages/nazo_state/pubspec.yaml": {
       "bytes": 459,

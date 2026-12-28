@@ -106,7 +106,8 @@ struct Handle {
 
 impl Handle {
     fn execute(&mut self, input: &[u8]) -> io::Result<Option<Reply>> {
-        let (method, args) = wire::parse(input)?;
+        let mut args = wire::Args::new();
+        let method = wire::parse(input, &mut args)?;
         if let Some(db) = self.store.as_deref() {
             if method == "get" || method == "mget" {
                 with_store!(db, store => wire::read(store, method, &args, &mut self.reply))?;
