@@ -38,7 +38,14 @@ fn json_numeric_columns_and_loads_preserve_stored_float_bits() {
             .as_f64()
             .unwrap()
             .to_bits();
-        let captured = capture(&schema, b"doc", &raw, 0, IndexingOptions::default()).unwrap();
+        let captured = posting(
+            &schema,
+            b"doc",
+            Source::Encoded(&raw),
+            0,
+            IndexingOptions::default(),
+        )
+        .unwrap();
         let (restored, _) = index
             .parse_document(0, b"doc", b"doc", Arc::from(captured.clone()))
             .unwrap();

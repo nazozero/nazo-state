@@ -67,8 +67,8 @@ pub(crate) fn is_canonical_vector(bytes: &[u8]) -> bool {
     super::graph::is_logical(bytes)
 }
 
-pub(crate) fn is_legacy_vector(bytes: &[u8]) -> bool {
-    bytes.len() >= 2 && bytes[0] == crate::native::ESC && bytes[1] == b'v'
+pub(crate) fn is_vector_image(bytes: &[u8]) -> bool {
+    bytes.starts_with(&[crate::native::ESC, super::VECTOR])
 }
 
 /// Shared transaction delta operation for `ContainerDelta(Effects::Vector)`.
@@ -1742,7 +1742,6 @@ impl NativeVector {
                 self.input_dim
             },
             enc: self.enc,
-            metric: super::GraphMetric::Cosine,
             m: self.m,
             uid: self.uid,
             serial: self.serial.load(AOrd::Relaxed),

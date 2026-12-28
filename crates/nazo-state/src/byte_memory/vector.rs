@@ -9,7 +9,7 @@ use crate::native::{
     VectorAdd, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw, VectorSearch,
     vector::{
         DiskAnnBackend,
-        diskann_store::{NativeVector, check_add, is_canonical_vector, is_legacy_vector},
+        diskann_store::{NativeVector, check_add, is_canonical_vector, is_vector_image},
     },
 };
 use std::{io, sync::Arc, time::Instant};
@@ -99,7 +99,7 @@ impl ByteStore {
             }
             let raw = table.physical_entry(bucket).value;
             if !is_canonical_vector(raw) {
-                if is_legacy_vector(raw) {
+                if is_vector_image(raw) {
                     return Ok(None);
                 }
                 return Err(io::Error::new(
@@ -179,7 +179,7 @@ impl ByteStore {
                 table.modified(bucket);
                 table.touch(key);
                 return Ok(Some(added));
-            } else if is_legacy_vector(table.physical_entry(bucket).value) {
+            } else if is_vector_image(table.physical_entry(bucket).value) {
                 return Ok(None);
             } else {
                 return Err(io::Error::new(
@@ -264,7 +264,7 @@ impl ByteStore {
             return Ok(Some(false));
         }
         let Some(rv) = table.resident_vector(bucket) else {
-            if is_legacy_vector(table.physical_entry(bucket).value) {
+            if is_vector_image(table.physical_entry(bucket).value) {
                 return Ok(None);
             }
             return Err(io::Error::new(

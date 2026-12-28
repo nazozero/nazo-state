@@ -581,9 +581,7 @@ pub fn snapshot_value<'a, 'b>(
         if indirect {
             let mut docs = records(Some(raw))?;
             for doc in &mut docs {
-                if projection::is_reference(&doc.projection) {
-                    projection::resolve(&mut doc.projection, lookup(&doc.document))?;
-                }
+                projection::resolve(&mut doc.projection, || lookup(&doc.document))?;
             }
             if let Change::Put { value, .. } = encode(&docs)? {
                 return Ok(value.into());
@@ -1381,12 +1379,9 @@ impl BatchPlan {
                             }
                         }
                         // An attachment can leave the prefix that updates it.
-                        if projection::is_reference(&record.projection) {
-                            projection::resolve(
-                                &mut record.projection,
-                                entries[position(source)].map(|row| row.value),
-                            )?;
-                        }
+                        projection::resolve(&mut record.projection, || {
+                            entries[position(source)].map(|row| row.value)
+                        })?;
                         record.document = destination.clone();
                         renamed.push(record);
                     }
@@ -1667,12 +1662,9 @@ pub fn swap_changes(
                     .map(|logical| first.with_key(logical, <[u8]>::to_vec))
             };
             if let Some(destination) = destination {
-                if projection::is_reference(&record.projection) {
-                    projection::resolve(
-                        &mut record.projection,
-                        read.entry(&record.document).map(|row| row.value),
-                    )?;
-                }
+                projection::resolve(&mut record.projection, || {
+                    read.entry(&record.document).map(|row| row.value)
+                })?;
                 record.document = destination;
                 moves.push(record);
             } else {

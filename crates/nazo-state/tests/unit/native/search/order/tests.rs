@@ -627,6 +627,20 @@ fn loaded_index(backend: &impl NativeBackend) -> crate::native::search::SearchIn
 }
 
 #[test]
+fn raw_document_is_not_a_search_projection() {
+    let store = crate::ByteStore::new(4);
+    schema(&store);
+    let index = loaded_index(&store);
+    let raw = hash();
+    assert!(projection::admitted(&raw).is_err());
+    assert!(
+        index
+            .parse_document(0, b"d:key", b"d:key", raw.into())
+            .is_err()
+    );
+}
+
+#[test]
 fn non_document_deques_keep_delta_publication_under_matching_document_prefixes() {
     use std::time::Instant;
     fn exercise(backend: &impl NativeBackend, wal: Option<&std::path::Path>) -> Vec<Vec<u8>> {
@@ -1279,10 +1293,10 @@ fn catalog_publication_order_cannot_hide_a_moved_binding() {
             index: b"index".to_vec(),
             document: source.clone(),
             display: display.to_vec(),
-            projection: projection::capture(
+            projection: projection::posting(
                 &definition,
                 &source,
-                &raw,
+                projection::Source::Encoded(&raw),
                 wall_millis(),
                 Default::default(),
             )
