@@ -507,6 +507,16 @@ struct DecodedListpack {
     canonical_bytes: usize,
 }
 
+fn backlen_width(consumed: usize) -> usize {
+    match consumed {
+        0..=127 => 1,
+        128..=16382 => 2,
+        16383..=2097150 => 3,
+        2097151..=268435454 => 4,
+        _ => 5,
+    }
+}
+
 fn listpack(pack: &[u8], version: u16) -> Result<Vec<Vec<u8>>, String> {
     Ok(listpack_typed(pack, version)?
         .entries
@@ -560,13 +570,7 @@ fn listpack_typed(mut pack: &[u8], version: u16) -> Result<DecodedListpack, Stri
             _ => return Err("unsupported listpack entry".into()),
         };
         let consumed = before - pack.len();
-        let mut n = match consumed {
-            0..=127 => 1,
-            128..=16382 => 2,
-            16383..=2097150 => 3,
-            2097151..=268435454 => 4,
-            _ => 5,
-        };
+        let mut n = backlen_width(consumed);
         // RDB 14 and 15 may contain the compact boundary encoding emitted
         // by Redis 8.8–8.10. Account for its canonical width in Stream nodes.
         if matches!(version, 14 | 15)

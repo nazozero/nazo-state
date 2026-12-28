@@ -164,6 +164,18 @@ impl Operation<&[u8], &[u8]> {
         mono: Instant,
         _snapshot: Option<&mut recovery::SnapshotReader<'_>>,
     ) -> io::Result<()> {
+        let replay_deadline =
+            |table: &mut ByteStore, key: &[u8], expires_at| -> io::Result<Deadline<Instant>> {
+                let Some(stamp) = expires_at else {
+                    return Ok(Deadline::Live(None));
+                };
+                if let Some(at) = recovered_deadline(stamp, wall, mono)? {
+                    Ok(Deadline::Live(Some(at)))
+                } else {
+                    table.restore(key, None, None);
+                    Ok(Deadline::Expired)
+                }
+            };
         match self {
             Self::Put {
                 key,
@@ -171,15 +183,8 @@ impl Operation<&[u8], &[u8]> {
                 expires_at,
                 no_evict,
             } => {
-                let deadline = match expires_at {
-                    None => None,
-                    Some(stamp) => match recovered_deadline(stamp, wall, mono)? {
-                        Some(at) => Some(at),
-                        None => {
-                            table.restore(key, None, None);
-                            return Ok(());
-                        }
-                    },
+                let Deadline::Live(deadline) = replay_deadline(table, key, expires_at)? else {
+                    return Ok(());
                 };
                 table.restore(key, Some(value), deadline);
                 table.restore_no_evict(key, no_evict)?;
@@ -192,14 +197,8 @@ impl Operation<&[u8], &[u8]> {
                 expires_at,
                 no_evict,
             } => {
-                let at = if let Some(stamp) = expires_at {
-                    let Some(t) = recovered_deadline(stamp, wall, mono)? else {
-                        table.restore(key, None, None);
-                        return Ok(());
-                    };
-                    Some(t)
-                } else {
-                    None
+                let Deadline::Live(at) = replay_deadline(table, key, expires_at)? else {
+                    return Ok(());
                 };
                 set_redo::apply_delta(table, key, prior, len, &edits, at, no_evict)?;
             }
@@ -211,14 +210,8 @@ impl Operation<&[u8], &[u8]> {
                 expires_at,
                 no_evict,
             } => {
-                let at = if let Some(stamp) = expires_at {
-                    let Some(t) = recovered_deadline(stamp, wall, mono)? else {
-                        table.restore(key, None, None);
-                        return Ok(());
-                    };
-                    Some(t)
-                } else {
-                    None
+                let Deadline::Live(at) = replay_deadline(table, key, expires_at)? else {
+                    return Ok(());
                 };
                 hash_redo::apply_delta(table, key, prior, len, &edits, at, no_evict)?;
             }
@@ -230,14 +223,8 @@ impl Operation<&[u8], &[u8]> {
                 expires_at,
                 no_evict,
             } => {
-                let at = if let Some(stamp) = expires_at {
-                    let Some(t) = recovered_deadline(stamp, wall, mono)? else {
-                        table.restore(key, None, None);
-                        return Ok(());
-                    };
-                    Some(t)
-                } else {
-                    None
+                let Deadline::Live(at) = replay_deadline(table, key, expires_at)? else {
+                    return Ok(());
                 };
                 table.restore_sequences(key, before, at, log, after, no_evict)?;
             }
@@ -249,14 +236,8 @@ impl Operation<&[u8], &[u8]> {
                 expires_at,
                 no_evict,
             } => {
-                let at = if let Some(stamp) = expires_at {
-                    let Some(t) = recovered_deadline(stamp, wall, mono)? else {
-                        table.restore(key, None, None);
-                        return Ok(());
-                    };
-                    Some(t)
-                } else {
-                    None
+                let Deadline::Live(at) = replay_deadline(table, key, expires_at)? else {
+                    return Ok(());
                 };
                 zset_redo::apply_delta(table, key, prior, len, &edits, at, no_evict)?;
             }
@@ -277,14 +258,8 @@ impl Operation<&[u8], &[u8]> {
                 expires_at,
                 no_evict,
             } => {
-                let at = if let Some(stamp) = expires_at {
-                    let Some(t) = recovered_deadline(stamp, wall, mono)? else {
-                        table.restore(key, None, None);
-                        return Ok(());
-                    };
-                    Some(t)
-                } else {
-                    None
+                let Deadline::Live(at) = replay_deadline(table, key, expires_at)? else {
+                    return Ok(());
                 };
                 let ((dim, m, ef, enc), vector) = if op == 1 {
                     let (config, raw) = postcard::take_from_bytes::<(u32, u32, u32, u8)>(vector)
@@ -380,11 +355,10 @@ impl Operation<&[u8], &[u8]> {
                 after,
                 expires_at,
             } => {
-                if let Some(stamp) = expires_at {
-                    let Some(at) = recovered_deadline(stamp, wall, mono)? else {
-                        table.restore(key, None, None);
-                        return Ok(());
-                    };
+                let Deadline::Live(deadline) = replay_deadline(table, key, expires_at)? else {
+                    return Ok(());
+                };
+                if let Some(at) = deadline {
                     table.suspend_set_deadline(key, at)?;
                     replay_set(table, key, member, add, before, after)?;
                     table.resume_set_deadline(key, at)?;
@@ -410,15 +384,8 @@ impl Operation<&[u8], &[u8]> {
                 bytes,
                 expires_at,
             } => {
-                let at = match expires_at {
-                    Some(stamp) => match recovered_deadline(stamp, wall, mono)? {
-                        Some(at) => Some(at),
-                        None => {
-                            table.restore(key, None, None);
-                            return Ok(());
-                        }
-                    },
-                    None => None,
+                let Deadline::Live(at) = replay_deadline(table, key, expires_at)? else {
+                    return Ok(());
                 };
                 table.restore_suffix(key, old_len, prefix, bytes, at, mono)?;
             }
@@ -648,20 +615,33 @@ pub(super) fn operation<'a, V: AsRef<[u8]>>(
     Ok(Some(op))
 }
 
+pub(super) enum Deadline<T> {
+    Live(Option<T>),
+    Expired,
+}
+
+pub(super) fn write_deadline(
+    expires_at: Option<Instant>,
+    times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
+) -> io::Result<Deadline<WireStamp>> {
+    let Some(at) = expires_at else {
+        return Ok(Deadline::Live(None));
+    };
+    let (wall, mono) = times()?;
+    if at <= mono {
+        return Ok(Deadline::Expired);
+    }
+    Ok(Deadline::Live(absolute_deadline(Some(at), wall, mono)?))
+}
+
 pub(super) fn put_operation<'a>(
     key: &'a [u8],
     value: &'a [u8],
     expires_at: Option<Instant>,
     times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
 ) -> io::Result<WalOp<'a>> {
-    let stamp = if let Some(at) = expires_at {
-        let (wall, mono) = times()?;
-        if at <= mono {
-            return Ok(Operation::Delete { key: Bytes(key) });
-        }
-        absolute_deadline(Some(at), wall, mono)?
-    } else {
-        None
+    let Deadline::Live(stamp) = write_deadline(expires_at, times)? else {
+        return Ok(Operation::Delete { key: Bytes(key) });
     };
     Ok(Operation::Put {
         key: Bytes(key),

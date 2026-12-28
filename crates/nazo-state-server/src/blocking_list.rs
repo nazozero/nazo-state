@@ -143,24 +143,7 @@ impl Action {
 }
 
 pub(super) fn is_command(word: &[u8]) -> bool {
-    [
-        b"BLPOP".as_slice(),
-        b"BRPOP",
-        b"LMPOP",
-        b"BLMPOP",
-        b"LMOVE",
-        b"BLMOVE",
-        b"LMOVEM",
-        b"BLMOVEM",
-        b"RPOPLPUSH",
-        b"BRPOPLPUSH",
-        b"BZPOPMIN",
-        b"BZPOPMAX",
-        b"BZMPOP",
-        b"BZMOVE",
-    ]
-    .iter()
-    .any(|name| word.eq_ignore_ascii_case(name))
+    crate::session::route::classify(word) == crate::session::route::Route::BlockingList
 }
 
 pub(super) fn is_immediate_move(word: &[u8]) -> bool {

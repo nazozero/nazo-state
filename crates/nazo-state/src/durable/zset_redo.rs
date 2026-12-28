@@ -1,9 +1,7 @@
 //! Terminal scores are stored by bit pattern. Neither ZINCRBY arithmetic
 //! nor selection of a rank for ZPOP is repeated during recovery.
-use super::{
-    ByteStore, Bytes, Change, Instant, Operation, PersistentStore, WalOp, absolute_deadline,
-    invalid, io,
-};
+use super::wire::{Deadline, write_deadline};
+use super::{ByteStore, Bytes, Change, Instant, Operation, PersistentStore, WalOp, invalid, io};
 use crate::native::sorted_set::compact_scores;
 use crate::native::{encode_sorted_set, sorted_set_members};
 fn canonical(raw: &[u8]) -> Option<std::collections::BTreeMap<&[u8], f64>> {
@@ -27,14 +25,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         protect: bool,
     ) -> io::Result<WalOp<'a>> {
         let key = Bytes(key);
-        let expires_at = if let Some(at) = at {
-            let (wall, mono) = self.times()?;
-            if at <= mono {
-                return Ok(Operation::Delete { key });
-            }
-            absolute_deadline(Some(at), wall, mono)?
-        } else {
-            None
+        let Deadline::Live(expires_at) = write_deadline(at, || self.times())? else {
+            return Ok(Operation::Delete { key });
         };
         if after == 0 {
             return Ok(Operation::Delete { key });

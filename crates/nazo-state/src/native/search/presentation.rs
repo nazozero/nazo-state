@@ -291,8 +291,8 @@ impl SearchIndex {
         let Some(projection) = doc.raw().map(AsRef::as_ref) else {
             return Ok(Vec::new());
         };
-        let indexing = projection::indexing_options(projection)?;
-        let language = projection::columns(projection)?
+        let (indexing, columns) = projection::decode(projection)?;
+        let language = columns
             .iter()
             .find(|column| column.index == projection::METADATA)
             .map(|column| projection::metadata(column.value))

@@ -1,7 +1,5 @@
 use super::{Change, EntryRef, PersistentStore, io, operation};
 
-type DurableEditsFn<'a> =
-    dyn FnMut(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<Vec<crate::TransactionEdit>> + 'a;
 type DurableObservedEditsFn<'a> =
     dyn FnMut(&[Option<EntryRef<'_, [u8]>>], u64) -> io::Result<Vec<crate::TransactionEdit>> + 'a;
 type DurableScopeFn<'a> = dyn FnMut(&dyn crate::TransactionRead) -> io::Result<Vec<(Vec<u8>, crate::TransactionEdit)>>
@@ -63,59 +61,30 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
-        let mut out = None;
-        let mut edit = Some(edit);
-        let mut published = Some(published);
-        let mut adapt = |entries: &[Option<EntryRef<'_, [u8]>>]| {
-            let (edits, value) = edit.take().unwrap()(entries)?;
-            out = Some(value);
-            Ok(edits)
-        };
-        let mut publish = || published.take().unwrap()();
-        self.transaction_edits_with_publish_inner(keys, &mut adapt, &mut publish)?;
-        Ok(out.unwrap())
-    }
-
-    #[inline(never)]
-    fn transaction_edits_with_publish_inner(
-        &self,
-        keys: &[&[u8]],
-        edit: &mut DurableEditsFn<'_>,
-        published: &mut dyn FnMut(),
-    ) -> io::Result<()> {
-        self.healthy()?;
-        let mut wal_committed = false;
-        let res = self.inner.try_transaction_with_publish(
-            keys,
-            |entries| {
-                self.healthy()?;
-                let edits = edit(entries)?;
-                crate::TransactionEdit::validate(&edits, entries).and_then(|()| {
-                    self.append_transaction_edits(
-                        keys.iter()
-                            .copied()
-                            .zip(entries.iter().copied())
-                            .zip(edits.iter()),
-                    )
-                })?;
-                wal_committed = true;
-                Ok((edits, ()))
-            },
-            published,
-        );
-        if let Err(err) = res {
-            if wal_committed {
-                self.journal.fence();
-            }
-            return Err(err);
-        }
-        self.healthy()?;
-        Ok(())
+        self.commit_edits(keys, |entries, _| edit(entries), published)
     }
 
     /// Same WAL-before-publication contract, with physical-expiry observations
     /// supplied under the same guards as the logical entries.
     pub fn transaction_observed_with_publish<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            u64,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        if keys.len() > crate::MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                crate::TooManyWriteKeys,
+            ));
+        }
+        self.commit_edits(keys, edit, published)
+    }
+
+    fn commit_edits<R>(
         &self,
         keys: &[&[u8]],
         edit: impl FnOnce(
@@ -133,23 +102,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             Ok(edits)
         };
         let mut publish = || published.take().unwrap()();
-        self.transaction_observed_with_publish_inner(keys, &mut adapt, &mut publish)?;
+        self.commit_edits_inner(keys, &mut adapt, &mut publish)?;
         Ok(out.unwrap())
     }
 
     #[inline(never)]
-    fn transaction_observed_with_publish_inner(
+    fn commit_edits_inner(
         &self,
         keys: &[&[u8]],
         edit: &mut DurableObservedEditsFn<'_>,
         published: &mut dyn FnMut(),
     ) -> io::Result<()> {
-        if keys.len() > crate::MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                crate::TooManyWriteKeys,
-            ));
-        }
         self.healthy()?;
         let mut wal_committed = false;
         let res = self.inner.try_transaction_observed_with_publish(

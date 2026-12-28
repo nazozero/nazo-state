@@ -116,6 +116,34 @@ fn fence_wakes_gap_waiters_and_blocks_late_publication() {
 }
 
 #[test]
+fn targeted_try_waits_for_its_ticket_but_local_drain_writes_the_ready_prefix() {
+    let dir = Directory::new();
+    let journal = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
+    let (_, first) = capture(journal.identity(), || journal.append(vec![1]).unwrap());
+    thread::scope(|scope| {
+        let (reserved, seen) = mpsc::channel();
+        let (release, resume) = mpsc::channel();
+        let j = &journal;
+        let slow = scope.spawn(move || {
+            lanes::PAUSE.set(Some((reserved, resume)));
+            capture(j.identity(), || j.append(vec![2])).0
+        });
+        seen.recv_timeout(Duration::from_secs(5)).unwrap();
+        let target = j.issued();
+        assert!(!j.try_complete_visible(target).unwrap());
+        assert_eq!(j.completed_ticket(), 0);
+        assert!(!j.try_drain_local().unwrap());
+        assert_eq!(j.completed_ticket(), first.ticket);
+        release.send(()).unwrap();
+        slow.join().unwrap().unwrap();
+        assert!(j.try_complete_visible(target).unwrap());
+        assert_eq!(j.completed_ticket(), 2);
+    });
+    drop(journal);
+    assert_eq!(dir.replay(), vec![vec![1], vec![2]]);
+}
+
+#[test]
 fn large_frame_returns_survive_interleaved_registration() {
     let dir = Directory::new();
     let j = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());

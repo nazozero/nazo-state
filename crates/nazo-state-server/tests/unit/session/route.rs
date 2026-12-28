@@ -50,13 +50,40 @@ fn routes_agree_with_runtime_handler_admission() {
             );
             #[cfg(feature = "search")]
             {
+                assert_eq!(
+                    crate::search::is_command(verb),
+                    (upper.starts_with(b"FT.") && !upper.starts_with(b"FT.SUG"))
+                        || matches!(upper.as_slice(), b"_FT.CONFIG" | b"_FT.DEBUG"),
+                    "{name}"
+                );
                 let search = crate::search::is_command(verb);
                 #[cfg(feature = "cluster")]
                 let search = search || crate::search_cluster::command(verb);
                 assert_eq!(route == Route::Search, search, "search {verb:?}");
             }
             assert_eq!(
-                route == Route::Blocking,
+                crate::blocking_list::is_command(verb),
+                matches!(
+                    upper.as_slice(),
+                    b"BLPOP"
+                        | b"BRPOP"
+                        | b"LMPOP"
+                        | b"BLMPOP"
+                        | b"LMOVE"
+                        | b"BLMOVE"
+                        | b"LMOVEM"
+                        | b"BLMOVEM"
+                        | b"RPOPLPUSH"
+                        | b"BRPOPLPUSH"
+                        | b"BZPOPMIN"
+                        | b"BZPOPMAX"
+                        | b"BZMPOP"
+                        | b"BZMOVE"
+                ),
+                "{name}"
+            );
+            assert_eq!(
+                matches!(route, Route::Blocking | Route::BlockingList),
                 crate::blocking_list::is_command(verb)
                     || crate::acknowledgement::is_wait(verb)
                     || [

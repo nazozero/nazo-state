@@ -67,8 +67,8 @@ pub(crate) fn is_canonical_vector(bytes: &[u8]) -> bool {
     super::graph::is_logical(bytes)
 }
 
-pub(crate) fn is_legacy_vector(bytes: &[u8]) -> bool {
-    bytes.len() >= 2 && bytes[0] == crate::native::ESC && bytes[1] == b'v'
+pub(crate) fn is_vector_image(bytes: &[u8]) -> bool {
+    bytes.starts_with(&[crate::native::ESC, super::VECTOR])
 }
 
 /// Shared transaction delta operation for `ContainerDelta(Effects::Vector)`.
@@ -446,23 +446,13 @@ pub(crate) fn filter_range(
     end: &[u8],
     count: i64,
 ) -> io::Result<Vec<Vec<u8>>> {
-    fn valid(v: &[u8]) -> bool {
-        v.len() > 1 && matches!(v[0], b'[' | b'(') || matches!(v, b"-" | b"+")
-    }
-    if !valid(start) {
-        return Err(invalid("ERR invalid start range format"));
-    }
-    if !valid(end) {
-        return Err(invalid("ERR invalid end range format"));
-    }
-    if start == b"+" || end == b"-" {
-        return Err(invalid(
-            "ERR '-' can only be used as first argument, '+' only as second",
-        ));
-    }
+    // The command has already validated both bounds.
+    let ([left, lower @ ..], [right, upper @ ..]) = (start, end) else {
+        return Err(invalid("ERR invalid range format"));
+    };
     members.retain(|&s| {
-        (start == b"-" || s > &start[1..] || (s == &start[1..] && start[0] == b'['))
-            && (end == b"+" || s < &end[1..] || (s == &end[1..] && end[0] == b'['))
+        (left == &b'-' || s > lower || (s == lower && *left == b'['))
+            && (right == &b'+' || s < upper || (s == upper && *right == b'['))
     });
     if let Ok(n) = usize::try_from(count)
         && n < members.len()
@@ -1742,7 +1732,6 @@ impl NativeVector {
                 self.input_dim
             },
             enc: self.enc,
-            metric: super::GraphMetric::Cosine,
             m: self.m,
             uid: self.uid,
             serial: self.serial.load(AOrd::Relaxed),

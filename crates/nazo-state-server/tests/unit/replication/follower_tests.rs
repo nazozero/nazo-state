@@ -498,3 +498,52 @@ fn ordinary_reads_keep_nonexclusive_replication_admission() {
         ));
     }
 }
+
+#[cfg(feature = "search")]
+#[test]
+fn catalog_replay_requires_internal_names_and_replay_context() {
+    fn rewrite(verb: &[u8]) -> Option<Vec<u8>> {
+        replay_search(Args::Borrowed(&[verb, b"idx"]))
+    }
+    assert_eq!(rewrite(b"_FT.CREATE"), None);
+    {
+        let _guard = crate::replay::Replay::enter();
+        for verb in [
+            "CREATE",
+            "_CREATEIFNX",
+            "ALTER",
+            "_ALTERIFNX",
+            "ALIASADD",
+            "_ALIASADDIFNX",
+            "ALIASDEL",
+            "_ALIASDELIFX",
+            "ALIASUPDATE",
+            "SYNUPDATE",
+            "DICTADD",
+            "DICTDEL",
+            "DROPINDEX",
+            "DROP",
+            "_DROPINDEXIFX",
+            "_DROPIFX",
+        ] {
+            let public = format!("Ft.{}", verb.to_ascii_lowercase());
+            assert_eq!(rewrite(public.as_bytes()), None);
+            let internal = format!("_{public}");
+            let len = public.len();
+            let expected = format!("*2\r\n${len}\r\n{public}\r\n$3\r\nidx\r\n");
+            assert_eq!(rewrite(internal.as_bytes()).unwrap(), expected.as_bytes());
+            if let Some(out) = crate::replication::effects::catalog_replay_name(public.as_bytes()) {
+                assert!(rewrite(out).is_some());
+            }
+        }
+        for other in [
+            b"_FT.SEARCH".as_slice(),
+            b"_FT._LOCAL",
+            b"__FT.CREATE",
+            b"_FT.CREATE\0",
+        ] {
+            assert_eq!(rewrite(other), None);
+        }
+    }
+    assert_eq!(rewrite(b"_FT.CREATE"), None);
+}
