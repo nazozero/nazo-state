@@ -44,9 +44,25 @@ final class NazoAdapter<T extends Object> {
 
 Uint8List keyBytes(Object key) => switch (key) {
   Uint8List bytes => bytes,
-  String text => utf8.encode(text),
+  String text => _stringKey(text),
   _ => throw ArgumentError.value(key, 'key', 'Expected String or Uint8List'),
 };
+
+// ASCII already has the required UTF-8 representation. Stop at the first
+// non-ASCII code unit and let the SDK handle the entire Unicode string.
+bool writeAscii(String value, Uint8List bytes, int start) {
+  for (var i = 0; i < value.length; i++) {
+    final c = value.codeUnitAt(i);
+    if (c > 127) return false;
+    bytes[start + i] = c;
+  }
+  return true;
+}
+
+Uint8List _stringKey(String text) {
+  final bytes = Uint8List(text.length);
+  return writeAscii(text, bytes, 0) ? bytes : utf8.encode(text);
+}
 
 // Dynamic reads expose the same bytes as the native API. There is no type tag
 // in the store: a decimal integer is also a valid input to native increment.
@@ -54,7 +70,7 @@ bool rawBytes<T>() => T == Uint8List || T == dynamic || T == Object;
 
 // Only dart2js represents integers as JS numbers. A rounded integer must
 // never become a transaction's replacement value.
-int _exactInt(int n) {
+int exactInt(int n) {
   if (identical(1, 1.0) && (n < -9007199254740991 || n > 9007199254740991)) {
     throw RangeError.value(
       n,
@@ -67,6 +83,17 @@ int _exactInt(int n) {
 
 // Let the VM parse JSON from UTF-8 without constructing an intermediate String.
 final jsonBytes = utf8.decoder.fuse(json.decoder);
+
+String decodeString(Uint8List bytes, int start, int end) {
+  final text = utf8.decoder.convert(bytes, start, end);
+  // The UTF-8 decoder consumes an initial BOM, but a KV string retains it.
+  return (end - start >= 3 &&
+          bytes[start] == 0xef &&
+          bytes[start + 1] == 0xbb &&
+          bytes[start + 2] == 0xbf
+      ? '\ufeff$text'
+      : text);
+}
 
 final class ValueCodec {
   final Map<Type, NazoAdapter> _adapters;
@@ -96,7 +123,7 @@ final class ValueCodec {
   Uint8List encode(Object value) {
     if (value is Uint8List) return value;
     if (value is String) return utf8.encode(value);
-    if (identical(1, 1.0) && value is int) _exactInt(value);
+    if (identical(1, 1.0) && value is int) exactInt(value);
     if (value is num) return utf8.encode(value.toString());
     if (value is bool) return Uint8List(1)..[0] = value ? 1 : 0;
     if (value is DateTime) return utf8.encode(value.toIso8601String());
@@ -127,19 +154,9 @@ final class ValueCodec {
       }
       return (bytes[0] == 1) as T;
     }
-    if (T == String) {
-      final text = utf8.decode(bytes);
-      // The UTF-8 decoder consumes an initial BOM, but a KV string retains it.
-      return (bytes.length >= 3 &&
-                  bytes[0] == 0xef &&
-                  bytes[1] == 0xbb &&
-                  bytes[2] == 0xbf
-              ? '\ufeff$text'
-              : text)
-          as T;
-    }
+    if (T == String) return decodeString(bytes, 0, bytes.length) as T;
     if (T == int)
-      return _exactInt(int.parse(utf8.decode(bytes), radix: 10)) as T;
+      return exactInt(int.parse(utf8.decode(bytes), radix: 10)) as T;
     if (T == double) return double.parse(utf8.decode(bytes)) as T;
     if (T == num) return num.parse(utf8.decode(bytes)) as T;
     if (T == DateTime) return DateTime.parse(utf8.decode(bytes)) as T;

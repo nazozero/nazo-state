@@ -32,9 +32,12 @@ final class NazoState {
 
   static Future<NazoState> open([
     NazoOptions options = const NazoOptions(),
+    List<NazoAdapter> models = const [],
   ]) async {
     options.validate();
-    final values = ValueCodec(options.adapters);
+    final values = ValueCodec(
+      models.isEmpty ? options.adapters : [...models, ...options.adapters],
+    );
     return NazoState._(await openBackend(options), values);
   }
 

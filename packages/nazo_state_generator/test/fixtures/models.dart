@@ -27,3 +27,17 @@ final class User {
 
 @db.NazoModel()
 final class Point(final int x, final int y);
+
+@db.NazoModel()
+final class Values {
+  const Values(this.enabled, this.items, this.extra, this.data);
+  final bool enabled;
+  final List<num?> items;
+  final dynamic extra;
+  final Map<String, Uint8List?> data;
+}
+
+@db.NazoModel()
+final class Marker {
+  const Marker();
+}

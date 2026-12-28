@@ -20,19 +20,20 @@ final class User {
 Run this command from the application root whenever the models change.
 
 ```sh
-dart run nazo_state_generator lib/models.dart
+dart run nazo_state_generator
 ```
 
-Import the generated file next to your models and register its adapters when
-opening the database.
+The default entry is `lib/models.dart`. To choose another library, pass its
+path to the command. Import the generated file and use its database entry
+point. The generator resolves annotated classes declared or exported by the
+entry library and follows annotated field types across imports.
 
 ```dart
-import 'package:nazo_state/nazo_state.dart';
 import 'models.dart';
 import 'models.nazo.dart';
 
 Future<void> main() async {
-  final db = await NazoState.open(const NazoOptions(adapters: nazoAdapters));
+  final db = await Nazo.open();
   try {
     await db.set('user:1', const User(1, name: 'Ada'));
     final user = await db.get<User>('user:1');
@@ -49,26 +50,28 @@ constructor or a single public named constructor. Each stored instance field
 must match a constructor parameter by name and type. Static fields and
 computed getters are ignored.
 
-Supported fields include strings, booleans, numbers, `DateTime` (ISO 8601),
-`Uint8List` (base64), nested annotated classes, lists and string-keyed maps.
-Nullable fields and elements are supported. Use `dynamic` only for plain JSON
-values. Recursive types can represent trees. JSON cannot represent cyclic
-object graphs.
+## Storage format
 
-Each generated list registers only the models declared in its input library.
-Nested models imported from other libraries work automatically. To also store
-an imported `Address` directly, run the generator for `lib/address.dart`
-and combine both lists.
+Standalone model values use generated binary code in ordinary KV operations,
+batches, transactions, hash fields, Watch and Pub/Sub. Fields are written in
+constructor parameter order. Nested models share the same writer. Strings use
+UTF-8, byte arrays use raw bytes and dates store microseconds and the UTC flag.
+Nullable fields, lists and string-keyed maps are supported. Use `dynamic`
+only for plain JSON values. Recursive types can represent trees.
 
-```dart
-import 'package:nazo_state/nazo_state.dart';
-import 'address.nazo.dart' as address;
-import 'models.nazo.dart' as models;
+The bytes contain no field names or schema version. Changing parameter order,
+type or nullability changes the layout. Keep the same schema when reopening.
+Plan a migration before changing a stored model. Previously stored JSON values
+are not detected automatically. Explicit JSON documents and top-level lists
+continue to use the JSON mappings, including ISO dates and base64 byte arrays.
 
-const options = NazoOptions(
-  adapters: [...models.nazoAdapters, ...address.nazoAdapters],
-);
-```
+## Multiple libraries
+
+Export independent models from a single entry file. A model referenced by
+another model's fields is already included. Run the generator once for the
+entry file, then call `Nazo.open()` or pass your usual `NazoOptions`.
+The generated `nazoAdapters` constant is also available for explicit wiring.
+Register each type only once.
 
 For an existing JSON codec, register its functions directly.
 

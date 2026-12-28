@@ -3,6 +3,7 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:nazo_state/model_codec.dart';
 import 'package:nazo_state/nazo_state.dart';
 import 'package:test/test.dart';
 
@@ -67,6 +68,21 @@ final class _Color {
 }
 
 void main() {
+  test(
+    'generated field format preserves JS integer limits and negative zero',
+    () {
+      final bytes = ModelWriter.encode(-9007199254740991, (w, low) {
+        w.integer(low);
+        w.integer(-low);
+        w.number(-0.0);
+      });
+      final reader = ModelReader(bytes);
+      expect(reader.integer(), -9007199254740991);
+      expect(reader.integer(), 9007199254740991);
+      expect(reader.finish(reader.number()).isNegative, isTrue);
+    },
+  );
+
   test('binary model callbacks survive the browser byte boundary', () async {
     final adapter = NazoAdapter<_Color>(
       toJson: (c) => {'alpha': c.alpha},

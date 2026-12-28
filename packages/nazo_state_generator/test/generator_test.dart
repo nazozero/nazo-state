@@ -13,15 +13,15 @@ void main() {
     for (final source in ['models.dart', 'address.dart', 'app.dart']) {
       File('test/fixtures/$source').copySync('${app.path}/$source');
     }
-    await generate('${app.path}/models.dart');
-    await generate('${app.path}/address.dart');
+    final entry = File('${app.path}/store.dart')
+      ..writeAsStringSync("export 'models.dart';");
+    await generate(entry.path);
     final script = File('${app.path}/main.dart')
       ..writeAsStringSync(r'''
-import 'address.nazo.dart' as address;
+import 'store.nazo.dart';
 import 'app.dart';
-import 'models.nazo.dart' as models;
 
-Future<void> main() => verify([...models.nazoAdapters, ...address.nazoAdapters]);
+Future<void> main() async => verify(await Nazo.open());
 ''');
     final result = await Process.run('dart', ['run', script.path]);
     expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');

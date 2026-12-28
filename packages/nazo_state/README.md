@@ -166,23 +166,27 @@ dev_dependencies:
     path: ../nazo-state/packages/nazo_state_generator
 ```
 
-Run `dart pub get`, then `dart run nazo_state_generator lib/models.dart`
+Run `dart pub get`, then `dart run nazo_state_generator`
 after model changes. Import `models.dart` and `models.nazo.dart` in your app.
 The generator maps public fields to matching constructor parameters, including
 nullable values, annotated nested models, lists, String-keyed maps, DateTime
 and Uint8List. Use a manual adapter for other representations.
 
 ```dart
-final db = await NazoState.open(const NazoOptions(adapters: nazoAdapters));
+final db = await Nazo.open();
 await db.set('user:1', const User('Ada', 27));
 final user = await db.get<User>('user:1');
 await db.set('team', [user!]);
 final team = await db.get<List<User>>('team');
 ```
 
-Adapters match the exact runtime type of each model. Register them once per
-database, including when reopening. See the [generator guide](../nazo_state_generator/README.md)
-for combining models from multiple libraries.
+The generated `Nazo.open()` automatically associates models declared or exported
+by `lib/models.dart` and annotated field types. It accepts the usual
+`NazoOptions`. Standalone model values use a positional binary layout.
+Keep the same constructor parameter order and types when reopening. Top-level
+lists and explicit JSON documents use JSON. See the
+[generator guide](../nazo_state_generator/README.md) for schema changes and
+multiple libraries.
 Ordinary `set` stores a KV value usable with transactions and `watch`. To index
 the model as a native JSON document, use `setJson('user:1', user)` and
 `getJson<User>('user:1')` with `watchKey`. Enable the Search build on Web for
