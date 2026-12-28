@@ -127,28 +127,7 @@ fn zeros(n: usize) -> io::Result<Vec<u8>> {
     data.resize(n, 0);
     Ok(data)
 }
-pub fn hash64(data: &[u8], seed: u64) -> u64 {
-    const M: u64 = 0xc6a4a7935bd1e995;
-    let mut h = seed ^ ((data.len() as u64).wrapping_mul(M));
-    let (chunks, tail) = data.as_chunks::<8>();
-    for &bytes in chunks {
-        let mut k = u64::from_le_bytes(bytes);
-        k = k.wrapping_mul(M);
-        k ^= k >> 47;
-        k = k.wrapping_mul(M);
-        h ^= k;
-        h = h.wrapping_mul(M);
-    }
-    if !tail.is_empty() {
-        let mut low = [0; 8];
-        low[..tail.len()].copy_from_slice(tail);
-        h ^= u64::from_le_bytes(low);
-        h = h.wrapping_mul(M);
-    }
-    h ^= h >> 47;
-    h = h.wrapping_mul(M);
-    h ^ (h >> 47)
-}
+pub use super::hyperloglog::hash64;
 pub fn hash32(data: &[u8], seed: u32) -> u32 {
     const M: u32 = 0x5bd1e995;
     let mut h = seed ^ data.len() as u32;

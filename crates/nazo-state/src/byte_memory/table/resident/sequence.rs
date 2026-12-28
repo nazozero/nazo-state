@@ -1,7 +1,6 @@
 use super::{
     Arc, Batch, Bucket, ByteStore, Container, ContainerDelta, Effects, Heap, Instant, OnceLock,
-    PACKED_NO_EVICT, Packed, Payload, RetiredPayload, SHORT_KEY, SetView, Storage, Table, Totals,
-    io,
+    Packed, Payload, ResidentEdit, RetiredPayload, SHORT_KEY, SetView, Table, Totals, io,
 };
 use crate::native::{
     SequenceEdit,
@@ -78,23 +77,6 @@ impl Table {
     }
 }
 
-impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
-    fn mutate_sequence(
-        &mut self,
-        change: impl FnOnce(&mut NativeSequence) -> Option<Box<[u8]>>,
-    ) -> Option<RetiredPayload> {
-        let Self::Native(c) = self else {
-            unreachable!()
-        };
-        let Container::Sequence(h) = c.as_mut() else {
-            unreachable!()
-        };
-        let original = change(h);
-        h.invalidate()
-            .or(original)
-            .map(|b| Payload::Raw(b.into_vec()))
-    }
-}
 impl Table {
     pub(super) fn publish_sequence(&mut self, b: Bucket, patch: &Patch) -> Option<RetiredPayload> {
         self.mutate_sequence(b, |h| h.pages.publish(patch))
@@ -104,26 +86,13 @@ impl Table {
         b: Bucket,
         change: impl FnOnce(&mut NativeSequence) -> Option<Box<[u8]>>,
     ) -> Option<RetiredPayload> {
-        match b {
-            Bucket::Short(_) => unreachable!(),
-            Bucket::Heap(i) => {
-                let row = &mut self.heap.rows.get_bucket_mut(i).unwrap().body;
-                let old = row.footprint();
-                let retired = row.data.mutate_sequence(change);
-
-                self.heap.allocated = self.heap.allocated - old + row.footprint();
-                retired
-            }
-            Bucket::Long(i) => {
-                let row = &mut self.long.rows.get_bucket_mut(i).unwrap().body;
-                let old = row.footprint();
-                let key_len = row.bytes.len() - (row.value_len & !PACKED_NO_EVICT);
-                let retired = row.bytes.mutate_sequence(change);
-                row.value_len = (row.value_len & PACKED_NO_EVICT) | (row.bytes.len() - key_len);
-                self.long.allocated = self.long.allocated - old + row.footprint();
-                retired
-            }
-        }
+        self.edit_resident(b, |container| {
+            let Container::Sequence(h) = container else {
+                unreachable!()
+            };
+            let original = change(h);
+            ResidentEdit::Keep(h.invalidate().or(original))
+        })
     }
 
     pub(in crate::byte_memory) fn prepare_sequence(

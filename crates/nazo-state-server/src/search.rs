@@ -844,52 +844,7 @@ fn execute<E: Engine>(
     Ok(())
 }
 pub(super) fn is_command(verb: &[u8]) -> bool {
-    (verb.first().is_some_and(|c| c.eq_ignore_ascii_case(&b'F'))
-        || verb.eq_ignore_ascii_case(b"_FT.CONFIG")
-        || verb.eq_ignore_ascii_case(b"_FT.DEBUG"))
-        && [
-            b"FT.CREATE".as_slice(),
-            b"FT.CONFIG",
-            b"_FT.CONFIG",
-            b"_FT.DEBUG",
-            b"FT._CREATEIFNX",
-            b"FT._ALTERIFNX",
-            b"FT._DROPINDEXIFX",
-            b"FT._DROPIFX",
-            b"FT._ALIASADDIFNX",
-            b"FT._ALIASDELIFX",
-            b"FT.DROP",
-            b"FT.DROPINDEX",
-            b"FT._LIST",
-            b"FT.SEARCH",
-            b"FT.EXPLAIN",
-            b"FT.EXPLAINCLI",
-            b"FT.PROFILE",
-            b"FT.AGGREGATE",
-            b"FT.HYBRID",
-            b"FT.CURSOR",
-            b"FT.DICTADD",
-            b"FT.DICTDEL",
-            b"FT.DICTDUMP",
-            b"FT.SYNUPDATE",
-            b"FT.SYNADD",
-            b"FT.GET",
-            b"FT.ADD",
-            b"FT.SAFEADD",
-            b"FT.MGET",
-            b"FT.DEL",
-            b"FT.SYNDUMP",
-            b"FT.SPELLCHECK",
-            b"FT.ALIASADD",
-            b"FT.ALIASDEL",
-            b"FT.ALIASUPDATE",
-            b"FT.ALIASLIST",
-            b"FT.TAGVALS",
-            b"FT.INFO",
-            b"FT.ALTER",
-        ]
-        .iter()
-        .any(|s| verb.eq_ignore_ascii_case(s))
+    crate::session::route::classify(verb) == crate::session::route::Route::Search
 }
 
 pub(super) fn valid_queue_arity(a: Args<'_>) -> bool {
@@ -914,9 +869,7 @@ pub(super) fn run(
     out: &mut Vec<u8>,
     #[cfg(feature = "replication")] primary: &crate::replication::primary::Primary,
 ) -> io::Result<bool> {
-    if !is_command(a.at(0)) {
-        return Ok(false);
-    }
+    debug_assert!(is_command(a.at(0)));
     run_in(
         &crate::engine::DynEngineRef(db),
         id,

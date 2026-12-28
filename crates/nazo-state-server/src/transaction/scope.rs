@@ -894,37 +894,7 @@ impl Transaction {
             if let Some(imported) = imported {
                 *fieldsets = imported;
             }
-            let mut controls = Vec::with_capacity(delayed.len());
-            let deferred_jobs = crate::persistence::Batch::enter();
-            for (at, args, emit, version) in delayed {
-                let mut control = Vec::new();
-                if client_control(args) {
-                    let current = self
-                        .client
-                        .clone()
-                        .unwrap_or_else(|| crate::client::Record::new(-1));
-                    waiters.clients.command(&current, args, &mut control);
-                } else if crate::persistence::deferred(args) {
-                    if !waiters
-                        .persistence
-                        .command(db, waiters, args, version, &mut control)?
-                    {
-                        waiters
-                            .config
-                            .command(db, waiters, args, version, &mut control)?;
-                    }
-                } else {
-                    #[cfg(feature = "replication")]
-                    waiters.follower.command(args, &mut control);
-                }
-                controls.push((at, emit, control));
-            }
-            for (at, emit, control) in controls.into_iter().rev() {
-                if emit {
-                    reply.splice(at..at, control);
-                }
-            }
-            drop(deferred_jobs);
+            self.apply_deferred(db, waiters, delayed, &mut reply)?;
             for key in wakes {
                 waiters.lists.pushed_physical(&key);
             }

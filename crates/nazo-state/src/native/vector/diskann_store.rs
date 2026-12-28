@@ -446,23 +446,13 @@ pub(crate) fn filter_range(
     end: &[u8],
     count: i64,
 ) -> io::Result<Vec<Vec<u8>>> {
-    fn valid(v: &[u8]) -> bool {
-        v.len() > 1 && matches!(v[0], b'[' | b'(') || matches!(v, b"-" | b"+")
-    }
-    if !valid(start) {
-        return Err(invalid("ERR invalid start range format"));
-    }
-    if !valid(end) {
-        return Err(invalid("ERR invalid end range format"));
-    }
-    if start == b"+" || end == b"-" {
-        return Err(invalid(
-            "ERR '-' can only be used as first argument, '+' only as second",
-        ));
-    }
+    // The command has already validated both bounds.
+    let ([left, lower @ ..], [right, upper @ ..]) = (start, end) else {
+        return Err(invalid("ERR invalid range format"));
+    };
     members.retain(|&s| {
-        (start == b"-" || s > &start[1..] || (s == &start[1..] && start[0] == b'['))
-            && (end == b"+" || s < &end[1..] || (s == &end[1..] && end[0] == b'['))
+        (left == &b'-' || s > lower || (s == lower && *left == b'['))
+            && (right == &b'+' || s < upper || (s == upper && *right == b'['))
     });
     if let Ok(n) = usize::try_from(count)
         && n < members.len()

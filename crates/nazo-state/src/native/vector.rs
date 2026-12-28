@@ -585,6 +585,11 @@ impl<B: NativeBackend> Native<B> {
                 "ERR '-' can only be used as first argument, '+' only as second",
             ));
         }
+        if count == 0 {
+            // Resolve type, expiry and staged edits without visiting any names.
+            self.vcard(key)?;
+            return Ok(Vec::new());
+        }
         if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
             && let Some(res) = vb.vec_vrange(key, start, end, count)?
         {

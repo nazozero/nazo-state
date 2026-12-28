@@ -4,7 +4,7 @@
 use super::ScopeEntry;
 use super::{
     Arc, Batch, Bucket, ByteStore, Container, ContainerDelta, Directory, Effects, HashBytes,
-    INITIAL_ITEMS, Instant, MAX_ITEMS, MemberTimes, PACKED_NO_EVICT, Payload, SHORT_KEY, Storage,
+    INITIAL_ITEMS, Instant, MAX_ITEMS, MemberTimes, Payload, ResidentEdit, SHORT_KEY, Storage,
     Table, Totals, compare_name, io, locate_name, prefix, search_leaf,
 };
 use crate::native::ordered::{STRIDE, index_size};
@@ -712,22 +712,6 @@ impl NativeHash {
         }
     }
 }
-impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
-    fn mutate_hash(&mut self, change: impl FnOnce(&mut NativeHash)) -> Option<RetiredPayload> {
-        let Self::Native(c) = self else {
-            unreachable!()
-        };
-        let Container::Hash(h) = c.as_mut() else {
-            unreachable!()
-        };
-        change(h);
-        if h.count < HASH_DEMOTE {
-            let raw = h.encode();
-            return Some(std::mem::replace(self, Self::Raw(raw.into())).into_owner());
-        }
-        h.invalidate().map(|b| Payload::Raw(b.into_vec()))
-    }
-}
 impl Table {
     pub(super) fn publish_hash(
         &mut self,
@@ -750,27 +734,19 @@ impl Table {
         b: Bucket,
         change: impl FnOnce(&mut NativeHash),
     ) -> Option<RetiredPayload> {
-        match b {
-            Bucket::Short(_) => unreachable!(),
-            Bucket::Heap(i) => {
-                let row = &mut self.heap.rows.get_bucket_mut(i).unwrap().body;
-                let old = row.footprint();
-                let retired = row.data.mutate_hash(change);
-
-                self.heap.allocated = self.heap.allocated - old + row.footprint();
-                retired
+        self.edit_resident(b, |container| {
+            let Container::Hash(h) = container else {
+                unreachable!()
+            };
+            change(h);
+            if h.count < HASH_DEMOTE {
+                ResidentEdit::Demote(h.encode())
+            } else {
+                ResidentEdit::Keep(h.invalidate())
             }
-            Bucket::Long(i) => {
-                let row = &mut self.long.rows.get_bucket_mut(i).unwrap().body;
-                let old = row.footprint();
-                let key_len = row.bytes.len() - (row.value_len & !PACKED_NO_EVICT);
-                let retired = row.bytes.mutate_hash(change);
-                row.value_len = (row.value_len & PACKED_NO_EVICT) | (row.bytes.len() - key_len);
-                self.long.allocated = self.long.allocated - old + row.footprint();
-                retired
-            }
-        }
+        })
     }
+
     pub(in crate::byte_memory) fn prepare_hash(
         &self,
         b: Bucket,

@@ -2,7 +2,7 @@ use super::super::RetiredPayload;
 use super::ranks::Ranks;
 use super::{
     Arc, Batch, Bucket, ByteStore, Container, ContainerDelta, Effects, Ids, Instant, OnceLock,
-    PACKED_NO_EVICT, Payload, Storage, Table, Totals, io,
+    Payload, ResidentEdit, Table, Totals, io,
 };
 use crate::native::{ScoreEdit, ScoreEdits, ScoreView};
 pub struct NativeZSet {
@@ -180,22 +180,6 @@ impl Table {
     }
 }
 
-impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
-    fn mutate_zset(&mut self, change: impl FnOnce(&mut NativeZSet)) -> Option<RetiredPayload> {
-        let Self::Native(c) = self else {
-            unreachable!()
-        };
-        let Container::ZSet(h) = c.as_mut() else {
-            unreachable!()
-        };
-        change(h);
-        if h.count() < 64 {
-            let raw = h.encode();
-            return Some(std::mem::replace(self, Self::Raw(raw.into())).into_owner());
-        }
-        h.invalidate().map(|b| Payload::Raw(b.into_vec()))
-    }
-}
 impl Table {
     pub(super) fn publish_zset(
         &mut self,
@@ -226,26 +210,17 @@ impl Table {
         b: Bucket,
         change: impl FnOnce(&mut NativeZSet),
     ) -> Option<RetiredPayload> {
-        match b {
-            Bucket::Short(_) => unreachable!(),
-            Bucket::Heap(i) => {
-                let row = &mut self.heap.rows.get_bucket_mut(i).unwrap().body;
-                let old = row.footprint();
-                let retired = row.data.mutate_zset(change);
-
-                self.heap.allocated = self.heap.allocated - old + row.footprint();
-                retired
+        self.edit_resident(b, |container| {
+            let Container::ZSet(h) = container else {
+                unreachable!()
+            };
+            change(h);
+            if h.count() < 64 {
+                ResidentEdit::Demote(h.encode())
+            } else {
+                ResidentEdit::Keep(h.invalidate())
             }
-            Bucket::Long(i) => {
-                let row = &mut self.long.rows.get_bucket_mut(i).unwrap().body;
-                let old = row.footprint();
-                let key_len = row.bytes.len() - (row.value_len & !PACKED_NO_EVICT);
-                let retired = row.bytes.mutate_zset(change);
-                row.value_len = (row.value_len & PACKED_NO_EVICT) | (row.bytes.len() - key_len);
-                self.long.allocated = self.long.allocated - old + row.footprint();
-                retired
-            }
-        }
+        })
     }
 
     pub(in crate::byte_memory) fn prepare_zset(

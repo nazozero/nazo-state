@@ -21,7 +21,7 @@ fn compact_metadata_preserves_compiled_catalogs() {
     ] {
         let catalog: BTreeMap<String, Vec<Value>> = serde_json::from_str(source).unwrap();
         assert_eq!(all.len(), catalog.len());
-        for (metadata, (name, row)) in all.iter().zip(&catalog) {
+        for (index, (metadata, (name, row))) in all.iter().zip(&catalog).enumerate() {
             assert_eq!(metadata.lookup, name);
             assert_eq!(metadata.display, row[0].as_str().unwrap());
             assert_eq!(metadata.arity, row[1].as_i64().unwrap());
@@ -54,14 +54,26 @@ fn compact_metadata_preserves_compiled_catalogs() {
                     .keys()
                     .any(|other| other.starts_with(&format!("{name}|"))),
             );
-            let mixed = name.to_ascii_uppercase();
-            assert_eq!(
-                find_in(all, slots, maximum, mixed.bytes(), mixed.len())
-                    .unwrap()
-                    .1
-                    .lookup,
-                name,
-            );
+            let mixed: Vec<_> = name
+                .bytes()
+                .enumerate()
+                .map(|(i, b)| {
+                    if i % 2 == 0 {
+                        b.to_ascii_uppercase()
+                    } else {
+                        b
+                    }
+                })
+                .collect();
+            for word in [
+                name.as_bytes(),
+                name.to_ascii_uppercase().as_bytes(),
+                mixed.as_slice(),
+            ] {
+                let (id, found) =
+                    find_in(all, slots, maximum, word.iter().copied(), word.len()).unwrap();
+                assert_eq!((id, found.lookup), (index, name.as_str()));
+            }
             // Appending any byte must not alias an existing identity,
             // including collisions inside the same probe chain.
             let unknown = format!("{name}\0");
@@ -82,4 +94,19 @@ fn ordinary_arguments_are_never_subcommands() {
     assert!(child(config, b"\xff").is_none());
     assert_eq!(child(config, b"GeT").unwrap().1.lookup, "config|get");
     assert_eq!(child(config, b"SeT").unwrap().1.lookup, "config|set");
+}
+
+#[test]
+fn subcommands_round_trip_to_the_registered_slot() {
+    for (id, entry) in names().iter().enumerate() {
+        if let Some((verb, sub)) = entry.lookup.split_once('|') {
+            let (_, family) = named(verb.as_bytes()).unwrap();
+            assert_eq!(
+                child(family, sub.to_ascii_uppercase().as_bytes())
+                    .unwrap()
+                    .0,
+                id
+            );
+        }
+    }
 }

@@ -106,3 +106,34 @@ fn vector_ranges_and_random_counts_use_service_limits() {
             .starts_with(b"-WRONGTYPE")
     );
 }
+
+#[test]
+fn zero_range_checks_bounds_and_type_and_sees_staged_members() {
+    let store = ByteStore::new(2);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    c.command(&[b"SET", b"k", b"value"]).unwrap();
+    assert!(
+        c.command(&[b"VRANGE", b"k", b"[", b"+", b"0"])
+            .unwrap()
+            .starts_with(b"-ERR invalid start")
+    );
+    assert!(
+        c.command(&[b"VRANGE", b"k", b"-", b"+", b"0"])
+            .unwrap()
+            .starts_with(b"-WRONGTYPE")
+    );
+    assert_eq!(
+        c.command(&[b"VRANGE", b"v", b"-", b"+", b"0"]).unwrap(),
+        b"*0\r\n"
+    );
+    c.command(&[b"MULTI"]).unwrap();
+    c.command(&[b"VADD", b"v", b"VALUES", b"2", b"1", b"0", b"a"])
+        .unwrap();
+    c.command(&[b"VRANGE", b"v", b"-", b"+", b"0"]).unwrap();
+    c.command(&[b"VRANGE", b"v", b"-", b"+", b"-1"]).unwrap();
+    assert_eq!(
+        c.command(&[b"EXEC"]).unwrap(),
+        b"*3\r\n:1\r\n*0\r\n*1\r\n$1\r\na\r\n"
+    );
+}
