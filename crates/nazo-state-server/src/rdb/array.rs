@@ -1,5 +1,5 @@
 //! Redis array object type 28: logical entries and insertion cursor only.
-use super::{len, length, string, string_out, take};
+use super::{len, length, string, string_out, take, unsigned};
 use nazo_state::native::{ArrayConfig, ArrayView, encode_array, format_float};
 use std::io;
 
@@ -33,7 +33,7 @@ pub(super) fn load(
     }
     let cursor = match length(input)? {
         0 => None,
-        1 => Some(length(input)? as u64),
+        1 => Some(unsigned(input)?),
         _ => return Err("Invalid array insertion cursor flag".into()),
     };
     let mut entries = Vec::new();
@@ -41,7 +41,7 @@ pub(super) fn load(
         .try_reserve_exact(count)
         .map_err(|error| error.to_string())?;
     for _ in 0..count {
-        let index = length(input)? as u64;
+        let index = unsigned(input)?;
         let tag = length(input)?;
         let value = match tag {
             0 | 3 => {

@@ -185,7 +185,7 @@ pub(super) fn run(
         b"ZPOPMIN" | b"ZPOPMAX" if n == 2 || n == 3 => {
             let take = a
                 .get(2)
-                .map(integer::<usize>)
+                .map(super::parse_limit)
                 .transpose()
                 .map_err(|_| invalid("ERR value is out of range, must be positive"))?
                 .unwrap_or(1);
@@ -464,8 +464,8 @@ impl<'a> RangeSelection<'a> {
         {
             return Ok(Vec::new());
         }
-        let mut skip = self.limit.map_or(0usize, |(o, _)| o as usize);
-        let take = self.limit.and_then(|(_, c)| (c >= 0).then_some(c as usize));
+        let mut skip = self.limit.map_or(0usize, |(o, _)| super::count_limit(o));
+        let take = self.limit.and_then(|(_, c)| usize::try_from(c).ok());
         let mut rows = Vec::new();
         if !self.reverse {
             while let Some((member, score)) = iter.next_entry()? {

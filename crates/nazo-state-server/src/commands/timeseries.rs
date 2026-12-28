@@ -311,7 +311,7 @@ impl Selection {
             let arg = *a.get(at).ok_or_else(syntax)?;
             at += 1;
             if eq(opt, b"COUNT") {
-                s.count = Some(usize::try_from(unsigned(arg)?).map_err(|_| syntax())?);
+                s.count = Some(usize::try_from(unsigned(arg)?).unwrap_or(usize::MAX));
             } else if eq(opt, b"FILTER_BY_VALUE") {
                 let max = num(a.get(at).ok_or_else(syntax)?)?;
                 at += 1;

@@ -99,13 +99,19 @@ pub(crate) fn take<'a>(s: &mut &'a [u8], n: usize) -> Result<&'a [u8], String> {
     Ok(first)
 }
 pub(crate) fn length(s: &mut &[u8]) -> Result<usize, String> {
+    usize::try_from(unsigned(s)?).map_err(|e| e.to_string())
+}
+
+// RDB uses the length encoding for full-width IDs and counters as well as sizes.
+fn unsigned(s: &mut &[u8]) -> Result<u64, String> {
     let x = take(s, 1)?[0];
     match x >> 6 {
-        0 => Ok(x as usize),
-        1 => Ok(((usize::from(x) & 63) << 8) | usize::from(take(s, 1)?[0])),
-        2 if x == 0x80 => Ok(u32::from_be_bytes(take(s, 4)?.try_into().unwrap()) as usize),
-        2 if x == 0x81 => usize::try_from(u64::from_be_bytes(take(s, 8)?.try_into().unwrap()))
-            .map_err(|e| e.to_string()),
+        0 => Ok(u64::from(x)),
+        1 => Ok((u64::from(x & 63) << 8) | u64::from(take(s, 1)?[0])),
+        2 if x == 0x80 => Ok(u64::from(u32::from_be_bytes(
+            take(s, 4)?.try_into().unwrap(),
+        ))),
+        2 if x == 0x81 => Ok(u64::from_be_bytes(take(s, 8)?.try_into().unwrap())),
         _ => Err("Invalid RDB length".into()),
     }
 }
@@ -245,7 +251,7 @@ fn decode_prefix(
             }
             #[cfg(feature = "search")]
             247 => {
-                let identity = length(&mut body)? as u64;
+                let identity = unsigned(&mut body)?;
                 search.load(identity, &mut body, &mut budget)?;
             }
             #[cfg(not(feature = "search"))]
@@ -616,7 +622,7 @@ fn value(
     array_config: nazo_state::native::ArrayConfig,
 ) -> Result<Vec<u8>, String> {
     if op == 7 {
-        let _id = length(s)? as u64;
+        let _id = unsigned(s)?;
         #[cfg(feature = "search")]
         if let Some(version) = suggestion::MODULE.version(_id) {
             return suggestion::load_version(version, s, budget);
@@ -656,7 +662,7 @@ fn value(
         return Err("Unsupported Redis module data type".into());
     }
     if op == 33 {
-        let length = length(s)? as u64;
+        let length = unsigned(s)?;
         let portable = string(s, budget)?;
         return nazo_state::native::bitmap_from_portable(length, &portable)
             .map_err(|e| e.to_string());

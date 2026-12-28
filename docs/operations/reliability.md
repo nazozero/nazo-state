@@ -221,6 +221,31 @@ the required durable predecessor, use a common domain, or retain a separate
 authoritative decision sufficient to reconstruct both. This API does not offer
 per-key modes or an unprotected mixed-domain transaction API.
 
+## Container
+
+The GHCR image uses the release's static musl binaries on Linux AMD64, ARM64,
+ARMv7 and 386. Pin a version without the leading `v`, or use `latest` for stable
+releases and `next` for prereleases. The default is in-memory on 127.0.0.1:6379.
+Use host networking on Linux for local plaintext access. For persistence, mount
+a volume writable by UID 65532 and pass the data directory explicitly.
+
+```sh
+docker run --rm --network host -v nazo-data:/data \
+  ghcr.io/nazozero/nazo-state:latest 127.0.0.1:6379 128 /data
+```
+
+For a Docker bridge, bind to a non-loopback address inside the container.
+The server requires TLS 1.3 and client certificates for that listener. Give
+UID 65532 read access to the server key, certificate and trusted CA. Keep
+client private keys outside the container. The server certificate must cover
+the address or hostname clients use.
+
+```sh
+docker run --rm -p 127.0.0.1:6379:6379 -v "$PWD/server-tls:/tls:ro" \
+  ghcr.io/nazozero/nazo-state:latest 0.0.0.0:6379 128 \
+  --tls-cert-file /tls/server.crt --tls-key-file /tls/server.key --tls-ca-cert-file /tls/ca.crt
+```
+
 ## Loopback service
 
 ```

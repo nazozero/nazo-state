@@ -6,7 +6,9 @@ use std::fmt::Write;
 
 pub(super) fn render(index: &SearchIndex, root: &Node<'_>, options: QueryOptions) -> String {
     let mut result = String::new();
-    node(&mut result, index, root, options, None, 0);
+    // Nested attributes inherit the original distance, even beyond usize::MAX.
+    let slop = options.slop.map(|n| n as u64);
+    node(&mut result, index, root, (options, slop), None, 0);
     result
 }
 fn display(raw: &[u8]) -> String {
@@ -176,10 +178,11 @@ fn node(
     out: &mut String,
     index: &SearchIndex,
     value: &Node<'_>,
-    options: QueryOptions,
+    state: (QueryOptions, Option<u64>),
     scope: Option<&[usize]>,
     depth: usize,
 ) {
+    let (options, _) = state;
     let scoped = prefix(index, scope);
     match value {
         Node::Ignore | Node::Empty => line(out, depth, "<empty>"),
@@ -215,7 +218,7 @@ fn node(
             line(out, depth, "}");
         }
         Node::Attributes(attributes, child) => {
-            attributed(out, index, attributes, child, options, scope, depth)
+            attributed(out, index, attributes, child, state, scope, depth)
         }
         Node::Phrase(terms) => {
             line(out, depth, &format!("{scoped}EXACT {{"));
@@ -240,7 +243,7 @@ fn node(
                 .copied()
                 .filter(|&field| allows(scope, field))
                 .collect();
-            node(out, index, child, options, Some(&fields), depth);
+            node(out, index, child, state, Some(&fields), depth);
         }
         Node::Numeric { field, lo, hi } => {
             let mut text = String::new();
@@ -316,7 +319,7 @@ fn node(
                 ),
             );
             for child in children {
-                node(out, index, child, options, scope, depth + 1);
+                node(out, index, child, state, scope, depth + 1);
             }
             line(out, depth, "}");
         }
@@ -333,7 +336,7 @@ fn node(
                     }
                 ),
             );
-            node(out, index, child, options, scope, depth + 1);
+            node(out, index, child, state, scope, depth + 1);
             line(out, depth, "}");
         }
     }
@@ -344,13 +347,11 @@ fn attributed(
     index: &SearchIndex,
     attributes: &super::Attributes,
     child: &Node<'_>,
-    mut options: QueryOptions,
+    (mut options, inherited_slop): (QueryOptions, Option<u64>),
     scope: Option<&[usize]>,
     depth: usize,
 ) {
-    if let Some(slop) = attributes.slop {
-        options.slop = slop;
-    }
+    let slop = attributes.slop.unwrap_or(inherited_slop);
     if let Some(in_order) = attributes.in_order {
         options.in_order = in_order;
     }
@@ -366,7 +367,15 @@ fn attributed(
                 .copied()
                 .filter(|&field| allows(scope, field))
                 .collect();
-            attributed(out, index, attributes, child, options, Some(&fields), depth);
+            attributed(
+                out,
+                index,
+                attributes,
+                child,
+                (options, slop),
+                Some(&fields),
+                depth,
+            );
             return;
         }
         Node::Term(value) if value.kind == TermKind::Word => {
@@ -385,7 +394,7 @@ fn attributed(
         }
         _ => {}
     }
-    node(out, index, child, options, scope, depth);
+    node(out, index, child, (options, slop), scope, depth);
     let mut suffix = String::new();
     if matches!(
         child,
@@ -393,7 +402,7 @@ fn attributed(
     ) && (attributes.slop.is_some_and(|slop| slop.is_some())
         || attributes.in_order == Some(true))
     {
-        if let Some(slop) = options.slop {
+        if let Some(slop) = slop {
             write!(suffix, "$slop: {slop}; $inorder: {}; ", options.in_order).unwrap();
         } else {
             write!(suffix, "$inorder: {}; ", options.in_order).unwrap();

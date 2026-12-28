@@ -37,17 +37,37 @@ The server package exposes `EmbeddedCommands::memory`, `::write` and `::sync` ov
 ## Platforms and browser WebAssembly
 
 The memory engine needs Rust std and 64-bit atomics. Native persistence
-supports 64-bit hosts and 32-bit Linux with threads and file locking. The RESP
-server still requires 64 bits. WASI remains memory-only. On 32-bit systems keep
+supports 64-bit hosts and 32-bit Linux with threads and file locking. WASI remains memory-only. On 32-bit systems keep
 the live dataset, recovery buffers and each allocation within the address
 space. WAL file offsets and list indices retain their 64-bit disk representation.
 An individual WAL frame must fit usize and a single decoded operation must fit
 a host buffer. Oversized images may require a 64-bit host for recovery.
 
 For 32-bit Linux and WebAssembly use `--no-default-features`, adding
-`--features persistence` for Linux or the browser. The default vector engine
+`--features persistence` for Linux or the browser. The default DiskANN engine
 requires a 64-bit native target. The browser package uses the persistence-only
 build. Use WAL files without vector records for portable recovery.
+
+### Linux 32-bit server
+
+The `linux-armv7` (hard-float) and `linux-i686` release archives use glibc,
+jemalloc, TLS and the same server defaults as 64-bit Linux except Vector Sets and Search (FT.*).
+Both features require DiskANN, which only builds on 64-bit hosts.
+Use the matching archive or install the target standard library and GNU cross
+compiler, configure Cargo's target linker and run one of these commands.
+
+```sh
+python3 -B tools/pgo/release.py --single-tls --target armv7-unknown-linux-gnueabihf
+python3 -B tools/pgo/release.py --single-tls --target i686-unknown-linux-gnu
+```
+
+For direct Cargo builds of `nazo-state-server` use
+`--no-default-features --features server-jemalloc,replication,cluster,sentinel,timeseries,probabilistic,json,tls`.
+The release network backend is epoll. The optional io-uring crate has no
+prebuilt bindings for these targets. Keep Vector Sets and search indexes out of shared stores,
+backups and replication streams when mixing 32-bit and 64-bit servers.
+
+### Cross-platform recovery
 
 The [round-trip check](../../tools/acceptance/cross-recovery.sh) exchanges WAL,
 checkpoints and subsequent writes between x86_64, i686 and ARMv7 Linux. It uses

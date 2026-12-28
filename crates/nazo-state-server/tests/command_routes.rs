@@ -154,3 +154,47 @@ fn module_options_aliases_and_unknown_family_members_keep_their_handlers() {
         }
     }
 }
+
+#[test]
+fn large_limits_and_offsets_do_not_wrap_to_small_values() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    let large = b"4294967296";
+    for (add, pop) in [
+        (b"SADD".as_slice(), b"SPOP".as_slice()),
+        (b"LPUSH", b"LPOP"),
+    ] {
+        c.command(&[add, b"k", b"a"])?;
+        assert!(c.command(&[pop, b"k", b"-1"])?.starts_with(b"-ERR"));
+        assert_eq!(c.command(&[pop, b"k", large])?, b"*1\r\n$1\r\na\r\n");
+    }
+    #[cfg(feature = "timeseries")]
+    {
+        c.command(&[b"TS.ADD", b"t", b"1", b"1"])?;
+        assert!(
+            c.command(&[b"TS.RANGE", b"t", b"-", b"+", b"COUNT", large])?
+                .starts_with(b"*1\r\n")
+        );
+    }
+    c.command(&[b"ZADD", b"z", b"1", b"a", b"2", b"b"])?;
+    let mut range = |offset: &[u8], count: &[u8]| {
+        c.command(&[b"ZRANGEBYSCORE", b"z", b"0", b"3", b"LIMIT", offset, count])
+    };
+    assert_eq!(range(large, b"1")?, b"*0\r\n");
+    assert_eq!(range(b"0", large)?, b"*2\r\n$1\r\na\r\n$1\r\nb\r\n");
+    assert!(
+        c.command(&[b"ZPOPMIN", b"z", large])?
+            .starts_with(b"*4\r\n")
+    );
+    c.command(&[b"XADD", b"s", b"MAXLEN", large, b"1-0", b"f", b"v"])?;
+    assert!(
+        c.command(&[b"XCFGSET", b"s", b"IDMP-MAXSIZE", b"4294967297"])?
+            .starts_with(b"-ERR")
+    );
+    assert!(
+        c.command(&[b"XREAD", b"COUNT", large, b"STREAMS", b"s", b"0"])?
+            .starts_with(b"*1\r\n")
+    );
+    Ok(())
+}

@@ -194,7 +194,7 @@ pub(super) fn run(
                 if value <= 0 {
                     return Err(invalid("ERR LIMIT must be positive"));
                 }
-                value as usize
+                crate::commands::count_limit(value)
             } else if a.len() == 4 {
                 usize::MAX
             } else {

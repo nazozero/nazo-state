@@ -37,6 +37,10 @@ cargo build --release --locked -p nazo-state-server
 target/release/nazo-state-server 127.0.0.1:6380 128
 ```
 
+[发行包](https://github.com/nazozero/nazo-state/releases)覆盖 Linux（AMD64、ARM64、ARMv7 硬浮点和 i686）、macOS 和 Windows（AMD64、ARM64）。Linux 可选常规 glibc 版或静态链接的 `-musl` 版。两者均提供 TLS，32 位版本不含依赖 64 位 DiskANN 的向量集合和搜索命令（FT.*）。参见 [32 位构建说明](docs/integration/embedded.md#linux-32-bit-server)。
+
+Linux 上可用 `docker run --rm --network host ghcr.io/nazozero/nazo-state:latest` 启动[多架构容器](docs/operations/reliability.md#container)，默认监听本机回环地址的 6379 端口。桥接网络需使用双向 TLS。
+
 Linux GNU 独立服务默认使用 jemalloc，启动时会请求 Linux 仅对本进程禁用透明大页，以降低 Worker 分配区稀疏使用时的内存占用。构建需要 C 编译器和 GNU Make。嵌入式库沿用宿主分配器。若要保留相同的命令集并使用系统分配器，在构建命令后追加 `--no-default-features --features replication,cluster,sentinel,vector,timeseries,probabilistic,json,search`。
 
 在另一个终端用 RESP2 写入，用 RESP3 读取。

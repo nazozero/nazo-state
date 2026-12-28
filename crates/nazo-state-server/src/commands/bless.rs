@@ -69,7 +69,7 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
                 );
                 return Ok(());
             }
-            value as usize
+            crate::commands::count_limit(value)
         } else {
             1024
         };

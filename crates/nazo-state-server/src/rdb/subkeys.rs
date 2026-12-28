@@ -1,5 +1,5 @@
 //! Hash and set encodings with subkey deadlines, and shared hash templates.
-use super::{Change, len, length, listpack, listpack_typed, string, string_out, take};
+use super::{Change, len, length, listpack, listpack_typed, string, string_out, take, unsigned};
 use nazo_state::native::{
     encode_hash_expirations, encode_set_expirations, hash_next_expiration, set_next_expiration,
     visit_hash_fields, visit_set_members,
@@ -7,7 +7,7 @@ use nazo_state::native::{
 use std::{collections::BTreeMap, io};
 
 const MAX_EXPIRATION: u64 = (1 << 48) - 1;
-pub(super) type Templates = BTreeMap<usize, Vec<Vec<u8>>>;
+pub(super) type Templates = BTreeMap<u64, Vec<Vec<u8>>>;
 
 pub(super) fn hash(value: &[u8], count: usize, out: &mut Vec<u8>) -> io::Result<()> {
     let earliest = hash_next_expiration(value)?;
@@ -60,7 +60,7 @@ fn minimum(s: &mut &[u8]) -> Result<u64, String> {
 }
 
 fn relative_expiration(s: &mut &[u8], minimum: u64, relative: bool) -> Result<u64, String> {
-    let ttl = length(s)? as u64;
+    let ttl = unsigned(s)?;
     let at = if relative && ttl != 0 {
         ttl.checked_add(minimum)
             .and_then(|at| at.checked_sub(1))
@@ -200,7 +200,7 @@ pub(super) fn template(
     budget: &mut usize,
     templates: &mut Templates,
 ) -> Result<(), String> {
-    let id = length(s)?;
+    let id = unsigned(s)?;
     let count = length(s)?;
     let fields = strings(s, budget, count)?;
     validate_fields(&fields)?;
@@ -281,11 +281,11 @@ pub(super) fn decode(
             let (id, packed_values) = if op == 30 {
                 let (id, values) = template_values(s, budget, version)?;
                 (
-                    usize::try_from(id).map_err(|_| "negative RDB template identifier")?,
+                    u64::try_from(id).map_err(|_| "negative RDB template identifier")?,
                     Some(values),
                 )
             } else {
-                (length(s)?, None)
+                (unsigned(s)?, None)
             };
             let fields = templates
                 .get(&id)

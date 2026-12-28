@@ -85,8 +85,8 @@ impl Options {
                 && token.eq_ignore_ascii_case(b"LIMIT")
                 && i < a.len()
             {
-                options.limit =
-                    integer(a.at(i)).map_err(|_| invalid("ERR LIMIT can't be negative"))?;
+                options.limit = super::parse_limit(a.at(i))
+                    .map_err(|_| invalid("ERR LIMIT can't be negative"))?;
                 i += 1;
             } else {
                 return Err(invalid("ERR syntax error"));

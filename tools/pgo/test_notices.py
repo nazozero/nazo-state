@@ -32,6 +32,16 @@ class ReleaseTests(unittest.TestCase):
                     for marker in ("tikv-jemalloc-sys-", "Jason Evans <jasone@canonware.com>"):
                         self.assertEqual(marker in text, target.endswith("-linux-gnu"))
 
+    def test_static_server_notices(self):
+        for arch in ("x86_64", "aarch64", "armv7", "i686"):
+            target = arch + "-unknown-linux-musl" + ("eabihf" if arch == "armv7" else "")
+            with self.subTest(target=target):
+                notices = generate(target, tls=True)
+                self.assertIn(b"musl libc", notices)
+                self.assertIn(b"aws-lc-sys-", notices)
+                self.assertNotIn(b"tikv-jemalloc-sys-", notices)
+                self.assertEqual(b"diskann-inmem-" in notices, arch in ("x86_64", "aarch64"))
+
     def test_tls_bundle_contains_only_entry_and_companion(self):
         with TemporaryDirectory() as tmp:
             directory = Path(tmp)
