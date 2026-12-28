@@ -1,7 +1,36 @@
 use super::*;
 
+// Independent scalar reference for the public score and tie order.
+impl Metric {
+    pub(super) fn distance(self, precision: Precision, a: &[f64], b: &[f64]) -> f64 {
+        if precision != Precision::Float64 {
+            let pairs = || a.iter().zip(b).map(|(&x, &y)| (x as f32, y as f32));
+            return f64::from(match self {
+                Self::L2 => pairs().map(|(a, b)| (a - b) * (a - b)).sum(),
+                Self::Ip => 1.0 - pairs().map(|(a, b)| a * b).sum::<f32>(),
+                Self::Cosine => {
+                    let x = precision.norm_f32(a.iter().map(|&value| value as f32));
+                    let y = precision.norm_f32(b.iter().map(|&value| value as f32));
+                    1. - pairs()
+                        .map(|(a, b)| precision.normalized(a / x) * precision.normalized(b / y))
+                        .sum::<f32>()
+                }
+            });
+        }
+        match self {
+            Self::L2 => a.iter().zip(b).map(|(a, b)| (a - b) * (a - b)).sum(),
+            Self::Ip => 1.0 - a.iter().zip(b).map(|(a, b)| a * b).sum::<f64>(),
+            Self::Cosine => {
+                let x = a.iter().map(|a| a * a).sum::<f64>().sqrt();
+                let y = b.iter().map(|b| b * b).sum::<f64>().sqrt();
+                1. - a.iter().zip(b).map(|(a, b)| (a / x) * (b / y)).sum::<f64>()
+            }
+        }
+    }
+}
+
 #[test]
-fn json_vector_path_validates_and_charges_every_non_null_row() {
+fn json_vector_path_validates_every_non_null_row() {
     let v = VectorField {
         algorithm: Algorithm::Flat,
         metric: Metric::L2,
@@ -13,20 +42,10 @@ fn json_vector_path_validates_and_charges_every_non_null_row() {
         training: None,
     };
     let one = serde_json::json!([1, 0]);
-    let mut cost = 0;
-    v.json_vectors(0, std::slice::from_ref(&one), &mut cost)
-        .unwrap();
     let rows = [Value::Null, one.clone(), serde_json::json!([2, 0])];
-    let mut used = 0;
+    assert_eq!(v.json_vectors(0, &rows).unwrap(), [1., 0., 2., 0.]);
     assert_eq!(
-        v.json_vectors(0, &rows, &mut used).unwrap(),
-        [1., 0., 2., 0.]
-    );
-    assert_eq!(used, cost * 2);
-    let mut almost_full = usize::MAX - cost;
-    assert!(v.json_vectors(0, &rows, &mut almost_full).is_err());
-    assert_eq!(
-        v.json_vectors(0, &[one, serde_json::json!([2, "x"])], &mut 0)
+        v.json_vectors(0, &[one, serde_json::json!([2, "x"])])
             .unwrap_err()
             .to_string(),
         "SEARCH_GENERIC Invalid vector element at index 1"

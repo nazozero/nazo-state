@@ -228,7 +228,11 @@ fn vector(c: &mut Cursor<'_>) -> io::Result<VectorField> {
         16
     };
     let mut ef_build = 200;
-    let mut ef_search = 10;
+    let mut ef_search = if algorithm == Algorithm::Hnsw {
+        256
+    } else {
+        10
+    };
     let (mut compressed, mut threshold) = (false, None);
     while c.i < end {
         if c.eat(b"TYPE") {

@@ -771,7 +771,7 @@ fn flat_q8_selects_by_cosine_but_reports_and_filters_by_stored_score() {
 #[test]
 fn packed_scan_keeps_scores_after_cross_block_removal() {
     for enc in [Quantization::Q8, Quantization::Binary] {
-        for dim in [17, 128, 385] {
+        for dim in [17, 64, 100, 127, 128, 130, 385] {
             let q = enc.encode(&make_vec(17, dim)).unwrap();
             let mut rows = Vec::new();
             let mut flat = super::Flat::default();

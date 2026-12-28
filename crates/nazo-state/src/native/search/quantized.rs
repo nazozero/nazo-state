@@ -1,6 +1,7 @@
 //! Portable scalar quantizers used by graph fields. HNSW calibrates its
 //! coordinate means; open-source SVS uses a global uniform scalar range.
 use super::{Algorithm, Metric, Precision, VectorField};
+use crate::native::ann::distance;
 use std::sync::Arc;
 
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -90,6 +91,13 @@ impl Point {
             && model.is_none()
             && let (Self::Raw(a), Self::Raw(b)) = (self, rhs)
         {
+            if a.len() >= 8 {
+                let score = distance::ordered_f64(a, b, metric == Metric::L2);
+                // total_cmp observes the NaN payload chosen by the scalar expression.
+                if !score.is_nan() {
+                    return score;
+                }
+            }
             let pairs = a.iter().zip(b.iter());
             return match metric {
                 Metric::L2 => pairs.map(|(a, b)| (a - b) * (a - b)).sum(),
@@ -184,10 +192,7 @@ impl Calibration {
 }
 
 impl Metric {
-    pub(super) fn score_f32(self, pairs: impl Iterator<Item = (f32, f32)>) -> f64 {
-        f64::from(match self {
-            Self::L2 => pairs.map(|(a, b)| (a - b) * (a - b)).sum::<f32>(),
-            Self::Ip | Self::Cosine => 1. - pairs.map(|(a, b)| a * b).sum::<f32>(),
-        })
+    pub(super) fn score_f32(self, pairs: impl ExactSizeIterator<Item = (f32, f32)>) -> f64 {
+        f64::from(distance::ordered_f32(pairs, self == Self::L2))
     }
 }

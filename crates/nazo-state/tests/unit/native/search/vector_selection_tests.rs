@@ -161,7 +161,7 @@ fn refresh(store: &ByteStore, index: &mut SearchIndex) {
 
 type Hit = (Vec<u8>, u64, u64);
 
-fn full_sort(index: &SearchIndex, filter: &[u8], knn: &Knn<'_>) -> Vec<Hit> {
+fn full_sort(store: &ByteStore, index: &SearchIndex, filter: &[u8], knn: &Knn<'_>) -> Vec<Hit> {
     let plan = index
         .filter(filter, QueryOptions::default(), &[], None)
         .unwrap();
@@ -171,7 +171,19 @@ fn full_sort(index: &SearchIndex, filter: &[u8], knn: &Knn<'_>) -> Vec<Hit> {
     };
     let query = vector.precision.decode(knn.blob, vector.dim).unwrap();
     let mut candidates = Vec::new();
-    for (name, document) in &index.data.docs {
+    let score = |row: &[f64]| {
+        let expected = vector.metric.distance(vector.precision, &query, row);
+        if !expected.is_nan() {
+            return expected;
+        }
+        // Rust does not specify which operand's NaN payload survives arithmetic.
+        // Check classification independently, then sort the actual score bits.
+        let point = |v: &[f64]| quantized::Point::new(vector, Arc::from(v));
+        let actual = point(&query).distance(&point(row), vector.metric, vector.precision, None);
+        assert!(actual.is_nan());
+        actual
+    };
+    for name in index.data.docs.keys() {
         if plan
             .hits
             .as_ref()
@@ -179,15 +191,31 @@ fn full_sort(index: &SearchIndex, filter: &[u8], knn: &Knn<'_>) -> Vec<Hit> {
         {
             continue;
         }
-        let Some(coordinates) = document.flat_vector(field) else {
-            continue;
+        // Re-read the source independently of the packed index and its slots.
+        let native = Native::new(store);
+        let coordinates = match index.schema.source {
+            DocumentKind::Hash => {
+                let Some(raw) = native.hget(name, b"v").unwrap() else {
+                    continue;
+                };
+                vector.precision.decode(&raw, vector.dim).unwrap()
+            }
+            DocumentKind::Json => {
+                let raw = native
+                    .json_get_paths_raw(name, &[b"$.points[*]"])
+                    .unwrap()
+                    .unwrap();
+                let values: Vec<Value> = serde_json::from_slice(&raw).unwrap();
+                vector.json_vectors(field, &values).unwrap()
+            }
         };
+        if coordinates.is_empty() {
+            continue;
+        }
         let mut rows = coordinates.chunks_exact(vector.dim);
-        let mut distance = vector
-            .metric
-            .distance(vector.precision, &query, rows.next().unwrap());
+        let mut distance = score(rows.next().unwrap());
         for row in rows {
-            let next = vector.metric.distance(vector.precision, &query, row);
+            let next = score(row);
             if next.total_cmp(&distance).is_lt() {
                 distance = next;
             }
@@ -216,6 +244,7 @@ fn full_sort(index: &SearchIndex, filter: &[u8], knn: &Knn<'_>) -> Vec<Hit> {
 }
 
 fn check_query(
+    store: &ByteStore,
     index: &SearchIndex,
     filter: &[u8],
     query: &[u8],
@@ -229,7 +258,7 @@ fn check_query(
         ef: None,
         range,
     };
-    let expected = full_sort(index, filter, &knn);
+    let expected = full_sort(store, index, filter, &knn);
     let actual = index
         .query_with_options(filter, Some(knn), QueryOptions::default())
         .unwrap()
@@ -276,10 +305,38 @@ fn flat_vector_prefix_matches_full_sort_with_filters_and_ranges() {
                     Some((f64::INFINITY, 0.01)),
                 ] {
                     for count in [0, 1, 2, 7, 31, 63, 64, 65, 66, usize::MAX] {
-                        check_query(&index, filter, &query, count, range);
+                        check_query(&store, &index, filter, &query, count, range);
                     }
                 }
             }
+        }
+    }
+}
+
+#[test]
+fn flat_tag_masks_follow_deleted_and_reused_slots() {
+    let (store, mut index) = fixture(DocumentKind::Hash, Metric::L2, Precision::Float32);
+    let native = Native::new(&store);
+    let q = blob(Precision::Float32, &[0., 1.]);
+    for i in 0..65 {
+        let key = format!("d:{i}");
+        let values = blob(Precision::Float32, &[i as f64, 1.]);
+        let tag = if i % 16 == 0 { b"keep" } else { b"drop" };
+        native
+            .hset_multiple(key.as_bytes(), &[(b"v", &values), (b"group", tag)])
+            .unwrap();
+    }
+    for phase in 0..3 {
+        if phase == 1 {
+            native.del(b"d:0").unwrap();
+        } else if phase == 2 {
+            native
+                .hset_multiple(b"d:new", &[(b"v", &q), (b"group", b"keep")])
+                .unwrap();
+        }
+        refresh(&store, &mut index);
+        for tag in [b"@group:{keep}".as_slice(), b"@group:{drop}"] {
+            check_query(&store, &index, tag, &q, 65, None);
         }
     }
 }
@@ -309,7 +366,13 @@ fn flat_vector_selection_retains_nonfinite_total_order_and_key_ties() {
         }
         refresh(&store, &mut index);
         // Equal sequences also exercise the final physical-key tie breaker.
-        for document in index.data.docs.values_mut() {
+        for (name, document) in &mut index.data.docs {
+            index
+                .data
+                .mutable_graphs
+                .get_mut(&1)
+                .unwrap()
+                .set_sequence(name, 7);
             document.order = 7;
         }
         for values in [[0., 0.], [1., -1.], [f64::INFINITY, 1.], [f64::NAN, 0.]] {
@@ -321,7 +384,7 @@ fn flat_vector_selection_retains_nonfinite_total_order_and_key_ties() {
                 Some((f64::NAN, 0.)),
             ] {
                 for count in [0, 1, 3, 9, 20, 39, 40, 41, usize::MAX] {
-                    check_query(&index, b"*", &query, count, range);
+                    check_query(&store, &index, b"*", &query, count, range);
                 }
             }
         }
@@ -372,11 +435,11 @@ fn flat_json_selection_uses_document_minima_through_updates_and_reinsertion() {
         for filter in [b"*".as_slice(), b"@group:{keep}", b"@group:{drop}"] {
             for range in [None, Some((1., 0.01)), Some((4., 0.01))] {
                 for count in [0, 1, 2, 3, 4, 5, usize::MAX] {
-                    check_query(&index, filter, &query, count, range);
+                    check_query(&store, &index, filter, &query, count, range);
                 }
             }
         }
-        let kept = check_query(&index, b"@group:{keep}", &query, 3, None);
+        let kept = check_query(&store, &index, b"@group:{keep}", &query, 3, None);
         let names: Vec<_> = kept.iter().map(|hit| hit.0.as_slice()).collect();
         match phase {
             0 => {
@@ -680,4 +743,43 @@ fn bulk_build_visits_each_slot_once_and_propagates_errors() {
     })
     .unwrap_err();
     assert_eq!(err.to_string(), "bad slot");
+}
+
+#[test]
+fn hosted_tag_borrows_postings_and_tracks_replacements() {
+    let (store, index) = fixture(DocumentKind::Hash, Metric::Cosine, Precision::Float32);
+    let mut index = SearchIndex::with_content_loader(index.schema().clone()).unwrap();
+    let native = Native::new(&store);
+    for (key, tag) in [(b"d:a", "Keep,keep,both"), (b"d:b", "drop,both")] {
+        native
+            .hset(key, b"v", &blob(Precision::Float32, &[1., 2.]))
+            .unwrap();
+        native.hset(key, b"group", tag.as_bytes()).unwrap();
+    }
+    refresh(&store, &mut index);
+    let plan = index
+        .filter(b"@group:{KEEP}", QueryOptions::default(), &[], None)
+        .unwrap();
+    let Some(selection::Names::Posting(rows)) = plan.hits else {
+        panic!("expected borrowed TAG posting")
+    };
+    assert_eq!(rows.len(), 1);
+    let (name, doc) = index.data.docs.get_key_value(b"d:a".as_slice()).unwrap();
+    assert!(Arc::ptr_eq(name, rows.first().unwrap()));
+    assert!(doc.raw().is_none() && doc.fields().is_empty());
+    for (query, count) in [
+        ("@group:{keep|drop}", 2),
+        ("@group:{both} @group:{drop}", 1),
+        ("@group:{both} -@group:{keep}", 1),
+        ("@group:{ke*}", 1),
+    ] {
+        assert_eq!(index.query(query.as_bytes(), None).unwrap().len(), count);
+    }
+    native.hset(b"d:a", b"group", b"drop").unwrap();
+    native.del(b"d:b").unwrap();
+    refresh(&store, &mut index);
+    assert!(index.query(b"@group:{keep}", None).unwrap().is_empty());
+    let hits = index.query(b"@group:{drop}", None).unwrap();
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].name, b"d:a");
 }

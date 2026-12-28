@@ -220,7 +220,6 @@ impl SearchIndex {
             result.document_bytes += size_of::<Document>();
             if let Some(extras) = &doc.extras {
                 result.document_bytes += extras.display.as_deref().map_or(0, <[u8]>::len)
-                    + extras.flat.capacity() * size_of::<(usize, Arc<[f64]>)>()
                     + extras.raw.as_deref().map_or(0, <[u8]>::len)
                     + extras.fields.capacity() * size_of::<(Vec<u8>, Vec<u8>)>()
                     + extras.terms.capacity() * size_of::<(usize, Vec<u8>)>();
@@ -255,15 +254,6 @@ impl SearchIndex {
                     + extras.missing.capacity() * size_of::<usize>()
                     + extras.shapes.capacity() * size_of::<(usize, Arc<super::geometry::Shape>)>();
             }
-            for (field, values) in doc.extras.iter().flat_map(|x| &x.flat) {
-                let field = *field;
-                let bytes = if values.is_empty() {
-                    0
-                } else {
-                    size_of_val(values.as_ref()) + 2 * size_of::<usize>()
-                };
-                result.vectors.entry(field).or_default().bytes += bytes;
-            }
         }
         for ((field, word), rows) in &self.data.terms {
             result.records += rows.len();
@@ -274,10 +264,7 @@ impl SearchIndex {
             } else {
                 result.text_bytes += header;
             }
-            result.inverted_bytes += rows
-                .iter()
-                .map(|key| size_of::<Vec<u8>>() + key.capacity())
-                .sum::<usize>();
+            result.inverted_bytes += rows.len() * size_of::<Arc<[u8]>>();
         }
         for rows in self.data.numbers.values().chain(self.data.missing.values()) {
             result.records += rows.len();

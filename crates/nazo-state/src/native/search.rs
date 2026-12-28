@@ -381,22 +381,7 @@ impl Precision {
 }
 
 impl VectorField {
-    fn row_bytes(self) -> usize {
-        // Graph storage is charged on allocation. Only FLAT keeps the
-        // decoded coordinates on the document itself.
-        if self.algorithm == Algorithm::Flat {
-            self.dim * size_of::<f64>() + 2 * size_of::<usize>()
-        } else {
-            0
-        }
-    }
-
-    fn json_vectors(
-        self,
-        field: usize,
-        values: &[Value],
-        bytes: &mut usize,
-    ) -> io::Result<Vec<f64>> {
+    fn json_vectors(self, field: usize, values: &[Value]) -> io::Result<Vec<f64>> {
         let mut coordinates = Vec::new();
         // Redis distinguishes one JSONPath result from several. In the latter
         // case a malformed vector fails the document even after a valid one.
@@ -435,7 +420,6 @@ impl VectorField {
                     shape_error()
                 });
             }
-            charge(bytes, self.row_bytes())?;
             coordinates.reserve(array.len());
             for (position, value) in array.iter().enumerate() {
                 coordinates.push(self.precision.json_value(value).ok_or_else(|| {
@@ -454,34 +438,6 @@ impl VectorField {
 #[path = "../../tests/unit/native/search.rs"]
 mod tests;
 
-impl Metric {
-    fn distance(self, precision: Precision, a: &[f64], b: &[f64]) -> f64 {
-        if precision != Precision::Float64 {
-            let pairs = || a.iter().zip(b).map(|(&x, &y)| (x as f32, y as f32));
-            return f64::from(match self {
-                Self::L2 => pairs().map(|(a, b)| (a - b) * (a - b)).sum(),
-                Self::Ip => 1.0 - pairs().map(|(a, b)| a * b).sum::<f32>(),
-                Self::Cosine => {
-                    let x = precision.norm_f32(a.iter().map(|&value| value as f32));
-                    let y = precision.norm_f32(b.iter().map(|&value| value as f32));
-                    1. - pairs()
-                        .map(|(a, b)| precision.normalized(a / x) * precision.normalized(b / y))
-                        .sum::<f32>()
-                }
-            });
-        }
-        match self {
-            Self::L2 => a.iter().zip(b).map(|(a, b)| (a - b) * (a - b)).sum(),
-            Self::Ip => 1.0 - a.iter().zip(b).map(|(a, b)| a * b).sum::<f64>(),
-            Self::Cosine => {
-                let x = a.iter().map(|a| a * a).sum::<f64>().sqrt();
-                let y = b.iter().map(|b| b * b).sum::<f64>().sqrt();
-                1. - a.iter().zip(b).map(|(a, b)| (a / x) * (b / y)).sum::<f64>()
-            }
-        }
-    }
-}
-
 fn charge(used: &mut usize, amount: usize) -> io::Result<()> {
     *used = used
         .checked_add(amount)
@@ -495,8 +451,6 @@ struct DocumentMetadata {
     display: Option<Box<[u8]>>,
     length: usize,
     field_deadline: Option<u64>,
-    // Graph fields transfer their coordinates to the index during refresh.
-    flat: Vec<(usize, Arc<[f64]>)>,
     score: f64,
     payload: Option<std::ops::Range<usize>>,
     missing: Vec<usize>,
@@ -572,15 +526,6 @@ impl Document {
         self.extras.as_ref()?.field_deadline
     }
 
-    fn flat_vector(&self, field: usize) -> Option<&Arc<[f64]>> {
-        self.extras
-            .as_ref()?
-            .flat
-            .iter()
-            .find(|(i, _)| *i == field)
-            .map(|(_, v)| v)
-    }
-
     fn raw(&self) -> Option<&Arc<[u8]>> {
         self.extras.as_ref()?.raw.as_ref()
     }
@@ -612,6 +557,8 @@ impl Document {
     }
 }
 
+type Posting = BTreeSet<Arc<[u8]>>;
+
 #[derive(Default)]
 struct Data {
     length: usize,
@@ -625,7 +572,7 @@ struct Data {
     sequences: Option<BTreeMap<u64, Arc<[u8]>>>,
     numbers: BTreeMap<(usize, u64), BTreeSet<Vec<u8>>>,
     geometry: BTreeMap<usize, geometry::Index>,
-    terms: BTreeMap<(usize, Vec<u8>), BTreeSet<Vec<u8>>>,
+    terms: BTreeMap<(usize, Vec<u8>), Posting>,
     missing: BTreeMap<usize, BTreeSet<Vec<u8>>>,
     // One count per global TEXT term avoids rebuilding cross-field unions for
     // every BM25 leaf. Per-document frequencies already deduplicate fields.
@@ -1355,8 +1302,15 @@ impl SearchIndex {
     pub fn with_content_loader(schema: Schema) -> io::Result<Self> {
         let mut index = Self::new(schema)?;
         index.external_content = index.schema.source == DocumentKind::Hash
+            && index
+                .schema
+                .fields
+                .iter()
+                .any(|f| matches!(f.kind, FieldKind::Vector(_)))
             && index.schema.fields.iter().all(|f| {
-                !f.options.sortable && !f.options.noindex && matches!(f.kind, FieldKind::Vector(_))
+                !f.options.sortable
+                    && !f.options.noindex
+                    && matches!(f.kind, FieldKind::Vector(_) | FieldKind::Tag(_))
             });
         Ok(index)
     }
@@ -1572,14 +1526,6 @@ impl SearchIndex {
                 .chain(column.expires)
                 .min();
             extras.missing.retain(|&field| field != i);
-            let mut add_vector = |v: VectorField, coordinates: Arc<[f64]>| {
-                if v.algorithm == Algorithm::Flat {
-                    extras.flat.push((i, coordinates));
-                } else {
-                    vectors.push((i, coordinates));
-                }
-            };
-
             let mut strings = Vec::new();
             if self.schema.source == DocumentKind::Json {
                 let values = projection::json_values(column.value)?;
@@ -1595,9 +1541,9 @@ impl SearchIndex {
                     continue;
                 }
                 if let FieldKind::Vector(v) = field.kind {
-                    let coordinates = v.json_vectors(i, &values, &mut doc.bytes)?;
+                    let coordinates = v.json_vectors(i, &values)?;
                     if !coordinates.is_empty() {
-                        add_vector(v, coordinates.into());
+                        vectors.push((i, coordinates.into()));
                     }
                     continue;
                 }
@@ -1644,7 +1590,6 @@ impl SearchIndex {
                     continue;
                 }
                 if let FieldKind::Vector(v) = field.kind {
-                    charge(&mut doc.bytes, v.row_bytes())?;
                     let Some(vector) = v.precision.decode(column.value, v.dim) else {
                         return Err(statistics::rejected(
                             i,
@@ -1655,7 +1600,7 @@ impl SearchIndex {
                             ),
                         ));
                     };
-                    add_vector(v, vector.into());
+                    vectors.push((i, vector.into()));
                     continue;
                 }
                 strings.push(column.value.to_vec());
@@ -1725,7 +1670,7 @@ impl SearchIndex {
                             .map(|tag| if sep == 0 { tag } else { tag.trim_ascii() })
                             .filter(|s| !s.is_empty() || field.options.index_empty)
                         {
-                            charge(&mut doc.bytes, 128 + name.len() + tag.len() * 2)?;
+                            charge(&mut doc.bytes, 128 + tag.len() * 2)?;
                             extras.terms.push((
                                 i,
                                 if field.options.case_sensitive {
@@ -1783,7 +1728,6 @@ impl SearchIndex {
             // missing-field records still belong to the admitted document.
             extras.numbers.retain(|&field, _| field < failure.field);
             vectors.retain(|(field, _)| *field < failure.field);
-            extras.flat.retain(|(field, _)| *field < failure.field);
             extras.terms.retain(|(field, _)| {
                 *field < failure.field || matches!(self.schema.fields[*field].kind, FieldKind::Text)
             });
@@ -1802,8 +1746,8 @@ impl SearchIndex {
         extras.terms.sort_unstable();
         extras.terms.dedup();
         if !load_vector
+            || !extras.terms.is_empty()
             || extras.display.is_some()
-            || !extras.flat.is_empty()
             || (extras.score as f32).to_bits() != 1f32.to_bits()
             || extras.payload.is_some()
             || !extras.missing.is_empty()
@@ -1813,7 +1757,6 @@ impl SearchIndex {
                 &mut doc.bytes,
                 std::mem::size_of::<DocumentMetadata>()
                     + extras.display.as_deref().map_or(0, <[u8]>::len)
-                    + extras.flat.capacity() * size_of::<(usize, Arc<[f64]>)>()
                     + extras.missing.capacity() * std::mem::size_of::<usize>()
                     + extras.shapes.capacity()
                         * std::mem::size_of::<(usize, Arc<geometry::Shape>)>()
@@ -2193,7 +2136,7 @@ impl SearchIndex {
                                 .terms
                                 .entry(term.clone())
                                 .or_default()
-                                .insert(source.clone());
+                                .insert(identity.clone());
                         }
                         for word in extras.frequencies.keys() {
                             use std::collections::btree_map::Entry;
@@ -2526,7 +2469,8 @@ impl SearchIndex {
             if let Some(graph) = self.data.mutable_graphs.get(&i) {
                 let mut candidates = Vec::new();
                 let size = graph.len();
-                let mut limit = if knn.range.is_some() {
+                let flat = v.algorithm == Algorithm::Flat;
+                let mut limit = if !flat && knn.range.is_some() {
                     v.ef_search
                 } else {
                     knn.count
@@ -2536,11 +2480,21 @@ impl SearchIndex {
                 let selected = plan
                     .hits
                     .as_ref()
-                    .filter(|hits| graph.prefer_scan(hits.len(), limit, window));
+                    .filter(|hits| flat || graph.prefer_scan(hits.len(), limit, window));
                 if selected.is_some() {
                     limit = knn.count.min(size);
                 }
                 while limit > 0 {
+                    if flat {
+                        candidates = graph.flat_nearest(
+                            &q,
+                            limit,
+                            selected,
+                            knn.range.map(|r| r.0),
+                            options,
+                        )?;
+                        break;
+                    }
                     candidates =
                         graph.nearest_with_deadline(&q, limit, window, selected, options)?;
                     if selected.is_some() {
@@ -2552,7 +2506,7 @@ impl SearchIndex {
                             .is_some_and(|(_, d)| *d > radius + radius.abs() * epsilon)
                     });
                     if let Some(hits) = &plan.hits {
-                        candidates.retain(|(name, _)| hits.contains(*name));
+                        candidates.retain(|(name, _)| hits.contains(name));
                     }
                     if limit == size
                         || outside
@@ -2568,41 +2522,6 @@ impl SearchIndex {
                         .is_none_or(|(radius, _)| distance <= radius)
                         .then_some((name, document.as_ref(), distance))
                 }));
-            } else if v.algorithm == Algorithm::Flat {
-                let mut score = |ordinal: usize, name, document: &'a Document| -> io::Result<()> {
-                    if ordinal & 255 == 0 {
-                        options.check_deadline()?;
-                    }
-                    let Some(coordinates) = document.flat_vector(i) else {
-                        return Ok(());
-                    };
-                    let mut rows = coordinates.chunks_exact(v.dim);
-                    let mut distance = v.metric.distance(v.precision, &q, rows.next().unwrap());
-                    for (index, row) in rows.enumerate() {
-                        if index & 255 == 0 {
-                            options.check_deadline()?;
-                        }
-                        let next = v.metric.distance(v.precision, &q, row);
-                        if next.total_cmp(&distance).is_lt() {
-                            distance = next;
-                        }
-                    }
-                    if knn.range.is_none_or(|(radius, _)| distance <= radius) {
-                        scored.push((name, document, distance));
-                    }
-                    Ok(())
-                };
-                if let Some(hits) = &plan.hits {
-                    for (ordinal, &key) in hits.iter().enumerate() {
-                        if let Some((name, doc)) = self.data.docs.get_key_value(key) {
-                            score(ordinal, name, doc)?;
-                        }
-                    }
-                } else {
-                    for (ordinal, (name, doc)) in self.data.docs.iter().enumerate() {
-                        score(ordinal, name, doc)?;
-                    }
-                }
             }
             let compare = |a: &(&Arc<[u8]>, &Document, f64), b: &(&Arc<[u8]>, &Document, f64)| {
                 a.2.total_cmp(&b.2)
@@ -2643,11 +2562,12 @@ impl SearchIndex {
             let mut docs = if let Some(names) = &plan.hits {
                 names
                     .iter()
-                    .filter_map(|name| self.data.docs.get_key_value(*name))
+                    .filter_map(|name| self.data.docs.get_key_value(name))
                     .collect::<Vec<_>>()
             } else {
                 self.data.docs.iter().collect::<Vec<_>>()
             };
+            matches.reserve(docs.len());
             docs.sort_unstable_by(|(ka, a), (kb, b)| a.order.cmp(&b.order).then(ka.cmp(kb)));
             for (ordinal, (name, doc)) in docs.into_iter().enumerate() {
                 if ordinal & 255 == 0 {
