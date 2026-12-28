@@ -214,47 +214,49 @@ impl SearchIndex {
             result.key_bytes += size_of::<Vec<u8>>() + key.capacity();
             result.document_bytes += size_of_val(doc) + doc.display.capacity() + doc.raw.len();
         }
+        result.key_bytes += self.data.docs.allocation_size();
         for (key, doc) in &self.data.docs {
-            result.key_bytes += size_of::<Vec<u8>>() + key.capacity();
-            result.document_bytes += size_of::<Document>()
-                + doc.name.capacity()
-                + doc.raw.len()
-                + doc.fields.capacity() * size_of::<(Vec<u8>, Vec<u8>)>()
-                + doc.terms.capacity() * size_of::<(usize, Vec<u8>)>();
-            result.document_bytes += doc
-                .fields
-                .iter()
-                .map(|(name, value)| name.capacity() + value.capacity())
-                .sum::<usize>();
-            result.document_bytes += doc
-                .terms
-                .iter()
-                .map(|(_, word)| word.capacity())
-                .sum::<usize>();
-            result.document_bytes += doc
-                .frequencies
-                .keys()
-                .map(|word| size_of::<(Vec<u8>, usize)>() + word.capacity())
-                .sum::<usize>();
-            result.document_bytes += doc
-                .numbers
-                .values()
-                .map(|values| {
-                    size_of::<(usize, smallvec::SmallVec<[f64; 1]>)>()
-                        + if values.spilled() {
-                            values.capacity() * size_of::<f64>()
-                        } else {
-                            0
-                        }
-                })
-                .sum::<usize>();
+            result.key_bytes += 2 * size_of::<usize>() + key.len();
+            result.document_bytes += size_of::<Document>();
             if let Some(extras) = &doc.extras {
+                result.document_bytes += extras.display.as_deref().map_or(0, <[u8]>::len)
+                    + extras.flat.capacity() * size_of::<(usize, Arc<[f64]>)>()
+                    + extras.raw.as_deref().map_or(0, <[u8]>::len)
+                    + extras.fields.capacity() * size_of::<(Vec<u8>, Vec<u8>)>()
+                    + extras.terms.capacity() * size_of::<(usize, Vec<u8>)>();
+                result.document_bytes += extras
+                    .fields
+                    .iter()
+                    .map(|(name, value)| name.capacity() + value.capacity())
+                    .sum::<usize>();
+                result.document_bytes += extras
+                    .terms
+                    .iter()
+                    .map(|(_, word)| word.capacity())
+                    .sum::<usize>();
+                result.document_bytes += extras
+                    .frequencies
+                    .keys()
+                    .map(|word| size_of::<(Vec<u8>, usize)>() + word.capacity())
+                    .sum::<usize>();
+                result.document_bytes += extras
+                    .numbers
+                    .values()
+                    .map(|values| {
+                        size_of::<(usize, smallvec::SmallVec<[f64; 1]>)>()
+                            + if values.spilled() {
+                                values.capacity() * size_of::<f64>()
+                            } else {
+                                0
+                            }
+                    })
+                    .sum::<usize>();
                 result.document_bytes += size_of::<super::DocumentMetadata>()
                     + extras.missing.capacity() * size_of::<usize>()
                     + extras.shapes.capacity() * size_of::<(usize, Arc<super::geometry::Shape>)>();
             }
-            for (&field, values) in &doc.vectors {
-                result.document_bytes += size_of::<(usize, Arc<[f64]>)>();
+            for (field, values) in doc.extras.iter().flat_map(|x| &x.flat) {
+                let field = *field;
                 let bytes = if values.is_empty() {
                     0
                 } else {
@@ -294,11 +296,9 @@ impl SearchIndex {
             .map(|word| size_of::<(Vec<u8>, usize)>() + word.capacity())
             .sum::<usize>();
         if let Some(sequences) = &self.data.sequences {
-            result.key_bytes += sequences
-                .values()
-                .map(|key| size_of::<(u64, Vec<u8>)>() + key.capacity())
-                .sum::<usize>();
+            result.key_bytes += sequences.len() * size_of::<(u64, Arc<[u8]>)>();
         }
+        #[cfg(not(target_family = "wasm"))]
         for (&field, graph) in &self.data.mutable_graphs {
             let vector = result.vectors.entry(field).or_default();
             vector.bytes += graph.memory_bytes();

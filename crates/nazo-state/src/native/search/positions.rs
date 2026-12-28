@@ -10,8 +10,11 @@ pub(super) fn visit(
     stems: bool,
     mut visit: impl FnMut(Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>, usize) -> io::Result<()>,
 ) -> io::Result<()> {
-    let indexing = projection::indexing_options(&doc.raw)?;
-    let columns = projection::columns(&doc.raw)?;
+    let Some(projection) = doc.raw().map(AsRef::as_ref) else {
+        return Ok(());
+    };
+    let indexing = projection::indexing_options(projection)?;
+    let columns = projection::columns(projection)?;
     let language = columns
         .iter()
         .find(|column| column.index == projection::METADATA)
@@ -24,7 +27,7 @@ pub(super) fn visit(
     for column in columns {
         if column
             .expires
-            .is_some_and(|deadline| doc.field_deadline.is_none_or(|live| deadline < live))
+            .is_some_and(|deadline| doc.field_deadline().is_none_or(|live| deadline < live))
         {
             continue;
         }

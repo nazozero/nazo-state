@@ -11,6 +11,9 @@ use std::{
     },
 };
 
+#[cfg(feature = "search")]
+use std::sync::atomic::AtomicU64;
+
 type Wake = dyn Fn() + Send + Sync;
 
 /// Distinguish a committed value/deadline write from an observer-only event.
@@ -113,7 +116,7 @@ struct Tracking {
     observers: smallvec::SmallVec<[Weak<KeyObserver>; 1]>,
     watches: Option<Arc<Registry>>,
     #[cfg(feature = "search")]
-    epoch: u64,
+    epoch: Option<(Arc<[AtomicU64]>, usize)>,
 }
 
 impl Watches {
@@ -122,7 +125,7 @@ impl Watches {
             return false;
         };
         #[cfg(feature = "search")]
-        if tracking.epoch != 0 {
+        if tracking.epoch.is_some() {
             return true;
         }
         !tracking.observers.is_empty()
@@ -167,12 +170,18 @@ impl Watches {
 
     #[cfg(feature = "search")]
     pub(crate) fn index_epoch(&self) -> u64 {
-        self.0.as_ref().map_or(0, |x| x.epoch)
+        self.0
+            .as_ref()
+            .and_then(|tracking| tracking.epoch.as_ref())
+            .map_or(0, |(epochs, id)| epochs[*id].load(Ordering::Relaxed))
     }
     #[cfg(feature = "search")]
-    pub(crate) fn track_index(&mut self) {
+    pub(crate) fn track_index(&mut self, epochs: &Arc<[AtomicU64]>, id: usize) {
         let t = self.0.get_or_insert_with(Default::default);
-        t.epoch = t.epoch.max(1);
+        if t.epoch.is_none() {
+            epochs[id].store(1, Ordering::Release);
+            t.epoch = Some((epochs.clone(), id));
+        }
     }
 
     #[inline]
@@ -208,8 +217,13 @@ impl Watches {
             }
         });
         #[cfg(feature = "search")]
-        if tracking.epoch != 0 {
-            tracking.epoch = tracking.epoch.wrapping_add(1).max(1);
+        if let Some((epochs, id)) = &tracking.epoch {
+            // Single writer under the table guard. No global counter or RMW.
+            let epoch = &epochs[*id];
+            epoch.store(
+                epoch.load(Ordering::Relaxed).wrapping_add(1).max(1),
+                Ordering::Release,
+            );
         }
         if let Some(registry) = &tracking.watches
             && registry.nonempty.load(Ordering::Relaxed)
@@ -217,7 +231,7 @@ impl Watches {
             Self::invalidate(registry, key);
         }
         #[cfg(feature = "search")]
-        let indexed = tracking.epoch != 0;
+        let indexed = tracking.epoch.is_some();
         #[cfg(not(feature = "search"))]
         let indexed = false;
         if !indexed

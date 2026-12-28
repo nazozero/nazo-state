@@ -298,7 +298,7 @@ pub(super) fn execute<E: Engine>(
         return Ok(());
     }
     if changed_schema {
-        let mut replacement = SearchIndex::new(schema)?;
+        let mut replacement = SearchIndex::with_content_loader(schema)?;
         replacement.retain_documents(state.indices.remove(canonical).unwrap());
         state.indices.insert(canonical.to_vec(), replacement);
     }

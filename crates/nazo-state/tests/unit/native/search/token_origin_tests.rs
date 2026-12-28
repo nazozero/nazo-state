@@ -83,16 +83,24 @@ fn original_marker_words_keep_weight_and_length_when_postings_share_their_bytes(
         .enumerate()
         {
             let doc = &index.data.docs[format!("d:{i}").as_bytes()];
-            assert_eq!(doc.length, 5);
-            assert_eq!(doc.frequencies[*word], 5);
+            assert_eq!(doc.length(), 5);
+            assert_eq!(doc.extras.as_ref().unwrap().frequencies[*word], 5);
         }
         assert_eq!(
-            index.data.docs[b"d:5".as_slice()].frequencies[b"~grp".as_slice()],
+            index.data.docs[b"d:5".as_slice()]
+                .extras
+                .as_ref()
+                .unwrap()
+                .frequencies[b"~grp".as_slice()],
             5
         );
         if !nostem {
             assert_eq!(
-                index.data.docs[b"d:5".as_slice()].frequencies[b"+run".as_slice()],
+                index.data.docs[b"d:5".as_slice()]
+                    .extras
+                    .as_ref()
+                    .unwrap()
+                    .frequencies[b"+run".as_slice()],
                 1
             );
         }
@@ -117,7 +125,10 @@ fn original_marker_words_keep_weight_and_length_when_postings_share_their_bytes(
             .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
             .unwrap();
         let doc = &index.data.docs[b"d:8".as_slice()];
-        assert_eq!(doc.length, 10);
-        assert_eq!(doc.frequencies[b"~grp".as_slice()], 10);
+        assert_eq!(doc.length(), 10);
+        assert_eq!(
+            doc.extras.as_ref().unwrap().frequencies[b"~grp".as_slice()],
+            10
+        );
     }
 }

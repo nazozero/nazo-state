@@ -91,6 +91,68 @@ fn blob(precision: Precision, values: &[f64]) -> Vec<u8> {
     }
 }
 
+#[test]
+fn sparse_tag_knn_uses_live_document_minima_before_and_after_promotion() {
+    for algorithm in [Algorithm::Hnsw, Algorithm::Vamana, Algorithm::Flat] {
+        let (store, mut index) = fixture_with_algorithm(
+            DocumentKind::Json,
+            Metric::L2,
+            Precision::Float32,
+            algorithm,
+        );
+        let query = blob(Precision::Float32, &[0., 0.]);
+        write_json(
+            &store,
+            b"d:a",
+            serde_json::json!([[100, 0], [4, 0], [4, 0]]),
+            "keep",
+        );
+        write_json(&store, b"d:b", serde_json::json!([[3, 0]]), "keep");
+        write_json(&store, b"d:none", serde_json::json!([null]), "keep");
+        for phase in 0..3 {
+            if phase == 1 {
+                for i in 0..256 {
+                    write_json(
+                        &store,
+                        format!("d:reject{i}").as_bytes(),
+                        serde_json::json!([[0, i as f64 / 100.]]),
+                        "drop",
+                    );
+                }
+            }
+            if phase == 2 {
+                Native::new(&store).del(b"d:b").unwrap();
+                write_json(&store, b"d:c", serde_json::json!([[2, 0]]), "keep");
+            }
+            refresh(&store, &mut index);
+            let search = |range| {
+                index
+                    .query(
+                        b"@group:{keep}",
+                        Some(Knn {
+                            field: b"v",
+                            blob: &query,
+                            count: 10,
+                            ef: Some(10),
+                            range,
+                        }),
+                    )
+                    .unwrap()
+                    .into_iter()
+                    .map(|hit| (hit.identity.to_vec(), hit.distance.unwrap()))
+                    .collect::<Vec<_>>()
+            };
+            let closest = if phase == 2 {
+                (b"d:c".to_vec(), 4.)
+            } else {
+                (b"d:b".to_vec(), 9.)
+            };
+            assert_eq!(search(None), [closest.clone(), (b"d:a".to_vec(), 16.)]);
+            assert_eq!(search(Some((9., 0.))), [closest]);
+        }
+    }
+}
+
 fn refresh(store: &ByteStore, index: &mut SearchIndex) {
     index
         .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
@@ -113,11 +175,11 @@ fn full_sort(index: &SearchIndex, filter: &[u8], knn: &Knn<'_>) -> Vec<Hit> {
         if plan
             .hits
             .as_ref()
-            .is_some_and(|hits| !hits.contains(name.as_slice()))
+            .is_some_and(|hits| !hits.contains(name.as_ref()))
         {
             continue;
         }
-        let Some(coordinates) = document.vectors.get(&field) else {
+        let Some(coordinates) = document.flat_vector(field) else {
             continue;
         };
         let mut rows = coordinates.chunks_exact(vector.dim);
@@ -149,7 +211,7 @@ fn full_sort(index: &SearchIndex, filter: &[u8], knn: &Knn<'_>) -> Vec<Hit> {
     scored
         .into_iter()
         .take(knn.count)
-        .map(|(name, document, distance)| (name.clone(), document.order, distance.to_bits()))
+        .map(|(name, document, distance)| (name.to_vec(), document.order, distance.to_bits()))
         .collect()
 }
 
@@ -395,7 +457,7 @@ fn graph_full_sort(index: &SearchIndex, filter: &[u8], knn: &Knn<'_>) -> (Vec<Hi
         options.check_deadline().unwrap();
         let window = knn.ef.unwrap_or(vector.ef_search);
         candidates = graph
-            .nearest_with_deadline(&query, limit, window, options)
+            .nearest_with_deadline(&query, limit, window, None, options)
             .unwrap();
         windows += 1;
         let outside = knn.range.is_some_and(|(radius, epsilon)| {
@@ -412,7 +474,7 @@ fn graph_full_sort(index: &SearchIndex, filter: &[u8], knn: &Knn<'_>) -> (Vec<Hi
     let mut scored = candidates
         .into_iter()
         .filter_map(|(name, distance)| {
-            let (name, document) = index.data.docs.get_key_value(&name)?;
+            let (name, document) = index.data.docs.get_key_value(name)?;
             knn.range
                 .is_none_or(|(radius, _)| distance <= radius)
                 .then_some((name, document, distance))
@@ -427,7 +489,7 @@ fn graph_full_sort(index: &SearchIndex, filter: &[u8], knn: &Knn<'_>) -> (Vec<Hi
     let hits = scored
         .into_iter()
         .take(knn.count)
-        .map(|(name, document, distance)| (name.clone(), document.order, distance.to_bits()))
+        .map(|(name, document, distance)| (name.to_vec(), document.order, distance.to_bits()))
         .collect();
     (hits, windows, eligible)
 }
@@ -546,4 +608,76 @@ fn graph_vector_prefix_matches_old_candidates_after_filter_growth_and_ranges() {
             "the fixture must exercise selection before sorting"
         );
     }
+}
+
+#[test]
+fn committed_hash_columns_share_storage_and_follow_their_shard_cut() {
+    let (store, mut index) = fixture_with_algorithm(
+        DocumentKind::Hash,
+        Metric::L2,
+        Precision::Float32,
+        Algorithm::Hnsw,
+    );
+    let native = Native::new(&store);
+    let cache = store.search_cache();
+    let update = |index: &mut SearchIndex| {
+        index
+            .refresh_in(Some(cache), |stamps, visit| {
+                store.index_snapshot(stamps, visit)
+            })
+            .unwrap();
+    };
+    assert!(!index.is_current(cache));
+    for value in [1., 3.] {
+        let v = blob(Precision::Float32, &[value, 0.]);
+        native
+            .hset_multiple(b"d:1", &[(b"v", &v), (b"group", b"red")])
+            .unwrap();
+        assert!(!index.is_current(cache));
+        update(&mut index);
+        assert!(index.is_current(cache));
+        assert!(!index.is_current(ByteStore::new(4).search_cache()));
+        let doc = index.data.docs.values().next().unwrap();
+        assert!(doc.raw().is_none());
+        let hits = index.query(b"@group:{red}", None).unwrap();
+        assert_eq!(
+            hits[0].project(index.schema(), b"v").unwrap().as_deref(),
+            Some(v.as_slice())
+        );
+        // Same fields, new sequence. Do not build another point.
+        let inserts = index.data.mutable_graphs[&1].insertions();
+        native.hset(b"d:1", b"v", &v).unwrap();
+        update(&mut index);
+        assert_eq!(index.data.mutable_graphs[&1].insertions(), inserts);
+    }
+    index.data.stamps[0].deadline = Some(crate::time::Instant::now());
+    assert!(!index.is_current(cache));
+    update(&mut index);
+    assert!(index.is_current(cache));
+    index.invalidate_snapshot();
+    assert!(!index.is_current(cache));
+    native.del(b"d:1").unwrap();
+    update(&mut index);
+    assert_eq!(index.documents(), 0);
+}
+
+#[test]
+fn bulk_build_visits_each_slot_once_and_propagates_errors() {
+    use crate::native::ann::build_rows;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let visits = (0..8193).map(|_| AtomicUsize::new(0)).collect::<Vec<_>>();
+    build_rows(visits.len(), |i| {
+        visits[i].fetch_add(1, Ordering::Relaxed);
+        Ok(())
+    })
+    .unwrap();
+    assert!(visits.iter().all(|v| v.load(Ordering::Relaxed) == 1));
+    let err = build_rows(visits.len(), |i| {
+        if i == 4096 {
+            return Err(io::Error::other("bad slot"));
+        }
+        Ok(())
+    })
+    .unwrap_err();
+    assert_eq!(err.to_string(), "bad slot");
 }

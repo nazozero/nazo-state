@@ -51,7 +51,10 @@ impl DiskStore {
         self.read(|index| {
             let epoch = {
                 let mut watches = index.watches.lock();
-                watches.registrations.track_index();
+                if watches.registrations.index_epoch() == 0 {
+                    let epochs = std::sync::Arc::from([std::sync::atomic::AtomicU64::new(0)]);
+                    watches.registrations.track_index(&epochs, 0);
+                }
                 watches.registrations.index_epoch()
             };
             let now = Instant::now();

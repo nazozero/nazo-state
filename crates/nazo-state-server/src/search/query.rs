@@ -1106,17 +1106,6 @@ pub(super) fn apply_scorer(
         }
     }
 }
-pub(super) fn execute(
-    db: &impl Engine,
-    id: nazo_state::DatabaseId,
-    index: &mut SearchIndex,
-    c: Cursor<'_>,
-    v: RespVersion,
-    out: &mut Vec<u8>,
-    settings: &super::config::Settings,
-) -> io::Result<()> {
-    execute_profile(db, id, index, c, v, out, settings, None)
-}
 type PreparedQuery<'a> = (Options<'a>, Cow<'a, [u8]>, Option<Knn<'a>>, Vec<u8>);
 fn prepare<'a>(
     mut c: Cursor<'a>,
@@ -1197,7 +1186,7 @@ pub(super) fn cluster_plan(
 pub(super) fn execute_profile(
     db: &impl Engine,
     id: nazo_state::DatabaseId,
-    index: &mut SearchIndex,
+    index: &SearchIndex,
     c: Cursor<'_>,
     v: RespVersion,
     out: &mut Vec<u8>,
@@ -1207,23 +1196,10 @@ pub(super) fn execute_profile(
     execute_mode(db, id, index, c, v, out, settings, profile, None)
 }
 #[allow(clippy::too_many_arguments)]
-pub(super) fn execute_shard(
+pub(super) fn execute_mode(
     db: &impl Engine,
     id: nazo_state::DatabaseId,
-    index: &mut SearchIndex,
-    c: Cursor<'_>,
-    v: RespVersion,
-    out: &mut Vec<u8>,
-    settings: &super::config::Settings,
-    batch: &mut crate::search_cluster::query::Batch,
-) -> io::Result<()> {
-    execute_mode(db, id, index, c, v, out, settings, None, Some(batch))
-}
-#[allow(clippy::too_many_arguments)]
-fn execute_mode(
-    db: &impl Engine,
-    id: nazo_state::DatabaseId,
-    index: &mut SearchIndex,
+    index: &SearchIndex,
     c: Cursor<'_>,
     v: RespVersion,
     out: &mut Vec<u8>,

@@ -1,8 +1,11 @@
 //! A secondary index over Redis hash or JSON documents.
 mod embedded;
+#[cfg(not(target_family = "wasm"))]
+pub use super::ann::set_build_placement;
 pub use embedded::Indexes;
 pub mod expression;
 mod geometry;
+#[cfg(not(target_family = "wasm"))]
 mod graph;
 pub use geometry::Coordinates;
 pub mod order;
@@ -10,8 +13,14 @@ mod positions;
 mod projection;
 mod schema;
 pub use schema::{Filter, IndexOptions};
+#[cfg(not(target_family = "wasm"))]
 mod quantized;
-pub use quantized::Calibration;
+#[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum Calibration {
+    Centered(Vec<f32>),
+    Global(f32, f32),
+}
+
 mod scoring;
 mod selection;
 #[doc(hidden)]
@@ -382,6 +391,16 @@ impl Precision {
 }
 
 impl VectorField {
+    fn row_bytes(self) -> usize {
+        // Graph storage is charged on allocation. Only FLAT keeps the
+        // decoded coordinates on the document itself.
+        if self.algorithm == Algorithm::Flat {
+            self.dim * size_of::<f64>() + 2 * size_of::<usize>()
+        } else {
+            0
+        }
+    }
+
     fn json_vectors(
         self,
         field: usize,
@@ -426,7 +445,7 @@ impl VectorField {
                     shape_error()
                 });
             }
-            charge(bytes, 128 + self.dim * 12 + self.m * 16)?;
+            charge(bytes, self.row_bytes())?;
             coordinates.reserve(array.len());
             for (position, value) in array.iter().enumerate() {
                 coordinates.push(self.precision.json_value(value).ok_or_else(|| {
@@ -473,39 +492,42 @@ impl Metric {
     }
 }
 
-const INDEX_BUDGET: usize = 256 * 1024 * 1024;
-
 fn charge(used: &mut usize, amount: usize) -> io::Result<()> {
     *used = used
         .checked_add(amount)
-        .filter(|n| *n <= INDEX_BUDGET)
         .ok_or_else(|| invalid("ERR search index exceeds memory budget"))?;
     Ok(())
 }
+// A graph-only posting needs identity, deadlines and a sequence. Keep the
+// source fields and reverse postings together only on documents that use them.
+#[derive(Default)]
 struct DocumentMetadata {
+    display: Option<Box<[u8]>>,
+    length: usize,
+    field_deadline: Option<u64>,
+    // Graph fields transfer their coordinates to the index during refresh.
+    flat: Vec<(usize, Arc<[f64]>)>,
     score: f64,
     payload: Option<std::ops::Range<usize>>,
     missing: Vec<usize>,
     shapes: Vec<(usize, Arc<geometry::Shape>)>,
+    frequencies: BTreeMap<Vec<u8>, usize>,
+    raw: Option<Arc<[u8]>>,
+    fields: Vec<(Vec<u8>, Vec<u8>)>,
+    terms: Vec<(usize, Vec<u8>)>,
+    numbers: BTreeMap<usize, smallvec::SmallVec<[f64; 1]>>,
 }
 struct Document {
     extras: Option<Box<DocumentMetadata>>,
-    length: usize,
-    frequencies: BTreeMap<Vec<u8>, usize>,
     bytes: usize,
     shard: usize,
     source_shard: usize,
-    name: Vec<u8>,
-    raw: Arc<[u8]>,
     load_failed: std::sync::atomic::AtomicBool,
-    fields: Vec<(Vec<u8>, Vec<u8>)>,
-    terms: Vec<(usize, Vec<u8>)>,
-    // Dimension-sized rows, one per non-null JSONPath match (one for HASH).
-    vectors: BTreeMap<usize, Arc<[f64]>>,
-    numbers: BTreeMap<usize, smallvec::SmallVec<[f64; 1]>>,
     order: u64,
-    deadline: Option<Instant>,
-    field_deadline: Option<u64>,
+}
+struct ParsedDocument {
+    doc: Document,
+    vectors: smallvec::SmallVec<[(usize, Arc<[f64]>); 1]>,
 }
 #[derive(Clone, Copy)]
 enum TextToken {
@@ -513,9 +535,10 @@ enum TextToken {
     Stem,
     Expansion,
 }
-impl Document {
+impl DocumentMetadata {
     fn text_term(
         &mut self,
+        doc: &mut Document,
         field: usize,
         word: Vec<u8>,
         weight: f64,
@@ -532,39 +555,87 @@ impl Document {
         if matches!(origin, TextToken::Original) {
             self.length += frequency;
         }
-        charge(&mut self.bytes, 64 + word.len())?;
+        charge(&mut doc.bytes, 64 + word.len())?;
         *self.frequencies.entry(word.clone()).or_default() += frequency;
         self.terms.push((field, word));
         Ok(())
     }
+}
+
+impl Document {
+    fn fields(&self) -> &[(Vec<u8>, Vec<u8>)] {
+        self.extras.as_ref().map_or(&[], |x| &x.fields)
+    }
+
+    fn display<'a>(&'a self, source: &'a [u8]) -> &'a [u8] {
+        self.extras
+            .as_ref()
+            .and_then(|x| x.display.as_deref())
+            .unwrap_or_else(|| order::logical_key(source).unwrap_or(source))
+    }
+
+    fn length(&self) -> usize {
+        self.extras.as_ref().map_or(0, |x| x.length)
+    }
+
+    fn field_deadline(&self) -> Option<u64> {
+        self.extras.as_ref()?.field_deadline
+    }
+
+    fn flat_vector(&self, field: usize) -> Option<&Arc<[f64]>> {
+        self.extras
+            .as_ref()?
+            .flat
+            .iter()
+            .find(|(i, _)| *i == field)
+            .map(|(_, v)| v)
+    }
+
+    fn raw(&self) -> Option<&Arc<[u8]>> {
+        self.extras.as_ref()?.raw.as_ref()
+    }
+
+    fn same_projection(&self, raw: &[u8], sequence: u64) -> io::Result<bool> {
+        // Every recapture gets a new sequence, even for a same-key update.
+        let Some(stored) = &self.extras else {
+            return Ok(self.order == sequence);
+        };
+        if stored.raw.is_none() && stored.fields.is_empty() {
+            return Ok(self.order == sequence);
+        }
+        if let Some(previous) = &stored.raw {
+            return Ok(previous.as_ref() == raw);
+        }
+        if !projection::is_projection(raw) {
+            return Ok(false);
+        }
+        let columns = projection::columns(raw)?;
+        Ok(columns.len() == stored.fields.len()
+            && columns.iter().enumerate().all(|(i, column)| {
+                column.index == i && column.expires.is_none() && column.value == stored.fields[i].1
+            }))
+    }
+
     fn docscore(&self) -> f64 {
         self.extras.as_ref().map_or(1., |extras| extras.score)
     }
     fn payload(&self) -> Option<&[u8]> {
-        self.extras
-            .as_ref()?
-            .payload
-            .clone()
-            .map(|range| &self.raw[range])
-    }
-    fn missing(&self) -> &[usize] {
-        self.extras.as_ref().map_or(&[], |extras| &extras.missing)
-    }
-    fn shapes(&self) -> &[(usize, Arc<geometry::Shape>)] {
-        self.extras.as_ref().map_or(&[], |extras| &extras.shapes)
+        let range = self.extras.as_ref()?.payload.clone()?;
+        Some(&self.raw()?[range])
     }
 }
 
 #[derive(Default)]
 struct Data {
     length: usize,
-    docs: BTreeMap<Vec<u8>, Document>,
+    // Physical keys are shared with graph nodes and, normally, the displayed key.
+    docs: hashbrown::HashMap<Arc<[u8]>, Box<Document>, ahash::RandomState>,
     // Failed revisions are remembered like successful revisions: an unrelated
     // write in their shard must not reparse them or report another failure.
     rejected: BTreeMap<Vec<u8>, RejectedDocument>,
     // Cursors keep document IDs across key moves. Build this directory only
     // when a suspended pipeline needs to resolve those IDs again.
-    sequences: Option<BTreeMap<u64, Vec<u8>>>,
+    sequences: Option<BTreeMap<u64, Arc<[u8]>>>,
     numbers: BTreeMap<(usize, u64), BTreeSet<Vec<u8>>>,
     geometry: BTreeMap<usize, geometry::Index>,
     terms: BTreeMap<(usize, Vec<u8>), BTreeSet<Vec<u8>>>,
@@ -572,9 +643,55 @@ struct Data {
     // One count per global TEXT term avoids rebuilding cross-field unions for
     // every BM25 leaf. Per-document frequencies already deduplicate fields.
     term_documents: BTreeMap<Vec<u8>, usize>,
+    #[cfg(not(target_family = "wasm"))]
     mutable_graphs: BTreeMap<usize, graph::Graph>,
     stamps: Vec<ShardStamp>,
+    memory: IndexMemory,
+}
+
+// Follows the posting lists through schema replacement, failed refresh and DROP.
+#[derive(Default)]
+struct IndexMemory {
     bytes: usize,
+    owner: Option<Arc<crate::byte_memory::Totals>>,
+}
+
+impl IndexMemory {
+    fn charge(&mut self, amount: usize) -> io::Result<()> {
+        let mut next = self.bytes;
+        charge(&mut next, amount)?;
+        if self
+            .owner
+            .as_ref()
+            .is_some_and(|store| !store.reserve_index(amount))
+        {
+            return Err(invalid("ERR search index exceeds memory budget"));
+        }
+        self.bytes = next;
+        Ok(())
+    }
+    fn resize(&mut self, before: usize, after: usize) -> io::Result<()> {
+        match after.cmp(&before) {
+            std::cmp::Ordering::Greater => self.charge(after - before)?,
+            std::cmp::Ordering::Less => self.release(before - after),
+            std::cmp::Ordering::Equal => {}
+        }
+        Ok(())
+    }
+    fn release(&mut self, amount: usize) {
+        self.bytes -= amount;
+        if amount != 0
+            && let Some(store) = &self.owner
+        {
+            store.resident_delta(amount.wrapping_neg());
+        }
+    }
+}
+
+impl Drop for IndexMemory {
+    fn drop(&mut self) {
+        self.release(self.bytes);
+    }
 }
 struct RejectedDocument {
     shard: usize,
@@ -582,7 +699,6 @@ struct RejectedDocument {
     sequence: u64,
     display: Vec<u8>,
     raw: Arc<[u8]>,
-    deadline: Option<Instant>,
     field_deadline: Option<u64>,
 }
 impl RejectedDocument {
@@ -592,6 +708,7 @@ impl RejectedDocument {
 }
 
 pub struct SearchIndex {
+    external_content: bool,
     schema: Schema,
     data: Data,
     counters: statistics::Counters,
@@ -828,6 +945,12 @@ fn json_expression(
 }
 
 impl SearchMatch<'_> {
+    /// Non-sortable HASH vectors can be fetched by their physical key
+    /// instead of retaining a second copy for aggregation.
+    pub fn needs_content(&self) -> bool {
+        self.fields.is_empty() && self.projection.is_none() && self.json_source.is_none()
+    }
+
     pub fn load_failed(&self) -> bool {
         self.failed.load(std::sync::atomic::Ordering::Relaxed)
     }
@@ -1221,7 +1344,8 @@ impl SearchIndex {
         {
             self.counters = std::mem::take(&mut previous.counters);
         }
-        if self.schema.identity == previous.schema.identity
+        if self.external_content == previous.external_content
+            && self.schema.identity == previous.schema.identity
             && self.schema.incarnation == previous.schema.incarnation
             && self.schema.source == previous.schema.source
             && self.schema.prefixes == previous.schema.prefixes
@@ -1238,6 +1362,18 @@ impl SearchIndex {
     /// Retain indexed facts while changing to a different snapshot provider.
     pub fn invalidate_snapshot(&mut self) {
         self.data.stamps.clear();
+    }
+
+    /// For callers that fetch result content from the source HASH. A plain
+    /// non-sortable vector needs coordinates for scoring, but no stored reply
+    /// bytes. The standalone index keeps returning borrowed fields as before.
+    pub fn with_content_loader(schema: Schema) -> io::Result<Self> {
+        let mut index = Self::new(schema)?;
+        index.external_content = index.schema.source == DocumentKind::Hash
+            && index.schema.fields.iter().all(|f| {
+                !f.options.sortable && !f.options.noindex && matches!(f.kind, FieldKind::Vector(_))
+            });
+        Ok(index)
     }
 
     pub fn new(schema: Schema) -> io::Result<Self> {
@@ -1306,6 +1442,7 @@ impl SearchIndex {
             .map(|s| text::lowercase(s))
             .collect();
         Ok(Self {
+            external_content: false,
             stemmer,
             stopwords,
             synonym_groups,
@@ -1338,9 +1475,10 @@ impl SearchIndex {
     fn parse_document(
         &self,
         shard: usize,
+        source: &[u8],
         name: &[u8],
         raw: Arc<[u8]>,
-    ) -> io::Result<(Option<Document>, Vec<statistics::Rejection>)> {
+    ) -> io::Result<(Option<ParsedDocument>, Vec<statistics::Rejection>)> {
         if raw.len() > 8 * 1024 * 1024 {
             return Err(invalid("ERR document exceeds search index limit"));
         }
@@ -1362,24 +1500,26 @@ impl SearchIndex {
         };
         let mut doc = Document {
             extras: None,
-            length: 0,
-            frequencies: BTreeMap::new(),
-            bytes: 256 + raw.len() * 2 + name.len(),
+            bytes: size_of::<Document>() + raw.len() * 2 + source.len() + 2 * size_of::<usize>(),
             shard,
             source_shard: shard,
-            name: name.to_vec(),
-            raw: Arc::clone(&raw),
             load_failed: std::sync::atomic::AtomicBool::new(false),
-            fields: Vec::new(),
-            terms: Vec::new(),
-            vectors: BTreeMap::new(),
-            numbers: BTreeMap::new(),
             order: 0,
-            deadline: None,
-            field_deadline: None,
         };
+
         let indexing = projection::indexing_options(&raw)?;
         let columns = projection::columns(&raw)?;
+
+        // Full positional correspondence makes byte-for-byte comparison
+        // possible without retaining the second copy of a HASH vector.
+        let plain = self.schema.source == DocumentKind::Hash
+            && columns.len() == self.schema.fields.len()
+            && columns.iter().enumerate().all(|(i, c)| {
+                c.index == i
+                    && c.expires.is_none()
+                    && !matches!(self.schema.fields[i].kind, FieldKind::Text)
+            });
+        let load_vector = self.external_content && plain;
         let metadata = columns
             .iter()
             .find(|column| column.index == projection::METADATA)
@@ -1396,7 +1536,8 @@ impl SearchIndex {
         let document_stemmer = stemmer.as_ref().unwrap_or(&self.stemmer);
         let mut warnings = Vec::new();
         let mut extras = DocumentMetadata {
-            shapes: Vec::new(),
+            display: (order::logical_key(source).unwrap_or(source) != name)
+                .then(|| Box::from(name)),
             score: metadata.as_ref().map_or(1., |metadata| metadata.score),
             payload: metadata
                 .as_ref()
@@ -1412,7 +1553,14 @@ impl SearchIndex {
                 .enumerate()
                 .filter_map(|(i, field)| field.options.index_missing.then_some(i))
                 .collect(),
+            ..Default::default()
         };
+        let mut vectors = smallvec::SmallVec::new();
+        if !load_vector {
+            extras
+                .fields
+                .reserve_exact(columns.len().min(self.schema.fields.len()));
+        }
         for column in columns {
             let i = column.index;
             if i == projection::METADATA {
@@ -1428,7 +1576,8 @@ impl SearchIndex {
                     let term = [b"~".as_slice(), group.as_slice()].concat();
                     charge(&mut doc.bytes, count.saturating_mul(term.len() + 64))?;
                     for _ in 0..count {
-                        doc.text_term(
+                        extras.text_term(
+                            &mut doc,
                             field,
                             term.clone(),
                             self.schema.fields[field].options.weight,
@@ -1444,8 +1593,21 @@ impl SearchIndex {
             if column.expires.is_some_and(|at| at < now) {
                 continue;
             }
-            doc.field_deadline = doc.field_deadline.into_iter().chain(column.expires).min();
+            extras.field_deadline = extras
+                .field_deadline
+                .into_iter()
+                .chain(column.expires)
+                .min();
             extras.missing.retain(|&field| field != i);
+            let mut add_vector = |v: VectorField, coordinates: Arc<[f64]>| {
+                // DiskANN requires native threads. Wasm keeps exact coordinates.
+                if cfg!(target_family = "wasm") || v.algorithm == Algorithm::Flat {
+                    extras.flat.push((i, coordinates));
+                } else {
+                    vectors.push((i, coordinates));
+                }
+            };
+
             let mut strings = Vec::new();
             if self.schema.source == DocumentKind::Json {
                 let values = projection::json_values(column.value)?;
@@ -1456,14 +1618,14 @@ impl SearchIndex {
                     Value::String(s) => s.as_bytes().to_vec(),
                     value => value.to_string().into_bytes(),
                 };
-                doc.fields.push((field.source.clone(), display));
+                extras.fields.push((field.source.clone(), display));
                 if field.options.noindex {
                     continue;
                 }
                 if let FieldKind::Vector(v) = field.kind {
                     let coordinates = v.json_vectors(i, &values, &mut doc.bytes)?;
                     if !coordinates.is_empty() {
-                        doc.vectors.insert(i, coordinates.into());
+                        add_vector(v, coordinates.into());
                     }
                     continue;
                 }
@@ -1501,15 +1663,16 @@ impl SearchIndex {
                     }
                 }
             } else {
-                if !doc.fields.iter().any(|(name, _)| *name == field.source) {
-                    doc.fields
+                if !load_vector && !extras.fields.iter().any(|(name, _)| *name == field.source) {
+                    extras
+                        .fields
                         .push((field.source.clone(), column.value.to_vec()));
                 }
                 if field.options.noindex {
                     continue;
                 }
                 if let FieldKind::Vector(v) = field.kind {
-                    charge(&mut doc.bytes, 128 + v.dim * 12 + v.m * 16)?;
+                    charge(&mut doc.bytes, v.row_bytes())?;
                     let Some(vector) = v.precision.decode(column.value, v.dim) else {
                         return Err(statistics::rejected(
                             i,
@@ -1520,7 +1683,7 @@ impl SearchIndex {
                             ),
                         ));
                     };
-                    doc.vectors.insert(i, vector.into());
+                    add_vector(v, vector.into());
                     continue;
                 }
                 strings.push(column.value.to_vec());
@@ -1530,7 +1693,8 @@ impl SearchIndex {
                     FieldKind::Text => {
                         if value.is_empty() && field.options.index_empty {
                             charge(&mut doc.bytes, 128 + name.len())?;
-                            doc.text_term(
+                            extras.text_term(
+                                &mut doc,
                                 i,
                                 Vec::new(),
                                 field.options.weight,
@@ -1552,7 +1716,8 @@ impl SearchIndex {
                                 && let Some(phonetic) = text::phonetic(&term)
                             {
                                 charge(&mut doc.bytes, 128 + name.len() + phonetic.len() * 2)?;
-                                doc.text_term(
+                                extras.text_term(
+                                    &mut doc,
                                     i,
                                     phonetic,
                                     field.options.weight,
@@ -1565,9 +1730,21 @@ impl SearchIndex {
                                 && stem[1..] != term
                             {
                                 charge(&mut doc.bytes, 128 + name.len() + stem.len() * 2)?;
-                                doc.text_term(i, stem, field.options.weight, TextToken::Stem)?;
+                                extras.text_term(
+                                    &mut doc,
+                                    i,
+                                    stem,
+                                    field.options.weight,
+                                    TextToken::Stem,
+                                )?;
                             }
-                            doc.text_term(i, term, field.options.weight, TextToken::Original)?;
+                            extras.text_term(
+                                &mut doc,
+                                i,
+                                term,
+                                field.options.weight,
+                                TextToken::Original,
+                            )?;
                         }
                     }
                     FieldKind::Tag(sep) => {
@@ -1577,7 +1754,7 @@ impl SearchIndex {
                             .filter(|s| !s.is_empty() || field.options.index_empty)
                         {
                             charge(&mut doc.bytes, 128 + name.len() + tag.len() * 2)?;
-                            doc.terms.push((
+                            extras.terms.push((
                                 i,
                                 if field.options.case_sensitive {
                                     tag.to_vec()
@@ -1598,12 +1775,12 @@ impl SearchIndex {
                             ));
                         };
                         charge(&mut doc.bytes, 128 + name.len())?;
-                        doc.numbers.entry(i).or_default().push(n);
+                        extras.numbers.entry(i).or_default().push(n);
                     }
                     FieldKind::Geo => {
                         let point = search_geo_point(&value, i)?;
                         charge(&mut doc.bytes, 128 + name.len())?;
-                        doc.numbers.entry(i).or_default().push(point.score());
+                        extras.numbers.entry(i).or_default().push(point.score());
                     }
                     FieldKind::GeoShape(coordinates) => {
                         if !warnings.is_empty() {
@@ -1632,17 +1809,30 @@ impl SearchIndex {
             // keeps earlier postings and full-text terms, but later non-text
             // fields were never published. Their sortable source columns and
             // missing-field records still belong to the admitted document.
-            doc.numbers.retain(|&field, _| field < failure.field);
-            doc.vectors.retain(|&field, _| field < failure.field);
-            doc.terms.retain(|(field, _)| {
+            extras.numbers.retain(|&field, _| field < failure.field);
+            vectors.retain(|(field, _)| *field < failure.field);
+            extras.flat.retain(|(field, _)| *field < failure.field);
+            extras.terms.retain(|(field, _)| {
                 *field < failure.field || matches!(self.schema.fields[*field].kind, FieldKind::Text)
             });
         }
-        for values in doc.numbers.values_mut() {
+        for values in extras.numbers.values_mut() {
             values.sort_unstable_by(f64::total_cmp);
             values.dedup_by(|left, right| *left == *right);
         }
-        if (extras.score as f32).to_bits() != 1f32.to_bits()
+        if load_vector {
+            doc.bytes -= raw.len() * 2;
+        } else if plain && extras.fields.len() == self.schema.fields.len() {
+            doc.bytes -= raw.len();
+        } else {
+            extras.raw = Some(raw);
+        }
+        extras.terms.sort_unstable();
+        extras.terms.dedup();
+        if !load_vector
+            || extras.display.is_some()
+            || !extras.flat.is_empty()
+            || (extras.score as f32).to_bits() != 1f32.to_bits()
             || extras.payload.is_some()
             || !extras.missing.is_empty()
             || !extras.shapes.is_empty()
@@ -1650,6 +1840,8 @@ impl SearchIndex {
             charge(
                 &mut doc.bytes,
                 std::mem::size_of::<DocumentMetadata>()
+                    + extras.display.as_deref().map_or(0, <[u8]>::len)
+                    + extras.flat.capacity() * size_of::<(usize, Arc<[f64]>)>()
                     + extras.missing.capacity() * std::mem::size_of::<usize>()
                     + extras.shapes.capacity()
                         * std::mem::size_of::<(usize, Arc<geometry::Shape>)>()
@@ -1657,9 +1849,7 @@ impl SearchIndex {
             )?;
             doc.extras = Some(Box::new(extras));
         }
-        doc.terms.sort_unstable();
-        doc.terms.dedup();
-        Ok((Some(doc), warnings))
+        Ok((Some(ParsedDocument { doc, vectors }), warnings))
     }
 
     /// Refresh from an atomic source snapshot. Cross-shard comparisons, decoding,
@@ -1668,46 +1858,107 @@ impl SearchIndex {
         &mut self,
         snapshot: impl FnOnce(&[ShardStamp], &mut ShardVisit<'_>) -> io::Result<Vec<ShardStamp>>,
     ) -> io::Result<()> {
+        self.refresh_in(None, snapshot)
+    }
+
+    /// A read can share the current index until its store, source revisions
+    /// or earliest source deadline changes. Staged snapshots never qualify.
+    pub fn is_current(&self, cache: &order::Cache) -> bool {
+        !self.calibration_dirty
+            && self.garbage.is_empty()
+            && self
+                .data
+                .memory
+                .owner
+                .as_ref()
+                .is_some_and(|owner| Arc::ptr_eq(owner, &cache.totals))
+            && cache.current(&self.data.stamps)
+    }
+
+    /// Bind derived data to its source store, including on lazy rebuilds.
+    pub fn refresh_in(
+        &mut self,
+        cache: Option<&order::Cache>,
+        snapshot: impl FnOnce(&[ShardStamp], &mut ShardVisit<'_>) -> io::Result<Vec<ShardStamp>>,
+    ) -> io::Result<()> {
+        if let Some(cache) = cache
+            && self
+                .data
+                .memory
+                .owner
+                .as_ref()
+                .is_none_or(|owner| !Arc::ptr_eq(owner, &cache.totals))
+        {
+            self.data = Data::default();
+            self.data.memory.owner = Some(cache.totals.clone());
+        }
+        enum Projection {
+            Cached(Arc<[u8]>),
+            Owned(Arc<[u8]>),
+            Batch(std::ops::Range<usize>),
+        }
         struct Pending {
             shard: usize,
-            source: Vec<u8>,
-            display: Vec<u8>,
-            projection: Arc<[u8]>,
+            display: Option<Box<[u8]>>,
+            projection: Projection,
             sequence: u64,
         }
-        struct Source {
-            shard: usize,
-            deadline: Option<Instant>,
-            field_deadline: Option<u64>,
+        // The source and its posting may arrive in either order and from different shards.
+        #[derive(Default)]
+        struct Capture {
+            live: Option<(usize, Option<u64>)>,
+            posting: Option<Pending>,
         }
         let now = crate::time::SystemTime::now()
             .duration_since(crate::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis()
             .min(u64::MAX as u128) as u64;
-        let mut changes = BTreeMap::<Vec<u8>, Pending>::new();
-        let mut sources = BTreeMap::<Vec<u8>, Source>::new();
-        let mut seen = BTreeSet::new();
+        let mut rows = hashbrown::HashMap::<Vec<u8>, Capture, ahash::RandomState>::default();
         let mut shards = BTreeSet::new();
-        let mut charged = 0usize;
+        // Shards arrive out of order, but we apply postings in sequence order.
+        // Release each group of projections as its coordinates enter the index.
+        const GROUP: u64 = 32 * 1024;
+        let bulk = self.external_content && self.data.docs.is_empty();
+        let mut batches = BTreeMap::<u64, Vec<u8>>::new();
+        let mut scratch = IndexMemory {
+            owner: self.data.memory.owner.clone(),
+            bytes: 0,
+        };
         let stamps = snapshot(&self.data.stamps, &mut |id, row| {
             let Some(row) = row else {
                 shards.insert(id);
                 return Ok(false);
             };
             if order::visit(row.key, row.value, &self.schema.identity, |record| {
-                let source = record.source.to_vec();
-                seen.insert(source.clone());
-                changes.insert(
-                    source.clone(),
-                    Pending {
-                        shard: id,
-                        source,
-                        display: record.display.to_vec(),
-                        projection: Arc::from(record.projection),
-                        sequence: record.sequence,
-                    },
-                );
+                let projection = if bulk {
+                    let batch = batches.entry(record.sequence / GROUP).or_default();
+                    let start = batch.len();
+                    let need = start + record.projection.len();
+                    if need > batch.capacity() {
+                        // Concurrent growth across many groups can leave all old
+                        // allocations resident until long after the refresh.
+                        let capacity = (batch.capacity() * 2).max(need);
+                        scratch.charge(capacity)?;
+                        let mut next = Vec::with_capacity(capacity);
+                        next.extend_from_slice(batch);
+                        scratch.release(batch.capacity());
+                        crate::ByteStore::discard_vec_pages(std::mem::replace(batch, next));
+                    }
+                    batch.extend_from_slice(record.projection);
+                    Projection::Batch(start..batch.len())
+                } else {
+                    scratch.charge(record.projection.len())?;
+                    Projection::Owned(Arc::from(record.projection))
+                };
+                rows.entry_ref(record.source).or_default().posting = Some(Pending {
+                    shard: id,
+                    display: (order::logical_key(record.source) != Some(record.display))
+                        .then(|| record.display.into()),
+                    projection,
+                    sequence: record.sequence,
+                });
+                Ok(())
             })? {
                 return Ok(false);
             }
@@ -1728,60 +1979,57 @@ impl SearchIndex {
             if !kind {
                 return Ok(false);
             }
-            charge(&mut charged, row.key.len() + 64)?;
-            sources.insert(
-                row.key.to_vec(),
-                Source {
-                    shard: id,
-                    deadline: row.deadline,
-                    field_deadline: row.field_deadline,
-                },
-            );
+            scratch.charge(row.key.len() + 64)?;
+            rows.entry_ref(row.key).or_default().live = Some((id, row.field_deadline));
             Ok(true)
         })?;
         if shards.is_empty() {
             return Ok(());
         }
-        let mut deletes: Vec<_> = self
-            .data
-            .docs
-            .iter()
-            .filter(|(source, doc)| {
-                (shards.contains(&doc.shard) && !seen.contains(*source))
-                    || (shards.contains(&doc.source_shard) && !sources.contains_key(*source))
-            })
-            .map(|(source, _)| source.clone())
-            .collect();
-        deletes.extend(
-            self.data
-                .rejected
-                .iter()
-                .filter(|(source, doc)| {
-                    (shards.contains(&doc.shard) && !seen.contains(*source))
-                        || (shards.contains(&doc.source_shard) && !sources.contains_key(*source))
-                })
-                .map(|(source, _)| source.clone()),
-        );
-        // Source expirations can invalidate columns without changing the metadata
-        // shard. Decode the same committed projection at the new command time.
+        let mut deletes = Vec::new();
+        // Re-evaluate expired columns even when only the source shard changed.
+        let mut observe = |row: Option<&Capture>,
+                           source: &[u8],
+                           shard: usize,
+                           source_shard: usize,
+                           deadline: Option<u64>| {
+            if (shards.contains(&shard) && row.as_ref().is_none_or(|r| r.posting.is_none()))
+                || (shards.contains(&source_shard) && row.as_ref().is_none_or(|r| r.live.is_none()))
+            {
+                deletes.push(source.to_vec());
+                return false;
+            }
+            deadline.is_some_and(|at| at < now)
+                && row.is_some_and(|r| r.live.is_some() && r.posting.is_none())
+        };
         for (source, doc) in &self.data.docs {
-            if sources.contains_key(source) && doc.field_deadline.is_some_and(|at| at < now) {
-                changes.entry(source.clone()).or_insert_with(|| Pending {
+            if observe(
+                rows.get(source.as_ref() as &[u8]),
+                source,
+                doc.shard,
+                doc.source_shard,
+                doc.field_deadline(),
+            ) {
+                rows.get_mut(source.as_ref()).unwrap().posting = Some(Pending {
                     shard: doc.shard,
-                    source: source.clone(),
-                    display: doc.name.clone(),
-                    projection: Arc::clone(&doc.raw),
+                    display: Some(doc.display(source).into()),
+                    projection: Projection::Cached(Arc::clone(doc.raw().unwrap())),
                     sequence: doc.order,
                 });
             }
         }
         for (source, doc) in &self.data.rejected {
-            if sources.contains_key(source) && doc.field_deadline.is_some_and(|at| at < now) {
-                changes.entry(source.clone()).or_insert_with(|| Pending {
+            if observe(
+                rows.get(source.as_ref() as &[u8]),
+                source,
+                doc.shard,
+                doc.source_shard,
+                doc.field_deadline,
+            ) {
+                rows.get_mut(source).unwrap().posting = Some(Pending {
                     shard: doc.shard,
-                    source: source.clone(),
-                    display: doc.display.clone(),
-                    projection: Arc::clone(&doc.raw),
+                    display: Some(doc.display.as_slice().into()),
+                    projection: Projection::Cached(Arc::clone(&doc.raw)),
                     sequence: doc.sequence,
                 });
             }
@@ -1798,29 +2046,69 @@ impl SearchIndex {
                 self.remove(&source)?;
                 self.garbage.push(source);
             }
-            let mut changes: Vec<_> = changes.into_values().collect();
-            changes.sort_by(|a, b| a.sequence.cmp(&b.sequence).then(a.source.cmp(&b.source)));
-            for change in changes {
-                let old = self.data.docs.get(&change.source);
-                let rejected = self.data.rejected.get(&change.source);
-                let live = sources
-                    .get(&change.source)
-                    .map(|source| (source.shard, source.deadline, source.field_deadline))
+            let mut changes = Vec::new();
+            if bulk {
+                changes.reserve_exact(rows.values().filter(|r| r.posting.is_some()).count());
+            }
+            for (source, row) in rows {
+                if let Some(posting) = row.posting {
+                    changes.push((source, posting, row.live));
+                } else if let Some((shard, _)) = row.live {
+                    if let Some(doc) = self.data.docs.get_mut(source.as_slice()) {
+                        doc.source_shard = shard;
+                    }
+                    if let Some(doc) = self.data.rejected.get_mut(&source) {
+                        doc.source_shard = shard;
+                    }
+                }
+            }
+            changes.sort_unstable_by(|(ka, a, _), (kb, b, _)| {
+                a.sequence.cmp(&b.sequence).then(ka.cmp(kb))
+            });
+            // Collect only DiskANN slot numbers, never a second vector buffer.
+            #[cfg(not(target_family = "wasm"))]
+            let mut links =
+                (changes.len() >= 8192).then(|| vec![Vec::new(); self.schema.fields.len()]);
+            let mut batch = Vec::new();
+            let mut group = None;
+            for (source, change, live) in changes {
+                if let Projection::Owned(raw) = &change.projection {
+                    scratch.release(raw.len());
+                }
+                let old = self.data.docs.get(source.as_slice());
+                let rejected = self.data.rejected.get(&source);
+                let live = live
                     .or_else(|| {
                         old.filter(|doc| !shards.contains(&doc.source_shard))
-                            .map(|doc| (doc.source_shard, doc.deadline, doc.field_deadline))
+                            .map(|doc| (doc.source_shard, doc.field_deadline()))
                     })
                     .or_else(|| {
                         rejected
                             .filter(|doc| !shards.contains(&doc.source_shard))
-                            .map(|doc| (doc.source_shard, doc.deadline, doc.field_deadline))
+                            .map(|doc| (doc.source_shard, doc.field_deadline))
                     });
-                let Some((source_shard, deadline, field_deadline)) = live else {
-                    self.remove(&change.source)?;
-                    self.garbage.push(change.source);
+                let Some((source_shard, field_deadline)) = live else {
+                    self.remove(&source)?;
+                    self.garbage.push(source);
                     continue;
                 };
-                let raw = change.projection;
+                let display = change
+                    .display
+                    .as_deref()
+                    .unwrap_or_else(|| order::logical_key(&source).unwrap_or(&source));
+                let raw = match change.projection {
+                    Projection::Owned(raw) | Projection::Cached(raw) => raw,
+                    Projection::Batch(range) => {
+                        let id = change.sequence / GROUP;
+                        if group != Some(id) {
+                            scratch.release(batch.capacity());
+                            crate::ByteStore::discard_vec_pages(batch);
+                            batch = batches.remove(&id).unwrap();
+                            group = Some(id);
+                        }
+                        Arc::from(&batch[range])
+                    }
+                };
                 if rejected.is_some_and(|old| {
                     old.sequence == change.sequence
                         && old.raw == raw
@@ -1828,9 +2116,10 @@ impl SearchIndex {
                 }) {
                     continue;
                 }
-                if let Some(doc) = self.data.docs.get_mut(&change.source)
-                    && doc.raw == raw
-                    && doc.field_deadline.is_none_or(|at| at >= now)
+                if let Some(doc) = self.data.docs.get_mut(source.as_slice())
+                    && doc.display(&source) == display
+                    && doc.same_projection(&raw, change.sequence)?
+                    && doc.field_deadline().is_none_or(|at| at >= now)
                 {
                     if doc.order != change.sequence
                         && let Some(sequences) = &mut self.data.sequences
@@ -1840,26 +2129,27 @@ impl SearchIndex {
                     }
                     doc.shard = change.shard;
                     doc.source_shard = source_shard;
-                    doc.deadline = deadline;
-                    doc.name = change.display;
                     doc.load_failed.store(
                         failed.contains(&change.sequence),
                         std::sync::atomic::Ordering::Relaxed,
                     );
-                    doc.order = change.sequence;
-                    self.counters.max_id = self.counters.max_id.max(doc.order);
-                    for graph in self.data.mutable_graphs.values_mut() {
-                        graph.set_sequence(&change.source, change.sequence);
+                    if doc.order != change.sequence {
+                        doc.order = change.sequence;
+                        self.counters.max_id = self.counters.max_id.max(doc.order);
+                        #[cfg(not(target_family = "wasm"))]
+                        for graph in self.data.mutable_graphs.values_mut() {
+                            graph.set_sequence(&source, change.sequence);
+                        }
                     }
                     continue;
                 }
                 let started = Instant::now();
                 let mut rejected = false;
                 let parsed =
-                    match self.parse_document(change.shard, &change.display, Arc::clone(&raw)) {
+                    match self.parse_document(change.shard, &source, display, Arc::clone(&raw)) {
                         Ok((parsed, warnings)) => {
                             for warning in warnings {
-                                self.counters.reject(&change.display, warning);
+                                self.counters.reject(display, warning);
                             }
                             parsed
                         }
@@ -1869,15 +2159,17 @@ impl SearchIndex {
                                 .unwrap()
                                 .downcast::<statistics::Rejection>()
                                 .unwrap();
-                            self.counters.reject(&change.display, error);
+                            self.counters.reject(display, error);
                             rejected = true;
                             None
                         }
                         Err(error) => return Err(error),
                     };
-                self.remove(&change.source)?;
-                if let Some(mut doc) = parsed {
-                    charge(&mut self.data.bytes, doc.bytes)?;
+                self.remove(&source)?;
+                if let Some(ParsedDocument { mut doc, vectors }) = parsed {
+                    #[cfg(target_family = "wasm")]
+                    debug_assert!(vectors.is_empty());
+                    self.data.memory.charge(doc.bytes)?;
                     doc.order = change.sequence;
                     self.counters.max_id = self.counters.max_id.max(doc.order);
                     doc.load_failed.store(
@@ -1885,91 +2177,103 @@ impl SearchIndex {
                         std::sync::atomic::Ordering::Relaxed,
                     );
                     doc.source_shard = source_shard;
-                    doc.deadline = deadline;
-                    for (idx, vector) in &mut doc.vectors {
-                        let FieldKind::Vector(v) = self.schema.fields[*idx].kind else {
+                    let identity: Arc<[u8]> = Arc::from(source.as_slice());
+                    #[cfg(not(target_family = "wasm"))]
+                    for (idx, vector) in vectors {
+                        let FieldKind::Vector(v) = self.schema.fields[idx].kind else {
                             unreachable!()
                         };
-                        if v.algorithm != Algorithm::Flat {
-                            self.data
-                                .mutable_graphs
-                                .entry(*idx)
-                                .or_insert_with(|| {
-                                    graph::Graph::new(v, self.schema.models.get(idx).cloned())
-                                })
-                                .add(&change.source, std::mem::take(vector), doc.order);
+                        let graph = self.data.mutable_graphs.entry(idx).or_insert_with(|| {
+                            graph::Graph::new(v, self.schema.models.get(&idx).cloned())
+                        });
+                        let before = graph.storage_bytes();
+                        let mut slots = links.as_mut().map(|all| &mut all[idx]);
+                        let reserved = slots.as_ref().map_or(0, |s| s.capacity());
+                        graph.add_document(&identity, vector, doc.order, slots.as_deref_mut())?;
+                        if let Some(slots) = slots
+                            && slots.capacity() != reserved
+                        {
+                            scratch.charge((slots.capacity() - reserved) * size_of::<u32>())?;
                         }
+                        self.data.memory.resize(before, graph.storage_bytes())?;
                     }
-                    for (&i, values) in &doc.numbers {
-                        for &n in values {
-                            self.data
-                                .numbers
-                                .entry((i, selection::numeric_key(n)))
-                                .or_default()
-                                .insert(change.source.clone());
-                        }
-                    }
-                    for (field, shape) in doc.shapes() {
-                        self.data
-                            .geometry
-                            .entry(*field)
-                            .or_default()
-                            .insert(&change.source, shape);
-                    }
-                    for &field in doc.missing() {
-                        self.data
-                            .missing
-                            .entry(field)
-                            .or_default()
-                            .insert(change.source.clone());
-                    }
-                    for term in &doc.terms {
-                        self.data
-                            .terms
-                            .entry(term.clone())
-                            .or_default()
-                            .insert(change.source.clone());
-                    }
-                    for word in doc.frequencies.keys() {
-                        use std::collections::btree_map::Entry;
-                        match self.data.term_documents.entry(word.clone()) {
-                            Entry::Vacant(entry) => {
-                                charge(&mut self.data.bytes, 64 + word.len())?;
-                                entry.insert(1);
+                    if let Some(extras) = &doc.extras {
+                        for (&i, values) in &extras.numbers {
+                            for &n in values {
+                                self.data
+                                    .numbers
+                                    .entry((i, selection::numeric_key(n)))
+                                    .or_default()
+                                    .insert(source.clone());
                             }
-                            Entry::Occupied(mut entry) => *entry.get_mut() += 1,
+                        }
+                        for (field, shape) in &extras.shapes {
+                            self.data
+                                .geometry
+                                .entry(*field)
+                                .or_default()
+                                .insert(&source, shape);
+                        }
+                        for &field in &extras.missing {
+                            self.data
+                                .missing
+                                .entry(field)
+                                .or_default()
+                                .insert(source.clone());
+                        }
+                        for term in &extras.terms {
+                            self.data
+                                .terms
+                                .entry(term.clone())
+                                .or_default()
+                                .insert(source.clone());
+                        }
+                        for word in extras.frequencies.keys() {
+                            use std::collections::btree_map::Entry;
+                            match self.data.term_documents.entry(word.clone()) {
+                                Entry::Vacant(entry) => {
+                                    self.data.memory.charge(64 + word.len())?;
+                                    entry.insert(1);
+                                }
+                                Entry::Occupied(mut entry) => *entry.get_mut() += 1,
+                            }
                         }
                     }
-                    self.data.length += doc.length;
+                    self.data.length += doc.length();
                     if let Some(sequences) = &mut self.data.sequences {
-                        charge(&mut self.data.bytes, 64 + change.source.len())?;
-                        sequences.insert(doc.order, change.source.clone());
+                        self.data.memory.charge(64)?;
+                        sequences.insert(doc.order, Arc::clone(&identity));
                     }
-                    self.data.docs.insert(change.source, doc);
+                    let before = self.data.docs.allocation_size();
+                    self.data.docs.insert(identity, Box::new(doc));
+                    self.data
+                        .memory
+                        .resize(before, self.data.docs.allocation_size())?;
                 } else if rejected {
                     let doc = RejectedDocument {
                         shard: change.shard,
                         source_shard,
                         sequence: change.sequence,
-                        display: change.display,
+                        display: display.to_vec(),
                         raw,
-                        deadline,
                         field_deadline,
                     };
-                    charge(&mut self.data.bytes, doc.bytes())?;
-                    self.data.rejected.insert(change.source, doc);
+                    self.data.memory.charge(doc.bytes())?;
+                    self.data.rejected.insert(source, doc);
                 }
                 self.counters.indexing = self.counters.indexing.saturating_add(started.elapsed());
             }
-            // Keep expiry observations fresh even when indexed values did not change.
-            for (source, live) in sources {
-                if let Some(doc) = self.data.docs.get_mut(&source) {
-                    doc.source_shard = live.shard;
-                    doc.deadline = live.deadline;
-                }
-                if let Some(doc) = self.data.rejected.get_mut(&source) {
-                    doc.source_shard = live.shard;
-                    doc.deadline = live.deadline;
+            scratch.release(batch.capacity());
+            crate::ByteStore::discard_vec_pages(batch);
+            drop(batches);
+            if self.data.docs.is_empty() {
+                self.data.memory.release(self.data.docs.allocation_size());
+                self.data.docs = Default::default();
+            }
+            #[cfg(not(target_family = "wasm"))]
+            if let Some(links) = links {
+                for (&id, graph) in &self.data.mutable_graphs {
+                    graph.link_stored(&links[id])?;
                 }
             }
             self.garbage.sort_unstable();
@@ -1980,6 +2284,7 @@ impl SearchIndex {
             self.data = Data::default();
             return result;
         }
+        #[cfg(not(target_family = "wasm"))]
         for (&id, graph) in &self.data.mutable_graphs {
             if let Some(model) = graph.calibration()
                 && self.schema.models.get(&id) != Some(model)
@@ -1994,51 +2299,63 @@ impl SearchIndex {
 
     fn remove(&mut self, name: &[u8]) -> io::Result<()> {
         if let Some(doc) = self.data.rejected.remove(name) {
-            self.data.bytes -= doc.bytes();
+            self.data.memory.release(doc.bytes());
         }
         if let Some(doc) = self.data.docs.remove(name) {
-            self.data.bytes -= doc.bytes;
+            self.data.memory.release(doc.bytes);
             if let Some(sequences) = &mut self.data.sequences
-                && let Some(source) = sequences.remove(&doc.order)
+                && sequences.remove(&doc.order).is_some()
             {
-                self.data.bytes -= 64 + source.len();
+                self.data.memory.release(64);
             }
-            self.data.length -= doc.length;
-            for (field, shape) in doc.shapes() {
-                if let std::collections::btree_map::Entry::Occupied(mut entry) =
-                    self.data.geometry.entry(*field)
-                {
-                    entry.get_mut().remove(name, shape);
-                    if entry.get().is_empty() {
-                        entry.remove();
-                    }
-                }
-            }
-            for word in doc.frequencies.keys() {
-                if let std::collections::btree_map::Entry::Occupied(mut entry) =
-                    self.data.term_documents.entry(word.clone())
-                {
-                    *entry.get_mut() -= 1;
-                    if *entry.get() == 0 {
-                        self.data.bytes -= 64 + word.len();
-                        entry.remove();
-                    }
-                }
-            }
-            for &field in doc.missing() {
-                if let std::collections::btree_map::Entry::Occupied(mut entry) =
-                    self.data.missing.entry(field)
-                {
-                    entry.get_mut().remove(name);
-                    if entry.get().is_empty() {
-                        entry.remove();
-                    }
-                }
-            }
-            for (i, values) in doc.numbers {
-                for n in values {
+            self.data.length -= doc.length();
+            if let Some(extras) = doc.extras {
+                for (field, shape) in &extras.shapes {
                     if let std::collections::btree_map::Entry::Occupied(mut entry) =
-                        self.data.numbers.entry((i, selection::numeric_key(n)))
+                        self.data.geometry.entry(*field)
+                    {
+                        entry.get_mut().remove(name, shape);
+                        if entry.get().is_empty() {
+                            entry.remove();
+                        }
+                    }
+                }
+                for word in extras.frequencies.keys() {
+                    if let std::collections::btree_map::Entry::Occupied(mut entry) =
+                        self.data.term_documents.entry(word.clone())
+                    {
+                        *entry.get_mut() -= 1;
+                        if *entry.get() == 0 {
+                            self.data.memory.release(64 + word.len());
+                            entry.remove();
+                        }
+                    }
+                }
+                for &field in &extras.missing {
+                    if let std::collections::btree_map::Entry::Occupied(mut entry) =
+                        self.data.missing.entry(field)
+                    {
+                        entry.get_mut().remove(name);
+                        if entry.get().is_empty() {
+                            entry.remove();
+                        }
+                    }
+                }
+                for (i, values) in extras.numbers {
+                    for n in values {
+                        if let std::collections::btree_map::Entry::Occupied(mut entry) =
+                            self.data.numbers.entry((i, selection::numeric_key(n)))
+                        {
+                            entry.get_mut().remove(name);
+                            if entry.get().is_empty() {
+                                entry.remove();
+                            }
+                        }
+                    }
+                }
+                for term in extras.terms {
+                    if let std::collections::btree_map::Entry::Occupied(mut entry) =
+                        self.data.terms.entry(term)
                     {
                         entry.get_mut().remove(name);
                         if entry.get().is_empty() {
@@ -2047,20 +2364,11 @@ impl SearchIndex {
                     }
                 }
             }
-            for term in doc.terms {
-                if let std::collections::btree_map::Entry::Occupied(mut entry) =
-                    self.data.terms.entry(term)
-                {
-                    entry.get_mut().remove(name);
-                    if entry.get().is_empty() {
-                        entry.remove();
-                    }
-                }
-            }
-            for id in doc.vectors.keys() {
-                if let Some(graph) = self.data.mutable_graphs.get_mut(id) {
-                    graph.remove(name);
-                }
+            #[cfg(not(target_family = "wasm"))]
+            for graph in self.data.mutable_graphs.values_mut() {
+                let before = graph.storage_bytes();
+                graph.remove(name)?;
+                self.data.memory.resize(before, graph.storage_bytes())?;
             }
         }
         Ok(())
@@ -2112,15 +2420,15 @@ impl SearchIndex {
             let bytes = self
                 .data
                 .docs
-                .keys()
-                .try_fold(0usize, |total, name| total.checked_add(64 + name.len()))
+                .len()
+                .checked_mul(64)
                 .ok_or_else(|| invalid("ERR search index exceeds memory budget"))?;
-            charge(&mut self.data.bytes, bytes)?;
+            self.data.memory.charge(bytes)?;
             self.data.sequences = Some(
                 self.data
                     .docs
                     .iter()
-                    .map(|(source, doc)| (doc.order, source.clone()))
+                    .map(|(source, doc)| (doc.order, Arc::clone(source)))
                     .collect(),
             );
         }
@@ -2130,7 +2438,7 @@ impl SearchIndex {
     /// Reindexing retires the old ID; moving a key preserves its ID and name.
     pub fn document_by_sequence(&self, sequence: u64) -> Option<SearchMatch<'_>> {
         let source = self.data.sequences.as_ref()?.get(&sequence)?;
-        let doc = self.data.docs.get(source)?;
+        let doc = self.data.docs.get(source.as_ref())?;
         Some(SearchMatch {
             explanation: None,
             identity: source,
@@ -2139,11 +2447,11 @@ impl SearchIndex {
             score: 0.,
             docscore: doc.docscore(),
             payload: doc.payload(),
-            name: &doc.name,
+            name: doc.display(source),
             distance: None,
-            fields: &doc.fields,
+            fields: doc.fields(),
             json_source: None,
-            projection: Some(&doc.raw),
+            projection: doc.raw().map(AsRef::as_ref),
         })
     }
 
@@ -2216,7 +2524,6 @@ impl SearchIndex {
         // a text token. A real text filter retains its own scoring tree.
         let vector_only =
             knn.is_some() && matches!(plan.scoring.as_slice(), [selection::ScorePart::Virtual]);
-        let include = |key: &[u8]| plan.hits.as_ref().is_none_or(|s| s.contains(key));
         let rank = |doc: &Document| {
             if !plan.rank_by_score && !options.scores_requested && !options.explain_scores {
                 Ok((0., None))
@@ -2252,6 +2559,7 @@ impl SearchIndex {
                 .decode(knn.blob, v.dim)
                 .ok_or_else(|| invalid("ERR invalid query vector blob size"))?;
             let mut scored = Vec::new();
+            #[cfg(not(target_family = "wasm"))]
             if let Some(graph) = self.data.mutable_graphs.get(&i) {
                 let mut candidates = Vec::new();
                 let size = graph.len();
@@ -2261,16 +2569,28 @@ impl SearchIndex {
                     knn.count
                 }
                 .min(size);
+                let window = knn.ef.unwrap_or(v.ef_search);
+                let selected = plan
+                    .hits
+                    .as_ref()
+                    .filter(|hits| graph.prefer_scan(hits.len(), limit, window));
+                if selected.is_some() {
+                    limit = knn.count.min(size);
+                }
                 while limit > 0 {
-                    options.check_deadline()?;
-                    let window = knn.ef.unwrap_or(v.ef_search);
-                    candidates = graph.nearest_with_deadline(&q, limit, window, options)?;
+                    candidates =
+                        graph.nearest_with_deadline(&q, limit, window, selected, options)?;
+                    if selected.is_some() {
+                        break;
+                    }
                     let outside = knn.range.is_some_and(|(radius, epsilon)| {
                         candidates
                             .last()
                             .is_some_and(|(_, d)| *d > radius + radius.abs() * epsilon)
                     });
-                    candidates.retain(|(n, _)| include(n));
+                    if let Some(hits) = &plan.hits {
+                        candidates.retain(|(name, _)| hits.contains(*name));
+                    }
                     if limit == size
                         || outside
                         || (knn.range.is_none() && candidates.len() >= knn.count)
@@ -2280,21 +2600,19 @@ impl SearchIndex {
                     limit = limit.saturating_mul(2).min(size);
                 }
                 scored.extend(candidates.into_iter().filter_map(|(name, distance)| {
-                    let (name, document) = self.data.docs.get_key_value(&name)?;
+                    let (name, document) = self.data.docs.get_key_value(name)?;
                     knn.range
                         .is_none_or(|(radius, _)| distance <= radius)
-                        .then_some((name, document, distance))
+                        .then_some((name, document.as_ref(), distance))
                 }));
-            } else if v.algorithm == Algorithm::Flat {
-                for (ordinal, (name, document)) in self.data.docs.iter().enumerate() {
+            }
+            if cfg!(target_family = "wasm") || v.algorithm == Algorithm::Flat {
+                let mut score = |ordinal: usize, name, document: &'a Document| -> io::Result<()> {
                     if ordinal & 255 == 0 {
                         options.check_deadline()?;
                     }
-                    if !include(name) {
-                        continue;
-                    }
-                    let Some(coordinates) = document.vectors.get(&i) else {
-                        continue;
+                    let Some(coordinates) = document.flat_vector(i) else {
+                        return Ok(());
                     };
                     let mut rows = coordinates.chunks_exact(v.dim);
                     let mut distance = v.metric.distance(v.precision, &q, rows.next().unwrap());
@@ -2310,9 +2628,21 @@ impl SearchIndex {
                     if knn.range.is_none_or(|(radius, _)| distance <= radius) {
                         scored.push((name, document, distance));
                     }
+                    Ok(())
+                };
+                if let Some(hits) = &plan.hits {
+                    for (ordinal, &key) in hits.iter().enumerate() {
+                        if let Some((name, doc)) = self.data.docs.get_key_value(key) {
+                            score(ordinal, name, doc)?;
+                        }
+                    }
+                } else {
+                    for (ordinal, (name, doc)) in self.data.docs.iter().enumerate() {
+                        score(ordinal, name, doc)?;
+                    }
                 }
             }
-            let compare = |a: &(&Vec<u8>, &Document, f64), b: &(&Vec<u8>, &Document, f64)| {
+            let compare = |a: &(&Arc<[u8]>, &Document, f64), b: &(&Arc<[u8]>, &Document, f64)| {
                 a.2.total_cmp(&b.2)
                     .then(a.1.order.cmp(&b.1.order))
                     .then(a.0.cmp(b.0))
@@ -2340,10 +2670,10 @@ impl SearchIndex {
                     identity: name,
                     sequence: doc.order,
                     failed: &doc.load_failed,
-                    name: &doc.name,
-                    fields: &doc.fields,
+                    name: doc.display(name),
+                    fields: doc.fields(),
                     json_source: None,
-                    projection: Some(&doc.raw),
+                    projection: doc.raw().map(AsRef::as_ref),
                     distance: Some(distance),
                 });
             }
@@ -2370,10 +2700,10 @@ impl SearchIndex {
                     identity: name,
                     sequence: doc.order,
                     failed: &doc.load_failed,
-                    name: &doc.name,
-                    fields: &doc.fields,
+                    name: doc.display(name),
+                    fields: doc.fields(),
                     json_source: None,
-                    projection: Some(&doc.raw),
+                    projection: doc.raw().map(AsRef::as_ref),
                     distance: None,
                 });
             }

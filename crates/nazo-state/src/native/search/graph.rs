@@ -1,26 +1,19 @@
-//! Mutable graph fields use HNSW layers or single-layer Vamana with
-//! diversity pruning. Deleted slots are reusable; two neighboring live
-//! slots form a connected backbone for dynamic insertion and deletion.
+//! Search owns document bindings and scoring. DiskANN owns links and indexed
+//! coordinates. Only FLOAT64 retains original rows for full-precision scoring.
 use super::{
-    Algorithm, VectorField,
-    quantized::{Calibration, Point},
+    Algorithm, Calibration, Metric, Precision, VectorField,
+    quantized::{Point, Scale},
+    selection::Names,
 };
-use crate::time::Instant;
-use smallvec::SmallVec;
-use std::{
-    cmp::{Ordering, Reverse},
-    collections::{BTreeMap, BTreeSet, BinaryHeap, HashSet},
-    ops::Bound,
-    sync::Arc,
-};
-
-type PointIds = SmallVec<[usize; 1]>;
+use crate::native::ann;
+use diskann_inmem::{Index, Metric as Distance, repr::Full};
+use hashbrown::HashTable;
+use std::{cmp::Ordering, collections::HashSet, io, sync::Arc};
+const LINK_BATCH: usize = 16;
 
 struct Node {
     name: Arc<[u8]>,
     sequence: u64,
-    coordinates: Point,
-    links: Vec<Vec<usize>>,
 }
 #[derive(Copy, Clone)]
 struct Candidate {
@@ -48,13 +41,69 @@ impl Ord for Candidate {
     }
 }
 
+enum Links {
+    Float(Index<Full<f32>, u32>),
+    Scalar(Index<Full<i8>, u32>, Vec<Scale>),
+}
+
+impl Links {
+    fn insert(
+        &mut self,
+        id: usize,
+        point: &Point,
+        pending: Option<&mut Vec<u32>>,
+    ) -> io::Result<()> {
+        fn insert<T: diskann_inmem::repr::FullPrecision>(
+            index: &Index<Full<T>, u32>,
+            id: usize,
+            values: &[T],
+            pending: Option<&mut Vec<u32>>,
+        ) -> io::Result<()> {
+            let writer = index.write().map_err(io::Error::other)?;
+            if let Some(slots) = pending {
+                slots.push(writer.set(values, id as u32).map_err(io::Error::other)?);
+            } else {
+                writer.insert(values, id as u32).map_err(io::Error::other)?;
+            }
+            Ok(())
+        }
+        match self {
+            Self::Float(index) => insert(index, id, &point.route(), pending)?,
+            Self::Scalar(index, scales) => {
+                let Point::Codes { bytes, scale } = point else {
+                    unreachable!()
+                };
+                insert(index, id, bytes, pending)?;
+                if id >= scales.len() {
+                    scales.resize(id + 1, *scale);
+                }
+                scales[id] = *scale;
+            }
+        }
+        Ok(())
+    }
+    fn delete(&self, id: u32) -> io::Result<()> {
+        match self {
+            Self::Float(index) => index.write().map_err(io::Error::other)?.delete(&id),
+            Self::Scalar(index, _) => index.write().map_err(io::Error::other)?.delete(&id),
+        }
+        .map_err(io::Error::other)?;
+        Ok(())
+    }
+}
+
 pub(super) struct Graph {
     field: VectorField,
     nodes: Vec<Option<Node>>,
-    active: BTreeSet<usize>,
     vacant: Vec<usize>,
-    names: BTreeMap<Arc<[u8]>, PointIds>,
-    entry: Option<usize>,
+    // Reverse lookup stores only a slot. The node owns the shared key.
+    slots: HashTable<u32>,
+    hash: ahash::RandomState,
+    documents: usize,
+    points: Vec<Option<Point>>,
+    index: Option<Box<Links>>,
+    // Slots below this cursor (including holes) have passed through DiskANN.
+    linked: usize,
     calibration: Option<Calibration>,
     insertions: u64,
 }
@@ -63,10 +112,13 @@ impl Graph {
         Self {
             field,
             nodes: Vec::new(),
-            active: BTreeSet::new(),
             vacant: Vec::new(),
-            names: BTreeMap::new(),
-            entry: None,
+            slots: HashTable::new(),
+            hash: Default::default(),
+            documents: 0,
+            points: Vec::new(),
+            index: None,
+            linked: 0,
             calibration,
             insertions: 0,
         }
@@ -75,174 +127,196 @@ impl Graph {
         self.calibration.as_ref()
     }
     pub fn len(&self) -> usize {
-        self.active.len()
+        self.nodes.len() - self.vacant.len()
     }
     pub(super) fn insertions(&self) -> u64 {
         self.insertions
     }
-    pub(super) fn memory_bytes(&self) -> usize {
-        use std::mem::{size_of, size_of_val};
-        size_of::<Self>()
+
+    // DiskANN allocates in segments. Deleting a point frees its slot, not the segment.
+    pub(super) fn storage_bytes(&self) -> usize {
+        let index_bytes = match self.index.as_deref() {
+            Some(Links::Float(index)) => index.allocated_bytes(),
+            Some(Links::Scalar(index, scales)) => {
+                index.allocated_bytes() + scales.capacity() * size_of::<Scale>()
+            }
+            None => 0,
+        };
+        // Only a split field can have some live slots without a local row.
+        let rows = if self.points.is_empty() {
+            0
+        } else if self.linked == 0 || self.field.precision == Precision::Float64 {
+            self.len()
+        } else {
+            self.len()
+                - match self.index.as_deref().unwrap() {
+                    Links::Float(index) => index.len(),
+                    Links::Scalar(index, _) => index.len(),
+                }
+        };
+        let coordinates = index_bytes + rows * self.row_bytes();
+        self.slots.allocation_size()
             + self.nodes.capacity() * size_of::<Option<Node>>()
             + self.vacant.capacity() * size_of::<usize>()
-            + self.active.len() * size_of::<usize>()
-            + self
-                .names
-                .iter()
-                .map(|(key, ids)| {
-                    size_of::<(Arc<[u8]>, PointIds)>()
-                        + key.len()
-                        + 2 * size_of::<usize>()
-                        + if ids.spilled() {
-                            ids.capacity() * size_of::<usize>()
-                        } else {
-                            0
-                        }
-                })
-                .sum::<usize>()
-            + self
-                .nodes
-                .iter()
-                .flatten()
-                .map(|node| {
-                    node.coordinates.memory_bytes()
-                        + node.links.capacity() * size_of::<Vec<usize>>()
-                        + node
-                            .links
-                            .iter()
-                            .map(|links| links.capacity() * size_of::<usize>())
-                            .sum::<usize>()
-                })
-                .sum::<usize>()
+            + self.points.capacity() * size_of::<Option<Point>>()
+            + coordinates
+    }
+    pub(super) fn memory_bytes(&self) -> usize {
+        use std::mem::size_of_val;
+        size_of::<Self>()
+            + self.storage_bytes()
             + match &self.calibration {
                 Some(Calibration::Centered(values)) => size_of_val(values.as_slice()),
                 _ => 0,
             }
     }
+
     fn node(&self, id: usize) -> &Node {
-        self.nodes[id].as_ref().expect("live graph node")
+        self.nodes[id].as_ref().unwrap()
     }
-    fn dist(&self, a: &Point, b: &Point) -> f64 {
-        a.distance(
-            b,
-            self.field.metric,
-            self.field.precision,
-            self.calibration.as_ref(),
-        )
-    }
-    fn closest(
-        &self,
-        q: &Point,
-        entry: usize,
-        level: usize,
-        window: usize,
-        deadline: Option<Instant>,
-    ) -> Vec<Candidate> {
-        let first = Candidate {
-            distance: self.dist(q, &self.node(entry).coordinates),
-            sequence: self.node(entry).sequence,
-            id: entry,
+
+    fn row_bytes(&self) -> usize {
+        let width = if self.calibration.is_some() {
+            1
+        } else if self.field.precision == Precision::Float64 {
+            size_of::<f64>()
+        } else {
+            size_of::<f32>()
         };
-        let mut seen = HashSet::from([entry]);
-        let mut pending = BinaryHeap::from([Reverse(first)]);
-        let mut best = BinaryHeap::from([first]);
-        let mut visits = 0usize;
-        while let Some(Reverse(current)) = pending.pop() {
-            visits += 1;
-            if visits & 63 == 0 && deadline.is_some_and(|deadline| Instant::now() >= deadline) {
-                break;
-            }
-            if best.len() == window && current > *best.peek().unwrap() {
-                break;
-            }
-            let previous = (level == 0)
-                .then(|| self.active.range(..current.id).next_back())
-                .flatten();
-            let next = (level == 0)
-                .then(|| {
-                    self.active
-                        .range((Bound::Excluded(current.id), Bound::Unbounded))
-                        .next()
-                })
-                .flatten();
-            for &id in self.node(current.id).links[level]
-                .iter()
-                .chain(previous)
-                .chain(next)
-            {
-                if !seen.insert(id) {
-                    continue;
-                }
-                let n = Candidate {
-                    distance: self.dist(q, &self.node(id).coordinates),
-                    sequence: self.node(id).sequence,
-                    id,
-                };
-                if best.len() < window || n < *best.peek().unwrap() {
-                    best.push(n);
-                    pending.push(Reverse(n));
-                    if best.len() > window {
-                        best.pop();
-                    }
-                }
-            }
-        }
-        best.into_sorted_vec()
+        self.field.dim * width
     }
-    fn descend(
-        &self,
-        q: &Point,
-        mut entry: usize,
-        bottom: usize,
-        deadline: Option<Instant>,
-    ) -> usize {
-        for level in (bottom + 1..self.node(entry).links.len()).rev() {
-            entry = self.closest(q, entry, level, 1, deadline)[0].id;
-        }
-        entry
+
+    fn scan_limit(&self) -> usize {
+        // A wider search visits more neighbors. Bound the equivalent scan
+        // by coordinate work, per-row overhead and the shared storage cap.
+        // At EF 100, 100D crosses over near 1K rows and 384D near 256.
+        // Start linking just before that crossover.
+        let budget = self.field.ef_search.saturating_mul(768);
+        let rows = (budget / self.field.dim.max(64)).clamp(64, 1024);
+        let limit = rows.min(ann::flat_limit(
+            self.row_bytes(),
+            self.calibration.is_some(),
+        ));
+        // Start early enough to finish by the first insert over the scan
+        // budget. Keep exact ranking throughout the transfer.
+        limit - limit / LINK_BATCH
     }
+
+    pub(super) fn prefer_scan(&self, hits: usize, limit: usize, window: usize) -> bool {
+        // With H hits in N documents, finding K matches by post-filtering
+        // takes roughly K*N/H candidates. Compare without rounding or division.
+        // A filter can also include documents with no vectors in this field.
+        hits <= self.documents
+            && (self.linked < self.nodes.len()
+                || hits <= window
+                || (hits as u64).pow(2) <= limit as u64 * self.documents as u64)
+    }
+
     #[cfg(test)]
     pub fn nearest(&self, query: &[f64], limit: usize, window: usize) -> Vec<(Vec<u8>, f64)> {
-        self.nearest_with_deadline(query, limit, window, super::QueryOptions::default())
+        self.nearest_with_deadline(query, limit, window, None, super::QueryOptions::default())
             .unwrap()
+            .into_iter()
+            .map(|(name, score)| (name.to_vec(), score))
+            .collect()
     }
     pub fn nearest_with_deadline(
         &self,
         query: &[f64],
         limit: usize,
         window: usize,
+        selected: Option<&Names<'_>>,
         options: super::QueryOptions,
-    ) -> std::io::Result<Vec<(Vec<u8>, f64)>> {
+    ) -> std::io::Result<Vec<(&[u8], f64)>> {
         options.check_deadline()?;
-        let Some(entry) = self.entry else {
+
+        let size = self.len();
+        if size == 0 || limit == 0 {
             return Ok(Vec::new());
-        };
+        }
         let q = Point::new(self.field, Arc::from(query));
-        options.check_deadline()?;
-        let mut found = if self.field.training.is_some() && self.calibration.is_none() {
-            // Tiered indexes retain a full-precision linear buffer during training.
-            let mut found = Vec::with_capacity(self.active.len());
-            for (ordinal, &id) in self.active.iter().enumerate() {
-                if ordinal & 255 == 0 {
-                    options.check_deadline()?;
-                }
-                found.push(Candidate {
-                    id,
-                    sequence: self.node(id).sequence,
-                    distance: self.dist(&q, &self.node(id).coordinates),
-                });
-            }
-            found.sort_unstable();
-            found
-        } else {
-            let entry = self.descend(&q, entry, 0, options.deadline);
-            self.closest(&q, entry, 0, window.max(limit).max(1), options.deadline)
+        let width = window.max(limit).min(size);
+        let metric = self.field.metric;
+        let distance = |id: usize| {
+            q.distance(
+                self.points[id].as_ref().unwrap(),
+                metric,
+                self.field.precision,
+                self.calibration.as_ref(),
+            )
         };
+        let mut found = match self.index.as_deref() {
+            Some(Links::Float(index)) => {
+                // EF controls traversal. Full-precision single-point fields
+                // need only the winning IDs, plus the boundary for ties.
+                let count = if self.field.precision != Precision::Float64 && size == self.documents
+                {
+                    limit.min(width)
+                } else {
+                    width
+                };
+                self.candidates(
+                    index,
+                    &q.route(),
+                    (count, width),
+                    selected,
+                    options,
+                    |id, raw| {
+                        if let (Point::Float(q), Some(raw)) = (&q, raw) {
+                            metric.score_f32(
+                                q.iter().copied().zip(
+                                    raw.as_chunks::<4>()
+                                        .0
+                                        .iter()
+                                        .copied()
+                                        .map(f32::from_ne_bytes),
+                                ),
+                            )
+                        } else {
+                            distance(id)
+                        }
+                    },
+                )?
+            }
+            Some(Links::Scalar(index, scales)) => {
+                let model = self.calibration.as_ref().unwrap();
+                let Point::Float(values) = &q else {
+                    unreachable!()
+                };
+                let bytes = model.probe(metric, &q);
+                self.candidates(
+                    index,
+                    &bytes,
+                    (width, width),
+                    selected,
+                    options,
+                    |id, raw| {
+                        let Some(raw) = raw else { return distance(id) };
+                        let scale = scales[id];
+                        metric.score_f32(
+                            values.iter().copied().zip(
+                                raw.iter()
+                                    .enumerate()
+                                    .map(|(i, &code)| scale.decode(i, code as i8, model)),
+                            ),
+                        )
+                    },
+                )?
+            }
+            None => self.scan(selected, options, |id| Ok(distance(id)))?,
+        };
+        // One point per document needs only a sorted result prefix.
+        let distinct = selected.is_some() || size == self.documents;
+        if distinct && found.len() > limit {
+            found.select_nth_unstable(limit);
+            found.truncate(limit);
+        }
+        found.sort_unstable();
         options.check_deadline()?;
         // A point belongs to one document. The first point in distance order
         // is that document's best match. The caller grows the point window
         // until enough distinct matching documents survive the filter.
-        if self.active.len() != self.names.len() {
+        if !distinct {
             // Every point of a document shares one Arc. Avoid hashing a long
             // document name once per point during the nearest-neighbor scan.
             let mut seen = HashSet::new();
@@ -252,198 +326,298 @@ impl Graph {
         found.truncate(limit);
         Ok(found
             .into_iter()
-            .map(|p| (self.node(p.id).name.to_vec(), p.distance))
+            .map(|p| (self.node(p.id).name.as_ref(), p.distance))
             .collect())
     }
-    fn prune(
+
+    fn candidates<T: diskann_inmem::repr::FullPrecision>(
         &self,
-        id: usize,
-        level: usize,
-        candidates: impl IntoIterator<Item = usize>,
-    ) -> Vec<usize> {
-        let node = self.node(id);
-        let mut seen = HashSet::new();
-        let mut ranked = candidates
-            .into_iter()
-            .filter(|&v| v != id && seen.insert(v))
-            .map(|v| Candidate {
-                id: v,
-                sequence: self.node(v).sequence,
-                distance: self.dist(&node.coordinates, &self.node(v).coordinates),
-            })
-            .collect::<Vec<_>>();
-        ranked.sort_unstable();
-        let mut selected: Vec<usize> = Vec::new();
-        let capacity = if self.field.algorithm == Algorithm::Hnsw && level == 0 {
-            self.field.m * 2
-        } else {
-            self.field.m
+        index: &Index<Full<T>, u32>,
+        q: &[T],
+        (count, width): (usize, usize),
+        selected: Option<&Names<'_>>,
+        options: super::QueryOptions,
+        score: impl Fn(usize, Option<&[u8]>) -> f64,
+    ) -> io::Result<Vec<Candidate>> {
+        let reader = index.read().map_err(io::Error::other)?;
+        let distance = |id: usize| {
+            if id >= self.linked {
+                return Ok(score(id, None));
+            }
+            reader
+                .with_vector_bytes(&(id as u32), |raw| score(id, Some(raw)))
+                .ok_or_else(|| io::Error::other("missing indexed vector"))
         };
-        let cap = capacity.saturating_sub(if level == 0 { 2 } else { 0 });
-        for candidate in ranked {
-            if selected.len() >= cap {
-                break;
-            }
-            if self.field.algorithm == Algorithm::Hnsw
-                || selected.iter().all(|&picked| {
-                    1.2 * self.dist(
-                        &self.node(picked).coordinates,
-                        &self.node(candidate.id).coordinates,
-                    ) > candidate.distance
-                })
-            {
-                selected.push(candidate.id);
-            }
+        // A broad traversal visits most points anyway and can miss isolated points.
+        if self.linked < self.nodes.len() || selected.is_some() || width >= self.len().div_ceil(2) {
+            return self.scan(selected, options, distance);
         }
-        selected
+        let mut hits = ann::search(&reader, q, (count + 1).min(width), width, None)?;
+        // DiskANN orders equal distances by slot, Search by document sequence.
+        if hits.len() > count && hits.len() < width && hits[count - 1].1 == hits[count].1 {
+            hits = ann::search(&reader, q, width, width, None)?;
+        }
+        let mut found = Vec::with_capacity(hits.len());
+        for (external, _) in hits {
+            let id = external as usize;
+            found.push(Candidate {
+                id,
+                sequence: self.node(id).sequence,
+                distance: distance(id)?,
+            });
+        }
+        Ok(found)
     }
-    fn level(&self, name: &[u8], ordinal: usize) -> usize {
-        if self.field.algorithm != Algorithm::Hnsw {
-            return 0;
+
+    fn scan(
+        &self,
+        selected: Option<&Names<'_>>,
+        options: super::QueryOptions,
+        distance: impl Fn(usize) -> io::Result<f64>,
+    ) -> io::Result<Vec<Candidate>> {
+        let mut found =
+            Vec::with_capacity(selected.map_or(self.len(), |keys| keys.len().min(self.documents)));
+        if let Some(keys) = selected {
+            // The posting list identifies documents. Reduce multi-value JSON
+            // fields here so a document costs only one result slot.
+            for (i, &key) in keys.iter().enumerate() {
+                if i % 256 == 0 {
+                    options.check_deadline()?;
+                }
+                let mut ids = self
+                    .slots
+                    .iter_hash(self.hash.hash_one(key))
+                    .map(|&id| id as usize)
+                    .filter(|&id| self.node(id).name.as_ref() == key);
+                let Some(id) = ids.next() else {
+                    continue;
+                };
+                let mut best = distance(id)?;
+                for (j, other) in ids.enumerate() {
+                    if j % 256 == 0 {
+                        options.check_deadline()?;
+                    }
+                    let next = distance(other)?;
+                    if next.total_cmp(&best).is_lt() {
+                        best = next;
+                    }
+                }
+                found.push(Candidate {
+                    id,
+                    sequence: self.node(id).sequence,
+                    distance: best,
+                });
+            }
+        } else {
+            for (id, node) in self.nodes.iter().enumerate() {
+                if id % 256 == 0 {
+                    options.check_deadline()?;
+                }
+                if let Some(node) = node {
+                    found.push(Candidate {
+                        id,
+                        sequence: node.sequence,
+                        distance: distance(id)?,
+                    });
+                }
+            }
         }
-        use std::hash::{DefaultHasher, Hash, Hasher};
-        let mut h = DefaultHasher::new();
-        name.hash(&mut h);
-        if ordinal != 0 {
-            ordinal.hash(&mut h);
-        }
-        ((h.finish().trailing_zeros() / self.field.m.ilog2().max(1)) as usize).min(24)
+        Ok(found)
     }
+
     pub fn set_sequence(&mut self, name: &[u8], sequence: u64) {
-        if let Some(ids) = self.names.get(name) {
-            for &id in ids {
-                self.nodes[id].as_mut().unwrap().sequence = sequence;
+        for &id in self.slots.iter_hash(self.hash.hash_one(name)) {
+            let node = self.nodes[id as usize].as_mut().unwrap();
+            if node.name.as_ref() == name {
+                node.sequence = sequence;
             }
         }
     }
-    pub fn add(&mut self, name: &[u8], coordinates: Arc<[f64]>, sequence: u64) {
-        let name = Arc::<[u8]>::from(name);
-        let mut ids = PointIds::new();
+    // Only an unpublished refresh can defer edges. Each source occurs once
+    // in a snapshot, so its slots cannot be recycled before linking finishes.
+    pub(super) fn link_stored(&self, slots: &[u32]) -> io::Result<()> {
+        if slots.is_empty() {
+            return Ok(());
+        }
+        let links = self.index.as_deref().unwrap();
+        ann::build_rows(slots.len(), |i| {
+            match links {
+                Links::Float(index) => index
+                    .write()
+                    .map_err(io::Error::other)?
+                    .link_stored(slots[i]),
+                Links::Scalar(index, _) => index
+                    .write()
+                    .map_err(io::Error::other)?
+                    .link_stored(slots[i]),
+            }
+            .map_err(io::Error::other)
+        })
+    }
+
+    pub(super) fn add_document(
+        &mut self,
+        name: &Arc<[u8]>,
+        coordinates: Arc<[f64]>,
+        sequence: u64,
+        mut pending: Option<&mut Vec<u32>>,
+    ) -> io::Result<()> {
         let dim = self.field.dim;
+        let hash = self.hash.hash_one(name.as_ref());
+        let mut add = |row| -> io::Result<()> {
+            let id = self.add_point(name.clone(), row, sequence, pending.as_deref_mut())?;
+            let slot = u32::try_from(id).map_err(|_| io::Error::other("too many vector points"))?;
+            self.slots.insert_unique(hash, slot, |&id| {
+                self.hash
+                    .hash_one(self.nodes[id as usize].as_ref().unwrap().name.as_ref())
+            });
+            Ok(())
+        };
         if coordinates.len() == dim {
-            ids.push(self.add_point(Arc::clone(&name), coordinates, sequence, 0));
+            add(coordinates)?;
         } else {
             debug_assert!(!coordinates.is_empty() && coordinates.len().is_multiple_of(dim));
-            for (i, row) in coordinates.chunks_exact(dim).enumerate() {
-                ids.push(self.add_point(Arc::clone(&name), Arc::from(row), sequence, i));
+            for row in coordinates.chunks_exact(dim) {
+                add(Arc::from(row))?;
             }
         }
-        self.names.insert(name, ids);
+        self.documents += 1;
+        Ok(())
     }
     fn add_point(
         &mut self,
         name: Arc<[u8]>,
         coordinates: Arc<[f64]>,
         sequence: u64,
-        ordinal: usize,
-    ) -> usize {
+        pending: Option<&mut Vec<u32>>,
+    ) -> io::Result<usize> {
         self.insertions = self.insertions.saturating_add(1);
         let mut point = Point::new(self.field, coordinates);
         if let Some(c) = &self.calibration {
-            point.compress(c);
+            point = point.compressed(c);
         }
-        let level = self.level(&name, ordinal);
-        let mut proposal = vec![Vec::new(); level + 1];
-        if let Some(entry) = self.entry {
-            let top = level.min(self.node(entry).links.len() - 1);
-            let mut ep = self.descend(&point, entry, top, None);
-            for l in (0..=top).rev() {
-                let found = self.closest(&point, ep, l, self.field.ef_build, None);
-                ep = found[0].id;
-                proposal[l] = found.into_iter().map(|p| p.id).collect();
-            }
-        }
+        let ready = self.index.is_some() && self.linked == self.nodes.len();
         let id = self.vacant.pop().unwrap_or(self.nodes.len());
-        let node = Some(Node {
-            name,
-            sequence,
-            coordinates: point,
-            links: vec![Vec::new(); level + 1],
-        });
+        let node = Some(Node { name, sequence });
         if id == self.nodes.len() {
             self.nodes.push(node);
         } else {
             self.nodes[id] = node;
         }
-        self.active.insert(id);
-        for (l, proposed) in proposal.into_iter().enumerate() {
-            let links = self.prune(id, l, proposed);
-            for &other in &links {
-                let reverse = self.prune(
-                    other,
-                    l,
-                    self.node(other).links[l].iter().copied().chain([id]),
-                );
-                self.nodes[other].as_mut().unwrap().links[l] = reverse;
-            }
-            self.nodes[id].as_mut().unwrap().links[l] = links;
-        }
-        if self.entry.is_none_or(|e| self.node(e).links.len() <= level) {
-            self.entry = Some(id);
-        }
-        if self.calibration.is_none() && self.field.training.is_some_and(|n| self.active.len() >= n)
-        {
-            let calibration = Calibration::fit(
-                self.field,
-                self.nodes.iter().flatten().map(|n| &n.coordinates),
-            );
-            for n in self.nodes.iter_mut().flatten() {
-                n.coordinates.compress(&calibration);
-            }
-            self.calibration = Some(calibration);
-        }
-        id
-    }
-    pub fn remove(&mut self, name: &[u8]) {
-        let Some((owner, ids)) = self.names.remove_entry(name) else {
-            return;
-        };
-        for id in &ids {
-            self.active.remove(id);
-        }
-        // Repair incoming edges once per document. Keep removed points alive
-        // while finding their surviving neighbors, then recycle every slot.
-        let levels = ids.iter().map(|&i| self.node(i).links.len()).max().unwrap();
-        for &other in &self.active {
-            let top = levels.min(self.node(other).links.len());
-            for l in 0..top {
-                let old = &self.node(other).links[l];
-                let removed = |&id: &usize| {
-                    if ids.len() == 1 {
-                        id == ids[0]
-                    } else {
-                        Arc::ptr_eq(&self.node(id).name, &owner)
-                    }
-                };
-                if !old.iter().any(removed) {
-                    continue;
+        let indexed = ready || id < self.linked;
+        if indexed {
+            self.index.as_mut().unwrap().insert(id, &point, pending)?;
+            if ready {
+                self.linked = self.nodes.len();
+                if self.field.precision != Precision::Float64 {
+                    return Ok(id);
                 }
-                let replacements = old
-                    .iter()
-                    .filter(|id| removed(id))
-                    .flat_map(|&id| self.node(id).links[l].iter());
-                let links = self.prune(
-                    other,
-                    l,
-                    old.iter()
-                        .chain(replacements)
-                        .copied()
-                        .filter(|id| !removed(id)),
-                );
-                self.nodes[other].as_mut().unwrap().links[l] = links;
             }
         }
-        for id in ids {
+        let row = (!indexed || self.field.precision == Precision::Float64).then_some(point);
+        if id == self.points.len() {
+            self.points.push(row);
+        } else {
+            self.points[id] = row;
+        }
+        if ready {
+            return Ok(id);
+        }
+        if let Some(n) = self.field.training {
+            if self.calibration.is_none() && self.len() >= n {
+                let c = Calibration::fit(self.field, self.points.iter().flatten());
+                for point in self.points.iter_mut().flatten() {
+                    *point = point.compressed(&c);
+                }
+                self.calibration = Some(c);
+            }
+            if self.calibration.is_none() {
+                return Ok(id);
+            }
+        }
+        if self.index.is_none() && self.len() > self.scan_limit() {
+            self.index = Some(Box::new(self.new_index()?));
+        }
+        // Progress only on writes. Reads can handle a split field indefinitely.
+        if let Some(index) = &mut self.index {
+            let end = (self.linked + LINK_BATCH).min(self.nodes.len());
+            while self.linked < end {
+                let slot = &mut self.points[self.linked];
+                if let Some(point) = slot {
+                    index.insert(self.linked, point, None)?;
+                    if self.field.precision != Precision::Float64 {
+                        *slot = None;
+                    }
+                }
+                self.linked += 1;
+            }
+            if self.linked == self.nodes.len() && self.field.precision != Precision::Float64 {
+                self.points = Vec::new();
+            }
+        }
+        Ok(id)
+    }
+    fn new_index(&self) -> io::Result<Links> {
+        let metric = match self.field.metric {
+            Metric::L2 => Distance::L2,
+            Metric::Ip => Distance::InnerProduct,
+            Metric::Cosine => Distance::CosineNormalized,
+        };
+        let degree = if self.field.algorithm == Algorithm::Hnsw {
+            self.field.m * 2
+        } else {
+            self.field.m
+        };
+        let first = self.points.iter().flatten().next().unwrap();
+        let width = self.field.ef_build;
+        Ok(match first {
+            Point::Codes { bytes, .. } => {
+                let metric = if metric == Distance::CosineNormalized {
+                    Distance::Cosine
+                } else {
+                    metric
+                };
+                Links::Scalar(
+                    ann::create(bytes.clone(), metric, degree, width)?,
+                    Vec::with_capacity(self.nodes.len()),
+                )
+            }
+            _ => Links::Float(ann::create(
+                first.route().into_owned().into_boxed_slice(),
+                metric,
+                degree,
+                width,
+            )?),
+        })
+    }
+    pub fn remove(&mut self, name: &[u8]) -> io::Result<()> {
+        let hash = self.hash.hash_one(name);
+        let before = self.len();
+        while let Ok(entry) = self.slots.find_entry(hash, |&id| {
+            self.nodes[id as usize].as_ref().unwrap().name.as_ref() == name
+        }) {
+            let id = entry.remove().0 as usize;
+            if id < self.linked {
+                self.index.as_ref().unwrap().delete(id as u32)?;
+            }
+            if !self.points.is_empty() {
+                self.points[id] = None;
+            }
             self.nodes[id] = None;
             self.vacant.push(id);
         }
-        if self.entry.is_some_and(|id| self.nodes[id].is_none()) {
-            self.entry = self
-                .active
-                .iter()
-                .copied()
-                .max_by_key(|&v| self.node(v).links.len());
+        if before != self.len() {
+            self.documents -= 1;
+            if self.len() == 0 {
+                self.slots = HashTable::new();
+                self.index = None;
+                self.linked = 0;
+                self.points = Vec::new();
+                self.nodes = Vec::new();
+                self.vacant = Vec::new();
+            }
         }
+        Ok(())
     }
 }
 

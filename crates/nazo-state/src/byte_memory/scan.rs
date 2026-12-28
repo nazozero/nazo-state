@@ -161,9 +161,10 @@ impl ByteStore {
         ) -> io::Result<bool>,
     ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
         if previous.len() != self.shards.len() {
-            for shard in &self.shards {
+            let epochs = self.search_cache().shard_epochs(self.shards.len());
+            for (id, shard) in self.shards.iter().enumerate() {
                 if shard.table.read().watches.index_epoch() == 0 {
-                    shard.table.write().watches.track_index();
+                    shard.table.write().watches.track_index(epochs, id);
                 }
             }
         }
@@ -201,12 +202,23 @@ impl ByteStore {
                         ))
                     }))
                     .min();
+                let value = if ordered {
+                    crate::native::search::order::snapshot_value(key, value, |source| {
+                        let h = self.hash.hash_bytes(source);
+                        let table = &tables[self.shard_id(h)];
+                        table
+                            .entry(table.find(h, source)?, || now)
+                            .map(|row| row.value)
+                    })?
+                } else {
+                    std::borrow::Cow::Borrowed(value)
+                };
                 if until.is_none_or(|at| at > now)
                     && visit(
                         id,
                         Some(crate::native::search::IndexDocument {
                             key,
-                            value,
+                            value: &value,
                             deadline: until,
                             field_deadline,
                         }),
