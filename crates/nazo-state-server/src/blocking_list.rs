@@ -221,7 +221,7 @@ fn positive(word: &[u8], message: &'static str) -> Result<usize, &'static str> {
     nazo_state::DecimalI64::decode(word)
         .ok()
         .filter(|number| *number > 0)
-        .and_then(|number| usize::try_from(number).ok())
+        .map(crate::commands::count_limit)
         .ok_or(message)
 }
 fn sorted_side(word: &[u8]) -> Result<bool, &'static str> {
@@ -423,7 +423,10 @@ impl Operation {
             };
             (1, n - 2, Some(n - 1), action)
         };
-        let deadline = timeout(timeout_at.map_or(b"0", |at| args.at(at)))?;
+        let deadline = match timeout_at {
+            Some(at) => timeout(args.at(at))?,
+            None => None,
+        };
         Ok(Self {
             first,
             count,

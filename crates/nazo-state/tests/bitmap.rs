@@ -184,10 +184,18 @@ fn bitfield_failure_extends_both_encodings_and_preserves_ordered_reads() -> io::
                 action: BitAction::Get,
                 overflow: BitOverflow::Wrap,
             },
+            // Crossing byte 2^32 must not read the low bytes just written.
+            BitField {
+                signed: false,
+                width: 32,
+                offset: (1_u64 << 35) - 16,
+                action: BitAction::Get,
+                overflow: BitOverflow::Wrap,
+            },
         ];
         assert_eq!(
             native.bitfields(b"b", &operations, 100)?,
-            vec![None, Some(0), Some(-2)]
+            vec![None, Some(0), Some(-2), Some(0)]
         );
         let raw = store.get_owned(b"b").unwrap();
         let length = if sparse {

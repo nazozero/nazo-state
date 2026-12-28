@@ -2202,7 +2202,7 @@ impl Stats {
             let n = if count == -1 {
                 slow.len()
             } else {
-                slow.len().min(count as usize)
+                slow.len().min(crate::commands::count_limit(count))
             };
             array(out, n);
             for item in slow.iter().take(n) {

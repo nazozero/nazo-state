@@ -1,5 +1,5 @@
 use super::*;
-use crate::rdb::length;
+use crate::rdb::unsigned;
 
 #[test]
 fn layered_fingerprints_survive_import_and_compaction() {
@@ -11,7 +11,7 @@ fn layered_fingerprints_survive_import_and_compaction() {
     let mut encoded = Vec::new();
     save(&native, &mut encoded).unwrap();
     let mut input = &encoded[1..];
-    let id = length(&mut input).unwrap() as u64;
+    let id = unsigned(&mut input).unwrap();
     let raw = load(id, &mut input, &mut (1 << 20)).unwrap();
     assert!(input.is_empty());
     assert_eq!(native, raw);

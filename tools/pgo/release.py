@@ -12,7 +12,7 @@ import sys
 import tarfile
 from tempfile import TemporaryDirectory
 
-from notices import package
+from notices import package, server_features
 from residency import MappingUnavailable, refine
 from train import ROOT, StartupTimeout, smoke, train, train_layout
 
@@ -179,7 +179,7 @@ def main():
             or not all((tools / k).is_file() for k in ("rust-lld", "llvm-profdata"))):
         print("Standard Cargo fallback (no native PGO)", file=sys.stderr)
         # Use the actual Cargo artifact even with a custom target directory.
-        features = ["--features", "tls"] if args.tls else []
+        features = server_features(target, args.tls)
         messages = output(*CARGO, *features, "--target", target, "--message-format=json-render-diagnostics")
         artifacts = [json.loads(line) for line in messages.splitlines()]
         binary, = [Path(m["executable"]) for m in artifacts if m["reason"] == "compiler-artifact"

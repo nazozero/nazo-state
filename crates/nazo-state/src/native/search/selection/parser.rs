@@ -461,7 +461,7 @@ impl<'q> Parser<'_, 'q, '_> {
                     .and_then(|value| value.parse::<i64>().ok())
                     .filter(|value| *value >= -1)
                     .ok_or_else(invalid)?;
-                attributes.slop = Some((value >= 0).then_some(value as usize));
+                attributes.slop = Some(u64::try_from(value).ok());
             } else if name.eq_ignore_ascii_case(b"inorder") {
                 attributes.in_order = Some(boolean()?);
             } else if name.eq_ignore_ascii_case(b"phonetic") {

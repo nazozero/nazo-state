@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 #[derive(Clone, Copy)]
 pub(crate) struct Read {
     pub(crate) cursor: u64,
-    pub(crate) min: usize,
-    pub(crate) max: Option<usize>,
+    pub(crate) min: u64,
+    pub(crate) max: Option<u64>,
     pub(crate) block: Option<u64>,
 }
 impl Read {
@@ -28,22 +28,20 @@ impl Read {
             max: None,
             block: None,
         };
+        let parse = |n| a.get(n).and_then(|n| super::super::integer::<u64>(n).ok());
         let mut i = 3;
         while i < a.len() {
             if eq(a.at(i), b"BLOCK") && read.block.is_none() {
-                let parse = |n| a.get(n).and_then(|n| super::super::integer::<u64>(n).ok());
                 read.block = Some(parse(i + 1).ok_or_else(|| {
                     invalid("TSDB: BLOCK milliseconds must be a non-negative integer")
                 })?);
-                read.min = usize::try_from(parse(i + 2).ok_or_else(wrong)?).unwrap_or(usize::MAX);
+                read.min = parse(i + 2).ok_or_else(wrong)?;
                 if read.min == 0 {
                     return Err(invalid("TSDB: BLOCK min_count must be a positive integer"));
                 }
                 i += 3;
             } else if eq(a.at(i), b"MAX_COUNT") && read.max.is_none() {
-                let n = a
-                    .get(i + 1)
-                    .and_then(|v| super::super::integer::<usize>(v).ok())
+                let n = parse(i + 1)
                     .filter(|n| *n != 0)
                     .ok_or_else(|| invalid("TSDB: MAX_COUNT must be a positive integer"))?;
                 read.max = Some(n);
@@ -91,12 +89,12 @@ impl Read {
                         continue;
                     }
                     rows.push(row);
-                    if rows.len() >= self.max.unwrap_or(usize::MAX) {
+                    if rows.len() as u64 >= self.max.unwrap_or(u64::MAX) {
                         break;
                     }
                 }
             }
-            if !flush && rows.len() < self.min {
+            if !flush && (rows.len() as u64) < self.min {
                 return Ok(false);
             }
             emit_rows(out, &rows, v)?;

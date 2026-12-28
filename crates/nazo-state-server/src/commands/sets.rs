@@ -74,7 +74,7 @@ pub(super) fn run<E: Engine>(
         let limit = if c + 2 == n {
             0
         } else if c + 4 == n && a.at(c + 2).eq_ignore_ascii_case(b"LIMIT") {
-            integer::<usize>(a.at(c + 3)).map_err(|_| invalid("ERR LIMIT can't be negative"))?
+            super::parse_limit(a.at(c + 3)).map_err(|_| invalid("ERR LIMIT can't be negative"))?
         } else {
             return Err(invalid("ERR syntax error"));
         };

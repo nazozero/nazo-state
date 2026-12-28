@@ -48,7 +48,8 @@ impl Module {
         feature = "json"
     ))]
     pub(super) fn unsigned(&self, input: &mut &[u8]) -> Result<u64, String> {
-        self.count(input).map(|value| value as u64)
+        self.opcode(input, UINT)?;
+        super::unsigned(input)
     }
 
     pub(super) fn count(&self, input: &mut &[u8]) -> Result<usize, String> {

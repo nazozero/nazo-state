@@ -312,9 +312,9 @@ pub(super) fn load_version(
         } else {
             0
         };
-        let aggregate = MODULE.unsigned(input)?;
+        let aggregate = MODULE.count(input)?;
         let aggregate = AGGREGATES
-            .get(aggregate.wrapping_sub(1) as usize)
+            .get(aggregate.wrapping_sub(1))
             .ok_or("Invalid time-series aggregation")?;
         let start = MODULE.unsigned(input)?;
         let valid = if version >= 9 {

@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import tarfile
+import tomllib
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -109,6 +110,23 @@ def source_notice(file, marker):
     return re.sub(r"^ *\* ?", "", comment, flags=re.M).strip()
 
 
+def server_features(target, tls):
+    # Build and attribution must resolve the same features. Only DiskANN requires 64 bits.
+    flags = []
+    features = []
+    if target.startswith(("armv7-unknown-linux-", "i686-unknown-linux-")):
+        flags.append("--no-default-features")
+        manifest = tomllib.loads((ROOT / "crates" / SERVER / "Cargo.toml").read_text())
+        features = manifest["features"]["default"]
+        features.remove("vector")
+        features.remove("search")
+    if tls:
+        features.append("tls")
+    if features:
+        flags.extend(["--features", ",".join(f"{SERVER}/{name}" for name in features)])
+    return flags
+
+
 def search_notices(sections):
     for name, file in [
         ("Friso vocabulary", "search/text/chinese/LICENSE"),
@@ -125,8 +143,10 @@ def search_notices(sections):
 
 
 def generate(target, tls=False):
-    features = ["--features", SERVER + "/tls"] if tls else []
+    features = server_features(target, tls)
     sections = collect(packages(target, SERVER, features, "normal,build"))
+    if "-linux-musl" in target:
+        sections[read(Path(__file__).with_name("LICENSE-musl"))].add("musl libc")
     search_notices(sections)
     sections[source_notice("suggest/fold.rs", "UNICODE LICENSE")].add("Unicode case folding")
     sections[source_notice("number/fpconv.rs", "Boost Software License")].add("fpconv")

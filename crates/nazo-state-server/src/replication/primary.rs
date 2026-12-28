@@ -827,7 +827,7 @@ impl Primary {
             for (at, bytes) in chunks {
                 let skip = (offset - at).max(0) as usize;
                 let end = stop_after.map_or(bytes.len(), |end| {
-                    bytes.len().min(end.saturating_sub(at) as usize)
+                    (end - at).min(bytes.len() as i64) as usize
                 });
                 peer.write_all(&bytes[skip..end])?;
                 offset = at + end as i64;

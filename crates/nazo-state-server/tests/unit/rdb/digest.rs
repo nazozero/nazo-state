@@ -1,5 +1,5 @@
 use super::*;
-use crate::rdb::length;
+use crate::rdb::unsigned;
 
 #[test]
 fn fractional_setting_and_centroids_survive_import_and_continued_updates() {
@@ -13,7 +13,7 @@ fn fractional_setting_and_centroids_survive_import_and_continued_updates() {
     let mut encoded = Vec::new();
     save(&native, &mut encoded).unwrap();
     let mut input = &encoded[1..];
-    let id = length(&mut input).unwrap() as u64;
+    let id = unsigned(&mut input).unwrap();
     let restored = load(id, &mut input, &mut (1 << 20)).unwrap();
     assert!(input.is_empty());
     assert_eq!(native, restored);

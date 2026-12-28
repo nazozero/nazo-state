@@ -82,7 +82,7 @@ pub(super) fn run(
             int(out, length as i64);
         }
         b"LPOP" | b"RPOP" if n == 3 => {
-            let limit = integer::<usize>(a.at(2))
+            let limit = super::parse_limit(a.at(2))
                 .map_err(|_| invalid("ERR value is out of range, must be positive"))?;
             if !engine.contains_key(key)? {
                 out.extend_from_slice(if ver == RespVersion::Resp2 {
@@ -143,11 +143,11 @@ pub(super) fn run(
                     }
                 } else if opt.eq_ignore_ascii_case(b"COUNT") {
                     limit = Some(
-                        integer::<usize>(value)
+                        super::parse_limit(value)
                             .map_err(|_| invalid("ERR COUNT can't be negative"))?,
                     )
                 } else if opt.eq_ignore_ascii_case(b"MAXLEN") {
-                    maxlen = integer::<usize>(value)
+                    maxlen = super::parse_limit(value)
                         .map_err(|_| invalid("ERR MAXLEN can't be negative"))?
                 } else {
                     return Err(invalid("ERR syntax error"));

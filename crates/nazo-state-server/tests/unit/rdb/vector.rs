@@ -1,5 +1,5 @@
 use super::*;
-use crate::rdb::length;
+use crate::rdb::unsigned;
 use nazo_state::{
     ByteStore,
     native::{Native, VectorAdd},
@@ -26,7 +26,7 @@ fn node_v0_import_preserves_payload_and_rejects_incomplete_objects() {
         let mut serialized = Vec::new();
         save(&original, &mut serialized).unwrap();
         let mut input = &serialized[1..];
-        assert_eq!(length(&mut input).unwrap() as u64, ID);
+        assert_eq!(unsigned(&mut input).unwrap(), ID);
         let body = input;
         for end in 0..body.len() {
             assert!(load(ID, &mut &body[..end], &mut 10000).is_err());

@@ -8,7 +8,7 @@ fn positive(raw: &[u8], message: &'static str) -> io::Result<usize> {
     integer::<i64>(raw)
         .ok()
         .filter(|value| *value > 0)
-        .map(|value| value as usize)
+        .map(super::count_limit)
         .ok_or_else(|| invalid(message))
 }
 

@@ -268,6 +268,13 @@ pub(crate) fn integer<T: TryFrom<i64>>(v: &[u8]) -> io::Result<T> {
         .and_then(|n| T::try_from(n).ok())
         .ok_or_else(|| invalid("ERR value is not an integer or out of range"))
 }
+// A limit beyond addressable rows cannot narrow a result on this host.
+pub(crate) fn count_limit(n: i64) -> usize {
+    usize::try_from(n.max(0)).unwrap_or(usize::MAX)
+}
+fn parse_limit(v: &[u8]) -> io::Result<usize> {
+    integer::<u64>(v).map(|n| usize::try_from(n).unwrap_or(usize::MAX))
+}
 fn score(v: &[u8]) -> io::Result<f64> {
     nazo_state::native::parse_float(v)
 }
@@ -462,7 +469,7 @@ impl StreamLimits {
         if n <= 0 {
             return Err(invalid(error));
         }
-        *slot = usize::try_from(n).unwrap_or(usize::MAX);
+        *slot = count_limit(n);
         Ok(true)
     }
     fn validate(self, count: usize) -> io::Result<()> {
@@ -503,7 +510,7 @@ impl<'a> PlainRead<'a> {
             }
             let raw = a.get(i + 1).ok_or_else(syntax)?;
             if token.eq_ignore_ascii_case(b"COUNT") {
-                count = Some(integer::<i64>(raw)?.max(0) as usize);
+                count = Some(count_limit(integer(raw)?));
             } else if token.eq_ignore_ascii_case(b"BLOCK") {
                 block = Some(integer(raw)?);
             } else if !limits.set(token, raw)? {
@@ -915,11 +922,11 @@ fn dispatch<E: Engine>(
                     }
                     let arg = a.get(at).ok_or_else(|| invalid("ERR syntax error"))?;
                     target = Some(if token.eq_ignore_ascii_case(b"MAXLEN") {
-                        let max: i64 = integer(arg)?;
-                        StreamThreshold::MaxLen(
-                            usize::try_from(max)
-                                .map_err(|_| invalid("ERR The MAXLEN argument must be >= 0."))?,
-                        )
+                        let max = integer(arg)?;
+                        if max < 0 {
+                            return Err(invalid("ERR The MAXLEN argument must be >= 0."));
+                        }
+                        StreamThreshold::MaxLen(count_limit(max))
                     } else {
                         StreamThreshold::min_id(arg)?
                     });
@@ -933,11 +940,12 @@ fn dispatch<E: Engine>(
                     no_create = true;
                 } else if token.eq_ignore_ascii_case(b"LIMIT") {
                     at += 1;
-                    let n: i64 = integer(a.get(at).ok_or_else(|| invalid("ERR syntax error"))?)?;
-                    limit = Some(
-                        usize::try_from(n)
-                            .map_err(|_| invalid("ERR The LIMIT argument must be >= 0."))?,
-                    );
+                    let arg = a.get(at).ok_or_else(|| invalid("ERR syntax error"))?;
+                    let n = integer(arg)?;
+                    if n < 0 {
+                        return Err(invalid("ERR The LIMIT argument must be >= 0."));
+                    }
+                    limit = Some(count_limit(n));
                 } else if adding
                     && (token.eq_ignore_ascii_case(b"IDMP")
                         || token.eq_ignore_ascii_case(b"IDMPAUTO"))
@@ -1032,7 +1040,7 @@ fn dispatch<E: Engine>(
                     if size.is_some() {
                         return Err(invalid("ERR IDMP-MAXSIZE specified multiple times"));
                     }
-                    size = Some(integer::<i64>(arg)?.max(0) as usize);
+                    size = Some(count_limit(integer(arg)?));
                 } else {
                     return Err(invalid("ERR syntax error"));
                 }
@@ -1090,8 +1098,7 @@ fn dispatch<E: Engine>(
                     return Err(invalid("ERR syntax error"));
                 }
                 let raw = options.next().ok_or_else(|| invalid("ERR syntax error"))?;
-                let count = integer::<i64>(raw)?.max(0);
-                limit = Some(usize::try_from(count).unwrap_or(usize::MAX));
+                limit = Some(count_limit(integer(raw)?));
             }
             let mut reply = Aggregate::new(out, b'*');
             let count = db.visit_stream_range(key(), range, limit, descending, |id, fields| {

@@ -174,7 +174,7 @@ impl TagTerm<'_> {
 #[derive(Clone, Copy, Default)]
 struct Attributes {
     weight: Option<f64>,
-    slop: Option<Option<usize>>,
+    slop: Option<Option<u64>>,
     in_order: Option<bool>,
     phonetic: Option<bool>,
 }
@@ -867,7 +867,7 @@ impl<'i> Evaluation<'i> {
             Node::Attributes(attributes, child) => {
                 let saved = self.options;
                 if let Some(slop) = attributes.slop {
-                    self.options.slop = slop;
+                    self.options.slop = slop.map(|n| usize::try_from(n).unwrap_or(usize::MAX));
                 }
                 if let Some(in_order) = attributes.in_order {
                     self.options.in_order = in_order;
