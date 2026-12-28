@@ -187,3 +187,283 @@ fn quantizer_calibration_survives_source_deletion_and_sync_reopen() {
     let server = Server::start_mode(Some(&disk.0), Some("sync"));
     expect(&mut server.connect(), &[search], &expected);
 }
+
+#[test]
+fn search_budget_follows_config_and_releases_failed_and_dropped_indexes() {
+    use super::{RespVersion, vector_capability::request};
+    let server = Server::start(None);
+    let mut socket = server.connect();
+    let mut send = |args: &[&[u8]]| request(&mut socket, RespVersion::Resp2, args);
+    let used = |reply: Vec<u8>| -> usize {
+        std::str::from_utf8(&reply)
+            .unwrap()
+            .lines()
+            .find_map(|line| line.strip_prefix("used_memory:"))
+            .unwrap()
+            .parse()
+            .unwrap()
+    };
+    let row = [0u8; 1024];
+    for i in 0..64 {
+        assert_eq!(
+            send(&[b"HSET", format!("d:{i}").as_bytes(), b"v", &row]),
+            b":1\r\n"
+        );
+    }
+    let create = |name: &'static [u8]| {
+        [
+            b"FT.CREATE".as_slice(),
+            name,
+            b"PREFIX",
+            b"1",
+            b"d:",
+            b"SCHEMA",
+            b"v",
+            b"VECTOR",
+            b"FLAT",
+            b"6",
+            b"TYPE",
+            b"FLOAT32",
+            b"DIM",
+            b"256",
+            b"DISTANCE_METRIC",
+            b"L2",
+        ]
+    };
+    let before = used(send(&[b"INFO", b"memory"]));
+    assert_eq!(send(&create(b"first")), b"+OK\r\n");
+    let one = used(send(&[b"INFO", b"memory"]));
+    // FLAT owns one decoded f64 row per document. The source HASH is
+    // already counted before CREATE. Neither posting needs a raw FP32 copy.
+    let decoded = 64 * 256 * size_of::<f64>();
+    assert!(one > before + decoded);
+    assert!(one < before + decoded + 64 * row.len());
+    let limit = (one + decoded).to_string();
+    assert_eq!(
+        send(&[b"CONFIG", b"SET", b"maxmemory", limit.as_bytes()]),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        send(&create(b"second")),
+        b"-ERR search index exceeds memory budget\r\n"
+    );
+    let failed = used(send(&[b"INFO", b"memory"]));
+    assert!(failed < one + decoded);
+    assert_eq!(send(&[b"CONFIG", b"SET", b"maxmemory", b"0"]), b"+OK\r\n");
+    assert_eq!(
+        send(&[b"FT.SEARCH", b"second", b"*", b"LIMIT", b"0", b"0"]),
+        b"*1\r\n:64\r\n"
+    );
+    let two = used(send(&[b"INFO", b"memory"]));
+    assert!(two > failed + decoded);
+    assert_eq!(send(&[b"FT.DROPINDEX", b"second"]), b"+OK\r\n");
+    assert!(used(send(&[b"INFO", b"memory"])) < two - decoded);
+    assert_eq!(
+        send(&[b"FT.SEARCH", b"first", b"*", b"LIMIT", b"0", b"0"]),
+        b"*1\r\n:64\r\n"
+    );
+}
+
+#[test]
+fn graph_field_keeps_filters_and_replacements_across_reload() {
+    use super::{RespVersion, vector_capability::request};
+    let dir = Directory::new();
+    let query = 0f32.to_le_bytes();
+    let nearest = &[
+        b"FT.SEARCH".as_slice(),
+        b"idx",
+        b"@flag:{yes}=>[KNN 1 @v $q]",
+        b"NOCONTENT",
+        b"PARAMS",
+        b"2",
+        b"q",
+        &query,
+        b"DIALECT",
+        b"2",
+    ];
+    {
+        let server = Server::start_mode(Some(&dir.0), Some("sync"));
+        let mut s = server.connect();
+        let mut send = |args: &[&[u8]]| request(&mut s, RespVersion::Resp2, args);
+        assert_eq!(
+            send(&[
+                b"FT.CREATE",
+                b"idx",
+                b"PREFIX",
+                b"1",
+                b"d:",
+                b"SCHEMA",
+                b"v",
+                b"VECTOR",
+                b"HNSW",
+                b"8",
+                b"TYPE",
+                b"FLOAT32",
+                b"DIM",
+                b"1",
+                b"DISTANCE_METRIC",
+                b"L2",
+                b"EF_CONSTRUCTION",
+                b"16",
+                b"flag",
+                b"TAG"
+            ]),
+            b"+OK\r\n"
+        );
+        for i in 0..160 {
+            if i == 48 || i == 116 {
+                // Exercise the same posting list before and during promotion.
+                assert_eq!(send(nearest), b"*2\r\n:1\r\n$4\r\nd:40\r\n");
+            }
+            let flag = if (40..48).contains(&i) {
+                b"yes".as_slice()
+            } else {
+                b"no"
+            };
+            assert_eq!(
+                send(&[
+                    b"HSET",
+                    format!("d:{i}").as_bytes(),
+                    b"v",
+                    &(i as f32).to_le_bytes(),
+                    b"flag",
+                    flag
+                ]),
+                b":2\r\n"
+            );
+        }
+        // The nearest eligible document lies outside the initial search window.
+        assert_eq!(send(nearest), b"*2\r\n:1\r\n$4\r\nd:40\r\n");
+        assert_eq!(send(&[b"DEL", b"d:40"]), b":1\r\n");
+        assert_eq!(send(&[b"HSET", b"d:47", b"v", &query]), b":0\r\n");
+        assert_eq!(send(nearest), b"*2\r\n:1\r\n$4\r\nd:47\r\n");
+    }
+    let server = Server::start_mode(Some(&dir.0), Some("sync"));
+    expect_pipeline(
+        &mut server.connect(),
+        &[nearest],
+        b"*2\r\n:1\r\n$4\r\nd:47\r\n",
+    );
+}
+
+#[test]
+fn shared_queries_observe_committed_changes_aliases_and_drop() {
+    let server = Server::start(None);
+    let mut writer = server.connect();
+    let mut reader = server.connect();
+    let search = &[b"FT.SEARCH".as_slice(), b"a", b"@tag:{yes}", b"NOCONTENT"];
+    let hit = b"*2\r\n:1\r\n$1\r\nd\r\n";
+    let empty = b"*1\r\n:0\r\n";
+    expect_pipeline(
+        &mut writer,
+        &[
+            &[b"FT.CREATE", b"i", b"SCHEMA", b"tag", b"TAG"],
+            &[b"FT.ALIASADD", b"a", b"i"],
+            &[b"HSET", b"d", b"tag", b"yes"],
+        ],
+        b"+OK\r\n+OK\r\n:1\r\n",
+    );
+    expect_pipeline(&mut reader, &[search], hit);
+    expect_pipeline(&mut writer, &[search], hit);
+    expect_pipeline(
+        &mut writer,
+        &[
+            &[b"MULTI"],
+            &[b"HSET", b"d", b"tag", b"no"],
+            search,
+            &[b"EXEC"],
+        ],
+        b"+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n:0\r\n*1\r\n:0\r\n",
+    );
+    expect_pipeline(&mut reader, &[search], empty);
+    expect_pipeline(&mut writer, &[&[b"HSET", b"d", b"tag", b"yes"]], b":0\r\n");
+    expect_pipeline(&mut reader, &[search], hit);
+    expect_pipeline(&mut writer, &[&[b"FT.DROPINDEX", b"i"]], b"+OK\r\n");
+    expect_pipeline(&mut reader, &[&[b"FT._LIST"]], b"*0\r\n");
+}
+
+#[test]
+fn hash_vector_posting_tracks_staged_changes_moves_and_reopen() {
+    use super::{RespVersion, vector_capability::request};
+    let dir = Directory::new();
+    let zero = [0; 64];
+    let far = [1f32.to_le_bytes(); 16].concat();
+    let nearest = &[
+        b"FT.SEARCH".as_slice(),
+        b"idx",
+        b"*=>[KNN 1 @v $q]",
+        b"NOCONTENT",
+        b"PARAMS",
+        b"2",
+        b"q",
+        &zero,
+        b"DIALECT",
+        b"2",
+    ];
+    {
+        let server = Server::start_mode(Some(&dir.0), Some("sync"));
+        let mut s = server.connect();
+        let mut send = |a: &[&[u8]]| request(&mut s, RespVersion::Resp2, a);
+        assert_eq!(send(&[b"HSET", b"d:a", b"blob", &zero]), b":1\r\n");
+        assert_eq!(
+            send(&[
+                b"FT.CREATE",
+                b"idx",
+                b"PREFIX",
+                b"1",
+                b"d:",
+                b"SCHEMA",
+                b"blob",
+                b"AS",
+                b"v",
+                b"VECTOR",
+                b"HNSW",
+                b"6",
+                b"TYPE",
+                b"FLOAT32",
+                b"DIM",
+                b"16",
+                b"DISTANCE_METRIC",
+                b"L2"
+            ]),
+            b"+OK\r\n"
+        );
+        assert_eq!(send(&[b"HSET", b"d:b", b"blob", &far]), b":1\r\n");
+        assert_eq!(send(nearest), b"*2\r\n:1\r\n$3\r\nd:a\r\n");
+        assert_eq!(send(&[b"MULTI"]), b"+OK\r\n");
+        assert_eq!(send(&[b"HSET", b"d:a", b"blob", &far]), b"+QUEUED\r\n");
+        assert_eq!(send(&[b"HSET", b"d:b", b"blob", &zero]), b"+QUEUED\r\n");
+        assert_eq!(send(nearest), b"+QUEUED\r\n");
+        assert_eq!(
+            send(&[b"EXEC"]),
+            b"*3\r\n:0\r\n:0\r\n*2\r\n:1\r\n$3\r\nd:b\r\n"
+        );
+        assert_eq!(send(nearest), b"*2\r\n:1\r\n$3\r\nd:b\r\n");
+        assert_eq!(send(&[b"RENAME", b"d:b", b"d:c"]), b"+OK\r\n");
+        assert_eq!(send(nearest), b"*2\r\n:1\r\n$3\r\nd:c\r\n");
+        let result = send(&[b"FT.SEARCH", b"idx", b"*", b"RETURN", b"1", b"v"]);
+        assert!(result.windows(64).any(|w| w == far));
+        assert!(result.windows(64).any(|w| w == zero));
+        let groups = send(&[b"FT.AGGREGATE", b"idx", b"*", b"GROUPBY", b"1", b"@v"]);
+        assert!(groups.windows(64).any(|w| w == far), "{groups:?}");
+        assert!(groups.windows(64).any(|w| w == zero));
+        // A field deadline needs a captured column even for vector-only HASHes.
+        assert_eq!(
+            send(&[b"HPEXPIRE", b"d:a", b"600000", b"FIELDS", b"1", b"blob"]),
+            b"*1\r\n:1\r\n"
+        );
+        assert_eq!(send(nearest), b"*2\r\n:1\r\n$3\r\nd:c\r\n");
+        assert_eq!(send(&[b"NZCHECKPOINT"]), b"+OK\r\n");
+    }
+    let server = Server::start_mode(Some(&dir.0), Some("sync"));
+    let mut s = server.connect();
+    expect_pipeline(
+        &mut s,
+        &[
+            nearest,
+            &[b"FT.DROPINDEX", b"idx", b"DD"],
+            &[b"EXISTS", b"d:a", b"d:c"],
+        ],
+        b"*2\r\n:1\r\n$3\r\nd:c\r\n+OK\r\n:0\r\n",
+    );
+}

@@ -162,7 +162,64 @@ pub(super) enum Source<'a> {
     LiveHash(&'a dyn crate::native::HashView),
 }
 
-pub(super) fn capture_from(
+// A single, untimed HASH vector moves with its owner. Keep the field name
+// (which can differ from its alias) and the capture settings in the posting.
+// Resolve it only inside the same read cut as the posting.
+const HASH_VECTOR: &[u8] = b"FV\x01";
+pub(super) fn posting(
+    schema: &Schema,
+    key: &[u8],
+    source: Source<'_>,
+    now: u64,
+    options: IndexingOptions,
+) -> io::Result<Vec<u8>> {
+    let mut raw = capture_from(schema, key, source, now, options)?;
+    if schema.source == DocumentKind::Hash
+        && let [field] = schema.fields.as_slice()
+        && matches!(field.kind, FieldKind::Vector(_))
+        && field.source.len() + 32 < raw.len()
+        && let [
+            Column {
+                index: 0,
+                expires: None,
+                ..
+            },
+        ] = columns(&raw)?.as_slice()
+    {
+        raw.truncate(MAGIC.len() + 8);
+        raw[..MAGIC.len()].copy_from_slice(HASH_VECTOR);
+        raw.extend_from_slice(&field.source);
+    }
+    Ok(raw)
+}
+
+pub(super) fn is_reference(raw: &[u8]) -> bool {
+    raw.starts_with(HASH_VECTOR)
+}
+
+pub(super) fn resolve(raw: &mut Vec<u8>, source: Option<&[u8]>) -> io::Result<()> {
+    let Some(tail) = raw.strip_prefix(HASH_VECTOR) else {
+        return Ok(());
+    };
+    let field = tail.get(8..).ok_or_else(corrupt)?;
+    let mut value = None;
+    if let Some(hash @ [super::super::ESC, b'h' | b'H' | b'e' | b'E', ..]) = source {
+        super::super::visit_hash_fields(hash, 0, |name, bytes, _| {
+            if name == field {
+                value = Some(bytes);
+            }
+            Ok(())
+        })?;
+    }
+    raw.truncate(MAGIC.len() + 8);
+    raw[..MAGIC.len()].copy_from_slice(MAGIC);
+    if let Some(value) = value {
+        append(raw, 0, value, None)?;
+    }
+    Ok(())
+}
+
+fn capture_from(
     schema: &Schema,
     key: &[u8],
     source: Source<'_>,

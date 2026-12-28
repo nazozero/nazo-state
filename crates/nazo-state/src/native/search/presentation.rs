@@ -220,10 +220,12 @@ fn collect<'a>(
         let matched = match part {
             ScorePart::Term(term)
                 if !term.tag
-                    && doc.frequencies.contains_key(&term.word)
+                    && let Some(extras) = &doc.extras
+                    && extras.frequencies.contains_key(&term.word)
                     && (no_fields
                         || term.fields.iter().any(|field| {
-                            doc.terms
+                            extras
+                                .terms
                                 .binary_search_by(|(i, word)| {
                                     i.cmp(field).then_with(|| word.cmp(&term.word))
                                 })
@@ -286,8 +288,11 @@ impl SearchIndex {
         if terms.is_empty() {
             return Ok(Vec::new());
         }
-        let indexing = projection::indexing_options(&doc.raw)?;
-        let language = projection::columns(&doc.raw)?
+        let Some(projection) = doc.raw().map(AsRef::as_ref) else {
+            return Ok(Vec::new());
+        };
+        let indexing = projection::indexing_options(projection)?;
+        let language = projection::columns(projection)?
             .iter()
             .find(|column| column.index == projection::METADATA)
             .map(|column| projection::metadata(column.value))

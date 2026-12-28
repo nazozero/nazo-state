@@ -29,7 +29,8 @@ fn observer_retirement_preserves_live_watches() {
 #[cfg(feature = "search")]
 fn observer_retirement_preserves_the_search_epoch() {
     let mut watches = Watches::default();
-    watches.track_index();
+    let epochs = Arc::from([AtomicU64::new(0)]);
+    watches.track_index(&epochs, 0);
     let epoch = watches.index_epoch();
     let observer: Arc<KeyObserver> = Arc::new(|_, _| {});
     watches.observe(&observer);

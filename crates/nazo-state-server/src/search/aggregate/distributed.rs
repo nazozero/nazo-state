@@ -148,7 +148,7 @@ impl Plan {
                 "ERR wrong number of arguments for 'FT.AGGREGATE' command",
             ));
         }
-        let mut state = catalog.state.lock().unwrap_or_else(|p| p.into_inner());
+        let mut state = catalog.state.write().unwrap_or_else(|p| p.into_inner());
         state.reload(db)?;
         if !permitted(&state, args) {
             return Err(invalid(
@@ -277,7 +277,7 @@ impl Plan {
                 _ => {}
             }
         }
-        let state = &mut *catalog.state.lock().unwrap_or_else(|p| p.into_inner());
+        let state = &mut *catalog.state.write().unwrap_or_else(|p| p.into_inner());
         state.reload(db)?;
         if state.resolve(args.at(1)) != self.name
             || state.instance(&self.name) != Some(self.instance)

@@ -63,12 +63,22 @@ pub(super) fn project(
     field: &[u8],
     dialect: u8,
 ) -> io::Result<Option<super::expression::Value<'static>>> {
-    let now = at(db);
     id.with_key(hit.name, |physical| {
-        db.index_projection_get(physical, |raw| {
-            raw.map_or(Ok(None), |raw| {
-                document_field(schema, raw, now, field, dialect)
-            })
+        project_owner(db, schema, physical, field, dialect)
+    })
+}
+
+pub(super) fn project_owner(
+    db: &impl Engine,
+    schema: &nazo_state::native::search::Schema,
+    physical: &[u8],
+    field: &[u8],
+    dialect: u8,
+) -> io::Result<Option<super::expression::Value<'static>>> {
+    let now = at(db);
+    db.index_projection_get(physical, |raw| {
+        raw.map_or(Ok(None), |raw| {
+            document_field(schema, raw, now, field, dialect)
         })
     })?
 }
