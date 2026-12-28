@@ -33,11 +33,31 @@ pub(crate) struct Totals {
     // always owns at least its base, so an enabled total cannot reach zero.
     admission: AtomicUsize,
     resident: AtomicUsize,
+    #[cfg(feature = "search")]
+    pub(crate) search_limit: AtomicUsize,
 }
 
 impl Totals {
     pub(crate) fn resident_delta(&self, delta: usize) {
         self.resident.fetch_add(delta, Ordering::SeqCst);
+    }
+    // Search indexes live outside table locks. Charge the same resident
+    // total as native containers, including other indexes on this store.
+    #[cfg(feature = "search")]
+    pub(crate) fn reserve_index(&self, bytes: usize) -> bool {
+        let limit = self.search_limit.load(Ordering::Acquire);
+        if limit == 0 {
+            self.resident_delta(bytes);
+            return true;
+        }
+        let allocated = self.admission.load(Ordering::Acquire);
+        self.resident
+            .try_update(Ordering::SeqCst, Ordering::Relaxed, |current| {
+                current
+                    .checked_add(bytes)
+                    .filter(|n| *n <= limit.saturating_sub(allocated))
+            })
+            .is_ok()
     }
     pub(super) fn add_base(&self, bytes: usize) {
         self.allocated.store(bytes, Ordering::Relaxed);

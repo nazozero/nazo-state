@@ -61,9 +61,10 @@ struct Evaluation<'a> {
 }
 impl Evaluation<'_> {
     fn term_frequency(&self, term: &ScoreTerm) -> Option<f64> {
+        let extras = self.doc.extras.as_ref()?;
         let indexed = (self.index.schema.options.no_fields && !term.tag)
             || term.fields.iter().any(|&field| {
-                self.doc
+                extras
                     .terms
                     .binary_search_by(|(i, word)| i.cmp(&field).then_with(|| word.cmp(&term.word)))
                     .is_ok()
@@ -74,7 +75,7 @@ impl Evaluation<'_> {
         if term.tag {
             return Some(1.);
         }
-        self.doc
+        extras
             .frequencies
             .get(&term.word)
             .copied()
@@ -377,7 +378,7 @@ impl Evaluation<'_> {
         };
         let explanation = self.explain.then(|| ScoreExplanation {
             description: match self.scorer {
-                Scorer::Bm25Std => format!("{}: ({score:.2} = Weight {factor:.2} * IDF {bm25_idf:.2} * (F {frequency:.2} * (k1 1.2 + 1)) / (F {frequency:.2} + k1 1.2 * (1 - b 0.75 + b 0.75 * Doc Len {} / Average Doc Len {:.2})))", String::from_utf8_lossy(word), self.doc.length, self.average),
+                Scorer::Bm25Std => format!("{}: ({score:.2} = Weight {factor:.2} * IDF {bm25_idf:.2} * (F {frequency:.2} * (k1 1.2 + 1)) / (F {frequency:.2} + k1 1.2 * (1 - b 0.75 + b 0.75 * Doc Len {} / Average Doc Len {:.2})))", String::from_utf8_lossy(word), self.doc.length(), self.average),
                 Scorer::Bm25 if virtual_token => format!("({score:.2} = Weight {factor:.2} * F {} / (F {} + k1 1.2 * (1 - b 0.5 + b 0.5 * Average Len {:.2})))", frequency as usize, frequency as usize, self.average),
                 Scorer::Bm25 => format!("({score:.2} = Weight {factor:.2} * IDF {idf:.2} * F {} / (F {} + k1 1.2 * (1 - b 0.5 + b 0.5 * Average Len {:.2})))", frequency as usize, frequency as usize, self.average),
                 Scorer::DisMax => format!("DISMAX {score:.2} = Weight {factor:.2} * Frequency {}", frequency as usize),
@@ -414,7 +415,8 @@ impl SearchIndex {
             scorer,
             average,
             penalty: f64::from(1.2f32)
-                * (f64::from(1.0f32 - 0.75f32) + f64::from(0.75f32 * doc.length as f32) / average),
+                * (f64::from(1.0f32 - 0.75f32)
+                    + f64::from(0.75f32 * doc.length() as f32) / average),
             explain,
         };
         let raw = match terms.as_slice() {
@@ -430,8 +432,12 @@ impl SearchIndex {
             return Ok((raw.score, raw.explanation));
         }
         let normalization = match scorer {
-            Scorer::TfIdf => doc.frequencies.values().copied().max().unwrap_or(0),
-            Scorer::TfIdfDocNorm => doc.length,
+            Scorer::TfIdf => doc
+                .extras
+                .as_ref()
+                .and_then(|x| x.frequencies.values().copied().max())
+                .unwrap_or(0),
+            Scorer::TfIdfDocNorm => doc.length(),
             _ => 1,
         };
         if matches!(scorer, Scorer::TfIdf | Scorer::TfIdfDocNorm)

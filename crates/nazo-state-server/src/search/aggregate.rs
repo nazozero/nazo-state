@@ -514,7 +514,12 @@ pub(super) fn evaluate(
                 source: Source::Local(hit),
             };
             for field in &schema.fields {
-                if let Some(value) = projected(hit, schema, &field.name, dialect, true)? {
+                let value = if hit.needs_content() {
+                    super::loader::project_owner(db, schema, hit.identity, &field.name, dialect)?
+                } else {
+                    projected(hit, schema, &field.name, dialect, true)?
+                };
+                if let Some(value) = value {
                     charge(&mut charged, field.name.len() + value.size() + 64)?;
                     row.insert(&field.name, value, false);
                 }

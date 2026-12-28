@@ -51,6 +51,8 @@ mod list;
 pub(crate) mod sequence;
 pub use list::pages::View as ListPages;
 pub use sequence::SequenceEdit;
+#[cfg(any(feature = "search", feature = "vector"))]
+mod ann;
 mod metadata;
 pub(crate) mod ordered;
 mod packed;

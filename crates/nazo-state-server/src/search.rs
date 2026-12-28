@@ -29,7 +29,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::BTreeMap,
     io,
-    sync::{Mutex, MutexGuard},
+    sync::{Mutex, RwLock, RwLockWriteGuard},
 };
 
 // All logical keys beginning with ff have at least nine physical prefix bytes.
@@ -37,7 +37,7 @@ const CATALOG: &[u8] = b"\xffFT";
 type Indices = BTreeMap<Vec<u8>, SearchIndex>;
 #[derive(Default)]
 pub(super) struct Catalog {
-    state: std::sync::LazyLock<Box<Mutex<catalog::State>>>,
+    state: std::sync::LazyLock<Box<RwLock<catalog::State>>>,
     cursors: std::sync::LazyLock<Box<Mutex<cursor::Cursors>>>,
     pub(crate) settings: Mutex<config::Settings>,
 }
@@ -65,7 +65,7 @@ impl Catalog {
                 "ERR wrong number of arguments for 'FT.SEARCH' command",
             ));
         }
-        let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        let mut state = self.state.write().unwrap_or_else(|p| p.into_inner());
         state.reload(db)?;
         if !permitted(&state, args) {
             return Err(invalid(
@@ -96,7 +96,7 @@ impl Catalog {
         if args.at(0).eq_ignore_ascii_case(b"FT.CREATE") {
             return Ok(true);
         }
-        let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        let mut state = self.state.write().unwrap_or_else(|p| p.into_inner());
         state.reload(db)?;
         Ok(permitted(&state, args))
     }
@@ -125,7 +125,7 @@ impl Catalog {
         {
             return Ok(());
         }
-        let Ok(mut state) = self.state.try_lock() else {
+        let Ok(mut state) = self.state.try_write() else {
             return Ok(());
         };
         state.reload(db)?;
@@ -140,7 +140,7 @@ impl Catalog {
     /// keyspace lock that an ordinary query needs.
     pub(super) fn scope(&self, _distributed: bool) -> Scope<'_> {
         Scope {
-            state: RefCell::new(self.state.lock().unwrap_or_else(|p| p.into_inner())),
+            state: RefCell::new(self.state.write().unwrap_or_else(|p| p.into_inner())),
             cursors: &self.cursors,
             settings: &self.settings,
             used: Cell::new(false),
@@ -150,13 +150,13 @@ impl Catalog {
     }
 
     pub(super) fn invalidate(&self) {
-        *self.state.lock().unwrap_or_else(|p| p.into_inner()) = Default::default();
+        *self.state.write().unwrap_or_else(|p| p.into_inner()) = Default::default();
         *self.cursors.lock().unwrap_or_else(|p| p.into_inner()) = Default::default();
     }
 }
 
 pub(super) struct Scope<'a> {
-    state: RefCell<MutexGuard<'a, catalog::State>>,
+    state: RefCell<RwLockWriteGuard<'a, catalog::State>>,
     cursors: &'a Mutex<cursor::Cursors>,
     settings: &'a Mutex<config::Settings>,
     used: Cell<bool>,
@@ -214,7 +214,7 @@ impl Scope<'_> {
             id,
             a,
             version,
-            &mut self.state.borrow_mut(),
+            Access::Scoped(&mut self.state.borrow_mut()),
             self.cursors,
             out,
             #[cfg(feature = "replication")]
@@ -438,7 +438,8 @@ fn execute<E: Engine>(
             if state.indices.contains_key(name) {
                 return Err(invalid("SEARCH_INDEX_EXISTS Index already exists"));
             }
-            let mut index = SearchIndex::new(definition::parse(name, Cursor { a, i: 2 })?)?;
+            let index =
+                SearchIndex::with_content_loader(definition::parse(name, Cursor { a, i: 2 })?)?;
             let aliases = state.aliases.clone();
             state.save(
                 db,
@@ -454,8 +455,13 @@ fn execute<E: Engine>(
                     ..Default::default()
                 },
             )?;
-            index.refresh(|s, visit| db.index_snapshot(s, visit))?;
-            state.indices.insert(name.to_vec(), index);
+            // The catalog has already committed. Keep its schema available
+            // for DROP or retry even when building the derived data fails.
+            state
+                .indices
+                .entry(name.to_vec())
+                .or_insert(index)
+                .refresh_in(db.search_cache(), |s, visit| db.index_snapshot(s, visit))?;
             out.extend_from_slice(resp::OK);
         } else if verb.eq_ignore_ascii_case(b"FT.DROPINDEX")
             || verb.eq_ignore_ascii_case(b"FT.DROP")
@@ -628,7 +634,7 @@ fn execute<E: Engine>(
                         terms.push(term);
                     }
                 }
-                let replacement = SearchIndex::new(schema)?;
+                let replacement = SearchIndex::with_content_loader(schema)?;
                 let aliases = state.aliases.clone();
                 state.save(
                     db,
@@ -687,7 +693,7 @@ fn execute<E: Engine>(
                 }
                 let mut schema = index.schema().clone();
                 definition::fields(&canonical, &mut c, &mut schema)?;
-                let replacement = SearchIndex::new(schema)?;
+                let replacement = SearchIndex::with_content_loader(schema)?;
                 let aliases = state.aliases.clone();
                 state.save(
                     db,
@@ -710,7 +716,7 @@ fn execute<E: Engine>(
                 out.extend_from_slice(resp::OK);
                 return Ok(());
             }
-            index.refresh(|s, visit| db.index_snapshot(s, visit))?;
+            index.refresh_in(db.search_cache(), |s, visit| db.index_snapshot(s, visit))?;
             let garbage = index.take_stale_sources();
             if !garbage.is_empty() {
                 db.index_projection_scope(|read| {
@@ -821,20 +827,17 @@ fn execute<E: Engine>(
                     out,
                 )?;
             } else {
-                if let Some(batch) = shard {
-                    query::execute_shard(
-                        db,
-                        id,
-                        index,
-                        Cursor { a, i: 2 },
-                        v,
-                        out,
-                        &settings,
-                        batch,
-                    )?;
-                } else {
-                    query::execute(db, id, index, Cursor { a, i: 2 }, v, out, &settings)?;
-                }
+                query::execute_mode(
+                    db,
+                    id,
+                    index,
+                    Cursor { a, i: 2 },
+                    v,
+                    out,
+                    &settings,
+                    None,
+                    shard,
+                )?;
             }
         }
     }
@@ -914,13 +917,12 @@ pub(super) fn run(
     if !is_command(a.at(0)) {
         return Ok(false);
     }
-    let mut state = catalog.state.lock().unwrap_or_else(|p| p.into_inner());
     run_in(
         &crate::engine::DynEngineRef(db),
         id,
         a,
         version,
-        &mut state,
+        Access::Live(&catalog.state),
         &catalog.cursors,
         out,
         #[cfg(feature = "replication")]
@@ -942,13 +944,12 @@ pub(crate) fn run_shard(
     #[cfg(feature = "replication")] primary: &crate::replication::primary::Primary,
     batch: &mut crate::search_cluster::query::Batch,
 ) -> io::Result<()> {
-    let mut state = catalog.state.lock().unwrap_or_else(|p| p.into_inner());
     run_in(
         &crate::engine::DynEngineRef(db),
         id,
         args,
         version,
-        &mut state,
+        Access::Live(&catalog.state),
         &catalog.cursors,
         out,
         #[cfg(feature = "replication")]
@@ -959,6 +960,16 @@ pub(crate) fn run_shard(
     Ok(())
 }
 
+enum Target<'a> {
+    Query(&'a SearchIndex),
+    Edit(&'a mut catalog::State),
+}
+
+enum Access<'a> {
+    Live(&'a RwLock<catalog::State>),
+    Scoped(&'a mut catalog::State),
+}
+
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -967,7 +978,7 @@ fn run_in(
     id: DatabaseId,
     a: Args<'_>,
     version: RespVersion,
-    state: &mut catalog::State,
+    access: Access<'_>,
     cursors: &Mutex<cursor::Cursors>,
     out: &mut Vec<u8>,
     #[cfg(feature = "replication")] primary: Option<&crate::replication::primary::Primary>,
@@ -981,6 +992,33 @@ fn run_in(
     if !legacy::valid_arity(a, out) {
         return Ok(true);
     }
+    // Share the catalog only while a committed snapshot remains current.
+    // Drop the read guard before taking write access. execute then resolves
+    // the schema, permissions and shard generations again from scratch.
+    let reader;
+    let mut writer;
+    let mut target = match access {
+        Access::Scoped(state) => Target::Edit(state),
+        Access::Live(lock) => {
+            reader = a
+                .at(0)
+                .eq_ignore_ascii_case(b"FT.SEARCH")
+                .then(|| lock.read().unwrap_or_else(|p| p.into_inner()));
+            if let Some(state) = &reader
+                && let Some(cache) = db.search_cache()
+                && state.current(db)?
+                && permitted(state, a)
+                && let Some(index) = state.indices.get(state.resolve(a.at(1)))
+                && index.is_current(cache)
+            {
+                Target::Query(index)
+            } else {
+                drop(reader);
+                writer = lock.write().unwrap_or_else(|p| p.into_inner());
+                Target::Edit(&mut writer)
+            }
+        }
+    };
     // Search metadata and document identities use physical keys. The service
     // publication sink must not introduce another logical database mapping.
     #[cfg(feature = "replication")]
@@ -998,19 +1036,36 @@ fn run_in(
     let result = (|| {
         let start = out.len();
         let mut retries = 0;
-        while let Err(e) = execute(
-            db,
-            id,
-            a,
-            version,
-            state,
-            cursors,
-            out,
-            settings,
-            #[cfg(feature = "replication")]
-            primary,
-            shard.as_deref_mut(),
-        ) {
+        let mut attempt = |out: &mut Vec<u8>| match &mut target {
+            Target::Query(index) => {
+                let settings = *settings.lock().unwrap_or_else(|p| p.into_inner());
+                query::execute_mode(
+                    db,
+                    id,
+                    index,
+                    Cursor { a, i: 2 },
+                    version,
+                    out,
+                    &settings,
+                    None,
+                    shard.as_deref_mut(),
+                )
+            }
+            Target::Edit(state) => execute(
+                db,
+                id,
+                a,
+                version,
+                state,
+                cursors,
+                out,
+                settings,
+                #[cfg(feature = "replication")]
+                primary,
+                shard.as_deref_mut(),
+            ),
+        };
+        while let Err(e) = attempt(out) {
             out.truncate(start);
             if e.kind() == io::ErrorKind::WouldBlock {
                 if retries == 8 {

@@ -216,6 +216,15 @@ impl Manager {
     pub(crate) fn options(&self) -> Options {
         self.options.lock().unwrap().clone()
     }
+    fn track_limit(db: &impl Engine, limit: usize) {
+        if let Some(view) = db.memory_view() {
+            view.track_memory_limit(limit != 0);
+        }
+        #[cfg(feature = "search")]
+        if let Some(cache) = db.search_cache() {
+            cache.set_memory_limit(limit);
+        }
+    }
     pub(crate) fn initialize(&self, db: &impl Engine) -> io::Result<()> {
         if self.initialized.get().is_none() {
             // First publication and CONFIG share the options owner. A delayed
@@ -223,9 +232,7 @@ impl Manager {
             let options = self.options.lock().unwrap();
             if self.initialized.get().is_none() {
                 db.configure_access(options.access())?;
-                if let Some(view) = db.memory_view() {
-                    view.track_memory_limit(options.limit != 0);
-                }
+                Self::track_limit(db, options.limit);
                 let _ = self.initialized.set(());
                 if let Some(modes) = self.modes.get() {
                     modes.clear(crate::modes::MEM_UNINIT, Ordering::Release);
@@ -238,9 +245,7 @@ impl Manager {
         let mut options = self.options.lock().unwrap();
         db.configure_access(next.access())?;
         let limit = next.limit;
-        if let Some(view) = db.memory_view() {
-            view.track_memory_limit(limit != 0);
-        }
+        Self::track_limit(db, limit);
         *options = next;
         if let Some(modes) = self.modes.get() {
             modes.set_to(crate::modes::MEMORY_LIMIT, limit != 0, Ordering::Release);

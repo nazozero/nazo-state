@@ -1161,23 +1161,24 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         }
         let now = crate::commands::Adapter(self).native_time_millis();
         let rows = self.batch.borrow();
+        use nazo_state::TransactionRead;
+        let read = StagedRead {
+            rows: &**rows,
+            keys: self.keys,
+            at: self.at,
+        };
         rows.visit(&mut |key, value| {
-            let deadline = if rows.dynamic_keys() {
-                rows.lookup(key).and_then(|row| row.expires_at)
-            } else {
-                self.keys
-                    .binary_search(&key)
-                    .ok()
-                    .and_then(|index| rows.entry(index))
-                    .and_then(|row| row.expires_at)
-            };
+            let deadline = read.entry(key).and_then(|row| row.expires_at);
+            let value = nazo_state::native::search::order::snapshot_value(key, value, |source| {
+                read.entry(source).map(|row| row.value)
+            })?;
             visit(
                 0,
                 Some(IndexDocument {
                     key,
-                    value,
+                    value: &value,
                     deadline,
-                    field_deadline: nazo_state::native::hash_field_deadline(value, now)?,
+                    field_deadline: nazo_state::native::hash_field_deadline(&value, now)?,
                 }),
             )?;
             Ok(())

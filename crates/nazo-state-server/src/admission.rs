@@ -236,7 +236,7 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
         return reactor::serve(listener, db, limit);
     }
     #[cfg(target_os = "linux")]
-    let cpus = worker_cpus(count);
+    let cpus: Arc<[usize]> = worker_cpus(count).into();
     #[cfg(feature = "vector")]
     let linkers = (count >= 3).then(|| {
         #[cfg(target_os = "linux")]
@@ -279,6 +279,8 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
         for id in 0..count {
             #[cfg(target_os = "linux")]
             let cpu = cpus.get(id).copied();
+            #[cfg(all(target_os = "linux", feature = "search"))]
+            let placement = cpus.clone();
             let capacity = limit / count + usize::from(id < limit % count);
             let (tx, rx) = mpsc::sync_channel(capacity);
             let (wake, reader) = wake_pair()?;
@@ -301,6 +303,12 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
                         }
                         #[cfg(target_os = "linux")]
                         let bound = cpu.is_some_and(|cpu| bind_worker(&[cpu]));
+                        #[cfg(all(target_os = "linux", feature = "search"))]
+                        if bound {
+                            nazo_state::native::search::set_build_placement(count, move |offset| {
+                                bind_worker(&[placement[(id + offset) % count]]);
+                            });
+                        }
                         db.with_engine(|db| {
                             reactor::run(source, db, broker, waiters, capacity, id == 0, || {
                                 #[cfg(target_os = "linux")]
