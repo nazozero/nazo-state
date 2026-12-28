@@ -526,3 +526,88 @@ fn hash_vector_posting_tracks_staged_changes_moves_and_reopen() {
         b"*2\r\n:1\r\n$3\r\nd:c\r\n+OK\r\n:0\r\n",
     );
 }
+
+#[test]
+fn tag_pages_keep_rank_counts_and_document_order() {
+    use super::{RespVersion, vector_capability::request};
+    let server = Server::start(None);
+    let mut socket = server.connect();
+    let mut send = |args: &[&[u8]]| request(&mut socket, RespVersion::Resp2, args);
+    assert_eq!(
+        send(&[
+            b"FT.CREATE",
+            b"ix",
+            b"ON",
+            b"HASH",
+            b"SCORE_FIELD",
+            b"weight",
+            b"SCHEMA",
+            b"t",
+            b"TAG"
+        ]),
+        b"+OK\r\n"
+    );
+    for key in [b"z", b"b", b"a"] {
+        assert_eq!(send(&[b"HSET", key, b"t", b"x,X"]), b":1\r\n");
+    }
+    let mut page = |offset: &[u8], size: &[u8], dialect: &[u8]| {
+        send(&[
+            b"FT.SEARCH",
+            b"ix",
+            b"@t:{x}",
+            b"NOCONTENT",
+            b"LIMIT",
+            offset,
+            size,
+            b"DIALECT",
+            dialect,
+        ])
+    };
+    assert_eq!(page(b"1", b"1", b"2"), b"*2\r\n:3\r\n$1\r\nb\r\n");
+    assert_eq!(page(b"1", b"1", b"4"), b"*2\r\n:1\r\n$1\r\nb\r\n");
+    assert_eq!(page(b"0", b"0", b"2"), b"*1\r\n:3\r\n");
+    assert_eq!(page(b"3", b"1", b"2"), b"*1\r\n:3\r\n");
+    assert_eq!(
+        send(&[
+            b"FT.SEARCH",
+            b"ix",
+            b"@t:{x}",
+            b"NOCONTENT",
+            b"INKEYS",
+            b"1",
+            b"a",
+            b"LIMIT",
+            b"0",
+            b"1"
+        ]),
+        b"*2\r\n:1\r\n$1\r\na\r\n"
+    );
+    assert_eq!(send(&[b"HSET", b"z", b"weight", b"0.1"]), b":1\r\n");
+    assert_eq!(
+        send(&[
+            b"FT.SEARCH",
+            b"ix",
+            b"@t:{x}",
+            b"NOCONTENT",
+            b"LIMIT",
+            b"0",
+            b"1",
+            b"DIALECT",
+            b"2"
+        ]),
+        b"*2\r\n:3\r\n$1\r\nb\r\n"
+    );
+    assert_eq!(send(&[b"DEL", b"z"]), b":1\r\n");
+    assert_eq!(
+        send(&[
+            b"FT.SEARCH",
+            b"ix",
+            b"@t:{x}",
+            b"NOCONTENT",
+            b"LIMIT",
+            b"1",
+            b"1"
+        ]),
+        b"*2\r\n:2\r\n$1\r\na\r\n"
+    );
+}

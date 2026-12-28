@@ -315,7 +315,8 @@ fn flat_vector_prefix_matches_full_sort_with_filters_and_ranges() {
 
 #[test]
 fn flat_tag_masks_follow_deleted_and_reused_slots() {
-    let (store, mut index) = fixture(DocumentKind::Hash, Metric::L2, Precision::Float32);
+    let (store, schema) = fixture(DocumentKind::Hash, Metric::L2, Precision::Float32);
+    let mut index = SearchIndex::with_content_loader(schema.schema().clone()).unwrap();
     let native = Native::new(&store);
     let q = blob(Precision::Float32, &[0., 1.]);
     for i in 0..65 {
@@ -760,12 +761,40 @@ fn hosted_tag_borrows_postings_and_tracks_replacements() {
     let plan = index
         .filter(b"@group:{KEEP}", QueryOptions::default(), &[], None)
         .unwrap();
-    let Some(selection::Names::Posting(rows)) = plan.hits else {
+    let Some(selection::Names::Posting(rows, ..)) = plan.hits else {
         panic!("expected borrowed TAG posting")
     };
     assert_eq!(rows.len(), 1);
     let (name, doc) = index.data.docs.get_key_value(b"d:a".as_slice()).unwrap();
-    assert!(Arc::ptr_eq(name, rows.first().unwrap()));
+    assert!(Arc::ptr_eq(name, &rows.first().unwrap().1));
+    for page in [0..0, 0..1, 1..2, 2..4] {
+        let all = index.query(b"@group:{both}", None).unwrap();
+        let (result, total) = index
+            .query_page(
+                b"@group:{both}",
+                None,
+                QueryOptions::default(),
+                &[],
+                None,
+                Some(page.clone()),
+            )
+            .unwrap();
+        assert_eq!(total, Some(2));
+        assert!(all.iter().all(|h| h.score.is_finite()));
+        let ids = |hits: &[SearchMatch<'_>]| {
+            hits.iter()
+                .map(|h| (h.sequence, h.score))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            ids(&result.matches),
+            ids(&all)
+                .into_iter()
+                .take(page.end)
+                .skip(page.start)
+                .collect::<Vec<_>>()
+        );
+    }
     assert!(doc.raw().is_none() && doc.fields().is_empty());
     for (query, count) in [
         ("@group:{keep|drop}", 2),

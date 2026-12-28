@@ -499,7 +499,7 @@ impl DocumentMetadata {
         if matches!(origin, TextToken::Original) {
             self.length += frequency;
         }
-        charge(&mut doc.bytes, 64 + word.len())?;
+        charge(&mut doc.bytes, 72 + word.len())?;
         *self.frequencies.entry(word.clone()).or_default() += frequency;
         self.terms.push((field, word));
         Ok(())
@@ -557,11 +557,13 @@ impl Document {
     }
 }
 
-type Posting = BTreeSet<Arc<[u8]>>;
+// Sequence is the natural result order. Keep the key as the final tie breaker.
+type Posting = BTreeSet<(u64, Arc<[u8]>)>;
 
 #[derive(Default)]
 struct Data {
     length: usize,
+    non_unit_scores: usize,
     // Physical keys are shared with graph nodes and, normally, the displayed key.
     docs: hashbrown::HashMap<Arc<[u8]>, Box<Document>, ahash::RandomState>,
     // Failed revisions are remembered like successful revisions: an unrelated
@@ -1670,7 +1672,7 @@ impl SearchIndex {
                             .map(|tag| if sep == 0 { tag } else { tag.trim_ascii() })
                             .filter(|s| !s.is_empty() || field.options.index_empty)
                         {
-                            charge(&mut doc.bytes, 128 + tag.len() * 2)?;
+                            charge(&mut doc.bytes, 136 + tag.len() * 2)?;
                             extras.terms.push((
                                 i,
                                 if field.options.case_sensitive {
@@ -1980,6 +1982,42 @@ impl SearchIndex {
             changes.sort_unstable_by(|(ka, a, _), (kb, b, _)| {
                 a.sequence.cmp(&b.sequence).then(ka.cmp(kb))
             });
+            // Pack equal TAG values into the same FLAT tiles on initial load.
+            // Keep the staging groups bounded and preserve document sequence
+            // for ranking. DiskANN insertion order must not change.
+            if bulk
+                && self.schema.fields.iter().any(
+                    |f| matches!(f.kind, FieldKind::Vector(v) if v.precision != Precision::Float64),
+                )
+                && !self.schema.fields.iter().any(
+                    |f| matches!(f.kind, FieldKind::Vector(v) if v.algorithm != Algorithm::Flat),
+                )
+                && let Some(tag) = self
+                    .schema
+                    .fields
+                    .iter()
+                    .position(|f| matches!(f.kind, FieldKind::Tag(_)) && !f.options.noindex)
+            {
+                for group in
+                    changes.chunk_by_mut(|a, b| a.1.sequence / GROUP == b.1.sequence / GROUP)
+                {
+                    let batch = &batches[&(group[0].1.sequence / GROUP)];
+                    let bytes = group.len() * size_of::<(&[u8], usize)>();
+                    scratch.charge(bytes)?;
+                    group.sort_by_cached_key(|(_, change, _)| {
+                        let Projection::Batch(range) = &change.projection else {
+                            unreachable!()
+                        };
+                        projection::decode(&batch[range.clone()])
+                            .ok()?
+                            .1
+                            .into_iter()
+                            .find(|c| c.index == tag)
+                            .map(|c| c.value)
+                    });
+                    scratch.release(bytes);
+                }
+            }
             // Collect only DiskANN slot numbers, never a second vector buffer.
             let mut links =
                 (changes.len() >= 8192).then(|| vec![Vec::new(); self.schema.fields.len()]);
@@ -2030,7 +2068,7 @@ impl SearchIndex {
                 }) {
                     continue;
                 }
-                if let Some(doc) = self.data.docs.get_mut(source.as_slice())
+                if let Some((identity, doc)) = self.data.docs.get_key_value_mut(source.as_slice())
                     && doc.display(&source) == display
                     && doc.same_projection(&raw, change.sequence)?
                     && doc.field_deadline().is_none_or(|at| at >= now)
@@ -2048,6 +2086,13 @@ impl SearchIndex {
                         std::sync::atomic::Ordering::Relaxed,
                     );
                     if doc.order != change.sequence {
+                        if let Some(extras) = &doc.extras {
+                            for term in &extras.terms {
+                                let posting = self.data.terms.get_mut(term).unwrap();
+                                posting.remove(&(doc.order, identity.clone()));
+                                posting.insert((change.sequence, identity.clone()));
+                            }
+                        }
                         doc.order = change.sequence;
                         self.counters.max_id = self.counters.max_id.max(doc.order);
                         for graph in self.data.mutable_graphs.values_mut() {
@@ -2136,7 +2181,7 @@ impl SearchIndex {
                                 .terms
                                 .entry(term.clone())
                                 .or_default()
-                                .insert(identity.clone());
+                                .insert((doc.order, identity.clone()));
                         }
                         for word in extras.frequencies.keys() {
                             use std::collections::btree_map::Entry;
@@ -2150,6 +2195,7 @@ impl SearchIndex {
                         }
                     }
                     self.data.length += doc.length();
+                    self.data.non_unit_scores += usize::from(doc.docscore() != 1.);
                     if let Some(sequences) = &mut self.data.sequences {
                         self.data.memory.charge(64)?;
                         sequences.insert(doc.order, Arc::clone(&identity));
@@ -2209,7 +2255,7 @@ impl SearchIndex {
         if let Some(doc) = self.data.rejected.remove(name) {
             self.data.memory.release(doc.bytes());
         }
-        if let Some(doc) = self.data.docs.remove(name) {
+        if let Some((identity, doc)) = self.data.docs.remove_entry(name) {
             self.data.memory.release(doc.bytes);
             if let Some(sequences) = &mut self.data.sequences
                 && sequences.remove(&doc.order).is_some()
@@ -2217,6 +2263,7 @@ impl SearchIndex {
                 self.data.memory.release(64);
             }
             self.data.length -= doc.length();
+            self.data.non_unit_scores -= usize::from(doc.docscore() != 1.);
             if let Some(extras) = doc.extras {
                 for (field, shape) in &extras.shapes {
                     if let std::collections::btree_map::Entry::Occupied(mut entry) =
@@ -2265,7 +2312,7 @@ impl SearchIndex {
                     if let std::collections::btree_map::Entry::Occupied(mut entry) =
                         self.data.terms.entry(term)
                     {
-                        entry.get_mut().remove(name);
+                        entry.get_mut().remove(&(doc.order, identity.clone()));
                         if entry.get().is_empty() {
                             entry.remove();
                         }
@@ -2425,6 +2472,22 @@ impl SearchIndex {
         filters: &[QueryFilter<'_>],
         parameters: Option<&QueryParameters<'_>>,
     ) -> io::Result<QueryResults<'a>> {
+        self.query_page(filter, knn, options, filters, parameters, None)
+            .map(|(report, _)| report)
+    }
+
+    /// Apply the requested window only when posting order is final. A returned
+    /// total means the caller must not paginate the matches a second time.
+    pub fn query_page<'a>(
+        &'a self,
+        filter: &[u8],
+        knn: Option<Knn<'_>>,
+        options: QueryOptions,
+        filters: &[QueryFilter<'_>],
+        parameters: Option<&QueryParameters<'_>>,
+        page: Option<std::ops::Range<usize>>,
+    ) -> io::Result<(QueryResults<'a>, Option<usize>)> {
+        let mut total = None;
         self.observe_query(options.dialect);
         let plan = self.filter(filter, options, filters, parameters)?;
         // The wildcard in a pure vector query selects candidates, but is not
@@ -2559,16 +2622,36 @@ impl SearchIndex {
                 });
             }
         } else {
+            // A single TAG contributes frequency one. BM25STD ties when no
+            // text length or document weight can distinguish these hits.
+            let ordered = matches!(plan.hits, Some(selection::Names::Posting(..)));
+            let page = if let Some(page) = page
+                && ordered
+                && (!plan.rank_by_score
+                    || (options.scorer == Scorer::Bm25Std
+                        && self.data.length == 0
+                        && self.data.non_unit_scores == 0
+                        && matches!(plan.scoring.as_slice(), [selection::ScorePart::Term(t)] if t.tag)))
+            {
+                total = plan.hits.as_ref().map(selection::Names::len);
+                page
+            } else {
+                0..usize::MAX
+            };
             let mut docs = if let Some(names) = &plan.hits {
                 names
                     .iter()
+                    .take(page.end)
+                    .skip(page.start)
                     .filter_map(|name| self.data.docs.get_key_value(name))
                     .collect::<Vec<_>>()
             } else {
                 self.data.docs.iter().collect::<Vec<_>>()
             };
             matches.reserve(docs.len());
-            docs.sort_unstable_by(|(ka, a), (kb, b)| a.order.cmp(&b.order).then(ka.cmp(kb)));
+            if !ordered {
+                docs.sort_unstable_by(|(ka, a), (kb, b)| a.order.cmp(&b.order).then(ka.cmp(kb)));
+            }
             for (ordinal, (name, doc)) in docs.into_iter().enumerate() {
                 if ordinal & 255 == 0 {
                     options.check_deadline()?;
@@ -2591,15 +2674,18 @@ impl SearchIndex {
             }
         }
         options.check_deadline()?;
-        Ok(QueryResults {
-            matches,
-            prefix_expansions_limited: plan.prefix_expansions_limited,
-            postings_read: plan.postings_read,
-            rank_by_score: plan.rank_by_score,
-            text_matches: options
-                .collect_text_matches
-                .then(|| TextMatches::new(plan.scoring, options.deadline)),
-        })
+        Ok((
+            QueryResults {
+                matches,
+                prefix_expansions_limited: plan.prefix_expansions_limited,
+                postings_read: plan.postings_read,
+                rank_by_score: plan.rank_by_score,
+                text_matches: options
+                    .collect_text_matches
+                    .then(|| TextMatches::new(plan.scoring, options.deadline)),
+            },
+            total,
+        ))
     }
 }
 

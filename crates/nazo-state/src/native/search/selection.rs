@@ -23,7 +23,7 @@ type Keys<'a> = BTreeSet<&'a [u8]>;
 // A single posting is already sorted and unique. Only materialize keys for
 // predicates that actually combine or modify sets.
 pub(super) enum Names<'a> {
-    Posting(&'a super::Posting),
+    Posting(&'a super::Posting, &'a SearchIndex, &'a (usize, Vec<u8>)),
     Keys(Keys<'a>),
 }
 impl<'a> FromIterator<&'a [u8]> for Names<'a> {
@@ -34,30 +34,35 @@ impl<'a> FromIterator<&'a [u8]> for Names<'a> {
 impl<'a> Names<'a> {
     pub(super) fn iter(&self) -> impl Iterator<Item = &'a [u8]> + '_ {
         let (posting, keys) = match self {
-            Self::Posting(set) => (Some(*set), None),
+            Self::Posting(set, ..) => (Some(*set), None),
             Self::Keys(set) => (None, Some(set)),
         };
         posting
             .into_iter()
             .flatten()
-            .map(AsRef::as_ref)
+            .map(|(_, key)| key.as_ref())
             .chain(keys.into_iter().flatten().copied())
     }
     pub(super) fn len(&self) -> usize {
         match self {
-            Self::Posting(s) => s.len(),
+            Self::Posting(s, ..) => s.len(),
             Self::Keys(s) => s.len(),
         }
     }
     pub(super) fn contains(&self, key: &[u8]) -> bool {
         match self {
-            Self::Posting(s) => s.contains(key),
+            Self::Posting(_, index, term) => index
+                .data
+                .docs
+                .get(key)
+                .and_then(|doc| doc.extras.as_ref())
+                .is_some_and(|extras| extras.terms.binary_search(term).is_ok()),
             Self::Keys(s) => s.contains(key),
         }
     }
     fn into_keys(self) -> Keys<'a> {
         match self {
-            Self::Posting(s) => s.iter().map(AsRef::as_ref).collect(),
+            Self::Posting(s, ..) => s.iter().map(|(_, key)| key.as_ref()).collect(),
             Self::Keys(s) => s,
         }
     }
@@ -1064,7 +1069,11 @@ impl<'i> Evaluation<'i> {
                     if let Some(rows) = index.data.terms.get(&(i, word.to_vec())) {
                         self.postings_read = self.postings_read.saturating_add(rows.len());
                         fields.push(i);
-                        extend_names(&mut names, rows.iter().map(AsRef::as_ref), self.options)?;
+                        extend_names(
+                            &mut names,
+                            rows.iter().map(|(_, key)| key.as_ref()),
+                            self.options,
+                        )?;
                     }
                 }
                 if !fields.is_empty() {
@@ -1085,11 +1094,11 @@ impl<'i> Evaluation<'i> {
         if let Some(i) = tag {
             if field_allowed(i) {
                 let word = term.normalized(index.schema.fields[i].options.case_sensitive);
-                let rows = index.data.terms.get(&(i, word.clone()));
+                let rows = index.data.terms.get_key_value(&(i, word.clone()));
                 self.score(word, vec![i], true);
-                if let Some(rows) = rows {
+                if let Some((term, rows)) = rows {
                     self.postings_read = self.postings_read.saturating_add(rows.len());
-                    return Ok(Names::Posting(rows));
+                    return Ok(Names::Posting(rows, index, term));
                 }
             }
             return Ok(Names::Keys(names));
@@ -1129,7 +1138,11 @@ impl<'i> Evaluation<'i> {
             for &i in &fields {
                 if let Some(rows) = index.data.terms.get(&(i, word.clone())) {
                     self.postings_read = self.postings_read.saturating_add(rows.len());
-                    extend_names(&mut names, rows.iter().map(AsRef::as_ref), self.options)?;
+                    extend_names(
+                        &mut names,
+                        rows.iter().map(|(_, key)| key.as_ref()),
+                        self.options,
+                    )?;
                 }
             }
             self.score(word, fields, false);

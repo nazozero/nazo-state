@@ -264,7 +264,7 @@ impl SearchIndex {
             } else {
                 result.text_bytes += header;
             }
-            result.inverted_bytes += rows.len() * size_of::<Arc<[u8]>>();
+            result.inverted_bytes += rows.len() * size_of::<(u64, Arc<[u8]>)>();
         }
         for rows in self.data.numbers.values().chain(self.data.missing.values()) {
             result.records += rows.len();

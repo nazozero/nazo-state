@@ -1228,12 +1228,31 @@ pub(super) fn execute_mode(
     if clustered && matches!(sort_key, SortKey::None) {
         query_options.scores_requested = true;
     }
-    let report = match index.query_with_parameters(
+    // Loading, rescoring and coordinator merges can change page membership.
+    let page = if opt.no_content
+        && !clustered
+        && profile.is_none()
+        && opt.keys.is_none()
+        && opt.sort.is_none()
+        && opt.scorer.mode == ScoreMode::Native
+    {
+        Some(
+            opt.skip
+                ..opt
+                    .skip
+                    .saturating_add(opt.limit.unwrap_or(10))
+                    .min(settings.max_search),
+        )
+    } else {
+        None
+    };
+    let (report, page_total) = match index.query_page(
         &filter,
         knn,
         query_options,
         &opt.filters,
         Some(&opt.params),
+        page,
     ) {
         Ok(report) => report,
         Err(error)
@@ -1241,18 +1260,24 @@ pub(super) fn execute_mode(
                 && settings.on_timeout != super::config::TimeoutPolicy::Fail =>
         {
             timed_out = true;
-            nazo_state::native::search::QueryResults {
-                matches: Vec::new(),
-                prefix_expansions_limited: false,
-                postings_read: 0,
-                rank_by_score: false,
-                text_matches: None,
-            }
+            (
+                nazo_state::native::search::QueryResults {
+                    matches: Vec::new(),
+                    prefix_expansions_limited: false,
+                    postings_read: 0,
+                    rank_by_score: false,
+                    text_matches: None,
+                },
+                None,
+            )
         }
         Err(error) => return Err(error),
     };
     if let Some(trace) = profile.as_deref_mut() {
         trace.index(report.postings_read, report.prefix_expansions_limited);
+    }
+    if page_total.is_some() {
+        opt.skip = 0;
     }
     let prefix_expansions_limited = report.prefix_expansions_limited;
     let rank_by_score = report.rank_by_score;
@@ -1299,6 +1324,9 @@ pub(super) fn execute_mode(
         trace.mark("Load", total);
     }
     let count = hits.len();
+    if !timed_out && let Some(n) = page_total {
+        total = n;
+    }
     if opt.count == Some(false) || opt.count.is_none() && opt.dialect == 4 {
         total = count;
     }

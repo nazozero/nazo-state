@@ -445,15 +445,26 @@ impl Graph {
             let mut masks = Vec::new();
             if let Some(keys) = selected {
                 masks.resize(self.tiles.len(), 0u16);
+                // Bulk-loaded TAG runs usually follow posting order. Check
+                // the actual identity since updates can reuse any vacant slot.
+                let mut next = 0;
                 for (i, key) in keys.iter().enumerate() {
                     if i % 256 == 0 {
                         options.check_deadline()?;
                     }
-                    if let Some(&id) = self.slots.find(self.hash.hash_one(key), |&id| {
+                    let id = if let Some(Some(node)) = self.nodes.get(next)
+                        && node.name.as_ref() == key
+                    {
+                        next
+                    } else if let Some(&id) = self.slots.find(self.hash.hash_one(key), |&id| {
                         self.node(id as usize).name.as_ref() == key
                     }) {
-                        masks[id as usize / 16] |= 1 << (id % 16);
-                    }
+                        id as usize
+                    } else {
+                        continue;
+                    };
+                    masks[id / 16] |= 1 << (id % 16);
+                    next = id + 1;
                 }
             }
             ann::distance::scan_columns(
