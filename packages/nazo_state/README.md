@@ -274,6 +274,14 @@ in `publish` and leaves on last cancellation. Paused broadcast listeners
 buffer in Dart. Use independent subscriptions for bounded backpressure or
 mutable values. Publishing a channel message does not change a watched key.
 
+### Stream retention
+
+An idle listener stays subscribed. Records written with `xadd` belong to
+the key and survive the last reader leaving. Use `xtrim` to limit history,
+`xdel` for selected IDs or `delete` for the entire key. On the server,
+acknowledging a consumer group delivery with `XACK` clears its pending
+status and leaves the record available for other readers.
+
 ### Search
 
 Run `tools/build-browser.sh --search` to include JSON and Search on Web.

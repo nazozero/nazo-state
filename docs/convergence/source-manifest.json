@@ -3218,8 +3218,8 @@
       "sha256": "6c05225876d832a86e95ece72a732a71eff869330413877c7a947f3eeafa464b"
     },
     "packages/nazo_state/README.md": {
-      "bytes": 16634,
-      "sha256": "48a5cb887eea809fa3edb4ee3b5090e114f8f860a8b20fc860734786887668de"
+      "bytes": 17005,
+      "sha256": "61599459c9e38d434224c78e784129db98653e4de1888280c16c3022d4d0f034"
     },
     "packages/nazo_state/example/main.dart": {
       "bytes": 507,
@@ -3230,16 +3230,16 @@
       "sha256": "00dc2ab9a369b793d27c2d5a2035f1722bd312de878c5bfe7a772d0c0e41c9f6"
     },
     "packages/nazo_state/lib/model_codec.dart": {
-      "bytes": 6202,
-      "sha256": "eace6b2ff24024e7437f810bfb0ff2ea29274c77051cd0a0bdcbaf720ca0721b"
+      "bytes": 6431,
+      "sha256": "93e34f0ba79300e3ed5ff4ed4eabaf53f028e58bf2f721d0d2e141db7bca3138"
     },
     "packages/nazo_state/lib/nazo_state.dart": {
       "bytes": 8970,
       "sha256": "7a661d4d52ba39512cda59813409a59c9453efe692f2fa3b94af98c73ee69864"
     },
     "packages/nazo_state/lib/src/adapter.dart": {
-      "bytes": 8641,
-      "sha256": "f830ebcb0dec38768f512cd4579c83baa3dfcc9ff255cf6d7bceb749e67f6095"
+      "bytes": 8668,
+      "sha256": "83992b0692a3b6b75b50f4d46793f5677682bcc12b95fd67e5d6e38372cfb1ce"
     },
     "packages/nazo_state/lib/src/backend.dart": {
       "bytes": 2015,
@@ -3258,12 +3258,12 @@
       "sha256": "68f3030937ebe49da27d120e3cccf4646abb44e3ef32aaa8192cdf80452d57c5"
     },
     "packages/nazo_state/lib/src/isolate.dart": {
-      "bytes": 3115,
-      "sha256": "303fa6738a1ef4b4a829f128b1bc524f6d07c1c0e4a38742d8a519df6b2b9d59"
+      "bytes": 3270,
+      "sha256": "3427adfc1a2669a65cb73e2956e4bb5814258f57fad31dba9f0329afdacd26f4"
     },
     "packages/nazo_state/lib/src/native.dart": {
-      "bytes": 5826,
-      "sha256": "865d440db8fbcc561b19fdf2c24a68b760a6af2bfeb9dbdd7fbd9f647d1b4913"
+      "bytes": 5932,
+      "sha256": "f9be884d734e19a7d0a2d2ae6a7b9286b5eccb7a0708560ad74d437a7557285c"
     },
     "packages/nazo_state/lib/src/scope.dart": {
       "bytes": 2773,
@@ -3330,8 +3330,8 @@
       "sha256": "f26be7b767452895a8dc89862b19551e75e7713ac5f21f6e3f961cd6cfcd2863"
     },
     "packages/nazo_state/test/typed_test.dart": {
-      "bytes": 12837,
-      "sha256": "edb8dbe71557edb29fa1bd4c59d094dff6f48ded0d68ebba3ab00957eb8058c7"
+      "bytes": 14822,
+      "sha256": "f7a3802e5da85538d3e92f28afff75decab9127f837a69ff58de279918d827e2"
     },
     "packages/nazo_state/test/web_smoke.dart": {
       "bytes": 10940,

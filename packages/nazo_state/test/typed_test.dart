@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:nazo_state/model_codec.dart';
 import 'package:nazo_state/nazo_state.dart';
 import 'package:test/test.dart';
 
@@ -25,6 +26,63 @@ final _adapter = NazoAdapter<_User>(
 );
 
 void main() {
+  test('reentrant encoders cannot overwrite a record or its snapshot', () {
+    final bytes = ModelWriter.encode('start', (writer, value) {
+      writer.text(value);
+      final nested = ModelWriter.encode(42, (w, n) => w.integer(n));
+      writer.blob(nested);
+      writer.text('深圳' * 200);
+    }, borrow: false);
+    ModelWriter.encode('replacement', (w, text) => w.text(text));
+    final reader = ModelReader(bytes);
+    expect(reader.text(), 'start');
+    expect(ModelReader(reader.blob()).integer(), 42);
+    expect(reader.finish(reader.text()), '深圳' * 200);
+  });
+
+  test('a failed encode leaves the next writer usable', () {
+    expect(
+      () => ModelWriter.encode(1, (w, value) {
+        w.integer(value);
+        throw StateError('stop');
+      }),
+      throwsStateError,
+    );
+    final snapshot = ModelWriter.encode(
+      7,
+      (w, v) => w.integer(v),
+      borrow: false,
+    );
+    ModelWriter.encode(9, (w, v) => w.integer(v));
+    expect(ModelReader(snapshot).integer(), 7);
+  });
+
+  test(
+    'worker replies preserve caller zone and allow reentrant close',
+    () async {
+      final db = await NazoState.open(const NazoOptions(background: true));
+      addTearDown(db.close);
+      final zone = Zone.current.fork(
+        specification: ZoneSpecification(
+          handleUncaughtError: (self, parent, zone, error, stack) {
+            parent.handleUncaughtError(zone, error, stack);
+          },
+        ),
+      );
+      await zone.run(() async {
+        await db.set('k', 'not a number');
+        await expectLater(db.increment('k'), throwsA(isA<Exception>()));
+        expect(Zone.current, same(zone));
+        final reads = [for (var i = 0; i < 128; i++) db.get<String>('k')];
+        await reads.first;
+        final closed = db.close();
+        expect(await Future.wait(reads), everyElement('not a number'));
+        await closed;
+        expect(Zone.current, same(zone));
+      });
+    },
+  );
+
   for (final background in [false, true]) {
     test(
       'binary model snapshots and JSON boundaries (background=$background)',

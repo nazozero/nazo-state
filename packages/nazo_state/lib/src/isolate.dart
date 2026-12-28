@@ -3,7 +3,7 @@ part of 'native.dart';
 // One long-lived owner for blocking work. Requests run to completion in
 // port order. Async transaction callbacks stay on the caller's isolate.
 final class _Worker extends _Observable {
-  final _port = ReceivePort();
+  final _port = RawReceivePort();
   final _pending = <int, Completer<Object?>>{};
   final _stopped = Completer<void>();
   late final SendPort _owner;
@@ -12,7 +12,7 @@ final class _Worker extends _Observable {
   static Future<_Worker> start() async {
     final worker = _Worker();
     final opened = Completer<void>();
-    worker._port.listen((message) {
+    worker._port.handler = (message) {
       switch (message) {
         case SendPort port:
           worker._owner = port;
@@ -29,15 +29,15 @@ final class _Worker extends _Observable {
         case null:
           final error = StateError('Database isolate stopped');
           if (!opened.isCompleted) opened.completeError(error);
+          worker._stopped.complete();
           for (final request in worker._pending.values) {
             request.completeError(error);
           }
           worker._pending.clear();
           worker.stopListening();
           worker._port.close();
-          worker._stopped.complete();
       }
-    });
+    };
     try {
       await Isolate.spawn(
         _run,
@@ -54,10 +54,9 @@ final class _Worker extends _Observable {
   }
 
   static void _run(SendPort client) {
-    final requests = ReceivePort();
+    final requests = RawReceivePort();
     final session = _Session(client.send);
-    client.send(requests.sendPort);
-    requests.listen((message) {
+    requests.handler = (message) {
       if (message == null) {
         requests.close();
         session.close();
@@ -77,7 +76,8 @@ final class _Worker extends _Observable {
       } catch (error) {
         client.send((id, null, error));
       }
-    });
+    };
+    client.send(requests.sendPort);
   }
 
   @override
@@ -92,7 +92,9 @@ final class _Worker extends _Observable {
     if (_stopped.isCompleted)
       return Future.error(StateError('Database isolate stopped'));
     final id = ++_sequence;
-    final request = Completer<Object?>();
+    // A port reply always arrives in a later event. Resume the caller
+    // directly after removing its entry, without another microtask.
+    final request = Completer<Object?>.sync();
     _owner.send((id, method, args));
     _pending[id] = request;
     return request.future;

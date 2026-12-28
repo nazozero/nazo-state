@@ -10,12 +10,14 @@ import 'src/adapter.dart' show exactInt, jsonBytes, decodeString, writeAscii;
 final class ModelWriter {
   // One bounded scratch buffer per isolate. Take it out of the slot before
   // invoking model code so a reentrant encode cannot overwrite this record.
-  static ByteData? _spare;
+  static ModelWriter? _spare;
   ByteData _data;
+  Uint8List _bytes;
   int _offset = 0;
 
   ByteData Function(int, int)? _grow;
-  ModelWriter._(this._data, [this._grow]);
+  ModelWriter._(this._data, [this._grow])
+    : _bytes = Uint8List.sublistView(_data);
 
   /// Write synchronously into a caller-owned request. A retained writer
   /// must have no access to the frame after the callback returns.
@@ -30,6 +32,7 @@ final class ModelWriter {
       return writer._offset;
     } finally {
       writer._data = ByteData(0);
+      writer._bytes = Uint8List(0);
       writer._grow = null;
     }
   }
@@ -40,14 +43,20 @@ final class ModelWriter {
     _data.setUint32(start, _offset - start - 4, Endian.little);
   }
 
-  /// Borrowed until the next encode. Consume or snapshot synchronously.
-  static Uint8List encode<T>(T value, void Function(ModelWriter, T) write) {
-    final writer = ModelWriter._(_spare ?? ByteData(512));
+  /// A borrowed result is valid until the next encode on this isolate.
+  static Uint8List encode<T>(
+    T value,
+    void Function(ModelWriter, T) write, {
+    bool borrow = true,
+  }) {
+    final writer = _spare ?? ModelWriter._(ByteData(512));
+    writer._offset = 0;
     _spare = null;
     write(writer, value);
-    final data = writer._data;
-    if (data.lengthInBytes <= 4096) _spare = data;
-    return data.buffer.asUint8List(0, writer._offset);
+    if (writer._bytes.length <= 4096) _spare = writer;
+    return borrow
+        ? Uint8List.sublistView(writer._bytes, 0, writer._offset)
+        : writer._bytes.sublist(0, writer._offset);
   }
 
   int _reserve(int count) {
@@ -56,10 +65,12 @@ final class ModelWriter {
     if (_offset > _data.lengthInBytes) {
       if (_grow case final grow?) {
         _data = grow(_offset, start);
+        _bytes = Uint8List.sublistView(_data);
         return start;
       }
       final next = Uint8List(_offset + start);
-      next.setRange(0, start, _data.buffer.asUint8List());
+      next.setRange(0, start, _bytes);
+      _bytes = next;
       _data = ByteData.sublistView(next);
     }
     return start;
@@ -111,12 +122,12 @@ final class ModelWriter {
   void blob(Uint8List value) {
     _length(value.length);
     final start = _reserve(value.length);
-    _data.buffer.asUint8List().setRange(start, _offset, value);
+    _bytes.setRange(start, _offset, value);
   }
 
   void text(String value) {
     final start = _reserve(4 + value.length);
-    if (writeAscii(value, _data.buffer.asUint8List(), start + 4)) {
+    if (writeAscii(value, _bytes, start + 4)) {
       _data.setUint32(start, value.length, Endian.little);
     } else {
       _offset = start;
@@ -227,6 +238,7 @@ final class ModelReader {
   List<T> list<T>(T Function() read) => [
     for (var n = _length(); n > 0; n--) read(),
   ];
+
   Map<String, T> map<T>(T Function() read) => {
     for (var n = _length(); n > 0; n--) text(): read(),
   };

@@ -116,6 +116,8 @@ final class _Session implements Finalizable {
 
   Object? request(Pointer<Uint8> input, int size, {bool sending = false}) {
     final reply = native.nazo_call(_handle, input, size);
+    // SET, MSET and misses carry only the null tag after the length.
+    if (reply[4] == 0) return null;
     // Read the little-endian prefix without a second pair of typed views.
     final length = reply[0] | reply[1] << 8 | reply[2] << 16 | reply[3] << 24;
     return _Reader(reply.asTypedList(length), sending ? reply : null).read();

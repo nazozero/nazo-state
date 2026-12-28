@@ -44,9 +44,10 @@ final class NazoAdapter<T extends Object> {
   bool get _hasBinary => _binary != null || _generated != null;
 
   Uint8List _write(Object value, bool borrow) {
-    final bytes = _generated == null
-        ? _binary!.encode(value as T)
-        : ModelWriter.encode(value as T, _generated.write);
+    if (_generated != null) {
+      return ModelWriter.encode(value as T, _generated.write, borrow: borrow);
+    }
+    final bytes = _binary!.encode(value as T);
     return borrow ? bytes : Uint8List.fromList(bytes);
   }
 
