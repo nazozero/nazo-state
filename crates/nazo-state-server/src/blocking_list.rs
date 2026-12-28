@@ -440,7 +440,10 @@ impl Operation {
             };
             (1, n - 2, Some(n - 1), action)
         };
-        let deadline = timeout(timeout_at.map_or(b"0", |at| args.at(at)))?;
+        let deadline = match timeout_at {
+            Some(at) => timeout(args.at(at))?,
+            None => None,
+        };
         Ok(Self {
             first,
             count,

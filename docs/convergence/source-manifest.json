@@ -134,8 +134,8 @@
       "sha256": "ef6e996aef6aa2b948920d8919a27d73f365d6d4834a0ef92e9dedf28f5ea293"
     },
     "crates/nazo-state-server/src/blocking_list.rs": {
-      "bytes": 35990,
-      "sha256": "690574ce0de25ad61bdf3c75921a76d1f148ae06027d4d718ff82674be507394"
+      "bytes": 36040,
+      "sha256": "feb9ea50eaf8cd3165d2d68c4b031aa7633f1397fc89b82e82161b6c827cecf6"
     },
     "crates/nazo-state-server/src/blocking_stream.rs": {
       "bytes": 13919,
