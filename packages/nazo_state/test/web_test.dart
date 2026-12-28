@@ -61,7 +61,31 @@ export async function open(name, options) {
   base64: true,
 ).toString();
 
+final class _Color {
+  const _Color(this.alpha);
+  final int alpha;
+}
+
 void main() {
+  test('binary model callbacks survive the browser byte boundary', () async {
+    final adapter = NazoAdapter<_Color>(
+      toJson: (c) => {'alpha': c.alpha},
+      fromJson: (m) => _Color(m['alpha'] as int),
+      binary: (
+        encode: (c) => Uint8List.fromList([c.alpha]),
+        decode: (b) => _Color(b.single),
+      ),
+    );
+    final db = await NazoState.open(
+      NazoOptions(webModule: _module, adapters: [adapter]),
+    );
+    addTearDown(db.close);
+    final key = Uint8List.fromList([255, 0]);
+    await db.set(key, const _Color(255), ttl: const Duration(seconds: 5));
+    expect(await db.get(key), [255]);
+    expect((await db.get<_Color>(key))?.alpha, 255);
+  });
+
   for (final (mode, path) in [
     (NazoMode.memory, null),
     (NazoMode.persistent, 'sync'),

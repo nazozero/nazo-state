@@ -25,6 +25,53 @@ final _adapter = NazoAdapter<_User>(
 );
 
 void main() {
+  for (final background in [false, true]) {
+    test(
+      'binary model snapshots and JSON boundaries (background=$background)',
+      () async {
+        final scratch = Uint8List(32);
+        final adapter = NazoAdapter<_User>(
+          toJson: (v) => v.toJson(),
+          fromJson: _User.fromJson,
+          binary: (
+            encode: (v) {
+              final name = utf8.encode(v.name);
+              scratch[0] = v.points;
+              scratch.setAll(1, name);
+              return Uint8List.sublistView(scratch, 0, name.length + 1);
+            },
+            decode: (b) => _User(utf8.decode(b.sublist(1)), b.first),
+          ),
+        );
+        final db = await NazoState.open(
+          NazoOptions(background: background, adapters: [adapter]),
+        );
+        addTearDown(db.close);
+        final a = _User('甲', 255);
+        final b = _User('B', 7);
+        await db.setMany([('a', a), ('b', b)]);
+        expect(await db.get('a'), [255, ...utf8.encode('甲')]);
+        final users = await db.getMany<_User>(['b', 'missing', 'a']);
+        expect(users.map((v) => v?.name), ['B', null, '甲']);
+        expect((await db.watch<_User>('a').first)?.points, 255);
+        final message = db.subscribe<_User>('users').first;
+        await db.publish('users', b);
+        expect((await message).points, 7);
+        await db.transaction((tx) async {
+          tx.set('a', b);
+          tx.set('b', a);
+          expect((await tx.get<_User>('a'))?.name, 'B');
+        });
+        expect((await db.get<_User>('b'))?.points, 255);
+        await db.set('list', [a]);
+        expect((await db.get<List<_User>>('list'))?.single.name, '甲');
+        await db.setJson('doc', a);
+        expect(await db.getJson('doc'), a.toJson());
+        expect((await db.getJson<_User>('doc'))?.points, 255);
+      },
+    );
+  }
+
   test(
     'type context selects the codec without changing the native bytes',
     () async {

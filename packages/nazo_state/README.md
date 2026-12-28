@@ -136,6 +136,15 @@ final db = await NazoState.open(NazoOptions(adapters: [
 ]));
 ```
 
+If your model already has a binary codec, add
+`binary: (encode: (user) => user.toBytes(), decode: User.fromBytes)` to the
+adapter. Both callbacks use `Uint8List`. The encoder result is snapshotted, so
+it can be a view into reusable scratch space. Treat decoder input as read-only.
+The same adapter handles individual values in batches, transactions, hash
+fields, Watch and Pub/Sub. Lists, nested objects and explicit JSON documents
+still use the JSON callbacks. Raw reads return the stored bytes without a
+format tag. Use the same codec when reopening the database.
+
 Alternatively, put annotated data classes in `lib/models.dart`.
 
 ```dart

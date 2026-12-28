@@ -100,9 +100,13 @@ final class NazoState {
   }
 
   Future<void> setMany<T extends Object>(List<(Object, T)> pairs) async {
-    final reply = _invoke('mset', [
-      for (final (k, v) in pairs) ...[keyBytes(k), _values.encode(v)],
-    ]);
+    final args = List<Uint8List>.filled(pairs.length * 2, Uint8List(0));
+    var index = 0;
+    for (final (key, value) in pairs) {
+      args[index++] = keyBytes(key);
+      args[index++] = _values.encode(value);
+    }
+    final reply = _invoke('mset', args);
     if (reply is Future) await reply;
   }
 

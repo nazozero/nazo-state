@@ -3218,8 +3218,8 @@
       "sha256": "6c05225876d832a86e95ece72a732a71eff869330413877c7a947f3eeafa464b"
     },
     "packages/nazo_state/README.md": {
-      "bytes": 14270,
-      "sha256": "db862789020fbfdcb704b7099553eb9f038225c0d992525c9b916774df96b143"
+      "bytes": 14837,
+      "sha256": "e44d77c29d51c1c792340985b853d0a422574f2692e53edd8e1090d438aa6577"
     },
     "packages/nazo_state/example/main.dart": {
       "bytes": 507,
@@ -3230,12 +3230,12 @@
       "sha256": "00dc2ab9a369b793d27c2d5a2035f1722bd312de878c5bfe7a772d0c0e41c9f6"
     },
     "packages/nazo_state/lib/nazo_state.dart": {
-      "bytes": 8017,
-      "sha256": "6a295aa375346c79fa07d68d1eccf948cd4dae2d5ee13fc5539686f87802118d"
+      "bytes": 8163,
+      "sha256": "24042b05ee45f923631111d68701714409cd3dcac1dd8b4d0a83e77795d73aad"
     },
     "packages/nazo_state/lib/src/adapter.dart": {
-      "bytes": 5357,
-      "sha256": "7fd93484bb768f8f1a32476e6c1a481d088da96236c6f55f5e5dc3900498fb8e"
+      "bytes": 6637,
+      "sha256": "e3d496e83cfe31d9e6a3e8819e471f802a25c5584f3ba51885fdf793739c10c0"
     },
     "packages/nazo_state/lib/src/backend.dart": {
       "bytes": 1898,
@@ -3314,16 +3314,16 @@
       "sha256": "f26be7b767452895a8dc89862b19551e75e7713ac5f21f6e3f961cd6cfcd2863"
     },
     "packages/nazo_state/test/typed_test.dart": {
-      "bytes": 11007,
-      "sha256": "c2c92dd722b5476eb836b34871b1d6581d9affb960a005101645d244ed8e44ac"
+      "bytes": 12837,
+      "sha256": "edb8dbe71557edb29fa1bd4c59d094dff6f48ded0d68ebba3ab00957eb8058c7"
     },
     "packages/nazo_state/test/web_smoke.dart": {
       "bytes": 10940,
       "sha256": "eeca7a0a7e302a4de7c174683b8757f602bf55f539e37d8ec2e5a2c22fe152bb"
     },
     "packages/nazo_state/test/web_test.dart": {
-      "bytes": 4708,
-      "sha256": "9b978abc7428bf1dfe122084450f97db91f6d74def213040dcbe472437a2e508"
+      "bytes": 5466,
+      "sha256": "e64a07c4c59026ed7d2aac739a5b72abad10529bcce3c2c97d51ffa1f4a8cc4a"
     },
     "packages/nazo_state/tool/ffigen.dart": {
       "bytes": 941,
