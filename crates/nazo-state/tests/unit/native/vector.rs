@@ -7,7 +7,7 @@ fn vector_sets_reject_retired_search_graph_formats() -> io::Result<()> {
     Native::new(&store).vadd(b"key", b"member", &[1., 0.])?;
     let mut image = store.get_owned(b"key").unwrap();
     View::open(&image)?;
-    for format in [0x81, 0x82] {
+    for format in [0x80, 0x81, 0x82, 0x83] {
         image[15] = format;
         assert!(View::open(&image).is_err());
     }
@@ -55,7 +55,7 @@ fn logical_images_remain_searchable_after_byte_edits() -> io::Result<()> {
         assert!(bytes.vrem(&key, b"a")?);
         let edited = store.get_owned(&key).unwrap();
         let current = View::open(&edited)?;
-        assert_eq!(current.logical_ef, Some(73));
+        assert_eq!(current.ef, 73);
         assert_eq!(current.config.serial, view.config.serial + 4);
         assert_eq!(current.config.attrs, 1);
         assert_eq!(current.node_id(current.find(b"z")?.unwrap())?, id);

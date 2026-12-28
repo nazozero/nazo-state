@@ -825,7 +825,7 @@ impl ByteStore {
     #[cfg(feature = "persistence")]
     pub(crate) fn renewal_len(value: &[u8]) -> usize {
         #[cfg(feature = "vector")]
-        if crate::native::vector::diskann_store::is_canonical_vector(value) {
+        if crate::native::vector::diskann_store::is_vector_image(value) {
             return 0;
         }
         value.len()

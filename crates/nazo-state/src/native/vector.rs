@@ -1,28 +1,66 @@
-//! A vector set stores its search graph, quantized vectors and member directory
-//! in one value. Reads borrow that image; a mutation publishes it atomically.
+//! Resident vector sets use FLAT and DiskANN. Byte-only operations borrow
+//! ordered logical rows without storing a second graph.
 pub(crate) mod diskann_store;
 mod linking;
 #[doc(hidden)]
 pub use linking::{Link, Linkers};
 mod encoding;
 mod filter;
-mod graph;
+mod image;
 mod snapshot;
 
 use super::{Change, MAX_VECTOR_DIMENSIONS, Native, NativeBackend, corrupt, invalid};
 pub use encoding::Quantization;
 use encoding::{Embedding, Quantization as Encoding, project};
 pub use filter::VectorFilter;
-use graph::{Config, Node, Update, View};
+use image::{Config, LogicalImage, View};
 pub use snapshot::{
     VectorSnapshot, VectorSnapshotConfig, VectorSnapshotNode, encode_vector_snapshot,
 };
 use std::{
+    cmp::Ordering,
     collections::BinaryHeap,
     hash::{BuildHasher, RandomState},
     io,
 };
 
+// FLAT scans may rank by cosine while returning the stored distance.
+struct Candidate {
+    rank: f32,
+    dist: f32,
+    id: u64,
+}
+impl Eq for Candidate {}
+impl PartialEq for Candidate {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other).is_eq()
+    }
+}
+impl PartialOrd for Candidate {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for Candidate {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.rank.total_cmp(&other.rank)
+    }
+}
+impl Candidate {
+    fn offer(heap: &mut BinaryHeap<Self>, k: usize, min_sim: f64, id: u64, rank: f32, dist: f32) {
+        if heap.len() == k && heap.peek().is_some_and(|worst| rank >= worst.rank)
+            || 1.0 - f64::from(dist) / 2.0 < min_sim
+        {
+            return;
+        }
+        let hit = Self { rank, dist, id };
+        if heap.len() == k {
+            *heap.peek_mut().unwrap() = hit;
+        } else {
+            heap.push(hit);
+        }
+    }
+}
 const VECTOR: u8 = b'v';
 const MAX_SET_BYTES: usize = 64 * 1024 * 1024;
 const DEFAULT_M: usize = 16;
@@ -170,47 +208,8 @@ fn new_config(vector: &[f32], opt: VectorAdd<'_>) -> Config {
         m: opt.m,
         uid: random() >> 1,
         serial: 0,
-        entry: 0,
-        max_level: 0,
         attrs: 0,
     }
-}
-
-/// The adjacent insertion-order nodes form a protected bidirectional chain at
-/// level zero so pruning or deletion cannot disconnect the search graph.
-fn chain(nodes: &mut [Node<'_>], id: usize) {
-    for n in [
-        id.checked_sub(1),
-        id.checked_add(1).filter(|&v| v < nodes.len()),
-    ]
-    .into_iter()
-    .flatten()
-    {
-        if !nodes[id].links[0].contains(&n) {
-            nodes[id].links[0].push(n);
-        }
-        if !nodes[n].links[0].contains(&id) {
-            nodes[n].links[0].push(id);
-        }
-    }
-}
-
-fn prune(c: Config, nodes: &mut [Node<'_>], id: usize, level: usize) {
-    let cap = c.m * if level == 0 { 2 } else { 1 };
-    if nodes[id].links[level].len() <= cap {
-        return;
-    }
-    let mut links = std::mem::take(&mut nodes[id].links[level]);
-    links.sort_unstable_by_key(|&n| {
-        std::cmp::Reverse((
-            level == 0 && n.abs_diff(id) == 1,
-            c.rank(&nodes[id].embedding, &nodes[n].embedding),
-        ))
-    });
-    for dropped in links.drain(cap..) {
-        nodes[dropped].links[level].retain(|&n| n != id);
-    }
-    nodes[id].links[level] = links;
 }
 
 impl<B: NativeBackend> Native<B> {
@@ -298,7 +297,7 @@ impl<B: NativeBackend> Native<B> {
                 c.serial = 1;
                 let attr = opt.attr.filter(|a| !a.is_empty());
                 c.attrs = usize::from(attr.is_some());
-                let mut image = graph::LogicalImage::new(c, 1, opt.ef)?;
+                let mut image = LogicalImage::new(c, 1, opt.ef, None)?;
                 image.push(1, member, attr, &embedding)?;
                 return Ok((Change::set(image.finish()), true));
             };
@@ -311,37 +310,7 @@ impl<B: NativeBackend> Native<B> {
                     Some(v) => (!v.is_empty()).then_some(v),
                 },
             };
-            if view.logical_ef.is_some() {
-                let image = view.edit_logical(member, existing, Some(&embedding), attr)?;
-                return Ok((Change::set(image), existing.is_none()));
-            }
-            let id = existing.unwrap_or(view.count);
-            let level = old.as_ref().map_or_else(
-                || ((random().trailing_zeros() / 2) as usize).min(15),
-                |n| n.level,
-            );
-            let mut links = vec![Vec::new(); level + 1];
-            if view.count != 0 {
-                let mut entry = view.descend(&embedding, level)?;
-                for layer in (0..=level.min(c.max_level)).rev() {
-                    let found =
-                        view.search(&embedding, entry, layer, opt.ef.max(opt.m).min(view.count))?;
-                    entry = found[0].1;
-                    links[layer] = found
-                        .into_iter()
-                        .map(|(_, n)| n)
-                        .filter(|&n| n != id)
-                        .take(c.m)
-                        .collect();
-                }
-            }
-            let node = Node {
-                member,
-                attr,
-                embedding,
-                links,
-            };
-            let image = Update::new(view).put(id, node)?;
+            let image = view.edit_logical(member, existing, Some(&embedding), attr)?;
             Ok((Change::set(image), existing.is_none()))
         })
     }
@@ -363,41 +332,8 @@ impl<B: NativeBackend> Native<B> {
             if v.count == 1 {
                 return Ok((Change::Delete, true));
             }
-            if v.logical_ef.is_some() {
-                let image = v.edit_logical(member, Some(id), None, None)?;
-                return Ok((Change::set(image), true));
-            }
-            let mut nodes = v.nodes()?;
-            let mut ids = (0..v.count)
-                .map(|id| v.node_id(id))
-                .collect::<io::Result<Vec<_>>>()?;
-            nodes.remove(id);
-            ids.remove(id);
-            for n in &mut nodes {
-                for layer in &mut n.links {
-                    layer.retain(|&i| i != id);
-                    for i in layer {
-                        if *i > id {
-                            *i -= 1;
-                        }
-                    }
-                }
-            }
-            let near = id.min(nodes.len() - 1);
-            chain(&mut nodes, near);
-            for n in near.saturating_sub(1)..=(near + 1).min(nodes.len() - 1) {
-                prune(v.config, &mut nodes, n, 0);
-            }
-            Ok((
-                Change::set(graph::pack_snapshot(
-                    v.config,
-                    &nodes,
-                    v.projection,
-                    &ids,
-                    false,
-                )?),
-                true,
-            ))
+            let image = v.edit_logical(member, Some(id), None, None)?;
+            Ok((Change::set(image), true))
         })
     }
     pub fn vinfo(&self, key: &[u8]) -> io::Result<Option<VectorInfo>> {
@@ -415,7 +351,7 @@ impl<B: NativeBackend> Native<B> {
                     dim: c.dim,
                     input: c.input_dim,
                     count: v.count,
-                    level: c.max_level,
+                    level: 0,
                     attrs: c.attrs,
                     uid: c.uid,
                     serial: c.serial,
@@ -467,11 +403,7 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((Change::Keep, false));
             };
             let attr = (!attr.is_empty()).then_some(attr);
-            let image = if v.logical_ef.is_some() {
-                v.edit_logical(name, Some(id), Some(&v.row(id)?.embedding), attr)?
-            } else {
-                Update::new(v).set_attr(id, attr)?
-            };
+            let image = v.edit_logical(name, Some(id), Some(&v.row(id)?.embedding), attr)?;
             Ok((Change::set(image), true))
         })
     }
@@ -533,34 +465,10 @@ impl<B: NativeBackend> Native<B> {
         }
         self.with_vectors(key, |v| {
             let Some(v) = v else { return Ok(None) };
-            let Some(id) = v.find(name)? else {
+            if v.find(name)?.is_none() {
                 return Ok(None);
-            };
-            if v.logical_ef.is_some() {
-                return diskann_store::NativeVector::from_logical_view(&v)?.vlinks(name);
             }
-            let row = v.row(id)?;
-            let c = v.config;
-            (0..=row.level)
-                .rev()
-                .map(|layer| {
-                    row.neighbors(layer)?
-                        .iter()
-                        .map(|&i| {
-                            let other = v.row(u32::from_le_bytes(i) as usize)?;
-                            Ok((
-                                other.member.to_vec(),
-                                f64::from(c.enc.similarity(
-                                    c.dim,
-                                    &row.embedding,
-                                    &other.embedding,
-                                )),
-                            ))
-                        })
-                        .collect()
-                })
-                .collect::<io::Result<_>>()
-                .map(Some)
+            diskann_store::NativeVector::from_logical_view(&v)?.vlinks(name)
         })
     }
 
@@ -602,7 +510,7 @@ impl<B: NativeBackend> Native<B> {
                 if count >= 0 && out.len() == count as usize {
                     break;
                 }
-                let name = v.row(v.sorted_id(i)?)?.member;
+                let name = v.row(i)?.member;
                 if end != b"+" && (name > &end[1..] || name == &end[1..] && end[0] == b'(') {
                     break;
                 }
@@ -712,66 +620,34 @@ impl<B: NativeBackend> Native<B> {
                     c.enc.encode(&c.enc.decode(c.dim, &v.row(id)?.embedding))?
                 }
             };
-            if v.count == 0 {
-                return Ok(Some(Vec::new()));
-            }
-            let scan = opt.truth || v.logical_ef.is_some();
-            let mut best = BinaryHeap::new();
-            let mut collect = |id: usize, rank: u32| -> io::Result<()> {
+            let mut best = BinaryHeap::with_capacity(opt.count.min(v.count));
+            for id in 0..v.count {
                 let row = v.row(id)?;
-                let bits = if rank & (1 << 31) == 0 {
-                    !rank
-                } else {
-                    rank ^ (1 << 31)
-                };
-                let distance = -f32::from_bits(bits);
-                if f64::from(distance) / 2.0 > opt.epsilon {
-                    return Ok(());
-                }
-                if scan
-                    && let Some(filter) = opt.filter
-                    && !row.attr.is_some_and(|attr| filter.matches(attr))
+                if let Some(filter) = opt.filter
+                    && !row.attr.is_some_and(|a| filter.matches(a))
                 {
-                    return Ok(());
+                    continue;
                 }
-                let hit = (std::cmp::Reverse(rank), row.member, id, distance.to_bits());
-                if best.len() < opt.count {
-                    best.push(hit);
-                } else if hit < *best.peek().unwrap() {
-                    *best.peek_mut().unwrap() = hit;
-                }
-                Ok(())
-            };
-            if scan {
-                for id in 0..v.count {
-                    collect(id, c.rank(&q, &v.row(id)?.embedding))?;
-                }
-            } else {
-                let entry = v.descend(&q, 0)?;
-                let ef = opt.ef.max(opt.count).min(v.count);
-                let candidates = if let Some(filter) = opt.filter {
-                    let effort = opt
-                        .filter_ef
-                        .unwrap_or_else(|| opt.count.saturating_mul(100));
-                    v.search_layer(&q, entry, 0, ef, Some(effort), |id| {
-                        Ok(v.row(id)?.attr.is_some_and(|attr| filter.matches(attr)))
-                    })?
-                } else {
-                    v.search(&q, entry, 0, ef)?
-                };
-                for (rank, id) in candidates {
-                    collect(id, rank)?;
-                }
+                let dist = c.enc.distance(c.dim, &q, &row.embedding);
+                Candidate::offer(
+                    &mut best,
+                    opt.count,
+                    1.0 - opt.epsilon,
+                    id as u64,
+                    dist,
+                    dist,
+                );
             }
             let hits = best
                 .into_sorted_vec()
                 .into_iter()
-                .map(|(_, name, id, distance)| {
+                .map(|Candidate { id, dist, .. }| {
+                    let row = v.row(id as usize)?;
                     Ok(VectorHit {
-                        member: name.to_vec(),
-                        score: 1.0 - f64::from(f32::from_bits(distance)) / 2.0,
+                        member: row.member.to_vec(),
+                        score: 1.0 - f64::from(dist) / 2.0,
                         attr: if opt.attributes {
-                            v.row(id)?.attr.map(<[u8]>::to_vec)
+                            row.attr.map(<[u8]>::to_vec)
                         } else {
                             None
                         },

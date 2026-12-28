@@ -160,7 +160,7 @@ impl<'a> Pending<'a> {
                     "ERR invalid REDUCE dimension",
                 ));
             }
-            self.start_vec = staged_projection(vector, target_dim)?.into_owned();
+            self.start_vec = staged_projection(vector, target_dim, None)?.into_owned();
             self.dim = target_dim;
             self.input_dim = vector.len();
             self.m = opt.m.max(2);
@@ -175,7 +175,11 @@ impl<'a> Pending<'a> {
                 vector,
                 opt,
             )?;
-            staged_projection(vector, self.dim)?;
+            staged_projection(
+                vector,
+                self.dim,
+                self.base.and_then(|nv| nv.projection.as_deref()),
+            )?;
         }
 
         let existed = self.vismember(member);
@@ -301,7 +305,15 @@ impl<'a> Pending<'a> {
         let seed = self
             .base
             .map_or(self.start_vec.as_slice(), |nv| nv.start_vec());
-        NativeVector::from_seed(self.dim, self.input_dim, self.m, self.ef, self.enc, seed)
+        NativeVector::from_seed(
+            self.dim,
+            self.input_dim,
+            self.m,
+            self.ef,
+            self.enc,
+            seed,
+            self.base.and_then(|nv| nv.projection.clone()),
+        )
     }
 
     fn materialize_one(&self, member: &[u8], entry: &StagedEntry) -> io::Result<Arc<NativeVector>> {

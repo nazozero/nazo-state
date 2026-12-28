@@ -9,7 +9,7 @@ use crate::native::{
     VectorAdd, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw, VectorSearch,
     vector::{
         DiskAnnBackend,
-        diskann_store::{NativeVector, check_add, is_canonical_vector, is_vector_image},
+        diskann_store::{NativeVector, check_add, is_vector_image},
     },
 };
 use std::{io, sync::Arc, time::Instant};
@@ -49,7 +49,7 @@ impl ByteStore {
                 return Ok(());
             }
             let entry = table.physical_entry(bucket);
-            if is_canonical_vector(entry.value) {
+            if is_vector_image(entry.value) {
                 Some(entry.value.to_vec())
             } else {
                 None
@@ -98,10 +98,7 @@ impl ByteStore {
                 return read(&rv.inner).map(Some);
             }
             let raw = table.physical_entry(bucket).value;
-            if !is_canonical_vector(raw) {
-                if is_vector_image(raw) {
-                    return Ok(None);
-                }
+            if !is_vector_image(raw) {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
                     "WRONGTYPE Operation against a key holding the wrong kind of value",

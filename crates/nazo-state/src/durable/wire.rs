@@ -127,6 +127,7 @@ pub(super) enum Operation<K, V, S = WireStamp> {
         ef: u32,
         enc: u8,
         start_vec: V,
+        projection: V,
         expires_at: Option<S>,
         no_evict: bool,
     },
@@ -295,6 +296,7 @@ impl Operation<&[u8], &[u8]> {
                 ef,
                 enc,
                 start_vec,
+                projection,
                 expires_at,
                 no_evict,
             } => {
@@ -317,6 +319,7 @@ impl Operation<&[u8], &[u8]> {
                         ef as usize,
                         crate::native::Quantization::from_byte(enc)?,
                         start_vec,
+                        projection,
                         deadline.flatten(),
                         no_evict,
                     )?)
