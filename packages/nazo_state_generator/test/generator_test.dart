@@ -27,6 +27,8 @@ import 'models.dart';
 import 'address.dart';
 import 'app.dart';
 
+class Controller with NazoScope {}
+
 class CloseDuringEncode {
   CloseDuringEncode(this.db);
   final NazoState db;
@@ -38,7 +40,7 @@ class CloseDuringEncode {
 
 Future<void> main() async {
   for (final background in [false, true]) {
-    final db = await Nazo.open(NazoOptions(background: background));
+    final db = await Nazo.open(options: NazoOptions(background: background));
     final user = User(
       1,
       created: DateTime.utc(2026),
@@ -83,7 +85,12 @@ Future<void> main() async {
       tx.set('other', Point(6, 7));
       if ((await tx.get<PointView>('staged'))!.y != 5) throw 'staged';
     });
-    final closing = await Nazo.open(NazoOptions(background: background));
+    final closing = await Nazo.open(name: 'other', options: NazoOptions(background: background));
+    final owner = Controller();
+    await owner.nazo('other').set('me', user);
+    if ((await owner.nazo('other').get<UserView>('me'))!.id != 1 ||
+        await owner.nazo.get<User>('me') != null) throw 'scoped model';
+    await owner.nazo.dispose();
     try {
       await closing.setMany([
         ('before', user),

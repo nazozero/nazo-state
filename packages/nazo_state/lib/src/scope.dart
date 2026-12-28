@@ -1,9 +1,71 @@
-import 'dart:async';
+part of '../nazo_state.dart';
 
-/// Owns controller callbacks without tying their lifetime to a widget.
-/// Keep this scope on the owner and dispose it when the owner stops.
-final class NazoScope {
-  final _bindings = <_Binding>{};
+/// Adds only [nazo] to an owner, without requiring a widget or a base class.
+mixin NazoScope {
+  late final NazoContext nazo = NazoContext();
+}
+
+/// One controller lifetime across the default and all named databases.
+final class NazoContext {
+  NazoContext() : _root = null;
+  NazoContext._(this._root, this._db);
+
+  final NazoContext? _root;
+  NazoContext get _owner => _root ?? this;
+  late final _named = <String, NazoContext>{};
+  NazoState? _db;
+
+  void _checkActive() {
+    if (_owner._closing != null) throw StateError('Scope is disposed');
+  }
+
+  static NazoState _resolve(String name) =>
+      NazoState._databases[name]?.db ??
+      (throw StateError('Database "$name" is not open'));
+
+  /// Pin the original handle so reopening a name cannot switch accounts.
+  NazoContext call(String name) {
+    _checkActive();
+    final owner = _owner;
+    if (name.isEmpty) return owner;
+    return owner._named[name] ??= NazoContext._(owner, _resolve(name));
+  }
+
+  /// Full database API, including batches, search and raw streams.
+  NazoState get db {
+    _checkActive();
+    return _db ??= _resolve('');
+  }
+
+  Future<T?> get<T extends Object>(Object key) => db.get<T>(key);
+  Future<void> set<T extends Object>(Object key, T value, {Duration? ttl}) =>
+      db.set(key, value, ttl: ttl);
+  Future<bool> delete(Object key) => db.delete(key);
+  Future<int> publish<T extends Object>(String channel, T value) =>
+      db.publish(channel, value);
+  Future<T> transaction<T>(FutureOr<T> Function(NazoTransaction tx) body) =>
+      db.transaction(body);
+
+  /// With a callback the scope has already listened to this stream.
+  Stream<T?> watch<T extends Object>(Object key, [void Function(T?)? onData]) =>
+      _bind(db.watch<T>(key), onData);
+
+  Stream<T> subscribe<T extends Object>(
+    String channel, [
+    void Function(T)? onData,
+  ]) => _bind(db.subscribe<T>(channel), onData);
+
+  Stream<T> subscribeShared<T extends Object>(
+    String channel, [
+    void Function(T)? onData,
+  ]) => _bind(db.subscribeShared<T>(channel), onData);
+
+  Stream<T> _bind<T>(Stream<T> stream, void Function(T)? onData) {
+    if (onData != null) listen(stream, onData);
+    return stream;
+  }
+
+  late final _bindings = <_Binding>{};
   Future<void>? _closing;
 
   void listen<T>(
@@ -11,19 +73,20 @@ final class NazoScope {
     void Function(T) onData, {
     void Function(Object, StackTrace)? onError,
   }) {
-    if (_closing != null) throw StateError('Scope is disposed');
-    final binding = _Binding<T>(this, onData, onError);
-    _bindings.add(binding);
+    _checkActive();
+    final binding = _Binding<T>(_owner, onData, onError);
+    _owner._bindings.add(binding);
     try {
       binding.start(stream);
     } catch (_) {
-      _bindings.remove(binding);
+      _owner._bindings.remove(binding);
       rethrow;
     }
   }
 
   /// Stop delivery synchronously, then wait for upstream cancellation.
   Future<void> dispose() {
+    if (_root != null) return _root.dispose();
     final closing = _closing;
     if (closing != null) return closing;
     final done = Completer<void>();
@@ -41,7 +104,7 @@ final class NazoScope {
 // captures the controller. Only the scope strongly owns the bindings.
 final class _Binding<T> {
   _Binding(this.scope, this.data, this.error);
-  final NazoScope scope;
+  final NazoContext scope;
   final void Function(T) data;
   final void Function(Object, StackTrace)? error;
   StreamSubscription<T>? _subscription;

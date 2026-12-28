@@ -13,7 +13,7 @@ Uint8List b(String s) => utf8.encode(s);
 
 void main() {
   test('scope stops delivery immediately and waits for cleanup once', () async {
-    final scope = NazoScope();
+    final scope = NazoContext();
     final cleaned = Completer<void>();
     final stream = StreamController<int>(
       sync: true,
@@ -38,7 +38,7 @@ void main() {
   });
 
   test('dispose during listen cancels the new subscription', () async {
-    final scope = NazoScope();
+    final scope = NazoContext();
     var cancelled = false;
     final stream = StreamController<int>(
       onListen: scope.dispose,
@@ -60,7 +60,7 @@ void main() {
         addTearDown(db.close);
         final stream = db.subscribeShared<int>('users');
         expect(await db.publish('users', 1), 0);
-        final a = NazoScope(), b = NazoScope();
+        final a = NazoContext(), b = NazoContext();
         final first = Completer<int>(), second = Completer<int>();
         a.listen(stream, first.complete);
         b.listen(db.subscribeShared<int>('users'), second.complete);

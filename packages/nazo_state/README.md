@@ -247,21 +247,49 @@ OPFS handles for the same database also share notifications across tabs.
 
 ### Controller lifetime and fan-out
 
-```dart
-class UserController {
-  final scope = NazoScope();
+Open each database once in the controller's isolate. With generated models:
 
-  void init(NazoState db) {
-    scope.listen(db.watch<User>('me'), (user) => print(user?.name));
-    scope.listen(db.subscribeShared<User>('saved'), (user) => print(user.name));
+```dart
+final mainDb = await Nazo.open();
+final chatDb = await Nazo.open(name: 'chat');
+
+class UserController with NazoScope {
+  User? currentUser;
+
+  void init() {
+    nazo.watch<User>('me', (user) => currentUser = user);
+    nazo('chat').subscribe<User>('saved', (user) => print(user.name));
   }
 
-  void dispose() => scope.dispose();
+  Future<void> save(User user) => nazo.set('me', user);
+  Future<void> notify(User user) async {
+    await nazo('chat').publish('saved', user);
+  }
 }
 ```
 
-Keep the scope on its owner. Disposal immediately stops new callbacks.
-Use `await scope.dispose()` when you need to wait for subscription cleanup.
+Without a generator use `NazoState.openScoped()` and
+`NazoState.openScoped(name: 'chat', options: ...)`. Plain `NazoState.open()`
+creates an independent handle outside the registry. The empty name selects
+the default. Named stores work without a default. Use a distinct directory
+or OPFS name for each durable store. The registry rejects duplicate names
+and identical path strings, including during open and close. It does not
+resolve filesystem aliases. Await each handle's `close()` at app shutdown.
+A controller pins each handle on first use. After closing and reopening a
+name, create a new controller to access its replacement.
+
+The mixin adds only `nazo`. Use `nazo.db` or `nazo('chat').db` for the complete
+handle API, including batches and search. Pass callbacks to `watch`,
+`subscribe` or `subscribeShared` to let the controller own the subscription.
+With a callback the stream is already listened to. Without one, use
+`nazo.listen(nazo.watch<User>('me').distinct(), onUser)` for managed
+transformations. A direct `.listen()` is yours to cancel.
+
+Call `await controller.nazo.dispose()` when the owner stops. This stops
+delivery immediately and awaits cancellation across all its databases.
+Disposing a named view disposes the same scope. Other owners and databases
+stay open. For composition, keep a `final nazo = NazoContext();` field
+instead of mixing in `NazoScope` (previously `final scope = NazoScope();`).
 Already running asynchronous callbacks finish independently. Unreachable
 scopes can be collected even when the listener is an owner method. Finalizers
 are best effort and have no deadline. A controller held by a cache or router

@@ -67,7 +67,25 @@ final class _Color {
   final int alpha;
 }
 
+class _Owner with NazoScope {}
+
 void main() {
+  test('browser scoped databases isolate the same key', () async {
+    final options = NazoOptions(webModule: _module);
+    final a = await NazoState.openScoped(options: options);
+    addTearDown(a.close);
+    final b = await NazoState.openScoped(name: 'b', options: options);
+    addTearDown(b.close);
+    final owner = _Owner();
+    final key = Uint8List.fromList([255, 0]);
+    const ttl = Duration(seconds: 5);
+    await owner.nazo.set(key, 1, ttl: ttl);
+    await owner.nazo('b').set(key, 2, ttl: ttl);
+    expect(await owner.nazo.get<int>(key), 1);
+    expect(await owner.nazo('b').get<int>(key), 2);
+    await owner.nazo.dispose();
+  });
+
   test(
     'generated field format preserves JS integer limits and negative zero',
     () {

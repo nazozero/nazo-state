@@ -84,7 +84,11 @@ full validation, lists and JSON documents.
 
 Export independent models from a single entry file. A model referenced by
 another model's fields is already included. Run the generator once for the
-entry file, then call `Nazo.open()` or pass your usual `NazoOptions`.
+entry file. Regenerate after upgrading. Use `Nazo.open()` for the default
+database or `Nazo.open(name: 'chat', options: options)` for a separate store.
+Options are now named. Both handles register in the calling isolate for
+controllers with `NazoScope`. Await `close()` before reusing a name or path.
+For unregistered handles use `NazoState.open(options, nazoAdapters)`.
 The generated `nazoAdapters` constant is also available for explicit wiring.
 Register each type only once.
 

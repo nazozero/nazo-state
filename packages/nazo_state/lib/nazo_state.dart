@@ -9,13 +9,13 @@ import 'src/adapter.dart';
 import 'src/backend.dart';
 import 'src/native.dart' if (dart.library.js_interop) 'src/web.dart';
 
-export 'src/scope.dart' show NazoScope;
 export 'src/adapter.dart' show NazoModel, NazoAdapter;
 export 'src/backend.dart' show NazoMode, NazoOptions;
 
 part 'src/transaction.dart';
 part 'src/search.dart';
 part 'src/shared.dart';
+part 'src/scope.dart';
 
 final class NazoStreamEntry {
   const NazoStreamEntry(this.id, this.fields);
@@ -41,6 +41,36 @@ final class NazoState {
       models.isEmpty ? options.adapters : [...models, ...options.adapters],
     );
     return NazoState._(await openBackend(options), values);
+  }
+
+  static final _databases = <String, ({String? path, NazoState? db})>{};
+  String? _name;
+
+  /// Register a database for controllers in this isolate. The empty name
+  /// denotes the default. Independent [open] handles are never registered.
+  static Future<NazoState> openScoped({
+    String name = '',
+    NazoOptions options = const NazoOptions(),
+    List<NazoAdapter> models = const [],
+  }) async {
+    if (_databases.containsKey(name)) {
+      throw StateError('Database "$name" is already registered');
+    }
+    final path = options.path;
+    if (path != null && _databases.values.any((entry) => entry.path == path)) {
+      throw StateError('Database path "$path" is already registered');
+    }
+    // Reserve both identifiers across asynchronous open.
+    _databases[name] = (path: path, db: null);
+    try {
+      final db = await open(options, models);
+      db._name = name;
+      _databases[name] = (path: path, db: db);
+      return db;
+    } catch (_) {
+      _databases.remove(name);
+      rethrow;
+    }
   }
 
   /// Lowercase native operation with binary arguments. Numeric inputs use
@@ -263,7 +293,11 @@ final class NazoState {
     await execute('sweep', const []);
   }
 
-  Future<void> close() => _closing ??= _backend.close();
+  Future<void> close() => _closing ??= _name == null
+      ? _backend.close()
+      : _backend.close().whenComplete(() {
+          _databases.remove(_name);
+        });
 }
 
 Uint8List _snapshotKey(Object key) =>

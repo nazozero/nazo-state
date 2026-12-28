@@ -89,8 +89,10 @@ class _Generator {
     out.writeln('const nazoAdapters = <NazoAdapter>[$_adapters];\n');
     out.writeln('''
       abstract final class Nazo {
-        static Future<NazoState> open([NazoOptions options = const NazoOptions()]) =>
-            NazoState.open(options, nazoAdapters);
+        static Future<NazoState> open({
+          String name = '',
+          NazoOptions options = const NazoOptions(),
+        }) => NazoState.openScoped(name: name, options: options, models: nazoAdapters);
       }
     ''');
     out.write(_functions);
