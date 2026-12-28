@@ -1,6 +1,6 @@
 //! Copy live values from a stable prefix, then catch up the exact committed
 //! suffix under the writer guard. The old root remains authoritative until rename.
-use super::{Clock, DiskStore, Index, MAGIC, State, WAL_NAME, encode, fresh, invalid, journal};
+use super::{Clock, DiskStore, Index, MAGIC, State, WAL_NAME, fresh, invalid, journal};
 use parking_lot::RwLockUpgradableReadGuard;
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
@@ -26,12 +26,13 @@ impl DiskStore {
         let old = state.healthy()?;
         let clock = Clock::now();
         let mut cut = state.end;
+        let keys = bumpalo::Bump::new();
         let mut live: Vec<_> = old
             .rows
             .table
             .iter()
             .filter(|(key, pos)| old.keep_for_compaction(key, pos, clock.mono))
-            .cloned()
+            .map(|(key, pos)| (keys.alloc_slice_copy(key.as_ref()) as &[u8], pos.clone()))
             .collect();
         let budget = old.cache_limit();
         let hash = old.rows.hash.clone();
@@ -40,18 +41,23 @@ impl DiskStore {
         let (temp, file) = fresh(&self.dir)?;
         let mut index = Index::new(&temp, budget)?;
         index.rows.hash = hash;
+        index.rows.table = hashbrown::HashTable::with_capacity(live.len());
         let mut file = BufWriter::with_capacity(128 * 1024, file);
         let mut end = MAGIC.len() as u64;
         live.sort_unstable_by_key(|(_, pos)| pos.offset);
+        let mut value = Vec::new();
+        let mut frame = Vec::new();
         for (key, pos) in live {
-            let value = pos.load(&source)?;
-            let op = super::super::put_operation(&key, &value, pos.deadline, || Ok(clock.times()))?;
-            let mut frame = encode(&[op])?;
+            value.resize(pos.len, 0);
+            pos.read(&source, &mut value)?;
+            let op = super::super::put_operation(key, &value, pos.deadline, || Ok(clock.times()))?;
+            super::encode_into(&[op], &mut frame)?;
             journal::seal_frame(&mut frame);
             file.write_all(&frame)?;
             index.apply(&frame, end, clock, false)?;
             end += frame.len() as u64;
         }
+        drop((keys, value, frame));
         let mut file = file.into_inner().map_err(|e| e.into_error())?;
         // Copy the writes accumulated during the bulk pass before excluding
         // writers. Only the last delta and root installation need the gate.
@@ -82,9 +88,20 @@ impl DiskStore {
                 }
                 Ok(())
             };
-        let copied = self.state.read().end;
+        let mut copied = self.state.read().end;
         catch_up(copied, &mut file, None)?;
         file.sync_all()?;
+        // Pre-copy large sync-time deltas without excluding appenders.
+        // Bound the passes even when writers outpace the copy.
+        for _ in 0..2 {
+            let target = self.state.read().end;
+            if target - copied <= 128 * 1024 {
+                break;
+            }
+            catch_up(target, &mut file, None)?;
+            file.sync_all()?;
+            copied = target;
+        }
 
         let guard = self.state.upgradable_read();
         guard.healthy()?;

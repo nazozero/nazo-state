@@ -13,6 +13,9 @@ type Row = (Box<[u8]>, Position);
 pub(super) struct Rows {
     pub(super) hash: RandomState,
     pub(super) table: HashTable<Row>,
+    // Sum of indexed key and value lengths, including unswept TTLs.
+    pub(super) key_bytes: usize,
+    pub(super) value_bytes: u64,
 }
 
 impl Rows {
@@ -27,19 +30,32 @@ impl Rows {
             .map(|r| &mut r.1)
     }
     pub(super) fn insert(&mut self, key: Box<[u8]>, pos: Position) {
+        self.key_bytes += key.len();
+        self.value_bytes += pos.len as u64;
         self.table
             .insert_unique(self.hash.hash_bytes(&key), (key, pos), |r| {
                 self.hash.hash_bytes(&r.0)
             });
     }
     pub(super) fn remove(&mut self, key: &[u8]) -> Option<Position> {
-        self.table
+        let ((_, pos), _) = self
+            .table
             .find_entry(self.hash.hash_bytes(key), |r| &*r.0 == key)
-            .ok()
-            .map(|e| e.remove().0.1)
+            .ok()?
+            .remove();
+        self.key_bytes -= key.len();
+        self.value_bytes -= pos.len as u64;
+        Some(pos)
     }
     pub(super) fn retain(&mut self, mut keep: impl FnMut(&[u8], &Position) -> bool) {
-        self.table.retain(|(k, p)| keep(k, p));
+        self.table.retain(|(k, p)| {
+            if keep(k, p) {
+                return true;
+            }
+            self.key_bytes -= k.len();
+            self.value_bytes -= p.len as u64;
+            false
+        });
     }
 
     pub(super) fn scan(

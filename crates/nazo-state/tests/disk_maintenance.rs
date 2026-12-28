@@ -205,3 +205,45 @@ fn sweep_reclaims_expired_rows_and_cache_without_a_lookup() -> io::Result<()> {
         Ok(())
     })
 }
+
+#[test]
+fn idle_expiry_reclaims_small_logs_and_retries_without_growth() -> io::Result<()> {
+    with_store("idle-ttl", |store, dir| {
+        let path = dir.join("state.wal");
+        store.native_put(b"keep", b"live")?;
+        store.native_put(b"gone", &vec![7; 256 << 10])?;
+        let deadline = Instant::now() + Duration::from_millis(50);
+        store.native_expire(b"gone", Some(deadline))?;
+        thread::sleep(deadline.saturating_duration_since(Instant::now()));
+        let temp = dir.join("disk.tmp");
+        fs::create_dir(&temp)?;
+        assert!(store.sweep().is_err());
+        fs::remove_dir(temp)?;
+        store.sweep()?;
+        assert!(fs::metadata(&path)?.len() < 1024);
+        assert_eq!(store.memory_usage()?.payload_bytes, 4);
+        drop(store);
+        let db = DiskStore::open(dir)?;
+        db.native_read(b"keep", |v| assert_eq!(v.unwrap(), b"live"))?;
+        assert_eq!(db.expiration(b"gone")?, None);
+        Ok(())
+    })
+}
+
+#[test]
+fn sweep_reclaims_data_expired_while_closed() -> io::Result<()> {
+    with_store("closed-ttl", |store, dir| {
+        store.native_put(b"ttl", &vec![1; 128 << 10])?;
+        let deadline = Instant::now() + Duration::from_millis(50);
+        store.native_expire(b"ttl", Some(deadline))?;
+        drop(store);
+        thread::sleep(
+            deadline.saturating_duration_since(Instant::now()) + Duration::from_millis(10),
+        );
+        let store = DiskStore::open(dir)?;
+        store.sweep()?;
+        assert_eq!(store.memory_usage()?.keys, 0);
+        assert_eq!(fs::metadata(dir.join("state.wal"))?.len(), 8);
+        Ok(())
+    })
+}

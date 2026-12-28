@@ -39,7 +39,8 @@ Both modes sync each changed batch before replying. They share the
 [embedded disk format](../integration/embedded.md#disk-resident-values).
 Switch between them after shutdown. Keep the existing WAL directories
 for resident stores separate. A dedicated maintenance thread sweeps expired
-keys and compacts obsolete versions. `NZCHECKPOINT` forces compaction and
+keys and checks for compaction even when expiry occurs without new writes.
+The final log switch can delay writes while the last delta is synced. `NZCHECKPOINT` forces compaction and
 `MEMORY PURGE` drops cached values. `MEMORY USAGE` estimates resident bytes
 for a key, excluding filesystem pages. The key index stays in memory in both
 modes. Size the cache for the working set and leave disk space for rewrites.

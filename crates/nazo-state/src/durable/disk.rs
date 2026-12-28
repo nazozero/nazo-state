@@ -43,7 +43,12 @@ impl State {
         Ok(Self {
             writer,
             end,
-            check_at: maintenance::MIN_LOG,
+            // Recovery can discard expired rows before the first sweep.
+            check_at: if end > MAGIC.len() as u64 {
+                end
+            } else {
+                maintenance::MIN_LOG
+            },
             index,
             failed: false,
         })
@@ -246,9 +251,16 @@ fn encode(ops: &[WalOp<'_>]) -> io::Result<Vec<u8>> {
     if ops.is_empty() {
         return Ok(Vec::new());
     }
-    let mut frame = vec![0; FRAME_HEADER_LEN];
-    postcard::to_io(ops, &mut frame).map_err(super::codec_error)?;
+    let mut frame = Vec::new();
+    encode_into(ops, &mut frame)?;
     Ok(frame)
+}
+
+fn encode_into(ops: &[WalOp<'_>], frame: &mut Vec<u8>) -> io::Result<()> {
+    frame.clear();
+    frame.resize(FRAME_HEADER_LEN, 0);
+    postcard::to_io(ops, frame).map_err(super::codec_error)?;
+    Ok(())
 }
 
 #[cfg(test)]

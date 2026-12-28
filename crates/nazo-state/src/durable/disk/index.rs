@@ -3,7 +3,11 @@
 use super::super::{Operation, WireStamp, byte_recovery, invalid, recovered_deadline};
 #[cfg(feature = "key-watch")]
 use super::watch::WatchSet;
-use super::{Clock, FRAME_HEADER_LEN, cache::Cache, rows::Rows};
+use super::{
+    Clock, FRAME_HEADER_LEN,
+    cache::{Cache, SHARED_READ},
+    rows::Rows,
+};
 use crate::{EntryRef, KeyMemory, journal, native::ESC};
 use smallvec::SmallVec;
 use std::fs::File;
@@ -44,7 +48,7 @@ impl<const INLINE: usize> Snapshot<INLINE> {
 pub(super) struct Index {
     pub(super) file: File,
     pub(super) rows: Rows,
-    cache: Option<Box<Cache>>,
+    cache: Cache,
     sweep_cursor: usize,
     #[cfg(feature = "key-watch")]
     pub(super) watches: parking_lot::Mutex<WatchSet>,
@@ -66,10 +70,7 @@ impl super::DiskStore {
     pub fn key_memory(&self, key: &[u8]) -> io::Result<Option<KeyMemory>> {
         self.read(|index| {
             Ok(index.live(key, Instant::now()).map(|pos| {
-                let cached = index
-                    .cache
-                    .as_ref()
-                    .map_or(0, |cache| cache.key_bytes(pos.offset));
+                let cached = index.cache.key_bytes(pos.offset);
                 KeyMemory {
                     allocated_bytes: size_of::<(Box<[u8]>, Position)>() + 1 + key.len() + cached,
                     idle_seconds: 0,
@@ -131,26 +132,25 @@ impl Index {
             sweep_cursor: 0,
             #[cfg(feature = "key-watch")]
             watches: Default::default(),
-            cache: (cache_bytes != 0).then(|| Box::new(Cache::new(cache_bytes))),
+            cache: Cache::new(cache_bytes),
         })
     }
 
     pub(super) fn cache_limit(&self) -> usize {
-        self.cache.as_ref().map_or(0, |c| c.limit)
+        self.cache.limit
     }
 
     pub(super) fn cached_bytes(&self) -> usize {
-        self.cache.as_ref().map_or(0, |c| c.bytes())
+        self.cache.bytes()
     }
 
-    pub(super) fn purge_cache(&mut self) -> Option<Cache> {
-        self.cache
-            .as_deref_mut()
-            .map(|c| std::mem::replace(c, Cache::new(c.limit)))
+    pub(super) fn purge_cache(&mut self) -> Cache {
+        let empty = Cache::new(self.cache.limit);
+        std::mem::replace(&mut self.cache, empty)
     }
 
-    pub(super) fn cache_overhead(&self) -> usize {
-        self.cache.as_ref().map_or(0, |c| c.overhead())
+    pub(super) fn cache_usage(&self) -> (usize, usize) {
+        self.cache.usage()
     }
 
     pub(super) fn recover(&mut self, file: &mut File) -> io::Result<()> {
@@ -209,12 +209,12 @@ impl Index {
             if let Ok(entry) = rows.get_bucket_entry(self.sweep_cursor)
                 && !entry.get().1.live(now)
             {
-                let ((_key, pos), _) = entry.remove();
+                let ((key, pos), _) = entry.remove();
+                self.rows.key_bytes -= key.len();
+                self.rows.value_bytes -= pos.len as u64;
                 #[cfg(feature = "key-watch")]
-                self.watches.get_mut().reclaim(&_key);
-                if let Some(cache) = self.cache.as_deref_mut() {
-                    cache.delete(pos.offset);
-                }
+                self.watches.get_mut().reclaim(&key);
+                self.cache.delete(pos.offset);
             }
         }
     }
@@ -233,17 +233,18 @@ impl Index {
         if self.keep_for_compaction(key, pos, now) {
             return Some(pos);
         }
-        if let Some(cache) = &self.cache {
-            cache.expire(pos.offset);
+        if self.cache.admits(pos.len) {
+            self.cache.expire(pos.offset);
         }
         None
     }
 
     fn snapshot<const N: usize>(&self, pos: &Position, out: &mut Snapshot<N>) -> io::Result<()> {
-        if let Some(cache) = &self.cache
-            && cache.admits(pos.len)
-        {
-            out.shared = Some(cache.read(pos.offset, pos.len, |b| pos.read(&self.file, b))?);
+        if pos.len >= SHARED_READ || self.cache.admits(pos.len) {
+            out.shared = Some(
+                self.cache
+                    .read(pos.offset, pos.len, |b| pos.read(&self.file, b))?,
+            );
             return Ok(());
         }
         out.shared = None;
@@ -319,7 +320,7 @@ impl Index {
         let (_, checksum) = journal::parse_frame_header(header)?;
         apply(
             &mut self.rows,
-            self.cache.as_deref_mut().map(|cache| (cache, clock.mono)),
+            (self.cache.limit != 0).then_some((&mut self.cache, clock.mono)),
             #[cfg(feature = "key-watch")]
             _notify.then(|| self.watches.get_mut()),
             payload,
@@ -371,7 +372,9 @@ fn apply(
                     {
                         cache.refresh(offset, value);
                     }
-                    *old = pos;
+                    let new_len = pos.len as u64;
+                    let old_len = std::mem::replace(old, pos).len as u64;
+                    rows.value_bytes = rows.value_bytes - old_len + new_len;
                 } else {
                     rows.insert(key.into(), pos);
                 }

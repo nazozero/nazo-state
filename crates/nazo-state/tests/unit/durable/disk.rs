@@ -101,3 +101,90 @@ fn failed_string_decode_drops_the_unused_callback_outside_the_lock() -> io::Resu
     }
     fs::remove_dir_all(dir)
 }
+
+#[test]
+fn cold_load_is_shared_but_errors_are_not_cached() {
+    use super::cache::{Cache, SHARED_READ};
+    use std::sync::{
+        Arc, Barrier,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    let cache = Cache::new(SHARED_READ);
+    let error = cache.read(1, SHARED_READ, |_| Err(io::ErrorKind::InvalidData.into()));
+    assert_eq!(error.unwrap_err().kind(), io::ErrorKind::InvalidData);
+    assert_eq!(cache.bytes(), 0);
+    let start = Barrier::new(8);
+    let loads = AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        let readers: Vec<_> = (0..8)
+            .map(|_| {
+                scope.spawn(|| {
+                    start.wait();
+                    cache
+                        .read(1, SHARED_READ, |bytes| {
+                            loads.fetch_add(1, Ordering::Relaxed);
+                            bytes.fill(42);
+                            Ok(())
+                        })
+                        .unwrap()
+                })
+            })
+            .collect();
+        let values: Vec<_> = readers.into_iter().map(|t| t.join().unwrap()).collect();
+        assert!(
+            values
+                .iter()
+                .all(|v| Arc::ptr_eq(v, &values[0]) && v[0] == 42)
+        );
+    });
+    assert_eq!(loads.into_inner(), 1);
+    assert_eq!(cache.bytes(), SHARED_READ);
+}
+
+#[test]
+fn shared_reads_do_not_retain_values_outside_the_budget() {
+    use super::cache::{Cache, SHARED_READ};
+
+    for limit in [0, SHARED_READ - 1] {
+        let cache = Cache::new(limit);
+        for byte in [1, 2] {
+            let value = cache
+                .read(1, SHARED_READ, |bytes| {
+                    bytes.fill(byte);
+                    Ok(())
+                })
+                .unwrap();
+            assert_eq!(value[0], byte);
+            assert_eq!(cache.bytes(), 0);
+        }
+    }
+}
+
+#[test]
+fn indexed_bytes_follow_edits_and_replay() -> io::Result<()> {
+    let dir = std::env::temp_dir().join(format!("nazo-usage-{}", std::process::id()));
+    fn check(db: &DiskStore) -> io::Result<()> {
+        let state = db.state.read();
+        let rows = &state.healthy()?.rows;
+        assert_eq!(
+            rows.key_bytes,
+            rows.table.iter().map(|(k, _)| k.len()).sum::<usize>()
+        );
+        assert_eq!(
+            rows.value_bytes,
+            rows.table.iter().map(|(_, p)| p.len as u64).sum::<u64>()
+        );
+        Ok(())
+    }
+    let db = DiskStore::open(&dir)?;
+    db.native_put_many(&[(b"a", b"123"), (b"bb", b"45"), (b"a", b"new value")])?;
+    check(&db)?;
+    db.remove_many_borrowed(vec![b"bb"])?;
+    check(&db)?;
+    db.compact()?;
+    check(&db)?;
+    drop(db);
+    check(&DiskStore::open(&dir)?)?;
+    fs::remove_dir_all(dir)
+}

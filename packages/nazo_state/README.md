@@ -73,8 +73,11 @@ Always await `close()` to release listeners, the owner and directory handles.
 
 On native platforms, call `sweep()` periodically for idle expired keys. A disk
 sweep can also reclaim old log records. Call `checkpoint()` for an explicit
-compaction. `cacheBytes` limits encoded resident payload only. The key index,
-active reads and OS file cache use additional memory. Web persistence requires
+compaction. Both operations may occupy the database owner during a rewrite.
+`cacheBytes` limits cached payload only. On native disk and tiered handles,
+`await db.execute('residentBytes', [])` estimates the resident index, keys,
+cache metadata and cached payload. Allow extra memory for active reads,
+temporary buffers, allocator overhead and the OS file cache. Web persistence requires
 OPFS, Web Locks and shared-worker support when opened from a window. It inherits
 the browser's quota and origin isolation. No mode silently falls back to memory.
 
@@ -393,7 +396,7 @@ final name = await db.execute('hget', [key, utf8.encode('name')]);
 | Streams | xadd, xrange, xlen, xdel, xtrim |
 | Documents and time series | json.get, json.set, json.merge, json.del, ts.add, ts.get, ts.range, ts.del |
 | Probabilistic | pfadd, pfcount, bf.add, bf.exists |
-| Maintenance | sweep, flush, checkpoint, cachedBytes and purge for disk-backed handles |
+| Maintenance | sweep, flush, checkpoint, cachedBytes, residentBytes and purge for disk-backed handles |
 | Search | ft.create, ft.list, ft.search, ft.drop |
 | Optional vectors | vadd, vsim, vrem, vcard, vdim |
 

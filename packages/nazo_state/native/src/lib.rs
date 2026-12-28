@@ -78,6 +78,11 @@ impl Store {
             (Disk(db), "cachedBytes", []) => {
                 return Ok(Reply::Int(db.backend().cached_bytes() as i64));
             }
+            (Disk(db), "residentBytes", []) => {
+                return Ok(Reply::Int(
+                    db.backend().memory_usage()?.allocated_bytes as i64,
+                ));
+            }
             (Disk(db), "purge", []) => db.backend().purge_cache()?,
             _ => return with_store!(self, db => commands::invoke(db, method, args)),
         }

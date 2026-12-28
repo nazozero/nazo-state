@@ -1,11 +1,16 @@
 //! Second-chance cache for one file generation. Offsets identify immutable
 //! payloads under the parent index guard. No key copies or per-cold-row slots.
 use ahash::RandomState;
-use hashbrown::HashMap;
+use hashbrown::{HashMap, hash_map};
 use parking_lot::RwLock;
 use std::io;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, OnceLock};
+
+// For small reads a second allocation and exclusive lookup cost more than
+// the saved I/O. Large reads share one result, even in disk-only mode.
+pub(super) const SHARED_READ: usize = 64 * 1024;
+type Load = Arc<OnceLock<io::Result<Arc<[u8]>>>>;
 
 pub(super) struct Cache {
     pub(super) limit: usize,
@@ -16,14 +21,16 @@ pub(super) struct Cache {
 struct Residents {
     entries: HashMap<u64, Entry, RandomState>,
     ring: Vec<u64>,
+    loading: HashMap<u64, Option<Load>, RandomState>,
     hand: usize,
     bytes: usize,
 }
 
 struct Entry {
     value: Arc<[u8]>,
-    slot: usize,
-    referenced: AtomicBool,
+    // The low bit is the second chance. The ring index only changes with
+    // exclusive access; concurrent hits can only set the same low bit.
+    slot: AtomicUsize,
 }
 
 impl Cache {
@@ -41,21 +48,22 @@ impl Cache {
     // Inspect without admitting the value or giving it another clock turn.
     pub(super) fn key_bytes(&self, offset: u64) -> usize {
         self.state.read().entries.get(&offset).map_or(0, |entry| {
-            // Bucket and control byte, ring slot and Arc allocation.
+            // Bucket, control byte, ring slot and Arc allocation.
             size_of::<(u64, Entry)>()
-                + 1
                 + size_of::<u64>()
+                + 1
                 + 2 * size_of::<usize>()
                 + entry.value.len()
         })
     }
 
-    pub(super) fn overhead(&self) -> usize {
+    pub(super) fn usage(&self) -> (usize, usize) {
         let state = self.state.read();
-        size_of::<Self>()
-            + state.entries.allocation_size()
+        let overhead = state.entries.allocation_size()
             + state.ring.capacity() * size_of::<u64>()
-            + state.entries.len() * 2 * size_of::<usize>()
+            + state.loading.allocation_size()
+            + state.entries.len() * 2 * size_of::<usize>();
+        (state.bytes, overhead)
     }
 
     pub(super) fn admits(&self, len: usize) -> bool {
@@ -68,18 +76,53 @@ impl Cache {
         len: usize,
         read: impl FnOnce(&mut [u8]) -> io::Result<()>,
     ) -> io::Result<Arc<[u8]>> {
-        if let Some(value) = self.state.read().get(offset) {
+        let cacheable = self.admits(len);
+        if cacheable && let Some(value) = self.state.read().get(offset) {
             return Ok(value);
         }
-        // Read and verify into the final allocation without holding a cache lock.
-        let mut value: Arc<[u8]> = std::iter::repeat_n(0, len).collect();
-        read(Arc::get_mut(&mut value).unwrap())?;
-        let mut state = self.state.write();
-        if let Some(existing) = state.get(offset) {
-            return Ok(existing);
+        let load = || -> io::Result<_> {
+            let mut value: Arc<[u8]> = std::iter::repeat_n(0, len).collect();
+            read(Arc::get_mut(&mut value).unwrap())?;
+            Ok(value)
+        };
+        if len < SHARED_READ {
+            let value = load()?;
+            let mut state = self.state.write();
+            if let Some(existing) = state.get(offset) {
+                return Ok(existing);
+            }
+            state.insert(offset, value.clone(), self.limit);
+            return Ok(value);
         }
-        state.insert(offset, value.clone(), self.limit);
-        Ok(value)
+        // Only cold readers rendezvous. The index guard pins this generation
+        // and its immutable offsets until the load and checksum finish.
+        let mut state = self.state.write();
+        if let Some(value) = state.get(offset) {
+            return Ok(value);
+        }
+        // Only a second reader needs a shared result and a wakeup.
+        match state.loading.entry(offset) {
+            hash_map::Entry::Vacant(entry) => {
+                entry.insert(None);
+            }
+            hash_map::Entry::Occupied(mut entry) => {
+                let slot = entry.get_mut().get_or_insert_default().clone();
+                drop(state);
+                return copy_result(slot.wait());
+            }
+        }
+        drop(state);
+
+        let result = load();
+        let mut state = self.state.write();
+        if cacheable && let Ok(value) = &result {
+            state.insert(offset, value.clone(), self.limit);
+        }
+        if let Some(Some(slot)) = state.loading.remove(&offset) {
+            drop(state);
+            let _ = slot.set(copy_result(&result));
+        }
+        result
     }
 
     pub(super) fn expire(&self, offset: u64) {
@@ -104,8 +147,9 @@ impl Cache {
 impl Residents {
     fn get(&self, offset: u64) -> Option<Arc<[u8]>> {
         let entry = self.entries.get(&offset)?;
-        if !entry.referenced.load(Ordering::Relaxed) {
-            entry.referenced.store(true, Ordering::Relaxed);
+        let slot = entry.slot.load(Ordering::Relaxed);
+        if slot & 1 == 0 {
+            entry.slot.store(slot | 1, Ordering::Relaxed);
         }
         Some(entry.value.clone())
     }
@@ -116,9 +160,11 @@ impl Residents {
             return false;
         };
         self.bytes -= entry.value.len();
-        self.ring.swap_remove(entry.slot);
-        if let Some(moved) = self.ring.get(entry.slot) {
-            self.entries.get_mut(moved).unwrap().slot = entry.slot;
+        let slot = entry.slot.into_inner() >> 1;
+        self.ring.swap_remove(slot);
+        if let Some(moved) = self.ring.get(slot) {
+            let moved = self.entries.get_mut(moved).unwrap().slot.get_mut();
+            *moved = (slot << 1) | (*moved & 1);
         }
         true
     }
@@ -131,7 +177,10 @@ impl Residents {
             let victim = self.ring[self.hand];
             self.hand += 1;
             let entry = self.entries.get_mut(&victim).unwrap();
-            if !std::mem::take(entry.referenced.get_mut()) {
+            let slot = entry.slot.get_mut();
+            if *slot & 1 != 0 {
+                *slot &= !1;
+            } else {
                 self.remove(victim);
             }
         }
@@ -142,9 +191,18 @@ impl Residents {
             offset,
             Entry {
                 value,
-                slot,
-                referenced: AtomicBool::new(false),
+                slot: AtomicUsize::new(slot << 1),
             },
         );
     }
+}
+
+fn copy_result(result: &io::Result<Arc<[u8]>>) -> io::Result<Arc<[u8]>> {
+    result
+        .as_ref()
+        .cloned()
+        .map_err(|e| match e.raw_os_error() {
+            Some(code) => io::Error::from_raw_os_error(code),
+            None => io::Error::new(e.kind(), e.to_string()),
+        })
 }

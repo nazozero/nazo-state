@@ -182,7 +182,10 @@ void main() {
             expect(await db.get(key), bytes('41'));
             final cached = await run('cachedBytes', []);
             expect(cached, mode == NazoMode.disk ? equals(0) : greaterThan(0));
+            final resident = await run('residentBytes', []) as int;
+            expect(resident, greaterThan(cached as int));
             await run('purge', []);
+            expect(await run('residentBytes', []), lessThanOrEqualTo(resident));
             expect(await run('cachedBytes', []), 0);
             await db.sweep();
             expect(await db.get(key), bytes('41'));

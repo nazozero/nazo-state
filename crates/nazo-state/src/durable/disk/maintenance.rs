@@ -31,12 +31,10 @@ impl DiskStore {
     pub fn memory_usage(&self) -> io::Result<MemoryUsage> {
         self.read(|index| {
             let rows = &index.rows.table;
-            let payload_bytes =
-                rows.iter().map(|(k, _)| k.len()).sum::<usize>() + index.cached_bytes();
-            let allocated_bytes = std::mem::size_of::<Self>()
-                + rows.allocation_size()
-                + payload_bytes
-                + index.cache_overhead();
+            let (cached, overhead) = index.cache_usage();
+            let payload_bytes = index.rows.key_bytes + cached;
+            let allocated_bytes =
+                std::mem::size_of::<Self>() + rows.allocation_size() + payload_bytes + overhead;
             let peak = self.peak.fetch_max(allocated_bytes, Ordering::Relaxed);
             Ok(MemoryUsage {
                 allocated_bytes,
@@ -90,34 +88,27 @@ impl DiskStore {
         })
     }
 
-    /// Inspect up to 128 buckets for expired rows. After sufficient log growth,
-    /// compact only when obsolete data accounts for about half the file.
+    /// Inspect up to 128 buckets. Recheck the dead fraction on expiry even
+    /// if no writes have grown the log since the previous check.
     pub fn sweep(&self) -> io::Result<()> {
         let Some(_compaction) = self.compaction.try_lock() else {
             return Ok(());
         };
         let mut state = self.state.write();
         state.healthy()?;
+        let before = state.index.rows.table.len();
         state.index.sweep_expired(Instant::now());
-        if state.end < state.check_at {
+        let rows = &state.index.rows;
+        if state.end < state.check_at && before == rows.table.len() {
             return Ok(());
         }
-        let state = parking_lot::RwLockWriteGuard::downgrade_to_upgradable(state);
-        let now = Instant::now();
-        let live: u64 = state
-            .index
-            .rows
-            .table
-            .iter()
-            .filter(|(_, pos)| pos.live(now))
-            .map(|(k, pos)| k.len() as u64 + pos.len as u64 + 32)
-            .sum();
+        // Unswept rows conservatively count as live until their turn.
+        let live = rows.key_bytes as u64 + rows.value_bytes + rows.table.len() as u64 * 32;
         if state.end > live.saturating_mul(2) {
+            state.check_at = state.end; // Retry a failed rewrite without new writes.
             drop(state);
-            // Only a successful installation resets the growth threshold.
             return self.rewrite();
         }
-        let mut state = parking_lot::RwLockUpgradableReadGuard::upgrade(state);
         state.check_at = state.end.saturating_add(MIN_LOG.max(live / 2));
         Ok(())
     }

@@ -54,8 +54,13 @@ opening the directory with the [TCP service](../operations/server.md#disk-and-ti
 The cache retains verified encoded values. A repeated hit gives the entry a
 second chance during eviction. Replacing a hot key updates its cached version.
 Larger-than-budget values and scans bypass admission. `cached_bytes()` counts
-payload only. Allow extra space for keys, metadata, outstanding snapshots,
-and filesystem pages. `purge_cache()?`, restart and compaction leave a cold cache.
+payload only. `memory_usage()?.allocated_bytes` estimates the index, keys,
+cache allocations and cached payload in constant time. Allow extra space for
+allocator overhead, watches, outstanding snapshots, temporary buffers and
+filesystem pages. In both modes overlapping point reads of a value of at
+least 64 KiB can share its read and checksum. This does not retain an
+oversized value after the readers finish. Purging with `purge_cache()?`, restarting
+or compacting leaves a cold cache.
 
 A blind SET or MSET skips the previous value. A TTL change records only
 metadata. A typed field edit loads a private copy and appends the replacement
@@ -72,13 +77,17 @@ the largest frame.
 
 The embedded handle starts no maintenance thread. Call `store.sweep()?`
 periodically off latency-sensitive paths. A sweep checks up to 128 buckets
-for expired keys and may compact after at least 64 MiB of log growth when
-the estimated live data is less than half the log. `store.compact()?` forces
-a rewrite. It snapshots the index, copies the live prefix, then catches up
-concurrent writes before switching files. Writers pause for the index
-snapshot and the final catch-up and install. Reserve room for a second file
-and index. Top-level expiry is independent of the sweep. Idle sub-items do
-not get a background scan.
+for expired keys. It checks whether estimated live data occupies less than
+half the log on removal of expired rows, on the first sweep after reopening
+a nonempty log, or after log growth (at least 64 MiB between growth checks).
+Idle expiry can therefore trigger a rewrite even in small databases.
+
+`store.compact()?` forces a rewrite. It snapshots the index, copies the live
+prefix, then catches up concurrent writes before switching files.
+Up to two additional passes copy large deltas outside the writer guard.
+Writers still pause for the index snapshot, final catch-up, sync and
+installation. Reserve room for a second file and index. Top-level expiry is
+independent of the sweep. Idle sub-items do not get a background scan.
 
 The disk format reserves `state.wal`, `disk.tmp` and `.lock`. Use a separate
 directory from memory-backed persistent stores. There is no automatic
