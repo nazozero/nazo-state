@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/browser.yml": {
-      "bytes": 2359,
-      "sha256": "6d7196a18fccd23da959aecc280981e49c5158114e3887d0a98b1f8062709f3d"
+      "bytes": 2514,
+      "sha256": "ce4d47701be03aa035f228895984a94796b51ca1ddb5cab5a3633b34c9184199"
     },
     ".github/workflows/ci.yml": {
       "bytes": 21374,
