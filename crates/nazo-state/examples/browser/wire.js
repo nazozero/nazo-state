@@ -12,6 +12,16 @@ const writes = [
     "command", "commit", "mset", "xack", "xadd", "xautoclaim", "xdel",
     "xgroup_create", "xgroup_destroy", "xreadgroup", "xtrim",
 ];
+// Raw commands use binary keys even on codec-backed handles. Read operations
+// must not re-arm a watcher or turn a refresh into a notification loop.
+const changesKey = new Set([
+    "set", "delete", "setnx", "getset", "getdel", "incr", "decr", "incrbyfloat", "append", "setrange",
+    "expire", "pexpire", "persist", "hset", "hsetnx", "hdel", "lpush", "rpush", "lpop", "rpop",
+    "lrem", "ltrim", "lset", "sadd", "srem", "zadd", "zrem", "zpopmin", "zpopmax", "geoadd",
+    "setbit", "arset", "ardel", "xadd", "xdel", "xtrim", "xgroup_create", "xgroup_destroy",
+    "xreadgroup", "xack", "xautoclaim", "json.set", "json.merge", "json.del", "ts.add", "ts.del",
+    "pfadd", "bf.add",
+]);
 export const mutations = new Set(["set", "delete", ...writes]);
 export const methods = [
     ...writes, "mget", "snapshot", "xlen", "xpending_count", "xrange", "xread", "flush", "checkpoint",
@@ -58,11 +68,16 @@ export class Watches {
     }
 
     published(method, args, result) {
-        if (!this.#keys.size || !mutations.has(method) || result === false) return;
+        if (!this.#keys.size || !mutations.has(method)) return;
         if (method === "command") {
             const [command, parts] = args;
-            if (command === "hset" || command === "json.set" || command === "incr") this.#change(parts[0]);
-        } else if (method === "mset" || method === "commit") {
+            if (command === "mset") {
+                for (let i = 0; i < parts.length; i += 2) this.#change(parts[i]);
+            } else if (changesKey.has(command) && (result !== false || command === "setbit")) {
+                this.#change(parts[0]);
+            }
+        } else if (result === false) return;
+        else if (method === "mset" || method === "commit") {
             const stride = method === "mset" ? 2 : 4;
             const edits = args[0];
             for (let i = 0; i < edits.length; i += stride) {

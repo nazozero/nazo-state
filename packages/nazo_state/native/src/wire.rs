@@ -1,18 +1,10 @@
 //! Each argument has a little-endian u32 byte length. Results carry a type tag
 //! to distinguish absent values, bytes, text, booleans and signed counters.
+use super::Reply;
 use smallvec::SmallVec;
 use std::io;
 
 type Args<'a> = SmallVec<[&'a [u8]; 4]>;
-
-pub(super) enum Reply {
-    Null,
-    Bytes(Vec<u8>),
-    Text(String),
-    Bool(bool),
-    Int(i64),
-    List(Vec<Reply>),
-}
 
 pub(super) fn parse(mut input: &[u8]) -> io::Result<(&str, Args<'_>)> {
     fn next<'a>(input: &mut &'a [u8]) -> io::Result<&'a [u8]> {

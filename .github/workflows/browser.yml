@@ -22,7 +22,7 @@ jobs:
       - name: Build browser example and matching JS bindings
         run: |
           cargo check --locked -p nazo-state --target wasm32-unknown-unknown --no-default-features
-          cargo check --locked -p nazo-state --target wasm32-unknown-unknown --no-default-features --features persistence,search --example browser
+          cargo check --locked -p nazo-state --target wasm32-unknown-unknown --no-default-features --features persistence,search,timeseries,probabilistic --example browser
           rustup toolchain install nightly-2026-12-26 --profile minimal --component rust-src
           version=$(python3 -c 'import tomllib; print(next(p["version"] for p in tomllib.load(open("Cargo.lock", "rb"))["package"] if p["name"] == "wasm-bindgen"))')
           cli="wasm-bindgen-$version-x86_64-unknown-linux-musl"

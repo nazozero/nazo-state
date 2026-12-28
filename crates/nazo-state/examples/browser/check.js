@@ -64,6 +64,24 @@ function checkTransactions(db) {
     assert(utf8.decode(db.get(a)) === "9007199254740991", "overflow published a change");
     assert(db.command("incr", [a, utf8.encode("-1")]) === 9007199254740990, "exact JS counter");
     db.delete(a);
+    db.set(a, utf8.encode("-9007199254740991"));
+    rejects(() => db.command("decr", [a]), "unsafe JS decrement");
+    assert(utf8.decode(db.get(a)) === "-9007199254740991", "underflow changed counter");
+    db.delete(a);
+
+    let changed = 0;
+    db.watch(a, 3, () => changed++, true);
+    assert(db.command("exists", [a]) === false && !changed, "read notified watch");
+    assert(db.command("setbit", [a, utf8.encode("1"), utf8.encode("1")]) === false,
+        "SETBIT returns the previous bit");
+    assert(changed === 1, "false reply suppressed a write");
+    db.unwatch(3);
+    db.delete(a);
+    db.command("mset", [a, b, b, empty]);
+    const batch = db.command("mget", [a, b]);
+    assert(String(batch[0]) === String(b) && !batch[1].length, "raw command batch");
+    db.delete(a);
+    db.delete(b);
 }
 
 export async function check() {

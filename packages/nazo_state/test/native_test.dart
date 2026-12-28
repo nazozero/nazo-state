@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:nazo_state/nazo_state.dart';
+import 'command_contract.dart';
 import 'package:test/test.dart';
 
 Uint8List bytes(String s) => utf8.encode(s);
@@ -46,6 +47,7 @@ void main() {
         await open();
       });
 
+      test('shared binary commands', () => checkCommands(db));
       test('binary snapshots, missing and empty values, and expiry', () async {
         final key = Uint8List.fromList([255, 0, 128]);
         final storage = Uint8List.fromList([7, 255, 0, 254, 8]);

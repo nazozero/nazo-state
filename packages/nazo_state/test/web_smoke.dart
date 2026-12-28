@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:nazo_state/nazo_state.dart';
+import 'command_contract.dart';
 
 void check(bool ok, String operation) {
   if (!ok) throw StateError('Web smoke failed at $operation');
@@ -218,6 +219,7 @@ Future<void> main() async {
           ? db
           : await NazoState.open(options);
       try {
+        await checkCommands(db);
         await _checkTyped(db, peer);
         await checkLive(db, peer);
         await checkIndexes(db, peer);

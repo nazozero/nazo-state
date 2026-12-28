@@ -136,7 +136,9 @@ def generate(target, tls=False):
 
 def browser(search=False):
     targets = ("wasm32-unknown-unknown", "wasm64-unknown-unknown")
-    features = ["persistence", "search"] if search else ["persistence"]
+    features = ["persistence", "timeseries", "probabilistic"]
+    if search:
+        features.append("search")
     flags = ["--no-default-features", "--features", ",".join(f"nazo-state/{f}" for f in features)]
     # The browser example also links the package's JS dev dependencies.
     crates = {p["id"]: p for target in targets for p in packages(

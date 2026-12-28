@@ -17,7 +17,12 @@ export const json: Codec<unknown>;
 export const supportsSearch: boolean;
 
 type Streams = Pick<BindingStore, Extract<keyof BindingStore, `x${string}`>>;
+export type Reply = null | boolean | number | string | Uint8Array | Reply[];
 interface KV<V, K> extends Streams {
+    /** Binary command arguments bypass the handle's value codec. */
+    command(method: string, args: Uint8Array[]): Reply;
+    mget(keys: Uint8Array[]): (Uint8Array | undefined)[];
+    mset(pairs: Uint8Array[]): void;
     set(key: K, value: V, ttlMs?: number): void;
     get(key: K): V | undefined;
     delete(key: K): boolean;

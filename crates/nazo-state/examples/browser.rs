@@ -10,9 +10,7 @@ mod commands;
 mod entropy;
 #[path = "browser/pubsub.rs"]
 mod pubsub;
-#[cfg(feature = "search")]
-#[path = "browser/search.rs"]
-mod search;
+
 #[path = "browser/stream.rs"]
 mod stream;
 #[path = "browser/wal.rs"]

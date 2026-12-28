@@ -1,13 +1,25 @@
 //! Binary arguments stay borrowed until a native operation needs ownership.
-use super::Reply;
+
+use nazo_state::Change;
+#[cfg(any(not(target_family = "wasm"), feature = "search"))]
+use nazo_state::native::{DocumentPath, JsonSetMode};
 use nazo_state::native::{
-    DocumentPath, GeoPoint, JsonSetMode, Native, NativeBackend, StreamDeletePolicy,
-    StreamThreshold, StreamTrim, WriteIntent, encode_string, format_float, parse_float,
+    GeoPoint, Native, NativeBackend, StreamAutoClaim, StreamDeletePolicy, StreamDelivery,
+    StreamFieldsRef, StreamThreshold, StreamTrim, WriteIntent, encode_string, format_float,
+    parse_float,
     probabilistic::{Bloom, Sketch},
     timeseries::{Sample, SeriesOptions, SeriesWrite},
 };
-use nazo_state::{Change, Keyspace};
 use std::{io, str::FromStr, time::Duration};
+
+pub(super) enum Reply {
+    Null,
+    Bytes(Vec<u8>),
+    Text(String),
+    Bool(bool),
+    Int(i64),
+    List(Vec<Reply>),
+}
 
 pub(super) fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
@@ -29,6 +41,14 @@ fn pairs<'a, T>(
         return Err(invalid("expected one or more pairs"));
     }
     pairs.iter().map(|&[a, b]| Ok((first(a)?, b))).collect()
+}
+
+fn bit(raw: &[u8]) -> io::Result<bool> {
+    match raw {
+        b"0" => Ok(false),
+        b"1" => Ok(true),
+        _ => Err(invalid("expected bit 0 or 1")),
+    }
 }
 
 fn optional(value: Option<Vec<u8>>) -> Reply {
@@ -67,16 +87,31 @@ fn sample((timestamp, value): Sample) -> io::Result<Reply> {
     Ok(Reply::List(vec![count(timestamp)?, decimal(value)]))
 }
 
+fn stream_entry(id: &[u8], fields: Option<StreamFieldsRef<'_>>) -> io::Result<Reply> {
+    let mut row = Vec::with_capacity(fields.as_ref().map_or(2, |f| 1 + 2 * f.len()));
+    row.push(Reply::Bytes(id.to_vec()));
+    if let Some(fields) = fields {
+        for field in fields {
+            let (k, v) = field?;
+            row.extend([Reply::Bytes(k.to_vec()), Reply::Bytes(v.to_vec())]);
+        }
+    } else {
+        row.push(Reply::Null);
+    }
+    Ok(Reply::List(row))
+}
+
 pub(super) fn invoke<B: NativeBackend>(
     db: &Native<B>,
     method: &str,
     args: &[&[u8]],
 ) -> io::Result<Reply> {
     use Reply::{Bool, Bytes, Int, List, Null, Text};
-    // DB 0 escapes binary keys beginning with FF, including catalog names.
-    let db = Keyspace::select(db.backend(), 0);
     Ok(match (method, args) {
+        #[cfg(not(target_family = "wasm"))]
         ("commit", _) => Bool(super::transaction::commit(db.backend(), args)?),
+        ("get", [k]) => optional(db.get(k)?),
+        ("mget", keys) => db.mread(keys, optional_values)?,
         ("set", [k, v]) => {
             db.set(k, v)?;
             Null
@@ -106,6 +141,7 @@ pub(super) fn invoke<B: NativeBackend>(
         ("setnx", [k, v]) => Bool(db.set_nx(k, v)?),
         ("getdel", [k]) => optional(db.getdel(k)?),
         ("getset", [k, v]) => optional(db.getset(k, v)?),
+        #[cfg(not(target_family = "wasm"))]
         ("incr" | "decr", [k, rest @ ..]) if rest.len() <= 1 => {
             let delta = rest.first().map(|s| number(s)).transpose()?.unwrap_or(1);
             Int(if method == "incr" {
@@ -215,11 +251,7 @@ pub(super) fn invoke<B: NativeBackend>(
 
         ("getbit", [k, offset]) => Bool(db.getbit(k, number(offset)?)?),
         ("setbit", [k, offset, value]) => {
-            let bit = match *value {
-                b"0" => false,
-                b"1" => true,
-                _ => return Err(invalid("expected bit 0 or 1")),
-            };
+            let bit = bit(value)?;
             Bool(db.setbit_bounded(k, number(offset)?, bit, 512 * 1024 * 1024)?)
         }
         ("bitcount", [k]) => count(db.bitcount(k)?)?,
@@ -248,16 +280,84 @@ pub(super) fn invoke<B: NativeBackend>(
             let limit = rest.first().map(|s| number(s)).transpose()?;
             let mut rows = Vec::new();
             db.visit_xrange(k, min, max, limit, |id, fields| {
-                let mut row = Vec::with_capacity(1 + 2 * fields.len());
-                row.push(Bytes(id.to_vec()));
-                for field in fields {
-                    let (name, value) = field?;
-                    row.extend([Bytes(name.to_vec()), Bytes(value.to_vec())]);
-                }
-                rows.push(List(row));
+                rows.push(stream_entry(id, Some(fields))?);
                 Ok(())
             })?;
             List(rows)
+        }
+        ("xread", [limit, streams @ ..])
+            if !streams.is_empty() && streams.len().is_multiple_of(2) =>
+        {
+            let (keys, ids) = streams.split_at(streams.len() / 2);
+            let mut result = Vec::new();
+            db.visit_xread(keys, ids, Some(number(limit)?), |key, records| {
+                let entries = records
+                    .map(|record| {
+                        let (id, fields) = record?;
+                        stream_entry(&id, Some(fields))
+                    })
+                    .collect::<io::Result<_>>()?;
+                result.push(List(vec![Bytes(key.to_vec()), List(entries)]));
+                Ok(())
+            })?;
+            List(result)
+        }
+        ("xgroup_create", [key, group, start, flag]) => {
+            db.xgroup_create(key, group, start, bit(flag)?)?;
+            Null
+        }
+        ("xgroup_destroy", [key, group]) => Bool(db.xgroup_destroy(key, group)?),
+        ("xpending_count", [key, group]) => count(db.xpending(key, group)?.count)?,
+        ("xack", [key, group, ids @ ..]) if !ids.is_empty() => count(db.xack(key, group, ids)?)?,
+        ("xreadgroup", [key, group, consumer, after, limit, no_ack]) => {
+            let mut rows = Vec::new();
+            db.visit_xreadgroup(
+                key,
+                StreamDelivery {
+                    group,
+                    consumer,
+                    after,
+                    count: number(limit)?,
+                    no_ack: bit(no_ack)?,
+                },
+                |id, fields| {
+                    rows.push(stream_entry(id, fields)?);
+                    Ok(())
+                },
+            )?;
+            List(rows)
+        }
+        ("xautoclaim", [key, group, consumer, idle, start, limit]) => {
+            let mut result = Vec::new();
+            db.visit_xautoclaim(
+                key,
+                StreamAutoClaim {
+                    group,
+                    consumer,
+                    min_idle_ms: number(idle)?,
+                    start,
+                    count: number(limit)?,
+                    just_id: false,
+                },
+                |page| {
+                    let mut rows = Vec::new();
+                    for (id, fields) in page.entries {
+                        rows.push(stream_entry(&id, Some(fields))?);
+                    }
+                    result.extend([
+                        Bytes(page.next.to_vec()),
+                        List(rows),
+                        List(
+                            page.deleted
+                                .into_iter()
+                                .map(|id| Bytes(id.to_vec()))
+                                .collect(),
+                        ),
+                    ]);
+                    Ok(())
+                },
+            )?;
+            List(result)
         }
         ("xlen", [k]) => count(db.xlen(k)?)?,
         ("xdel", [k, ids @ ..]) if !ids.is_empty() => count(db.xdel(k, ids)?)?,
@@ -269,15 +369,23 @@ pub(super) fn invoke<B: NativeBackend>(
             count(db.xtrim(k, trim, StreamDeletePolicy::KeepReferences)?)?
         }
 
+        #[cfg(any(not(target_family = "wasm"), feature = "search"))]
         ("json.get", [k, paths @ ..]) => optional(db.json_get_paths_raw(k, paths)?),
+        #[cfg(any(not(target_family = "wasm"), feature = "search"))]
         ("json.set", [k, path, value]) => {
             Bool(db.json_set(k, &DocumentPath::parse(path)?, value, JsonSetMode::Set)?)
         }
+        #[cfg(any(not(target_family = "wasm"), feature = "search"))]
         ("json.merge", [k, path, patch]) => {
             Bool(db.json_merge(k, &DocumentPath::parse(path)?, patch)?)
         }
+        #[cfg(any(not(target_family = "wasm"), feature = "search"))]
         ("json.del", [k, path]) => count(db.json_del(k, &DocumentPath::parse(path)?)?)?,
         ("ts.add", [k, at, value]) => {
+            #[cfg(target_family = "wasm")]
+            if number::<i64>(at)? >= 1 << 53 {
+                return Err(invalid("timestamp exceeds JS safe integer range"));
+            }
             let at =
                 u64::try_from(number::<i64>(at)?).map_err(|_| invalid("negative timestamp"))?;
             count(db.ts_add(
@@ -340,4 +448,47 @@ pub(super) fn invoke<B: NativeBackend>(
         ("vdim", [k]) => count(db.vdim(k)?)?,
         _ => return Err(invalid("unknown method or invalid argument count")),
     })
+}
+
+#[cfg(feature = "search")]
+use nazo_state::native::search::{Indexes, ShardStamp, ShardVisit};
+#[cfg(feature = "search")]
+pub(super) fn search(
+    indexes: &mut Indexes,
+    db: &impl NativeBackend,
+    method: &str,
+    args: &[&[u8]],
+    snapshot: impl FnOnce(&[ShardStamp], &mut ShardVisit<'_>) -> io::Result<Vec<ShardStamp>>,
+) -> io::Result<Reply> {
+    match (method, args) {
+        ("ft.create", [name, source, prefix, fields @ ..]) => {
+            indexes.create(db, name, source, prefix, fields)?;
+            Ok(Reply::Null)
+        }
+        ("ft.drop", [name]) => {
+            indexes.drop_index(db, name)?;
+            Ok(Reply::Null)
+        }
+        ("ft.list", []) => Ok(Reply::List(
+            Indexes::list(db)?.into_iter().map(Reply::Bytes).collect(),
+        )),
+        ("ft.search", [name, expression, page @ ..]) => {
+            let (offset, limit) = match page {
+                [] => (0, 10),
+                [offset, limit] => (number(offset)?, number(limit)?),
+                _ => return Err(invalid("expected offset and limit")),
+            };
+            let (total, hits) = indexes.search(db, name, expression, offset, limit, snapshot)?;
+            let mut result = Vec::with_capacity(hits.len() + 1);
+            result.push(Reply::Int(total as i64));
+            result.extend(hits.into_iter().map(|hit| {
+                Reply::List(vec![
+                    Reply::Bytes(hit.name.to_vec()),
+                    Reply::Text(format_float(hit.score).as_str().into()),
+                ])
+            }));
+            Ok(Reply::List(result))
+        }
+        _ => Err(invalid("invalid search operation or arguments")),
+    }
 }

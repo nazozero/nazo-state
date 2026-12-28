@@ -160,6 +160,23 @@ try {
 Use `xread` to read from several streams, `xtrim` to cap history, and
 `xreadgroup` with `xack` to track work across consumers.
 
+## Binary commands
+
+Use `command(name, args)` for the shared embedded commands. Arguments are
+Uint8Arrays even on JSON or UTF-8 handles. Results are null, booleans, exact
+integers, strings, byte arrays or nested arrays. Named stores opened from a
+window return promises. Keep using get, set and batch methods for hot paths.
+
+```js
+const key = utf8.encode("tasks");
+await db.command("rpush", [key, utf8.encode("review")]);
+const rows = await db.command("lrange", [key, utf8.encode("0"), utf8.encode("-1")]);
+```
+
+See the [command families](https://github.com/nazozero/nazo-state/blob/main/packages/nazo_state/README.md#operations)
+for the shared API. Browser builds omit vectors and native disk maintenance.
+Use the Search build for JSON document operations and indexes.
+
 ## TypeScript and value formats
 
 String keys and JSON values are the default. Give `open` a type parameter

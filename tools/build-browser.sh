@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-features=persistence
+features=persistence,timeseries,probabilistic
 search=false
 if [[ $# == 1 && $1 == --search ]]; then
     features+=,search

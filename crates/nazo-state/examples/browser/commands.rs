@@ -19,13 +19,18 @@ fn snapshot(value: Option<Uint8Array>, ttl: Option<Duration>) -> Array {
 
 // A Dart JS integer must remain exact. Reject overflow before publication
 // so retrying an error cannot increment the counter twice.
-fn increment(backend: &impl NativeBackend, key: &[u8], delta: i64) -> std::io::Result<f64> {
+fn increment(
+    backend: &impl NativeBackend,
+    key: &[u8],
+    delta: i64,
+    subtract: bool,
+) -> std::io::Result<f64> {
     use nazo_state::{
         ByteEdit, Change,
         native::{WriteIntent, counter_value},
     };
     backend.native_indexed_byte_edit(key, WriteIntent::All, |entry| {
-        let n = counter_value(entry.map(|e| e.value), delta, false)?;
+        let n = counter_value(entry.map(|e| e.value), delta, subtract)?;
         if n.unsigned_abs() >= 1 << 53 {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
@@ -40,53 +45,53 @@ fn increment(backend: &impl NativeBackend, key: &[u8], delta: i64) -> std::io::R
     })
 }
 
+#[path = "../../bindings/commands.rs"]
+mod ops;
+
+fn to_js(reply: ops::Reply) -> Result<JsValue, JsError> {
+    use ops::Reply::*;
+    Ok(match reply {
+        Null => JsValue::NULL,
+        Bytes(v) => bytes::copy(&v).into(),
+        Text(s) => s.into(),
+        Bool(b) => b.into(),
+        Int(n) if n.unsigned_abs() < 1 << 53 => (n as f64).into(),
+        Int(_) => return Err(JsError::new("Integer exceeds JS safe range")),
+        List(v) => v
+            .into_iter()
+            .map(to_js)
+            .collect::<Result<Array, _>>()?
+            .into(),
+    })
+}
+
 macro_rules! commands {
     ($store:ty) => {
         #[wasm_bindgen]
         impl $store {
             pub fn command(&self, method: &str, args: Vec<Uint8Array>) -> Result<JsValue, JsError> {
-                #[cfg(feature = "search")]
-                use nazo_state::native::{DocumentPath, JsonSetMode};
                 let fields = fields(&args);
                 let parts: Vec<_> = fields.iter().map(Vec::as_slice).collect();
                 let db = self.native();
-                Ok(match (method, parts.as_slice()) {
-                    ("hset", [key, field, value]) => db.hset(key, field, value)?.into(),
-                    ("hset", [key, pairs @ ..])
-                        if !pairs.is_empty() && pairs.len().is_multiple_of(2) =>
-                    {
-                        let fields: Vec<_> = pairs
-                            .as_chunks::<2>()
-                            .0
-                            .iter()
-                            .map(|&[k, v]| (k, v))
-                            .collect();
-                        db.hset_multiple(key, &fields)?.into()
-                    }
-                    ("hget", [key, field]) => db
-                        .hread_fields(key, &[field], |values| values[0].map(bytes::copy))?
-                        .into(),
-                    #[cfg(feature = "search")]
-                    ("json.set", [key, path, value]) => db
-                        .json_set(key, &DocumentPath::parse(path)?, value, JsonSetMode::Set)?
-                        .into(),
-                    #[cfg(feature = "search")]
-                    ("json.get", [key, paths @ ..]) => db
-                        .json_get_paths_raw(key, paths)?
-                        .as_deref()
-                        .map(bytes::copy)
-                        .into(),
-                    ("incr", [key, args @ ..]) if args.len() <= 1 => {
-                        let delta = match args {
-                            [delta] => str::from_utf8(delta)?.parse()?,
-                            _ => 1,
-                        };
-                        increment(db.backend(), key, delta)?.into()
+                match (method, parts.as_slice()) {
+                    ("incr" | "decr", [key, args @ ..]) if args.len() <= 1 => {
+                        let delta = args
+                            .first()
+                            .map(|s| ops::number(s))
+                            .transpose()?
+                            .unwrap_or(1);
+                        Ok(increment(db.backend(), key, delta, method == "decr")?.into())
                     }
                     #[cfg(feature = "search")]
-                    _ if method.starts_with("ft.") => return self.search(method, &parts),
-                    _ => return Err(JsError::new("Invalid operation or arguments")),
-                })
+                    _ if method.starts_with("ft.") => to_js(ops::search(
+                        &mut self.1.borrow_mut(),
+                        self.raw().backend(),
+                        method,
+                        &parts,
+                        |stamps, visit| self.0.index_snapshot(stamps, visit),
+                    )?),
+                    _ => to_js(ops::invoke(&db, method, &parts)?),
+                }
             }
 
             pub fn commit(&self, args: Vec<Uint8Array>) -> Result<bool, JsError> {

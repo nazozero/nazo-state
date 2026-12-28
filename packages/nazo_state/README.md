@@ -393,18 +393,31 @@ final name = await db.execute('hget', [key, utf8.encode('name')]);
 | Lists and sets | lpush, rpush, llen, lpop, rpop, lindex, lrange, lrem, ltrim, lset, sadd, srem, scard, sismember, smismember, smembers |
 | Sorted sets and geo | zadd, zrem, zcard, zscore, zrange, zrange_withscores, zpopmin, zpopmax, geoadd, geopos |
 | Bits and arrays | getbit, setbit, bitcount, arset, arget, arcount, ardel |
-| Streams | xadd, xrange, xlen, xdel, xtrim |
+| Streams | xadd, xrange, xlen, xdel, xtrim, xread, xgroup_create, xgroup_destroy, xreadgroup, xpending_count, xack, xautoclaim |
 | Documents and time series | json.get, json.set, json.merge, json.del, ts.add, ts.get, ts.range, ts.del |
 | Probabilistic | pfadd, pfcount, bf.add, bf.exists |
 | Maintenance | sweep, flush, checkpoint, cachedBytes, residentBytes and purge for disk-backed handles |
 | Search | ft.create, ft.list, ft.search, ft.drop |
 | Optional vectors | vadd, vsim, vrem, vcard, vdim |
 
-Web supports the typed operations above plus `xlen`, `xtrim`, `xdel` and
-persistent flush and checkpoint. Web TTLs and range counts must fit in
-unsigned 32 bits. Web counter results must be exact JS integers. The
-[native mapping](native/src/commands.rs) specifies the additional argument
-lists. The binding excludes arbitrary RESP, Lua and server facilities.
+Native and Web share the [binary command implementation](../../crates/nazo-state/bindings/commands.rs).
+Web requires the Search build for JSON documents and indexes. Vectors and
+`sweep` require native builds. `cachedBytes`, `residentBytes` and `purge` require
+native disk or tiered storage. Flush and checkpoint require persistence.
+Web TTLs passed to set and stream range counts must fit in unsigned 32 bits.
+Web counters use exact JS integers. The binding excludes arbitrary RESP,
+Lua and server facilities.
+
+Stream arguments after the method name use the following order. Flags are
+decimal 0 or 1. A record contains the ID followed by alternating fields and
+values as bytes. A missing pending record contains the ID and null.
+
+- `xread count key... id...` returns key and record-list pairs.
+- `xgroup_create key group start mkstream` and `xgroup_destroy key group`.
+- `xreadgroup key group consumer after count noAck` returns records.
+- `xpending_count key group` and `xack key group id...` return counts.
+- `xautoclaim key group consumer minIdleMs start count` returns the next ID,
+  claimed records and deleted IDs.
 
 Enable the optional vector operations in a consuming application's pubspec.
 Add `vector: true` next to `search: true` to enable both. The hook skips vectors for 32-bit Android. Use `vadd` with key, member and

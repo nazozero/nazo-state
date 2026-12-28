@@ -44,6 +44,19 @@ List<Uint8List> _entry(List<JSAny> row) => [
   for (final field in (row[1] as JSArray<JSUint8Array>).toDart) field.toDart,
 ];
 
+// All numeric replies are integral. dartify() would turn them into
+// doubles under dart2wasm, including counts inside nested replies.
+Object? _reply(JSAny? value) {
+  if (value == null) return null;
+  if (value.isA<JSNumber>()) return (value as JSNumber).toDartInt;
+  if (value.isA<JSUint8Array>()) return (value as JSUint8Array).toDart;
+  if (value.isA<JSArray>()) {
+    return [for (final item in (value as JSArray).toDart) _reply(item)];
+  }
+  if (value.isA<JSBoolean>()) return (value as JSBoolean).toDart;
+  return (value as JSString).toDart;
+}
+
 typedef _Stop = Future<void> Function();
 
 final class _WebBackend implements Backend {
@@ -74,50 +87,6 @@ final class _WebBackend implements Backend {
   @override
   Future<Object?> invoke(String method, List<Uint8List> args) async {
     switch (method) {
-      case 'hset':
-      case 'hget':
-      case 'json.set':
-      case 'json.get':
-      case 'incr':
-      case 'ft.create':
-      case 'ft.drop':
-      case 'ft.list':
-      case 'ft.search':
-        if (!_search &&
-            (method.startsWith('ft.') || method.startsWith('json.'))) {
-          throw UnsupportedError(
-            'Build the Web module with tools/build-browser.sh --search',
-          );
-        }
-        final result = await _call(
-          'command',
-          method.toJS,
-          [for (final arg in args) arg.toJS].toJS,
-        );
-        switch (method) {
-          case 'incr':
-          case 'hset':
-            return (result as JSNumber).toDartInt;
-          case 'json.set':
-            return (result as JSBoolean).toDart;
-          case 'hget':
-          case 'json.get':
-            return (result as JSUint8Array?)?.toDart;
-          case 'ft.list':
-            return [
-              for (final name in (result as JSArray<JSUint8Array>).toDart)
-                name.toDart,
-            ];
-          case 'ft.search':
-            final rows = (result as JSArray).toDart;
-            return [
-              (rows.first as JSNumber).toDartInt,
-              for (final hit in rows.skip(1).cast<JSArray>())
-                [(hit[0] as JSUint8Array).toDart, (hit[1] as JSString).toDart],
-            ];
-          default:
-            return null;
-        }
       case 'commit':
       case 'mset':
       case 'mget':
@@ -193,8 +162,29 @@ final class _WebBackend implements Backend {
         ];
         final n = await _call(method, args[0].toJS, ids.toJS);
         return (n as JSNumber).toDartInt;
-      default:
+      case 'sweep':
+      case 'cachedBytes':
+      case 'residentBytes':
+      case 'purge':
+      case 'vadd':
+      case 'vrem':
+      case 'vsim':
+      case 'vcard':
+      case 'vdim':
         throw UnsupportedError('$method is unavailable on the web.');
+      default:
+        if (!_search &&
+            (method.startsWith('ft.') || method.startsWith('json.'))) {
+          throw UnsupportedError(
+            'Build the Web module with tools/build-browser.sh --search',
+          );
+        }
+        final result = await _call(
+          'command',
+          method.toJS,
+          [for (final arg in args) arg.toJS].toJS,
+        );
+        return _reply(result);
     }
     throw ArgumentError('Invalid arguments for $method.');
   }

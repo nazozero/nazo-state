@@ -1,6 +1,6 @@
 //! Single-owner handles for Dart FFI. No network runtime or process-wide registry.
 use nazo_state::{
-    ByteStore, DiskStore, DurableStore, WriteStore,
+    ByteStore, DiskStore, DurableStore, Keyspace, WriteStore,
     native::{Native, NativeBackend},
 };
 use std::{
@@ -20,14 +20,14 @@ macro_rules! with_store {
     };
 }
 
+#[path = "../../../../crates/nazo-state/bindings/commands.rs"]
 mod commands;
 mod events;
-#[cfg(feature = "search")]
-mod search;
+
 #[path = "../../../../crates/nazo-state/bindings/transaction.rs"]
 mod transaction;
 mod wire;
-use wire::Reply;
+use commands::Reply;
 
 enum Store {
     Memory(Native<ByteStore>),
@@ -84,7 +84,12 @@ impl Store {
                 ));
             }
             (Disk(db), "purge", []) => db.backend().purge_cache()?,
-            _ => return with_store!(self, db => commands::invoke(db, method, args)),
+            _ => {
+                return with_store!(self, db => {
+                    let selected = Keyspace::select(db.backend(), 0);
+                    commands::invoke(&selected, method, args)
+                });
+            }
         }
         Ok(Reply::Null)
     }
@@ -109,7 +114,12 @@ impl Handle {
             }
             #[cfg(feature = "search")]
             if method.starts_with("ft.") {
-                return search::invoke(&mut self.search, db, method, &args).map(Some);
+                return with_store!(db, store => {
+                    let backend = store.backend();
+                    commands::search(&mut self.search, backend, method, &args, |stamps, visit| {
+                        backend.index_snapshot(stamps, visit)
+                    }).map(Some)
+                });
             }
             if method.starts_with('_') {
                 if let Some(events) = &mut self.events {
