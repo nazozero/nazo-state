@@ -85,7 +85,11 @@ final class NazoState {
   Future<List<T?>> getMany<T extends Object>(List<Object> keys) async {
     final args = keys is List<Uint8List>
         ? keys
-        : [for (final k in keys) keyBytes(k)];
+        : List<Uint8List>.generate(
+            keys.length,
+            (i) => keyBytes(keys[i]),
+            growable: false,
+          );
     final reply = _invoke('mget', args);
     final values = (reply is Future ? await reply : reply) as List;
     if (rawBytes<T>()) return values.cast<T?>();

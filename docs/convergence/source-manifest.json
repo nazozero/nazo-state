@@ -3230,8 +3230,8 @@
       "sha256": "00dc2ab9a369b793d27c2d5a2035f1722bd312de878c5bfe7a772d0c0e41c9f6"
     },
     "packages/nazo_state/lib/nazo_state.dart": {
-      "bytes": 7923,
-      "sha256": "5998cc70a5f7428385d9bead6ebb5106b354415b0afa43f4741fe5fc7629e29d"
+      "bytes": 8017,
+      "sha256": "6a295aa375346c79fa07d68d1eccf948cd4dae2d5ee13fc5539686f87802118d"
     },
     "packages/nazo_state/lib/src/adapter.dart": {
       "bytes": 5357,
