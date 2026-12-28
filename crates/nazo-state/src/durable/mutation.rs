@@ -200,22 +200,59 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         if self.opaque_search_catalog() {
             return Ok(0);
         }
-        let prefix = crate::journal::FRAME_HEADER_LEN;
         let m = self
             .inner
             .put_many_borrowed_prefix(entries, |m, protected| {
-                self.healthy()?;
-                let mut frame = encode_put_many(
-                    &entries[..m],
-                    protected,
-                    crate::commit::lanes::take_frame_buf(),
-                    prefix,
-                )?;
-                crate::journal::seal_frame(&mut frame);
-                self.journal.append_framed(frame)
+                self.append_puts(&entries[..m], protected)
             })?;
         self.healthy()?;
         Ok(m)
+    }
+
+    fn append_puts(&self, entries: &[(&[u8], &[u8])], protected: &[bool]) -> io::Result<()> {
+        self.healthy()?;
+        let mut frame = encode_put_many(
+            entries,
+            protected,
+            crate::commit::lanes::take_frame_buf(),
+            crate::journal::FRAME_HEADER_LEN,
+        )?;
+        crate::journal::seal_frame(&mut frame);
+        self.journal.append_framed(frame)
+    }
+
+    #[cfg(feature = "search")]
+    pub(crate) fn replace_many_borrowed(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
+        self.healthy()?;
+        if pairs.len() > crate::MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                crate::TooManyWriteKeys,
+            ));
+        }
+        if pairs.is_empty() {
+            return Ok(());
+        }
+        // Only sort references. Keep the last submitted value for each key.
+        let mut entries = smallvec::SmallVec::<[_; 16]>::from_slice(pairs);
+        entries.reverse();
+        entries.sort_by_key(|&(k, _)| k);
+        entries.dedup_by_key(|p| p.0);
+        let result = self.inner.replace_many_committed(&entries, |protected| {
+            crate::native::search::order::admit_unindexed(
+                self.inner.search_cache(),
+                entries.iter().map(|p| p.0),
+            )?;
+            self.append_puts(&entries, protected)
+        });
+        if result
+            .as_ref()
+            .is_err_and(crate::native::search::order::deferred)
+        {
+            return crate::native::search::order::replace_many(self, &entries);
+        }
+        result?;
+        self.healthy()
     }
 
     pub fn put(&self, key: &[u8], value: &[u8], at: Option<Instant>) -> io::Result<()> {
@@ -494,42 +531,16 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         pending &= pending - 1;
                     }
                 }
-                if let [value] = values {
-                    return self.append(&[WalOp::Put {
-                        key: Bytes(&keys[0]),
-                        value: Bytes(value),
-                        expires_at: None,
-                        no_evict: rows[0].is_some_and(|row| row.no_evict),
-                    }]);
-                }
-                struct Puts<'a> {
-                    keys: &'a [Vec<u8>],
-                    values: &'a [Vec<u8>],
-                    rows: &'a [Option<EntryRef<'a, [u8]>>],
-                }
-                impl Serialize for Puts<'_> {
-                    fn serialize<S: serde::Serializer>(
-                        &self,
-                        serializer: S,
-                    ) -> Result<S::Ok, S::Error> {
-                        serializer.collect_seq(
-                            self.keys.iter().zip(self.values).zip(self.rows).map(
-                                |((key, value), row)| WalOp::Put {
-                                    key: Bytes(key),
-                                    value: Bytes(value),
-                                    expires_at: None,
-                                    no_evict: row.is_some_and(|row| row.no_evict),
-                                },
-                            ),
-                        )
-                    }
-                }
-                let puts = Puts {
-                    keys: &keys,
-                    values,
-                    rows,
-                };
-                self.append_sized(&puts)
+                let pairs: smallvec::SmallVec<[_; 16]> = keys
+                    .iter()
+                    .zip(values)
+                    .map(|(k, v)| (k.as_slice(), v.as_slice()))
+                    .collect();
+                let protected: smallvec::SmallVec<[_; 16]> = rows
+                    .iter()
+                    .map(|row| row.is_some_and(|e| e.no_evict))
+                    .collect();
+                self.append_puts(&pairs, &protected)
             });
         #[cfg(feature = "search")]
         if result

@@ -424,3 +424,54 @@ fn immediately_due_ordered_expiration_removes_the_resident_value_and_logs_delete
         0
     );
 }
+
+#[test]
+fn mset_logs_one_atomic_frame_with_final_values_and_live_metadata() -> io::Result<()> {
+    let dir = Directory::new();
+    let store = nazo_state::WriteStore::open_with_shards(&dir.0, 8)?;
+    store.ordered_batch(&[b"k"], |batch| {
+        batch.put_object(
+            0,
+            b"old".to_vec(),
+            Some(Instant::now() + Duration::from_secs(60)),
+            true,
+        )?;
+        batch.finish_command()
+    })?;
+    #[cfg(feature = "key-watch")]
+    let watch = store.watch_keys(&[b"k"])?;
+    let before = frames(&dir.0).len();
+    let large = vec![42; 16384];
+    let keys: Vec<_> = (0..62u8).map(|n| [n]).collect();
+    let mut pairs = vec![(b"k".as_slice(), b"ignored".as_slice())];
+    pairs.extend(keys.iter().map(|k| (k.as_slice(), &large[..128])));
+    pairs.push((b"k", &large));
+    nazo_state::native::Native::new(&store).mset(&pairs)?;
+    #[cfg(feature = "key-watch")]
+    assert!(!watch[0].unchanged_at(Instant::now()));
+    let wal = frames(&dir.0);
+    assert_eq!(wal.len(), before + 1);
+    let batch = &wal[before];
+    assert_eq!(batch.len(), 63);
+    assert!(batch.contains(&Operation::Put {
+        key: b"k".to_vec(),
+        value: large.clone(),
+        expires_at: None,
+        no_evict: true,
+    }));
+    let check = |db: &nazo_state::WriteStore| -> io::Result<()> {
+        db.ordered_batch(&[b"k"], |b| {
+            let entry = b.entry(0).unwrap();
+            assert!(entry.no_evict && entry.expires_at.is_none());
+            assert_eq!(entry.value, large);
+            Ok(())
+        })?;
+        for key in &keys {
+            db.read(key, |v| assert_eq!(v, Some(&large[..128])))?;
+        }
+        Ok(())
+    };
+    check(&store)?;
+    drop(store);
+    check(&nazo_state::WriteStore::open_with_shards(&dir.0, 8)?)
+}
