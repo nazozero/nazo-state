@@ -1,11 +1,11 @@
 //! A secondary index over Redis hash or JSON documents.
 mod embedded;
-#[cfg(not(target_family = "wasm"))]
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 pub use super::ann::set_build_placement;
 pub use embedded::Indexes;
 pub mod expression;
 mod geometry;
-#[cfg(not(target_family = "wasm"))]
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 mod graph;
 pub use geometry::Coordinates;
 pub mod order;
@@ -13,7 +13,7 @@ mod positions;
 mod projection;
 mod schema;
 pub use schema::{Filter, IndexOptions};
-#[cfg(not(target_family = "wasm"))]
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 mod quantized;
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Calibration {
@@ -643,7 +643,7 @@ struct Data {
     // One count per global TEXT term avoids rebuilding cross-field unions for
     // every BM25 leaf. Per-document frequencies already deduplicate fields.
     term_documents: BTreeMap<Vec<u8>, usize>,
-    #[cfg(not(target_family = "wasm"))]
+    #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
     mutable_graphs: BTreeMap<usize, graph::Graph>,
     stamps: Vec<ShardStamp>,
     memory: IndexMemory,
@@ -1600,8 +1600,10 @@ impl SearchIndex {
                 .min();
             extras.missing.retain(|&field| field != i);
             let mut add_vector = |v: VectorField, coordinates: Arc<[f64]>| {
-                // DiskANN requires native threads. Wasm keeps exact coordinates.
-                if cfg!(target_family = "wasm") || v.algorithm == Algorithm::Flat {
+                // DiskANN needs native 64-bit workers. Other targets use exact scoring.
+                if cfg!(any(target_pointer_width = "32", target_family = "wasm"))
+                    || v.algorithm == Algorithm::Flat
+                {
                     extras.flat.push((i, coordinates));
                 } else {
                     vectors.push((i, coordinates));
@@ -2066,7 +2068,7 @@ impl SearchIndex {
                 a.sequence.cmp(&b.sequence).then(ka.cmp(kb))
             });
             // Collect only DiskANN slot numbers, never a second vector buffer.
-            #[cfg(not(target_family = "wasm"))]
+            #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
             let mut links =
                 (changes.len() >= 8192).then(|| vec![Vec::new(); self.schema.fields.len()]);
             let mut batch = Vec::new();
@@ -2136,7 +2138,7 @@ impl SearchIndex {
                     if doc.order != change.sequence {
                         doc.order = change.sequence;
                         self.counters.max_id = self.counters.max_id.max(doc.order);
-                        #[cfg(not(target_family = "wasm"))]
+                        #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
                         for graph in self.data.mutable_graphs.values_mut() {
                             graph.set_sequence(&source, change.sequence);
                         }
@@ -2167,7 +2169,7 @@ impl SearchIndex {
                     };
                 self.remove(&source)?;
                 if let Some(ParsedDocument { mut doc, vectors }) = parsed {
-                    #[cfg(target_family = "wasm")]
+                    #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
                     debug_assert!(vectors.is_empty());
                     self.data.memory.charge(doc.bytes)?;
                     doc.order = change.sequence;
@@ -2178,7 +2180,7 @@ impl SearchIndex {
                     );
                     doc.source_shard = source_shard;
                     let identity: Arc<[u8]> = Arc::from(source.as_slice());
-                    #[cfg(not(target_family = "wasm"))]
+                    #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
                     for (idx, vector) in vectors {
                         let FieldKind::Vector(v) = self.schema.fields[idx].kind else {
                             unreachable!()
@@ -2270,7 +2272,7 @@ impl SearchIndex {
                 self.data.memory.release(self.data.docs.allocation_size());
                 self.data.docs = Default::default();
             }
-            #[cfg(not(target_family = "wasm"))]
+            #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
             if let Some(links) = links {
                 for (&id, graph) in &self.data.mutable_graphs {
                     graph.link_stored(&links[id])?;
@@ -2284,7 +2286,7 @@ impl SearchIndex {
             self.data = Data::default();
             return result;
         }
-        #[cfg(not(target_family = "wasm"))]
+        #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
         for (&id, graph) in &self.data.mutable_graphs {
             if let Some(model) = graph.calibration()
                 && self.schema.models.get(&id) != Some(model)
@@ -2364,7 +2366,7 @@ impl SearchIndex {
                     }
                 }
             }
-            #[cfg(not(target_family = "wasm"))]
+            #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
             for graph in self.data.mutable_graphs.values_mut() {
                 let before = graph.storage_bytes();
                 graph.remove(name)?;
@@ -2559,7 +2561,7 @@ impl SearchIndex {
                 .decode(knn.blob, v.dim)
                 .ok_or_else(|| invalid("ERR invalid query vector blob size"))?;
             let mut scored = Vec::new();
-            #[cfg(not(target_family = "wasm"))]
+            #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
             if let Some(graph) = self.data.mutable_graphs.get(&i) {
                 let mut candidates = Vec::new();
                 let size = graph.len();
@@ -2606,7 +2608,9 @@ impl SearchIndex {
                         .then_some((name, document.as_ref(), distance))
                 }));
             }
-            if cfg!(target_family = "wasm") || v.algorithm == Algorithm::Flat {
+            if cfg!(any(target_pointer_width = "32", target_family = "wasm"))
+                || v.algorithm == Algorithm::Flat
+            {
                 let mut score = |ordinal: usize, name, document: &'a Document| -> io::Result<()> {
                     if ordinal & 255 == 0 {
                         options.check_deadline()?;

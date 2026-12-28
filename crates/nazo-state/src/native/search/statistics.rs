@@ -298,7 +298,7 @@ impl SearchIndex {
         if let Some(sequences) = &self.data.sequences {
             result.key_bytes += sequences.len() * size_of::<(u64, Arc<[u8]>)>();
         }
-        #[cfg(not(target_family = "wasm"))]
+        #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
         for (&field, graph) in &self.data.mutable_graphs {
             let vector = result.vectors.entry(field).or_default();
             vector.bytes += graph.memory_bytes();

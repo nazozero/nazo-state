@@ -401,7 +401,7 @@ final name = await db.execute('hget', [key, utf8.encode('name')]);
 | Optional vectors | vadd, vsim, vrem, vcard, vdim |
 
 Native and Web share the [binary command implementation](../../crates/nazo-state/bindings/commands.rs).
-Web requires the Search build for JSON documents and indexes. Vectors and
+Web requires the Search build for JSON documents and indexes. Search uses exact vector scoring on Web and 32-bit targets, which can take longer on large indexes. Standalone vector commands and
 `sweep` require native builds. `cachedBytes`, `residentBytes` and `purge` require
 native disk or tiered storage. Flush and checkpoint require persistence.
 Web TTLs passed to set and stream range counts must fit in unsigned 32 bits.

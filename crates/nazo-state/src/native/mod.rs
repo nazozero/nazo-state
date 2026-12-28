@@ -52,7 +52,7 @@ pub(crate) mod sequence;
 pub use list::pages::View as ListPages;
 pub use sequence::SequenceEdit;
 #[cfg(any(feature = "search", feature = "vector"))]
-#[cfg(not(target_family = "wasm"))]
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 mod ann;
 mod metadata;
 pub(crate) mod ordered;
