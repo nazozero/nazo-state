@@ -42,7 +42,7 @@ impl<T: Ord> Ord for Candidate<T> {
         self.distance
             .total_cmp(&rhs.distance)
             .then(self.sequence.cmp(&rhs.sequence))
-            .then(self.id.cmp(&rhs.id))
+            .then_with(|| self.id.cmp(&rhs.id))
     }
 }
 

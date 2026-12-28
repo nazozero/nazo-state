@@ -2114,8 +2114,8 @@
       "sha256": "67f8a40013b56791c390136f7973ebb30e4ffc17f3631f453cb832d87e4cfe98"
     },
     "crates/nazo-state/src/native/search/graph.rs": {
-      "bytes": 29175,
-      "sha256": "526853ec70478e2d4c416f587c8aa336f036025f1b1c4cf0107874be7a164404"
+      "bytes": 29183,
+      "sha256": "dafe758f36a80e132fb0bf16aab8cb34c6b5661b4ec295ee8ac0e754e371a50c"
     },
     "crates/nazo-state/src/native/search/order.rs": {
       "bytes": 70781,
@@ -3894,8 +3894,8 @@
       "sha256": "90d89ba612b037a659b6e0f0e92a39fc93f53f195cba7d94b3fe455cf843ab1d"
     },
     "tools/redis_compat/search_json_vectors.py": {
-      "bytes": 2585,
-      "sha256": "a944bce027807e3c3a699099aba110cead1ee66a98bc143c5a00118fadc5e213"
+      "bytes": 2840,
+      "sha256": "c1834a699f78ae1b0af123a0ca6cf483ff0996a04233c3b377c3ea42b1ccf08b"
     },
     "tools/redis_compat/search_language.py": {
       "bytes": 2911,
