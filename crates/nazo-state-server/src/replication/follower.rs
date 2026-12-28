@@ -828,26 +828,8 @@ fn replay_search(a: Args<'_>) -> Option<Vec<u8>> {
         return None;
     }
     let public = a.at(0).strip_prefix(b"_")?;
-    if ![
-        b"FT.CREATE".as_slice(),
-        b"FT._CREATEIFNX",
-        b"FT.ALTER",
-        b"FT._ALTERIFNX",
-        b"FT.DROP",
-        b"FT._DROPIFX",
-        b"FT.DROPINDEX",
-        b"FT._DROPINDEXIFX",
-        b"FT.SYNUPDATE",
-        b"FT.DICTADD",
-        b"FT.DICTDEL",
-        b"FT.ALIASADD",
-        b"FT._ALIASADDIFNX",
-        b"FT.ALIASDEL",
-        b"FT._ALIASDELIFX",
-        b"FT.ALIASUPDATE",
-    ]
-    .iter()
-    .any(|name| public.eq_ignore_ascii_case(name))
+    if super::effects::catalog_replay_name(public).is_none()
+        && !super::effects::catalog_drop(public)
     {
         return None;
     }

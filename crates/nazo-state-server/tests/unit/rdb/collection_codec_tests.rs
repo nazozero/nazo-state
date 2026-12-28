@@ -79,3 +79,22 @@ fn actual_countmin_payload_follows_compiled_capability() {
         );
     }
 }
+
+#[test]
+fn listpack_back_length_boundaries_and_compact_versions() {
+    for (edge, width) in [(128, 2), (16383, 3), (2097151, 4), (268435455, 5)] {
+        assert_eq!(backlen_width(edge - 1), width - 1);
+        assert_eq!(backlen_width(edge), width);
+    }
+    let mut pack = vec![0; 6];
+    pack[4] = 1;
+    pack.push(0xf0);
+    pack.extend_from_slice(&16378u32.to_le_bytes());
+    pack.resize(6 + 16383, b'x');
+    pack.extend_from_slice(&[0x7f, 0xff, 0xff]);
+    let size = pack.len() as u32;
+    pack[..4].copy_from_slice(&size.to_le_bytes());
+    for v in [13, 14, 15, 16] {
+        assert_eq!(listpack(&pack, v).is_ok(), matches!(v, 14 | 15));
+    }
+}

@@ -702,3 +702,106 @@ fn vector_reader_admitted_before_failed_exec_rejects_partial_result() -> io::Res
     drop(store);
     fs::remove_dir_all(dir)
 }
+
+#[test]
+fn only_observed_edits_require_keys_to_fit_the_expiry_mask() -> io::Result<()> {
+    let dir = path("expiry-mask");
+    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let names: Vec<_> = (0..=crate::MAX_WRITE_KEYS)
+        .map(usize::to_be_bytes)
+        .collect();
+    let keys: Vec<_> = names.iter().map(|k| k.as_slice()).collect();
+    let err = store
+        .transaction_observed_with_publish::<()>(&keys, |_, _| panic!("edit"), || panic!("publish"))
+        .unwrap_err();
+    assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+    let count = store.transaction_edits(&keys, |rows| {
+        Ok((
+            rows.iter().map(|_| crate::Change::Keep.into()).collect(),
+            rows.len(),
+        ))
+    })?;
+    assert_eq!(count, keys.len());
+    drop(store);
+    fs::remove_dir_all(dir)
+}
+
+#[test]
+fn renewed_expired_deltas_still_validate_the_physical_predecessor() -> io::Result<()> {
+    let key = Bytes(b"k");
+    let expires_at = Some(SystemTime::UNIX_EPOCH);
+    let prior = Some(5);
+    for (kind, delta) in [
+        (
+            "set",
+            Operation::SetDelta {
+                key,
+                prior,
+                len: 4,
+                edits: vec![],
+                expires_at,
+                no_evict: false,
+            },
+        ),
+        (
+            "hash",
+            Operation::HashDelta {
+                key,
+                prior,
+                len: 4,
+                edits: vec![],
+                expires_at,
+                no_evict: false,
+            },
+        ),
+        (
+            "score",
+            Operation::ScoreDelta {
+                key,
+                prior,
+                len: 4,
+                edits: vec![],
+                expires_at,
+                no_evict: false,
+            },
+        ),
+        (
+            "sequence",
+            Operation::SequenceDelta {
+                key,
+                before: 5,
+                after: 4,
+                log: Bytes(b""),
+                expires_at,
+                no_evict: false,
+            },
+        ),
+    ] {
+        let dir = path(kind);
+        let mut journal = Journal::open(&dir, |_| Ok(()))?;
+        let put = Operation::Put {
+            key,
+            value: Bytes(b"abcd"),
+            expires_at,
+            no_evict: false,
+        };
+        let renew = Operation::Renew {
+            key,
+            value_len: 4,
+            expires_at: None,
+            no_evict: false,
+        };
+        for op in [put, delta, renew] {
+            journal.append(&postcard::to_stdvec(&[op][..]).unwrap())?;
+        }
+        drop(journal);
+        let error = WriteStore::open(&dir).err().unwrap();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(
+            error.to_string(),
+            format!("{kind} delta predecessor mismatch")
+        );
+        fs::remove_dir_all(dir)?;
+    }
+    Ok(())
+}

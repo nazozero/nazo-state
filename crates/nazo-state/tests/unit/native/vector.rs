@@ -2,6 +2,19 @@ use super::*;
 use crate::ByteStore;
 
 #[test]
+fn vector_sets_reject_retired_search_graph_formats() -> io::Result<()> {
+    let store = ByteStore::new(2);
+    Native::new(&store).vadd(b"key", b"member", &[1., 0.])?;
+    let mut image = store.get_owned(b"key").unwrap();
+    View::open(&image)?;
+    for format in [0x81, 0x82] {
+        image[15] = format;
+        assert!(View::open(&image).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn logical_images_remain_searchable_after_byte_edits() -> io::Result<()> {
     let store = ByteStore::new(2);
     let native = Native::new(&store);

@@ -190,7 +190,7 @@ impl HyperLogLog {
         Ok(result)
     }
     pub fn add(&mut self, value: &[u8]) -> bool {
-        let hash = murmur(value);
+        let hash = hash64(value, 0xadc83b19);
         let index = (hash & 16383) as usize;
         let count = ((hash >> 14) | (1 << 50)).trailing_zeros() as u8 + 1;
         if count <= self.registers[index] {
@@ -280,24 +280,24 @@ impl HyperLogLog {
     }
 }
 
-fn murmur(value: &[u8]) -> u64 {
+/// MurmurHash64A with little-endian blocks, shared by PF and probabilistic containers.
+pub fn hash64(data: &[u8], seed: u64) -> u64 {
     const M: u64 = 0xc6a4a7935bd1e995;
-    let mut h = 0xadc83b19 ^ ((value.len() as u64).wrapping_mul(M));
-    let (chunks, tail) = value.as_chunks::<8>();
-    for chunk in chunks {
-        let mut k = u64::from_le_bytes(*chunk).wrapping_mul(M);
+    let mut h = seed ^ ((data.len() as u64).wrapping_mul(M));
+    let (chunks, tail) = data.as_chunks::<8>();
+    for &bytes in chunks {
+        let mut k = u64::from_le_bytes(bytes);
+        k = k.wrapping_mul(M);
         k ^= k >> 47;
         k = k.wrapping_mul(M);
         h ^= k;
         h = h.wrapping_mul(M);
     }
-    let bits = tail
-        .iter()
-        .enumerate()
-        .fold(0u64, |n, (i, &b)| n | (u64::from(b) << (8 * i)));
     if !tail.is_empty() {
-        h ^= bits;
-        h = h.wrapping_mul(M)
+        let mut low = [0; 8];
+        low[..tail.len()].copy_from_slice(tail);
+        h ^= u64::from_le_bytes(low);
+        h = h.wrapping_mul(M);
     }
     h ^= h >> 47;
     h = h.wrapping_mul(M);

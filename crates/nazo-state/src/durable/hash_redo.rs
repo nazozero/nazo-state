@@ -1,8 +1,9 @@
 //! Logical terminal effects. Replay does not run command parsing, arithmetic,
 //! NX/XX decisions, or resolve a relative field deadline a second time.
+use super::wire::{Deadline, write_deadline};
 use super::{
-    ByteStore, Bytes, Deserialize, Instant, Operation, PersistentStore, Serialize, WalOp,
-    absolute_deadline, invalid, io,
+    ByteStore, Bytes, Deserialize, Instant, Operation, PersistentStore, Serialize, WalOp, invalid,
+    io,
 };
 use crate::native::{FieldEdits, FieldState, ordered::Writer, visit_hash_fields};
 
@@ -72,14 +73,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         protect: bool,
     ) -> io::Result<WalOp<'a>> {
         let key = Bytes(key);
-        let expires_at = if let Some(at) = at {
-            let (wall, mono) = self.times()?;
-            if at <= mono {
-                return Ok(Operation::Delete { key });
-            }
-            absolute_deadline(Some(at), wall, mono)?
-        } else {
-            None
+        let Deadline::Live(expires_at) = write_deadline(at, || self.times())? else {
+            return Ok(Operation::Delete { key });
         };
         if after == 0 {
             return Ok(Operation::Delete { key });

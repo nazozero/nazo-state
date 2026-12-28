@@ -2,7 +2,7 @@ pub(crate) mod controls;
 pub(crate) mod dispatch;
 pub(crate) mod info;
 pub(crate) mod pubsub;
-mod route;
+pub(crate) mod route;
 pub(crate) mod unified;
 use crate::{
     admission::{WakeStream, wake_pair},
@@ -1739,6 +1739,7 @@ impl Session {
             }
             Route::Transfer => crate::transfer::run(db, self.db, a, out, delivery.waiters),
 
+            Route::BlockingList => self.blocking_list(db, a, out, delivery, slot),
             Route::Blocking => self.blocking_command(db, a, out, delivery, slot),
         }
     }
@@ -1806,9 +1807,18 @@ impl Session {
             }
             return Ok(true);
         }
-        if !crate::blocking_list::is_command(word) {
-            return Ok(false);
-        }
+        Ok(false)
+    }
+
+    fn blocking_list<E: crate::engine::Engine>(
+        &mut self,
+        db: &E,
+        a: Args<'_>,
+        out: &mut Vec<u8>,
+        delivery: &mut Delivery<'_>,
+        slot: usize,
+    ) -> io::Result<bool> {
+        let word = a.at(0);
         if !crate::blocking_list::valid_arity(a) {
             resp::wrong_arity(out, word);
             return Ok(true);

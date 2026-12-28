@@ -54,13 +54,7 @@ impl Listpack {
     }
     fn back(&mut self, start: usize) {
         let size = self.bytes.len() - start;
-        let count = match size {
-            0..=127 => 1,
-            128..=16382 => 2,
-            16383..=2097150 => 3,
-            2097151..=268435454 => 4,
-            _ => 5,
-        };
+        let count = super::backlen_width(size);
         for position in (0..count).rev() {
             let part = ((size >> (position * 7)) & 127) as u8;
             self.bytes

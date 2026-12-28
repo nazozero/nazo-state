@@ -606,10 +606,7 @@ impl Document {
         if let Some(previous) = &stored.raw {
             return Ok(previous.as_ref() == raw);
         }
-        if !projection::is_projection(raw) {
-            return Ok(false);
-        }
-        let columns = projection::columns(raw)?;
+        let (_, columns) = projection::decode(raw)?;
         Ok(columns.len() == stored.fields.len()
             && columns.iter().enumerate().all(|(i, column)| {
                 column.index == i && column.expires.is_none() && column.value == stored.fields[i].1
@@ -1061,9 +1058,8 @@ impl SearchMatch<'_> {
         else {
             return Ok(None);
         };
-        let column = projection::columns(raw)?
-            .into_iter()
-            .find(|column| column.index == field);
+        let (_, columns) = projection::decode(raw)?;
+        let column = columns.into_iter().find(|column| column.index == field);
         column
             .map(|column| projection::json_values(column.value))
             .transpose()
@@ -1487,17 +1483,6 @@ impl SearchIndex {
             .unwrap_or_default()
             .as_millis()
             .min(u64::MAX as u128) as u64;
-        let raw = if projection::is_projection(&raw) {
-            raw
-        } else {
-            Arc::<[u8]>::from(projection::capture(
-                &self.schema,
-                name,
-                &raw,
-                now,
-                IndexingOptions::default(),
-            )?)
-        };
         let mut doc = Document {
             extras: None,
             bytes: size_of::<Document>() + raw.len() * 2 + source.len() + 2 * size_of::<usize>(),
@@ -1507,8 +1492,7 @@ impl SearchIndex {
             order: 0,
         };
 
-        let indexing = projection::indexing_options(&raw)?;
-        let columns = projection::columns(&raw)?;
+        let (indexing, columns) = projection::decode(&raw)?;
 
         // Full positional correspondence makes byte-for-byte comparison
         // possible without retaining the second copy of a HASH vector.

@@ -1,7 +1,7 @@
 //! Connection/control routing is separate from native data dispatch. Classify
 //! only the command word; keys, values and optional features are not consulted.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Route {
+pub(crate) enum Route {
     Native,
     Transaction,
     Connection,
@@ -38,13 +38,14 @@ pub(super) enum Route {
     #[cfg(feature = "timeseries")]
     TimeseriesQuery,
     Blocking,
+    BlockingList,
     Shutdown,
     #[cfg(feature = "replication")]
     Failover,
 }
 
 #[inline]
-pub(super) fn classify(verb: &[u8]) -> Route {
+pub(crate) fn classify(verb: &[u8]) -> Route {
     let mut scratch = [0; 32];
     crate::engine::command_word(verb, &mut scratch).map_or(Route::Native, classify_word)
 }
@@ -108,9 +109,10 @@ pub(super) fn classify_word(name: &[u8]) -> Route {
         }
         #[cfg(feature = "timeseries")]
         b"TS.READ" => Route::Blocking,
-        b"WAIT" | b"WAITAOF" | b"XREAD" | b"XREADGROUP" | b"BLPOP" | b"BRPOP" | b"LMPOP"
-        | b"BLMPOP" | b"LMOVE" | b"BLMOVE" | b"LMOVEM" | b"BLMOVEM" | b"RPOPLPUSH"
-        | b"BRPOPLPUSH" | b"BZPOPMIN" | b"BZPOPMAX" | b"BZMPOP" | b"BZMOVE" => Route::Blocking,
+        b"WAIT" | b"WAITAOF" | b"XREAD" | b"XREADGROUP" => Route::Blocking,
+        b"BLPOP" | b"BRPOP" | b"LMPOP" | b"BLMPOP" | b"LMOVE" | b"BLMOVE" | b"LMOVEM"
+        | b"BLMOVEM" | b"RPOPLPUSH" | b"BRPOPLPUSH" | b"BZPOPMIN" | b"BZPOPMAX" | b"BZMPOP"
+        | b"BZMOVE" => Route::BlockingList,
         b"SHUTDOWN" => Route::Shutdown,
         #[cfg(feature = "replication")]
         b"FAILOVER" => Route::Failover,

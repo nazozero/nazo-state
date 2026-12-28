@@ -13,8 +13,7 @@ pub(super) fn visit(
     let Some(projection) = doc.raw().map(AsRef::as_ref) else {
         return Ok(());
     };
-    let indexing = projection::indexing_options(projection)?;
-    let columns = projection::columns(projection)?;
+    let (indexing, columns) = projection::decode(projection)?;
     let language = columns
         .iter()
         .find(|column| column.index == projection::METADATA)

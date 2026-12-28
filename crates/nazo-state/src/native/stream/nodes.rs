@@ -41,12 +41,7 @@ fn int_width(value: i64) -> usize {
 
 fn packed_width(bytes: &[u8]) -> usize {
     // listpack converts only canonical signed decimal strings to integers.
-    if bytes.len() <= 20
-        && let Ok(s) = std::str::from_utf8(bytes)
-        && let Ok(v) = s.parse::<i64>()
-        && !s.starts_with('+')
-        && (s == "0" || !s.starts_with('0') && !s.starts_with("-0"))
-    {
+    if let Ok(v) = <crate::DecimalI64 as crate::Codec>::decode(bytes) {
         return int_width(v);
     }
     let size = bytes.len()
@@ -450,3 +445,7 @@ pub(super) fn stats(directory: &[u8]) -> io::Result<(usize, usize)> {
     }
     Ok((keys.len(), count(&keys, 0)))
 }
+
+#[cfg(test)]
+#[path = "../../../tests/unit/native/stream/nodes.rs"]
+mod tests;

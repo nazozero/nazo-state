@@ -896,14 +896,14 @@ checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 
 [[package]]
 name = "nazo-linux-io"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "libc",
 ]
 
 [[package]]
 name = "nazo-regex"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "regex-automata",
  "regex-syntax",
@@ -911,7 +911,7 @@ dependencies = [
 
 [[package]]
 name = "nazo-state"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "ahash",
  "arc-swap",
@@ -952,7 +952,7 @@ dependencies = [
 
 [[package]]
 name = "nazo-state-flutter"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "nazo-state",
  "smallvec",
@@ -960,7 +960,7 @@ dependencies = [
 
 [[package]]
 name = "nazo-state-server"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "getrandom 0.3.4",
  "indexmap",
