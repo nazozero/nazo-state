@@ -70,6 +70,24 @@ macro_rules! commands {
         #[wasm_bindgen]
         impl $store {
             pub fn command(&self, method: &str, args: Vec<Uint8Array>) -> Result<JsValue, JsError> {
+                // A single field needs no temporary argument tables or owned reply.
+                match (method, args.as_slice()) {
+                    ("hset", [key, field, value]) => {
+                        return Ok(self
+                            .native()
+                            .hset(&key.to_vec(), &field.to_vec(), &value.to_vec())?
+                            .into());
+                    }
+                    ("hget", [key, field]) => {
+                        return Ok(self
+                            .native()
+                            .hread_fields(&key.to_vec(), &[&field.to_vec()], |rows| {
+                                rows[0].map(bytes::copy)
+                            })?
+                            .map_or(JsValue::NULL, Into::into));
+                    }
+                    _ => {}
+                }
                 let fields = fields(&args);
                 let parts: Vec<_> = fields.iter().map(Vec::as_slice).collect();
                 let db = self.native();

@@ -77,6 +77,10 @@ function checkTransactions(db) {
     assert(changed === 1, "false reply suppressed a write");
     db.unwatch(3);
     db.delete(a);
+    assert(db.command("hset", [a, b, empty]) === 1, "single hash insert");
+    assert(db.command("hget", [a, b]).length === 0, "empty hash field");
+    assert(db.command("hget", [a, a]) === null, "missing hash field");
+    db.delete(a);
     db.command("mset", [a, b, b, empty]);
     const batch = db.command("mget", [a, b]);
     assert(String(batch[0]) === String(b) && !batch[1].length, "raw command batch");
