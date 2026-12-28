@@ -14,9 +14,33 @@ final class ModelWriter {
   ByteData _data;
   int _offset = 0;
 
-  ModelWriter._(this._data);
+  ByteData Function(int, int)? _grow;
+  ModelWriter._(this._data, [this._grow]);
 
-  /// Borrowed until the next encode. NazoAdapter snapshots it synchronously.
+  /// Write synchronously into a caller-owned request. A retained writer
+  /// must have no access to the frame after the callback returns.
+  static int writeTo(
+    ByteData initial,
+    ByteData Function(int, int) grow,
+    void Function(ModelWriter) write,
+  ) {
+    final writer = ModelWriter._(initial, grow);
+    try {
+      write(writer);
+      return writer._offset;
+    } finally {
+      writer._data = ByteData(0);
+      writer._grow = null;
+    }
+  }
+
+  void record<T>(T value, void Function(ModelWriter, T) write) {
+    final start = _reserve(4);
+    write(this, value);
+    _data.setUint32(start, _offset - start - 4, Endian.little);
+  }
+
+  /// Borrowed until the next encode. Consume or snapshot synchronously.
   static Uint8List encode<T>(T value, void Function(ModelWriter, T) write) {
     final writer = ModelWriter._(_spare ?? ByteData(512));
     _spare = null;
@@ -30,6 +54,10 @@ final class ModelWriter {
     final start = _offset;
     _offset += count;
     if (_offset > _data.lengthInBytes) {
+      if (_grow case final grow?) {
+        _data = grow(_offset, start);
+        return start;
+      }
       final next = Uint8List(_offset + start);
       next.setRange(0, start, _data.buffer.asUint8List());
       _data = ByteData.sublistView(next);
@@ -120,10 +148,25 @@ final class ModelWriter {
 }
 
 final class ModelReader {
-  ModelReader(this._bytes) : _data = ByteData.sublistView(_bytes);
+  ModelReader(this._bytes, [this._offset = 0])
+    : _data = ByteData.sublistView(_bytes);
   final Uint8List _bytes;
   final ByteData _data;
-  int _offset = 0;
+  int _offset;
+
+  int get position => _offset;
+  void skip(int count) {
+    _offset += count;
+    if (_offset > _bytes.length) throw const FormatException('Truncated model');
+  }
+
+  void skipBytes() => skip(_length());
+  void skipItems(void Function() item, {bool keys = false}) {
+    for (var n = _length(); n > 0; n--) {
+      if (keys) skipBytes();
+      item();
+    }
+  }
 
   T finish<T>(T value) {
     if (_offset != _bytes.length)

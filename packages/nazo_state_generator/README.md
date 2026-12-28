@@ -65,6 +65,21 @@ Plan a migration before changing a stored model. Previously stored JSON values
 are not detected automatically. Explicit JSON documents and top-level lists
 continue to use the JSON mappings, including ISO dates and base64 byte arrays.
 
+## Reading selected fields
+
+```dart
+final view = await db.get<UserView>('user:1');
+print(view?.name);
+```
+
+The generator also emits a read-only view per model. Use it for standalone
+binary values in typed reads, transactions, Watch and Pub/Sub. Each field is
+decoded once on first access. Locating a later field skips earlier bytes and
+walks variable-length collections without building them. Selecting a nested
+field decodes that field as a whole. The view keeps the entire record alive
+and validates only the data it visits. Use the original type for writes,
+full validation, lists and JSON documents.
+
 ## Multiple libraries
 
 Export independent models from a single entry file. A model referenced by

@@ -60,3 +60,7 @@ abstract interface class Backend {
   Stream<void> watchKey(Uint8List key);
   Future<void> close();
 }
+
+abstract interface class BatchBackend {
+  Future<void> setModels(List<(Object, Object)> pairs, ValueCodec codec);
+}

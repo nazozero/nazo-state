@@ -2,7 +2,7 @@ part of 'native.dart';
 
 // Only the first buffered message or an invalidated key generation signals
 // Dart. A paused listener leaves the bounded inbox in Rust until it resumes.
-abstract base class _Observable implements Backend {
+abstract base class _Observable with _Batches implements Backend {
   final _listeners = <int, _Listener>{};
   int _nextId = 0;
   bool _closed = false;

@@ -63,10 +63,17 @@ final class _Worker extends _Observable {
         session.close();
         return;
       }
-      final (id, method, args) = message as (int, String, List<Uint8List>);
+      final (id, method, args) = message as (int, Object, Object);
       try {
         // The borrowed reply stays live until the next request or close.
-        client.send((id, session.call(method, args, sending: true), null));
+        final result = method is int
+            ? session.request(Pointer<Uint8>.fromAddress(method), args as int)
+            : session.call(
+                method as String,
+                args as List<Uint8List>,
+                sending: true,
+              );
+        client.send((id, result, null));
       } catch (error) {
         client.send((id, null, error));
       }
@@ -74,7 +81,14 @@ final class _Worker extends _Observable {
   }
 
   @override
-  Future<Object?> invoke(String method, List<Uint8List> args) {
+  Future<Object?> invoke(String method, List<Uint8List> args) =>
+      _send(method, args);
+
+  @override
+  Future<Object?> _batch(Pointer<Uint8> input, int size) =>
+      _send(input.address, size);
+
+  Future<Object?> _send(Object method, Object args) {
     if (_stopped.isCompleted)
       return Future.error(StateError('Database isolate stopped'));
     final id = ++_sequence;

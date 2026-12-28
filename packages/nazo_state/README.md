@@ -176,6 +176,7 @@ and Uint8List. Use a manual adapter for other representations.
 final db = await Nazo.open();
 await db.set('user:1', const User('Ada', 27));
 final user = await db.get<User>('user:1');
+final name = (await db.get<UserView>('user:1'))?.name;
 await db.set('team', [user!]);
 final team = await db.get<List<User>>('team');
 ```
@@ -187,6 +188,13 @@ Keep the same constructor parameter order and types when reopening. Top-level
 lists and explicit JSON documents use JSON. See the
 [generator guide](../nazo_state_generator/README.md) for schema changes and
 multiple libraries.
+
+A generated `UserView` retains the full binary value and decodes each accessed
+field once. Choose `User` for complete validation or when reading most fields.
+Native `setMany` writes generated models directly into one MSET frame. A
+background database receives a single frame reference. Model getters and
+encoding still run on the calling isolate.
+
 Ordinary `set` stores a KV value usable with transactions and `watch`. To index
 the model as a native JSON document, use `setJson('user:1', user)` and
 `getJson<User>('user:1')` with `watchKey`. Enable the Search build on Web for
@@ -236,6 +244,35 @@ current subscribers and `publish` returns the delivery count. A slow subscriber
 can receive an error and disconnect. Use durable streams for replay.
 The scope is the open database handle on native and in browser memory. Named
 OPFS handles for the same database also share notifications across tabs.
+
+### Controller lifetime and fan-out
+
+```dart
+class UserController {
+  final scope = NazoScope();
+
+  void init(NazoState db) {
+    scope.listen(db.watch<User>('me'), (user) => print(user?.name));
+    scope.listen(db.subscribeShared<User>('saved'), (user) => print(user.name));
+  }
+
+  void dispose() => scope.dispose();
+}
+```
+
+Keep the scope on its owner. Disposal immediately stops new callbacks.
+Use `await scope.dispose()` when you need to wait for subscription cleanup.
+Already running asynchronous callbacks finish independently. Unreachable
+scopes can be collected even when the listener is an owner method. Finalizers
+are best effort and have no deadline. A controller held by a cache or router
+stays live. A custom stream or zone that captures the owner can retain it too.
+
+Each `subscribe` has its own inbox and decoding. For read-only consumers,
+`subscribeShared<T>` joins one subscription per database, channel and type
+on listen. All listeners receive the same instance. The group counts once
+in `publish` and leaves on last cancellation. Paused broadcast listeners
+buffer in Dart. Use independent subscriptions for bounded backpressure or
+mutable values. Publishing a channel message does not change a watched key.
 
 ### Search
 

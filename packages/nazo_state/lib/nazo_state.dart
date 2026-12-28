@@ -9,11 +9,13 @@ import 'src/adapter.dart';
 import 'src/backend.dart';
 import 'src/native.dart' if (dart.library.js_interop) 'src/web.dart';
 
+export 'src/scope.dart' show NazoScope;
 export 'src/adapter.dart' show NazoModel, NazoAdapter;
 export 'src/backend.dart' show NazoMode, NazoOptions;
 
 part 'src/transaction.dart';
 part 'src/search.dart';
+part 'src/shared.dart';
 
 final class NazoStreamEntry {
   const NazoStreamEntry(this.id, this.fields);
@@ -73,7 +75,7 @@ final class NazoState {
     }
     final reply = _invoke('set', [
       keyBytes(key),
-      _values.encode(value),
+      _values.encode(value, borrow: ttl == null && borrowsInput(_backend)),
       if (ttl != null) _number(ttl.inMilliseconds),
     ]);
     if (reply is Future) await reply;
@@ -103,6 +105,12 @@ final class NazoState {
   }
 
   Future<void> setMany<T extends Object>(List<(Object, T)> pairs) async {
+    if (_values.hasModels &&
+        _backend is BatchBackend &&
+        pairs is! List<(Object, Uint8List)>) {
+      if (_closed) throw StateError('Database is closed');
+      return (_backend as BatchBackend).setModels(pairs, _values);
+    }
     final args = List<Uint8List>.filled(pairs.length * 2, Uint8List(0));
     var index = 0;
     for (final (key, value) in pairs) {
@@ -202,6 +210,13 @@ final class NazoState {
     return _backend.watchKey(_snapshotKey(key));
   }
 
+  late final _shared = <(String, Type), Stream<Object>>{};
+
+  /// One upstream subscription and one decoded instance per channel and type.
+  /// Treat values as immutable. Paused broadcast listeners buffer in Dart.
+  Stream<T> subscribeShared<T extends Object>(String channel) =>
+      _Shared<T>(this, channel);
+
   Stream<T> subscribe<T extends Object>(String channel) {
     if (_closed) throw StateError('Database is closed');
     final stream = _backend.subscribe(channel);
@@ -211,7 +226,7 @@ final class NazoState {
 
   Future<int> publish<T extends Object>(String channel, T data) async {
     // A model adapter can close this handle while encoding the message.
-    final bytes = _values.encode(data);
+    final bytes = _values.encode(data, borrow: borrowsInput(_backend));
     if (_closed) throw StateError('Database is closed');
     return _backend.publish(channel, bytes);
   }

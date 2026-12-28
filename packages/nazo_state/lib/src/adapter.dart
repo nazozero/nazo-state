@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../model_codec.dart';
+
 /// Marks a model for the optional nazo_state_generator development tool.
 final class NazoModel {
   const NazoModel();
@@ -11,6 +13,13 @@ typedef _Binary<T> = ({
   T Function(Uint8List) decode,
 });
 
+typedef _Generated<T> = ({
+  void Function(ModelWriter, T) write,
+  T Function(Uint8List) read,
+  Type viewType,
+  Object Function(Uint8List) view,
+});
+
 /// A per-database mapping. Its callbacks run on the calling isolate.
 final class NazoAdapter<T extends Object> {
   /// [binary] optionally encodes standalone model values. Nested models and
@@ -19,7 +28,9 @@ final class NazoAdapter<T extends Object> {
     required Map<String, dynamic> Function(T) toJson,
     required T Function(Map<String, dynamic>) fromJson,
     _Binary<T>? binary,
-  }) : _binary = binary,
+    _Generated<T>? generated,
+  }) : _generated = generated,
+       _binary = binary,
        _toJson = toJson,
        _fromJson = fromJson;
 
@@ -27,12 +38,23 @@ final class NazoAdapter<T extends Object> {
   final T Function(Map<String, dynamic>) _fromJson;
 
   final _Binary<T>? _binary;
-  bool get _hasBinary => _binary != null;
+  final _Generated<T>? _generated;
+  Type? get _viewType => _generated?.viewType;
+  Object _view(Uint8List bytes) => _generated!.view(bytes);
+  bool get _hasBinary => _binary != null || _generated != null;
 
-  // Snapshot even a view into a reusable encoder buffer before the next call.
-  Uint8List _write(Object value) =>
-      Uint8List.fromList(_binary!.encode(value as T));
-  T _read(Uint8List bytes) => _binary!.decode(bytes);
+  Uint8List _write(Object value, bool borrow) {
+    final bytes = _generated == null
+        ? _binary!.encode(value as T)
+        : ModelWriter.encode(value as T, _generated.write);
+    return borrow ? bytes : Uint8List.fromList(bytes);
+  }
+
+  void _put(ModelWriter w, Object value) =>
+      w.record(value as T, _generated!.write);
+
+  T _read(Uint8List bytes) =>
+      _generated == null ? _binary!.decode(bytes) : _generated.read(bytes);
 
   Type get _type => T;
   Type get _listType => List<T>;
@@ -98,14 +120,24 @@ String decodeString(Uint8List bytes, int start, int end) {
 final class ValueCodec {
   final Map<Type, NazoAdapter> _adapters;
   bool _hasBinary = false;
+  final Map<Type, Object Function(Uint8List)> _views;
+  bool get hasModels => _views.isNotEmpty;
 
   ValueCodec(List<NazoAdapter> adapters)
-    : _adapters = adapters.isEmpty ? const {} : {} {
+    : _adapters = adapters.isEmpty ? const {} : {},
+      _views = adapters.isEmpty ? const {} : {} {
     for (final adapter in adapters) {
-      if (_adapters.containsKey(adapter._type)) {
+      if (_adapters.containsKey(adapter._type) ||
+          _views.containsKey(adapter._type)) {
         throw ArgumentError('Duplicate adapter for ${adapter._type}');
       }
       _hasBinary |= adapter._hasBinary;
+      if (adapter._viewType case final type?) {
+        if (_adapters.containsKey(type) || _views.containsKey(type)) {
+          throw ArgumentError('Duplicate adapter for $type');
+        }
+        _views[type] = adapter._view;
+      }
       _adapters[adapter._type] = adapter;
       _adapters[adapter._listType] = adapter;
     }
@@ -120,7 +152,16 @@ final class ValueCodec {
         : null;
   }
 
-  Uint8List encode(Object value) {
+  void writeValue(ModelWriter w, Object value) {
+    final adapter = _binaryAdapter(value.runtimeType);
+    if (adapter != null && adapter._viewType != null) {
+      adapter._put(w, value);
+    } else {
+      w.blob(encode(value, borrow: true));
+    }
+  }
+
+  Uint8List encode(Object value, {bool borrow = false}) {
     if (value is Uint8List) return value;
     if (value is String) return utf8.encode(value);
     if (identical(1, 1.0) && value is int) exactInt(value);
@@ -129,7 +170,7 @@ final class ValueCodec {
     if (value is DateTime) return utf8.encode(value.toIso8601String());
     if (_hasBinary) {
       final adapter = _binaryAdapter(value.runtimeType);
-      if (adapter != null) return adapter._write(value);
+      if (adapter != null) return adapter._write(value, borrow);
     }
     return encodeJson(value);
   }
@@ -163,6 +204,8 @@ final class ValueCodec {
     if (_hasBinary) {
       final adapter = _binaryAdapter(T);
       if (adapter != null) return adapter._read(bytes) as T;
+      final view = _views[T];
+      if (view != null) return view(bytes) as T;
     }
     return fromJson<T>(jsonBytes.convert(bytes));
   }

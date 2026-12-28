@@ -6,6 +6,8 @@ import 'dart:typed_data';
 
 import 'backend.dart';
 
+bool borrowsInput(Backend backend) => false;
+
 Future<Backend> openBackend(NazoOptions options) async {
   if (options.mode == NazoMode.disk || options.mode == NazoMode.tiered) {
     throw UnsupportedError(

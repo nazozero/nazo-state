@@ -6,13 +6,19 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
+import '../model_codec.dart';
+import 'adapter.dart';
 import 'backend.dart';
 import 'bindings.g.dart' as native;
 
+part 'batch.dart';
 part 'events.dart';
 part 'isolate.dart';
 
 typedef _Ready = Void Function(Int64);
+
+// A worker would copy the entire backing store of a scratch-buffer view.
+bool borrowsInput(Backend backend) => backend is _Direct;
 
 Future<Backend> openBackend(NazoOptions options) async {
   final background =
@@ -40,6 +46,10 @@ Future<Backend> openBackend(NazoOptions options) async {
 
 final class _Direct extends _Observable {
   late final _session = _Session(ready);
+
+  @override
+  Object? _batch(Pointer<Uint8> input, int size) =>
+      _session.request(input, size);
 
   @override
   Object? invoke(String method, List<Uint8List> args) =>
@@ -98,13 +108,17 @@ final class _Session implements Finalizable {
         bytes.setRange(offset, offset + part.length, part);
         offset += part.length;
       }
-      final reply = native.nazo_call(_handle, input, size);
-      // Read the little-endian prefix without a second pair of typed views.
-      final length = reply[0] | reply[1] << 8 | reply[2] << 16 | reply[3] << 24;
-      return _Reader(reply.asTypedList(length), sending ? reply : null).read();
+      return request(input, size, sending: sending);
     } finally {
       if (!small) malloc.free(input);
     }
+  }
+
+  Object? request(Pointer<Uint8> input, int size, {bool sending = false}) {
+    final reply = native.nazo_call(_handle, input, size);
+    // Read the little-endian prefix without a second pair of typed views.
+    final length = reply[0] | reply[1] << 8 | reply[2] << 16 | reply[3] << 24;
+    return _Reader(reply.asTypedList(length), sending ? reply : null).read();
   }
 
   void close() {

@@ -45,6 +45,9 @@ class _Generator {
   final _imports = <LibraryElement, String>{};
   final _seen = <ClassElement>{};
   final _functions = StringBuffer();
+  final _skips = <String, List<DartType>>{};
+  final _needed = <String>{};
+  final _views = <String>{};
   final _adapters = StringBuffer();
   bool _usesBytes = false;
 
@@ -91,6 +94,20 @@ class _Generator {
       }
     ''');
     out.write(_functions);
+    // Only emit reachable skip helpers. Removing before traversal also
+    // handles a recursive field without generating the helper twice.
+    while (_needed.isNotEmpty) {
+      final helper = _needed.first;
+      _needed.remove(helper);
+      final fields = _skips.remove(helper);
+      if (fields == null) continue;
+      out.writeln('void ${helper}Skip(ModelReader r) {');
+      if (fields.isEmpty) out.writeln('r.skip(1);');
+      for (final type in fields) {
+        out.writeln('${_skip(type)};');
+      }
+      out.writeln('}');
+    }
     return out.toString();
   }
 
@@ -126,6 +143,10 @@ class _Generator {
       for (final field in model.fields)
         if (!field.isStatic && !field.isOriginGetterSetter) field.name!: field,
     };
+    final view = _views.add(name) ? '${name}View' : '${prefix}${name}View';
+    final fieldsView = StringBuffer();
+    final skips = _skips[helper] = <DartType>[];
+    var offset = '0';
     final writes = StringBuffer();
     final reads = StringBuffer();
     final entries = StringBuffer();
@@ -155,7 +176,26 @@ class _Generator {
         arguments.write('$key: ');
         reads.write('$key: ');
       }
-      reads.writeln('${_binary(field.type)},');
+      final read = _binary(field.type);
+      reads.writeln('$read,');
+      skips.add(field.type);
+      fieldsView.writeln('''
+        late final $key = () {
+          final r = ModelReader(_bytes, $offset);
+          return $read;
+        }();
+      ''');
+      if (parameter != constructor.formalParameters.last) {
+        final next = '_after$key';
+        fieldsView.writeln('''
+          late final int $next = () {
+            final r = ModelReader(_bytes, $offset);
+            ${_skip(field.type)};
+            return r.position;
+          }();
+        ''');
+        offset = next;
+      }
       arguments.writeln('$decoded,');
     }
     if (fields.isNotEmpty) {
@@ -175,14 +215,18 @@ class _Generator {
       NazoAdapter<$target>(
         toJson: ${helper}Write,
         fromJson: ${helper}Read,
-        binary: (encode: ${helper}Encode, decode: ${helper}Decode),
+        generated: (write: ${helper}Put, read: ${helper}Decode,
+                    viewType: $view, view: $view._),
       ),
     ''');
     _functions.writeln('''
-      Uint8List ${helper}Encode($target v) => ModelWriter.encode(v, ${helper}Put);
       $target ${helper}Decode(Uint8List bytes) {
         final r = ModelReader(bytes);
         return r.finish(${helper}Get(r));
+      }
+      final class $view {
+        ${empty ? '$view._(Uint8List bytes);' : '$view._(this._bytes); final Uint8List _bytes;'}
+        $fieldsView
       }
       void ${helper}Put(ModelWriter w, $target v) { $writes }
       $target ${helper}Get(ModelReader r) {
@@ -193,6 +237,31 @@ class _Generator {
       $target ${helper}Read(Map<String, dynamic> m) => $call($arguments);
     ''');
     return helper;
+  }
+
+  String _skip(DartType type) {
+    if (type is DynamicType) return 'r.skipBytes()';
+    type as InterfaceType;
+    final element = type.element;
+    final String skip;
+    if (type.isDartCoreList || type.isDartCoreMap) {
+      final child = _skip(type.typeArguments.last);
+      skip = 'r.skipItems(() { $child; }, keys: ${type.isDartCoreMap})';
+    } else if (element is ClassElement && _marked(element)) {
+      final helper = _include(element);
+      _needed.add(helper);
+      skip = '${helper}Skip(r)';
+    } else {
+      skip = switch (element.name) {
+        'bool' => 'r.skip(1)',
+        'int' || 'double' => 'r.skip(8)',
+        'num' || 'DateTime' => 'r.skip(9)',
+        _ => 'r.skipBytes()',
+      };
+    }
+    return type.nullabilitySuffix == NullabilitySuffix.question
+        ? 'if (r.flag()) $skip'
+        : skip;
   }
 
   // Called after JSON generation has validated the field type.

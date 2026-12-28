@@ -12,6 +12,79 @@ import 'package:test/test.dart';
 Uint8List b(String s) => utf8.encode(s);
 
 void main() {
+  test('scope stops delivery immediately and waits for cleanup once', () async {
+    final scope = NazoScope();
+    final cleaned = Completer<void>();
+    final stream = StreamController<int>(
+      sync: true,
+      onCancel: () => cleaned.future,
+    );
+    final events = <Object>[];
+    scope.listen(
+      stream.stream,
+      events.add,
+      onError: (error, _) => events.add(error),
+    );
+    stream.add(1);
+    stream.addError('bad');
+    final closing = scope.dispose();
+    expect(scope.dispose(), same(closing));
+    stream.add(2);
+    expect(events, [1, 'bad']);
+    expect(() => scope.listen(stream.stream, events.add), throwsStateError);
+    cleaned.complete();
+    await closing;
+    await stream.close();
+  });
+
+  test('dispose during listen cancels the new subscription', () async {
+    final scope = NazoScope();
+    var cancelled = false;
+    final stream = StreamController<int>(
+      onListen: scope.dispose,
+      onCancel: () {
+        cancelled = true;
+      },
+    );
+    scope.listen(stream.stream, (_) => fail('event after disposal'));
+    await scope.dispose();
+    expect(cancelled, isTrue);
+    await stream.close();
+  });
+
+  for (final background in [false, true]) {
+    test(
+      'shared fan-out is lazy, typed and released on last cancel ($background)',
+      () async {
+        final db = await NazoState.open(NazoOptions(background: background));
+        addTearDown(db.close);
+        final stream = db.subscribeShared<int>('users');
+        expect(await db.publish('users', 1), 0);
+        final a = NazoScope(), b = NazoScope();
+        final first = Completer<int>(), second = Completer<int>();
+        a.listen(stream, first.complete);
+        b.listen(db.subscribeShared<int>('users'), second.complete);
+        final other = db.subscribeShared<String>('users').first;
+        final plain = db.subscribe<int>('users').first;
+        expect(await db.publish('users', 42), 3);
+        expect(await other, '42');
+        expect(await plain, 42);
+        expect(await first.future, 42);
+        expect(await second.future, 42);
+        await a.dispose();
+        await b.dispose();
+        expect(await db.publish('users', 2), 0);
+        final resumed = stream.first;
+        expect(await db.publish('users', 3), 1);
+        expect(await resumed, 3);
+        final done = stream.drain<void>();
+        await db.close();
+        await done;
+        expect(() => stream.listen(null), throwsStateError);
+      },
+    );
+  }
+
   test('a direct subscriber yields while draining a backlog', () async {
     final db = await NazoState.open(const NazoOptions(background: false));
     addTearDown(db.close);
