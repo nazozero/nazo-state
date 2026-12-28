@@ -18,7 +18,7 @@ mod tests;
 
 use super::argument_error as invalid;
 
-type Names<'a> = BTreeSet<&'a [u8]>;
+pub(super) type Names<'a> = BTreeSet<&'a [u8]>;
 pub(super) struct ScoreTerm {
     pub word: Vec<u8>,
     pub fields: Vec<usize>,
@@ -770,8 +770,9 @@ impl<'i> Evaluation<'i> {
                 self.postings_read = self.postings_read.saturating_add(candidates.len());
                 candidates.retain(|name| {
                     self.index.data.docs[*name]
-                        .numbers
-                        .get(field)
+                        .extras
+                        .as_ref()
+                        .and_then(|x| x.numbers.get(field))
                         .is_some_and(|values| {
                             values.iter().any(|score| {
                                 center.distance(crate::native::GeoPoint::decode(*score)) <= meters
@@ -925,7 +926,7 @@ impl<'i> Evaluation<'i> {
                             .data
                             .docs
                             .keys()
-                            .map(Vec::as_slice)
+                            .map(AsRef::as_ref)
                             .filter(|key| !excluded.contains(key))
                             .collect(),
                     ),

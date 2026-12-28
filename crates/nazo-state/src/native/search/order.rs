@@ -18,6 +18,8 @@ use std::{
 pub use crate::native::catalog::SEARCH as CATALOG;
 const DOCUMENT: &[u8] = b"\xffFD";
 const COUNTER: &[u8] = b"\xffFC";
+// A reference posting can derive the ordinary display name from its physical key.
+const SOURCE_NAME: u32 = u32::MAX;
 const FORMAT: &[u8] = b"FO\x02";
 const INVALID: u8 = 1;
 const CATALOG_PRESENT: u8 = 2;
@@ -142,6 +144,7 @@ impl Registry {
 /// the immutable schema list without acquiring a store lock.
 #[derive(Default)]
 pub struct Cache {
+    pub(super) totals: Arc<crate::byte_memory::Totals>,
     // Reading an ordinary key must not instantiate the catalog. Once published,
     // keep this state even after DROP so generation checks remain monotonic.
     state: OnceLock<Box<CatalogState>>,
@@ -149,6 +152,7 @@ pub struct Cache {
 
 #[derive(Default)]
 struct CatalogState {
+    epochs: OnceLock<Arc<[AtomicU64]>>,
     indexing: AtomicU64,
     generation: AtomicU64,
     registry: ArcSwapOption<Registry>,
@@ -162,6 +166,40 @@ struct CatalogState {
 }
 
 impl Cache {
+    pub(crate) fn new(totals: Arc<crate::byte_memory::Totals>) -> Self {
+        Self {
+            totals,
+            state: OnceLock::new(),
+        }
+    }
+
+    /// Use the store's current maxmemory for derived indexes. Zero is unlimited.
+    pub fn set_memory_limit(&self, limit: usize) {
+        self.totals.search_limit.store(limit, Ordering::Release);
+    }
+
+    pub(crate) fn shard_epochs(&self, count: usize) -> &Arc<[AtomicU64]> {
+        self.state
+            .get_or_init(Box::default)
+            .epochs
+            .get_or_init(|| (0..count).map(|_| AtomicU64::new(0)).collect())
+    }
+
+    pub(super) fn current(&self, stamps: &[super::ShardStamp]) -> bool {
+        let Some(epochs) = self.state.get().and_then(|state| state.epochs.get()) else {
+            return false;
+        };
+        // All counters advance under their shard's exclusive guard. If they
+        // still match the last atomic cut, it was current at the first load.
+        let now = crate::time::Instant::now();
+        epochs.len() == stamps.len()
+            && epochs.iter().zip(stamps).all(|(epoch, stamp)| {
+                stamp.epoch != 0
+                    && epoch.load(Ordering::Acquire) == stamp.epoch
+                    && stamp.deadline.is_none_or(|deadline| deadline > now)
+            })
+    }
+
     pub fn indexing_options(&self) -> IndexingOptions {
         let Some(state) = self.state.get() else {
             return IndexingOptions::default();
@@ -436,7 +474,12 @@ fn decode(
         let head = raw.get(..HEADER).ok_or_else(corrupt)?;
         let index_len = u32::from_le_bytes(head[..4].try_into().unwrap()) as usize;
         let source_len = u32::from_le_bytes(head[4..8].try_into().unwrap()) as usize;
-        let display_len = u32::from_le_bytes(head[8..12].try_into().unwrap()) as usize;
+        let display_size = u32::from_le_bytes(head[8..12].try_into().unwrap());
+        let display_len = if display_size == SOURCE_NAME {
+            0
+        } else {
+            display_size as usize
+        };
         let projection_len = u32::from_le_bytes(head[12..16].try_into().unwrap()) as usize;
         let sequence = u64::from_le_bytes(head[16..24].try_into().unwrap());
         let total = index_len
@@ -450,6 +493,11 @@ fn decode(
         let index = &identity[..index_len];
         let source = &identity[index_len..index_len + source_len];
         let (display, projection) = identity[index_len + source_len..].split_at(display_len);
+        let display = if display_size == SOURCE_NAME {
+            logical_key(source).ok_or_else(corrupt)?
+        } else {
+            display
+        };
         emit(
             index,
             RecordView {
@@ -491,10 +539,16 @@ fn encode(records: &[Record]) -> io::Result<Change<Vec<u8>>> {
     }
     let mut out = FORMAT.to_vec();
     for record in records {
+        let implicit = projection::is_reference(&record.projection)
+            && logical_key(&record.document) == Some(record.display.as_slice());
         for size in [
             record.index.len(),
             record.document.len(),
-            record.display.len(),
+            if implicit {
+                SOURCE_NAME as usize
+            } else {
+                record.display.len()
+            },
             record.projection.len(),
         ] {
             out.extend_from_slice(&u32::try_from(size).map_err(|_| corrupt())?.to_le_bytes());
@@ -502,10 +556,39 @@ fn encode(records: &[Record]) -> io::Result<Change<Vec<u8>>> {
         out.extend_from_slice(&record.sequence.to_le_bytes());
         out.extend_from_slice(&record.index);
         out.extend_from_slice(&record.document);
-        out.extend_from_slice(&record.display);
+        if !implicit {
+            out.extend_from_slice(&record.display);
+        }
         out.extend_from_slice(&record.projection);
     }
     Ok(Change::set(out))
+}
+
+/// Resolve compact postings against their physical owner under the caller's
+/// snapshot guards. Ordinary rows and self-contained postings stay borrowed.
+#[doc(hidden)]
+pub fn snapshot_value<'a, 'b>(
+    key: &[u8],
+    raw: &'a [u8],
+    lookup: impl Fn(&[u8]) -> Option<&'b [u8]>,
+) -> io::Result<std::borrow::Cow<'a, [u8]>> {
+    if key.len() == 8 && key.starts_with(DOCUMENT) {
+        let mut indirect = false;
+        decode(raw, |_, record| {
+            indirect |= projection::is_reference(record.projection);
+            Ok(())
+        })?;
+        if indirect {
+            let mut docs = records(Some(raw))?;
+            for doc in &mut docs {
+                projection::resolve(&mut doc.projection, || lookup(&doc.document))?;
+            }
+            if let Change::Put { value, .. } = encode(&docs)? {
+                return Ok(value.into());
+            }
+        }
+    }
+    Ok(raw.into())
 }
 
 /// Borrow committed posting facts while the index snapshot is held.
@@ -513,14 +596,14 @@ pub(super) fn visit(
     key: &[u8],
     raw: &[u8],
     index: &[u8],
-    mut emit: impl FnMut(RecordView<'_>),
+    mut emit: impl FnMut(RecordView<'_>) -> io::Result<()>,
 ) -> io::Result<bool> {
     if key.len() != 8 || !key.starts_with(DOCUMENT) {
         return Ok(false);
     }
     decode(raw, |name, view| {
         if name == index {
-            emit(view);
+            emit(view)?;
         }
         Ok(())
     })?;
@@ -747,7 +830,7 @@ impl Plan {
                     index: name.clone(),
                     document: self.source.clone(),
                     display: logical.to_vec(),
-                    projection: projection::capture_from(
+                    projection: projection::posting(
                         schema,
                         logical,
                         new.unwrap(),
@@ -935,10 +1018,10 @@ fn catalog_changes_inner(
                     index: name.clone(),
                     document: physical.to_vec(),
                     display: key.to_vec(),
-                    projection: projection::capture(
+                    projection: projection::posting(
                         schema,
                         key,
-                        entry.value,
+                        projection::Source::Encoded(entry.value),
                         wall_millis(),
                         indexing,
                     )?,
@@ -999,12 +1082,20 @@ pub fn drop_index_changes(
     let mut sources = BTreeSet::new();
     read.visit(&mut |key, entry| {
         if key.len() == 8 && key.starts_with(DOCUMENT) {
-            decode(entry.value, |name, record| {
+            let value = snapshot_value(key, entry.value, |source| {
+                read.entry(source).map(|row| row.value)
+            })?;
+            decode(&value, |name, record| {
                 if name == index
                     && projection::admitted(record.projection)?
                     && match &evaluator {
                         Some(index) => index
-                            .parse_document(0, record.display, Arc::from(record.projection))
+                            .parse_document(
+                                0,
+                                record.source,
+                                record.display,
+                                Arc::from(record.projection),
+                            )
                             .or_else(|error| {
                                 if super::statistics::rejection(&error) {
                                     Ok((None, Vec::new()))
@@ -1287,6 +1378,10 @@ impl BatchPlan {
                                 _ => continue,
                             }
                         }
+                        // An attachment can leave the prefix that updates it.
+                        projection::resolve(&mut record.projection, || {
+                            entries[position(source)].map(|row| row.value)
+                        })?;
                         record.document = destination.clone();
                         renamed.push(record);
                     }
@@ -1567,6 +1662,9 @@ pub fn swap_changes(
                     .map(|logical| first.with_key(logical, <[u8]>::to_vec))
             };
             if let Some(destination) = destination {
+                projection::resolve(&mut record.projection, || {
+                    read.entry(&record.document).map(|row| row.value)
+                })?;
                 record.document = destination;
                 moves.push(record);
             } else {

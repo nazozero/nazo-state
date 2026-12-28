@@ -309,5 +309,6 @@ fn engine_layout_matches_linux_baseline() {
     check::<SetOptions>(48, 8);
     check::<ReadReply>(24, 8);
     check::<FastCmd>(1, 1);
-    check::<Memory>(184, 8);
+    // The search cache shares one Arc to the store memory totals.
+    check::<Memory>(192, 8);
 }

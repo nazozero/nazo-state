@@ -119,6 +119,10 @@ impl Drop for Directory {
     }
 }
 fn schema(backend: &impl NativeBackend) {
+    schema_with(backend, FieldKind::Text)
+}
+
+fn schema_with(backend: &impl NativeBackend, kind: FieldKind) {
     let schema = Schema {
         options: Default::default(),
         identity: b"index".to_vec(),
@@ -132,7 +136,7 @@ fn schema(backend: &impl NativeBackend) {
         fields: vec![Field {
             source: b"a".to_vec(),
             name: b"a".to_vec(),
-            kind: FieldKind::Text,
+            kind,
             options: Default::default(),
         }],
     };
@@ -620,6 +624,20 @@ fn loaded_index(backend: &impl NativeBackend) -> crate::native::search::SearchIn
         })
         .unwrap();
     crate::native::search::SearchIndex::new(schema).unwrap()
+}
+
+#[test]
+fn raw_document_is_not_a_search_projection() {
+    let store = crate::ByteStore::new(4);
+    schema(&store);
+    let index = loaded_index(&store);
+    let raw = hash();
+    assert!(projection::admitted(&raw).is_err());
+    assert!(
+        index
+            .parse_document(0, b"d:key", b"d:key", raw.into())
+            .is_err()
+    );
 }
 
 #[test]
@@ -1275,10 +1293,10 @@ fn catalog_publication_order_cannot_hide_a_moved_binding() {
             index: b"index".to_vec(),
             document: source.clone(),
             display: display.to_vec(),
-            projection: projection::capture(
+            projection: projection::posting(
                 &definition,
                 &source,
-                &raw,
+                projection::Source::Encoded(&raw),
                 wall_millis(),
                 Default::default(),
             )
@@ -1464,4 +1482,170 @@ fn transaction_patch_updates_document_projections_and_type_transitions() {
         );
         assert_eq!(native.no_evict(b"d:patched").unwrap(), Some(true));
     }
+}
+
+#[test]
+fn bulk_vectors_follow_sparse_commit_order_and_release_snapshot_memory() {
+    use crate::native::search::{Algorithm, Knn, Metric, Precision, SearchIndex, VectorField};
+    let store = crate::ByteStore::new(8);
+    schema_with(
+        &store,
+        FieldKind::Vector(VectorField {
+            algorithm: Algorithm::Hnsw,
+            precision: Precision::Float32,
+            metric: Metric::L2,
+            dim: 2,
+            m: 16,
+            ef_search: 32,
+            ef_build: 64,
+            training: None,
+        }),
+    );
+    // The sequence belongs to the posting, not to its position in a shard.
+    let native = Native::new(&store);
+    for (key, sequence, x) in [
+        (b"d:a", u64::MAX, 3f32),
+        (b"d:b", 32_768, 2.),
+        (b"d:c", 32_767, 1.),
+        (b"d:d", 32_769, 2.),
+    ] {
+        native
+            .hset(key, b"a", &[x.to_le_bytes(), [0; 4]].concat())
+            .unwrap();
+        let posting = bucket(DOCUMENT, b"index", key);
+        let mut rows = records(store.get_owned(&posting).as_deref()).unwrap();
+        rows.iter_mut()
+            .find(|r| r.document == key)
+            .unwrap()
+            .sequence = sequence;
+        let Change::Put { value, .. } = encode(&rows).unwrap() else {
+            unreachable!()
+        };
+        store.set(&posting, &value);
+    }
+    let mut index =
+        SearchIndex::with_content_loader(loaded_index(&store).schema().clone()).unwrap();
+    let base = store.memory_usage().allocated_bytes;
+    index
+        .refresh_in(Some(store.search_cache()), |s, visit| {
+            store.index_snapshot(s, visit)
+        })
+        .unwrap();
+    let hits = index
+        .query(
+            b"*",
+            Some(Knn {
+                field: b"a",
+                blob: &[0; 8],
+                count: 4,
+                ef: None,
+                range: None,
+            }),
+        )
+        .unwrap();
+    assert_eq!(
+        hits.iter().map(|h| h.sequence).collect::<Vec<_>>(),
+        [32_767, 32_768, 32_769, u64::MAX]
+    );
+    assert_eq!(
+        store.memory_usage().allocated_bytes,
+        base + index.data.memory.bytes
+    );
+    drop(index);
+    assert_eq!(store.memory_usage().allocated_bytes, base);
+}
+
+#[test]
+fn single_vector_posting_borrows_only_the_committed_hash_field() {
+    use crate::native::search::{Algorithm, Metric, Precision, SearchIndex, VectorField};
+    let store = crate::ByteStore::new(8);
+    let native = Native::new(&store);
+    let key = b"d:owner";
+    let vector = [1f32.to_le_bytes(); 100].concat();
+    native.hset(key, b"a", &vector).unwrap();
+    schema_with(
+        &store,
+        FieldKind::Vector(VectorField {
+            algorithm: Algorithm::Hnsw,
+            precision: Precision::Float32,
+            metric: Metric::Cosine,
+            dim: 100,
+            m: 16,
+            ef_search: 32,
+            ef_build: 64,
+            training: None,
+        }),
+    );
+    let posting = bucket(DOCUMENT, b"index", key);
+    let compact = store.get_owned(&posting).unwrap();
+    assert!(compact.len() < vector.len());
+    assert_eq!(
+        compact
+            .windows(key.len())
+            .filter(|window| *window == key)
+            .count(),
+        1
+    );
+    let mut bindings = records(Some(&compact)).unwrap();
+    assert_eq!(bindings[0].display, key);
+    // An explicit empty alias must remain distinct from an omitted name.
+    bindings[0].display.clear();
+    let Change::Put { value, .. } = encode(&bindings).unwrap() else {
+        panic!()
+    };
+    assert!(records(Some(&value)).unwrap()[0].display.is_empty());
+    let mut embedded = loaded_index(&store);
+    let mut hosted = SearchIndex::with_content_loader(embedded.schema().clone()).unwrap();
+    let refresh = |index: &mut SearchIndex| {
+        index
+            .refresh(|s, visit| store.index_snapshot(s, visit))
+            .unwrap()
+    };
+    refresh(&mut embedded);
+    refresh(&mut hosted);
+    assert_eq!(embedded.query(b"*", None).unwrap()[0].fields[0].1, vector);
+    assert!(hosted.query(b"*", None).unwrap()[0].fields.is_empty());
+    assert!(hosted.statistics().document_bytes < embedded.statistics().document_bytes);
+    hosted.enable_document_lookup().unwrap();
+    let (identity, doc) = hosted.data.docs.get_key_value(key.as_slice()).unwrap();
+    assert!(doc.extras.is_none());
+    let id = doc.order;
+    assert!(std::sync::Arc::ptr_eq(
+        identity,
+        &hosted.data.sequences.as_ref().unwrap()[&id]
+    ));
+    assert_eq!(hosted.document_by_sequence(id).unwrap().name, key);
+    native.hset(key, b"other", b"unchanged").unwrap();
+    assert_eq!(store.get_owned(&posting).unwrap(), compact);
+    let changed = [2f32.to_le_bytes(); 100].concat();
+    native.hset(key, b"a", &changed).unwrap();
+    refresh(&mut embedded);
+    assert_eq!(embedded.query(b"*", None).unwrap()[0].fields[0].1, changed);
+
+    // Moving the binding out of the indexed database must freeze its
+    // projection before DB 0 loses ownership of the HASH.
+    let moved = DatabaseId(1).with_key(key, <[u8]>::to_vec);
+    store
+        .native_search_scope(|read| {
+            let raw = read.entry(key).unwrap().value.to_vec();
+            let edits = vec![
+                (key.to_vec(), Change::Delete.into()),
+                (moved.clone(), Change::set(raw).into()),
+            ];
+            Ok((swap_changes(read, edits, DatabaseId(0), DatabaseId(1))?, ()))
+        })
+        .unwrap();
+    let frozen = store
+        .get_owned(&bucket(DOCUMENT, b"index", &moved))
+        .unwrap();
+    assert!(frozen.windows(changed.len()).any(|bytes| bytes == changed));
+    refresh(&mut embedded);
+    let hits = embedded.query(b"*", None).unwrap();
+    assert_eq!(hits[0].identity, moved);
+    assert_eq!(hits[0].fields[0].1, changed);
+    refresh(&mut hosted);
+    assert!(hosted.document_by_sequence(id).is_none());
+    let moved_hit = hosted.query(b"*", None).unwrap();
+    assert_eq!(moved_hit[0].name, key);
+    assert_eq!(moved_hit[0].identity, moved);
 }

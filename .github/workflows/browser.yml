@@ -30,7 +30,8 @@ jobs:
       - name: Pack, install and check the public TypeScript API
         run: |
           archive=$(npm pack ./target/web --silent)
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          # npm also checks version availability. Ordinary CI retests released versions.
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             npm publish --dry-run --access public --tag next "./$archive"
           fi
           npm install --prefix consumer --ignore-scripts --no-fund --no-audit "./$archive" typescript@5.9.3

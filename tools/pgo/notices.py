@@ -119,6 +119,7 @@ def server_features(target, tls):
         manifest = tomllib.loads((ROOT / "crates" / SERVER / "Cargo.toml").read_text())
         features = manifest["features"]["default"]
         features.remove("vector")
+        features.remove("search")
     if tls:
         features.append("tls")
     if features:

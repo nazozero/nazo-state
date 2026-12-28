@@ -291,7 +291,9 @@ pub(super) fn command(
         ));
     }
     let index = state.indices.get_mut(&name).unwrap();
-    index.refresh(|stamps, visit| db.index_snapshot(stamps, visit))?;
+    index.refresh_in(db.search_cache(), |stamps, visit| {
+        db.index_snapshot(stamps, visit)
+    })?;
     index.enable_document_lookup()?;
     let result = cursors.emit(
         Context {

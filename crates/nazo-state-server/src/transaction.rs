@@ -117,7 +117,7 @@ struct LockedAttempt<'a> {
     reply: Vec<u8>,
     replies: crate::client::ReplyState,
     pause: crate::client::pause::Pending,
-    delayed: Vec<(usize, Args<'a>, bool)>,
+    delayed: Vec<(usize, Args<'a>, bool, RespVersion)>,
 }
 
 impl<'a> LockedAttempt<'a> {
@@ -181,7 +181,7 @@ impl<'a> LockedAttempt<'a> {
             let replica_control = false;
             if replica_control || client_control(args) || crate::persistence::deferred(args) {
                 self.delayed
-                    .push((self.reply.len(), args, self.replies.enabled()));
+                    .push((self.reply.len(), args, self.replies.enabled(), ver));
                 continue;
             }
             if args.at(0).eq_ignore_ascii_case(b"CONFIG")
@@ -955,13 +955,12 @@ impl Transaction {
         &self,
         db: &impl Engine,
         waiters: &crate::session::Waiters,
-        ver: RespVersion,
-        delayed: Vec<(usize, Args<'_>, bool)>,
+        delayed: Vec<(usize, Args<'_>, bool, RespVersion)>,
         reply: &mut Vec<u8>,
     ) -> io::Result<()> {
         let mut controls = Vec::with_capacity(delayed.len());
         let deferred_jobs = crate::persistence::Batch::enter();
-        for (at, args, emit) in delayed {
+        for (at, args, emit, ver) in delayed {
             let mut control_reply = Vec::new();
             if client_control(args) {
                 let current = self
@@ -1707,7 +1706,7 @@ impl Transaction {
             }
             if committed {
                 waiters.clients.publish_pause(db, attempt.pause);
-                self.apply_deferred(db, waiters, ver, attempt.delayed, &mut attempt.reply)?;
+                self.apply_deferred(db, waiters, attempt.delayed, &mut attempt.reply)?;
                 *connection_db = attempt.selected;
                 *connection_replies = attempt.replies;
                 // Wake only after the one atomic store operation has returned.

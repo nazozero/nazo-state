@@ -9,25 +9,10 @@ use super::{
     encoding::{Embedding, packed_q8_dot, project, q8_distance, q8_dot},
     invalid, projection_mismatch,
 };
+use crate::native::ann::{self, search};
 use ahash::RandomState;
 use dashmap::DashMap;
-use diskann_inmem::{
-    BitByte, Index, Metric,
-    diskann::{
-        graph::{
-            config::{Builder as GraphBuilder, MaxDegree as DaMaxDegree},
-            search::{
-                Knn,
-                filtered::{AdaptiveL, InlineFilterSearch},
-            },
-        },
-        neighbor::{BackInserter, Neighbor},
-    },
-    diskann_utils::views::rowmajor,
-    index::Read as IndexRead,
-    num::{Capacity, MaxDegree},
-    repr::Full,
-};
+use diskann_inmem::{BitByte, Index, Metric, index::Read as IndexRead, repr::Full};
 #[cfg(feature = "persistence")]
 use std::io::{Read, Write};
 #[cfg(feature = "persistence")]
@@ -46,7 +31,6 @@ use std::{
 #[cfg(feature = "persistence")]
 const NZGR_MAGIC: &[u8; 8] = b"NAZOVGR3";
 const MAX_REPLY_BYTES: usize = 64 * 1024 * 1024;
-const UNBOUNDED_LOGICAL_CAP: usize = 16_000_000;
 
 #[cfg(all(test, feature = "persistence"))]
 thread_local! {
@@ -83,8 +67,8 @@ pub(crate) fn is_canonical_vector(bytes: &[u8]) -> bool {
     super::graph::is_logical(bytes)
 }
 
-pub(crate) fn is_legacy_vector(bytes: &[u8]) -> bool {
-    bytes.len() >= 2 && bytes[0] == crate::native::ESC && bytes[1] == b'v'
+pub(crate) fn is_vector_image(bytes: &[u8]) -> bool {
+    bytes.starts_with(&[crate::native::ESC, super::VECTOR])
 }
 
 /// Shared transaction delta operation for `ContainerDelta(Effects::Vector)`.
@@ -136,41 +120,6 @@ impl VectorReader<'_> {
         l_search: usize,
         filter: Option<&(dyn Fn(&u64) -> bool + Send + Sync)>,
     ) -> io::Result<Vec<(u64, f32)>> {
-        fn search<T: diskann_inmem::repr::FullPrecision>(
-            r: &IndexRead<'_, Full<T>, u64>,
-            q: &[T],
-            k: usize,
-            ef: usize,
-            filter: Option<&(dyn Fn(&u64) -> bool + Send + Sync)>,
-        ) -> io::Result<Vec<(u64, f32)>> {
-            // EF bounds traversal, not the number of external IDs to resolve.
-            let mut results = vec![Neighbor::new(0u64, 0.0); k];
-            let mut out = BackInserter::new(&mut results);
-            if let Some(pred) = filter {
-                let params = InlineFilterSearch::new(
-                    Knn::new_default(ef).map_err(|e| io::Error::other(format!("{e:?}")))?,
-                    Some(AdaptiveL::default()),
-                );
-                let mut s = r
-                    .filtered_inline(q, pred)
-                    .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
-                let _ = s
-                    .inline_filtered(params, &mut out)
-                    .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
-            } else {
-                let knn = Knn::new_default(ef).map_err(|e| io::Error::other(format!("{e:?}")))?;
-                let _ = r
-                    .search(q, knn, &mut out)
-                    .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
-            }
-            let count = diskann_inmem::diskann::graph::SearchOutputBuffer::current_len(&out);
-            Ok(results
-                .into_iter()
-                .take(count)
-                .map(|n| (*n.id(), *n.distance()))
-                .collect())
-        }
-
         let ef = l_search.max(k);
         match (self, query) {
             (Self::Float(r), EncodedVec::Float(q)) => search(r, q, k, ef, filter),
@@ -213,57 +162,24 @@ impl VectorIndex {
     ) -> io::Result<Self> {
         let r = (m * 2).clamp(16, Self::MAX_DEGREE);
         let l_build = ef.clamp(32, 128);
-        let cap = Capacity::new(UNBOUNDED_LOGICAL_CAP);
         let (encoded, _, _) = encode_vector(enc, dim, start_vec)?;
-        match encoded {
-            EncodedVec::Float(v) => {
-                let graph_cfg = GraphBuilder::new(
-                    r,
-                    DaMaxDegree::default_slack(),
-                    l_build,
-                    Metric::CosineNormalized.into(),
-                )
-                .build()
-                .map_err(|e| io::Error::other(format!("diskann graph config: {e:?}")))?;
-                let deg = MaxDegree::new(graph_cfg.max_degree().get());
-                let sp = rowmajor::Owned::row_vector(v.into_boxed_slice());
-                let cfg = Full::config(cap, deg, Metric::CosineNormalized, sp)
-                    .map_err(|e| io::Error::other(format!("diskann f32 cfg: {e:?}")))?;
-                let idx = Index::new(cfg, graph_cfg)
-                    .map_err(|e| io::Error::other(format!("diskann f32 init: {e:?}")))?;
-                Ok(Self::Float(idx))
-            }
-            EncodedVec::Q8(v) => {
-                let graph_cfg = GraphBuilder::new(
-                    r,
-                    DaMaxDegree::default_slack(),
-                    l_build,
-                    Metric::Cosine.into(),
-                )
-                .build()
-                .map_err(|e| io::Error::other(format!("diskann graph config: {e:?}")))?;
-                let deg = MaxDegree::new(graph_cfg.max_degree().get());
-                let sp = rowmajor::Owned::row_vector(v.into_boxed_slice());
-                let cfg = Full::config(cap, deg, Metric::Cosine, sp)
-                    .map_err(|e| io::Error::other(format!("diskann i8 cfg: {e:?}")))?;
-                let idx = Index::new(cfg, graph_cfg)
-                    .map_err(|e| io::Error::other(format!("diskann i8 init: {e:?}")))?;
-                Ok(Self::Q8(idx))
-            }
+        Ok(match encoded {
+            EncodedVec::Float(v) => Self::Float(ann::create(
+                v.into_boxed_slice(),
+                Metric::CosineNormalized,
+                r,
+                l_build,
+            )?),
+            EncodedVec::Q8(v) => Self::Q8(ann::create(
+                v.into_boxed_slice(),
+                Metric::Cosine,
+                r,
+                l_build,
+            )?),
             EncodedVec::Binary(v) => {
-                let graph_cfg =
-                    GraphBuilder::new(r, DaMaxDegree::default_slack(), l_build, Metric::L2.into())
-                        .build()
-                        .map_err(|e| io::Error::other(format!("diskann graph config: {e:?}")))?;
-                let deg = MaxDegree::new(graph_cfg.max_degree().get());
-                let sp = rowmajor::Owned::row_vector(v.into_boxed_slice());
-                let cfg = Full::config(cap, deg, Metric::L2, sp)
-                    .map_err(|e| io::Error::other(format!("diskann bin cfg: {e:?}")))?;
-                let idx = Index::new(cfg, graph_cfg)
-                    .map_err(|e| io::Error::other(format!("diskann bin init: {e:?}")))?;
-                Ok(Self::Binary(idx))
+                Self::Binary(ann::create(v.into_boxed_slice(), Metric::L2, r, l_build)?)
             }
-        }
+        })
     }
 
     fn allocated_bytes(&self) -> usize {
@@ -530,23 +446,13 @@ pub(crate) fn filter_range(
     end: &[u8],
     count: i64,
 ) -> io::Result<Vec<Vec<u8>>> {
-    fn valid(v: &[u8]) -> bool {
-        v.len() > 1 && matches!(v[0], b'[' | b'(') || matches!(v, b"-" | b"+")
-    }
-    if !valid(start) {
-        return Err(invalid("ERR invalid start range format"));
-    }
-    if !valid(end) {
-        return Err(invalid("ERR invalid end range format"));
-    }
-    if start == b"+" || end == b"-" {
-        return Err(invalid(
-            "ERR '-' can only be used as first argument, '+' only as second",
-        ));
-    }
+    // The command has already validated both bounds.
+    let ([left, lower @ ..], [right, upper @ ..]) = (start, end) else {
+        return Err(invalid("ERR invalid range format"));
+    };
     members.retain(|&s| {
-        (start == b"-" || s > &start[1..] || (s == &start[1..] && start[0] == b'['))
-            && (end == b"+" || s < &end[1..] || (s == &end[1..] && end[0] == b'['))
+        (left == &b'-' || s > lower || (s == lower && *left == b'['))
+            && (right == &b'+' || s < upper || (s == upper && *right == b'['))
     });
     if let Ok(n) = usize::try_from(count)
         && n < members.len()
@@ -566,12 +472,7 @@ const LINKING: u8 = 1;
 const LINKED: u8 = 2;
 // Scan at most 4096 rows within the existing per-encoding byte budget.
 fn flat_limit(enc: Quantization, dim: usize) -> usize {
-    let budget = if enc == Quantization::Float {
-        2 * 1024 * 1024
-    } else {
-        512 * 1024
-    };
-    4096.min(budget / enc.bytes(dim).max(1))
+    ann::flat_limit(enc.bytes(dim), enc != Quantization::Float)
 }
 
 struct Q8Scale {
@@ -1831,7 +1732,6 @@ impl NativeVector {
                 self.input_dim
             },
             enc: self.enc,
-            metric: super::GraphMetric::Cosine,
             m: self.m,
             uid: self.uid,
             serial: self.serial.load(AOrd::Relaxed),
@@ -2133,35 +2033,11 @@ impl PendingVectorRestore {
             nv
         } else {
             let nv = self.empty_index()?;
-            let threads = std::thread::available_parallelism()
-                .map_or(1, usize::from)
-                .min(8)
-                .min(self.rows.len().div_ceil(4096))
-                .max(1);
             let index = nv.graph()?;
-            let build = |part: usize| -> io::Result<()> {
-                for i in (part..self.rows.len()).step_by(threads) {
-                    index.insert(self.rows[i].0, &raw_to_encoded(self.enc, self.bytes(i))?)?;
-                }
+            crate::native::ann::build_rows(self.rows.len(), |i| {
+                index.insert(self.rows[i].0, &raw_to_encoded(self.enc, self.bytes(i))?)?;
                 Ok(())
-            };
-            if threads == 1 {
-                build(0)?;
-            } else {
-                std::thread::scope(|scope| -> io::Result<()> {
-                    let mut workers = Vec::new();
-                    for part in 1..threads {
-                        workers.push(scope.spawn(move || build(part)));
-                    }
-                    build(0)?;
-                    for worker in workers {
-                        worker
-                            .join()
-                            .map_err(|_| io::Error::other("vector rebuild worker failed"))??;
-                    }
-                    Ok(())
-                })?;
-            }
+            })?;
             nv
         };
         drop(self.raw);
@@ -2240,7 +2116,7 @@ impl PendingVectorRestore {
                 let slot = u32::from_le_bytes(h[..4].try_into().unwrap()) as usize;
                 let id = u64::from_le_bytes(h[4..12].try_into().unwrap());
                 let degree = u32::from_le_bytes(h[12..].try_into().unwrap()) as usize;
-                if slot >= UNBOUNDED_LOGICAL_CAP || degree > 4096 || (slot == 0) != (id == 0) {
+                if slot >= ann::CAPACITY || degree > 4096 || (slot == 0) != (id == 0) {
                     return Err(bad());
                 }
                 left = left.checked_sub(16 + degree as u64 * 4).ok_or_else(bad)?;

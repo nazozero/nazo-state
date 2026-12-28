@@ -510,3 +510,23 @@ fn streaming_threshold_and_high_rank_refreshes_keep_write_sync_reopen_bytes() ->
     }
     Ok(())
 }
+
+#[test]
+fn seeded_hash_preserves_blocks_and_all_tail_lengths() {
+    let bytes: Vec<_> = (0u8..=255).collect();
+    for (len, seed, expected) in [
+        (8, 0xffffffffffffffff, 0xc7fad390a45b488),
+        (9, 0x0, 0x3ca12618533c59af),
+        (10, 0xadc83b19, 0x8aa6e30521bee49b),
+        (11, 0xffffffffffffffff, 0xeaa51d6686f367ab),
+        (12, 0x0, 0x12091493574d6d4d),
+        (13, 0xadc83b19, 0xdc9fcbd915a93e3e),
+        (14, 0xffffffffffffffff, 0xd5ddc2dc96d38f39),
+        (15, 0x0, 0x9416c982407481ab),
+        (0, 0x0, 0x0),
+        (255, 0x0, 0x17b70076f516ce8f),
+        (256, 0xadc83b19, 0x595202c04f157049),
+    ] {
+        assert_eq!(hash64(&bytes[..len], seed), expected);
+    }
+}

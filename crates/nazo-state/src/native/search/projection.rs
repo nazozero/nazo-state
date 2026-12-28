@@ -10,10 +10,6 @@ pub(super) const SYNONYMS: usize = u32::MAX as usize;
 pub(super) const METADATA: usize = SYNONYMS - 1;
 const MAX: usize = 8 * 1024 * 1024;
 
-pub(super) fn is_projection(raw: &[u8]) -> bool {
-    raw.starts_with(MAGIC)
-}
-
 /// These values came from a stored document, not fresh client input. Applying
 /// the client JSON parser again can round an already represented f64 by one ULP.
 pub(super) fn json_values(raw: &[u8]) -> io::Result<Vec<Value>> {
@@ -76,10 +72,8 @@ pub(super) fn metadata(value: &[u8]) -> io::Result<Metadata<'_>> {
 }
 
 pub(super) fn admitted(raw: &[u8]) -> io::Result<bool> {
-    if !is_projection(raw) {
-        return Ok(true);
-    }
-    for column in columns(raw)? {
+    let (_, columns) = decode(raw)?;
+    for column in columns {
         if column.index == METADATA {
             return Ok(metadata(column.value)?.admitted);
         }
@@ -87,8 +81,8 @@ pub(super) fn admitted(raw: &[u8]) -> io::Result<bool> {
     Ok(true)
 }
 
-pub(super) fn columns(mut raw: &[u8]) -> io::Result<Vec<Column<'_>>> {
-    indexing_options(raw)?;
+pub(super) fn decode(mut raw: &[u8]) -> io::Result<(IndexingOptions, Vec<Column<'_>>)> {
+    let options = indexing_options(raw)?;
     raw = &raw[MAGIC.len() + 8..];
     let mut columns = Vec::new();
     while !raw.is_empty() {
@@ -110,10 +104,10 @@ pub(super) fn columns(mut raw: &[u8]) -> io::Result<Vec<Column<'_>>> {
         });
         raw = &tail[size..];
     }
-    Ok(columns)
+    Ok((options, columns))
 }
 
-pub(super) fn indexing_options(raw: &[u8]) -> io::Result<IndexingOptions> {
+fn indexing_options(raw: &[u8]) -> io::Result<IndexingOptions> {
     let header = raw
         .strip_prefix(MAGIC)
         .and_then(|raw| raw.get(..8))
@@ -144,25 +138,74 @@ fn append(out: &mut Vec<u8>, index: usize, value: &[u8], expires: Option<u64>) -
     Ok(())
 }
 
-/// Hash values retain only columns read by this schema. JSON paths retain only
-/// their matched values, so unrelated subtrees are never mirrored in the index.
-pub(super) fn capture(
-    schema: &Schema,
-    key: &[u8],
-    raw: &[u8],
-    now: u64,
-    options: IndexingOptions,
-) -> io::Result<Vec<u8>> {
-    capture_from(schema, key, Source::Encoded(raw), now, options)
-}
-
 #[derive(Clone, Copy)]
 pub(super) enum Source<'a> {
     Encoded(&'a [u8]),
     LiveHash(&'a dyn crate::native::HashView),
 }
 
-pub(super) fn capture_from(
+// A single, untimed HASH vector moves with its owner. Keep the field name
+// (which can differ from its alias) and the capture settings in the posting.
+// Resolve it only inside the same read cut as the posting.
+const HASH_VECTOR: &[u8] = b"FV\x01";
+pub(super) fn posting(
+    schema: &Schema,
+    key: &[u8],
+    source: Source<'_>,
+    now: u64,
+    options: IndexingOptions,
+) -> io::Result<Vec<u8>> {
+    let mut raw = capture_from(schema, key, source, now, options)?;
+    if schema.source == DocumentKind::Hash
+        && let [field] = schema.fields.as_slice()
+        && matches!(field.kind, FieldKind::Vector(_))
+        && field.source.len() + 32 < raw.len()
+        && let [
+            Column {
+                index: 0,
+                expires: None,
+                ..
+            },
+        ] = decode(&raw)?.1.as_slice()
+    {
+        raw.truncate(MAGIC.len() + 8);
+        raw[..MAGIC.len()].copy_from_slice(HASH_VECTOR);
+        raw.extend_from_slice(&field.source);
+    }
+    Ok(raw)
+}
+
+pub(super) fn is_reference(raw: &[u8]) -> bool {
+    raw.starts_with(HASH_VECTOR)
+}
+
+pub(super) fn resolve<'a>(
+    raw: &mut Vec<u8>,
+    source: impl FnOnce() -> Option<&'a [u8]>,
+) -> io::Result<()> {
+    let Some(tail) = raw.strip_prefix(HASH_VECTOR) else {
+        return Ok(());
+    };
+    let field = tail.get(8..).ok_or_else(corrupt)?;
+    let mut value = None;
+    if let Some(hash @ [super::super::ESC, b'h' | b'H' | b'e' | b'E', ..]) = source() {
+        super::super::visit_hash_fields(hash, 0, |name, bytes, _| {
+            if name == field {
+                value = Some(bytes);
+            }
+            Ok(())
+        })?;
+    }
+    raw.truncate(MAGIC.len() + 8);
+    raw[..MAGIC.len()].copy_from_slice(MAGIC);
+    if let Some(value) = value {
+        append(raw, 0, value, None)?;
+    }
+    Ok(())
+}
+
+/// Capture only the columns or JSON path matches used by this schema.
+fn capture_from(
     schema: &Schema,
     key: &[u8],
     source: Source<'_>,

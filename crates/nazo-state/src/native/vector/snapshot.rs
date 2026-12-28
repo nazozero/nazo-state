@@ -1,6 +1,6 @@
 //! Lossless interchange of a vector graph without re-quantizing its members.
 use super::{
-    GraphMetric, MAX_SET_BYTES, MAX_VECTOR_DIMENSIONS, Quantization, VectorInfo, corrupt,
+    MAX_SET_BYTES, MAX_VECTOR_DIMENSIONS, Quantization, VectorInfo, corrupt,
     encoding::Embedding,
     graph::{Config, Node, View, pack_snapshot},
     random,
@@ -37,11 +37,7 @@ pub struct VectorSnapshot<'a>(View<'a>);
 
 impl<'a> VectorSnapshot<'a> {
     pub fn open(raw: &'a [u8]) -> io::Result<Self> {
-        let view = View::open(raw)?;
-        if view.config.metric != GraphMetric::Cosine {
-            return Err(corrupt());
-        }
-        Ok(Self(view))
+        View::open(raw).map(Self)
     }
 
     pub fn config(&self) -> VectorSnapshotConfig<'a> {
@@ -196,7 +192,6 @@ pub fn encode_vector_snapshot(
             dim: config.dimensions,
             input_dim: config.input_dimensions,
             enc: config.encoding,
-            metric: GraphMetric::Cosine,
             m: config.m,
             uid: random() >> 1,
             serial: nodes.iter().map(|n| n.id).max().unwrap_or(0),
@@ -275,7 +270,6 @@ pub fn encode_vector_snapshot(
         dim: config.dimensions,
         input_dim: config.input_dimensions,
         enc: config.encoding,
-        metric: GraphMetric::Cosine,
         m: config.m,
         uid: random() >> 1,
         serial: ids.iter().copied().max().unwrap_or(0),

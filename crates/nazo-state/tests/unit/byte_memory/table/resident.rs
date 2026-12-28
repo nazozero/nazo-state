@@ -395,6 +395,38 @@ fn failed_publish_keeps_the_predecessor() {
     });
     assert_eq!(c.scard(k).unwrap(), 257);
 }
+fn assert_charges(db: &ByteStore, key: &[u8]) {
+    db.shrink_to_fit();
+    let before = db.memory_usage();
+    let rows = db.shards[0].table.read();
+    assert_eq!(
+        rows.heap.allocated,
+        rows.heap
+            .rows
+            .iter()
+            .fold(super::super::Footprint::default(), |a, r| a + r
+                .body
+                .footprint())
+    );
+    assert_eq!(
+        rows.long.allocated,
+        rows.long
+            .rows
+            .iter()
+            .fold(super::super::Footprint::default(), |a, r| a + r
+                .body
+                .footprint())
+    );
+    drop(rows);
+    let raw = db.get_owned(key);
+    assert_eq!(
+        before.payload_bytes,
+        raw.as_ref().map_or(0, |v| v.len() + key.len())
+    );
+    db.shrink_to_fit();
+    assert_eq!(db.memory_usage().allocated_bytes, before.allocated_bytes);
+}
+
 #[test]
 fn native_charges_follow_growth_images_and_retirement() {
     for key in [b"k".as_slice(), b"packed key longer than 16"] {
@@ -409,35 +441,7 @@ fn native_charges_follow_growth_images_and_retirement() {
             } else {
                 api.srem(key, &xs[i..]).unwrap();
             }
-            db.shrink_to_fit();
-            let before = db.memory_usage();
-            let rows = db.shards[0].table.read();
-            assert_eq!(
-                rows.heap.allocated,
-                rows.heap
-                    .rows
-                    .iter()
-                    .fold(super::super::Footprint::default(), |a, r| a + r
-                        .body
-                        .footprint())
-            );
-            assert_eq!(
-                rows.long.allocated,
-                rows.long
-                    .rows
-                    .iter()
-                    .fold(super::super::Footprint::default(), |a, r| a + r
-                        .body
-                        .footprint())
-            );
-            drop(rows);
-            let raw = db.get_owned(key);
-            assert_eq!(
-                before.payload_bytes,
-                raw.as_ref().map_or(0, |v| v.len() + key.len())
-            );
-            db.shrink_to_fit();
-            assert_eq!(db.memory_usage().allocated_bytes, before.allocated_bytes);
+            assert_charges(&db, key);
         }
     }
 }
@@ -660,4 +664,43 @@ fn rebuilding_inactive_indexes_does_not_serialize_resident_values() {
             Some(true)
         );
     }
+}
+
+#[test]
+fn resident_edits_preserve_charges_and_protection_across_bucket_boundaries() -> io::Result<()> {
+    for len in [16, 17] {
+        let key = &b"12345678901234567"[..len];
+        for kind in ["hash", "scores", "list"] {
+            let db = ByteStore::new(1);
+            let api = Native::new(&db);
+            for i in 0u32..512 {
+                let name = i.to_be_bytes();
+                match kind {
+                    "hash" => api.hset(key, &name, &[b'x'; 64])?,
+                    "scores" => api.zadd(key, &name, f64::from(i))?,
+                    _ => api.lpush(key, &[&name])?,
+                };
+                if i == 0 {
+                    api.set_no_evict(key, true)?;
+                }
+                if matches!(i, 63 | 127 | 511) {
+                    assert_charges(&db, key);
+                    assert_eq!(api.no_evict(key)?, Some(true));
+                }
+            }
+            for i in (0u32..512).rev() {
+                let name = i.to_be_bytes();
+                match kind {
+                    "hash" => assert_eq!(api.hdel(key, &[&name])?, 1),
+                    "scores" => assert_eq!(api.zrem(key, &[&name])?, 1),
+                    _ => assert_eq!(api.lpop(key)?.as_deref(), Some(name.as_slice())),
+                }
+                if matches!(i, 128 | 64 | 63 | 1 | 0) {
+                    assert_charges(&db, key);
+                    assert_eq!(api.no_evict(key)?, (i > 0).then_some(true));
+                }
+            }
+        }
+    }
+    Ok(())
 }

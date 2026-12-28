@@ -158,3 +158,58 @@ fn embedded_reply_state_keeps_pushes_and_advances_skip_after_exec() {
     );
     assert_eq!(client.command(&[b"PING"]).unwrap(), b"+PONG\r\n");
 }
+
+#[test]
+fn deferred_replies_keep_their_position_and_protocol_across_hello() {
+    let store = ByteStore::new(2);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let list: &[&[u8]] = &[b"MODULE", b"LIST"];
+    let before = client.command(list).unwrap();
+    client.command(&[b"MULTI"]).unwrap();
+    client.command(list).unwrap();
+    client.command(&[b"HELLO", b"3"]).unwrap();
+    client.command(list).unwrap();
+    client.command(&[b"PING"]).unwrap();
+    let reply = client.command(&[b"EXEC"]).unwrap();
+    let after = client.command(list).unwrap();
+    assert!(
+        reply.starts_with(&[b"*4\r\n".as_slice(), &before, b"%"].concat()),
+        "{reply:?}"
+    );
+    assert!(reply.ends_with(&[after.as_slice(), b"+PONG\r\n"].concat()));
+
+    client.command(&[b"MULTI"]).unwrap();
+    client.command(&[b"CLIENT", b"REPLY", b"OFF"]).unwrap();
+    client.command(list).unwrap();
+    client.command(&[b"CLIENT", b"REPLY", b"ON"]).unwrap();
+    client.command(&[b"PING"]).unwrap();
+    assert_eq!(
+        client.command(&[b"EXEC"]).unwrap(),
+        b"*4\r\n+OK\r\n+PONG\r\n"
+    );
+}
+
+#[test]
+fn discarded_or_conflicted_exec_does_not_run_client_kill() {
+    let store = ByteStore::new(2);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let mut peer = runtime.connect(RespVersion::Resp2);
+    let line = peer.command(&[b"CLIENT", b"ID"]).unwrap();
+    let id = &line[1..line.len() - 2];
+    let kill = &[b"CLIENT".as_slice(), b"KILL", b"ID", id];
+    for discard in [true, false] {
+        client.command(&[b"WATCH", b"k"]).unwrap();
+        client.command(&[b"MULTI"]).unwrap();
+        assert_eq!(client.command(kill).unwrap(), b"+QUEUED\r\n");
+        if discard {
+            assert_eq!(client.command(&[b"DISCARD"]).unwrap(), b"+OK\r\n");
+        } else {
+            peer.command(&[b"SET", b"k", b"value"]).unwrap();
+            assert_eq!(client.command(&[b"EXEC"]).unwrap(), b"*-1\r\n");
+        }
+        assert_eq!(peer.command(&[b"PING"]).unwrap(), b"+PONG\r\n");
+    }
+    assert_eq!(client.command(kill).unwrap(), b":1\r\n");
+}

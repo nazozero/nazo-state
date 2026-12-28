@@ -51,7 +51,8 @@ build. Use WAL files without vector records for portable recovery.
 ### Linux 32-bit server
 
 The `linux-armv7` (hard-float) and `linux-i686` release archives use glibc,
-jemalloc, TLS and the same server defaults as 64-bit Linux except Vector Sets.
+jemalloc, TLS and the same server defaults as 64-bit Linux except Vector Sets and Search (FT.*).
+Both features require DiskANN, which only builds on 64-bit hosts.
 Use the matching archive or install the target standard library and GNU cross
 compiler, configure Cargo's target linker and run one of these commands.
 
@@ -61,9 +62,9 @@ python3 -B tools/pgo/release.py --single-tls --target i686-unknown-linux-gnu
 ```
 
 For direct Cargo builds of `nazo-state-server` use
-`--no-default-features --features server-jemalloc,replication,cluster,sentinel,timeseries,probabilistic,json,search,tls`.
+`--no-default-features --features server-jemalloc,replication,cluster,sentinel,timeseries,probabilistic,json,tls`.
 The release network backend is epoll. The optional io-uring crate has no
-prebuilt bindings for these targets. Keep vector data out of shared stores,
+prebuilt bindings for these targets. Keep Vector Sets and search indexes out of shared stores,
 backups and replication streams when mixing 32-bit and 64-bit servers.
 
 ### Cross-platform recovery

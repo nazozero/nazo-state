@@ -1,4 +1,5 @@
-use super::{Bytes, Instant, Operation, PersistentStore, WalOp, absolute_deadline, invalid};
+use super::wire::{Deadline, write_deadline};
+use super::{Bytes, Instant, Operation, PersistentStore, WalOp, invalid};
 use crate::{ByteStore, byte_memory::MemberEdit};
 use std::io;
 
@@ -16,14 +17,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         if after == 0 {
             return Ok(Operation::Delete { key });
         }
-        let expires_at = if let Some(at) = at {
-            let (wall, mono) = self.times()?;
-            if at <= mono {
-                return Ok(Operation::Delete { key });
-            }
-            absolute_deadline(Some(at), wall, mono)?
-        } else {
-            None
+        let Deadline::Live(expires_at) = write_deadline(at, || self.times())? else {
+            return Ok(Operation::Delete { key });
         };
         Ok(Operation::SequenceDelta {
             key,
@@ -45,16 +40,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             if edits.is_empty() && group.renew.is_none() {
                 continue;
             }
-            let expires_at = match deadline {
-                None => None,
-                Some(at) => {
-                    let (wall, mono) = self.times()?;
-                    if at <= mono {
-                        ops.push(Operation::Delete { key: Bytes(key) });
-                        continue;
-                    }
-                    super::absolute_deadline(Some(at), wall, mono)?
-                }
+            let Deadline::Live(expires_at) = write_deadline(deadline, || self.times())? else {
+                ops.push(Operation::Delete { key: Bytes(key) });
+                continue;
             };
             // Replay may already have discarded the old, now expired
             // predecessor. Ordinary recovery resolves Renew before any
@@ -101,14 +89,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         delta: &[MemberEdit<'_>],
         deadline: Option<Instant>,
     ) -> io::Result<()> {
-        let expires_at = if let Some(at) = deadline {
-            let (wall, mono) = self.times()?;
-            if at <= mono {
-                return self.append(&[Operation::Delete { key: Bytes(key) }]);
-            }
-            super::absolute_deadline(Some(at), wall, mono)?
-        } else {
-            None
+        let Deadline::Live(expires_at) = write_deadline(deadline, || self.times())? else {
+            return self.append(&[Operation::Delete { key: Bytes(key) }]);
         };
         let records: smallvec::SmallVec<[_; 1]> = delta
             .iter()

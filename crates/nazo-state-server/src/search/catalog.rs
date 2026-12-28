@@ -74,6 +74,14 @@ impl Idle {
 }
 
 impl State {
+    // A temporary index can require expiry or an idle deadline update.
+    pub(super) fn current(&self, db: &impl Engine) -> io::Result<bool> {
+        if !self.idle.is_empty() || !self.pending_scans.is_empty() {
+            return Ok(false);
+        }
+        db.index_projection_get(CATALOG, |raw| raw == self.image.as_deref())
+    }
+
     pub fn reload(&mut self, db: &impl Engine) -> io::Result<()> {
         let stale = db.index_projection_get(CATALOG, |raw| {
             (raw != self.image.as_deref()).then(|| raw.map(<[u8]>::to_vec))
@@ -108,7 +116,7 @@ impl State {
                 let replacement = if unchanged {
                     None
                 } else {
-                    Some(SearchIndex::new(schema)?)
+                    Some(SearchIndex::with_content_loader(schema)?)
                 };
                 if prepared.insert(name, replacement).is_some() {
                     return Err(invalid("ERR duplicate index in search catalog"));

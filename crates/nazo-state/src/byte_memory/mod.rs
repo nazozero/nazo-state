@@ -39,7 +39,7 @@ pub use access::{
 mod reuse;
 mod usage;
 pub use usage::MemoryUsage;
-#[cfg(feature = "vector")]
+#[cfg(any(feature = "vector", feature = "search"))]
 pub(crate) use usage::Totals;
 pub(crate) use usage::{TableLock, TableWrite};
 mod clock;
@@ -204,7 +204,7 @@ impl ByteStore {
             access: Default::default(),
             reclaim_pending: AtomicBool::new(false),
             #[cfg(feature = "search")]
-            search: Default::default(),
+            search: crate::native::search::order::Cache::new(totals.clone()),
             #[cfg(not(feature = "search"))]
             opaque_search: AtomicBool::new(false),
             shards: (0..n)

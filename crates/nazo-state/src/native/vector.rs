@@ -13,7 +13,7 @@ use super::{Change, MAX_VECTOR_DIMENSIONS, Native, NativeBackend, corrupt, inval
 pub use encoding::Quantization;
 use encoding::{Embedding, Quantization as Encoding, project};
 pub use filter::VectorFilter;
-use graph::{Config, Node, Update, View, pack};
+use graph::{Config, Node, Update, View};
 pub use snapshot::{
     VectorSnapshot, VectorSnapshotConfig, VectorSnapshotNode, encode_vector_snapshot,
 };
@@ -25,13 +25,6 @@ use std::{
 
 const VECTOR: u8 = b'v';
 const MAX_SET_BYTES: usize = 64 * 1024 * 1024;
-#[derive(Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
-pub(super) enum GraphMetric {
-    Cosine,
-    L2,
-    Ip,
-}
 const DEFAULT_M: usize = 16;
 
 #[derive(Clone, Copy)]
@@ -174,7 +167,6 @@ fn new_config(vector: &[f32], opt: VectorAdd<'_>) -> Config {
             0
         },
         enc: opt.quantization,
-        metric: GraphMetric::Cosine,
         m: opt.m,
         uid: random() >> 1,
         serial: 0,
@@ -242,16 +234,6 @@ impl<B: NativeBackend> Native<B> {
         vector: &[f32],
         opt: VectorAdd<'_>,
     ) -> io::Result<bool> {
-        self.vadd_metric(key, member, vector, opt, GraphMetric::Cosine)
-    }
-    pub(super) fn vadd_metric(
-        &self,
-        key: &[u8],
-        member: &[u8],
-        vector: &[f32],
-        opt: VectorAdd<'_>,
-        metric: GraphMetric,
-    ) -> io::Result<bool> {
         check_dims(vector)?;
         if !(4..=4096).contains(&opt.m) {
             return Err(invalid("ERR invalid M"));
@@ -265,8 +247,7 @@ impl<B: NativeBackend> Native<B> {
         if member.len() > MAX_SET_BYTES || opt.attr.is_some_and(|v| v.len() > MAX_SET_BYTES) {
             return Err(invalid("ERR vector set limit exceeded"));
         }
-        if metric == GraphMetric::Cosine
-            && let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
+        if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
             && let Some(added) = vb.vec_vadd(key, member, vector, opt)?
         {
             return Ok(added);
@@ -277,7 +258,6 @@ impl<B: NativeBackend> Native<B> {
                 .as_ref()
                 .map(|v| v.config)
                 .unwrap_or_else(|| new_config(vector, opt));
-            c.metric = metric;
             if c.enc != opt.quantization {
                 return Err(invalid(
                     "ERR asked quantization mismatch with existing vector set",
@@ -314,18 +294,16 @@ impl<B: NativeBackend> Native<B> {
             // A mixed transaction can create a set through the byte backend.
             // Publish the same logical image used by COPY so the next resident
             // operation can promote it without inheriting a packed graph.
-            if view.is_none() && metric == GraphMetric::Cosine {
+            let Some(view) = view else {
                 c.serial = 1;
                 let attr = opt.attr.filter(|a| !a.is_empty());
                 c.attrs = usize::from(attr.is_some());
                 let mut image = graph::LogicalImage::new(c, 1, opt.ef)?;
                 image.push(1, member, attr, &embedding)?;
                 return Ok((Change::set(image.finish()), true));
-            }
-            let existing = view.as_ref().map(|v| v.find(member)).transpose()?.flatten();
-            let old = existing
-                .map(|id| view.as_ref().unwrap().row(id))
-                .transpose()?;
+            };
+            let existing = view.find(member)?;
+            let old = existing.map(|id| view.row(id)).transpose()?;
             let attr = match &old {
                 None => opt.attr,
                 Some(n) => match opt.attr {
@@ -333,21 +311,17 @@ impl<B: NativeBackend> Native<B> {
                     Some(v) => (!v.is_empty()).then_some(v),
                 },
             };
-            if let Some(v) = &view
-                && v.logical_ef.is_some()
-            {
-                let image = v.edit_logical(member, existing, Some(&embedding), attr)?;
+            if view.logical_ef.is_some() {
+                let image = view.edit_logical(member, existing, Some(&embedding), attr)?;
                 return Ok((Change::set(image), existing.is_none()));
             }
-            let id = existing.unwrap_or_else(|| view.as_ref().map_or(0, |v| v.count));
+            let id = existing.unwrap_or(view.count);
             let level = old.as_ref().map_or_else(
                 || ((random().trailing_zeros() / 2) as usize).min(15),
                 |n| n.level,
             );
             let mut links = vec![Vec::new(); level + 1];
-            if let Some(view) = &view
-                && view.count != 0
-            {
+            if view.count != 0 {
                 let mut entry = view.descend(&embedding, level)?;
                 for layer in (0..=level.min(c.max_level)).rev() {
                     let found =
@@ -367,12 +341,7 @@ impl<B: NativeBackend> Native<B> {
                 embedding,
                 links,
             };
-            let image = if let Some(v) = view {
-                Update::new(v).put(id, node)?
-            } else {
-                c.serial = 1;
-                pack(c, &[node])?
-            };
+            let image = Update::new(view).put(id, node)?;
             Ok((Change::set(image), existing.is_none()))
         })
     }
@@ -616,6 +585,11 @@ impl<B: NativeBackend> Native<B> {
                 "ERR '-' can only be used as first argument, '+' only as second",
             ));
         }
+        if count == 0 {
+            // Resolve type, expiry and staged edits without visiting any names.
+            self.vcard(key)?;
+            return Ok(Vec::new());
+        }
         if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
             && let Some(res) = vb.vec_vrange(key, start, end, count)?
         {
@@ -745,16 +719,12 @@ impl<B: NativeBackend> Native<B> {
             let mut best = BinaryHeap::new();
             let mut collect = |id: usize, rank: u32| -> io::Result<()> {
                 let row = v.row(id)?;
-                let distance = if c.metric == GraphMetric::Cosine {
-                    let bits = if rank & (1 << 31) == 0 {
-                        !rank
-                    } else {
-                        rank ^ (1 << 31)
-                    };
-                    -f32::from_bits(bits)
+                let bits = if rank & (1 << 31) == 0 {
+                    !rank
                 } else {
-                    c.enc.distance(c.dim, &q, &row.embedding)
+                    rank ^ (1 << 31)
                 };
+                let distance = -f32::from_bits(bits);
                 if f64::from(distance) / 2.0 > opt.epsilon {
                     return Ok(());
                 }

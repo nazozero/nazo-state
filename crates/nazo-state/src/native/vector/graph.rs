@@ -31,7 +31,6 @@ pub(super) struct Config {
     pub dim: usize,
     pub input_dim: usize,
     pub enc: Encoding,
-    pub metric: super::GraphMetric,
     pub m: usize,
     pub uid: u64,
     pub serial: u64,
@@ -42,42 +41,18 @@ pub(super) struct Config {
 
 impl Config {
     pub(super) fn rank(self, a: &Embedding<'_>, b: &Embedding<'_>) -> u32 {
-        match self.metric {
-            super::GraphMetric::Cosine => {
-                let score = -self.enc.distance(self.dim, a, b);
-                let bits = score.to_bits();
-                if score.is_sign_negative() {
-                    !bits
-                } else {
-                    bits ^ (1 << 31)
-                }
-            }
-            metric => {
-                // FT graph vectors use FP32. Recover the coordinates for the
-                // metric while preserving order for negative inner products.
-                let raw = a
-                    .data
-                    .as_chunks::<4>()
-                    .0
-                    .iter()
-                    .zip(b.data.as_chunks::<4>().0)
-                    .map(|(&x, &y)| (f32::from_le_bytes(x) * a.l2, f32::from_le_bytes(y) * b.l2));
-                let score = if metric == super::GraphMetric::L2 {
-                    -raw.map(|(x, y)| (x - y) * (x - y)).sum::<f32>()
-                } else {
-                    raw.map(|(x, y)| x * y).sum()
-                };
-                let bits = score.to_bits();
-                if score.is_sign_negative() {
-                    !bits
-                } else {
-                    bits ^ (1 << 31)
-                }
-            }
+        let score = -self.enc.distance(self.dim, a, b);
+        let bits = score.to_bits();
+        if score.is_sign_negative() {
+            !bits
+        } else {
+            bits ^ (1 << 31)
         }
     }
 }
 
+// Imported graphs preserve their explicit links and optional projection.
+const PACKED: u8 = 0x80;
 // Logical images have encoded rows but no HNSW edges. The native backend
 // rebuilds derived edges when the owning key is first used.
 const LOGICAL: u8 = 0x83;
@@ -126,12 +101,9 @@ impl<'a> View<'a> {
         let input_dim = num(&mut d)?;
         let enc = Encoding::from_byte(take_array::<1>(&mut d)?[0])?;
         let format = take_array::<1>(&mut d)?[0];
-        let metric = match format {
-            0x80 | LOGICAL => super::GraphMetric::Cosine,
-            0x81 => super::GraphMetric::L2,
-            0x82 => super::GraphMetric::Ip,
-            _ => return Err(corrupt()),
-        };
+        if !matches!(format, PACKED | LOGICAL) {
+            return Err(corrupt());
+        }
         let m = num(&mut d)?;
         let uid = u64::from_le_bytes(take_array(&mut d)?);
         let serial = u64::from_le_bytes(take_array(&mut d)?);
@@ -171,7 +143,6 @@ impl<'a> View<'a> {
                 dim,
                 input_dim,
                 enc,
-                metric,
                 m,
                 uid,
                 serial,
@@ -336,8 +307,7 @@ impl<'a> View<'a> {
         Ok(self.config.rank(query, &row.embedding))
     }
 
-    /// Best-first search inside one HNSW layer. The rank kernel maps
-    /// each metric into an unsigned, higher-is-better ordering.
+    /// Best-first search inside one imported graph layer. Higher ranks are closer.
     pub fn search(
         &self,
         query: &Embedding<'_>,
@@ -457,12 +427,10 @@ fn directory(
     out.extend((c.dim as u32).to_le_bytes());
     out.extend((c.input_dim as u32).to_le_bytes());
     out.push(c.enc as u8);
-    // The high bit extends the original image without changing its row layout.
-    // Node identities and an optional imported projection survive graph edits.
     out.push(if logical_ef.is_some() {
         LOGICAL
     } else {
-        c.metric as u8 | 0x80
+        PACKED
     });
     out.extend((c.m as u32).to_le_bytes());
     out.extend(c.uid.to_le_bytes());
@@ -557,11 +525,6 @@ fn write_node(out: &mut Vec<u8>, node: &Node<'_>) -> io::Result<()> {
         return Err(invalid("ERR vector set limit exceeded"));
     }
     Ok(())
-}
-
-pub(super) fn pack(c: Config, nodes: &[Node<'_>]) -> io::Result<Vec<u8>> {
-    let ids: Vec<_> = (1..=nodes.len() as u64).collect();
-    pack_snapshot(c, nodes, None, &ids, false)
 }
 
 pub(super) fn pack_snapshot(

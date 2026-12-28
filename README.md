@@ -37,7 +37,7 @@ cargo build --release --locked -p nazo-state-server
 target/release/nazo-state-server 127.0.0.1:6380 128
 ```
 
-[Release archives](https://github.com/nazozero/nazo-state/releases) cover Linux (AMD64, ARM64, ARMv7 hard-float and i686), macOS and Windows (AMD64 and ARM64). On Linux choose the regular glibc build or the static `-musl` build. Both include TLS. The 32-bit builds omit Vector Sets. See [32-bit builds](docs/integration/embedded.md#linux-32-bit-server).
+[Release archives](https://github.com/nazozero/nazo-state/releases) cover Linux (AMD64, ARM64, ARMv7 hard-float and i686), macOS and Windows (AMD64 and ARM64). On Linux choose the regular glibc build or the static `-musl` build. Both include TLS. The 32-bit builds omit Vector Sets and Search (FT.*), which both require 64-bit DiskANN. See [32-bit builds](docs/integration/embedded.md#linux-32-bit-server).
 
 On Linux, run the [multi-platform container](docs/operations/reliability.md#container) on host loopback with `docker run --rm --network host ghcr.io/nazozero/nazo-state:latest`. It listens on port 6379. Bridge networking requires mutual TLS.
 
