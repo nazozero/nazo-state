@@ -42,8 +42,8 @@ void main() {
       final events = <int>[];
       var received = Completer<int>();
       n.subscribe<int>('room', events.add);
-      n('chat').subscribeShared<int>('room', events.add);
-      peer('chat').subscribeShared<int>('room', (v) => received.complete(v));
+      n('chat').subscribe<int>('room', events.add);
+      peer('chat').subscribe<int>('room', (v) => received.complete(v));
       expect(await n('chat').publish('room', 3), 1);
       expect(await received.future, 3);
       expect(events, [3]);

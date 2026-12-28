@@ -53,19 +53,106 @@ void main() {
   });
 
   for (final background in [false, true]) {
+    test('paused reader cannot overflow a peer ($background)', () async {
+      final db = await NazoState.open(NazoOptions(background: background));
+      addTearDown(db.close);
+      final stream = db.subscribe<Uint8List>('files');
+      final errors = <Object>[];
+      final done = Completer<void>();
+      var buffered = 0;
+      final slow = stream.listen(
+        (_) => buffered++,
+        onError: errors.add,
+        onDone: done.complete,
+      );
+      slow.pause();
+      final fast = StreamIterator(stream);
+      final chunk = Uint8List(600 * 1024);
+      for (var i = 0; i < 3; i++) {
+        final next = fast.moveNext();
+        chunk.first = i;
+        expect(await db.publish('files', chunk), 1);
+        expect(await next, isTrue);
+        expect(fast.current.first, i);
+      }
+      await fast.cancel();
+      expect(await db.publish('files', chunk), 0);
+      final replacement = stream.first;
+      slow.resume();
+      await done.future;
+      expect(buffered, 1);
+      expect(errors.single, isA<StateError>());
+      expect(await db.publish('files', chunk), 1);
+      expect((await replacement).first, 2);
+    });
+
+    test('reentrant membership and decode errors ($background)', () async {
+      final db = await NazoState.open(NazoOptions(background: background));
+      addTearDown(db.close);
+      final stream = db.subscribe<int>('n');
+      final Function invalidHandler = () {};
+      expect(
+        () => stream.listen(null, onError: invalidHandler),
+        throwsArgumentError,
+      );
+      expect(await db.publish('n', 0), 0);
+      final changes = <int>[];
+      final joined = Completer<void>();
+      late StreamSubscription<int> second;
+      late Future<int> next;
+      final first = stream.listen((value) {
+        changes.add(value);
+        unawaited(second.cancel());
+        next = stream.first;
+        joined.complete();
+      });
+      second = stream.listen(changes.add);
+      await db.publish('n', 1);
+      await joined.future;
+      await first.cancel();
+      await db.publish('n', 2);
+      expect(await next, 2);
+      expect(changes, [1]);
+      final bad = expectLater(stream.first, throwsFormatException);
+      final good = stream.handleError((_) {}).first;
+      await db.publish('n', 'bad');
+      await bad;
+      expect(await db.publish('n', 3), 1);
+      expect(await good, 3);
+      expect(await db.publish('n', 4), 0);
+    });
+
+    test('independent readers get private bytes ($background)', () async {
+      final db = await NazoState.openScoped(
+        options: NazoOptions(background: background),
+      );
+      addTearDown(db.close);
+      final a = db.subscribe<Uint8List>('raw').first;
+      final b = db.subscribe<Uint8List>('raw').first;
+      final own = NazoContext();
+      final independent = Completer<Uint8List>();
+      own.subscribeIndependent<Uint8List>('raw', independent.complete);
+      expect(await db.publish('raw', Uint8List(1)), 2);
+      expect(await b, same(await a));
+      (await independent.future).first = 1;
+      expect((await a).first, 0);
+      await own.dispose();
+      expect(await db.publish('raw', Uint8List(1)), 0);
+    });
+
     test(
       'shared fan-out is lazy, typed and released on last cancel ($background)',
       () async {
         final db = await NazoState.open(NazoOptions(background: background));
         addTearDown(db.close);
-        final stream = db.subscribeShared<int>('users');
+        final stream = db.subscribe<int>('users');
         expect(await db.publish('users', 1), 0);
         final a = NazoContext(), b = NazoContext();
         final first = Completer<int>(), second = Completer<int>();
         a.listen(stream, first.complete);
-        b.listen(db.subscribeShared<int>('users'), second.complete);
-        final other = db.subscribeShared<String>('users').first;
-        final plain = db.subscribe<int>('users').first;
+        b.listen(db.subscribe<int>('users'), second.complete);
+        final other = db.subscribe<String>('users').first;
+        final plain = db.subscribeIndependent<int>('users').first;
         expect(await db.publish('users', 42), 3);
         expect(await other, '42');
         expect(await plain, 42);
@@ -271,7 +358,7 @@ void main() {
             final c = StreamIterator(db.subscribe('a'));
             final fa = a.moveNext(), fc = c.moveNext();
             expect(await db.publish('b', k), 0);
-            expect(await db.publish('a', k), 2);
+            expect(await db.publish('a', k), 1);
             expect(await fa, isTrue);
             expect(await fc, isTrue);
             expect(a.current, k);
@@ -314,7 +401,7 @@ void main() {
         test(
           'a slow subscriber fails without blocking other channels',
           () async {
-            final it = StreamIterator(db.subscribe('slow'));
+            final it = StreamIterator(db.subscribeIndependent('slow'));
             final first = it.moveNext();
             await db.publish('slow', k);
             expect(await first, isTrue);

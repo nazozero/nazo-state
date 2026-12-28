@@ -238,10 +238,10 @@ await messages.cancel();
 `watch<T>` emits a decoded KV snapshot on registration and on changes, with
 `null` for absence, deletion or expiry. For hashes, JSON or large values use
 `watchKey` for initial and subsequent invalidations without fetching a value.
-Refresh the view on each event. Fast updates can coalesce. These streams
-are single-subscription. A channel delivers ordered binary messages to its
-current subscribers and `publish` returns the delivery count. A slow subscriber
-can receive an error and disconnect. Use durable streams for replay.
+Refresh the view on each event. Fast updates can coalesce. Watch streams
+are single-subscription.
+Channel messages are ordered. A slow subscriber can receive an error and
+disconnect. Use durable streams for replay.
 The scope is the open database handle on native and in browser memory. Named
 OPFS handles for the same database also share notifications across tabs.
 
@@ -280,7 +280,7 @@ name, create a new controller to access its replacement.
 
 The mixin adds only `nazo`. Use `nazo.db` or `nazo('chat').db` for the complete
 handle API, including batches and search. Pass callbacks to `watch`,
-`subscribe` or `subscribeShared` to let the controller own the subscription.
+`subscribe` or `subscribeIndependent` to let the controller own the subscription.
 With a callback the stream is already listened to. Without one, use
 `nazo.listen(nazo.watch<User>('me').distinct(), onUser)` for managed
 transformations. A direct `.listen()` is yours to cancel.
@@ -295,12 +295,31 @@ scopes can be collected even when the listener is an owner method. Finalizers
 are best effort and have no deadline. A controller held by a cache or router
 stays live. A custom stream or zone that captures the owner can retain it too.
 
-Each `subscribe` has its own inbox and decoding. For read-only consumers,
-`subscribeShared<T>` joins one subscription per database, channel and type
-on listen. All listeners receive the same instance. The group counts once
-in `publish` and leaves on last cancellation. Paused broadcast listeners
-buffer in Dart. Use independent subscriptions for bounded backpressure or
-mutable values. Publishing a channel message does not change a watched key.
+By default, `subscribe<T>` joins a broadcast group on first listen. Within
+one database handle, listeners for the same channel and type receive the
+same decoded instance. Treat it as immutable, including byte arrays. A
+listener joins at Dart delivery time and can see an in-flight message.
+There is no replay. The last cancellation releases the backend subscription.
+`publish` counts backend deliveries, so a group counts once. Publishing does
+not affect a watched key.
+
+```dart
+nazo.subscribe<User>('users', updateProfile);
+nazo.subscribe<User>('users', updateBadge);
+nazo.subscribeIndependent<User>('users', editPrivateCopy);
+```
+
+The two shared callbacks above count once and the independent one counts
+separately. Use `subscribeIndependent<T>` for a separate inbox, decoder,
+or native pause backpressure. Its stream is single-subscription. The former
+`subscribeShared` is now `subscribe` on both the handle and the controller.
+
+A paused shared listener has a 1 MiB backlog budget, charged by encoded
+length plus 64 bytes per event, including errors. This limits queued input,
+not the heap size of decoded objects. On overflow it leaves the group.
+When resumed it receives already buffered events, a `StateError`, then done.
+Other listeners continue. The backend's own inbox limit still applies to
+the group. Slow synchronous callbacks can block the entire Dart isolate.
 
 ### Stream retention
 

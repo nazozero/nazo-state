@@ -42,10 +42,12 @@ Future<void> _checkTyped(NazoState db, NazoState peer) async {
   await db.set('visits', 40);
   check(await peer.increment('visits', 2) == 42, 'typed increment');
   final message = db.subscribe<_User>('users').first;
+  final duplicate = db.subscribe<_User>('users').first;
   // Complete registration on this port before publishing from the other.
   check(await db.get<int>(utf8.encode('visits')) == 42, 'typed counter');
   check(await peer.publish('users', const _User('Lin')) == 1, 'typed publish');
   check((await message).name == 'Lin', 'typed message');
+  check(identical(await message, await duplicate), 'shared decode');
 
   await db.set('samples', [1, 2.5]);
   final samples = (await db.get<List<double>>('samples'))!;

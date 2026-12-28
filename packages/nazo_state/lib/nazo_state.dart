@@ -240,20 +240,24 @@ final class NazoState {
     return _backend.watchKey(_snapshotKey(key));
   }
 
-  late final _shared = <(String, Type), Stream<Object>>{};
+  late final _shared = <(String, Type), _Channel<Object>>{};
 
-  /// One upstream subscription and one decoded instance per channel and type.
-  /// Treat values as immutable. Paused broadcast listeners buffer in Dart.
-  Stream<T> subscribeShared<T extends Object>(String channel) =>
-      _Shared<T>(this, channel);
-
+  /// Share one subscription and decoded value per handle, channel and type.
+  /// Treat messages (including byte arrays) as immutable.
   Stream<T> subscribe<T extends Object>(String channel) {
+    if (_closed) throw StateError('Database is closed');
+    return _Shared<T>(this, channel);
+  }
+
+  /// A separate inbox and decoder for each subscription.
+  Stream<T> subscribeIndependent<T extends Object>(String channel) {
     if (_closed) throw StateError('Database is closed');
     final stream = _backend.subscribe(channel);
     if (rawBytes<T>()) return stream as Stream<T>;
     return stream.map(_values.decode<T>);
   }
 
+  /// Returns the number of backend subscriptions, counting a shared group once.
   Future<int> publish<T extends Object>(String channel, T data) async {
     // A model adapter can close this handle while encoding the message.
     final bytes = _values.encode(data, borrow: borrowsInput(_backend));

@@ -64,8 +64,8 @@ Future<void> main() async {
     }
     final photo = (await db.watch<UserView>('用户-0-0').first)!.photo;
     if (photo!.length != 10000) throw 'watch';
-    final a = db.subscribeShared<UserView>('users').first;
-    final b = db.subscribeShared<UserView>('users').first;
+    final a = db.subscribe<UserView>('users').first;
+    final b = db.subscribe<UserView>('users').first;
     await db.publish('users', user);
     if (!identical(await a, await b) || (await b).rating != 4.5) throw 'shared';
     await db.set('partial', Uint8List(8)..first = 42);

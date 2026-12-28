@@ -55,10 +55,10 @@ final class NazoContext {
     void Function(T)? onData,
   ]) => _bind(db.subscribe<T>(channel), onData);
 
-  Stream<T> subscribeShared<T extends Object>(
+  Stream<T> subscribeIndependent<T extends Object>(
     String channel, [
     void Function(T)? onData,
-  ]) => _bind(db.subscribeShared<T>(channel), onData);
+  ]) => _bind(db.subscribeIndependent<T>(channel), onData);
 
   Stream<T> _bind<T>(Stream<T> stream, void Function(T)? onData) {
     if (onData != null) listen(stream, onData);
