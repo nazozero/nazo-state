@@ -127,6 +127,101 @@ void main() {
     },
   );
 
+  test('a decoding error cannot expose writable transaction bytes', () async {
+    final db = await NazoState.open();
+    addTearDown(db.close);
+    await db.set('read', Uint8List.fromList([255]));
+    await db.transaction((tx) async {
+      tx.set('write', 'bad');
+      for (final key in ['read', 'write']) {
+        try {
+          await tx.get<_User>(key);
+          fail('Accepted invalid JSON');
+        } on FormatException catch (error) {
+          if (error.source case Uint8List bytes) {
+            expect(() => bytes[0] = 65, throwsUnsupportedError);
+          }
+        }
+      }
+    });
+    expect(await db.get<Uint8List>('read'), [255]);
+    expect(await db.get<String>('write'), 'bad');
+  });
+
+  for (final background in [false, true]) {
+    test('independent large read snapshots, background=$background', () async {
+      final db = await NazoState.open(NazoOptions(background: background));
+      addTearDown(db.close);
+      final a = Uint8List(64 * 1024)..first = 1;
+      final b = Uint8List(256 * 1024)..last = 2;
+      await db.setMany([('a', a), ('b', b)]);
+      final watched = await db.watch<Uint8List>('b').first;
+      final message = db.subscribe<Uint8List>('bytes').first;
+      expect(await db.publish('bytes', b), 1);
+      final delivered = await message;
+      final first = db.get<Uint8List>('a');
+      final second = db.get<Uint8List>('b');
+      final batch = await db.getMany<Uint8List>(['b', 'b']);
+      final bytes = batch.first!.buffer.asUint8List();
+      bytes.fillRange(0, bytes.length, 0);
+      expect((await db.get<Uint8List>('b'))!.last, 2);
+      await db.close();
+      expect(await first, a);
+      expect(await second, b);
+      expect(batch.last, b);
+      expect(watched, b);
+      expect(delivered, b);
+    });
+  }
+
+  test('a model encoder can close the handle before publish', () async {
+    late NazoState db;
+    final adapter = NazoAdapter<_User>(
+      toJson: (user) {
+        unawaited(db.close());
+        return user.toJson();
+      },
+      fromJson: _User.fromJson,
+    );
+    db = await NazoState.open(NazoOptions(adapters: [adapter]));
+    addTearDown(db.close);
+    await expectLater(db.publish('users', _User('Ada', 1)), throwsStateError);
+  });
+
+  test('a reentrant model decoder preserves the rest of the batch', () async {
+    late NazoState db;
+    late Future<Uint8List?> nested;
+    final adapter = NazoAdapter<_User>(
+      toJson: (user) => user.toJson(),
+      fromJson: (json) {
+        if (json['name'] == 'Ada') nested = db.get<Uint8List>('blob');
+        return _User.fromJson(json);
+      },
+    );
+    db = await NazoState.open(NazoOptions(adapters: [adapter]));
+    addTearDown(db.close);
+    await db.set('blob', Uint8List(4096));
+    await db.setMany([('a', _User('Ada', 1)), ('b', _User('Ben', 2))]);
+    final users = await db.getMany<_User>(['a', 'b']);
+    expect(await nested, hasLength(4096));
+    expect(users.map((u) => u?.name), ['Ada', 'Ben']);
+  });
+
+  test('invalid UTF-8 errors retain no borrowed bytes', () async {
+    final db = await NazoState.open();
+    addTearDown(db.close);
+    final bad = Uint8List.fromList([65, 255, 66]);
+    await db.setMany([('bad', bad), ('good', utf8.encode('abc'))]);
+    try {
+      await db.get<String>('bad');
+      fail('Accepted invalid UTF-8');
+    } on FormatException catch (error) {
+      await db.get<Uint8List>('good');
+      await db.close();
+      expect(error.source, anyOf(isNull, equals(bad)));
+    }
+  });
+
   for (final mode in NazoMode.values) {
     test(
       '$mode typed values, messages, transaction snapshots and reopen',
@@ -184,6 +279,9 @@ void main() {
         expect(rows.map((u) => u?.points), [99, null, 99, 2]);
         await db.set('friends', [user, _User('Ben', 2)]);
         await db.set('tags', ['dart', 'rust']);
+        final large = _User('状态😀' * 14000, 42);
+        await db.set('large', large);
+        expect((await db.get<_User>('large'))!.name, large.name);
         await db.setJson('document', user);
         expect((await db.getJson<_User>('document'))!.points, 99);
         if (mode != NazoMode.memory) {

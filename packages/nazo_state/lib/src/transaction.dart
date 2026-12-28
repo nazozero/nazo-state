@@ -39,7 +39,9 @@ final class NazoTransaction {
         : await (edit.read ??= _db.get<Uint8List>(edit.key));
     if (value == null) return null;
     if (rawBytes<T>()) return Uint8List.fromList(value) as T;
-    return _db._values.decode<T>(value);
+    // A decoder may expose its input as FormatException.source. Keep both
+    // the expected bytes and staged edits immutable through that reference.
+    return _db._values.decode<T>(value.asUnmodifiableView());
   }
 
   void set<T extends Object>(Object key, T value, {Duration? ttl}) {

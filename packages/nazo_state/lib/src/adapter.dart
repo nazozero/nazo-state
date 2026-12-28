@@ -21,7 +21,8 @@ final class NazoAdapter<T extends Object> {
   Type get _listType => List<T>;
   Object _encode(Object value) => _toJson(value as T);
   T _decode(Object? json) => _fromJson(json as Map<String, dynamic>);
-  List<T> _decodeList(List values) => values.map<T>(_decode).toList();
+  List<T> _decodeList(List values) =>
+      List<T>.generate(values.length, (i) => _decode(values[i]));
 }
 
 Uint8List keyBytes(Object key) => switch (key) {
@@ -46,6 +47,9 @@ int _exactInt(int n) {
   }
   return n;
 }
+
+// Let the VM parse JSON from UTF-8 without constructing an intermediate String.
+final jsonBytes = utf8.decoder.fuse(json.decoder);
 
 final class ValueCodec {
   final Map<Type, NazoAdapter> _adapters;
@@ -91,8 +95,8 @@ final class ValueCodec {
       }
       return (bytes[0] == 1) as T;
     }
-    final text = utf8.decode(bytes);
     if (T == String) {
+      final text = utf8.decode(bytes);
       // The UTF-8 decoder consumes an initial BOM, but a KV string retains it.
       return (bytes.length >= 3 &&
                   bytes[0] == 0xef &&
@@ -102,11 +106,12 @@ final class ValueCodec {
               : text)
           as T;
     }
-    if (T == int) return _exactInt(int.parse(text, radix: 10)) as T;
-    if (T == double) return double.parse(text) as T;
-    if (T == num) return num.parse(text) as T;
-    if (T == DateTime) return DateTime.parse(text) as T;
-    return fromJson<T>(jsonDecode(text));
+    if (T == int)
+      return _exactInt(int.parse(utf8.decode(bytes), radix: 10)) as T;
+    if (T == double) return double.parse(utf8.decode(bytes)) as T;
+    if (T == num) return num.parse(utf8.decode(bytes)) as T;
+    if (T == DateTime) return DateTime.parse(utf8.decode(bytes)) as T;
+    return fromJson<T>(jsonBytes.convert(bytes));
   }
 
   T fromJson<T>(Object? json) {

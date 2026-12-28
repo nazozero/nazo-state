@@ -65,7 +65,8 @@ final class _Worker extends _Observable {
       }
       final (id, method, args) = message as (int, String, List<Uint8List>);
       try {
-        client.send((id, session.call(method, args), null));
+        // The borrowed reply stays live until the next request or close.
+        client.send((id, session.call(method, args, sending: true), null));
       } catch (error) {
         client.send((id, null, error));
       }

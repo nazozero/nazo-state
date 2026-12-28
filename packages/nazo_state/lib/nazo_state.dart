@@ -135,7 +135,7 @@ final class NazoState {
             ])
             as Uint8List?;
     if (bytes == null) return null;
-    final json = jsonDecode(utf8.decode(bytes));
+    final json = jsonBytes.convert(bytes);
     return json == null ? null : _values.fromJson<T>(json);
   }
 
@@ -198,9 +198,11 @@ final class NazoState {
     return stream.map(_values.decode<T>);
   }
 
-  Future<int> publish<T extends Object>(String channel, T data) {
-    if (_closed) return Future.error(StateError('Database is closed'));
-    return Future.sync(() => _backend.publish(channel, _values.encode(data)));
+  Future<int> publish<T extends Object>(String channel, T data) async {
+    // A model adapter can close this handle while encoding the message.
+    final bytes = _values.encode(data);
+    if (_closed) throw StateError('Database is closed');
+    return _backend.publish(channel, bytes);
   }
 
   /// Optimistic binary KV transaction. A conflict never retries the callback.

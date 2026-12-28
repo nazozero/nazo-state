@@ -119,6 +119,10 @@ For typed collections, read lists or String-keyed maps of String, int, double,
 num or bool, lists of registered models, or JSON shapes such as
 `Map<String, dynamic>`. JavaScript scalar int reads and writes require the safe
 integer range. For larger identifiers use strings, including inside JSON.
+Native reads return independent byte snapshots. Large values may use
+external memory managed by Dart. A returned value remains valid after
+overwriting its key or closing the database.
+
 Conversions run on the calling isolate. Pass already encoded bytes or run heavy
 object conversions in an application worker for large documents.
 

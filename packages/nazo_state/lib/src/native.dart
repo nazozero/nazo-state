@@ -59,6 +59,7 @@ final class _Session implements Finalizable {
   final _handle = native.nazo_new();
   final _input = malloc<Uint8>(8192);
   late final _bytes = _input.asTypedList(8192);
+  late final _inputData = ByteData.sublistView(_bytes);
   final void Function(int) ready;
   NativeCallable<_Ready>? _notify;
 
@@ -67,7 +68,7 @@ final class _Session implements Finalizable {
     _free.attach(this, _input.cast(), detach: this);
   }
 
-  Object? call(String method, List<Uint8List> args) {
+  Object? call(String method, List<Uint8List> args, {bool sending = false}) {
     if (_notify == null && method.startsWith('_')) {
       if (method == '_publish') return 0;
       _notify = NativeCallable<_Ready>.listener(ready)
@@ -83,7 +84,7 @@ final class _Session implements Finalizable {
     final input = small ? _input : malloc<Uint8>(size);
     try {
       final bytes = small ? _bytes : input.asTypedList(size);
-      final data = ByteData.sublistView(bytes);
+      final data = small ? _inputData : ByteData.sublistView(bytes);
       data.setUint32(0, method.length, Endian.little);
       var offset = 4;
       for (var i = 0; i < method.length; i++) {
@@ -98,10 +99,9 @@ final class _Session implements Finalizable {
         offset += part.length;
       }
       final reply = native.nazo_call(_handle, input, size);
-      final length = ByteData.sublistView(
-        reply.asTypedList(4),
-      ).getUint32(0, Endian.little);
-      return _Reader(reply.asTypedList(length)).read();
+      // Read the little-endian prefix without a second pair of typed views.
+      final length = reply[0] | reply[1] << 8 | reply[2] << 16 | reply[3] << 24;
+      return _Reader(reply.asTypedList(length), sending ? reply : null).read();
     } finally {
       if (!small) malloc.free(input);
     }
@@ -117,7 +117,8 @@ final class _Session implements Finalizable {
 }
 
 final class _Reader {
-  _Reader(this.bytes) : data = ByteData.sublistView(bytes);
+  _Reader(this.bytes, this.sendBuffer) : data = ByteData.sublistView(bytes);
+  final Pointer<Uint8>? sendBuffer;
   final Uint8List bytes;
   final ByteData data;
   int offset = 4;
@@ -131,6 +132,18 @@ final class _Reader {
   String _text() {
     final n = _length();
     return utf8.decode(Uint8List.sublistView(bytes, offset, offset += n));
+  }
+
+  Uint8List _largeBytes(int n) {
+    final start = offset;
+    offset += n;
+    // SendPort copies mutable data synchronously. Expose exactly this
+    // value to the port, never a view of the surrounding batch.
+    if (sendBuffer case final base?) {
+      return (base + start).asTypedList(n);
+    }
+    return malloc<Uint8>(n).asTypedList(n, finalizer: malloc.nativeFree)
+      ..setRange(0, n, bytes, start);
   }
 
   Object? read() {
@@ -147,8 +160,10 @@ final class _Reader {
         return i;
       case 4:
         final n = _length();
-        // The next call may reuse the native response buffer.
-        return bytes.sublist(offset, offset += n);
+        // Small snapshots are cheaper on the Dart heap. Large payloads
+        // cause frequent old-space collections when copied into it.
+        if (n < 128 * 1024) return bytes.sublist(offset, offset += n);
+        return _largeBytes(n);
       case 5:
         return _text();
       case 6:
