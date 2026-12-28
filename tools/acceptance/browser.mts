@@ -22,7 +22,7 @@ await using db = await NazoState.open("events", { encoding: "bytes", durability:
 const key = NazoState.utf8.encode("events");
 await db.set(key, key, 1000);
 const exists: NazoState.Reply = await db.command("exists", [key]);
-const count: NazoState.Reply = users.command("hlen", [key]);
+const fieldCount: NazoState.Reply = users.command("hlen", [key]);
 const result: typeof globalThis extends { window: unknown } ? Promise<string> : string =
     db.xadd(key, [key, key]);
 const id = await result;

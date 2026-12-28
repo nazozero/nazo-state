@@ -3410,8 +3410,8 @@
       "sha256": "01923a27a2568abe15db29f2971485cbe5eea897490e206e25d865e7e291341a"
     },
     "tools/acceptance/browser.mts": {
-      "bytes": 2102,
-      "sha256": "7507364cdb8a246af6c9c489d0c7fdae459ac9244c05c2953427a09d66a864f9"
+      "bytes": 2107,
+      "sha256": "770c01217a58dca8efed85ee8021e95af2a5b12d45460f81ea88b8872e1517ca"
     },
     "tools/acceptance/browser_recovery.py": {
       "bytes": 12127,
