@@ -1279,12 +1279,7 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
             )
         }
         #[cfg(feature = "search")]
-        self.replace_many_owned(
-            pairs
-                .iter()
-                .map(|(k, v)| (k.to_vec(), v.to_vec()))
-                .collect(),
-        )
+        self.replace_many_borrowed(pairs)
     }
     fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.ttl(key)

@@ -498,3 +498,76 @@ fn slot_directory_verifies_keys_and_recycles_all_points_of_a_document() {
             .is_empty()
     );
 }
+
+#[test]
+fn flat_tiles_keep_score_bits_across_holes_reuse_and_filtered_reads() {
+    for precision in [
+        Precision::Float32,
+        Precision::Float16,
+        Precision::BFloat16,
+        Precision::Int8,
+        Precision::Uint8,
+        Precision::Float64,
+    ] {
+        for metric in [Metric::Cosine, Metric::Ip, Metric::L2] {
+            let field = VectorField {
+                algorithm: Algorithm::Flat,
+                metric,
+                precision,
+                dim: 101,
+                m: 8,
+                ef_build: 32,
+                ef_search: 4,
+                training: None,
+            };
+            let mut g = Graph::new(field, None);
+            let empty = g.storage_bytes();
+            let row = |id: usize| -> Vec<f64> {
+                (0..field.dim)
+                    .map(|j| ((id * 71 + j * 13) % 127) as f64)
+                    .collect()
+            };
+            for id in 0..35u8 {
+                g.add(&[id], row(id as usize).into(), u64::from(id))
+                    .unwrap();
+            }
+            assert!(g.index.is_none());
+            let tiled = precision != Precision::Float64;
+            assert_eq!(g.points.is_empty(), tiled);
+            assert_eq!(g.tiles.len(), if tiled { 3 } else { 0 });
+            let allocated = g.storage_bytes();
+            assert!(allocated >= empty + 48 * field.dim * size_of::<f32>());
+            for id in [0, 15, 16, 34] {
+                g.remove(&[id]).unwrap();
+            }
+            g.add(&[40], row(40).into(), 40).unwrap();
+            assert_eq!(g.tiles.len(), if tiled { 3 } else { 0 });
+            let query = row(121);
+            let ids = (0..35u8)
+                .filter(|i| ![0, 15, 16, 34].contains(i))
+                .chain([40])
+                .map(|i| [i])
+                .collect::<Vec<_>>();
+            let selected = ids.iter().map(|id| id.as_slice()).collect();
+            for filter in [None, Some(&selected)] {
+                let found = g
+                    .flat_nearest(&query, usize::MAX, filter, None, Default::default())
+                    .unwrap();
+                assert_eq!(found.len(), ids.len());
+                for (name, score) in found {
+                    assert!(ids.iter().any(|id| id == name));
+                    assert_eq!(
+                        score.to_bits(),
+                        metric
+                            .distance(precision, &query, &row(name[0] as usize))
+                            .to_bits()
+                    );
+                }
+            }
+            for id in ids {
+                g.remove(&id).unwrap();
+            }
+            assert_eq!(g.storage_bytes(), empty);
+        }
+    }
+}

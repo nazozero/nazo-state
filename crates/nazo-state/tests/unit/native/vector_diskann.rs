@@ -771,7 +771,7 @@ fn flat_q8_selects_by_cosine_but_reports_and_filters_by_stored_score() {
 #[test]
 fn packed_scan_keeps_scores_after_cross_block_removal() {
     for enc in [Quantization::Q8, Quantization::Binary] {
-        for dim in [17, 128, 385] {
+        for dim in [17, 64, 100, 127, 128, 130, 385] {
             let q = enc.encode(&make_vec(17, dim)).unwrap();
             let mut rows = Vec::new();
             let mut flat = super::Flat::default();
@@ -1371,7 +1371,7 @@ fn check_queued_edges(enc: Quantization) {
     std::thread::spawn(move || {
         let (tx, rx) = mpsc::sync_channel(2);
         Linkers::new(move || Ok(tx.clone())).install();
-        let nv = super::NativeVector::new(17, 17, 8, 32, enc, &make_vec(0, 17)).unwrap();
+        let nv = super::NativeVector::new(17, 17, 8, 32, enc, &make_vec(0, 17), None).unwrap();
         let insert = |i: usize| {
             let key = i.to_le_bytes();
             assert!(nv.vadd(&key, &make_vec(i, 17), None).unwrap());
@@ -1501,7 +1501,8 @@ fn queued_replacement_keeps_duplicate_rows_out_of_search() {
     use std::time::Duration;
 
     let (tx, rx) = mpsc::sync_channel(2);
-    let nv = super::NativeVector::new(17, 17, 8, 32, Quantization::Q8, &make_vec(0, 17)).unwrap();
+    let nv =
+        super::NativeVector::new(17, 17, 8, 32, Quantization::Q8, &make_vec(0, 17), None).unwrap();
     let other = nv.clone();
     let writer = std::thread::spawn(move || {
         Linkers::new(move || Ok(tx.clone())).install();
@@ -1548,7 +1549,8 @@ fn queued_replacement_keeps_duplicate_rows_out_of_search() {
 
 #[test]
 fn excess_readers_keep_rows_visible_and_delay_slot_reclamation() {
-    let nv = super::NativeVector::new(17, 17, 8, 32, Quantization::Q8, &make_vec(0, 17)).unwrap();
+    let nv =
+        super::NativeVector::new(17, 17, 8, 32, Quantization::Q8, &make_vec(0, 17), None).unwrap();
     for i in 0usize..8 {
         assert!(nv.vadd(&i.to_le_bytes(), &make_vec(i, 17), None).unwrap());
     }
@@ -1588,8 +1590,16 @@ fn excess_readers_keep_rows_visible_and_delay_slot_reclamation() {
 #[test]
 fn binary_seed_is_charged_even_before_graph_materialization() {
     let seed = vec![1.0; 65_536];
-    let nv = super::NativeVector::new(seed.len(), seed.len(), 8, 32, Quantization::Binary, &seed)
-        .unwrap();
+    let nv = super::NativeVector::new(
+        seed.len(),
+        seed.len(),
+        8,
+        32,
+        Quantization::Binary,
+        &seed,
+        None,
+    )
+    .unwrap();
     assert!(nv.memory_bytes() >= std::mem::size_of_val(seed.as_slice()));
 }
 
@@ -1597,7 +1607,7 @@ fn binary_seed_is_charged_even_before_graph_materialization() {
 #[test]
 fn retired_slots_survive_bursts_larger_than_the_recycle_queue() {
     // Retain a live member across bursts so the container cannot reset.
-    let nv = super::NativeVector::new(8, 8, 4, 8, Quantization::Q8, &make_vec(0, 8)).unwrap();
+    let nv = super::NativeVector::new(8, 8, 4, 8, Quantization::Q8, &make_vec(0, 8), None).unwrap();
     nv.vadd(b"anchor", &make_vec(0, 8), None).unwrap();
     const N: u32 = 1280;
     for round in 0..5 {
@@ -1660,7 +1670,7 @@ fn vectors_without_attributes_keep_the_attribute_table_lazy() {
 fn equal_vector_overwrites_keep_the_slot_but_not_stale_attributes_or_scale() {
     for enc in [Quantization::Q8, Quantization::Binary, Quantization::Float] {
         let v = [1.0, -2.0, 3.0, -4.0];
-        let nv = super::NativeVector::new(4, 4, 4, 8, enc, &v).unwrap();
+        let nv = super::NativeVector::new(4, 4, 4, 8, enc, &v, None).unwrap();
         assert!(nv.vadd(b"m", &v, Some(b"initial")).unwrap());
         let first = nv.member_id(b"m").unwrap();
         for attr in [None, Some(b"new".as_slice()), Some(b"".as_slice())] {

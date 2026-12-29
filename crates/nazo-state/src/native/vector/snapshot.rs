@@ -1,15 +1,11 @@
-//! Lossless interchange of a vector graph without re-quantizing its members.
+//! Logical vector interchange without re-quantizing members.
 use super::{
-    MAX_SET_BYTES, MAX_VECTOR_DIMENSIONS, Quantization, VectorInfo, corrupt,
+    MAX_VECTOR_DIMENSIONS, Quantization, VectorInfo, corrupt,
     encoding::Embedding,
-    graph::{Config, Node, View, pack_snapshot},
+    image::{Config, LogicalImage, View, validate_projection},
     random,
 };
-use std::{
-    borrow::Cow,
-    collections::{BTreeMap, BTreeSet},
-    io,
-};
+use std::{borrow::Cow, collections::BTreeSet, io};
 
 #[derive(Clone, Copy)]
 pub struct VectorSnapshotConfig<'a> {
@@ -29,8 +25,6 @@ pub struct VectorSnapshotNode<'a> {
     pub vector: &'a [u8],
     pub norm: f32,
     pub range: f32,
-    /// Each layer contains the persistent identities of its neighbors.
-    pub links: Vec<Vec<u64>>,
 }
 
 pub struct VectorSnapshot<'a>(View<'a>);
@@ -59,15 +53,11 @@ impl<'a> VectorSnapshot<'a> {
             dim: c.dim,
             input: c.input_dim,
             count: self.0.count,
-            level: c.max_level,
+            level: 0,
             attrs: c.attrs,
             uid: c.uid,
             serial: c.serial,
         }
-    }
-
-    pub fn entry(&self) -> usize {
-        self.0.config.entry
     }
 
     pub fn node(&self, id: usize) -> io::Result<VectorSnapshotNode<'a>> {
@@ -75,14 +65,6 @@ impl<'a> VectorSnapshot<'a> {
         let Cow::Borrowed(vector) = row.embedding.data else {
             return Err(corrupt());
         };
-        let links = (0..=row.level)
-            .map(|level| {
-                row.neighbors(level)?
-                    .iter()
-                    .map(|id| self.0.node_id(u32::from_le_bytes(*id) as usize))
-                    .collect::<io::Result<Vec<_>>>()
-            })
-            .collect::<io::Result<Vec<_>>>()?;
         Ok(VectorSnapshotNode {
             id: self.0.node_id(id)?,
             member: row.member,
@@ -90,34 +72,27 @@ impl<'a> VectorSnapshot<'a> {
             vector,
             norm: row.embedding.l2,
             range: row.embedding.range,
-            links,
         })
     }
 }
 
-/// Construct one immutable image from already encoded vectors and graph links.
-/// IDs, levels, norms and quantization bytes are retained exactly. Importing a
-/// graph never routes through VADD, which would normalize and quantize again.
+/// Preserve member IDs, quantization bytes, norms and projection. Edges are derived.
 pub fn encode_vector_snapshot(
     config: VectorSnapshotConfig<'_>,
     nodes: &[VectorSnapshotNode<'_>],
 ) -> io::Result<Vec<u8>> {
-    if !(1..=MAX_VECTOR_DIMENSIONS).contains(&config.dimensions)
-        || !(4..=4096).contains(&config.m)
-        || (config.input_dimensions != 0
-            && !(config.dimensions..=MAX_VECTOR_DIMENSIONS).contains(&config.input_dimensions))
+    if !(1..=MAX_VECTOR_DIMENSIONS).contains(&config.dimensions) || !(4..=4096).contains(&config.m)
     {
         return Err(corrupt());
     }
-    let mut bytes = 64_usize;
     let mut projection = config.projection;
-    if let Some(matrix) = config.projection {
-        let size = config
-            .input_dimensions
-            .checked_mul(config.dimensions)
-            .and_then(|n| n.checked_mul(4))
-            .ok_or_else(corrupt)?;
-        if config.input_dimensions == 0 || matrix.len() != size {
+    validate_projection(
+        config.dimensions,
+        config.input_dimensions,
+        projection.unwrap_or_default(),
+    )?;
+    if let Some(matrix) = projection {
+        if matrix.is_empty() {
             return Err(corrupt());
         }
         let scale = (1.0 / (config.input_dimensions as f64).sqrt()) as f32;
@@ -136,148 +111,44 @@ pub fn encode_vector_snapshot(
                 };
                 *raw == expected.to_le_bytes()
             });
-        if deterministic {
+        if deterministic && config.input_dimensions != config.dimensions {
             projection = None;
-        } else {
-            bytes = bytes.checked_add(size).ok_or_else(corrupt)?;
         }
     }
-    // Logical rows exported by the native engine carry no HNSW topology.
-    // Rebuild their derived index on use instead of traversing an empty graph.
-    let logical = projection.is_none()
-        && !nodes.is_empty()
-        && nodes
-            .iter()
-            .all(|n| n.links.len() == 1 && n.links[0].is_empty());
-    if !logical && bytes > MAX_SET_BYTES {
-        return Err(super::invalid("ERR vector set limit exceeded"));
+    let mut sorted: Vec<_> = nodes.iter().collect();
+    sorted.sort_unstable_by_key(|node| node.member);
+    if sorted.is_empty() || sorted.windows(2).any(|w| w[0].member == w[1].member) {
+        return Err(corrupt());
     }
-    let mut identities = BTreeMap::new();
-    let mut names = BTreeSet::new();
-    for (id, node) in nodes.iter().enumerate() {
+    let mut ids = BTreeSet::new();
+    for node in &sorted {
         if node.id == 0
-            || identities.insert(node.id, id).is_some()
-            || !names.insert(node.member)
+            || node.id == u64::MAX
+            || !ids.insert(node.id)
             || node.vector.len() != config.encoding.bytes(config.dimensions)
-            || !(1..=16).contains(&node.links.len())
         {
             return Err(corrupt());
         }
-        bytes = bytes
-            .checked_add(41)
-            .and_then(|n| n.checked_add(node.member.len()))
-            .and_then(|n| n.checked_add(node.attributes.map_or(0, <[u8]>::len)))
-            .and_then(|n| n.checked_add(node.vector.len()))
-            .ok_or_else(corrupt)?;
-        for (level, links) in node.links.iter().enumerate() {
-            if links.len() > config.m * if level == 0 { 3 } else { 2 } {
-                return Err(corrupt());
-            }
-            bytes = bytes
-                .checked_add(4)
-                .and_then(|n| {
-                    links
-                        .len()
-                        .checked_mul(4)
-                        .and_then(|size| n.checked_add(size))
-                })
-                .ok_or_else(corrupt)?;
-        }
-        if !logical && bytes > MAX_SET_BYTES {
-            return Err(super::invalid("ERR vector set limit exceeded"));
-        }
     }
-    if logical {
-        let c = Config {
-            dim: config.dimensions,
-            input_dim: config.input_dimensions,
-            enc: config.encoding,
-            m: config.m,
-            uid: random() >> 1,
-            serial: nodes.iter().map(|n| n.id).max().unwrap_or(0),
-            entry: 0,
-            max_level: 0,
-            attrs: nodes.iter().filter(|n| n.attributes.is_some()).count(),
-        };
-        let mut image =
-            super::graph::LogicalImage::new(c, nodes.len(), super::VectorAdd::default().ef)?;
-        let mut sorted: Vec<_> = nodes.iter().collect();
-        sorted.sort_unstable_by_key(|node| node.member);
-        for row in sorted {
-            let e = Embedding {
-                data: Cow::Borrowed(row.vector),
-                l2: row.norm,
-                range: row.range,
-            };
-            image.push(row.id, row.member, row.attributes, &e)?;
-        }
-        return Ok(image.finish());
-    }
-    let mut imported = Vec::new();
-    imported
-        .try_reserve_exact(nodes.len())
-        .map_err(io::Error::other)?;
-    let mut entry = 0;
-    for (id, node) in nodes.iter().enumerate() {
-        if node.links.len() > nodes[entry].links.len() {
-            entry = id;
-        }
-        let mut layers = Vec::new();
-        for (level, links) in node.links.iter().enumerate() {
-            let mut layer = links
-                .iter()
-                .map(|uid| {
-                    let target = *identities.get(uid).ok_or_else(corrupt)?;
-                    if target == id || nodes[target].links.len() <= level {
-                        return Err(corrupt());
-                    }
-                    Ok(target)
-                })
-                .collect::<io::Result<Vec<_>>>()?;
-            layer.sort_unstable_by_key(|&target| nodes[target].id);
-            if layer.windows(2).any(|pair| pair[0] == pair[1]) {
-                return Err(corrupt());
-            }
-            layers.push(layer);
-        }
-        imported.push(Node {
-            member: node.member,
-            attr: node.attributes.filter(|a| !a.is_empty()),
-            embedding: Embedding {
-                data: Cow::Borrowed(node.vector),
-                l2: node.norm,
-                range: node.range,
-            },
-            links: layers,
-        });
-    }
-    // Each directed edge needs its reverse at the same level. Binary lookup
-    // in the sorted imported layers avoids quadratic work for dense graphs.
-    for (id, node) in imported.iter().enumerate() {
-        for (level, links) in node.links.iter().enumerate() {
-            for &target in links {
-                if imported[target].links[level]
-                    .binary_search_by_key(&nodes[id].id, |&other| nodes[other].id)
-                    .is_err()
-                {
-                    return Err(corrupt());
-                }
-            }
-        }
-    }
-    let ids: Vec<_> = nodes.iter().map(|node| node.id).collect();
-    let native = Config {
+    let c = Config {
         dim: config.dimensions,
         input_dim: config.input_dimensions,
         enc: config.encoding,
         m: config.m,
         uid: random() >> 1,
-        serial: ids.iter().copied().max().unwrap_or(0),
-        entry,
-        max_level: 0,
-        attrs: 0,
+        serial: nodes.iter().map(|n| n.id).max().unwrap_or(0),
+        attrs: nodes.iter().filter(|n| n.attributes.is_some()).count(),
     };
-    pack_snapshot(native, &imported, projection, &ids, true)
+    let mut image = LogicalImage::new(c, nodes.len(), super::VectorAdd::default().ef, projection)?;
+    for row in sorted {
+        let e = Embedding {
+            data: Cow::Borrowed(row.vector),
+            l2: row.norm,
+            range: row.range,
+        };
+        image.push(row.id, row.member, row.attributes, &e)?;
+    }
+    Ok(image.finish())
 }
 
 #[cfg(test)]

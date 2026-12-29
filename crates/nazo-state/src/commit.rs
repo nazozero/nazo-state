@@ -498,7 +498,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     }
 
     pub(crate) fn complete_visible(&self, ticket: u64) -> io::Result<()> {
-        if !SYNC && self.completed_ticket() >= ticket {
+        if self.completed_ticket() >= ticket {
             return self.healthy();
         }
         self.await_write::<false>(self.state.lock(), ticket)
@@ -653,7 +653,10 @@ impl<const SYNC: bool> Committer<SYNC> {
                                 owner: self,
                                 gate: Some(gate),
                             };
-                            guard.finish(file.and_then(|f| f.sync_data()), completed)?;
+                            guard.finish(
+                                file.and_then(|f| crate::journal::sync_data_measured(&f)),
+                                completed,
+                            )?;
                             if completed >= ticket {
                                 return Ok(());
                             }
@@ -678,7 +681,10 @@ impl<const SYNC: bool> Committer<SYNC> {
                     owner: self,
                     gate: Some(gate),
                 };
-                guard.finish(file.and_then(|f| f.sync_data()), through)?;
+                guard.finish(
+                    file.and_then(|f| crate::journal::sync_data_measured(&f)),
+                    through,
+                )?;
                 if through >= ticket {
                     return Ok(());
                 }
@@ -919,7 +925,7 @@ impl<const SYNC: bool> Leadership<'_, SYNC> {
                 self.owner
                     .ingress
                     .completed
-                    .store(state.durable, Ordering::Relaxed);
+                    .store(state.durable, Ordering::Release);
             }
         }
         for payload in &mut batch {
@@ -989,7 +995,7 @@ impl<const SYNC: bool> SyncGuard<'_, SYNC> {
                     self.owner
                         .ingress
                         .completed
-                        .store(state.durable, Ordering::Relaxed);
+                        .store(state.durable, Ordering::Release);
                 }
                 #[cfg(test)]
                 if let Some(journal) = state.journal.as_mut() {

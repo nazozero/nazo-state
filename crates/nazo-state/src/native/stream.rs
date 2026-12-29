@@ -585,7 +585,7 @@ impl<B: NativeBackend> Native<B> {
                             let mut state = idempotency::Registry::decode(view.registry())?;
                             if let Some(old) = state.lookup(producer.producer, token) {
                                 state.duplicates = state.duplicates.saturating_add(1);
-                                result = Some(display(old));
+                                result = Some(old);
                                 let mut log = Vec::new();
                                 pages::registry_log(&mut log, &state)?;
                                 return Ok(log);
@@ -593,7 +593,7 @@ impl<B: NativeBackend> Native<B> {
                             registry = Some((state, producer.producer, token));
                         }
                         let next = request.generate(view.last(), now)?;
-                        result = Some(display(next));
+                        result = Some(next);
                         let mut log = pages::addition(next, fields, config)?;
                         if let Some((mut state, producer, token)) = registry {
                             state.insert(producer, token, next);
@@ -603,7 +603,7 @@ impl<B: NativeBackend> Native<B> {
                     }),
                 },
             ) {
-                return r.map(|_| result);
+                return r.map(|_| result.map(display));
             }
         }
         // The read/modify/write closure decides the ID under the key's lock.
@@ -624,7 +624,7 @@ impl<B: NativeBackend> Native<B> {
                 if let Some(old) = state.lookup(producer.producer, token) {
                     state.duplicates = state.duplicates.saturating_add(1);
                     let out = idempotency::replace(meta, pack, groups::split(v)?.1, &state)?;
-                    return Ok((Change::set(out).into(), Some(display(old))));
+                    return Ok((Change::set(out).into(), Some(old)));
                 }
                 registry = Some((state, producer.producer, token));
             }
@@ -719,7 +719,7 @@ impl<B: NativeBackend> Native<B> {
                     let mut patch = crate::BytePatch::new(physical);
                     patch.replace(0, &out[..HEADER])?;
                     patch.replace(HEADER + body.len(), &out[HEADER..])?;
-                    return Ok((crate::ByteEdit::Patch(patch), Some(display(next))));
+                    return Ok((crate::ByteEdit::Patch(patch), Some(next)));
                 }
                 // A new directory node can exhaust the remaining space.
                 let tail = out;
@@ -737,8 +737,9 @@ impl<B: NativeBackend> Native<B> {
             {
                 out = trimmed;
             }
-            Ok((Change::set(out).into(), Some(display(next))))
+            Ok((Change::set(out).into(), Some(next)))
         })
+        .map(|id| id.map(display))
     }
     pub fn xcfgset(
         &self,

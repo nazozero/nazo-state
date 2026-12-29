@@ -127,6 +127,7 @@ pub(super) enum Operation<K, V, S = WireStamp> {
         ef: u32,
         enc: u8,
         start_vec: V,
+        projection: V,
         expires_at: Option<S>,
         no_evict: bool,
     },
@@ -295,6 +296,7 @@ impl Operation<&[u8], &[u8]> {
                 ef,
                 enc,
                 start_vec,
+                projection,
                 expires_at,
                 no_evict,
             } => {
@@ -317,6 +319,7 @@ impl Operation<&[u8], &[u8]> {
                         ef as usize,
                         crate::native::Quantization::from_byte(enc)?,
                         start_vec,
+                        projection,
                         deadline.flatten(),
                         no_evict,
                     )?)
@@ -571,17 +574,19 @@ pub(super) fn encode_put_many(
     mut buf: Vec<u8>,
     prefix: usize,
 ) -> io::Result<Vec<u8>> {
-    let est: usize = prefix
-        + 4
-        + entries
-            .iter()
-            .map(|(k, v)| 1 + 2 + k.len() + 2 + v.len() + 2)
-            .sum::<usize>();
+    debug_assert_eq!(entries.len(), protected.len());
+    // Reserve relative to the cleared length, including both length varints.
+    const VARINT: usize = (usize::BITS as usize).div_ceil(7);
+    let capacity = entries
+        .iter()
+        .try_fold(prefix + VARINT, |size, (k, v)| {
+            size.checked_add(3 + 2 * VARINT)?
+                .checked_add(k.len())?
+                .checked_add(v.len())
+        })
+        .ok_or_else(|| invalid("byte transaction length overflow"))?;
     buf.clear();
-    if buf.capacity() < est {
-        buf.try_reserve_exact(est - buf.capacity())
-            .map_err(io::Error::other)?;
-    }
+    buf.try_reserve_exact(capacity).map_err(io::Error::other)?;
     buf.resize(prefix, 0);
     push_varint(&mut buf, entries.len());
     for (&(key, value), &no_evict) in entries.iter().zip(protected) {

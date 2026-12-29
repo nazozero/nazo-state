@@ -133,6 +133,20 @@ pub(crate) const CHECKPOINT_BUSY: u8 = 253;
 pub(crate) const WAL_ARMED: u8 = 254;
 pub(crate) const WAL_FAILED: u8 = 255;
 impl Record {
+    fn finish_wal_status(&self, completion: Result<(), std::io::ErrorKind>, sent: usize) -> bool {
+        let result = match completion {
+            Ok(()) => 1 + sent as u8,
+            Err(std::io::ErrorKind::WouldBlock) => CHECKPOINT_BUSY,
+            Err(_) => WAL_FAILED,
+        };
+        let old = self.wal.swap(result, Ordering::AcqRel);
+        old != WAL_ARMED || completion.is_err()
+    }
+
+    pub(crate) fn finish_wal_batch(&self, completion: Result<(), std::io::ErrorKind>) -> bool {
+        self.finish_wal_status(completion, 0)
+    }
+
     pub(crate) fn finish_wal(&self, completion: Result<(), std::io::ErrorKind>, reply: &[u8]) {
         let ok = completion.is_ok();
         use std::io::Write;
@@ -150,13 +164,7 @@ impl Record {
         } else {
             0
         };
-        let result = match completion {
-            Ok(()) => 1 + sent as u8,
-            Err(std::io::ErrorKind::WouldBlock) => CHECKPOINT_BUSY,
-            Err(_) => WAL_FAILED,
-        };
-        let old = self.wal.swap(result, Ordering::AcqRel);
-        if old != WAL_ARMED || !ok || sent != reply.len() {
+        if self.finish_wal_status(completion, sent) || sent != reply.len() {
             self.wake();
         }
     }

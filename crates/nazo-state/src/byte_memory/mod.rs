@@ -825,7 +825,7 @@ impl ByteStore {
     #[cfg(feature = "persistence")]
     pub(crate) fn renewal_len(value: &[u8]) -> usize {
         #[cfg(feature = "vector")]
-        if crate::native::vector::diskann_store::is_canonical_vector(value) {
+        if crate::native::vector::diskann_store::is_vector_image(value) {
             return 0;
         }
         value.len()
@@ -1398,16 +1398,7 @@ impl ByteStore {
                 )?;
                 Ok(())
             },
-            |(), i, table, hash| {
-                let (key, value) = entries[i];
-                let old = table.replace_bytes(&self.hash, hash, key, value);
-                // Only reserved keys can update the catalog. Let its owner
-                // distinguish catalog records from document metadata once.
-                if key.first() == Some(&0xff) {
-                    self.note_search_catalog(key, Some(value));
-                }
-                old
-            },
+            |(), i, table, hash| self.replace_entry(table, hash, entries[i]),
         );
         #[cfg(feature = "search")]
         if result
@@ -1471,6 +1462,37 @@ impl ByteStore {
         }
     }
 
+    fn replace_entry(
+        &self,
+        table: &mut TableWrite<'_>,
+        hash: u64,
+        (key, value): (&[u8], &[u8]),
+    ) -> Option<table::RetiredPayload> {
+        let old = table.replace_bytes(&self.hash, hash, key, value);
+        if key.first() == Some(&0xff) {
+            self.note_search_catalog(key, Some(value));
+        }
+        old
+    }
+
+    #[cfg(all(feature = "persistence", feature = "search"))]
+    pub(crate) fn replace_many_committed(
+        &self,
+        entries: &[(&[u8], &[u8])],
+        commit: impl FnOnce(&[bool]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        let key = |i: usize| entries[i].0;
+        let edit = |_: &mut (), i: usize, table: &mut TableWrite<'_>, hash| {
+            self.replace_entry(table, hash, entries[i])
+        };
+        let n = entries.len();
+        if n <= 16 {
+            self.edit_batch::<16, true, _>(n, key, commit, edit)
+        } else {
+            self.edit_batch::<MAX_WRITE_KEYS, true, _>(n, key, commit, edit)
+        }
+    }
+
     #[cfg(feature = "persistence")]
     pub(crate) fn replace_owned_after(
         &self,
@@ -1510,9 +1532,9 @@ impl ByteStore {
                 drop(old);
             }
             2 => drop(self.edit_pair([key(0), key(1)], prepare, edit)?),
-            3..=16 => self.edit_batch::<16, _>(count, key, prepare, edit)?,
+            3..=16 => self.edit_batch::<16, false, _>(count, key, |_| prepare(), edit)?,
             17..=MAX_WRITE_KEYS => {
-                self.edit_batch::<MAX_WRITE_KEYS, _>(count, key, prepare, edit)?
+                self.edit_batch::<MAX_WRITE_KEYS, false, _>(count, key, |_| prepare(), edit)?
             }
             _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "too many keys")),
         }
@@ -1524,11 +1546,11 @@ impl ByteStore {
     // guard before destroying retired buffers.
     // Keep the sorting and guard arrays off the single-key and two-key call frames.
     #[inline(never)]
-    fn edit_batch<'a, const N: usize, C>(
+    fn edit_batch<'a, const N: usize, const WAL: bool, C>(
         &self,
         count: usize,
         key: impl Fn(usize) -> &'a [u8],
-        prepare: impl FnOnce() -> io::Result<C>,
+        prepare: impl FnOnce(&[bool]) -> io::Result<C>,
         mut edit: impl FnMut(&mut C, usize, &mut TableWrite<'_>, u64) -> Option<table::RetiredPayload>,
     ) -> io::Result<()> {
         let mut hashes = [0; N];
@@ -1546,12 +1568,33 @@ impl ByteStore {
         for (slot, group) in tables.iter_mut().zip(groups()) {
             *slot = Some(self.shards[(group[0] >> 8) as usize].table.write());
         }
-        let mut context = prepare()?;
+        // A durable replacement must log the live protection bit before the
+        // first edit. Sample expiry once, after acquiring the entire write set.
+        #[cfg(not(feature = "persistence"))]
+        let protected = [false; N];
+        #[cfg(feature = "persistence")]
+        let mut protected = [false; N];
+        #[cfg(feature = "persistence")]
+        if WAL {
+            let now = Instant::now();
+            for (table, group) in tables.iter().zip(groups()) {
+                let table = table.as_ref().unwrap();
+                for &route in group {
+                    let i = (route & 0xff) as usize;
+                    protected[i] = table.protected_at(hashes[i], key(i), now);
+                }
+            }
+        }
+        let mut context = prepare(&protected[..count])?;
         for (table, group) in tables.iter_mut().zip(groups()) {
             let table = table.as_mut().unwrap();
             for &route in group {
                 let i = (route & 0xff) as usize;
                 retired.extend(edit(&mut context, i, table, hashes[i]));
+                #[cfg(feature = "persistence")]
+                if WAL && protected[i] {
+                    table.overwrite_metadata(hashes[i], key(i), true);
+                }
             }
         }
         drop(tables);

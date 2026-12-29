@@ -1295,3 +1295,170 @@ fn drained_lanes_admit_one_oversized_frame_exclusively() {
         drop(release);
     });
 }
+
+#[test]
+fn sync_lock_free_completion_respects_durable_prefix_and_fence() {
+    let dir = Directory::new();
+    let j = Committer::<true>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
+    let (_, cut1) = capture(j.identity(), || j.append(b"first".to_vec()).unwrap());
+    let (_, cut2) = capture(j.identity(), || j.append(b"second".to_vec()).unwrap());
+    assert_eq!(cut1.ticket, 1);
+    assert_eq!(cut2.ticket, 2);
+    // Neither ticket is durable before fdatasync completes (no early ACK).
+    assert_eq!(j.completed_ticket(), 0);
+
+    let _ = crate::journal::take_last_sync_ns();
+    j.complete_visible(cut1.ticket).unwrap();
+    assert!(
+        crate::journal::take_last_sync_ns().is_some(),
+        "initial sync must measure a real sync_data call"
+    );
+    assert_eq!(j.completed_ticket(), 2);
+    assert_eq!(j.state.lock().journal.as_ref().unwrap().sync_count(), 1);
+
+    // Ticket 2 was already covered by the same durable prefix; lock-free fast path skips sync.
+    j.complete_visible(cut2.ticket).unwrap();
+    assert_eq!(crate::journal::take_last_sync_ns(), None);
+    assert_eq!(j.state.lock().journal.as_ref().unwrap().sync_count(), 1);
+
+    // Fencing must block even previously completed tickets on the lock-free fast path.
+    j.fence();
+    assert!(j.complete_visible(cut1.ticket).is_err());
+    assert!(j.complete_visible(cut2.ticket).is_err());
+
+    // An I/O failure during sync must never advance completed_ticket or allow later ACKs.
+    let fail_dir = Directory::new();
+    let failing = Committer::<true>::new(Journal::open(&fail_dir.0, |_| Ok(())).unwrap());
+    failing.state.lock().journal.as_mut().unwrap().fail_writes();
+    let (_, cut) = capture(failing.identity(), || {
+        failing.append(b"unwritten".to_vec()).unwrap()
+    });
+    assert!(failing.complete_visible(cut.ticket).is_err());
+    assert_eq!(failing.completed_ticket(), 0);
+    assert!(failing.complete_visible(cut.ticket).is_err());
+}
+
+#[test]
+fn sync_write_done_before_fdatasync_never_advances_completed_or_acks_early() {
+    // 1. Success path: OS writev completes (state.completed == 2) while fdatasync
+    //    is still pending (sync_gate held, state.durable == 0). Verify completed_ticket
+    //    stays 0 (no early ACK), and only advances after SyncGuard::finish(Ok(())).
+    let dir = Directory::new();
+    let j = Arc::new(Committer::<true>::new(
+        Journal::open(&dir.0, |_| Ok(())).unwrap(),
+    ));
+    let (_, cut1) = capture(j.identity(), || j.append(b"stage1-a".to_vec()).unwrap());
+    let (_, cut2) = capture(j.identity(), || j.append(b"stage1-b".to_vec()).unwrap());
+    assert_eq!((cut1.ticket, cut2.ticket), (1, 2));
+
+    let (journal, completed, batch) = {
+        let mut state = j.state.lock();
+        state.gather(j.issued());
+        let journal = state.journal.take().unwrap();
+        let completed = state.next_ticket;
+        let batch = std::mem::take(&mut state.pending);
+        j.release_bytes(&mut state);
+        (journal, completed, batch)
+    };
+    assert_eq!(completed, 2);
+
+    // Stage 1: real OS write succeeds without fdatasync; hold sync_gate to pin Stage 2.
+    let mut leader = Leadership {
+        owner: &j,
+        journal: Some(journal),
+    };
+    write_batch::<false>(leader.journal.as_mut().unwrap(), &batch).unwrap();
+    let gate = j.try_lock_sync_gate().expect("sync_gate must be free");
+    let sync_file = leader.journal.as_ref().unwrap().sync_handle().unwrap();
+    leader.finish_write(completed, batch, false);
+
+    // Exact intermediate state: write is complete, durable is still 0, no early ACK allowed.
+    {
+        let state = j.state.lock();
+        assert_eq!(state.completed, 2);
+        assert_eq!(state.durable, 0);
+    }
+    assert_eq!(j.completed_ticket(), 0);
+
+    // A concurrent waiter must park while Stage 2 (sync_gate) is held, never returning early.
+    let (done_tx, done_rx) = mpsc::channel();
+    let j_waiter = Arc::clone(&j);
+    let waiter = thread::spawn(move || {
+        let res = j_waiter.complete_visible(cut1.ticket);
+        done_tx.send(res).unwrap();
+    });
+    // Deterministic synchronization without sleep: parking_lot::Condvar::notify_one
+    // returns true only when waiter is actually parked inside await_write. Two
+    // round-trips prove waiter entered await_write, observed write-done/fsync-pending,
+    // survived a spurious wakeup without returning early, and re-parked.
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    for _ in 0..2 {
+        while !j.ready.notify_one() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "sync waiter did not park"
+            );
+            thread::yield_now();
+        }
+    }
+    assert_eq!(j.completed_ticket(), 0);
+    assert!(matches!(done_rx.try_recv(), Err(mpsc::TryRecvError::Empty)));
+
+    // Complete Stage 2 fdatasync and publish durable prefix.
+    let guard = SyncGuard {
+        owner: &j,
+        gate: Some(gate),
+    };
+    let _ = crate::journal::take_last_sync_ns();
+    guard
+        .finish(crate::journal::sync_data_measured(&sync_file), completed)
+        .unwrap();
+    assert!(crate::journal::take_last_sync_ns().is_some());
+
+    // Waiter unblocks cleanly; cut2 hits the lock-free fast path without extra sync.
+    done_rx
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap()
+        .unwrap();
+    waiter.join().unwrap();
+    assert_eq!(j.completed_ticket(), 2);
+    j.complete_visible(cut2.ticket).unwrap();
+    assert_eq!(crate::journal::take_last_sync_ns(), None);
+
+    // 2. Failure path: OS write succeeds, but Stage 2 fdatasync fails with EIO.
+    //    completed_ticket must stay 0, handle must be fenced, and waiters must get Err.
+    let fail_dir = Directory::new();
+    let jf = Arc::new(Committer::<true>::new(
+        Journal::open(&fail_dir.0, |_| Ok(())).unwrap(),
+    ));
+    let (_, fcut) = capture(jf.identity(), || jf.append(b"stage2-eio".to_vec()).unwrap());
+    let (fjournal, fcomp, fbatch) = {
+        let mut state = jf.state.lock();
+        state.gather(jf.issued());
+        let journal = state.journal.take().unwrap();
+        let completed = state.next_ticket;
+        let batch = std::mem::take(&mut state.pending);
+        jf.release_bytes(&mut state);
+        (journal, completed, batch)
+    };
+    let mut fleader = Leadership {
+        owner: &jf,
+        journal: Some(fjournal),
+    };
+    write_batch::<false>(fleader.journal.as_mut().unwrap(), &fbatch).unwrap();
+    let fgate = jf.try_lock_sync_gate().unwrap();
+    fleader.finish_write(fcomp, fbatch, false);
+    assert_eq!(jf.completed_ticket(), 0);
+
+    let fguard = SyncGuard {
+        owner: &jf,
+        gate: Some(fgate),
+    };
+    let err = fguard
+        .finish(Err(io::Error::from_raw_os_error(5)), fcomp)
+        .unwrap_err();
+    assert_eq!(err.raw_os_error(), Some(5));
+    assert!(jf.is_failed());
+    assert_eq!(jf.completed_ticket(), 0);
+    assert!(jf.complete_visible(fcut.ticket).is_err());
+}

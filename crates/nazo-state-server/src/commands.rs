@@ -1002,7 +1002,7 @@ fn dispatch<E: Engine>(
                 if n < at + 3 || (n - at).is_multiple_of(2) {
                     return Err(invalid("ERR wrong number of arguments for 'xadd' command"));
                 }
-                let fields: Vec<_> = (at + 1..n)
+                let fields: smallvec::SmallVec<[(&[u8], &[u8]); 2]> = (at + 1..n)
                     .step_by(2)
                     .map(|i| (a.at(i), a.at(i + 1)))
                     .collect();

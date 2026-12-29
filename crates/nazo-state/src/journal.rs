@@ -5,9 +5,27 @@
 //! uncertain and poisons this handle: close and recover before writing again.
 //! Recovery discards only an incomplete final frame, never a checksum failure.
 
+use std::cell::Cell;
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+
+thread_local! {
+    static LAST_SYNC_NS: Cell<Option<u64>> = const { Cell::new(None) };
+}
+
+#[inline]
+pub(crate) fn sync_data_measured(file: &File) -> io::Result<()> {
+    let start = std::time::Instant::now();
+    file.sync_data()?;
+    LAST_SYNC_NS.set(Some(start.elapsed().as_nanos().min(u64::MAX as u128) as u64));
+    Ok(())
+}
+
+#[inline]
+pub(crate) fn take_last_sync_ns() -> Option<u64> {
+    LAST_SYNC_NS.take()
+}
 
 pub(crate) mod fixed;
 pub(crate) mod retire;
@@ -211,7 +229,7 @@ impl Journal {
         self.poisoned = true;
         write(&mut self.file)?;
         if SYNC {
-            self.file.sync_data()?;
+            sync_data_measured(&self.file)?;
             #[cfg(test)]
             {
                 self.syncs += 1;

@@ -6,9 +6,14 @@ from search_info import main
 
 
 def create(algorithm, path):
+    # Compare rankings and FT.INFO under the same search window. The two
+    # servers have different defaults, covered by the native protocol tests.
+    params = ['TYPE', 'FLOAT32', 'DIM', 2, 'DISTANCE_METRIC', 'L2']
+    if algorithm == 'HNSW':
+        params.extend(['EF_RUNTIME', 10])
     return ['FT.CREATE', 'i', 'ON', 'JSON', 'PREFIX', 1, 'd:', 'SCHEMA',
             '$.group', 'AS', 'group', 'TAG', path, 'AS', 'v', 'VECTOR',
-            algorithm, 6, 'TYPE', 'FLOAT32', 'DIM', 2, 'DISTANCE_METRIC', 'L2']
+            algorithm, len(params), *params]
 
 
 def write(name, points, group='yes'):
@@ -25,7 +30,7 @@ def cases():
     for algorithm in ('FLAT', 'HNSW'):
         yield ['FLUSHALL']
         yield create(algorithm, '$.points[*]')
-        # More nearest points in the same document than the default HNSW EF.
+        # More nearest points in the same document than the requested HNSW EF.
         # A point-level top-k followed by deduplication would lose the other hits.
         yield write('a', [[20, 0], *([[1, 0]] * 12)], 'no')
         yield write('b', [None, [4, 0], [2, 0], None])

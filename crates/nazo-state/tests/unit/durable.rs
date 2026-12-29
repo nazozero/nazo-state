@@ -651,7 +651,19 @@ fn publish_first_concurrent_checkpoint_publish_fault_fences_and_preserves_barrie
 
 #[test]
 fn put_many_wal_write_failure_fences_store_without_mutating_memory() {
-    let dir = std::env::temp_dir().join(format!("nazo-put-many-wal-fail-{}", std::process::id()));
+    check_batch_failure("prefix", |store, pairs| {
+        store.put_many_borrowed_prefix(pairs).map(drop)
+    });
+    check_batch_failure("mset", |store, pairs| {
+        crate::native::Native::new(store).mset(pairs)
+    });
+}
+
+fn check_batch_failure(
+    name: &str,
+    write: impl FnOnce(&PersistentStore<false>, &[(&[u8], &[u8])]) -> std::io::Result<()>,
+) {
+    let dir = std::env::temp_dir().join(format!("nazo-{name}-wal-fail-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
     journal.fail_writes();
@@ -666,7 +678,7 @@ fn put_many_wal_write_failure_fences_store_without_mutating_memory() {
     };
     store.inner.put(b"k1", b"init", None).unwrap();
     let pairs: [(&[u8], &[u8]); 2] = [(b"k1", b"bad1"), (b"k2", b"bad2")];
-    assert!(store.put_many_borrowed_prefix(&pairs).is_err());
+    assert!(write(&store, &pairs).is_err());
     assert!(store.journal.is_failed());
     assert_eq!(
         store.inner.get_owned(b"k1").as_deref(),
