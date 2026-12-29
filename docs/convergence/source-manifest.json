@@ -3146,8 +3146,8 @@
       "sha256": "67dcc64c10d518b29deadccddfa490ca5704015108019b862b3cdaccd620d4fd"
     },
     "docs/releases/v0.2.3.md": {
-      "bytes": 1947,
-      "sha256": "fef7e74421b4c9f40db571f08ee6b23e840a5f653d275e8f9b4d59bace31c851"
+      "bytes": 1946,
+      "sha256": "1d48db6f7fc08f556f8fbae2aba3d4aace96f2cb0fb6e9653cf145ed54a56d7d"
     },
     "rust-toolchain.toml": {
       "bytes": 87,
