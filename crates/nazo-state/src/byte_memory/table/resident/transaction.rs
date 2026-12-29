@@ -11,8 +11,9 @@ pub(crate) struct Effect {
     pub(super) member: Vec<u8>,
     pub(super) prior: MemberState,
     pub(super) state: MemberState,
-    #[cfg_attr(not(feature = "persistence"), allow(dead_code))] // WAL preimage size
+    #[cfg(feature = "persistence")]
     pub(super) before: usize,
+    #[cfg(feature = "persistence")]
     pub(super) after: usize,
 }
 #[derive(Debug)]

@@ -397,11 +397,17 @@ fn encode_vector(enc: Quantization, dim: usize, values: &[f32]) -> io::Result<En
     raw_to_encoded(enc, &emb.data)
 }
 
-pub(super) fn copy_sample(name: &[u8], charged: &mut usize) -> io::Result<Vec<u8>> {
-    *charged = charged.saturating_add(name.len() + size_of::<Vec<u8>>());
-    if *charged > super::MAX_SET_BYTES {
-        return Err(invalid("ERR reply exceeds service limit"));
-    }
+fn sample_budget(amount: usize) -> io::Result<usize> {
+    // The result slots alone can exhaust the budget for draws with replacement.
+    super::MAX_SET_BYTES
+        .checked_sub(amount.saturating_mul(size_of::<Vec<u8>>()))
+        .ok_or_else(|| invalid("ERR reply exceeds service limit"))
+}
+
+fn copy_sample(name: &[u8], remaining: &mut usize) -> io::Result<Vec<u8>> {
+    *remaining = remaining
+        .checked_sub(name.len())
+        .ok_or_else(|| invalid("ERR reply exceeds service limit"))?;
     Ok(name.to_vec())
 }
 
@@ -428,14 +434,14 @@ pub(super) fn sample_by<'a>(
     if count > 0 {
         amount = amount.min(len);
     }
+    let mut remaining = sample_budget(amount)?;
     let mut state = RandomState::new().hash_one(len);
     let mut out = Vec::with_capacity(amount.min(1024));
-    let mut charged = 0usize;
     for i in 0..amount {
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
         let start = if count > 0 { i } else { 0 };
         let j = start + ((u128::from(state) * (len - start) as u128) >> 64) as usize;
-        out.push(copy_sample(select(i, j)?, &mut charged)?);
+        out.push(copy_sample(select(i, j)?, &mut remaining)?);
     }
     Ok(out)
 }
@@ -1328,7 +1334,7 @@ impl NativeVector {
                 let ids = directory.read();
                 if rank < ids.len() {
                     let name = ids.keys().nth(rank).unwrap();
-                    return Ok(vec![copy_sample(name, &mut 0)?]);
+                    return Ok(vec![copy_sample(name, &mut sample_budget(1)?)?]);
                 }
                 rank -= ids.len();
             }

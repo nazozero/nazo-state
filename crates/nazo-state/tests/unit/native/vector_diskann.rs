@@ -1717,3 +1717,19 @@ fn detached_vector_delta_requires_a_live_predecessor() -> std::io::Result<()> {
     assert_eq!(Native::new(&store).vcard(key)?, 0);
     Ok(())
 }
+
+#[test]
+fn random_member_charges_actual_slots_before_drawing() {
+    let count = (crate::native::vector::MAX_SET_BYTES / size_of::<Vec<u8>>() + 1) as i64;
+    let too_many = super::sample_by(1, -count, |_, _| panic!("over budget before sampling"));
+    assert_eq!(
+        too_many.unwrap_err().to_string(),
+        "ERR reply exceeds service limit"
+    );
+    assert_eq!(super::sample_by(1, count, |_, _| Ok(b"x")).unwrap(), [b"x"]);
+    assert!(
+        super::sample_by(0, -count, |_, _| unreachable!())
+            .unwrap()
+            .is_empty()
+    );
+}

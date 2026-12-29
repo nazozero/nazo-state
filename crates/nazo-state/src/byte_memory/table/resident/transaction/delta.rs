@@ -311,7 +311,9 @@ impl Overlay<'_> {
                                 member: op.member.to_vec(),
                                 prior: base.state(op.member),
                                 state: op.state,
+                                #[cfg(feature = "persistence")]
                                 before: op.before,
+                                #[cfg(feature = "persistence")]
                                 after: op.after,
                             })
                             .collect(),
