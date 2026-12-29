@@ -241,7 +241,7 @@ A directory enables the native binary WAL. Without one the server runs in memory
 Optional `--appendonly yes|no` must agree with the directory. The server rejects
 the former positional `write` mode. Positional `sync` still selects the default
 `always`. Inspect effective startup settings with `CONFIG GET`. They cannot be
-changed on a running WAL. The embedded store API is unchanged.
+changed on a running WAL. These options apply only to the TCP service.
 
 | appendfsync | ack-after-write yes (default) | ack-after-write no |
 | --- | --- | --- |
@@ -289,7 +289,7 @@ Native callers use `PersistentStore::ordered_batch` with distinct keys in caller
 
 An embedded batch keeps the affected keys locked until the WAL write completes
 for `WriteStore` or synchronization completes for `DurableStore`. Only then do
-the staged changes become visible together. Each finished command has its own
+the staged changes become visible together. Each mutating command has its own
 frame, so recovery after an interrupted batch may retain a prefix of commands.
 
 For example, this embedded group writes a document and its version in one recoverable frame. The second frame marks the job ready. The call returns success after both frames are synchronized.
