@@ -96,9 +96,12 @@ impl Context {
             !value.is_nan()
         }
     }
+    #[inline]
     pub fn append(&mut self, op: &[u8], sample: Sample) {
         self.append_all(op, std::iter::once(sample))
     }
+    // Specialize the single-sample iterator in the compaction write path.
+    #[inline(always)]
     pub(super) fn append_all(&mut self, op: &[u8], samples: impl Iterator<Item = Sample>) {
         match self {
             Self::Single {
