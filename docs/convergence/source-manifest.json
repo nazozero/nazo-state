@@ -2602,8 +2602,8 @@
       "sha256": "bcc22ea10c121b65f720f9051be2bf5e461ddf29a4c8b7f9722d95e68cbcac67"
     },
     "crates/nazo-state/tests/unit/byte_memory/table/resident.rs": {
-      "bytes": 27401,
-      "sha256": "84197e17eb50614c87bcc0a618379894eecf918ab49bf98bb4f6679156bc0809"
+      "bytes": 27560,
+      "sha256": "84dbd4efc1a9b0c5ae7baba9dcd748fc23b00d3939cdafec9004e42c8ddfde1b"
     },
     "crates/nazo-state/tests/unit/byte_memory/table/resident/hash.rs": {
       "bytes": 7702,

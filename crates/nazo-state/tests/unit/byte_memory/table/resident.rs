@@ -209,6 +209,9 @@ fn staged_changes_publish_together_without_bytes() {
                     };
                     let ops = d.members();
                     assert_eq!(ops.len(), 2);
+                    assert_eq!(ops[0].member, b"b");
+                    assert_eq!(ops[1].member, xs[0]);
+                    #[cfg(feature = "persistence")]
                     assert_eq!(ops[0].after, ops[1].before);
                     if fail {
                         Err(io::Error::other("rejected"))
