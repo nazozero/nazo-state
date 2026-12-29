@@ -677,17 +677,17 @@ impl AtomicFile {
             .parent()
             .ok_or_else(|| io::Error::other("missing persistence directory"))?;
         ensure_directory(parent)?;
-        Self::create(path)
+        let mut options = OpenOptions::new();
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        Self::create(path, &mut options)
     }
-    fn create(path: &Path) -> io::Result<Self> {
+    fn create(path: &Path, options: &mut OpenOptions) -> io::Result<Self> {
         let temporary = path.with_file_name(format!(
             ".nazo-{}-{}.tmp",
             std::process::id(),
             crate::identity::new()
         ));
-        let mut options = OpenOptions::new();
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
         let file = options.create_new(true).write(true).open(&temporary)?;
         Ok(Self {
             temporary,
@@ -702,7 +702,7 @@ impl AtomicFile {
     ) -> io::Result<Self> {
         // Control files require an existing parent. Never recreate a removed
         // configuration directory or publish before the keyspace commit.
-        let mut pending = Self::create(path)?;
+        let mut pending = Self::create(path, &mut OpenOptions::new())?;
         let file = pending.file.as_mut().unwrap();
         write(file)?;
         file.sync_all()?;

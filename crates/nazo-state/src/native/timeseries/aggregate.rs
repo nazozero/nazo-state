@@ -1,12 +1,15 @@
 use super::{Sample, context::Context};
 
 pub fn aggregate_samples(name: &[u8], rows: &[Sample]) -> f64 {
-    aggregate(name, rows.iter().map(|&(_, value)| value)).unwrap_or_else(|| match name {
+    if let Some(value) = aggregate(name, rows.iter().map(|&(_, value)| value)) {
+        return value;
+    }
+    match name {
         b"min" => f64::INFINITY,
         b"max" | b"range" => f64::NEG_INFINITY,
         b"avg" | b"std.p" | b"var.p" => f64::NAN,
         _ => 0.,
-    })
+    }
 }
 
 /// Group reducers leave an all-NaN group missing, even for sum and count.

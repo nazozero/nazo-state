@@ -263,11 +263,25 @@ fn transaction_uses_the_stored_query_and_ranks_across_staged_rows() -> io::Resul
         ..Default::default()
     };
     db.vadd_with(b"bin", b"a", &[-1., 1.], add)?;
+    // A second expansion of COUNT 1 + 8 would admit the tenth tied row.
+    for member in b'a'..=b'i' {
+        db.vadd_with(b"ties", &[member], &[-1., 1.], add)?;
+    }
+    db.vadd_with(b"ties", b"z", &[1., -1.], add)?;
+    let values = VectorQuery::Values(&[10., 1.]);
+    let direct = db.vsearch(b"ties", values, &opts)?.unwrap();
     store.transaction_scope(|read| {
         let mut sets = crate::byte_memory::ScopedSets::new(|_| {});
         assert!(sets.bind(b"q", read.scope_entry(b"q"), 0, 1));
         assert!(sets.bind(b"bin", read.scope_entry(b"bin"), 0, 1));
+        assert!(sets.bind(b"ties", read.scope_entry(b"ties"), 0, 1));
         let vectors = sets.backend().unwrap().vector_backend().unwrap();
+        vectors.vec_vsetattr(b"ties", b"a", b"{}")?.unwrap();
+        let hits = vectors
+            .vec_vsearch(b"ties", values, &opts)?
+            .unwrap()
+            .unwrap();
+        assert_eq!(hits[0].member, direct[0].member);
         vectors.vec_vsetattr(b"q", b"x", b"{}")?.unwrap();
         let hits = vectors.vec_vsearch(b"q", q, &opts)?.unwrap().unwrap();
         assert_eq!(hits[0].score, before);

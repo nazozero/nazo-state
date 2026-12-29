@@ -16,26 +16,6 @@ impl Random {
         (self.0 % (limit as u64)) as usize
     }
 }
-fn indices(len: usize, count: i64, rng: &mut Random) -> io::Result<Vec<usize>> {
-    if count.unsigned_abs() > resp::MAX_FRAME as u64 / 5 {
-        return Err(invalid("ERR response exceeds configured limit"));
-    }
-    if len == 0 {
-        return Ok(Vec::new());
-    }
-    if count < 0 {
-        Ok((0..count.unsigned_abs()).map(|_| rng.next(len)).collect())
-    } else {
-        let size = (count as usize).min(len);
-        let mut indexes: Vec<usize> = (0..len).collect();
-        for i in 0..size {
-            let next = i + rng.next(len - i);
-            indexes.swap(i, next)
-        }
-        indexes.truncate(size);
-        Ok(indexes)
-    }
-}
 // Keep only the requested rows under the read guard. Copy a value only
 // when the row enters the reservoir and the reply needs it.
 struct Sample<T> {
@@ -86,26 +66,35 @@ impl<T> Sample<T> {
             item(out, self.rows.first().map(|row| row.0.as_slice()), ver);
             return Ok(());
         }
-        let mut selection = indices(
-            if self.requested < 0 {
-                self.seen
-            } else {
-                self.rows.len()
-            },
-            self.requested,
-            &mut self.rng,
-        )?;
-        if self.requested < 0 && self.seen > self.rows.len() {
-            // With replacement, reproduce the equality pattern of draws
-            // from the full population by mapping distinct draws to slots.
-            let mut order = indices(self.rows.len(), self.limit as i64, &mut self.rng)?.into_iter();
-            let mut slots = std::collections::HashMap::new();
-            for slot in &mut selection {
-                *slot = *slots.entry(*slot).or_insert_with(|| order.next().unwrap());
-            }
+        if self.requested != 0 && self.limit == 0 {
+            return Err(invalid("ERR response exceeds configured limit"));
         }
-        let rows = selection.into_iter().map(|i| {
-            let (key, value) = &self.rows[i];
+        let replace = self.requested < 0;
+        let len = self.rows.len();
+        let mut known = self.seen;
+        if !replace || len < self.seen {
+            // Randomize the reservoir in place, without a second index array.
+            for i in 1..len {
+                self.rows.swap(i, self.rng.next(i + 1));
+            }
+            known = 0;
+        }
+        let count = if replace && len != 0 { self.limit } else { len };
+        let rows = (0..count).map(|i| {
+            // With replacement, every previously drawn member has probability
+            // 1/seen. The remaining mass reveals the next uniformly unseen row.
+            let index = if replace {
+                let draw = self.rng.next(self.seen);
+                if draw < known {
+                    draw
+                } else {
+                    known += 1;
+                    known - 1
+                }
+            } else {
+                i
+            };
+            let (key, value) = &self.rows[index];
             (key.as_slice(), value)
         });
         super::emit_members(out, rows, extra, ver, encode);

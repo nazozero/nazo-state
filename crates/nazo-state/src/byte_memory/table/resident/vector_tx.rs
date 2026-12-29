@@ -376,7 +376,7 @@ impl<'a> Pending<'a> {
         {
             return Ok(Some(nv.vsearch(query, opt)?));
         }
-        let query = PreparedQuery::new(
+        let mut query = PreparedQuery::new(
             query,
             self.dim,
             self.input_dim,
@@ -384,30 +384,41 @@ impl<'a> Pending<'a> {
             self.base.and_then(|nv| nv.projection.as_deref()),
             |name| Ok(self.vemb_raw(name)?.map(VectorRaw::into_embedding)),
         )?;
-        let (k, _) = query.limits(opt);
-        let mut hits = Vec::new();
-        if let Some(nv) = self.base {
+        // Only the layer that joins candidates may expand and rank a BIN tie.
+        // Attribute-only edits leave the base search window and metric intact.
+        let changed = self.staged_rems.len() + self.staged_adds.len();
+        let mut count = opt.count;
+        let mut tie = None;
+        if changed != 0 {
+            count = query.limits(opt).0.saturating_add(changed);
+            tie = query.tie.take();
+        }
+        let mut hits = if let Some(nv) = self.base {
             let base_opt = VectorSearch {
-                count: k.saturating_add(self.staged_rems.len() + self.staged_adds.len()),
+                count,
                 attributes: false,
                 ..*opt
             };
-            // Resolve attribute edits before top-k, including edits that make
-            // an otherwise unranked member the only matching row.
-            for h in nv.vsearch_with_attrs(&query, &base_opt, &self.staged_attrs)? {
-                if self.staged_rems.contains(h.member.as_slice())
-                    || self.staged_adds.contains_key(h.member.as_slice())
-                {
-                    continue;
-                }
-                let attr = opt.attributes.then(|| self.vgetattr(&h.member)).flatten();
-                hits.push(VectorHit {
-                    member: h.member,
-                    score: h.score,
-                    attr,
+            // The filter must see attribute edits before top-k selection.
+            let mut hits = nv.vsearch_with_attrs(&query, &base_opt, &self.staged_attrs)?;
+            if changed != 0 {
+                hits.retain(|h| {
+                    !self.staged_rems.contains(h.member.as_slice())
+                        && !self.staged_adds.contains_key(h.member.as_slice())
                 });
             }
-        }
+            if opt.attributes {
+                for hit in &mut hits {
+                    hit.attr = self.vgetattr(&hit.member);
+                }
+            }
+            if changed == 0 {
+                return Ok(Some(hits));
+            }
+            hits
+        } else {
+            Vec::new()
+        };
         for (member, entry) in &self.staged_adds {
             if let Some(filter) = opt.filter
                 && !entry
@@ -430,12 +441,13 @@ impl<'a> Pending<'a> {
             }
         }
         hits.sort_by(|a, b| b.score.total_cmp(&a.score));
-        if let Some(values) = query.tie {
+        if let Some(values) = tie {
             let mut error = None;
             rank_boundary(
                 &mut hits,
                 opt.count,
-                |h| -h.score,
+                // Linked BIN scores are rounded to f32, flat scores to f64.
+                |h| -(h.score as f32),
                 |h| match self.vemb_raw(&h.member) {
                     Ok(Some(raw)) => query.mismatch(values, &raw.data),
                     Ok(None) => u32::MAX,
