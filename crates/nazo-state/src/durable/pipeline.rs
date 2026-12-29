@@ -185,9 +185,17 @@ impl CommitPort {
             .spawn(move || {
                 let journal = &store.journal;
                 let mut batch = Vec::new();
-                // A newly concurrent burst gets one bounded chance to join.
-                // Unrelated single-connection work cannot disable its first window.
+                // Gate the Plain-200 coalescing window on measured sync_data()
+                // latency (min of last 3 real syncs to reject single preemption
+                // spikes). High-sync storage keeps Plain-200 unchanged; low-sync
+                // storage (< 100 us) switches to a 20 us micro-window that
+                // eliminates the 200 us stall while preventing P99.9 tail spikes
+                // from excessive single-turn splitting.
                 const WINDOW: Duration = Duration::from_micros(200);
+                const LOW_WINDOW: Duration = Duration::from_micros(20);
+                const MIN_SYNC_FOR_WINDOW_NS: u64 = 100_000;
+                let mut sync_samples = [0u64; 3];
+                let mut sync_count: usize = 0;
                 let mut contended = true;
                 let mut retry = None;
                 let mut checkpoint = None;
@@ -215,8 +223,6 @@ impl CommitPort {
                         }
                         continue;
                     }
-                    // One outstanding turn per connection. The connection count
-                    // is only a hint, never a quorum or a durability boundary.
                     let target = first.peers;
                     let gather = SYNC && target > 1 && !first.cut.barrier;
                     let interleaved = first.cut.interleaved;
@@ -224,13 +230,22 @@ impl CommitPort {
                     let mut turns = first.turns;
                     batch.push(first);
                     if !first_barrier {
-                        // Only wait for actual contention. Once the hint is met,
-                        // include queued groups without starting another window.
+                        let min_sync_ns = match sync_count {
+                            0 => 0,
+                            1 => sync_samples[0],
+                            2 => sync_samples[0].min(sync_samples[1]),
+                            _ => sync_samples[0].min(sync_samples[1]).min(sync_samples[2]),
+                        };
+                        let window = if min_sync_ns >= MIN_SYNC_FOR_WINDOW_NS {
+                            WINDOW
+                        } else {
+                            LOW_WINDOW
+                        };
                         let start = (gather && (contended || interleaved)).then(Instant::now);
                         while batch.len() < MAX_GROUP {
                             let next = if let Some(start) = start
                                 && turns < target
-                                && let Some(left) = WINDOW.checked_sub(start.elapsed())
+                                && let Some(left) = window.checked_sub(start.elapsed())
                             {
                                 rx.recv_timeout(left).ok()
                             } else {
@@ -254,9 +269,19 @@ impl CommitPort {
                         }
                     }
                     let batch_res = if max_plain != 0 {
+                        if SYNC {
+                            let _ = crate::journal::take_last_sync_ns();
+                        }
                         let r = journal
                             .complete_visible(max_plain)
                             .and_then(|()| store.healthy());
+                        if SYNC
+                            && r.is_ok()
+                            && let Some(ns) = crate::journal::take_last_sync_ns()
+                        {
+                            sync_samples[sync_count % 3] = ns;
+                            sync_count = sync_count.saturating_add(1);
+                        }
                         if r.is_err() {
                             journal.fence();
                         }

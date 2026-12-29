@@ -92,7 +92,7 @@ impl<const SYNC: bool> Committer<SYNC> {
             if SYNC {
                 self.ingress
                     .completed
-                    .store(state.durable, Ordering::Relaxed);
+                    .store(state.durable, Ordering::Release);
             }
         }
         Ok((end, frames, ticket))

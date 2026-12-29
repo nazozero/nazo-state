@@ -11,7 +11,7 @@ use std::{
         mpsc,
     },
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const WRITERS: usize = 4;
@@ -585,5 +585,74 @@ fn sync_turns_survive_peer_reuse_and_control_barriers() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn sync_batch_wake_slot_reuse_and_no_early_ack() {
+    let dir = Directory::new();
+    let server = Server::start(&dir.0, "always");
+    // Server::start configures CONNECTION_LIMIT = 8.
+    let mut conns: Vec<_> = (0..8).map(|_| server.connect()).collect();
+    // Wave 1: all 8 connections issue writes together to exercise batched wakeups.
+    for (i, sock) in conns.iter_mut().enumerate() {
+        let key = format!("bw-w1-{i}");
+        request(sock, &[b"SET", key.as_bytes(), b"v1"]);
+    }
+    for sock in &mut conns {
+        let mut resp = [0u8; 5];
+        sock.read_exact(&mut resp).unwrap();
+        assert_eq!(&resp, b"+OK\r\n");
+    }
+    // Wave 2: send writes on half the connections, drop them mid-flight, then
+    // connect replacements that reuse the freed reactor slots.
+    for i in (0..8).step_by(2) {
+        let key = format!("bw-drop-{i}");
+        request(&mut conns[i], &[b"SET", key.as_bytes(), b"dropped"]);
+    }
+    let mut kept: Vec<_> = conns
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, sock)| (i % 2 == 1).then_some(sock))
+        .collect();
+    // Wait deterministically for the server to observe EOF and release permits
+    // before reusing the freed reactor slots (Windows FlushFileBuffers can exceed 20ms).
+    let deadline = Instant::now() + Duration::from_secs(10);
+    for _ in 0..4 {
+        let sock = loop {
+            let mut candidate = server.connect();
+            let mut pong = [0u8; 7];
+            if candidate.write_all(b"*1\r\n$4\r\nPING\r\n").is_ok()
+                && candidate.read_exact(&mut pong).is_ok()
+                && &pong == b"+PONG\r\n"
+            {
+                break candidate;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "timed out waiting for server to release dropped connection permits"
+            );
+            thread::sleep(Duration::from_millis(5));
+        };
+        kept.push(sock);
+    }
+    for (i, sock) in kept.iter_mut().enumerate() {
+        let key = format!("bw-w2-{i}");
+        request(sock, &[b"SET", key.as_bytes(), b"v2"]);
+    }
+    for sock in &mut kept {
+        let mut resp = [0u8; 5];
+        sock.read_exact(&mut resp).unwrap();
+        assert_eq!(&resp, b"+OK\r\n");
+    }
+    drop(kept);
+    drop(server);
+
+    // Every acknowledged write across both waves must survive reopen.
+    let reopened = Server::start(&dir.0, "always");
+    let mut reader = reopened.connect();
+    for i in 0..8 {
+        assert_eq!(get(&mut reader, format!("bw-w1-{i}").as_bytes()), b"v1");
+        assert_eq!(get(&mut reader, format!("bw-w2-{i}").as_bytes()), b"v2");
     }
 }

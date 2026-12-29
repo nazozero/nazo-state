@@ -713,21 +713,42 @@ where
                     }
                 }
                 Ok(false) => {
-                    let mut records = Vec::with_capacity(group_peers.len());
+                    let mut pending_peers = Vec::with_capacity(group_peers.len());
                     for index in group_peers.drain(..) {
                         if let Some((peer, _)) = peers[index].as_mut() {
                             peer.wal_wait = true;
-                            records.push(peer.session.record.clone());
+                            pending_peers.push((peer.session.record.clone(), index));
                         }
                     }
-                    if E::NEEDS_SYNC || !records.is_empty() {
+                    if E::NEEDS_SYNC || !pending_peers.is_empty() {
+                        let wake = (!pending_peers.is_empty())
+                            .then(|| pubsub.notifier().ok())
+                            .flatten();
                         let _ = db.submit_group_async(
                             group_max_ticket,
-                            records.len(),
+                            pending_peers.len(),
                             clients,
                             Box::new(move |ok| {
-                                for rec in records {
-                                    rec.finish_wal(ok, &[]);
+                                if let Some(wake) = wake {
+                                    // Transition atomic WAL state and drop Arc<Record>
+                                    // outside Wake's mutex so lock hold time stays minimal.
+                                    let mut n = 0;
+                                    for i in 0..pending_peers.len() {
+                                        if pending_peers[i].0.finish_wal_batch(ok) {
+                                            pending_peers.swap(n, i);
+                                            n += 1;
+                                        }
+                                    }
+                                    if n > 0 {
+                                        wake.ready_iter(
+                                            pending_peers[..n].iter().map(|&(_, slot)| slot),
+                                        );
+                                    }
+                                    drop(pending_peers);
+                                } else {
+                                    for (rec, _) in pending_peers {
+                                        rec.finish_wal(ok, &[]);
+                                    }
                                 }
                             }),
                         );
