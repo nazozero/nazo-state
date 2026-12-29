@@ -47,9 +47,18 @@ impl Ord for Candidate {
     }
 }
 impl Candidate {
-    fn offer(heap: &mut BinaryHeap<Self>, k: usize, min_sim: f64, id: u64, rank: f32, dist: f32) {
+    fn offer(
+        heap: &mut BinaryHeap<Self>,
+        k: usize,
+        min_sim: f64,
+        id: u64,
+        rank: f32,
+        dist: f32,
+        hidden: &[u64],
+    ) {
         if heap.len() == k && heap.peek().is_some_and(|worst| rank >= worst.rank)
             || 1.0 - f64::from(dist) / 2.0 < min_sim
+            || !hidden.is_empty() && hidden.binary_search(&id).is_ok()
         {
             return;
         }
@@ -679,7 +688,7 @@ impl<B: NativeBackend> Native<B> {
                     continue;
                 }
                 let dist = c.enc.distance(c.dim, &q.embedding, &row.embedding);
-                Candidate::offer(&mut best, k, 1.0 - opt.epsilon, id as u64, dist, dist);
+                Candidate::offer(&mut best, k, 1.0 - opt.epsilon, id as u64, dist, dist, &[]);
             }
             let mut rows = best.into_sorted_vec();
             if let Some(values) = q.tie {

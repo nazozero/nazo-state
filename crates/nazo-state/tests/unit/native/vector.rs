@@ -268,6 +268,7 @@ fn transaction_uses_the_stored_query_and_ranks_across_staged_rows() -> io::Resul
         db.vadd_with(b"ties", &[member], &[-1., 1.], add)?;
     }
     db.vadd_with(b"ties", b"z", &[1., -1.], add)?;
+    db.vadd_with(b"ties", b"last", &[-1., -1.], add)?;
     let values = VectorQuery::Values(&[10., 1.]);
     let direct = db.vsearch(b"ties", values, &opts)?.unwrap();
     store.transaction_scope(|read| {
@@ -290,6 +291,8 @@ fn transaction_uses_the_stored_query_and_ranks_across_staged_rows() -> io::Resul
                 .vec_vadd(b"ties", b"tail", &[-1., -1.], add)?
                 .unwrap()
         );
+        assert_eq!(winner()?, direct[0].member);
+        assert!(vectors.vec_vrem(b"ties", b"last")?.unwrap());
         assert_eq!(winner()?, direct[0].member);
         // A hidden base row must still be filled from the next candidate.
         assert!(vectors.vec_vrem(b"ties", b"a")?.unwrap());

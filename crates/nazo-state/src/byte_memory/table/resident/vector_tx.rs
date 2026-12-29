@@ -390,26 +390,21 @@ impl<'a> Pending<'a> {
         let window = query.limits(opt).0;
         let tie = if changed { query.tie.take() } else { None };
         let mut hits = if let Some(nv) = self.base {
-            // Only removed or replaced base rows can displace a candidate.
-            // A new member must never widen the original BIN tie window.
-            let hidden = nv.len() - (self.count - self.staged_adds.len());
             let base_opt = VectorSearch {
-                count: if changed {
-                    window.saturating_add(hidden)
-                } else {
-                    opt.count
-                },
+                count: if changed { window } else { opt.count },
                 attributes: false,
                 ..*opt
             };
-            // The filter must see attribute edits before top-k selection.
-            let mut hits = nv.vsearch_with_attrs(&query, &base_opt, &self.staged_attrs)?;
-            if hidden != 0 {
-                hits.retain(|h| {
-                    !self.staged_rems.contains(h.member.as_slice())
-                        && !self.staged_adds.contains_key(h.member.as_slice())
-                });
-            }
+            // Exclude old rows before selection. Overfetching shifts equal-distance
+            // candidates even when the removed row was outside the window.
+            let shadowed = self.staged_rems.iter().chain(self.staged_adds.keys());
+            let mut hits = nv.vsearch_overlay(
+                &query,
+                &base_opt,
+                &self.staged_attrs,
+                self.count - self.staged_adds.len(),
+                shadowed,
+            )?;
             if opt.attributes {
                 for hit in &mut hits {
                     hit.attr = self.vgetattr(&hit.member);

@@ -1488,17 +1488,24 @@ impl NativeVector {
             self.projection.as_deref(),
             |name| Ok(self.vemb_raw(name)?.map(VectorRaw::into_embedding)),
         )?;
-        self.search_prepared(&query, opt, None)
+        self.search_prepared(&query, opt, None, &[])
     }
 
-    pub(crate) fn vsearch_with_attrs(
+    pub(crate) fn vsearch_overlay<'a>(
         &self,
         query: &super::PreparedQuery<'_>,
         opt: &VectorSearch<'_>,
         attrs: &StagedAttrs,
+        visible: usize,
+        touched: impl Iterator<Item = &'a Arc<[u8]>>,
     ) -> io::Result<Vec<VectorHit>> {
         let _view = self.revisions.read();
-        self.search_prepared(query, opt, Some(attrs))
+        let mut hidden = smallvec::SmallVec::<[u64; 8]>::new();
+        if self.len() != visible {
+            hidden.extend(touched.filter_map(|member| self.member_id(member)));
+            hidden.sort_unstable();
+        }
+        self.search_prepared(query, opt, Some(attrs), &hidden)
     }
 
     fn search_prepared(
@@ -1506,6 +1513,7 @@ impl NativeVector {
         query: &super::PreparedQuery<'_>,
         opt: &VectorSearch<'_>,
         attrs: Option<&StagedAttrs>,
+        hidden: &[u64],
     ) -> io::Result<Vec<VectorHit>> {
         let matches = |id: &u64, filter: &super::VectorFilter| {
             if let Some(attrs) = attrs
@@ -1526,6 +1534,15 @@ impl NativeVector {
 
         let tie_query = query.tie;
         let (k, l_search) = query.limits(opt);
+        let graph_hits = |reader: &VectorReader<'_>, q: &EncodedVec| {
+            if opt.filter.is_none() && hidden.is_empty() {
+                return reader.search_ann(q, k, l_search, None);
+            }
+            let visible = |id: &u64| {
+                hidden.binary_search(id).is_err() && opt.filter.is_none_or(|f| matches(id, f))
+            };
+            reader.search_ann(q, k, l_search, Some(&visible))
+        };
         if opt.truth
             || self.phase.load(AOrd::Acquire) != LINKED
             || opt.count >= len
@@ -1534,7 +1551,7 @@ impl NativeVector {
             // Exact scans and the flat part of a migration share one top-k heap.
             let mut heap: BinaryHeap<Candidate> = BinaryHeap::with_capacity(k.min(len));
             let mut consider =
-                |id, rank, dist| Candidate::offer(&mut heap, k, min_sim, id, rank, dist);
+                |id, rank, dist| Candidate::offer(&mut heap, k, min_sim, id, rank, dist, hidden);
             let block = (opt.filter.is_none() && self.phase.load(AOrd::Acquire) != LINKED)
                 .then(|| self.flat.read());
             // Match DiskANN's Q8 cosine selection while all rows are flat.
@@ -1575,7 +1592,7 @@ impl NativeVector {
                             .ok_or_else(|| io::Error::other("vector read failed"))?;
                         // Only rescore graph candidates in the stored metric. Keep the
                         // extra BIN candidates until ties across both sides are resolved.
-                        for (id, _) in reader.search_ann(&q, k, l_search, None)? {
+                        for (id, _) in graph_hits(&reader, &q)? {
                             reader.with_bytes(id, |raw| score(id, raw));
                         }
                     } else {
@@ -1633,12 +1650,7 @@ impl NativeVector {
             .graph()?
             .reader()
             .ok_or_else(|| io::Error::other("vector read failed"))?;
-        let mut raw_hits = if let Some(f) = opt.filter {
-            let pred = |id: &u64| matches(id, f);
-            reader.search_ann(&q_enc, k, l_search, Some(&pred))?
-        } else {
-            reader.search_ann(&q_enc, k, l_search, None)?
-        };
+        let mut raw_hits = graph_hits(&reader, &q_enc)?;
 
         if let Some(values) = tie_query {
             rank_boundary(
