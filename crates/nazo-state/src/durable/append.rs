@@ -12,16 +12,19 @@ use crate::native::vector::diskann_store::VectorTxOp;
 impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(super) fn append_transaction_edits<'a>(
         &self,
-        edits: impl Iterator<
+        input: impl ExactSizeIterator<
             Item = (
                 (&'a [u8], Option<EntryRef<'a, [u8]>>),
                 &'a crate::TransactionEdit,
             ),
         >,
     ) -> io::Result<()> {
-        let edits: smallvec::SmallVec<[_; 2]> = edits
-            .filter(|(_, edit)| !matches!(edit, crate::TransactionEdit::Patch { patch, .. } if patch.is_empty()))
-            .collect();
+        // Filtering loses the size hint. Reserve before removing empty
+        // patches so a wide transaction does not grow under shard locks.
+        let mut edits = smallvec::SmallVec::<[_; 2]>::with_capacity(input.len());
+        edits.extend(input.filter(
+            |(_, edit)| !matches!(edit, crate::TransactionEdit::Patch { patch, .. } if patch.is_empty()),
+        ));
         // Relative deadline clocks cannot prove the predecessor survives every
         // restart time. Also bound repeated key/span overhead: a long key with
         // many tiny patches must not cost more WAL bytes than its full image.
