@@ -672,9 +672,16 @@ fn execute_scoped<const IS_TCP: bool, E: Engine>(
     let _clock = cmd
         .needs_command_clock(args.len())
         .then(crate::command_clock::CommandClock::enter);
-    with_access::<IS_TCP, E, _>(waiters, record, args, tracking, embedded_sec, || {
-        engine::execute_core_reply(named, cmd, args, out, version, emit)
-    })
+    // The cold tracking path shares this closure. Keep the fast path inlined.
+    with_access::<IS_TCP, E, _>(
+        waiters,
+        record,
+        args,
+        tracking,
+        embedded_sec,
+        #[inline(always)]
+        || engine::execute_core_reply(named, cmd, args, out, version, emit),
+    )
 }
 
 #[inline(always)]
