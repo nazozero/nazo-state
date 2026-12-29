@@ -174,6 +174,7 @@ impl Cache {
         &self,
         a: Args<'_>,
         out: &mut Vec<u8>,
+        control: Option<Control>,
         reclaim: impl FnOnce(Scripts, bool),
     ) -> io::Result<()> {
         let sub = a.get(1).unwrap_or_default();
@@ -205,36 +206,42 @@ impl Cache {
             } else {
                 resp::error(out, "-ERR Use SCRIPT DEBUG YES/SYNC/NO");
             }
-        } else if sub.eq_ignore_ascii_case(b"LOAD") && a.len() == 3 {
-            match Script::compile(a.at(2), &[], &[]) {
-                Ok(_) => {
-                    if let Some(id) = self.load(a.at(2))? {
-                        resp::bulk(out, Some(&id));
-                    } else {
-                        resp::error(out, "-ERR explicitly loaded script cache is full");
+        } else if let Some(control) = control {
+            if let Some(label) = control.arity_error(a.len()) {
+                if control == Control::Exists {
+                    resp::wrong_arity(out, label);
+                } else {
+                    resp::error(out, "-ERR invalid SCRIPT subcommand or arguments");
+                }
+                return Ok(());
+            }
+            match control {
+                Control::Load => match Script::compile(a.at(2), &[], &[]) {
+                    Ok(_) => {
+                        if let Some(id) = self.load(a.at(2))? {
+                            resp::bulk(out, Some(&id));
+                        } else {
+                            resp::error(out, "-ERR explicitly loaded script cache is full");
+                        }
                     }
+                    Err(error) => script_error(out, &error),
+                },
+                Control::Exists => self.exists(a, out)?,
+                Control::Flush => {
+                    let asynchronous = match a.len() {
+                        2 => false,
+                        3 if a.at(2).eq_ignore_ascii_case(b"SYNC") => false,
+                        3 if a.at(2).eq_ignore_ascii_case(b"ASYNC") => true,
+                        _ => {
+                            resp::error(out, "-ERR SCRIPT FLUSH only support SYNC|ASYNC option");
+                            return Ok(());
+                        }
+                    };
+                    let retired = std::mem::take(&mut *self.lock()?);
+                    reclaim(retired, asynchronous);
+                    out.extend_from_slice(resp::OK);
                 }
-                Err(error) => script_error(out, &error),
             }
-        } else if sub.eq_ignore_ascii_case(b"EXISTS") {
-            if a.len() < 3 {
-                resp::wrong_arity(out, b"script|exists");
-            } else {
-                self.exists(a, out)?;
-            }
-        } else if sub.eq_ignore_ascii_case(b"FLUSH") {
-            let asynchronous = match a.len() {
-                2 => false,
-                3 if a.at(2).eq_ignore_ascii_case(b"SYNC") => false,
-                3 if a.at(2).eq_ignore_ascii_case(b"ASYNC") => true,
-                _ => {
-                    resp::error(out, "-ERR SCRIPT FLUSH only support SYNC|ASYNC option");
-                    return Ok(());
-                }
-            };
-            let retired = std::mem::take(&mut *self.lock()?);
-            reclaim(retired, asynchronous);
-            out.extend_from_slice(resp::OK);
         } else {
             resp::error(out, "-ERR invalid SCRIPT subcommand or arguments");
         }

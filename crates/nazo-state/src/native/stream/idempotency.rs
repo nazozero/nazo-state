@@ -63,12 +63,7 @@ pub(super) struct Registry<'a> {
     pub producers: BTreeMap<&'a [u8], VecDeque<(&'a [u8], Id)>>,
 }
 
-fn take<'a>(input: &mut &'a [u8]) -> io::Result<&'a [u8]> {
-    let size = u32::from_le_bytes(take_array(input)?) as usize;
-    let (bytes, rest) = input.split_at_checked(size).ok_or_else(corrupt)?;
-    *input = rest;
-    Ok(bytes)
-}
+use crate::native::packed::take;
 
 impl<'a> Registry<'a> {
     pub fn configured(config: StreamConfig) -> Self {

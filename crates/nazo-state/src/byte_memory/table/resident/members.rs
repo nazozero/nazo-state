@@ -1,6 +1,6 @@
 use super::{
     Arc, Bucket, ByteStore, Container, HashBytes, Heap, INITIAL_ITEMS, Instant, Leaf, MemberState,
-    MemberTimes, NativeSet, PACKED_NO_EVICT, Payload, SHORT_KEY, Storage, Table, Totals, io,
+    MemberTimes, NativeSet, PACKED_NO_EVICT, Payload, Storage, Table, Totals, io,
 };
 use crate::native::ordered::IntersectionCursor;
 
@@ -337,22 +337,9 @@ impl Table {
         }
     }
     pub(in crate::byte_memory) fn resident(&self, b: Bucket) -> Option<&NativeSet> {
-        match b {
-            Bucket::Short(_) => None,
-            Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Set(s) => Some(s),
-                    _ => None,
-                },
-                _ => None,
-            },
-            Bucket::Long(i) => match &self.long.rows.get_bucket(i)?.body.bytes {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Set(s) => Some(s),
-                    _ => None,
-                },
-                _ => None,
-            },
+        match self.container(b)? {
+            Container::Set(base) => Some(base),
+            _ => None,
         }
     }
     pub(in crate::byte_memory) fn observe_set(&self, b: Bucket) {
@@ -512,43 +499,22 @@ impl ByteStore {
         use crate::native::SetView;
         let h = self.hash.hash_bytes(key);
         let t = self.shards[self.shard_id(h)].table.read();
-        if key.len() <= SHORT_KEY
-            && !t.short.is_empty()
-            && let Some(v) = t.short.lookup(h, key, Instant::now)
-        {
-            return Some(f(SetView::Bytes(Some(v))));
-        }
-        let b = if key.len() > SHORT_KEY {
-            Bucket::Long(t.long.find(h, key)?)
-        } else {
-            Bucket::Heap(t.heap.find(h, key)?)
-        };
-        if t.set_deadline_at(b).is_some_and(|at| at <= Instant::now()) {
-            return None;
-        }
-        t.observe_set(b);
-        if let Some(s) = t.resident(b) {
-            return Some(f(SetView::Resident(s)));
-        }
-        if let Some(z) = t.resident_sequence(b) {
-            return Some(f(z.pages.view(None)));
-        }
-        if let Some(z) = t.resident_zset(b) {
-            return Some(f(SetView::Scores(z)));
-        }
-        if let Some(h) = t.resident_hash(b) {
-            return Some(f(SetView::Hash(h)));
-        }
-        #[cfg(feature = "vector")]
-        if let Some(vector) = t.resident_vector(b) {
-            return Some(f(SetView::Vector(Some(vector))));
-        }
-        let raw = match b {
-            Bucket::Heap(i) => t.heap.rows.get_bucket(i)?.body.value(),
-            Bucket::Long(i) => t.long.rows.get_bucket(i)?.body.value(),
-            _ => unreachable!(),
-        };
-        Some(f(SetView::Bytes(Some(raw))))
+        t.read_container(
+            h,
+            key,
+            |c| {
+                Some(match c {
+                    Container::Set(s) => SetView::Resident(s),
+                    Container::Sequence(z) => z.pages.view(None),
+                    Container::ZSet(z) => SetView::Scores(z),
+                    Container::Hash(h) => SetView::Hash(h),
+                    #[cfg(feature = "vector")]
+                    Container::Vector(v) => SetView::Vector(Some(v)),
+                })
+            },
+            |raw| SetView::Bytes(Some(raw)),
+        )
+        .map(f)
     }
     // Only a search-enabled build can prove a key is unrelated to a catalog.
     // Call under the target lock, including for keys moved between namespaces.

@@ -961,6 +961,16 @@ fn emit_fields(
             // another field's highlighting offsets.
             let field_name = *name;
             let limit = crate::limits::MAX_FRAME.saturating_sub(out.len());
+            let render = |raw: &[u8]| {
+                let spans = index.text_spans(
+                    text_matches,
+                    indexed,
+                    field_name,
+                    raw,
+                    crate::limits::MAX_FRAME,
+                )?;
+                settings.render(raw, &spans, limit, opt.deadline)
+            };
             let rendered = if schema.source == DocumentKind::Json {
                 let projected = doc.project_expression(schema, source, 3, false)?;
                 let Some(super::expression::Value::Bytes(raw)) =
@@ -968,23 +978,9 @@ fn emit_fields(
                 else {
                     continue;
                 };
-                let spans = index.text_spans(
-                    text_matches,
-                    indexed,
-                    field_name,
-                    raw,
-                    crate::limits::MAX_FRAME,
-                )?;
-                settings.render(raw, &spans, limit, opt.deadline)?
+                render(raw)?
             } else if let Some(raw) = data.as_bytes() {
-                let spans = index.text_spans(
-                    text_matches,
-                    indexed,
-                    field_name,
-                    raw,
-                    crate::limits::MAX_FRAME,
-                )?;
-                settings.render(raw, &spans, limit, opt.deadline)?
+                render(raw)?
             } else {
                 None
             };

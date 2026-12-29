@@ -1,6 +1,6 @@
 //! Logical terminal effects. Replay does not run command parsing, arithmetic,
 //! NX/XX decisions, or resolve a relative field deadline a second time.
-use super::wire::{Deadline, write_deadline};
+use super::wire::{Deadline, delta_deadline};
 use super::{
     ByteStore, Bytes, Deserialize, Instant, Operation, PersistentStore, Serialize, WalOp, invalid,
     io,
@@ -73,12 +73,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         protect: bool,
     ) -> io::Result<WalOp<'a>> {
         let key = Bytes(key);
-        let Deadline::Live(expires_at) = write_deadline(at, || self.times())? else {
+        let Deadline::Live(expires_at) = delta_deadline(after, at, || self.times())? else {
             return Ok(Operation::Delete { key });
         };
-        if after == 0 {
-            return Ok(Operation::Delete { key });
-        }
         let edits = effects
             .iter()
             .map(|(k, v)| {

@@ -1,4 +1,6 @@
 """Observe real server exit, replica grace periods, aborts and recovery."""
+from functools import partial
+from compat_support import record_check
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
@@ -61,14 +63,8 @@ def exchange(c, *command):
 
 
 def run(args, output):
-    checks = differences = 0
-    def check(label, expected, actual):
-        nonlocal checks, differences
-        checks += 1
-        equal = expected == actual
-        differences += not equal
-        output.write(json.dumps(dict(case=label, equal=equal, expected=expected, actual=actual))+'\n')
-        output.flush()
+    summary = dict(checks=0, failures=0)
+    check = partial(record_check, summary, output)
 
     def basic(kind, root, version):
         result = []
@@ -167,10 +163,10 @@ def run(args, output):
                 root = Path(temporary)
                 with process(args, 'nazo', root, mode=mode) as (port, child), closing(Connection(port, 3)) as c:
                     c.request('SET', 'native', 'acknowledged')
-                    check(mode+'/NOSAVE disconnect', 'EOF', exchange(c, 'SHUTDOWN', 'NOSAVE', 'NOW'))
-                    check(mode+'/exit status', 0, child.wait(5))
+                    check(mode+'/NOSAVE disconnect', expected='EOF', actual=exchange(c, 'SHUTDOWN', 'NOSAVE', 'NOW'))
+                    check(mode+'/exit status', expected=0, actual=child.wait(5))
                 with process(args, 'nazo', root, mode=mode) as (port, child), closing(Connection(port, 3)) as c:
-                    check(mode+'/native durability survives NOSAVE', ['$', b'acknowledged'.hex()], c.request('GET', 'native'))
+                    check(mode+'/native durability survives NOSAVE', expected=['$', b'acknowledged'.hex()], actual=c.request('GET', 'native'))
                     exchange(c, 'SHUTDOWN', 'NOSAVE', 'NOW'); child.wait(5)
 
     scopes = [('basic', basic), ('wait', waits), ('background', background)]
@@ -185,8 +181,8 @@ def run(args, output):
                 expected = scenario('redis', reference, version)
                 actual = scenario('nazo', candidate, version)
                 for e, a in zip(expected, actual, strict=True):
-                    check(f'{scope}/RESP{version}/{e[0]}', e, a)
-    return dict(observations=checks, differences=differences, scope=args.scope)
+                    check(f'{scope}/RESP{version}/{e[0]}', expected=e, actual=a)
+    return dict(observations=summary["checks"], differences=summary["failures"], scope=args.scope)
 
 
 if __name__ == '__main__':

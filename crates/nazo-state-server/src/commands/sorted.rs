@@ -12,11 +12,8 @@ pub(super) enum Bound<'a> {
 }
 impl<'a> Bound<'a> {
     pub(super) fn score(raw: &[u8]) -> io::Result<Self> {
-        let (value, exclusive) = raw.strip_prefix(b"(").map_or((raw, false), |v| (v, true));
-        Ok(Self::Score(
-            score(value).map_err(|_| invalid("ERR min or max is not a float"))?,
-            exclusive,
-        ))
+        let (value, exclusive) = score_bound(raw)?;
+        Ok(Self::Score(value, exclusive))
     }
     fn lex(raw: &'a [u8]) -> io::Result<Self> {
         match raw {
@@ -42,22 +39,27 @@ impl<'a> Bound<'a> {
     }
 }
 
-fn emit_rows(out: &mut Vec<u8>, rows: &[(Vec<u8>, f64)], scores: bool, ver: RespVersion) {
-    let nested = scores && ver == RespVersion::Resp3;
-    count(
+pub(super) fn score_bound(raw: &[u8]) -> io::Result<(f64, bool)> {
+    let (value, exclusive) = raw.strip_prefix(b"(").map_or((raw, false), |v| (v, true));
+    Ok((
+        score(value).map_err(|_| invalid("ERR min or max is not a float"))?,
+        exclusive,
+    ))
+}
+
+pub(super) fn emit_rows(
+    out: &mut Vec<u8>,
+    rows: &[(impl AsRef<[u8]>, f64)],
+    scores: bool,
+    ver: RespVersion,
+) {
+    super::emit_members(
         out,
-        b'*',
-        rows.len() * if scores && !nested { 2 } else { 1 },
+        rows.iter().map(|(member, value)| (member.as_ref(), *value)),
+        scores,
+        ver,
+        |out, score| float(out, score, ver),
     );
-    for (member, value) in rows {
-        if nested {
-            count(out, b'*', 2)
-        }
-        bulk(out, Some(member));
-        if scores {
-            float(out, *value, ver)
-        }
-    }
 }
 
 pub(super) fn run(
@@ -401,7 +403,7 @@ impl<'a> RangeSelection<'a> {
             return Ok(());
         }
         let rows = self.collect_rows(iter)?;
-        emit_borrowed(out, &rows, self.withscores, ver);
+        emit_rows(out, &rows, self.withscores, ver);
         Ok(())
     }
 
@@ -509,28 +511,5 @@ impl<'a> RangeSelection<'a> {
             }
         }
         Ok(rows)
-    }
-}
-
-pub(super) fn emit_borrowed(
-    out: &mut Vec<u8>,
-    rows: &[(&[u8], f64)],
-    scores: bool,
-    ver: RespVersion,
-) {
-    let nested = scores && ver == RespVersion::Resp3;
-    count(
-        out,
-        b'*',
-        rows.len() * if scores && !nested { 2 } else { 1 },
-    );
-    for (member, value) in rows {
-        if nested {
-            count(out, b'*', 2);
-        }
-        bulk(out, Some(member));
-        if scores {
-            float(out, *value, ver);
-        }
     }
 }

@@ -254,10 +254,6 @@ pub(crate) struct Embedding<'a> {
 
 /// The leading Hadamard rows used by Redis REDUCE. The weights can be
 /// regenerated from their indices without allocating a projection matrix.
-pub(super) fn project(values: &[f32], dim: usize) -> Vec<f32> {
-    project_with(values, dim, None)
-}
-
 pub(super) fn project_with(values: &[f32], dim: usize, matrix: Option<&[u8]>) -> Vec<f32> {
     // Redis stores the float coefficients and accumulates each row in order.
     // A Walsh transform re-associates those sums and changes VEMB RAW and the

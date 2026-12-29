@@ -202,12 +202,11 @@ impl Mutation<'_> {
             return Ok(decision);
         }
         if self.schema != self.previous {
-            let aliases = state.aliases.clone();
             state.save(
                 db,
                 Some((self.canonical, self.schema)),
                 Some(self.canonical),
-                &aliases,
+                None,
                 catalog::SaveOptions {
                     scan: catalog::Scan::Skip,
                     ..Default::default()

@@ -1,6 +1,6 @@
 //! Terminal scores are stored by bit pattern. Neither ZINCRBY arithmetic
 //! nor selection of a rank for ZPOP is repeated during recovery.
-use super::wire::{Deadline, write_deadline};
+use super::wire::{Deadline, delta_deadline};
 use super::{ByteStore, Bytes, Change, Instant, Operation, PersistentStore, WalOp, invalid, io};
 use crate::native::sorted_set::compact_scores;
 use crate::native::{encode_sorted_set, sorted_set_members};
@@ -25,12 +25,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         protect: bool,
     ) -> io::Result<WalOp<'a>> {
         let key = Bytes(key);
-        let Deadline::Live(expires_at) = write_deadline(at, || self.times())? else {
+        let Deadline::Live(expires_at) = delta_deadline(after, at, || self.times())? else {
             return Ok(Operation::Delete { key });
         };
-        if after == 0 {
-            return Ok(Operation::Delete { key });
-        }
 
         let edits = effects
             .iter()

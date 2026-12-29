@@ -381,12 +381,7 @@ fn integer(raw: &[u8]) -> Option<i64> {
     std::str::from_utf8(raw).ok()?.parse().ok()
 }
 fn map(out: &mut Vec<u8>, version: RespVersion, rows: &[(String, String)]) {
-    let r3 = version == RespVersion::Resp3;
-    out.extend_from_slice(resp::numeric_line(
-        &mut [0; 24],
-        if r3 { b'%' } else { b'*' },
-        (rows.len() * if r3 { 1 } else { 2 }) as i64,
-    ));
+    resp::map_header(out, rows.len(), version);
     for (k, v) in rows {
         resp::bulk(out, Some(k.as_bytes()));
         resp::bulk(out, Some(v.as_bytes()));
@@ -454,20 +449,11 @@ impl Sentinel {
     }
     fn write_state(&self, state: &State) -> io::Result<()> {
         let path = &CONFIG.get().expect("Sentinel mode").file;
-        let temp = path.with_extension("tmp");
-        let mut file = File::create(&temp)?;
-        serde_json::to_writer(&mut file, state).map_err(io::Error::other)?;
-        file.write_all(b"\n")?;
-        file.sync_all()?;
-        fs::rename(&temp, path)?;
-        #[cfg(unix)]
-        File::open(
-            path.parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or(std::path::Path::new(".")),
-        )?
-        .sync_all()?;
-        Ok(())
+        crate::persistence::AtomicFile::config(path, |file| {
+            serde_json::to_writer(&mut *file, state).map_err(io::Error::other)?;
+            file.write_all(b"\n")
+        })?
+        .publish()
     }
     fn save_reply(&self, state: &State, out: &mut Vec<u8>) {
         match self.save(state) {
@@ -688,10 +674,7 @@ impl Sentinel {
         };
         let sub = sub.to_ascii_lowercase();
         if let Some((_, row)) = crate::commands::acl_metadata(a) {
-            let arity = row.arity;
-            if (arity > 0 && a.len() != arity as usize)
-                || (arity < 0 && a.len() < arity.unsigned_abs() as usize)
-            {
+            if !row.accepts_arity(a.len()) {
                 arity_error(out, &sub);
                 return true;
             }

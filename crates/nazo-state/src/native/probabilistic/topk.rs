@@ -17,7 +17,13 @@ pub struct TopKMember<'a> {
     pub count: u32,
 }
 impl<'a> TopK<'a> {
-    pub fn new(k: u32, width: u32, depth: u32, decay: f64) -> io::Result<Self> {
+    fn seed() -> u64 {
+        use std::hash::{BuildHasher, Hasher};
+        std::collections::hash_map::RandomState::new()
+            .build_hasher()
+            .finish()
+    }
+    fn bytes(k: u32, width: u32, depth: u32, decay: f64) -> io::Result<usize> {
         if k == 0 {
             return Err(invalid("TopK: invalid k"));
         }
@@ -30,18 +36,19 @@ impl<'a> TopK<'a> {
         if !decay.is_finite() || decay <= 0. || decay > 1. {
             return Err(invalid("TopK: invalid decay value. must be '<= 1' & '> 0'"));
         }
-        let bytes = (width as usize)
+        (width as usize)
             .checked_mul(depth as usize)
             .and_then(|n| n.checked_mul(8))
-            .ok_or_else(|| invalid("TopK: insufficient memory"))?;
+            .ok_or_else(|| invalid("TopK: insufficient memory"))
+    }
+
+    pub fn new(k: u32, width: u32, depth: u32, decay: f64) -> io::Result<Self> {
+        let bytes = Self::bytes(k, width, depth, decay)?;
         let mut heap = Vec::new();
         heap.try_reserve_exact(k as usize)
             .map_err(|_| invalid("TopK: insufficient memory"))?;
         heap.resize_with(k as usize, TopKMember::default);
-        use std::hash::{BuildHasher, Hasher};
-        let random = std::collections::hash_map::RandomState::new()
-            .build_hasher()
-            .finish();
+        let random = Self::seed();
         Ok(Self {
             k,
             width,
@@ -61,22 +68,12 @@ impl<'a> TopK<'a> {
         buckets: Cow<'a, [u8]>,
         heap: Vec<TopKMember<'a>>,
     ) -> io::Result<Self> {
-        let bytes = (width as usize)
-            .checked_mul(depth as usize)
-            .and_then(|n| n.checked_mul(8));
-        if k == 0
-            || width == 0
-            || depth == 0
-            || !(0. < decay && decay <= 1.)
-            || bytes != Some(buckets.len())
+        if Self::bytes(k, width, depth, decay).ok() != Some(buckets.len())
             || heap.len() != k as usize
         {
             return Err(corrupt());
         }
-        use std::hash::{BuildHasher, Hasher};
-        let random = std::collections::hash_map::RandomState::new()
-            .build_hasher()
-            .finish();
+        let random = Self::seed();
         Ok(Self {
             k,
             width,
@@ -265,14 +262,7 @@ impl<'a> TopK<'a> {
         let decay = rd.float()?;
         let random = rd.u64()?;
         let buckets = Cow::Borrowed(rd.bytes()?);
-        if k == 0
-            || width == 0
-            || depth == 0
-            || !(0. < decay && decay <= 1.)
-            || u64::from(width)
-                .checked_mul(u64::from(depth))
-                .and_then(|n| n.checked_mul(8))
-                != Some(buckets.len() as u64)
+        if Self::bytes(k, width, depth, decay).ok() != Some(buckets.len())
             || k as usize > rd.0.len() / 9
         {
             return Err(corrupt());

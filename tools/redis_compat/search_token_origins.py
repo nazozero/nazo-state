@@ -4,16 +4,9 @@ Verify their actual scores, frequencies and document lengths, with and without
 stemming and integer field weights. EXPLAINSCORE exposes average document length;
 FT.INFO's allocation/posting gauges retain each implementation's actual values.
 """
-import argparse
-from contextlib import ExitStack, closing
-import json
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
-from matrix import reference, settle_reference_index
+from search_diff import repeat
 from search_info import normalize
-from streams import server
-from wire import Connection
 
 
 def commands():
@@ -30,41 +23,5 @@ def commands():
      yield ['FT.SEARCH','i',q,'WITHSCORES','NOCONTENT','SORTBY','n','ASC',*extra,'DIALECT',2]
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--candidate')
-    parser.add_argument('--output', type=Path, required=True)
-    args = parser.parse_args()
-    observations = differences = unstable = 0
-    with args.output.open('w') as output:
-        for protocol in (2, 3):
-            for mode in ((None, 'sync') if args.candidate else (None,)):
-                with TemporaryDirectory() as directory, ExitStack() as stack:
-                    refs = [stack.enter_context(closing(Connection(stack.enter_context(
-                        reference(args, 'distribution')), protocol))) for _ in range(2)]
-                    candidate = None if not args.candidate else stack.enter_context(closing(Connection(
-                        stack.enter_context(server(args.candidate, Path(directory), mode)), protocol)))
-                    for command in commands():
-                        expected, repeated = [connection.request(*command) for connection in refs]
-                        for connection, reply in zip(refs, (expected, repeated)):
-                            settle_reference_index(connection, command, reply)
-                        actual = candidate.request(*command) if candidate else expected
-                        comparison = normalize if command[0] == 'FT.INFO' else lambda value: value
-                        stable = comparison(expected) == comparison(repeated)
-                        equal = comparison(expected) == comparison(actual)
-                        observations += 1
-                        differences += not equal
-                        unstable += not stable
-                        output.write(json.dumps(dict(protocol=protocol, mode=mode or 'memory',
-                            request=command, reference=expected, repeat=repeated,
-                            candidate=actual, stable=stable, equal=equal)) + '\n')
-                    output.flush()
-    print(json.dumps(dict(observations=observations, differences=differences,
-                         reference_unstable=unstable)), flush=True)
-    raise SystemExit(bool(differences or unstable))
-
-
 if __name__ == '__main__':
-    main()
+    repeat(__doc__, commands, {'FT.INFO': normalize})

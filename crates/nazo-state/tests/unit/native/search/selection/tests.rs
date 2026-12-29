@@ -2,8 +2,8 @@ use super::*;
 use crate::{
     ByteStore,
     native::{
-        Native, NativeBackend,
-        search::{DocumentKind, Field, FieldOptions, Schema, order},
+        Native,
+        search::{DocumentKind, Field, FieldOptions, Schema},
     },
 };
 
@@ -59,21 +59,7 @@ fn index_with_settings(
 
 fn populated_index(schema: Schema, rows: &[Vec<(&[u8], &[u8])>]) -> SearchIndex {
     let store = ByteStore::new(1);
-    let image = serde_json::to_vec(&(
-        vec![(b"lexer".to_vec(), &schema)],
-        Vec::<(Vec<u8>, Vec<u8>)>::new(),
-        Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-        1u64,
-    ))
-    .unwrap();
-    store
-        .native_search_scope(|read| {
-            Ok((
-                order::catalog_changes(read, Some(&image), Default::default())?,
-                (),
-            ))
-        })
-        .unwrap();
+    crate::native::search::test_support::install(&store, &schema);
     let native = Native::new(&store);
     for (i, fields) in rows.iter().enumerate() {
         for (name, value) in fields {

@@ -565,13 +565,10 @@ pub(crate) fn multi_query<E: Engine>(
     verb.copy_from_slice(a.at(0));
     verb.make_ascii_uppercase();
     let verb: &[u8] = verb;
-    let minimum = match verb {
-        b"TS.QUERYINDEX" | b"TS.QUERYLABELS" => 2,
-        b"TS.MGET" => 3,
-        b"TS.MRANGE" | b"TS.MREVRANGE" => 4,
-        _ => return Err(syntax()),
+    let Some((_, row)) = super::metadata::named(verb) else {
+        return Err(syntax());
     };
-    if a.len() < minimum {
+    if !row.accepts_arity(a.len()) {
         resp::wrong_arity(out, a.at(0));
         return Ok(());
     }
@@ -581,18 +578,7 @@ pub(crate) fn multi_query<E: Engine>(
     } else {
         query::execute(engine, verb, a, out, v)
     };
-    if out.len() - start > resp::MAX_FRAME {
-        out.truncate(start);
-        resp::error(out, "-ERR reply exceeds service limit");
-    }
-    match result {
-        Err(error) if error.kind() == io::ErrorKind::InvalidInput => {
-            out.truncate(start);
-            super::native_error(out, &error);
-            Ok(())
-        }
-        result => result,
-    }
+    super::finish_reply(out, start, result, ())
 }
 
 pub(super) fn execute<E: Engine>(
@@ -608,14 +594,10 @@ pub(super) fn execute<E: Engine>(
     }
     let db = Native::new(Adapter(engine));
     let n = a.len();
-    let minimum = match verb {
-        b"TS.CREATE" | b"TS.ALTER" | b"TS.GET" | b"TS.INFO" => 2,
-        b"TS.INCRBY" | b"TS.DECRBY" | b"TS.DELETERULE" | b"TS.READ" => 3,
-        b"TS.CREATERULE" => 6,
-        b"TS.NRANGE" | b"TS.NREVRANGE" => 5,
-        _ => 4,
+    let Some((_, row)) = super::metadata::named(verb) else {
+        return Ok(false);
     };
-    if n < minimum {
+    if !row.accepts_execution_arity(n) {
         resp::wrong_arity(out, a.at(0));
         return Ok(true);
     }
@@ -631,7 +613,7 @@ pub(super) fn execute<E: Engine>(
             request.render(engine, key(), true, out, v)?;
         }
         b"TS.NRANGE" | b"TS.NREVRANGE" => read::nrange(engine, a, out, v, verb == b"TS.NREVRANGE")?,
-        b"TS.CREATERULE" if n == 6 || n == 7 => {
+        b"TS.CREATERULE" => {
             if !eq(a.at(3), b"AGGREGATION") {
                 return Err(syntax());
             }
@@ -646,16 +628,16 @@ pub(super) fn execute<E: Engine>(
             )?;
             out.extend_from_slice(resp::OK);
         }
-        b"TS.DELETERULE" if n == 3 => {
+        b"TS.DELETERULE" => {
             db.ts_rule(key(), a.at(2), None)?;
             out.extend_from_slice(resp::OK);
         }
-        b"TS.CREATE" | b"TS.ALTER" if n >= 2 => {
+        b"TS.CREATE" | b"TS.ALTER" => {
             let options = options(a, OptionMode::Configure)?;
             db.ts_configure(key(), &options.series, verb == b"TS.CREATE")?;
             out.extend_from_slice(resp::OK);
         }
-        b"TS.ADD" if n >= 4 => {
+        b"TS.ADD" => {
             let options = options(a, OptionMode::Add)?;
             int(
                 out,
@@ -668,7 +650,7 @@ pub(super) fn execute<E: Engine>(
                 )? as i64,
             );
         }
-        b"TS.INCRBY" | b"TS.DECRBY" if n >= 3 => {
+        b"TS.INCRBY" | b"TS.DECRBY" => {
             let options = options(a, OptionMode::Increment)?;
             let amount = num(a.at(2))?;
             let delta = if verb == b"TS.DECRBY" {
@@ -691,7 +673,7 @@ pub(super) fn execute<E: Engine>(
                 )? as i64,
             );
         }
-        b"TS.MADD" if n >= 4 && (n - 1).is_multiple_of(3) => {
+        b"TS.MADD" => {
             if engine.atomic_commands() && !engine.is_staged() {
                 let mut dependencies = Vec::<Vec<u8>>::new();
                 loop {
@@ -749,14 +731,14 @@ pub(super) fn execute<E: Engine>(
                 })?;
             }
         }
-        b"TS.INFO" if n >= 2 => db.ts_read(key(), |s| {
+        b"TS.INFO" => db.ts_read(key(), |s| {
             info(out, s, key(), a.tail(2).any(|t| eq(t, b"DEBUG")), v)
         })?,
-        b"TS.DEL" if n == 4 => int(
+        b"TS.DEL" => int(
             out,
             db.ts_del(key(), bound(a.at(2))?, bound(a.at(3))?)? as i64,
         ),
-        b"TS.RANGE" | b"TS.REVRANGE" if n >= 4 => {
+        b"TS.RANGE" | b"TS.REVRANGE" => {
             let lo = bound(a.at(2))?;
             let hi = bound(a.at(3))?;
             let s = Selection::parse_options(&a.tail(4).collect::<Vec<_>>(), lo, hi)?;

@@ -1,7 +1,8 @@
 //! The same admission and storage-role oracles run on parent and candidate.
 //! An admitted read remains live until progress either completes or closes the
 //! real runtime gate. No elapsed-time improvement is treated as proof.
-use super::{Cluster, Node, Route, State, pending::Pending, slot};
+use super::{Cluster, Route, State, pending::Pending, slot};
+use crate::cluster::support::{node, words};
 use crate::{
     client::pause::Admission,
     database::Database,
@@ -12,7 +13,7 @@ use crate::{
     session::Waiters,
     transaction::test_support,
 };
-use nazo_state::{Change, EntryRef, TransactionEdit, TransactionRead};
+use nazo_state::{EntryRef, TransactionEdit, TransactionRead};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
@@ -81,65 +82,7 @@ impl Engine for RoleEngine {
     ) -> io::Result<R> {
         Engine::entry(&self.inner, key, read)
     }
-    fn update<R>(
-        &self,
-        key: &[u8],
-        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
-    ) -> io::Result<R> {
-        Engine::update(&self.inner, key, edit)
-    }
-    fn put(&self, key: &[u8], value: &[u8], deadline: Option<Instant>) -> io::Result<()> {
-        Engine::put(&self.inner, key, value, deadline)
-    }
-    fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        Engine::delete(&self.inner, key)
-    }
-    fn replace_many(&self, rows: &[(&[u8], &[u8])]) -> io::Result<()> {
-        Engine::replace_many(&self.inner, rows)
-    }
-    fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        Engine::remove_many(&self.inner, keys)
-    }
-    fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
-        Engine::expire(&self.inner, key, deadline)
-    }
-    fn expire_if(
-        &self,
-        key: &[u8],
-        deadline: Option<Instant>,
-        condition: impl FnOnce(Option<Instant>) -> bool,
-    ) -> io::Result<bool> {
-        Engine::expire_if(&self.inner, key, deadline, condition)
-    }
-    fn sweep(&self) -> io::Result<()> {
-        Engine::sweep(&self.inner)
-    }
-    fn read_many_dyn<R>(
-        &self,
-        keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&[u8]>]) -> R,
-    ) -> io::Result<R> {
-        Engine::read_many_dyn(&self.inner, keys, read)
-    }
-}
-
-fn node(number: u8, range: std::ops::RangeInclusive<u16>) -> Node {
-    let mut slots = vec![0; 2048];
-    for slot in range {
-        slots[usize::from(slot) / 8] |= 1 << (slot % 8);
-    }
-    Node {
-        id: format!("{number:040x}"),
-        shard_id: format!("{number:040x}"),
-        address: ([127, 0, 0, 1], 6379 + u16::from(number)).into(),
-        bus: 0,
-        epoch: 1,
-        offset: 0,
-        slots,
-        last: Instant::now(),
-        master: None,
-        failed: false,
-    }
+    crate::test_engine::forward_mutations_and_reads!(inner);
 }
 
 struct Fixture {
@@ -312,17 +255,6 @@ impl Drop for Fixture {
         self.shared.follower.recover_test_role_unwind().unwrap();
         std::fs::remove_dir_all(&self.directory).unwrap();
     }
-}
-
-fn words(arguments: &[&[u8]]) -> (Vec<u8>, Vec<(usize, usize)>) {
-    let mut bytes = Vec::new();
-    let mut spans = Vec::new();
-    for argument in arguments {
-        let start = bytes.len();
-        bytes.extend_from_slice(argument);
-        spans.push((start, bytes.len()));
-    }
-    (bytes, spans)
 }
 
 fn admitted_read(history_active: bool, replace_election: bool, quorum: bool) {

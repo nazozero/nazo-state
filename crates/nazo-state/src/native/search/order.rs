@@ -62,6 +62,13 @@ pub fn replace_many<B: NativeBackend + ?Sized>(
         });
         unique[slot].1 = value;
     }
+    replace_unique(backend, &unique)
+}
+
+pub(crate) fn replace_unique<B: NativeBackend + ?Sized>(
+    backend: &B,
+    unique: &[(&[u8], &[u8])],
+) -> io::Result<()> {
     let keys: Vec<_> = unique.iter().map(|(key, _)| *key).collect();
     transaction(backend, &keys, |_| {
         Ok((
@@ -82,19 +89,16 @@ pub fn remove_many<B: NativeBackend + ?Sized>(backend: &B, keys: &[&[u8]]) -> io
     )
 }
 
-pub fn flushes(_selected: Option<DatabaseId>, key: &[u8]) -> bool {
+fn flushes(key: &[u8]) -> bool {
     // Redis Search clears its global registries for a FLUSHDB notification,
     // including a notification originating in a database other than DB 0.
     key == CATALOG || key.len() == 8 && (key.starts_with(DOCUMENT) || key.starts_with(COUNTER))
 }
 
-pub fn flush_changes(
-    read: &dyn TransactionRead,
-    selected: Option<DatabaseId>,
-) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
+pub fn flush_changes(read: &dyn TransactionRead) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
     let mut changes = Vec::new();
     read.visit(&mut |key, _| {
-        if flushes(selected, key) {
+        if flushes(key) {
             changes.push((key.to_vec(), Change::Delete.into()));
         }
         Ok(())
@@ -118,6 +122,15 @@ struct Registry {
 }
 
 impl Registry {
+    fn append_buckets(&self, source: &[u8], keys: &mut Vec<Vec<u8>>) {
+        let logical = logical_key(source).unwrap();
+        for (name, schema) in &self.indices {
+            keys.push(bucket(DOCUMENT, name, source).to_vec());
+            if matches_prefix(schema, logical) {
+                keys.push(bucket(COUNTER, name, b"").to_vec());
+            }
+        }
+    }
     fn parse(raw: &[u8], generation: u64) -> io::Result<Self> {
         let Stored(indices, _, _, epoch) = serde_json::from_slice(raw).map_err(io::Error::other)?;
         Ok(Self {
@@ -216,7 +229,7 @@ impl Cache {
     }
 
     pub fn set_indexing_options(&self, options: IndexingOptions) -> io::Result<()> {
-        if options.min_stem < 2 || options.min_phonetic == 0 {
+        if !options.valid() {
             return Err(super::invalid("ERR invalid minimum stem length"));
         }
         self.state.get_or_init(Box::default).indexing.store(
@@ -329,6 +342,9 @@ impl Cache {
         Some((schema.incarnation, registry.epoch))
     }
 
+    pub(crate) fn requires_index(&self, generation: u64, key: &[u8]) -> bool {
+        self.generation() != generation || (generation != 0 && self.matches(key))
+    }
     pub fn matches(&self, key: &[u8]) -> bool {
         self.requires_plan(key, true)
     }
@@ -393,13 +409,7 @@ fn wall_millis() -> u64 {
 }
 
 fn matches_type(schema: &Schema, raw: Option<&[u8]>) -> bool {
-    matches!(
-        (schema.source, raw),
-        (
-            DocumentKind::Hash,
-            Some([0xff, b'h' | b'H' | b'e' | b'E', ..])
-        ) | (DocumentKind::Json, Some([0xff, b'j', ..]))
-    )
+    raw.and_then(DocumentKind::physical) == Some(schema.source)
 }
 
 fn matches_live_type(schema: &Schema, raw: Option<&[u8]>, now_ms: u64) -> io::Result<bool> {
@@ -413,17 +423,10 @@ fn matches_live_type(schema: &Schema, raw: Option<&[u8]>, now_ms: u64) -> io::Re
 }
 
 fn touches(schema: &Schema, intent: Intent<'_>) -> bool {
-    let indexed = |name: &[u8]| {
-        schema.options.references(name)
-            || schema
-                .fields
-                .iter()
-                .any(|f| (!f.options.noindex || f.options.sortable) && f.source == name)
-    };
     match intent {
         Intent::All | Intent::PreserveType => true,
-        Intent::HashFields(fields) => fields.iter().any(|name| indexed(name)),
-        Intent::HashPairs(fields) => fields.iter().any(|(name, _)| indexed(name)),
+        Intent::HashFields(fields) => fields.iter().any(|name| schema.references(name)),
+        Intent::HashPairs(fields) => fields.iter().any(|(name, _)| schema.references(name)),
     }
 }
 
@@ -440,11 +443,7 @@ fn bucket(prefix: &[u8], index: &[u8], document: &[u8]) -> [u8; 8] {
 
 /// Decode the user namespace without admitting reserved metadata keys.
 pub(super) fn logical_key(physical: &[u8]) -> Option<&[u8]> {
-    if physical.first() == Some(&0xff) {
-        physical.get(9..)
-    } else {
-        Some(physical)
-    }
+    DatabaseId::split(physical).map(|(_, key)| key)
 }
 
 #[derive(Clone)]
@@ -682,14 +681,8 @@ impl Plan {
     }
 
     fn new(registry: Arc<Registry>, source: &[u8], indexing: IndexingOptions) -> Self {
-        let logical = logical_key(source).unwrap();
         let mut keys = vec![CATALOG.to_vec(), source.to_vec()];
-        for (name, schema) in &registry.indices {
-            keys.push(bucket(DOCUMENT, name, source).to_vec());
-            if matches_prefix(schema, logical) {
-                keys.push(bucket(COUNTER, name, b"").to_vec());
-            }
-        }
+        registry.append_buckets(source, &mut keys);
         keys.sort_unstable();
         keys.dedup();
         Self {
@@ -1241,7 +1234,7 @@ impl BatchPlan {
         keys.push(CATALOG.to_vec());
         for source in sources {
             if registry.accepts(source) {
-                keys.extend(Plan::new(registry.clone(), source, indexing).keys);
+                registry.append_buckets(source, &mut keys);
             }
         }
         keys.sort_unstable();
@@ -1348,15 +1341,7 @@ impl BatchPlan {
             } else {
                 entries[position(&probe)].map(|row| row.value)
             };
-            detected_type = Some(probe_value.and_then(|raw| {
-                if matches!(raw, [0xff, b'h' | b'H' | b'e' | b'E', ..]) {
-                    Some(DocumentKind::Hash)
-                } else if raw.starts_with(&[0xff, b'j']) {
-                    Some(DocumentKind::Json)
-                } else {
-                    None
-                }
-            }));
+            detected_type = Some(probe_value.and_then(DocumentKind::physical));
             if self.transfer == Transfer::Rename
                 && matches!(source_edit, TransactionEdit::Value(Change::Delete))
             {
@@ -1400,8 +1385,7 @@ impl BatchPlan {
                     // indexing path as a complete value replacement.
                     if !self.registry.accepts(source)
                         || (patch.preserves_prefix(2)
-                            && crate::native::value_type(row.value)
-                                .is_ok_and(|kind| !matches!(kind, "hash" | "ReJSON-RL")))
+                            && Intent::PreserveType.non_document(Some(row)))
                     {
                         changes[position(source)] = TransactionEdit::Patch { patch, access };
                         continue;
@@ -1798,7 +1782,7 @@ fn apply_if_unindexed<'a, V, R>(
     edit: &mut Option<impl FnOnce(Option<EntryRef<'a, [u8]>>) -> (Change<V>, R)>,
     entry: Option<EntryRef<'a, [u8]>>,
 ) -> (Change<V>, Option<R>) {
-    if cache.generation() != generation || (generation != 0 && cache.matches(key)) {
+    if cache.requires_index(generation, key) {
         return (Change::Keep, None);
     }
     let (change, result) = edit.take().unwrap()(entry);
@@ -1918,17 +1902,6 @@ fn update_indexed_slow<B: NativeBackend + ?Sized>(
     })
 }
 
-pub(crate) fn owned(change: Change<&[u8]>) -> Change<Vec<u8>> {
-    match change {
-        Change::Keep => Change::Keep,
-        Change::Delete => Change::Delete,
-        Change::Put { value, expires_at } => Change::Put {
-            value: value.to_vec(),
-            expires_at,
-        },
-    }
-}
-
 /// Borrow ordinary replacement bytes directly. The allocation for an indexed
 /// source is delayed until its atomic source-and-metadata transaction runs.
 pub fn borrowed_update<'a, B: NativeBackend + ?Sized, R>(
@@ -1951,7 +1924,7 @@ pub fn borrowed_update<'a, B: NativeBackend + ?Sized, R>(
     }
     update(backend, key, Intent::All, |entry| {
         let (change, result) = edit.take().unwrap()(entry);
-        (owned(change), result)
+        (crate::native::owned(change), result)
     })
 }
 

@@ -263,8 +263,7 @@ fn read_active(args: Args<'_>, staged: bool) -> Read {
 }
 fn command_keys(args: Args<'_>) -> Option<Vec<Key>> {
     let (_, metadata) = crate::commands::acl_metadata(args)?;
-    let arity = metadata.arity;
-    if arity >= 0 && args.len() != arity as usize || arity < 0 && args.len() < (-arity) as usize {
+    if !metadata.accepts_arity(args.len()) {
         return None;
     }
     let flags = metadata.details().flags();

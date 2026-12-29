@@ -211,6 +211,21 @@ pub(super) fn change(
 }
 
 impl<B: NativeBackend> Native<B> {
+    fn staged_expiry<R>(
+        &self,
+        key: &[u8],
+        bound: usize,
+        scope: super::Scope,
+        apply: impl FnOnce(&dyn super::StagedMembers) -> io::Result<R>,
+    ) -> Option<io::Result<R>> {
+        if let Some(view) = self.0.native_set_store()?.staged_members(key) {
+            return Some(apply(view));
+        }
+        super::stage(&self.0, &[key], bound, scope, |store| {
+            apply(store.staged_members(key).expect("declared key"))
+        })
+    }
+
     pub fn set_store(
         &self,
         destination: &[u8],
@@ -472,18 +487,7 @@ impl<B: NativeBackend> Native<B> {
             }
             Ok(results)
         };
-        if let Some(view) = self
-            .0
-            .native_set_store()
-            .and_then(|s| s.staged_members(key))
-        {
-            return apply(view);
-        }
-        if let Some(result) =
-            super::stage(&self.0, &[key], names.len(), super::Scope::Edit, |store| {
-                apply(store.staged_members(key).expect("declared key"))
-            })
-        {
+        if let Some(result) = self.staged_expiry(key, names.len(), super::Scope::Edit, apply) {
             return result;
         }
         if let [name] = names
@@ -536,19 +540,7 @@ impl<B: NativeBackend> Native<B> {
         seconds: bool,
     ) -> io::Result<Vec<i64>> {
         let now = self.0.native_time_millis();
-        let ttl = |stamp: Option<u64>| match stamp {
-            None => -2,
-            Some(0) => -1,
-            Some(at) if expired(at, now) => -2,
-            Some(at) => {
-                let time = if absolute { at } else { at - now };
-                if seconds {
-                    time.div_ceil(1000) as i64
-                } else {
-                    time as i64
-                }
-            }
-        };
+        let ttl = |at| crate::native::field_expiry::ttl(at, now, absolute, seconds);
         if let Some(view) = self
             .0
             .native_set_store()
@@ -610,18 +602,7 @@ impl<B: NativeBackend> Native<B> {
             }
             Ok(changed)
         };
-        if let Some(view) = self
-            .0
-            .native_set_store()
-            .and_then(|s| s.staged_members(key))
-        {
-            return apply(view);
-        }
-        if let Some(result) =
-            super::stage(&self.0, &[key], names.len(), super::Scope::Edit, |store| {
-                apply(store.staged_members(key).expect("declared key"))
-            })
-        {
+        if let Some(result) = self.staged_expiry(key, names.len(), super::Scope::Edit, apply) {
             return result;
         }
         self.edit_set(key, |raw| {
@@ -706,18 +687,7 @@ impl<B: NativeBackend> Native<B> {
             }
             Ok(found)
         };
-        if let Some(view) = self
-            .0
-            .native_set_store()
-            .and_then(|s| s.staged_members(key))
-        {
-            return apply(view);
-        }
-        if let Some(done) =
-            super::stage(&self.0, &[key], names.len(), super::Scope::Purge, |store| {
-                apply(store.staged_members(key).unwrap())
-            })
-        {
+        if let Some(done) = self.staged_expiry(key, names.len(), super::Scope::Purge, apply) {
             return done;
         }
         self.edit(key, |raw| {

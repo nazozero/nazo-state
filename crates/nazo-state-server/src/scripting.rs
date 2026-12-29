@@ -59,7 +59,9 @@ pub(super) fn dispatch(
     let verb = a.at(0);
     if verb.eq_ignore_ascii_case(b"SCRIPT") {
         let _admission = waiters.scripts.admit()?;
-        return waiters.scripts.command(a, out, cache::reclaim);
+        return waiters
+            .scripts
+            .command(a, out, cache::Control::parse(a), cache::reclaim);
     }
 
     if is_fcall(verb) || verb.eq_ignore_ascii_case(b"FUNCTION") {

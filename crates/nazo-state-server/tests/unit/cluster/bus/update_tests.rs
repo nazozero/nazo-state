@@ -1,6 +1,7 @@
 //! Real native bus packets through accept, followed by the same durable-state
 //! decoder as ordinary startup. These tests do not hand-implement acceptance.
 use super::{HEADER, accept, packet};
+use crate::cluster::support::{bitmap, id, node_with_bus as node, view};
 use crate::{
     client::pause::Admission,
     cluster::{Cluster, Node, Route, State},
@@ -15,10 +16,9 @@ use std::{
     net::{SocketAddr, TcpListener},
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicU64, Ordering},
     },
-    time::{Duration, Instant},
 };
 
 const LAST: u16 = 5460;
@@ -27,33 +27,6 @@ const REPORTER: u8 = 3;
 const UNCHANGED: &str = "CLUSTER_UPDATE_UNCHANGED_REPORTER_ROLE";
 const CHANGED: &str = "CLUSTER_UPDATE_CHANGED_REPORTER_ROLE";
 const WITNESS: &str = "CLUSTER_UPDATE_FINAL_WITNESS_ROLE";
-
-fn id(number: u8) -> String {
-    format!("{number:040x}")
-}
-
-fn bitmap(slots: impl IntoIterator<Item = u16>) -> Vec<u8> {
-    let mut result = vec![0; 2048];
-    for slot in slots {
-        result[usize::from(slot) / 8] |= 1 << (slot % 8);
-    }
-    result
-}
-
-fn node(number: u8, slots: impl IntoIterator<Item = u16>) -> Node {
-    Node {
-        id: id(number),
-        shard_id: id(number),
-        address: ([127, 0, 0, 1], 6379 + u16::from(number)).into(),
-        bus: 16379 + u16::from(number),
-        epoch: 1,
-        offset: 0,
-        slots: bitmap(slots),
-        last: Instant::now(),
-        master: None,
-        failed: false,
-    }
-}
 
 struct Runtime {
     _db: Arc<Memory>,
@@ -142,7 +115,7 @@ impl Fixture {
             received: 0,
             fenced: false,
         };
-        let cluster = Arc::new(Self::view(&directory, "local", state, &runtime.shared));
+        let cluster = Arc::new(view(&directory, "local", state, &runtime.shared));
         cluster.save(&mut cluster.state.lock().unwrap()).unwrap();
         assert!(cluster.state.lock().unwrap().healthy(cluster.timeout));
         Self {
@@ -152,21 +125,6 @@ impl Fixture {
             target_address,
             changed_reporter_address,
             _endpoints: endpoints,
-        }
-    }
-
-    fn view(directory: &Path, name: &str, state: State, shared: &Waiters) -> Cluster {
-        Cluster {
-            links: Default::default(),
-            migration: Default::default(),
-            state: Mutex::new(state),
-            file: directory.join(format!("{name}.conf")),
-            timeout: Duration::from_secs(3600),
-            broker: shared.channels.clone(),
-            shards: shared.shards.clone(),
-            _lock: std::fs::File::create(directory.join(format!("{name}.lock"))).unwrap(),
-            primary: shared.primary.clone(),
-            follower: shared.follower.clone(),
         }
     }
 
@@ -188,7 +146,7 @@ impl Fixture {
         state.epoch = state.epoch.max(current_epoch);
         let previous = std::mem::replace(&mut state.own, sender);
         state.nodes.insert(previous.id.clone(), previous);
-        let peer = Self::view(
+        let peer = view(
             &self.directory,
             "packet-source",
             state,
@@ -295,7 +253,7 @@ fn observations(cluster: &Cluster, directory: &Path) -> (Role, Role) {
     let mut restored = State::restore(&cluster.file, own_address, own_bus).unwrap();
     restored.refresh();
     let reopened_runtime = Runtime::new();
-    let reopened = Fixture::view(directory, "reopened", restored, &reopened_runtime.shared);
+    let reopened = view(directory, "reopened", restored, &reopened_runtime.shared);
     reopened.resume().unwrap();
     let durable = Role::read(
         &reopened.state.lock().unwrap(),

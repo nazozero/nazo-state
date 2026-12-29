@@ -118,22 +118,9 @@ impl ResidentVector {
 #[cfg(feature = "vector")]
 impl super::Table {
     pub(in crate::byte_memory) fn resident_vector(&self, b: Bucket) -> Option<&ResidentVector> {
-        match b {
-            Bucket::Short(_) => None,
-            Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Vector(v) => Some(v),
-                    _ => None,
-                },
-                _ => None,
-            },
-            Bucket::Long(i) => match &self.long.rows.get_bucket(i)?.body.bytes {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Vector(v) => Some(v),
-                    _ => None,
-                },
-                _ => None,
-            },
+        match self.container(b)? {
+            Container::Vector(base) => Some(base),
+            _ => None,
         }
     }
     pub(in crate::byte_memory) fn invalidate_vector(

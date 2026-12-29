@@ -317,27 +317,11 @@ impl<'a> SortedSetIter<'a> {
             self.remaining -= n;
             return Ok(());
         }
-        let mut slice = self.pack.data;
+        let mut pack = self.pack;
         for _ in 0..n {
-            if slice.len() < 16 {
-                return Err(corrupt());
-            }
-            let score = f64::from_le_bytes(slice[..8].try_into().unwrap());
-            if score.is_nan() {
-                return Err(corrupt());
-            }
-            let len = u32::from_le_bytes(slice[8..12].try_into().unwrap()) as usize;
-            if len > slice.len() - 16 {
-                return Err(corrupt());
-            }
-            let end = 12 + len;
-            let far = u32::from_le_bytes(slice[end..end + 4].try_into().unwrap()) as usize;
-            if far != len {
-                return Err(corrupt());
-            }
-            slice = &slice[end + 4..];
+            next(&mut pack)?;
         }
-        self.pack.data = slice;
+        self.pack = pack;
         self.remaining -= n;
         Ok(())
     }
@@ -353,26 +337,7 @@ impl<'a> SortedSetIter<'a> {
         }
         let mut slice = self.pack.data;
         for _ in 0..n {
-            let total_len = slice.len();
-            if total_len < 16 {
-                return Err(corrupt());
-            }
-            let len =
-                u32::from_le_bytes(slice[total_len - 4..total_len].try_into().unwrap()) as usize;
-            if len > total_len - 16 {
-                return Err(corrupt());
-            }
-            let start = total_len - (len + 16);
-            let score = f64::from_le_bytes(slice[start..start + 8].try_into().unwrap());
-            if score.is_nan() {
-                return Err(corrupt());
-            }
-            let near =
-                u32::from_le_bytes(slice[start + 8..start + 12].try_into().unwrap()) as usize;
-            if near != len {
-                return Err(corrupt());
-            }
-            slice = &slice[..start];
+            prev(&mut slice)?;
         }
         self.pack.data = slice;
         self.remaining -= n;

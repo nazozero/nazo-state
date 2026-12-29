@@ -81,7 +81,42 @@ pub(super) struct SetOptions<'a> {
     pub(super) due: bool,
 }
 
-impl SetOptions<'_> {
+impl<'a> SetOptions<'a> {
+    pub(super) fn parse_tail<const SINGLE: bool>(
+        &mut self,
+        db: &impl Engine,
+        mut tail: impl Iterator<Item = &'a [u8]>,
+    ) -> Syntax<()> {
+        let mut time: Option<(&[u8], &[u8])> = None;
+        while let Some(arg) = tail.next() {
+            if is(arg, b"NX") && !self.xx && self.condition.is_none() {
+                self.nx = true
+            } else if is(arg, b"XX") && !self.nx && self.condition.is_none() {
+                self.xx = true
+            } else if SINGLE && is(arg, b"GET") {
+                self.get = true
+            } else if is(arg, b"KEEPTTL") && time.is_none() {
+                self.keep = true
+            } else if matches_time(arg) && !self.keep && time.is_none_or(|(unit, _)| is(unit, arg))
+            {
+                time = Some((arg, tail.next().ok_or(SYNTAX)?));
+            } else if SINGLE
+                && let Some(cmp) = conditional::Comparison::parse(arg)
+                && !self.nx
+                && !self.xx
+                && self.condition.is_none_or(|(old, _)| old == cmp)
+            {
+                self.condition = Some((cmp, tail.next().ok_or(SYNTAX)?));
+            } else {
+                return Err(SYNTAX);
+            }
+        }
+        if let Some((unit, value)) = time {
+            self.set_deadline(db.command_time(), unit, value)?
+        }
+        Ok(())
+    }
+
     pub(super) fn set_deadline(&mut self, now: Instant, unit: &[u8], value: &[u8]) -> Syntax<()> {
         let (until, due) = deadline(now, unit, value, true)?;
         self.until = Some(until);
@@ -112,32 +147,7 @@ pub(super) fn set_options<'a>(db: &impl Engine, args: Args<'a>) -> Syntax<SetOpt
         }
         return Err(SYNTAX);
     }
-    let mut time: Option<(&[u8], &[u8])> = None;
-    let mut tail = args.tail(3);
-    while let Some(arg) = tail.next() {
-        if is(arg, b"NX") && !opt.xx && opt.condition.is_none() {
-            opt.nx = true
-        } else if is(arg, b"XX") && !opt.nx && opt.condition.is_none() {
-            opt.xx = true
-        } else if is(arg, b"GET") {
-            opt.get = true
-        } else if is(arg, b"KEEPTTL") && time.is_none() {
-            opt.keep = true
-        } else if matches_time(arg) && !opt.keep && time.is_none_or(|(unit, _)| is(unit, arg)) {
-            time = Some((arg, tail.next().ok_or(SYNTAX)?));
-        } else if let Some(cmp) = conditional::Comparison::parse(arg)
-            && !opt.nx
-            && !opt.xx
-            && opt.condition.is_none_or(|(old, _)| old == cmp)
-        {
-            opt.condition = Some((cmp, tail.next().ok_or(SYNTAX)?));
-        } else {
-            return Err(SYNTAX);
-        }
-    }
-    if let Some((unit, value)) = time {
-        opt.set_deadline(db.command_time(), unit, value)?
-    }
+    opt.parse_tail::<true>(db, args.tail(3))?;
     Ok(opt)
 }
 

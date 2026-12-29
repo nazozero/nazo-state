@@ -17,13 +17,6 @@ fn number(a: &[u8]) -> io::Result<f64> {
         .filter(|v: &f64| v.is_finite())
         .ok_or_else(|| invalid("ERR bad error rate"))
 }
-fn flag(out: &mut Vec<u8>, value: bool, v: RespVersion) {
-    if v == RespVersion::Resp3 {
-        out.extend_from_slice(if value { b"#t\r\n" } else { b"#f\r\n" });
-    } else {
-        int(out, i64::from(value));
-    }
-}
 fn decimal(out: &mut Vec<u8>, n: f64, v: RespVersion) {
     let text = super::module_number::number_text(if n == 0. { 0. } else { n }, RespVersion::Resp3);
     if v == RespVersion::Resp3 {
@@ -34,25 +27,13 @@ fn decimal(out: &mut Vec<u8>, n: f64, v: RespVersion) {
         bulk(out, Some(text.as_bytes()));
     }
 }
-fn field(out: &mut Vec<u8>, name: &str) {
-    out.push(b'+');
-    out.extend_from_slice(name.as_bytes());
-    out.extend_from_slice(b"\r\n");
-}
-fn header(out: &mut Vec<u8>, n: usize, v: RespVersion) {
-    count(
-        out,
-        if v == RespVersion::Resp3 { b'%' } else { b'*' },
-        n * if v == RespVersion::Resp3 { 1 } else { 2 },
-    );
-}
 fn bools(out: &mut Vec<u8>, results: Vec<io::Result<bool>>, multi: bool, ver: RespVersion) {
     if multi {
         count(out, b'*', results.len());
     }
     for result in results {
         match result {
-            Ok(v) => flag(out, v, ver),
+            Ok(v) => resp::boolean(out, v, ver),
             Err(e) => module_error(out, &e),
         }
     }
@@ -367,7 +348,7 @@ fn topk<E: Engine>(
             count(out, b'*', n - 2);
             for item in a.tail(2) {
                 if verb == b"TOPK.QUERY" {
-                    flag(out, t.contains(item), v);
+                    resp::boolean(out, t.contains(item), v);
                 } else {
                     int(out, i64::from(t.count(item)));
                 }
@@ -398,12 +379,12 @@ fn topk<E: Engine>(
             let Some(Sketch::TopK(t)) = s else {
                 return Err(invalid("TopK: key does not exist"));
             };
-            header(out, 4, v);
+            resp::map_header(out, 4, v);
             for (name, amount) in [("k", t.k), ("width", t.width), ("depth", t.depth)] {
-                field(out, name);
+                resp::simple(out, name);
                 int(out, i64::from(amount));
             }
-            field(out, "decay");
+            resp::simple(out, "decay");
             decimal(out, t.decay, v);
             Ok(())
         })?,
@@ -623,13 +604,13 @@ fn bloom<E: Engine>(
                 return Err(invalid("ERR Invalid information value"));
             }
             if n == 2 || v == RespVersion::Resp3 {
-                header(out, selected.len(), v);
+                resp::map_header(out, selected.len(), v);
             } else {
                 count(out, b'*', 1);
             }
             for (_, name, val) in selected {
                 if n == 2 || v == RespVersion::Resp3 {
-                    field(out, name);
+                    resp::simple(out, name);
                 }
                 if let Some(value) = val {
                     int(out, *value as i64);
@@ -768,14 +749,14 @@ fn cuckoo<E: Engine>(
                             if unique || v == RespVersion::Resp2 {
                                 int(out, i64::from(value));
                             } else {
-                                flag(out, value, v);
+                                resp::boolean(out, value, v);
                             }
                         }
                         Err(e) if SketchError::Full.matches(&e) => {
                             if unique || v == RespVersion::Resp2 {
                                 int(out, -1);
                             } else {
-                                flag(out, false, v);
+                                resp::boolean(out, false, v);
                             }
                         }
                         Err(e) => module_error(out, &e),
@@ -802,7 +783,7 @@ fn cuckoo<E: Engine>(
                     if verb == b"CF.COUNT" {
                         int(out, val as i64);
                     } else {
-                        flag(out, val != 0, v);
+                        resp::boolean(out, val != 0, v);
                     }
                 }
                 Ok(())
@@ -818,7 +799,7 @@ fn cuckoo<E: Engine>(
                     if verb == b"CF.COUNT" {
                         int(out, 0);
                     } else {
-                        flag(out, false, v);
+                        resp::boolean(out, false, v);
                     }
                 }
             } else {
@@ -835,7 +816,7 @@ fn cuckoo<E: Engine>(
                     Ok(b.delete(a.at(2)))
                 },
             )?;
-            flag(out, result, v);
+            resp::boolean(out, result, v);
         }
         b"CF.COMPACT" if n == 2 => {
             db.sketch_update(
@@ -862,7 +843,7 @@ fn cuckoo<E: Engine>(
                 return Err(missing());
             };
             let info = b.info();
-            header(out, 8, v);
+            resp::map_header(out, 8, v);
             for (name, val) in [
                 ("Size", info.bytes as u64),
                 ("Number of buckets", info.buckets),
@@ -873,7 +854,7 @@ fn cuckoo<E: Engine>(
                 ("Expansion rate", u64::from(b.expansion)),
                 ("Max iterations", u64::from(b.iterations)),
             ] {
-                field(out, name);
+                resp::simple(out, name);
                 int(out, val as i64);
             }
             Ok(())
@@ -983,14 +964,14 @@ fn count_min<E: Engine>(
             let Some(Sketch::CountMin(c)) = s else {
                 return Err(invalid("CMS: key does not exist"));
             };
-            header(out, 4, v);
+            resp::map_header(out, 4, v);
             for (key, n) in [
                 ("width", u64::from(c.width)),
                 ("depth", u64::from(c.depth)),
                 ("count", c.count),
                 ("cell_size", u64::from(c.cell_size)),
             ] {
-                field(out, key);
+                resp::simple(out, key);
                 int(out, n as i64);
             }
             Ok(())

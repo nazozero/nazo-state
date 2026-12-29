@@ -198,3 +198,189 @@ fn large_limits_and_offsets_do_not_wrap_to_small_values() -> std::io::Result<()>
     );
     Ok(())
 }
+
+#[test]
+fn streams_keyword_in_group_names_does_not_shift_keys() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    for (group, consumer) in [(b"STREAMS".as_slice(), b"c".as_slice()), (b"g", b"STREAMS")] {
+        assert_eq!(
+            client.command(&[
+                b"COMMAND",
+                b"GETKEYS",
+                b"XREADGROUP",
+                b"COUNT",
+                b"1",
+                b"GROUP",
+                group,
+                consumer,
+                b"STREAMS",
+                b"s",
+                b"t",
+                b">",
+                b">"
+            ])?,
+            b"*2\r\n$1\r\ns\r\n$1\r\nt\r\n"
+        );
+    }
+    client.command(&[b"XADD", b"s", b"1-0", b"f", b"v"])?;
+    client.command(&[b"XGROUP", b"CREATE", b"s", b"STREAMS", b"0"])?;
+    client.command(&[b"MULTI"])?;
+    assert_eq!(
+        client.command(&[
+            b"XREADGROUP",
+            b"COUNT",
+            b"1",
+            b"GROUP",
+            b"STREAMS",
+            b"c",
+            b"STREAMS",
+            b"s",
+            b">"
+        ])?,
+        b"+QUEUED\r\n"
+    );
+    assert!(
+        client
+            .command(&[b"EXEC"])?
+            .starts_with(b"*1\r\n*1\r\n*2\r\n$1\r\ns\r\n")
+    );
+    Ok(())
+}
+
+#[cfg(any(feature = "timeseries", feature = "json"))]
+#[test]
+fn invalid_fixed_arity_poisoning_prevents_partial_exec() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let invalid: &[&[&[u8]]] = &[
+        #[cfg(feature = "json")]
+        &[b"JSON.ARRTRIM", b"key", b"$", b"0", b"1", b"extra"],
+        #[cfg(feature = "json")]
+        &[b"JSON.ARRAPPEND", b"key", b"$"],
+        #[cfg(feature = "timeseries")]
+        &[b"TS.DEL", b"key", b"1", b"2", b"extra"],
+    ];
+    for args in invalid {
+        let direct = client.command(args)?.to_vec();
+        assert!(direct.starts_with(b"-ERR wrong number"), "{direct:?}");
+        client.command(&[b"MULTI"])?;
+        client.command(&[b"SET", b"before", b"v"])?;
+        assert_eq!(client.command(args)?, direct);
+        assert!(client.command(&[b"EXEC"])?.starts_with(b"-EXECABORT"));
+        assert_eq!(client.command(&[b"GET", b"before"])?, b"$-1\r\n");
+    }
+    Ok(())
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn range_without_matcher_is_a_runtime_error() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    for verb in [b"TS.MRANGE".as_slice(), b"TS.MREVRANGE"] {
+        let args: &[&[u8]] = &[verb, b"-", b"+", b"FILTER"];
+        let direct = client.command(args)?.to_vec();
+        assert!(direct.starts_with(b"-ERR TSDB:"));
+        client.command(&[b"MULTI"])?;
+        assert_eq!(client.command(args)?, b"+QUEUED\r\n");
+        assert_eq!(
+            client.command(&[b"EXEC"])?,
+            [b"*1\r\n".as_slice(), &direct].concat()
+        );
+    }
+    Ok(())
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn load_aliases_become_visible_after_the_entire_stage() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    client.command(&[
+        b"FT.CREATE",
+        b"idx",
+        b"ON",
+        b"HASH",
+        b"PREFIX",
+        b"1",
+        b"doc:",
+        b"SCHEMA",
+        b"a",
+        b"TEXT",
+        b"b",
+        b"TEXT",
+    ])?;
+    client.command(&[b"HSET", b"doc:1", b"a", b"red", b"b", b"blue"])?;
+    let mut args: Vec<&[u8]> = vec![
+        b"FT.AGGREGATE",
+        b"idx",
+        b"*",
+        b"LOAD",
+        b"6",
+        b"@a",
+        b"AS",
+        b"x",
+        b"@b",
+        b"AS",
+        b"x",
+    ];
+    let direct = client.command(&args)?.to_vec();
+    assert_eq!(direct, b"*2\r\n:1\r\n*2\r\n$1\r\nx\r\n$4\r\nblue\r\n");
+    args.extend_from_slice(&[b"WITHCURSOR", b"COUNT", b"10"]);
+    assert_eq!(
+        client.command(&args)?,
+        [b"*2\r\n".as_slice(), &direct, b":0\r\n"].concat()
+    );
+    Ok(())
+}
+
+#[test]
+fn zscan_count_and_match_apply_to_ranks_before_filtering() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    client.command(&[
+        b"ZADD", b"z", b"1", b"a", b"2", b"b", b"3", b"c", b"4", b"d",
+    ])?;
+    assert_eq!(
+        client.command(&[b"ZSCAN", b"z", b"0", b"COUNT", b"2", b"MATCH", b"c"])?,
+        b"*2\r\n$1\r\n2\r\n*0\r\n"
+    );
+    assert_eq!(
+        client.command(&[b"ZSCAN", b"z", b"2", b"COUNT", b"2", b"MATCH", b"c"])?,
+        b"*2\r\n$1\r\n0\r\n*2\r\n$1\r\nc\r\n$1\r\n3\r\n"
+    );
+    assert_eq!(
+        client.command(&[b"ZSCAN", b"z", b"99", b"COUNT", b"2"])?,
+        b"*2\r\n$1\r\n0\r\n*0\r\n"
+    );
+    Ok(())
+}
+
+#[test]
+fn wide_mset_preserves_last_value_across_distinct_key_limits() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    for n in [32, 33, 64, 65] {
+        let names: Vec<_> = (0..n).rev().map(|i| format!("k{i}")).collect();
+        for distinct in [1, n] {
+            let mut args: Vec<&[u8]> = vec![b"MSET"];
+            for i in 0..n {
+                args.push(names[i % distinct].as_bytes());
+                args.push(if i + 1 == n { b"\xffv" } else { b"v" });
+            }
+            assert_eq!(client.command(&args)?, b"+OK\r\n");
+            assert_eq!(
+                client.command(&[b"GET", names[(n - 1) % distinct].as_bytes()])?,
+                b"$2\r\n\xffv\r\n"
+            );
+        }
+    }
+    Ok(())
+}

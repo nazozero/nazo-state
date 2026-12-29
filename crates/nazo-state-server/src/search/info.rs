@@ -29,13 +29,6 @@ fn counter(out: &mut Vec<u8>, key: &[u8], value: u64) {
     simple(out, key);
     int(out, value.min(i64::MAX as u64) as i64);
 }
-fn map(out: &mut Vec<u8>, modern: bool, pairs: usize) {
-    header(
-        out,
-        if modern { b'%' } else { b'*' },
-        if modern { pairs } else { pairs * 2 },
-    );
-}
 fn floating(out: &mut Vec<u8>, modern: bool, value: f64) {
     let value = if value.is_nan() {
         "nan".to_owned()
@@ -51,8 +44,8 @@ fn floating(out: &mut Vec<u8>, modern: bool, value: f64) {
     }
 }
 
-fn errors(out: &mut Vec<u8>, modern: bool, errors: Option<&IndexErrors>, background: bool) {
-    map(out, modern, 3 + usize::from(background));
+fn errors(out: &mut Vec<u8>, v: RespVersion, errors: Option<&IndexErrors>, background: bool) {
+    crate::resp::map_header(out, 3 + usize::from(background), v);
     counter(
         out,
         b"indexing failures",
@@ -88,7 +81,7 @@ pub(super) fn write(
     let schema = index.schema();
     let custom_stopwords = schema.options.custom_stopwords
         || schema.stopwords != nazo_state::native::search::default_stopwords();
-    map(out, modern, 35 + usize::from(custom_stopwords));
+    crate::resp::map_header(out, 35 + usize::from(custom_stopwords), v);
     pair(out, b"index_name", name);
     simple(out, b"index_options");
     let options = &schema.options;
@@ -107,14 +100,14 @@ pub(super) fn write(
         simple(out, flag);
     }
     simple(out, b"index_definition");
-    map(
+    crate::resp::map_header(
         out,
-        modern,
         4 + usize::from(options.filter.is_some())
             + usize::from(schema.language != "english")
             + usize::from(options.language_field.is_some())
             + usize::from(options.score_field.is_some())
             + usize::from(options.payload_field.is_some()),
+        v,
     );
     pair(
         out,
@@ -180,7 +173,7 @@ pub(super) fn write(
         .filter_map(|(flag, name)| flag.then_some(name))
         .collect::<Vec<_>>();
         if modern {
-            map(out, true, 4 + extra);
+            crate::resp::map_header(out, 4 + extra, v);
         } else {
             header(out, b'*', (3 + extra) * 2 + flags.len());
         }
@@ -341,7 +334,7 @@ pub(super) fn write(
     counter(out, b"number_of_admin_ops", stats.admin);
     number(out, b"cleaning", 0);
     simple(out, b"gc_stats");
-    map(out, modern, 7);
+    crate::resp::map_header(out, 7, v);
     for (name, value) in [
         (b"bytes_collected".as_slice(), 0.),
         (b"total_ms_run", 0.),
@@ -355,14 +348,14 @@ pub(super) fn write(
         floating(out, modern, value);
     }
     simple(out, b"cursor_stats");
-    map(out, modern, 5);
+    crate::resp::map_header(out, 5, v);
     number(out, b"global_idle", context.global_cursors);
     number(out, b"global_total", context.global_cursors);
     number(out, b"index_capacity", context.cursor_limit);
     number(out, b"index_total", context.index_cursors);
     number(out, b"index_total_internal", 0);
     simple(out, b"dialect_stats");
-    map(out, modern, 4);
+    crate::resp::map_header(out, 4, v);
     for (i, name) in [b"dialect_1", b"dialect_2", b"dialect_3", b"dialect_4"]
         .iter()
         .enumerate()
@@ -370,16 +363,16 @@ pub(super) fn write(
         number(out, *name, usize::from(stats.dialects & (1 << i) != 0));
     }
     simple(out, b"Index Errors");
-    errors(out, modern, Some(index.index_errors()), true);
+    errors(out, v, Some(index.index_errors()), true);
     simple(out, b"field statistics");
     header(out, b'*', schema.fields.len());
     for (i, field) in schema.fields.iter().enumerate() {
         let vector = matches!(field.kind, FieldKind::Vector(_));
-        map(out, modern, 3 + usize::from(vector) * 4);
+        crate::resp::map_header(out, 3 + usize::from(vector) * 4, v);
         pair(out, b"identifier", &field.source);
         pair(out, b"attribute", &field.name);
         simple(out, b"Index Errors");
-        errors(out, modern, index.field_errors(i), false);
+        errors(out, v, index.field_errors(i), false);
         if vector {
             let vector = stats.vectors.get(&i);
             number(out, b"memory", vector.map_or(0, |vector| vector.bytes));

@@ -128,21 +128,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 if N >= value.len() || (expires_at.is_some() && !self.fixed_deadline_mapping()) {
                     return self.append_change_with_metadata(key, &change, no_evict);
                 }
-                let bytes = Bytes(&value[offset..][..N]);
+                let bytes = &value[offset..][..N];
                 let op = match operation(key, &change, || self.times())?
                     .expect("a field edit changes a live value")
                 {
-                    Operation::Put {
-                        key,
-                        expires_at: Some(expires_at),
-                        ..
-                    } => Operation::TimedField {
-                        key,
-                        offset,
-                        expires_at,
-                        bytes,
-                    },
-                    Operation::Put { key, .. } => Operation::Field { key, offset, bytes },
+                    Operation::Put { expires_at, .. } => {
+                        super::wire::field(key, expires_at, offset, bytes)
+                    }
                     op => op,
                 };
                 self.append(&[op])
@@ -249,7 +241,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             .as_ref()
             .is_err_and(crate::native::search::order::deferred)
         {
-            return crate::native::search::order::replace_many(self, &entries);
+            return crate::native::search::order::replace_unique(self, &entries);
         }
         result?;
         self.healthy()
@@ -552,7 +544,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 .zip(&values)
                 .map(|(key, value)| (key.as_slice(), value.as_slice()))
                 .collect();
-            return crate::native::search::order::replace_many(self, &pairs);
+            return crate::native::search::order::replace_unique(self, &pairs);
         }
         result?;
         self.healthy()

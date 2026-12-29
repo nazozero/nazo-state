@@ -157,16 +157,25 @@ pub(crate) fn script_requires_scope(args: Args<'_>) -> bool {
         return true;
     }
     matches!(
-        plan_word(args, name, &mut false),
+        plan_word(
+            args,
+            name,
+            &mut false,
+            crate::commands::metadata::resolve(args).map(|(_, row)| row)
+        ),
         Err(_) | Ok(Keys::Scope | Keys::DocumentQuery | Keys::Extension(_))
     )
 }
 
-pub(crate) fn script_scope_supports(args: Args<'_>, name: &[u8]) -> bool {
+pub(crate) fn script_scope_supports(
+    args: Args<'_>,
+    name: &[u8],
+    metadata: &crate::commands::metadata::Metadata,
+) -> bool {
     // Admission shares the EXEC planner. Queueable connection and control
     // operations cannot run inside a nested command.
     let mut scriptable = false;
-    let Ok(keys) = plan_word(args, name, &mut scriptable) else {
+    let Ok(keys) = plan_word(args, name, &mut scriptable, Some(metadata)) else {
         return false;
     };
     scriptable
@@ -177,7 +186,7 @@ pub(crate) fn script_scope_supports(args: Args<'_>, name: &[u8]) -> bool {
                 | Keys::ReadBytes
                 | Keys::Remove
                 | Keys::Deadline
-                | Keys::Alternating
+                | Keys::Range(_)
                 | Keys::Store { .. }
                 | Keys::DocumentQuery
         )

@@ -68,12 +68,12 @@ def check_snapshots(description, cross_load, full_snapshot):
     full_snapshot(args, True)
 
 
-def record_check(summary, output, mode, protocol, label, actual, expected):
+def record_check(summary, output, label, *, actual, expected, **context):
     summary['checks'] += 1
     equal = actual == expected
     summary['failures'] += not equal
-    output.write(json.dumps({'mode': mode, 'protocol': protocol, 'case': label,
-                             'actual': actual, 'expected': expected, 'equal': equal}) + '\n')
+    output.write(json.dumps(dict(**context, case=label, actual=actual,
+                                 expected=expected, equal=equal)) + '\n')
     output.flush()
 
 

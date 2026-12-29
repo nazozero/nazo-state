@@ -32,6 +32,15 @@ pub(super) struct Metadata<'a> {
     pub payload: Option<&'a [u8]>,
 }
 impl Metadata<'_> {
+    fn append_if_needed(&self, out: &mut Vec<u8>) -> io::Result<()> {
+        if (self.score as f32).to_bits() != 1f32.to_bits()
+            || self.language.is_some()
+            || self.payload.is_some()
+        {
+            self.append(out)?;
+        }
+        Ok(())
+    }
     fn append(&self, out: &mut Vec<u8>) -> io::Result<()> {
         let language = self.language.unwrap_or_default().as_bytes();
         let payload = self.payload.unwrap_or_default();
@@ -44,6 +53,23 @@ impl Metadata<'_> {
         value.extend_from_slice(payload);
         append(out, METADATA, &value, None)
     }
+}
+pub(super) fn document_metadata<'a>(columns: &[Column<'a>]) -> io::Result<Option<Metadata<'a>>> {
+    columns
+        .iter()
+        .find(|column| column.index == METADATA)
+        .map(|column| metadata(column.value))
+        .transpose()
+}
+pub(super) fn language(
+    metadata: Option<&Metadata<'_>>,
+    default: text::Language,
+) -> io::Result<text::Language> {
+    metadata
+        .and_then(|m| m.language)
+        .map(text::stemmer)
+        .transpose()
+        .map(|lang| lang.unwrap_or(default))
 }
 pub(super) fn metadata(value: &[u8]) -> io::Result<Metadata<'_>> {
     let (header, tail) = value.split_first_chunk::<13>().ok_or_else(corrupt)?;
@@ -81,28 +107,47 @@ pub(super) fn admitted(raw: &[u8]) -> io::Result<bool> {
     Ok(true)
 }
 
+fn column<'a>(raw: &mut &'a [u8], previous: Option<usize>) -> io::Result<Column<'a>> {
+    let (header, tail) = raw.split_first_chunk::<16>().ok_or_else(corrupt)?;
+    let index = u32::from_le_bytes(header[..4].try_into().unwrap()) as usize;
+    if previous.is_some_and(|old| old >= index) {
+        return Err(corrupt());
+    }
+    let size = u32::from_le_bytes(header[4..8].try_into().unwrap()) as usize;
+    let expires = u64::from_le_bytes(header[8..].try_into().unwrap());
+    let (value, rest) = tail.split_at_checked(size).ok_or_else(corrupt)?;
+    *raw = rest;
+    Ok(Column {
+        index,
+        value,
+        expires: (expires != 0).then_some(expires),
+    })
+}
+
+// Bulk sort needs only one key. Ingestion still validates the whole projection.
+pub(super) fn sort_key(mut raw: &[u8], target: usize) -> Option<&[u8]> {
+    indexing_options(raw).ok()?;
+    raw = &raw[MAGIC.len() + 8..];
+    let mut previous = None;
+    while !raw.is_empty() {
+        let c = column(&mut raw, previous).ok()?;
+        if c.index >= target {
+            return (c.index == target).then_some(c.value);
+        }
+        previous = Some(c.index);
+    }
+    None
+}
+
 pub(super) fn decode(mut raw: &[u8]) -> io::Result<(IndexingOptions, Vec<Column<'_>>)> {
     let options = indexing_options(raw)?;
     raw = &raw[MAGIC.len() + 8..];
     let mut columns = Vec::new();
     while !raw.is_empty() {
-        let (header, tail) = raw.split_first_chunk::<16>().ok_or_else(corrupt)?;
-        let index = u32::from_le_bytes(header[..4].try_into().unwrap()) as usize;
-        let size = u32::from_le_bytes(header[4..8].try_into().unwrap()) as usize;
-        let expires = u64::from_le_bytes(header[8..].try_into().unwrap());
-        let value = tail.get(..size).ok_or_else(corrupt)?;
-        if columns
-            .last()
-            .is_some_and(|old: &Column<'_>| old.index >= index)
-        {
-            return Err(corrupt());
-        }
-        columns.push(Column {
-            index,
-            value,
-            expires: (expires != 0).then_some(expires),
-        });
-        raw = &tail[size..];
+        columns.push(column(
+            &mut raw,
+            columns.last().map(|c: &Column<'_>| c.index),
+        )?);
     }
     Ok((options, columns))
 }
@@ -114,13 +159,11 @@ fn indexing_options(raw: &[u8]) -> io::Result<IndexingOptions> {
         .ok_or_else(corrupt)?;
     let min_stem = u32::from_le_bytes(header[..4].try_into().unwrap());
     let min_phonetic = u32::from_le_bytes(header[4..].try_into().unwrap());
-    if min_stem < 2 || min_phonetic == 0 {
-        return Err(corrupt());
-    }
-    Ok(IndexingOptions {
+    let options = IndexingOptions {
         min_stem,
         min_phonetic,
-    })
+    };
+    options.valid().then_some(options).ok_or_else(corrupt)
 }
 
 fn corrupt() -> io::Error {
@@ -188,7 +231,9 @@ pub(super) fn resolve<'a>(
     };
     let field = tail.get(8..).ok_or_else(corrupt)?;
     let mut value = None;
-    if let Some(hash @ [super::super::ESC, b'h' | b'H' | b'e' | b'E', ..]) = source() {
+    if let Some(hash) = source()
+        && DocumentKind::physical(hash) == Some(DocumentKind::Hash)
+    {
         super::super::visit_hash_fields(hash, 0, |name, bytes, _| {
             if name == field {
                 value = Some(bytes);
@@ -213,7 +258,7 @@ fn capture_from(
     options: IndexingOptions,
 ) -> io::Result<Vec<u8>> {
     let mut out = MAGIC.to_vec();
-    if options.min_stem < 2 || options.min_phonetic == 0 {
+    if !options.valid() {
         return Err(invalid("ERR invalid minimum stem length"));
     }
     out.extend_from_slice(&options.min_stem.to_le_bytes());
@@ -225,19 +270,14 @@ fn capture_from(
         language: None,
         payload: None,
     };
-    let mut metadata_owned = Vec::new();
     match schema.source {
         DocumentKind::Hash => {
             let mut fields = BTreeMap::new();
             match source {
                 Source::Encoded(raw) => {
                     super::super::visit_hash_fields(raw, now, |field, value, expires| {
-                        if schema.options.references(field)
-                            || schema.fields.iter().any(|f| {
-                                f.source == field && (!f.options.noindex || f.options.sortable)
-                            })
-                        {
-                            fields.insert(field.to_vec(), (value.to_vec(), expires));
+                        if schema.references(field) {
+                            fields.insert(field, (value, expires));
                         }
                         Ok(())
                     })?;
@@ -245,21 +285,11 @@ fn capture_from(
                 Source::LiveHash(view) => {
                     // Read precisely the projection dependencies. In particular a
                     // FILTER may refer to fields absent from the public schema.
-                    let opts = &schema.options;
-                    let names = schema
-                        .fields
-                        .iter()
-                        .filter(|f| !f.options.noindex || f.options.sortable)
-                        .map(|f| &f.source)
-                        .chain(opts.language_field.iter())
-                        .chain(opts.score_field.iter())
-                        .chain(opts.payload_field.iter())
-                        .chain(opts.filter.iter().flat_map(|f| f.properties()));
-                    for name in names {
+                    for name in schema.dependencies() {
                         if let Some((v, t)) = view.field(name)
                             && (t == 0 || t >= now)
                         {
-                            fields.insert(name.clone(), (v.to_vec(), (t != 0).then_some(t)));
+                            fields.insert(name, (v, (t != 0).then_some(t)));
                         }
                     }
                 }
@@ -285,7 +315,7 @@ fn capture_from(
                 .options
                 .score_field
                 .as_ref()
-                .and_then(|name| fields.get(name))
+                .and_then(|name| fields.get(name.as_slice()))
                 && let Some(score) = std::str::from_utf8(value)
                     .ok()
                     .and_then(|value| value.parse::<f64>().ok())
@@ -297,7 +327,7 @@ fn capture_from(
                 .options
                 .language_field
                 .as_ref()
-                .and_then(|name| fields.get(name))
+                .and_then(|name| fields.get(name.as_slice()))
                 && let Ok(language) = std::str::from_utf8(value)
                 && language != schema.language
                 && text::stemmer(language).is_ok()
@@ -308,51 +338,25 @@ fn capture_from(
                 .options
                 .payload_field
                 .as_ref()
-                .and_then(|name| fields.get(name))
-                .map(|(value, _)| value.as_slice());
+                .and_then(|name| fields.get(name.as_slice()))
+                .map(|(value, _)| *value);
             for (index, field) in schema.fields.iter().enumerate() {
-                if (field.options.noindex && !field.options.sortable)
-                    || !fields.contains_key(field.source.as_slice())
-                {
+                if field.options.noindex && !field.options.sortable {
                     continue;
                 }
-                let (value, expires) = &fields[field.source.as_slice()];
-                append(&mut out, index, value, *expires)?;
+                let Some(&(value, expires)) = fields.get(field.source.as_slice()) else {
+                    continue;
+                };
+                append(&mut out, index, value, expires)?;
                 synonyms(schema, index, value, metadata.language, &mut groups);
             }
-            if (metadata.score as f32).to_bits() != 1f32.to_bits()
-                || metadata.language.is_some()
-                || metadata.payload.is_some()
-            {
-                metadata.append(&mut metadata_owned)?;
-            }
+            metadata.append_if_needed(&mut out)?;
         }
         DocumentKind::Json => {
             let Source::Encoded(raw) = source else {
                 return Err(corrupt());
             };
             let value = json::document(raw)?;
-            metadata.admitted = schema.options.filter.as_ref().is_none_or(|filter| {
-                filter.evaluate(&|name| {
-                    if name == b"__key" {
-                        Some(super::expression::Value::Bytes(std::borrow::Cow::Borrowed(
-                            key,
-                        )))
-                    } else {
-                        DocumentPath::parse(name)
-                            .ok()?
-                            .matches(&value)
-                            .ok()?
-                            .first()
-                            .copied()
-                            .map(super::schema::json_value)
-                    }
-                })
-            });
-            if !metadata.admitted {
-                metadata.append(&mut out)?;
-                return Ok(out);
-            }
             let lookup = |path: &[u8]| -> Option<&Value> {
                 DocumentPath::parse(path)
                     .ok()?
@@ -361,6 +365,21 @@ fn capture_from(
                     .first()
                     .copied()
             };
+            metadata.admitted = schema.options.filter.as_ref().is_none_or(|filter| {
+                filter.evaluate(&|name| {
+                    if name == b"__key" {
+                        Some(super::expression::Value::Bytes(std::borrow::Cow::Borrowed(
+                            key,
+                        )))
+                    } else {
+                        lookup(name).map(super::schema::json_value)
+                    }
+                })
+            });
+            if !metadata.admitted {
+                metadata.append(&mut out)?;
+                return Ok(out);
+            }
             if let Some(score) = schema
                 .options
                 .score_field
@@ -426,18 +445,9 @@ fn capture_from(
                     }
                 }
             }
-            if (metadata.score as f32).to_bits() != 1f32.to_bits()
-                || metadata.language.is_some()
-                || metadata.payload.is_some()
-            {
-                metadata.append(&mut metadata_owned)?;
-            }
+            metadata.append_if_needed(&mut out)?;
         }
     }
-    if out.len().saturating_add(metadata_owned.len()) > MAX {
-        return Err(invalid("ERR document exceeds search index limit"));
-    }
-    out.extend_from_slice(&metadata_owned);
     if !groups.is_empty() {
         let groups: Vec<_> = groups
             .into_iter()

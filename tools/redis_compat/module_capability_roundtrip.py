@@ -9,11 +9,11 @@ import argparse
 from contextlib import closing
 import json
 from pathlib import Path
-import subprocess
 import time
 
+from capability_support import (bulk, command, failed_memory_import, info_text, native_images,
+                                rejected, require, sha256)
 from matrix import running
-from vector_capability_roundtrip import bulk, info_text, native_images, rejected, require, sha256
 from wire import Connection, recording
 
 
@@ -156,33 +156,6 @@ class Probabilistic:
 CAPABILITIES = {TimeSeries.name: TimeSeries, Probabilistic.name: Probabilistic}
 
 
-def command(binary, native, mode, snapshots):
-    args = [str(binary), "127.0.0.1:0", "8"]
-    if native is not None:
-        args += [str(native), "--appendfsync", {"write":"no", "sync":"always"}[mode]]
-    return args + ["--dir", str(snapshots), "--dbfilename", "modules.rdb"]
-
-
-def failed_memory_import(binary, snapshots, directory):
-    directory.mkdir()
-    args = command(binary, None, None, snapshots)
-    process = subprocess.Popen(args, cwd=directory, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    try:
-        stdout, stderr = process.communicate(timeout=10)
-    except subprocess.TimeoutExpired:
-        process.kill()
-        stdout, stderr = process.communicate()
-        (directory / "stdout.bin").write_bytes(stdout)
-        (directory / "server.log").write_bytes(stderr)
-        raise AssertionError("reduced Memory startup did not reject an unsupported module RDB")
-    (directory / "stdout.bin").write_bytes(stdout)
-    (directory / "server.log").write_bytes(stderr)
-    if process.returncode == 0 or stdout or b"Unsupported Redis module data type" not in stderr:
-        raise AssertionError(("RDB startup must fail before readiness", process.returncode, stdout, stderr))
-    return {"command": args, "exit_code": process.returncode,
-            "stdout_hex": stdout.hex(), "stderr_hex": stderr.hex()}
-
-
 def observe(conn, capability, key):
     return {"kind": conn.request("TYPE", key), "expiry": conn.request("PEXPIRETIME", key),
             "dump": conn.request("DUMP", key), "data": capability.observe(conn, key)}
@@ -225,7 +198,7 @@ def exercise(full, reduced, full_probe, reduced_probe, capability, directory, mo
     def stage(label, binary, persisted=True):
         folder = directory / label
         folder.mkdir()
-        args = command(binary, native if persisted else None, mode, snapshots)
+        args = command(binary, native if persisted else None, mode, rdb)
         result["stages"].append({"name": label, "command": args})
         return running(args, folder)
 
@@ -263,7 +236,8 @@ def exercise(full, reduced, full_probe, reduced_probe, capability, directory, mo
             require(rdb_observation(capability, actual), rdb_observation(capability, value),
                     "valid full RDB import")
     result["failed_memory_import"] = failed_memory_import(
-        reduced, snapshots, directory / "reduced-memory-import")
+        command(reduced, None, None, rdb), directory / "reduced-memory-import",
+        b"Unsupported Redis module data type")
     require(sha256(rdb), original_hash, "RDB import leaves source intact")
     opened = native_images(reduced_probe, native, keys, directory, "reduced-open-native")
     require(opened, before, "reduced public Native recovery keeps each byte and deadline")
@@ -348,7 +322,8 @@ def main():
     report = {"complete": False, "capability": args.capability, "cases": [],
               "selected_cases": selected, "full_matrix": set(selected) == set(matrix),
               "sources": {name: sha256(Path(__file__).with_name(name)) for name in
-                          (Path(__file__).name, "native_module_observe.rs", "vector_capability_roundtrip.py")},
+                          (Path(__file__).name, "native_module_observe.rs", "native_observe.rs",
+                           "capability_support.py")},
               "binaries": {name: {"path": str(path), "sha256": sha256(path)}
                            for name, path in binaries.items()}}
     try:

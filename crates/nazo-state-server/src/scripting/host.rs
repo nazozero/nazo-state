@@ -77,11 +77,11 @@ pub(super) fn execute_nested_with<T>(
     if metadata.details().flags().contains(&"noscript") || (!read && read_only) {
         return Ok(Err("command is not allowed in this script"));
     }
-    if !crate::transaction::script_scope_supports(args, name) {
+    if !crate::transaction::script_scope_supports(args, name, metadata) {
         // Use public arity only to classify a rejected plan. Some legacy
         // search commands advertise a different arity from their native plan;
         // do not use metadata to reject any plan that the engine admitted.
-        if !metadata.family && !metadata.accepts_arity(argv.len()) {
+        if !metadata.family && !metadata.accepts_execution_arity(argv.len()) {
             return Ok(Err(
                 "ERR Wrong number of args calling Redis command from script",
             ));

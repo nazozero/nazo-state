@@ -1649,3 +1649,42 @@ fn single_vector_posting_borrows_only_the_committed_hash_field() {
     assert_eq!(moved_hit[0].name, key);
     assert_eq!(moved_hit[0].identity, moved);
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn first_catalog_published_while_a_prefix_waits_stops_the_raw_put() {
+    let source = crate::ByteStore::new(1);
+    schema(&source);
+    let catalog = source.get_owned(CATALOG).unwrap();
+    let store = crate::ByteStore::new(1);
+    let table = store.write_table(0);
+    let guard = table.read();
+    let key = b"d:doc".as_slice();
+    let value = hash();
+    std::thread::scope(|scope| {
+        let writer = scope.spawn(|| {
+            store.put_many_borrowed_prefix(&[(key, &value)], |_, _| panic!("indexed put admitted"))
+        });
+        // A queued writer excludes new shared guards. Publish the same first
+        // catalog image while this source is still inaccessible to that writer.
+        let start = std::time::Instant::now();
+        while table.try_read().is_some() {
+            assert!(start.elapsed() < std::time::Duration::from_secs(10));
+            std::thread::yield_now();
+        }
+        store.search_cache().publish(Some(&catalog));
+        drop(guard);
+        assert_eq!(writer.join().unwrap().unwrap(), 0);
+        assert!(!store.contains_key(key));
+    });
+
+    let dir = Directory::new();
+    let db = WriteStore::open_with_shards(&dir.0, 1).unwrap();
+    schema(&db);
+    assert_eq!(db.put_many_borrowed_prefix(&[(key, &value)]).unwrap(), 0);
+    db.put(key, &value, None).unwrap();
+    let id = sequence(&db, key).unwrap();
+    drop(db);
+    let db = WriteStore::open_with_shards(&dir.0, 1).unwrap();
+    assert_eq!(sequence(&db, key), Some(id));
+}

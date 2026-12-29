@@ -142,10 +142,6 @@ impl Action {
     }
 }
 
-pub(super) fn is_command(word: &[u8]) -> bool {
-    crate::session::route::classify(word) == crate::session::route::Route::BlockingList
-}
-
 pub(super) fn is_immediate_move(word: &[u8]) -> bool {
     [b"LMOVE".as_slice(), b"LMOVEM", b"RPOPLPUSH", b"LMPOP"]
         .iter()
@@ -159,10 +155,7 @@ pub(super) fn execute_immediate(
     args: Args<'_>,
     version: RespVersion,
     out: &mut Vec<u8>,
-) -> io::Result<bool> {
-    if !is_command(args.at(0)) {
-        return Ok(false);
-    }
+) -> io::Result<()> {
     if !valid_arity(args) {
         resp::wrong_arity(out, args.at(0));
     } else {
@@ -171,40 +164,12 @@ pub(super) fn execute_immediate(
             Err(error) => resp::error(out, error),
         }
     }
-    Ok(true)
+    Ok(())
 }
 
 pub(super) fn valid_arity(args: Args<'_>) -> bool {
-    let word = args.at(0);
-    let fixed = if word.eq_ignore_ascii_case(b"LMOVE") {
-        Some(5)
-    } else if word.eq_ignore_ascii_case(b"BLMOVE") {
-        Some(6)
-    } else if word.eq_ignore_ascii_case(b"RPOPLPUSH") {
-        Some(3)
-    } else if word.eq_ignore_ascii_case(b"BRPOPLPUSH") {
-        Some(4)
-    } else {
-        None
-    };
-    fixed.map_or_else(
-        || {
-            let minimum = if word.eq_ignore_ascii_case(b"LMPOP") {
-                4
-            } else if [b"BLMPOP".as_slice(), b"BZMPOP", b"LMOVEM", b"BZMOVE"]
-                .iter()
-                .any(|name| word.eq_ignore_ascii_case(name))
-            {
-                5
-            } else if word.eq_ignore_ascii_case(b"BLMOVEM") {
-                6
-            } else {
-                3
-            };
-            args.len() >= minimum
-        },
-        |n| args.len() == n,
-    )
+    crate::commands::metadata::named(args.at(0))
+        .is_some_and(|(_, row)| row.accepts_arity(args.len()))
 }
 
 fn side(word: &[u8]) -> Result<bool, &'static str> {
@@ -435,7 +400,7 @@ impl Operation {
         })
     }
 
-    fn sources<'a>(&self, args: Args<'a>) -> impl Iterator<Item = &'a [u8]> {
+    fn sources<'a>(&self, args: Args<'a>) -> impl Iterator<Item = &'a [u8]> + Clone {
         args.tail(self.first).take(self.count)
     }
 
@@ -454,30 +419,14 @@ impl Operation {
         v: RespVersion,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
-        let mut keys: Vec<_> = self.declare(args).collect();
-        keys.sort_unstable();
-        keys.dedup();
-        let capture = nazo_state::AccessNoTouch::enter();
-        let result = database.with_keys(&keys, |physical| {
-            db.commit_lookup(physical, |original, expired| {
-                drop(capture);
-                let mut rows =
-                    AtomicRows::new(original, Instant::now()).with_observed_expiry(expired);
-                let hit = self.action.apply(
-                    &keys,
-                    original,
-                    &mut rows,
-                    self.sources(args).map(|key| (key, usize::MAX)),
-                    false,
-                    (db.memory_view(), db.lazy_expiry_enabled()),
-                );
-                if hit.is_err() {
-                    rows.retain_expiry();
-                }
-                Ok((rows.changes, hit))
-            })
-        });
-        match result.and_then(|hit| hit) {
+        match self.action.commit(
+            db,
+            Some(database),
+            self.sources(args).map(|key| (key, usize::MAX)),
+            false,
+            nazo_state::AccessNoTouch::enter(),
+            Instant::now,
+        ) {
             Ok(Some((key, values))) => {
                 self.action.reply(key, &values, v, out);
                 if let Some(dst) = self.action.destination().filter(|dst| *dst != key) {
@@ -579,28 +528,14 @@ impl Operation {
         version: RespVersion,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
-        let mut keys = self.declare(args).collect::<Vec<_>>();
-        keys.sort_unstable();
-        keys.dedup();
-        let capture = nazo_state::AccessNoTouch::enter();
-        let result = db.commit_lookup(&keys, |original, expired| {
-            drop(capture);
-            let mut rows =
-                AtomicRows::new(original, db.command_time()).with_observed_expiry(expired);
-            let hit = self.action.apply(
-                &keys,
-                original,
-                &mut rows,
-                self.sources(args).map(|key| (key, usize::MAX)),
-                false,
-                (db.memory_view(), db.lazy_expiry_enabled()),
-            );
-            if hit.is_err() {
-                rows.retain_expiry();
-            }
-            Ok((rows.changes, hit))
-        });
-        match result.and_then(|hit| hit) {
+        match self.action.commit(
+            db,
+            None,
+            self.sources(args).map(|key| (key, usize::MAX)),
+            false,
+            nazo_state::AccessNoTouch::enter(),
+            || db.command_time(),
+        ) {
             Ok(Some((key, values))) => {
                 self.action.reply(key, &values, version, out);
                 if let Some(destination) = self.action.destination().filter(|target| *target != key)
@@ -747,33 +682,14 @@ impl Block {
         if eligible.is_empty() {
             return Ok(false);
         }
-        // Keep sorted declarations separate from the caller's key order.
-        let mut keys: Vec<_> = eligible.iter().map(|&(key, _)| key).collect();
-        if let Some(dst) = self.action.destination() {
-            keys.push(dst);
-        }
-        keys.sort_unstable();
-        keys.dedup();
-        let result = self.database.with_keys(&keys, |physical| {
-            db.commit_lookup(physical, |original, expired| {
-                drop(capture);
-                let mut rows =
-                    AtomicRows::new(original, Instant::now()).with_observed_expiry(expired);
-                let hit = self.action.apply(
-                    &keys,
-                    original,
-                    &mut rows,
-                    eligible,
-                    parked,
-                    (db.memory_view(), db.lazy_expiry_enabled()),
-                );
-                if hit.is_err() {
-                    rows.retain_expiry();
-                }
-                Ok((rows.changes, hit))
-            })
-        });
-        match result.and_then(|hit| hit) {
+        match self.action.commit(
+            db,
+            Some(self.database),
+            eligible.iter().copied(),
+            parked,
+            capture,
+            Instant::now,
+        ) {
             Ok(Some((key, values))) => {
                 self.action.reply(key, &values, v, out);
                 if let Some(dst) = self.action.destination().filter(|dst| *dst != key) {
@@ -817,6 +733,46 @@ impl Action {
         match self {
             Self::Move { dst, .. } | Self::SortedMove { dst, .. } => Some(dst),
             _ => None,
+        }
+    }
+
+    fn commit<'a>(
+        &'a self,
+        db: &impl Engine,
+        database: Option<DatabaseId>,
+        eligible: impl Iterator<Item = (&'a [u8], usize)> + Clone,
+        parked: bool,
+        capture: nazo_state::AccessNoTouch,
+        now: impl FnOnce() -> Instant,
+    ) -> io::Result<Option<(&'a [u8], Values)>> {
+        // Lock once in a stable order, but inspect sources in the caller's order.
+        let mut keys: Vec<_> = eligible.clone().map(|(key, _)| key).collect();
+        if let Some(dst) = self.destination() {
+            keys.push(dst);
+        }
+        keys.sort_unstable();
+        keys.dedup();
+        let run = |physical: &[&[u8]]| {
+            db.commit_lookup(physical, |original, expired| {
+                drop(capture);
+                let mut rows = AtomicRows::new(original, now()).with_observed_expiry(expired);
+                let hit = self.apply(
+                    &keys,
+                    original,
+                    &mut rows,
+                    eligible,
+                    parked,
+                    (db.memory_view(), db.lazy_expiry_enabled()),
+                );
+                if hit.is_err() {
+                    rows.retain_expiry();
+                }
+                Ok((rows.changes, hit))
+            })
+        };
+        match database {
+            Some(id) => id.with_keys(&keys, run)?,
+            None => run(&keys)?,
         }
     }
 

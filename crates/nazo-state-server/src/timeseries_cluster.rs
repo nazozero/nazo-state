@@ -3,19 +3,20 @@
 #[path = "../tests/support/timeseries_cluster/fence_tests.rs"]
 pub(crate) mod fence_tests;
 use crate::Transport as TcpStream;
+use crate::topology::transport::{exchange, remaining};
 pub(crate) use crate::topology::{Shard, Topology};
 use crate::{
     acl::Auth,
     client::Record,
     engine::EngineSource,
     resp::{self, Args},
-    resp_codec::{self, Frame, RespVersion},
+    resp_codec::{Frame, RespVersion},
     session::Waiters,
 };
 use nazo_state::native::timeseries::Sample;
 use std::{
     collections::BTreeMap,
-    io::{self, Read, Write},
+    io,
     net::ToSocketAddrs,
     sync::{Arc, Mutex, OnceLock, Weak, atomic::AtomicUsize},
     time::{Duration, Instant},
@@ -184,15 +185,7 @@ pub(crate) fn check_deadline() -> io::Result<()> {
     }
 }
 pub(crate) fn query(name: &[u8]) -> bool {
-    [
-        b"TS.QUERYINDEX".as_slice(),
-        b"TS.QUERYLABELS",
-        b"TS.MGET",
-        b"TS.MRANGE",
-        b"TS.MREVRANGE",
-    ]
-    .iter()
-    .any(|word| name.eq_ignore_ascii_case(word))
+    crate::session::route::classify(name) == crate::session::route::Route::TimeseriesQuery
 }
 pub(crate) fn denied_context() -> io::Error {
     error(CONTEXT)
@@ -577,62 +570,15 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     Ok(())
 }
 
-fn remaining(deadline: Instant) -> io::Result<Duration> {
-    let value = deadline.saturating_duration_since(Instant::now());
-    if value.is_zero() {
-        Err(error(TIMEOUT))
-    } else {
-        Ok(value)
+const LIMIT_ERROR: &str = "ERR Multi-keys reply exceeds protocol limit";
+
+fn accepted(frame: Frame<'_>) -> io::Result<()> {
+    match frame {
+        Frame::Error(message) => Err(remote_error(message)),
+        _ => Ok(()),
     }
 }
-fn request(
-    socket: &mut TcpStream,
-    commands: &[&[&[u8]]],
-    deadline: Instant,
-) -> io::Result<Vec<u8>> {
-    socket.set_write_timeout(Some(remaining(deadline)?))?;
-    let mut wire = Vec::new();
-    for args in commands {
-        crate::resp::command(&mut wire, args);
-    }
-    socket.write_all(&wire)?;
-    let mut input = Vec::new();
-    let mut decoder = resp_codec::Decoder::default();
-    let mut pending = commands.len();
-    let limits = resp_codec::Limits {
-        max_frame: resp::MAX_FRAME,
-        max_bulk: resp::MAX_BULK,
-        max_items: resp::MAX_FRAME / std::mem::size_of::<Frame<'_>>(),
-    };
-    loop {
-        if let Some((frame, n)) = decoder
-            .decode(&input, RespVersion::Resp2, limits)
-            .map_err(io::Error::other)?
-        {
-            if let Frame::Error(message) = frame {
-                return Err(remote_error(message));
-            }
-            pending -= 1;
-            if pending == 0 {
-                input.truncate(n);
-                return Ok(input);
-            }
-            input.drain(..n);
-            decoder = resp_codec::Decoder::default();
-            continue;
-        }
-        socket.set_read_timeout(Some(remaining(deadline)?))?;
-        let mut buf = [0; 16384];
-        let n = socket.read(&mut buf)?;
-        if n == 0 {
-            return Err(io::ErrorKind::UnexpectedEof.into());
-        }
-        input.extend_from_slice(&buf[..n]);
-        if input.len() > resp::MAX_FRAME {
-            return Err(error("ERR Multi-keys reply exceeds protocol limit"));
-        }
-    }
-}
+
 fn remote_error(message: &[u8]) -> io::Error {
     if let Some(message) = message.strip_prefix(b"NOPERM ") {
         error(format!(
@@ -651,7 +597,14 @@ fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io:
         let mut socket = TcpStream::connect_timeout(&peer.address, remaining(deadline)?)?;
         socket.set_nodelay(true)?;
         if !peer.password.is_empty() {
-            request(&mut socket, &[&[b"AUTH", &peer.password]], deadline)?;
+            exchange(
+                &mut socket,
+                &[&[b"AUTH", &peer.password]],
+                deadline,
+                LIMIT_ERROR,
+                accepted,
+                |frame, _| accepted(frame),
+            )?;
         }
         let mut owned = vec![
             query.mode.to_string().into_bytes(),
@@ -673,56 +626,55 @@ fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io:
         // Module callbacks validate the named caller's shard-local key grants.
         // Read those grants and the matching data at one remote transaction
         // boundary; the transport credential itself never grants data access.
-        let raw = if check_access {
-            request(
-                &mut socket,
-                &[&[b"MULTI"], &[b"ACL", b"GETUSER", user], &words, &[b"EXEC"]],
-                deadline,
-            )?
+        let commands: &[&[&[u8]]] = if check_access {
+            &[&[b"MULTI"], &[b"ACL", b"GETUSER", user], &words, &[b"EXEC"]]
         } else {
-            request(&mut socket, &[&words], deadline)?
+            &[&words]
         };
-        let limits = resp_codec::Limits {
-            max_frame: resp::MAX_FRAME,
-            max_bulk: resp::MAX_BULK,
-            max_items: resp::MAX_FRAME / std::mem::size_of::<Frame<'_>>(),
-        };
-        let (frame, _) = resp_codec::Decoder::default()
-            .decode(&raw, RespVersion::Resp2, limits)
-            .map_err(io::Error::other)?
-            .ok_or_else(|| error("ERR Truncated shard reply"))?;
-        let (patterns, frame) = if check_access {
-            let mut items = array(frame)?.into_iter();
-            let permissions = items
-                .next()
-                .ok_or_else(|| error("ERR Missing shard permissions"))?;
-            let data = items
-                .next()
-                .ok_or_else(|| error("ERR Missing shard data"))?;
-            if items.next().is_some() {
-                return Err(error("ERR Invalid shard transaction"));
-            }
-            (Some(read_patterns(permissions)?), data)
-        } else {
-            (None, frame)
-        };
-        if let Frame::Error(message) = frame {
-            return Err(remote_error(message));
-        }
-        let mut rows = parse_rows(frame, query)?;
-        if let Some(patterns) = patterns {
-            let allowed = |row: &Row| {
-                patterns
-                    .iter()
-                    .any(|pattern| crate::commands::scan::member_matches(pattern, &row.key))
-            };
-            if query.skip_denied {
-                rows.retain(allowed);
-            } else if rows.iter().any(|row| !allowed(row)) {
-                return Err(error(REMOTE_PERMISSION));
-            }
-        }
-        Ok(rows)
+        exchange(
+            &mut socket,
+            commands,
+            deadline,
+            LIMIT_ERROR,
+            accepted,
+            |frame, _| {
+                if let Frame::Error(message) = frame {
+                    return Err(remote_error(message));
+                }
+                let (patterns, frame) = if check_access {
+                    let mut items = array(frame)?.into_iter();
+                    let permissions = items
+                        .next()
+                        .ok_or_else(|| error("ERR Missing shard permissions"))?;
+                    let data = items
+                        .next()
+                        .ok_or_else(|| error("ERR Missing shard data"))?;
+                    if items.next().is_some() {
+                        return Err(error("ERR Invalid shard transaction"));
+                    }
+                    (Some(read_patterns(permissions)?), data)
+                } else {
+                    (None, frame)
+                };
+                if let Frame::Error(message) = frame {
+                    return Err(remote_error(message));
+                }
+                let mut rows = parse_rows(frame, query)?;
+                if let Some(patterns) = patterns {
+                    let allowed = |row: &Row| {
+                        patterns
+                            .iter()
+                            .any(|pattern| crate::commands::scan::member_matches(pattern, &row.key))
+                    };
+                    if query.skip_denied {
+                        rows.retain(allowed);
+                    } else if rows.iter().any(|row| !allowed(row)) {
+                        return Err(error(REMOTE_PERMISSION));
+                    }
+                }
+                Ok(rows)
+            },
+        )
     };
     run().map_err(|e| {
         if matches!(

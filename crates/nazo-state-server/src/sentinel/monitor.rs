@@ -11,6 +11,10 @@ use std::{
 };
 
 #[cfg(test)]
+#[path = "../../tests/support/sentinel.rs"]
+mod support;
+
+#[cfg(test)]
 #[path = "../../tests/unit/sentinel/incarnation_tests.rs"]
 mod incarnation_tests;
 #[cfg(test)]

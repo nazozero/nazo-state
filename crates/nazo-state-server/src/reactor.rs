@@ -7,6 +7,27 @@ use native_io::{Poller, READ, accept_retry, raw_socket, resource_pressure};
 
 pub(super) const MAINTENANCE: Duration = Duration::from_millis(50);
 
+type Peer<S> = Option<(Connection<S>, Option<admission::Permit>)>;
+
+fn close_peer<S: Channel>(
+    slot: &mut Peer<S>,
+    index: usize,
+    poller: &mut Poller,
+    delivery: &mut session::Delivery<'_>,
+    free: &mut Vec<usize>,
+) -> io::Result<()>
+where
+    for<'a> &'a S: Write,
+{
+    let (peer, _) = slot.as_mut().unwrap();
+    poller.closing(raw_socket(peer.socket.tcp()), index)?;
+    peer.unregister(delivery, index);
+    peer.discard_oversized_buffers();
+    *slot = None;
+    free.push(index);
+    Ok(())
+}
+
 struct PeerSlot<'a, T> {
     index: usize,
     entry: &'a mut Option<T>,
@@ -136,8 +157,7 @@ where
     let initial = limit.clamp(1, 256) + 2;
     // Keep the readiness batch independent of the number of allocated sessions.
     let slots = initial.min(6);
-    let mut peers: Vec<Option<(Connection<S>, Option<admission::Permit>)>> =
-        (0..slots).map(|_| None).collect();
+    let mut peers: Vec<Peer<S>> = (0..slots).map(|_| None).collect();
     let mut free: Vec<_> = (2..slots).rev().collect();
     let mut ready = Vec::with_capacity(initial);
     let mut running = Vec::with_capacity(initial);
@@ -237,11 +257,7 @@ where
                             .clients
                             .idle_expired(&p.session.record, waiters.config.timeout())
                     {
-                        poller.closing(raw_socket(p.socket.tcp()), index)?;
-                        p.unregister(&mut pubsub, index);
-                        p.discard_oversized_buffers();
-                        *peer = None;
-                        free.push(index);
+                        close_peer(peer, index, &mut poller, &mut pubsub, &mut free)?;
                     } else {
                         #[cfg(all(target_os = "linux", feature = "io-uring"))]
                         let sending = batch_tcp && poller.ring().unwrap().sending(index);
@@ -406,6 +422,28 @@ where
             && db.commit_port().is_some_and(|p| p.is_ack_after_write());
         let mut group_peers: smallvec::SmallVec<[usize; 64]> = smallvec::SmallVec::new();
         let mut group_max_ticket: u64 = 0;
+        let mut resume = |index: usize,
+                          peer: &Connection<S>,
+                          before: i16,
+                          poller: &mut Poller,
+                          pending: &mut [i16],
+                          queued: &mut [bool]|
+         -> io::Result<bool> {
+            let interests = peer.interests();
+            if interests != before
+                && let Err(e) = poller.modify(raw_socket(peer.socket.tcp()), index, interests)
+            {
+                if resource_pressure(&e) {
+                    return Ok(false);
+                }
+                return Err(e);
+            }
+            if peer.ready_work() {
+                owned_replies += usize::from(peer.coalescing);
+                schedule(index, 0, pending, queued, &mut ready);
+            }
+            Ok(true)
+        };
         for index in running.drain(..) {
             queued[index] = false;
             #[cfg(all(target_os = "linux", feature = "io-uring"))]
@@ -617,11 +655,13 @@ where
             #[cfg(feature = "tls")]
             let result = result.and_then(|live| peer.finish_tls_turn(live));
             if !matches!(result, Ok(true)) {
-                poller.closing(raw_socket(peer.socket.tcp()), index)?;
-                peer.unregister(&mut pubsub, index);
-                peer.discard_oversized_buffers();
-                peers[index] = None;
-                free.push(index);
+                close_peer(
+                    &mut peers[index],
+                    index,
+                    &mut poller,
+                    &mut pubsub,
+                    &mut free,
+                )?;
                 continue;
             }
 
@@ -646,23 +686,14 @@ where
                 }
                 ring.change(index, Some((fd, peer.interests())));
             }
-            if peer.interests() != before
-                && let Err(e) =
-                    poller.modify(raw_socket(peer.socket.tcp()), index, peer.interests())
-            {
-                if !resource_pressure(&e) {
-                    return Err(e);
-                }
-                poller.closing(raw_socket(peer.socket.tcp()), index)?;
-                peer.unregister(&mut pubsub, index);
-                peer.discard_oversized_buffers();
-                peers[index] = None;
-                free.push(index);
-                continue;
-            }
-            if peer.ready_work() {
-                owned_replies += usize::from(peer.coalescing);
-                schedule(index, 0, &mut pending, &mut queued, &mut ready);
+            if !resume(index, peer, before, &mut poller, &mut pending, &mut queued)? {
+                close_peer(
+                    &mut peers[index],
+                    index,
+                    &mut poller,
+                    &mut pubsub,
+                    &mut free,
+                )?;
             }
         }
         if !group_peers.is_empty() {
@@ -682,33 +713,23 @@ where
                         });
                         let live = flush_res.is_ok() && (!peer.closing || !peer.tx.is_empty());
                         if !live {
-                            poller.closing(raw_socket(peer.socket.tcp()), index)?;
-                            peer.unregister(&mut pubsub, index);
-                            peer.discard_oversized_buffers();
-                            peers[index] = None;
-                            free.push(index);
-                            continue;
-                        }
-                        if peer.interests() != before
-                            && let Err(e) = poller.modify(
-                                raw_socket(peer.socket.tcp()),
+                            close_peer(
+                                &mut peers[index],
                                 index,
-                                peer.interests(),
-                            )
-                        {
-                            if !resource_pressure(&e) {
-                                return Err(e);
-                            }
-                            poller.closing(raw_socket(peer.socket.tcp()), index)?;
-                            peer.unregister(&mut pubsub, index);
-                            peer.discard_oversized_buffers();
-                            peers[index] = None;
-                            free.push(index);
+                                &mut poller,
+                                &mut pubsub,
+                                &mut free,
+                            )?;
                             continue;
                         }
-                        if peer.ready_work() {
-                            owned_replies += usize::from(peer.coalescing);
-                            schedule(index, 0, &mut pending, &mut queued, &mut ready);
+                        if !resume(index, peer, before, &mut poller, &mut pending, &mut queued)? {
+                            close_peer(
+                                &mut peers[index],
+                                index,
+                                &mut poller,
+                                &mut pubsub,
+                                &mut free,
+                            )?;
                         }
                     }
                 }
@@ -758,11 +779,13 @@ where
                     for index in group_peers.drain(..) {
                         if let Some((peer, _)) = peers[index].as_mut() {
                             peer.wal_wait = false;
-                            poller.closing(raw_socket(peer.socket.tcp()), index)?;
-                            peer.unregister(&mut pubsub, index);
-                            peer.discard_oversized_buffers();
-                            peers[index] = None;
-                            free.push(index);
+                            close_peer(
+                                &mut peers[index],
+                                index,
+                                &mut poller,
+                                &mut pubsub,
+                                &mut free,
+                            )?;
                         }
                     }
                 }

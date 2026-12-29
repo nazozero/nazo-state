@@ -1,8 +1,5 @@
 use super::*;
-use crate::{
-    ByteStore,
-    native::{Native, NativeBackend},
-};
+use crate::{ByteStore, native::Native};
 
 #[test]
 fn original_marker_words_keep_weight_and_length_when_postings_share_their_bytes() {
@@ -32,21 +29,7 @@ fn original_marker_words_keep_weight_and_length_when_postings_share_their_bytes(
                 },
             }],
         };
-        let image = serde_json::to_vec(&(
-            vec![(b"origins".to_vec(), &schema)],
-            Vec::<(Vec<u8>, Vec<u8>)>::new(),
-            Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-            1u64,
-        ))
-        .unwrap();
-        store
-            .native_search_scope(|read| {
-                Ok((
-                    order::catalog_changes(read, Some(&image), Default::default())?,
-                    (),
-                ))
-            })
-            .unwrap();
+        crate::native::search::test_support::install(&store, &schema);
         let native = Native::new(&store);
         for (i, value) in [
             b"hello".as_slice(),

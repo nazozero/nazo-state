@@ -1,6 +1,6 @@
 use super::{
     Expansion, Node, QueryOptions, SearchIndex, Term, TermKind, allows, chinese_words, expand_word,
-    expandable,
+    expandable, scope_fields,
 };
 use std::fmt::Write;
 
@@ -238,11 +238,7 @@ fn node(
             line(out, depth, "}");
         }
         Node::Scope(fields, child) => {
-            let fields: Vec<_> = fields
-                .iter()
-                .copied()
-                .filter(|&field| allows(scope, field))
-                .collect();
+            let fields = scope_fields(fields, scope);
             node(out, index, child, state, Some(&fields), depth);
         }
         Node::Numeric { field, lo, hi } => {
@@ -362,11 +358,7 @@ fn attributed(
     }
     match child {
         Node::Scope(fields, child) => {
-            let fields: Vec<_> = fields
-                .iter()
-                .copied()
-                .filter(|&field| allows(scope, field))
-                .collect();
+            let fields = scope_fields(fields, scope);
             attributed(
                 out,
                 index,

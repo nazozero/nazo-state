@@ -4,8 +4,12 @@
 use crate::native::{
     Quantization, VectorAdd, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw,
     VectorSearch,
-    vector::diskann_store::{
-        NativeVector, StagedAttrs, VectorTxOp, filter_range, sample_members, staged_projection,
+    vector::{
+        PreparedQuery,
+        diskann_store::{
+            NativeVector, StagedAttrs, VectorTxOp, filter_range, rank_boundary, sample_members,
+            staged_projection,
+        },
     },
 };
 use std::{
@@ -274,23 +278,24 @@ impl<'a> Pending<'a> {
     }
 
     pub(super) fn vemb(&self, member: &[u8]) -> io::Result<Option<Vec<f32>>> {
-        if let Some(entry) = self.staged_adds.get(member) {
-            let tmp = self.materialize_one(member, entry)?;
-            return tmp.vemb(member);
-        }
-        if self.staged_rems.contains(member) {
-            return Ok(None);
-        }
-        match self.base {
-            Some(nv) => nv.vemb(member),
-            None => Ok(None),
-        }
+        Ok(self.vemb_raw(member)?.map(|raw| raw.decode(self.dim)))
+    }
+
+    fn encoded(&self, entry: &StagedEntry) -> io::Result<VectorRaw> {
+        let VectorTxOp::Add { vector, .. } = &self.ops[entry.add] else {
+            unreachable!("staged vector must reference an add");
+        };
+        VectorRaw::encode(
+            self.enc,
+            self.dim,
+            vector,
+            self.base.and_then(|nv| nv.projection.as_deref()),
+        )
     }
 
     pub(super) fn vemb_raw(&self, member: &[u8]) -> io::Result<Option<VectorRaw>> {
         if let Some(entry) = self.staged_adds.get(member) {
-            let tmp = self.materialize_one(member, entry)?;
-            return tmp.vemb_raw(member);
+            return self.encoded(entry).map(Some);
         }
         if self.staged_rems.contains(member) {
             return Ok(None);
@@ -299,35 +304,6 @@ impl<'a> Pending<'a> {
             Some(nv) => nv.vemb_raw(member),
             None => Ok(None),
         }
-    }
-
-    fn scratch(&self) -> io::Result<Arc<NativeVector>> {
-        let seed = self
-            .base
-            .map_or(self.start_vec.as_slice(), |nv| nv.start_vec());
-        NativeVector::from_seed(
-            self.dim,
-            self.input_dim,
-            self.m,
-            self.ef,
-            self.enc,
-            seed,
-            self.base.and_then(|nv| nv.projection.clone()),
-        )
-    }
-
-    fn materialize_one(&self, member: &[u8], entry: &StagedEntry) -> io::Result<Arc<NativeVector>> {
-        let tmp = self.scratch()?;
-        self.stage_into(&tmp, member, entry)?;
-        Ok(tmp)
-    }
-
-    fn stage_into(&self, tmp: &NativeVector, member: &[u8], entry: &StagedEntry) -> io::Result<()> {
-        let VectorTxOp::Add { vector, .. } = &self.ops[entry.add] else {
-            unreachable!("staged vector must reference an add");
-        };
-        tmp.vadd(member, vector, entry.attr.as_deref())?;
-        Ok(())
     }
 
     fn overlay<'m>(&'m self, mut names: Vec<&'m [u8]>) -> Vec<&'m [u8]> {
@@ -400,38 +376,25 @@ impl<'a> Pending<'a> {
         {
             return Ok(Some(nv.vsearch(query, opt)?));
         }
-        // Resolve Element query against staged overlay first
-        let owned_q: Vec<f32>;
-        let resolved_q = match query {
-            VectorQuery::Values(vals) => VectorQuery::Values(vals),
-            VectorQuery::Element(name) => {
-                let Some(v) = self.vemb(name)? else {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        "ERR element not found in set",
-                    ));
-                };
-                owned_q = v;
-                VectorQuery::Values(&owned_q)
-            }
-        };
+        let query = PreparedQuery::new(
+            query,
+            self.dim,
+            self.input_dim,
+            self.enc,
+            self.base.and_then(|nv| nv.projection.as_deref()),
+            |name| Ok(self.vemb_raw(name)?.map(VectorRaw::into_embedding)),
+        )?;
+        let (k, _) = query.limits(opt);
         let mut hits = Vec::new();
         if let Some(nv) = self.base {
-            let mut base_opt = VectorSearch {
-                count: opt
-                    .count
-                    .saturating_add(self.staged_rems.len() + self.staged_adds.len()),
-                ef: opt.ef,
-                truth: opt.truth,
-                epsilon: opt.epsilon,
-                filter: opt.filter,
-                filter_ef: opt.filter_ef,
+            let base_opt = VectorSearch {
+                count: k.saturating_add(self.staged_rems.len() + self.staged_adds.len()),
                 attributes: false,
+                ..*opt
             };
-            base_opt.count = base_opt.count.max(1);
             // Resolve attribute edits before top-k, including edits that make
             // an otherwise unranked member the only matching row.
-            for h in nv.vsearch_with_attrs(resolved_q, &base_opt, Some(&self.staged_attrs))? {
+            for h in nv.vsearch_with_attrs(&query, &base_opt, &self.staged_attrs)? {
                 if self.staged_rems.contains(h.member.as_slice())
                     || self.staged_adds.contains_key(h.member.as_slice())
                 {
@@ -445,24 +408,47 @@ impl<'a> Pending<'a> {
                 });
             }
         }
-        // Score staged adds using the exact same NativeVector search kernel
-        if !self.staged_adds.is_empty() {
-            let tmp = self.scratch()?;
-            for (m, e) in &self.staged_adds {
-                self.stage_into(&tmp, m, e)?;
+        for (member, entry) in &self.staged_adds {
+            if let Some(filter) = opt.filter
+                && !entry
+                    .attr
+                    .as_deref()
+                    .is_some_and(|attr| filter.matches(attr))
+            {
+                continue;
             }
-            let tmp_opt = VectorSearch {
-                count: self.staged_adds.len(),
-                ef: opt.ef,
-                truth: true,
-                epsilon: opt.epsilon,
-                filter: opt.filter,
-                filter_ef: opt.filter_ef,
-                attributes: opt.attributes,
-            };
-            hits.extend(tmp.vsearch(resolved_q, &tmp_opt)?);
+            let score = query.score(self.dim, self.encoded(entry)?);
+            if score >= 1.0 - opt.epsilon {
+                hits.push(VectorHit {
+                    member: member.to_vec(),
+                    score,
+                    attr: opt
+                        .attributes
+                        .then(|| entry.attr.as_deref().map(<[u8]>::to_vec))
+                        .flatten(),
+                });
+            }
         }
         hits.sort_by(|a, b| b.score.total_cmp(&a.score));
+        if let Some(values) = query.tie {
+            let mut error = None;
+            rank_boundary(
+                &mut hits,
+                opt.count,
+                |h| -h.score,
+                |h| match self.vemb_raw(&h.member) {
+                    Ok(Some(raw)) => query.mismatch(values, &raw.data),
+                    Ok(None) => u32::MAX,
+                    Err(e) => {
+                        error = Some(e);
+                        u32::MAX
+                    }
+                },
+            );
+            if let Some(e) = error {
+                return Err(e);
+            }
+        }
         hits.truncate(opt.count);
         Ok(Some(hits))
     }

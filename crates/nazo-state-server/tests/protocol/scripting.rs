@@ -1,10 +1,7 @@
 use super::{RespVersion, Server, frame, hello, message};
-use std::{io::Write, net::TcpStream};
+use std::io::Write;
 
-fn request(peer: &mut TcpStream, version: RespVersion, args: &[&[u8]]) -> Vec<u8> {
-    peer.write_all(&frame(args)).unwrap();
-    message(peer, version)
-}
+use super::request;
 
 #[test]
 fn scripting_resp_and_commit_prefix() {

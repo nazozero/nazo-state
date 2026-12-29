@@ -18,6 +18,27 @@ enum SlowOutcome {
     },
 }
 
+impl TurnState<'_> {
+    #[inline]
+    fn context<'a>(
+        &'a self,
+        waiters: &'a session::Waiters,
+        last_cmd_id: &'a mut u16,
+    ) -> session::unified::UnifiedCtx<'a> {
+        session::unified::UnifiedCtx {
+            waiters,
+            cpu: None,
+            last_cmd_id,
+            shard: self.shard,
+            turn_cpu: self.cpu,
+            tsc_ready: self.tsc_ready,
+            ticks_2us: self.ticks_2us,
+            membarrier: self.membarrier,
+            embedded_tick: None,
+        }
+    }
+}
+
 impl<S: Channel> Connection<S>
 where
     for<'a> &'a S: Write,
@@ -293,17 +314,7 @@ where
                             .iter()
                             .map(|&((ks, ke), (vs, ve), _)| (&self.rx[ks..ke], &self.rx[vs..ve]))
                             .collect();
-                        let mut ctx = session::unified::UnifiedCtx {
-                            waiters: delivery.waiters,
-                            cpu: None,
-                            last_cmd_id: &mut self.last_cmd_id,
-                            shard: turn.shard,
-                            turn_cpu: turn.cpu,
-                            tsc_ready: turn.tsc_ready,
-                            ticks_2us: turn.ticks_2us,
-                            membarrier: turn.membarrier,
-                            embedded_tick: None,
-                        };
+                        let mut ctx = turn.context(delivery.waiters, &mut self.last_cmd_id);
                         let res =
                             self.session
                                 .try_execute_set_batch(db, &pairs, &mut self.tx, &mut ctx);
@@ -349,17 +360,7 @@ where
                 let mut quit = false;
                 let direct_allowed = !E::MAY_BLOCK && trailing;
                 let executed = {
-                    let mut ctx = session::unified::UnifiedCtx {
-                        waiters: delivery.waiters,
-                        cpu: None,
-                        last_cmd_id: &mut self.last_cmd_id,
-                        shard: turn.shard,
-                        turn_cpu: turn.cpu,
-                        tsc_ready: turn.tsc_ready,
-                        ticks_2us: turn.ticks_2us,
-                        membarrier: turn.membarrier,
-                        embedded_tick: None,
-                    };
+                    let mut ctx = turn.context(delivery.waiters, &mut self.last_cmd_id);
                     let res = self.session.try_execute_unified::<true, _>(
                         db,
                         args,

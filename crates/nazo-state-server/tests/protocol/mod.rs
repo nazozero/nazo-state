@@ -22,6 +22,97 @@ use nazo_state_server::resp_codec::{Decoder, Frame, Limits, RespVersion, decode}
 use std::io::{Read, Write};
 use std::net::TcpStream;
 
+fn request(socket: &mut TcpStream, version: RespVersion, args: &[&[u8]]) -> Vec<u8> {
+    socket.write_all(&frame(args)).unwrap();
+    message(socket, version)
+}
+
+fn contains_pair(value: &Frame<'_>, name: &[u8], expected: &[u8]) -> bool {
+    match value {
+        Frame::Map(rows) => rows
+            .iter()
+            .any(|(key, value)| key == &Frame::Bulk(name) && value == &Frame::Bulk(expected)),
+        Frame::Array(rows) => {
+            let (pairs, remainder) = rows.as_chunks::<2>();
+            assert!(remainder.is_empty(), "protocol map has an unmatched key");
+            pairs
+                .iter()
+                .any(|pair| pair == &[Frame::Bulk(name), Frame::Bulk(expected)])
+        }
+        other => panic!("expected protocol map: {other:?}"),
+    }
+}
+
+fn assert_inventory(
+    socket: &mut TcpStream,
+    version: RespVersion,
+    module: &[u8],
+    expected: &std::collections::BTreeSet<Vec<u8>>,
+    enabled: impl Fn(&[u8]) -> bool,
+) {
+    use std::collections::BTreeSet;
+    let reply = request(
+        socket,
+        version,
+        &[b"COMMAND", b"LIST", b"FILTERBY", b"MODULE", module],
+    );
+    let Frame::Array(names) = decode(&reply, version, Limits::default())
+        .unwrap()
+        .unwrap()
+        .0
+    else {
+        panic!("COMMAND LIST is not an array");
+    };
+    let actual: BTreeSet<Vec<u8>> = names
+        .into_iter()
+        .map(|name| {
+            let Frame::Bulk(name) = name else {
+                panic!("invalid command name")
+            };
+            if module == b"vectorset" {
+                name.to_vec()
+            } else {
+                name.to_ascii_lowercase()
+            }
+        })
+        .collect();
+    let exposed = expected
+        .iter()
+        .filter(|name| enabled(name))
+        .cloned()
+        .collect();
+    assert_eq!(actual, exposed);
+    for name in expected {
+        let reply = request(socket, version, &[b"COMMAND", b"INFO", name]);
+        let Frame::Array(rows) = decode(&reply, version, Limits::default())
+            .unwrap()
+            .unwrap()
+            .0
+        else {
+            panic!("COMMAND INFO is not an array");
+        };
+        assert_eq!(rows.len(), 1);
+        assert_eq!(matches!(&rows[0], Frame::Array(_)), enabled(name));
+        if !enabled(name) {
+            assert!(matches!(
+                rows[0],
+                Frame::Null | Frame::NullBulk | Frame::NullArray
+            ));
+        }
+        let reply = request(socket, version, &[b"COMMAND", b"DOCS", name]);
+        let count = match decode(&reply, version, Limits::default())
+            .unwrap()
+            .unwrap()
+            .0
+        {
+            Frame::Map(rows) => rows.len(),
+            Frame::Array(rows) => rows.len() / 2,
+            other => panic!("invalid command docs: {other:?}"),
+        };
+        assert_eq!(count, usize::from(enabled(name)));
+    }
+}
+
 /// Read precisely one message without swallowing any following push or reply.
 fn message(socket: &mut TcpStream, version: RespVersion) -> Vec<u8> {
     let mut decoder = Decoder::default();

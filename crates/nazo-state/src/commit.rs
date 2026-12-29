@@ -229,8 +229,7 @@ struct State {
     // A modular counter. Only differences within one WAL generation
     // are used; even an empty frame requires a 20-byte header.
     frame_bias: u64,
-    // For Sync the writer only advances completed after sync_data.
-    // For Write completed tracks OS writes and durable tracks explicit cuts.
+    // completed tracks OS writes, durable tracks synchronized cuts.
     completed: u64,
     durable: u64,
     queued_bytes: usize,
@@ -504,13 +503,29 @@ impl<const SYNC: bool> Committer<SYNC> {
         self.await_write::<false>(self.state.lock(), ticket)
     }
 
-    /// Non-blocking try-lead commit for everysec+ack=yes:
-    /// Returns Ok(true) if `ticket` is already written (or led directly right now).
-    /// Returns Ok(false) if another writer currently holds the journal or a producer gap exists.
+    /// Lead a buffered write only when it covers the requested ticket.
     pub(crate) fn try_complete_visible(&self, ticket: u64) -> io::Result<bool> {
-        if !SYNC && self.completed_ticket() >= ticket {
+        self.try_write_prefix(ticket, false)
+    }
+
+    pub(crate) fn drain_visible(&self) -> io::Result<()> {
+        let state = self.state.lock();
+        let ticket = self.issued();
+        self.await_write::<false>(state, ticket)
+    }
+
+    /// No-ack turns may publish part of the contiguous prefix before a gap.
+    pub(crate) fn try_drain_local(&self) -> io::Result<bool> {
+        self.try_write_prefix(self.issued(), true)
+    }
+
+    fn try_write_prefix(&self, ticket: u64, partial: bool) -> io::Result<bool> {
+        let completed = self.completed_ticket();
+        // Only the WAL worker may sync a grouped ticket. For SYNC this
+        // atomic watermark counts durable tickets, unlike state.completed.
+        if SYNC || completed >= ticket {
             self.healthy()?;
-            return Ok(true);
+            return Ok(completed >= ticket);
         }
         let Some(mut state) = self.state.try_lock() else {
             return Ok(false);
@@ -522,9 +537,9 @@ impl<const SYNC: bool> Committer<SYNC> {
         if state.journal.is_none() {
             return Ok(false);
         }
-        state.gather(self.issued());
-        if state.next_ticket < ticket || state.pending.is_empty() {
-            return Ok(state.completed >= ticket);
+        state.gather(if partial { ticket } else { self.issued() });
+        if (!partial && state.next_ticket < ticket) || state.pending.is_empty() {
+            return Ok(false);
         }
         let journal = state.journal.take().unwrap();
         let completed = state.next_ticket;
@@ -538,47 +553,6 @@ impl<const SYNC: bool> Committer<SYNC> {
         let result = write_batch::<false>(leader.journal.as_mut().unwrap(), &batch);
         leader.finish_batch(result, Some(completed), batch)?;
         Ok(completed >= ticket)
-    }
-
-    pub(crate) fn drain_visible(&self) -> io::Result<()> {
-        let state = self.state.lock();
-        let ticket = self.issued();
-        self.await_write::<false>(state, ticket)
-    }
-
-    /// Non-blocking opportunistic drain for everysec+ack=no at the end of a reactor turn.
-    pub(crate) fn try_drain_local(&self) -> io::Result<bool> {
-        let target = self.issued();
-        if self.completed_ticket() >= target {
-            self.healthy()?;
-            return Ok(true);
-        }
-        let Some(mut state) = self.state.try_lock() else {
-            return Ok(false);
-        };
-        self.healthy()?;
-        if state.completed >= target {
-            return Ok(true);
-        }
-        if state.journal.is_none() {
-            return Ok(false);
-        }
-        state.gather(target);
-        if state.pending.is_empty() {
-            return Ok(state.completed >= target);
-        }
-        let journal = state.journal.take().unwrap();
-        let completed = state.next_ticket;
-        let batch = std::mem::take(&mut state.pending);
-        self.release_bytes(&mut state);
-        drop(state);
-        let mut leader = Leadership {
-            owner: self,
-            journal: Some(journal),
-        };
-        let result = write_batch::<false>(leader.journal.as_mut().unwrap(), &batch);
-        leader.finish_batch(result, Some(completed), batch)?;
-        Ok(completed >= target)
     }
 
     fn await_write<'a, const PIPELINE: bool>(
@@ -649,14 +623,7 @@ impl<const SYNC: bool> Committer<SYNC> {
                         });
                         leader.finish_write(completed, batch, sync.is_none());
                         if let Some((gate, file)) = sync {
-                            let guard = SyncGuard {
-                                owner: self,
-                                gate: Some(gate),
-                            };
-                            guard.finish(
-                                file.and_then(|f| crate::journal::sync_data_measured(&f)),
-                                completed,
-                            )?;
+                            SyncGuard::sync(gate, file, completed)?;
                             if completed >= ticket {
                                 return Ok(());
                             }
@@ -677,19 +644,7 @@ impl<const SYNC: bool> Committer<SYNC> {
                 let through = state.completed;
                 let file = state.journal.as_ref().unwrap().sync_handle();
                 drop(state);
-                let guard = SyncGuard {
-                    owner: self,
-                    gate: Some(gate),
-                };
-                guard.finish(
-                    file.and_then(|f| crate::journal::sync_data_measured(&f)),
-                    through,
-                )?;
-                if through >= ticket {
-                    return Ok(());
-                }
-                state = self.state.lock();
-                continue;
+                return SyncGuard::sync(gate, file, through);
             }
             self.ready.wait(&mut state);
         }
@@ -883,15 +838,19 @@ impl<const SYNC: bool> Leadership<'_, SYNC> {
         self.finish_batch(result, completed, Vec::new())
     }
 
-    fn finish_write(mut self, completed: u64, mut batch: Vec<Payload>, notify_all: bool) {
-        let mut state = self.owner.state.lock();
-        state.completed = completed;
-        for payload in &mut batch {
+    fn release(&mut self, state: &mut State, batch: &mut [Payload]) {
+        for payload in batch {
             if let Payload::Return(origin, bytes) = payload {
                 state.lanes[*origin].give_back(bytes);
             }
         }
         state.journal = self.journal.take();
+    }
+
+    fn finish_write(mut self, completed: u64, mut batch: Vec<Payload>, notify_all: bool) {
+        let mut state = self.owner.state.lock();
+        state.completed = completed;
+        self.release(&mut state, &mut batch);
         drop(state);
         if notify_all {
             self.owner.ready.notify_all();
@@ -928,12 +887,7 @@ impl<const SYNC: bool> Leadership<'_, SYNC> {
                     .store(state.durable, Ordering::Release);
             }
         }
-        for payload in &mut batch {
-            if let Payload::Return(origin, bytes) = payload {
-                state.lanes[*origin].give_back(bytes);
-            }
-        }
-        state.journal = self.journal.take();
+        self.release(&mut state, &mut batch);
         drop(state);
         self.owner.ready.notify_all();
         if failed {
@@ -981,7 +935,22 @@ struct SyncGuard<'a, const SYNC: bool> {
     gate: Option<GateGuard<'a, SYNC>>,
 }
 
-impl<const SYNC: bool> SyncGuard<'_, SYNC> {
+impl<'a, const SYNC: bool> SyncGuard<'a, SYNC> {
+    fn sync(
+        gate: GateGuard<'a, SYNC>,
+        file: io::Result<std::fs::File>,
+        through: u64,
+    ) -> io::Result<()> {
+        let guard = Self {
+            owner: gate.owner,
+            gate: Some(gate),
+        };
+        guard.finish(
+            file.and_then(|f| crate::journal::sync_data_measured(&f)),
+            through,
+        )
+    }
+
     fn finish(mut self, result: io::Result<()>, through: u64) -> io::Result<()> {
         let outcome = {
             let mut state = self.owner.state.lock();

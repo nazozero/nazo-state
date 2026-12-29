@@ -134,10 +134,12 @@ impl EmbeddedConnection<'_, '_> {
                 else {
                     return Err(io::ErrorKind::UnexpectedEof.into());
                 };
+                let mut normalized = Decoder::default();
                 if len == frame.len()
-                    && matches!(Decoder::default().parse(&wire), Ok(Some(Frame::Command(_))))
+                    && let Ok(Some(Frame::Command(end))) = normalized.parse(&wire)
+                    && end == wire.len()
                 {
-                    return self.request(&wire);
+                    return self.execute(normalized.command(&wire));
                 }
                 return Err(io::ErrorKind::InvalidInput.into());
             }
@@ -302,29 +304,7 @@ impl Client<'_> {
         };
         let now = std::time::Instant::now();
         cpu.cpu_at(&waiters.clients, now);
-        {
-            let elapsed = delivery.waiters.clients.tick(now);
-            // The embedded adapter owns no background thread. One connection performs
-            // a bounded maintenance cycle on behalf of this runtime each second.
-            let next = delivery
-                .waiters
-                .embedded_sweep
-                .load(std::sync::atomic::Ordering::Relaxed);
-            if elapsed >= next
-                && delivery
-                    .waiters
-                    .embedded_sweep
-                    .compare_exchange(
-                        next,
-                        elapsed.saturating_add(1000),
-                        std::sync::atomic::Ordering::Relaxed,
-                        std::sync::atomic::Ordering::Relaxed,
-                    )
-                    .is_ok()
-            {
-                crate::runtime::sweep(db, waiters)?;
-            }
-        }
+        crate::session::unified::sweep_if_due(db, waiters, waiters.clients.tick(now))?;
         let _clock = crate::command_clock::CommandClock::enter();
         #[cfg(feature = "replication")]
         if !session.replica_permits(db, waiters, args, &mut out)? {
@@ -378,6 +358,10 @@ mod native_persistence_tests;
 #[cfg(test)]
 #[path = "../tests/unit/embedded/memory_tests.rs"]
 mod memory_tests;
+
+#[cfg(test)]
+#[path = "../tests/support/embedded.rs"]
+mod test_support;
 
 #[cfg(test)]
 #[path = "../tests/unit/embedded/session_tests.rs"]

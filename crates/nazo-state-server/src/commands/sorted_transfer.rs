@@ -1,6 +1,6 @@
 use super::{
     Adapter, Args, Change, Engine, Native, RespVersion, bulk, count, float, int, integer, invalid,
-    io, resp, score, sorted,
+    io, resp, sorted,
 };
 use nazo_state::native::{ZMoveCondition, ZMoveSelection, encode_sorted_set};
 
@@ -32,14 +32,39 @@ fn take(a: Args<'_>, start: usize, default: usize) -> io::Result<usize> {
     positive(a.at(start + 1), "ERR count should be greater than 0")
 }
 
-fn bound(raw: &[u8]) -> io::Result<(f64, bool)> {
-    let (raw, exclusive) = raw
-        .strip_prefix(b"(")
-        .map_or((raw, false), |raw| (raw, true));
-    Ok((
-        score(raw).map_err(|_| invalid("ERR min or max is not a float"))?,
-        exclusive,
-    ))
+pub(super) fn replace(
+    engine: &impl Engine,
+    source: &[u8],
+    target: &[u8],
+    out: &mut Vec<u8>,
+    select: impl for<'a> FnOnce(
+        Option<&'a [u8]>,
+    ) -> io::Result<std::collections::BTreeMap<&'a [u8], f64>>,
+) -> io::Result<()> {
+    let mut keys = [source, target];
+    keys.sort_unstable();
+    let keys = &keys[..if source == target { 1 } else { 2 }];
+    let source_index = usize::from(source > target);
+    let target_index = usize::from(target > source);
+    let size = engine.indexed_commit(keys, |entries| {
+        let rows = select(entries[source_index].map(|entry| entry.value))?;
+        let size = rows.len();
+        let mut edits: Vec<nazo_state::TransactionEdit> =
+            keys.iter().map(|_| Change::Keep.into()).collect();
+        if size != 0 || entries[target_index].is_some() {
+            edits[target_index] = encode_sorted_set(rows)?.into();
+        }
+        Ok((edits, size))
+    })?;
+    stored(engine, target, size, out);
+    Ok(())
+}
+
+pub(super) fn stored(engine: &impl Engine, target: &[u8], size: usize, out: &mut Vec<u8>) {
+    if size != 0 {
+        engine.list_pushed(target);
+    }
+    int(out, size as i64);
 }
 
 fn pairs(out: &mut Vec<u8>, members: &[(Vec<u8>, f64)], ver: RespVersion) {
@@ -71,25 +96,9 @@ pub(super) fn run(
     let db = Native::new(Adapter(engine));
     if name == b"ZRANGESTORE" {
         let selection = sorted::RangeSelection::parse(name, a, 3, true)?;
-        let mut keys = vec![a.at(1), a.at(2)];
-        keys.sort_unstable();
-        keys.dedup();
-        let source = keys.binary_search(&a.at(2)).unwrap();
-        let target = keys.binary_search(&a.at(1)).unwrap();
-        let size = engine.indexed_commit(&keys, |entries| {
-            let rows = selection.rows(entries[source].map(|entry| entry.value))?;
-            let size = rows.len();
-            let mut edits: Vec<nazo_state::TransactionEdit> =
-                keys.iter().map(|_| Change::Keep.into()).collect();
-            if size != 0 || entries[target].is_some() {
-                edits[target] = encode_sorted_set(rows.into_iter().collect())?.into();
-            }
-            Ok((edits, size))
+        replace(engine, a.at(2), a.at(1), out, |value| {
+            Ok(selection.rows(value)?.into_iter().collect())
         })?;
-        if size != 0 {
-            engine.list_pushed(a.at(1));
-        }
-        int(out, size as i64);
         return Ok(true);
     }
     if name == b"ZMPOP" {
@@ -120,8 +129,8 @@ pub(super) fn run(
                 return Ok(true);
             }
             ZMoveSelection::Score {
-                lower: bound(a.at(4))?,
-                upper: bound(a.at(5))?,
+                lower: sorted::score_bound(a.at(4))?,
+                upper: sorted::score_bound(a.at(5))?,
                 count: take(a, 6, usize::MAX)?,
             }
         } else {

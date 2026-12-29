@@ -654,72 +654,21 @@ pub(crate) struct Delivery<'a> {
 impl<'a> Read<'a> {
     pub(crate) fn parse(args: Args<'a>) -> io::Result<Self> {
         super::check_stream_arity(args)?;
-        let n = args.len();
-        let is = |at, name: &[u8]| {
-            args.get(at)
-                .is_some_and(|arg| arg.eq_ignore_ascii_case(name))
-        };
-        let syntax = || invalid("ERR syntax error");
-        let mut group = None;
-        let mut claim = None;
-        let mut i = 1;
-        let mut count = 0;
-        let mut limits = super::StreamLimits::default();
-        let mut no_ack = false;
-        let mut block = None;
-        while i < n && !is(i, b"STREAMS") {
-            if is(i, b"GROUP") {
-                group = Some((
-                    args.get(i + 1).ok_or_else(syntax)?,
-                    args.get(i + 2).ok_or_else(syntax)?,
-                ));
-                i += 3;
-            } else if is(i, b"CLAIM") {
-                let value: i64 = integer(args.get(i + 1).ok_or_else(syntax)?)
-                    .map_err(|_| invalid("ERR min-idle-time is not an integer or out of range"))?;
-                claim = Some(
-                    value
-                        .try_into()
-                        .map_err(|_| invalid("ERR min-idle-time must be a positive integer"))?,
-                );
-                i += 2;
-            } else if is(i, b"NOACK") {
-                no_ack = true;
-                i += 1;
-            } else if is(i, b"COUNT") {
-                let n = integer::<i64>(args.get(i + 1).ok_or_else(syntax)?)?.max(0);
-                count = usize::try_from(n).unwrap_or(usize::MAX);
-                i += 2;
-            } else if is(i, b"BLOCK") {
-                block = Some(integer::<u64>(args.get(i + 1).ok_or_else(syntax)?)?);
-                i += 2;
-            } else if limits.set(args.at(i), args.get(i + 1).ok_or_else(syntax)?)? {
-                i += 2;
-            } else {
-                return Err(syntax());
-            }
-        }
-        limits.validate(count)?;
-        let (group, consumer) =
-            group.ok_or_else(|| invalid("ERR Missing GROUP option for XREADGROUP"))?;
-        let args_after_marker = n.saturating_sub(i + 1);
-        if args_after_marker < 2 || !args_after_marker.is_multiple_of(2) {
-            return Err(syntax());
-        }
-        let streams = args_after_marker / 2;
+        let req = super::stream_request::<true>(args)?;
+        let (group, consumer) = req.group.expect("XREADGROUP requires GROUP");
         Ok(Self {
             args,
-            keys_at: i + 1,
-            streams,
+            keys_at: req.keys_at,
+            streams: req.streams,
             delivery: Delivery {
                 group,
                 consumer,
-                claim,
-                count,
-                no_ack,
-                limits,
+                claim: req.claim,
+                count: req.count.unwrap_or_default(),
+                no_ack: req.no_ack,
+                limits: req.limits,
             },
-            block,
+            block: req.block,
         })
     }
 

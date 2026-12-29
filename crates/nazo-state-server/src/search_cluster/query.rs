@@ -569,31 +569,7 @@ pub(crate) fn run(
                 .to_string();
             let mut command = vec![LOCAL, caller, protocol, milliseconds.as_bytes()];
             command.extend(args.tail(0));
-            let replies = std::thread::scope(|scope| {
-                let workers = peers
-                    .iter()
-                    .map(|peer| {
-                        let command = &command;
-                        let own = peer.id == topology.own;
-                        scope.spawn(move || {
-                            let raw = coordinator.call(peer, command, deadline)?;
-                            let result = Outcome::decode(&raw)?;
-                            if own {
-                                progress.lock().unwrap().record_offset(result.offset);
-                            }
-                            Ok((raw.len(), result))
-                        })
-                    })
-                    .collect::<Vec<_>>();
-                workers
-                    .into_iter()
-                    .map(|worker| {
-                        worker
-                            .join()
-                            .unwrap_or_else(|_| Err(io::Error::other("Search shard worker failed")))
-                    })
-                    .collect::<Vec<_>>()
-            });
+            let replies = coordinator.batch(peers, &topology.own, &command, deadline, progress);
             for reply in replies {
                 let (size, result) = match reply {
                     Ok(reply) => reply,

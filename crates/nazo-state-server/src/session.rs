@@ -893,7 +893,7 @@ impl Session {
             self.auth.name(),
             self.db,
             self.version,
-            (
+            Some((
                 self.sub
                     .as_ref()
                     .map_or(0, |sub| sub.inbox.channels().len()),
@@ -903,7 +903,7 @@ impl Session {
                 self.shard_sub
                     .as_ref()
                     .map_or(0, |sub| sub.inbox.channels().len()),
-            ),
+            )),
         );
     }
     fn controls(&mut self) -> controls::Controls<'_> {
@@ -1127,8 +1127,7 @@ impl Session {
             args
         };
         let (_, metadata) = crate::commands::metadata::resolve(args)?;
-        let arity = metadata.arity;
-        if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
+        if !metadata.accepts_arity(args.len()) {
             return None;
         }
         if metadata.family && !metadata.lookup.contains('|') {

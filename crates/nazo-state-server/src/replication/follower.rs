@@ -37,8 +37,7 @@ pub(crate) fn command_allows_stale(args: Args<'_>) -> bool {
     let Some((_, row)) = crate::commands::acl_metadata(args) else {
         return true;
     };
-    let arity = row.arity;
-    if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
+    if !row.accepts_arity(args.len()) {
         return true;
     }
     row.details().flags().contains(&"stale")
@@ -454,10 +453,7 @@ pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
 }
 fn write_command(s: &mut TcpStream, words: &[&[u8]]) -> io::Result<()> {
     let mut msg = Vec::new();
-    msg.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', words.len() as i64));
-    for word in words {
-        resp::bulk(&mut msg, Some(word));
-    }
+    resp::command(&mut msg, words);
     s.write_all(&msg)
 }
 fn line(r: &mut BufReader<impl Read>) -> io::Result<String> {
@@ -622,7 +618,7 @@ fn receive(
     let record = session.record.clone();
     record.attach_socket(transport, remote, local)?;
     record.set_master();
-    record.connection_state(b"", b"default", selected, RespVersion::Resp2);
+    record.state(b"", b"default", selected, RespVersion::Resp2, None);
     shared.clients.register(&record);
     {
         let mut state = shared.follower.state.lock().unwrap();

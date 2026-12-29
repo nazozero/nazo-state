@@ -57,7 +57,13 @@ fn scan_budget_tracks_query_cost_and_promotes_once() {
     let keys = [0usize.to_le_bytes(), (budget - 1).to_le_bytes()];
     let selected = keys.iter().map(|k| k.as_slice()).collect();
     let filtered = g
-        .nearest_with_deadline(&q, 2, 2, Some(&selected), Default::default())
+        .nearest_with_deadline(
+            &Point::query(g.field, &q),
+            2,
+            2,
+            Some(&selected),
+            Default::default(),
+        )
         .unwrap();
     assert_eq!(
         filtered,
@@ -241,7 +247,13 @@ fn calibrated_graphs_score_original_codes_and_reuse_deleted_slots() {
         let keys = [23u32.to_be_bytes(), 54u32.to_be_bytes()];
         let selected = keys.iter().map(|key| key.as_slice()).collect();
         let filtered = g
-            .nearest_with_deadline(&[23., 2., 5.], 10, 10, Some(&selected), Default::default())
+            .nearest_with_deadline(
+                &Point::query(g.field, &[23., 2., 5.]),
+                10,
+                10,
+                Some(&selected),
+                Default::default(),
+            )
             .unwrap();
         assert_eq!(filtered.len(), 2);
         assert_eq!(filtered[0], (keys[0].as_slice(), nearest[0].1));
@@ -480,7 +492,13 @@ fn slot_directory_verifies_keys_and_recycles_all_points_of_a_document() {
     graph.documents += 1;
     let selected = [name.as_ref()].into_iter().collect();
     let hits = graph
-        .nearest_with_deadline(&[0., 0.], 1, 3, Some(&selected), Default::default())
+        .nearest_with_deadline(
+            &Point::query(graph.field, &[0., 0.]),
+            1,
+            3,
+            Some(&selected),
+            Default::default(),
+        )
         .unwrap();
     assert_eq!(hits, [(name.as_ref(), 1.)]);
     graph.set_sequence(&name, 9);
@@ -493,7 +511,13 @@ fn slot_directory_verifies_keys_and_recycles_all_points_of_a_document() {
     assert_eq!(graph.nodes.len(), 3);
     assert!(
         graph
-            .nearest_with_deadline(&[0., 0.], 1, 3, Some(&selected), Default::default())
+            .nearest_with_deadline(
+                &Point::query(graph.field, &[0., 0.]),
+                1,
+                3,
+                Some(&selected),
+                Default::default()
+            )
             .unwrap()
             .is_empty()
     );
@@ -551,7 +575,13 @@ fn flat_tiles_keep_score_bits_across_holes_reuse_and_filtered_reads() {
             let selected = ids.iter().map(|id| id.as_slice()).collect();
             for filter in [None, Some(&selected)] {
                 let found = g
-                    .flat_nearest(&query, usize::MAX, filter, None, Default::default())
+                    .flat_nearest(
+                        &Point::query(g.field, &query),
+                        usize::MAX,
+                        filter,
+                        None,
+                        Default::default(),
+                    )
                     .unwrap();
                 assert_eq!(found.len(), ids.len());
                 for (name, score) in found {

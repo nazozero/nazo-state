@@ -107,7 +107,7 @@ impl Fixture {
                     .unwrap()
                     .file_name()
                     .to_string_lossy()
-                    .starts_with("nodes.pending-")
+                    .starts_with(".nazo-")
             })
             .count()
     }
@@ -733,16 +733,7 @@ mod save_current {
     const INDEX: &[u8] = b"saved-index";
     const PRIOR_REPLY: &[u8] = b"+previous reply\r\n";
 
-    fn arguments(parts: &[&[u8]]) -> (Vec<u8>, Vec<(usize, usize)>) {
-        let mut bytes = Vec::new();
-        let mut spans = Vec::new();
-        for part in parts {
-            let start = bytes.len();
-            bytes.extend_from_slice(part);
-            spans.push((start, bytes.len()));
-        }
-        (bytes, spans)
-    }
+    use crate::cluster::support::words as arguments;
 
     // Use Session admission, live routing, transaction dispatch and the
     // ordinary control handler. The older test_support::command deliberately

@@ -15,6 +15,22 @@ struct Alarm {
     _signal: Option<Arc<ChangeSignal>>,
 }
 
+pub(super) fn ttl(at: Option<u64>, now: u64, absolute: bool, seconds: bool) -> i64 {
+    match at {
+        None => -2,
+        Some(0) => -1,
+        Some(t) if t < now => -2,
+        Some(t) => {
+            let t = if absolute { t } else { t - now };
+            if seconds {
+                t.div_ceil(1000) as i64
+            } else {
+                t as i64
+            }
+        }
+    }
+}
+
 pub(super) fn condition_allows(old: u64, new: u64, condition: HashExpireCondition) -> bool {
     match condition {
         HashExpireCondition::Always => true,

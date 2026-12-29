@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Compare ordered query and score expansions against Redis 8.12, including filtered KNN."""
-import argparse
+from search_diff import cached
 from contextlib import closing
-import json
 from pathlib import Path
 import struct
 from tempfile import TemporaryDirectory
@@ -46,39 +45,5 @@ def exercise(args, implementation, mode, protocol):
                                            command=[{'hex': x.hex()} if isinstance(x, bytes) else x for x in command])
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', type=Path, required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server', type=Path, required=True)
-    parser.add_argument('--reference-cache', type=Path, required=True)
-    parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--modes', nargs='+', default=['memory', 'write', 'sync'])
-    args = parser.parse_args()
-    for name in ('redis_server', 'modules', 'nazo_server', 'reference_cache', 'output'):
-        setattr(args, name, getattr(args, name).resolve())
-    if args.reference_cache.exists():
-        reference = json.loads(args.reference_cache.read_text())
-    else:
-        reference = [row for protocol in (2, 3) for row in exercise(args, 'redis', None, protocol)]
-        repeated = (row for protocol in (2, 3) for row in exercise(args, 'redis', None, protocol))
-        for first, second in zip(reference, repeated, strict=True):
-            assert first == second, first['command']
-        args.reference_cache.write_text(json.dumps(reference, indent=2) + '\n')
-    checks = differences = 0
-    with args.output.open('w') as output:
-        for mode in args.modes:
-            actual = (row for protocol in (2, 3) for row in exercise(args, 'nazo', None if mode == 'memory' else mode, protocol))
-            for expected, observed in zip(reference, actual, strict=True):
-                assert all(expected[key] == observed[key] for key in ('protocol', 'command'))
-                equal = expected['response'] == observed['response']
-                checks += 1
-                differences += not equal
-                output.write(json.dumps(dict(mode=mode, equal=equal, expected=expected, actual=observed)) + '\n')
-                output.flush()
-    print(json.dumps(dict(checks=checks, differences=differences, output=str(args.output))))
-    raise SystemExit(bool(differences))
-
-
 if __name__ == '__main__':
-    main()
+    cached(__doc__, exercise, ('protocol', 'command'), verify=True)

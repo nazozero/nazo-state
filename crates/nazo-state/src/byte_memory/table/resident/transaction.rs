@@ -1,13 +1,13 @@
 use super::{
     Bucket, ByteStore, Container, DEMOTE, Instant, MemberEdit, MemberState, NativeHash,
-    NativeSequence, NativeSet, NativeZSet, PACKED_NO_EVICT, Payload, ScoreView, SetBackend,
-    SetView, StagedMembers, Storage, Table, hash, io, next_edit, sequence, zset,
+    NativeSequence, NativeSet, NativeZSet, Payload, ResidentEdit, ScoreView, SetBackend, SetView,
+    StagedMembers, Table, hash, io, next_edit, sequence, zset,
 };
 
 mod delta;
 
 #[derive(Debug)]
-pub(super) struct Effect {
+pub(crate) struct Effect {
     pub(super) member: Vec<u8>,
     pub(super) prior: MemberState,
     pub(super) state: MemberState,
@@ -17,19 +17,19 @@ pub(super) struct Effect {
 }
 #[derive(Debug)]
 pub struct ContainerDelta {
-    pub(super) effects: Effects,
+    pub(crate) effects: Effects,
     pub(super) previous: Option<Instant>,
-    pub(super) deadline: Option<Instant>,
-    pub(super) protected: bool,
-    pub(super) timed: bool,
-    pub(super) len: usize,
+    pub(crate) deadline: Option<Instant>,
+    pub(crate) protected: bool,
+    pub(crate) timed: bool,
+    pub(crate) len: usize,
     pub(super) count: usize,
     pub(super) terms: usize,
     pub(super) changed: bool,
     pub(super) access: Option<u32>,
 }
 #[derive(Debug)]
-pub(super) enum Effects {
+pub(crate) enum Effects {
     Sequence(Box<crate::native::sequence::Patch>),
     Scores {
         ops: crate::native::ScoreEdits,
@@ -57,13 +57,17 @@ pub(super) enum Effects {
 }
 
 #[cfg(feature = "persistence")]
-pub(crate) struct MemberGroup<'a> {
-    pub(crate) key: &'a [u8],
-    pub(crate) edits: Vec<MemberEdit<'a>>,
-    pub(crate) deadline: Option<Instant>,
-    pub(crate) timed: Option<bool>,
-    pub(crate) renew: Option<(usize, bool)>,
+impl Effect {
+    pub(crate) fn borrowed(&self) -> MemberEdit<'_> {
+        MemberEdit {
+            member: &self.member,
+            state: self.state,
+            before: self.before,
+            after: self.after,
+        }
+    }
 }
+
 /// A byte value or a borrowed native predecessor. Access observations stay
 /// local to this scope until publication.
 pub enum ScopeEntry<'a> {
@@ -150,64 +154,42 @@ impl Table {
         store: &ByteStore,
         compact: Option<&'a Container>,
     ) -> Option<ScopeEntry<'a>> {
-        if let Some(base) = match compact {
-            Some(Container::Sequence(z)) => Some(z),
-            None => self.resident_sequence(b),
-            _ => None,
-        } {
-            return Some(ScopeEntry::Sequences {
+        let container = compact.or_else(|| self.container(b))?;
+        let expires_at = self.set_deadline_at(b);
+        let no_evict = self.bucket_protected(b);
+        let access = store.local_access(self.access_word(b));
+        Some(match container {
+            Container::Sequence(base) => ScopeEntry::Sequences {
                 base,
-                expires_at: self.set_deadline_at(b),
-                no_evict: self.bucket_protected(b),
-                access: store.local_access(self.access_word(b)),
-            });
-        }
-        if let Some(base) = match compact {
-            Some(Container::ZSet(z)) => Some(z),
-            None => self.resident_zset(b),
-            _ => None,
-        } {
-            return Some(ScopeEntry::Scores {
+                expires_at,
+                no_evict,
+                access,
+            },
+            Container::ZSet(base) => ScopeEntry::Scores {
                 base,
-                expires_at: self.set_deadline_at(b),
-                no_evict: self.bucket_protected(b),
-                access: store.local_access(self.access_word(b)),
-            });
-        }
-        #[cfg(feature = "vector")]
-        if let Some(base) = match compact {
-            Some(Container::Vector(v)) => Some(v),
-            None => self.resident_vector(b),
-            _ => None,
-        } {
-            return Some(ScopeEntry::Vector {
-                base: Some(base),
-                expires_at: self.set_deadline_at(b),
-                no_evict: self.bucket_protected(b),
-                access: store.local_access(self.access_word(b)),
-            });
-        }
-        let (hash, set) = match compact {
-            Some(Container::Sequence(_) | Container::ZSet(_)) => unreachable!(),
+                expires_at,
+                no_evict,
+                access,
+            },
+            Container::Hash(base) => ScopeEntry::Hash {
+                base,
+                expires_at,
+                no_evict,
+                access,
+            },
+            Container::Set(base) => ScopeEntry::Set {
+                base,
+                expires_at,
+                no_evict,
+                access,
+            },
             #[cfg(feature = "vector")]
-            Some(Container::Vector(_)) => unreachable!(),
-            Some(Container::Hash(h)) => (Some(h), None),
-            Some(Container::Set(s)) => (None, Some(s)),
-            None => (self.resident_hash(b), self.resident(b)),
-        };
-        if let Some(base) = hash {
-            return Some(ScopeEntry::Hash {
-                base,
-                expires_at: self.set_deadline_at(b),
-                no_evict: self.bucket_protected(b),
-                access: store.local_access(self.access_word(b)),
-            });
-        }
-        Some(ScopeEntry::Set {
-            base: set?,
-            expires_at: self.set_deadline_at(b),
-            no_evict: self.bucket_protected(b),
-            access: store.local_access(self.access_word(b)),
+            Container::Vector(base) => ScopeEntry::Vector {
+                base: Some(base),
+                expires_at,
+                no_evict,
+                access,
+            },
         })
     }
     fn apply_members(
@@ -215,56 +197,25 @@ impl Table {
         b: Bucket,
         ops: &[Effect],
     ) -> Option<crate::byte_memory::table::RetiredPayload> {
-        let t = self;
-        let mut retired = None;
-        let size = ops.last().unwrap().after;
-        let apply = |s: &mut NativeSet| {
+        self.edit_resident(b, |container| {
+            let Container::Set(s) = container else {
+                unreachable!()
+            };
             for op in ops {
                 s.apply_state(&op.member, op.state);
             }
-        };
-        match b {
-            Bucket::Heap(i) => {
-                let bank = &mut t.heap;
-                let body = &mut bank.rows.get_bucket_mut(i).unwrap().body;
-                let before = body.footprint();
-                let Some(s) = body.data.set_mut() else {
-                    unreachable!()
-                };
-                apply(s);
-                if s.count() < DEMOTE {
-                    let compact = Payload::Raw(s.encode_members());
-                    if let Payload::Native(old) = std::mem::replace(&mut body.data, compact) {
-                        retired = Some(Payload::Native(old));
-                    }
-                } else {
-                    retired = s.invalidate().map(|x| Payload::Raw(x.into_vec()));
-                }
-                bank.allocated = bank.allocated - before + body.footprint();
-            }
-            Bucket::Long(i) => {
-                let bank = &mut t.long;
-                let body = &mut bank.rows.get_bucket_mut(i).unwrap().body;
-                let before = body.footprint();
-                let Some(s) = body.bytes.set_mut() else {
-                    unreachable!()
-                };
-                apply(s);
-                if s.count() < DEMOTE {
-                    let compact = Payload::Raw(s.encode());
-                    if let Payload::Native(old) = std::mem::replace(&mut body.bytes, compact) {
-                        retired = Some(Payload::Native(old));
-                    }
-                } else {
-                    retired = s.invalidate().map(|x| Payload::Raw(x.into_vec()));
-                }
-                body.value_len = (body.value_len & PACKED_NO_EVICT) | size;
-                bank.allocated = bank.allocated - before + body.footprint();
-            }
-            _ => unreachable!(),
+            s.finish_members()
+        })
+    }
+}
+impl NativeSet {
+    fn finish_members(&mut self) -> ResidentEdit {
+        if self.count() < DEMOTE {
+            // encode includes the suffix for long keys, empty for heap rows.
+            ResidentEdit::Demote(self.encode())
+        } else {
+            ResidentEdit::Keep(self.invalidate())
         }
-
-        retired
     }
 }
 struct Overlay<'a> {
@@ -415,21 +366,7 @@ pub struct ScopedSets<'a> {
 impl<'a> ScopedSets<'a> {
     pub fn new(changed: fn(&[u8])) -> Self {
         Self {
-            batch: Batch {
-                selected: Default::default(),
-                views: Vec::new(),
-                sequences: Vec::new(),
-                scores: Vec::new(),
-                sequence_range: Default::default(),
-                score_range: Default::default(),
-                hashes: Vec::new(),
-                hash_range: Default::default(),
-                #[cfg(feature = "vector")]
-                vectors: Vec::new(),
-                #[cfg(feature = "vector")]
-                vector_range: Default::default(),
-                changed,
-            },
+            batch: Batch::new(changed, 0),
         }
     }
     pub fn bind(&mut self, key: &'a [u8], entry: ScopeEntry<'a>, now: u64, bound: usize) -> bool {
@@ -445,109 +382,9 @@ impl<'a> ScopedSets<'a> {
             + self.batch.scores.len()
             + self.batch.sequences.len()
             + vec_len;
-        #[cfg(feature = "vector")]
-        if let ScopeEntry::Vector {
-            base,
-            expires_at,
-            no_evict,
-            access,
-        } = entry
-        {
-            self.batch.vectors.push(super::vector_tx::RowPending::new(
-                row,
-                key,
-                base.map(|v| &v.inner),
-                expires_at,
-                no_evict,
-                access,
-                self.batch.changed,
-            ));
-            self.batch.select_rows(0..row + 1);
-            return true;
-        }
-        if let ScopeEntry::Sequences {
-            base,
-            expires_at,
-            no_evict,
-            access,
-        } = entry
-        {
-            self.batch.sequences.push(sequence::Pending::new(
-                row,
-                key,
-                base,
-                expires_at,
-                no_evict,
-                access,
-                self.batch.changed,
-            ));
-            self.batch.select_rows(0..row + 1);
-            return true;
-        }
-        if let ScopeEntry::Scores {
-            base,
-            expires_at,
-            no_evict,
-            access,
-        } = entry
-        {
-            self.batch.scores.push(zset::Pending::new(
-                row,
-                key,
-                base,
-                expires_at,
-                no_evict,
-                access,
-                self.batch.changed,
-            ));
-            self.batch.select_rows(0..row + 1);
-            return true;
-        }
-        if let ScopeEntry::Hash {
-            base,
-            expires_at,
-            no_evict,
-            access,
-        } = entry
-        {
-            self.batch.hashes.push(hash::Pending::new(
-                row,
-                key,
-                base,
-                expires_at,
-                no_evict,
-                access,
-                self.batch.changed,
-            ));
-            self.batch.select_rows(0..row + 1);
-            return true;
-        }
-        let ScopeEntry::Set {
-            base,
-            expires_at,
-            no_evict,
-            access,
-        } = entry
-        else {
+        if !self.batch.bind(row, key, entry, now) {
             return false;
-        };
-
-        self.batch.views.push(Overlay {
-            row,
-            now,
-            notify: self.batch.changed,
-            access,
-            previous: expires_at,
-            deadline: expires_at.into(),
-            base,
-            reset: Default::default(),
-            replaced: Default::default(),
-            protected: no_evict,
-            key,
-            edits: Default::default(),
-            count: base.count().into(),
-            changed: false.into(),
-        });
+        }
         self.batch.select_rows(0..row + 1);
         true
     }
@@ -661,6 +498,127 @@ pub(super) struct Batch<'a> {
     changed: fn(&[u8]),
 }
 impl<'a> Batch<'a> {
+    fn new(changed: fn(&[u8]), capacity: usize) -> Self {
+        Batch {
+            selected: Default::default(),
+            views: Vec::with_capacity(capacity),
+            sequences: Vec::new(),
+            scores: Vec::new(),
+            sequence_range: Default::default(),
+            score_range: Default::default(),
+            hashes: Vec::new(),
+            hash_range: Default::default(),
+            #[cfg(feature = "vector")]
+            vectors: Vec::new(),
+            #[cfg(feature = "vector")]
+            vector_range: Default::default(),
+            changed,
+        }
+    }
+
+    fn bind(&mut self, row: usize, key: &'a [u8], entry: ScopeEntry<'a>, now: u64) -> bool {
+        #[cfg(feature = "vector")]
+        if let ScopeEntry::Vector {
+            base,
+            expires_at,
+            no_evict,
+            access,
+        } = entry
+        {
+            self.vectors.push(super::vector_tx::RowPending::new(
+                row,
+                key,
+                base.map(|v| &v.inner),
+                expires_at,
+                no_evict,
+                access,
+                self.changed,
+            ));
+            return true;
+        }
+        if let ScopeEntry::Sequences {
+            base,
+            expires_at,
+            no_evict,
+            access,
+        } = entry
+        {
+            self.sequences.push(sequence::Pending::new(
+                row,
+                key,
+                base,
+                expires_at,
+                no_evict,
+                access,
+                self.changed,
+            ));
+            return true;
+        }
+        if let ScopeEntry::Scores {
+            base,
+            expires_at,
+            no_evict,
+            access,
+        } = entry
+        {
+            self.scores.push(zset::Pending::new(
+                row,
+                key,
+                base,
+                expires_at,
+                no_evict,
+                access,
+                self.changed,
+            ));
+            return true;
+        }
+        if let ScopeEntry::Hash {
+            base,
+            expires_at,
+            no_evict,
+            access,
+        } = entry
+        {
+            self.hashes.push(hash::Pending::new(
+                row,
+                key,
+                base,
+                expires_at,
+                no_evict,
+                access,
+                self.changed,
+            ));
+            return true;
+        }
+        let ScopeEntry::Set {
+            base,
+            expires_at,
+            no_evict,
+            access,
+        } = entry
+        else {
+            return false;
+        };
+
+        self.views.push(Overlay {
+            row,
+            now,
+            notify: self.changed,
+            access,
+            previous: expires_at,
+            deadline: expires_at.into(),
+            base,
+            reset: Default::default(),
+            replaced: Default::default(),
+            protected: no_evict,
+            key,
+            edits: Default::default(),
+            count: base.count().into(),
+            changed: false.into(),
+        });
+        true
+    }
+
     #[cfg(feature = "vector")]
     fn vector_row(&self, key: &[u8]) -> Option<&super::vector_tx::RowPending<'a>> {
         let (start, end) = self.vector_range.get();
@@ -1184,10 +1142,9 @@ impl ByteStore {
         let (hash, id) = self.write_route(key);
         let mut t = self.shards[id].table.get_mut();
         let invalid = || io::Error::new(io::ErrorKind::InvalidData, "invalid set effect");
-        let b = t.find(hash, key).ok_or_else(invalid)?;
-        if t.set_deadline_at(b) != deadline {
-            return Err(invalid());
-        }
+        let b = t
+            .delta_predecessor(hash, key, deadline)
+            .ok_or_else(invalid)?;
         if t.resident(b).is_none() && t.promote_set(b, key, &self.totals).is_none() {
             return Ok(false);
         }
@@ -1205,43 +1162,24 @@ impl ByteStore {
                 }
                 s.apply_state(x, state);
             }
-            s.invalidate();
-
             if s.count == 0 || s.count > u32::MAX as usize || s.canonical_len() != len {
                 return Err(invalid());
             }
             Ok(())
         };
-        match b {
-            Bucket::Heap(i) => {
-                let bank = &mut t.heap;
-                let body = &mut bank.rows.get_bucket_mut(i).unwrap().body;
-                let before = body.footprint();
-                let Some(s) = body.data.set_mut() else {
-                    unreachable!()
-                };
-                apply(s)?;
-                if s.count < DEMOTE {
-                    body.data = Payload::Raw(s.encode_members());
-                }
-                bank.allocated = bank.allocated - before + body.footprint();
+        let mut result = Ok(());
+        t.edit_resident(b, |container| {
+            let Container::Set(s) = container else {
+                unreachable!()
+            };
+            result = apply(s);
+            if result.is_ok() {
+                s.finish_members()
+            } else {
+                ResidentEdit::Keep(None)
             }
-            Bucket::Long(i) => {
-                let bank = &mut t.long;
-                let body = &mut bank.rows.get_bucket_mut(i).unwrap().body;
-                let before = body.footprint();
-                let Some(s) = body.bytes.set_mut() else {
-                    unreachable!()
-                };
-                apply(s)?;
-                if s.count < DEMOTE {
-                    body.bytes = Payload::Raw(s.encode());
-                }
-                body.value_len = (body.value_len & PACKED_NO_EVICT) | len;
-                bank.allocated = bank.allocated - before + body.footprint();
-            }
-            _ => unreachable!(),
-        }
+        });
+        result?;
         t.set_no_evict(b, no_evict);
         Ok(true)
     }
@@ -1327,21 +1265,7 @@ impl ByteStore {
         if physical.iter().any(|key| self.set_needs_index(key)) {
             return None;
         }
-        let mut batch = Batch {
-            selected: Default::default(),
-            views: Vec::with_capacity(logical.len()),
-            sequences: Vec::new(),
-            scores: Vec::new(),
-            sequence_range: Default::default(),
-            score_range: Default::default(),
-            hashes: Vec::new(),
-            hash_range: Default::default(),
-            #[cfg(feature = "vector")]
-            vectors: Vec::new(),
-            #[cfg(feature = "vector")]
-            vector_range: Default::default(),
-            changed,
-        };
+        let mut batch = Batch::new(changed, logical.len());
         let mut locations = Vec::with_capacity(logical.len());
         let mut original = vec![None; physical.len()];
         let at = Instant::now();
@@ -1480,108 +1404,52 @@ impl ByteStore {
             if resident.next_if(|l| l.0 == i).is_none() {
                 let (h, id) = routes[i];
                 let t = &guards[ids.binary_search(&id).ok()?];
-                if member_keys[i] == RowUse::Sequences
-                    && let Some(b) = t.find(h, physical[i])
-                    && let Some(base) = t.resident_sequence(b)
-                    && base.pages.can_stage(bound)
-                {
-                    batch.sequences.push(sequence::Pending::new(
-                        i,
-                        logical[i],
-                        base,
-                        t.set_deadline_at(b),
-                        t.bucket_protected(b),
-                        self.local_access(t.access_word(b)),
-                        changed,
-                    ));
-                } else if member_keys[i] == RowUse::Scores
-                    && let Some(b) = t.find(h, physical[i])
-                    && let Some(base) = t.resident_zset(b)
-                    && base.count() > bound
-                    && base.count().saturating_add(bound) <= u32::MAX as usize
-                {
-                    batch.scores.push(zset::Pending::new(
-                        i,
-                        logical[i],
-                        base,
-                        t.set_deadline_at(b),
-                        t.bucket_protected(b),
-                        self.local_access(t.access_word(b)),
-                        changed,
-                    ));
-                } else if member_keys[i].uses_fields()
-                    && let Some(b) = t.find(h, physical[i])
-                    && let Some(base) = t.resident_hash(b)
-                    && base.can_stage(bound, member_keys[i] == RowUse::PurgeFields)
-                {
-                    batch.hashes.push(hash::Pending::new(
-                        i,
-                        logical[i],
-                        base,
-                        t.set_deadline_at(b),
-                        t.bucket_protected(b),
-                        self.local_access(t.access_word(b)),
-                        changed,
-                    ));
-                } else {
+                let slot = t.find(h, physical[i]);
+                let intent = member_keys[i];
+                let entry = match slot {
+                    Some(b) => t.scope_set(b, self, None),
                     #[cfg(feature = "vector")]
-                    if member_keys[i] == RowUse::Vectors {
-                        if let Some(b) = t.find(h, physical[i]) {
-                            if let Some(rv) = t.resident_vector(b) {
-                                batch.vectors.push(super::vector_tx::RowPending::new(
-                                    i,
-                                    logical[i],
-                                    Some(&rv.inner),
-                                    t.set_deadline_at(b),
-                                    t.bucket_protected(b),
-                                    self.local_access(t.access_word(b)),
-                                    changed,
-                                ));
-                                continue;
-                            }
-                        } else {
-                            batch.vectors.push(super::vector_tx::RowPending::new(
-                                i, logical[i], None, None, false, None, changed,
-                            ));
-                            continue;
-                        }
+                    None if intent == RowUse::Vectors => Some(ScopeEntry::Vector {
+                        base: None,
+                        expires_at: None,
+                        no_evict: false,
+                        access: None,
+                    }),
+                    None => None,
+                };
+                if let Some(entry) = entry {
+                    let requested = match &entry {
+                        ScopeEntry::Sequences { .. } => intent == RowUse::Sequences,
+                        ScopeEntry::Scores { .. } => intent == RowUse::Scores,
+                        ScopeEntry::Hash { .. } => intent.uses_fields(),
+                        #[cfg(feature = "vector")]
+                        ScopeEntry::Vector { .. } => intent == RowUse::Vectors,
+                        _ => false,
+                    };
+                    if requested
+                        && entry.can_stage(bound, allow_deadlines, intent == RowUse::PurgeFields)
+                        && batch.bind(i, logical[i], entry, 0)
+                    {
+                        continue;
                     }
-                    *row = t.find(h, physical[i]).map(|b| t.physical_entry(b));
                 }
+                *row = slot.map(|b| t.physical_entry(b));
             }
         }
         for (&(i, pos, b), temp) in locations.iter().zip(&scratch) {
-            let name = logical[i];
             let base = temp.as_deref().or_else(|| guards[pos].resident(b?))?;
             let now = if base.has_terms() { millis() } else { 0 };
-            if (base.count() != 0
-                && base.count() <= bound
-                && b.is_some_and(|bucket| {
-                    guards[pos].set_deadline_at(bucket).is_some()
-                        || guards[pos].bucket_protected(bucket)
-                }))
-                || base.count().checked_add(bound)? > u32::MAX as usize
+            let entry = ScopeEntry::Set {
+                base,
+                expires_at: b.and_then(|bucket| guards[pos].set_deadline_at(bucket)),
+                no_evict: b.is_some_and(|bucket| guards[pos].bucket_protected(bucket)),
+                access: self.local_access(b.map_or(0, |bucket| guards[pos].access_word(bucket))),
+            };
+            if !entry.can_stage(bound, allow_deadlines, false)
+                || !batch.bind(i, logical[i], entry, now)
             {
                 return None;
             }
-            batch.views.push(Overlay {
-                row: i,
-                now,
-                notify: changed,
-                access: self.local_access(b.map_or(0, |bucket| guards[pos].access_word(bucket))),
-                previous: b.and_then(|bucket| guards[pos].set_deadline_at(bucket)),
-                deadline: b
-                    .and_then(|bucket| guards[pos].set_deadline_at(bucket))
-                    .into(),
-                base,
-                reset: Default::default(),
-                replaced: Default::default(),
-                protected: b.is_some_and(|bucket| guards[pos].bucket_protected(bucket)),
-                key: name,
-                edits: Default::default(),
-                count: base.count().into(),
-                changed: false.into(),
-            });
         }
         batch.select_rows(0..logical.len());
         let mut bytes = match run(&batch, &original) {

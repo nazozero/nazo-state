@@ -62,11 +62,10 @@ pub(in crate::native::json) fn modern(source: &str) -> bool {
         && source[count..].trim_start_matches(' ').starts_with('(')
 }
 
-pub(in crate::native::json) fn looks_computed(source: &str) -> bool {
-    let mut brackets = 0usize;
+fn quoted_byte() -> impl FnMut(u8) -> bool {
     let mut quote = None;
     let mut escaped = false;
-    for (index, byte) in source.bytes().enumerate() {
+    move |byte| {
         if let Some(end) = quote {
             if escaped {
                 escaped = false;
@@ -75,10 +74,24 @@ pub(in crate::native::json) fn looks_computed(source: &str) -> bool {
             } else if byte == end {
                 quote = None;
             }
+            true
+        } else {
+            if matches!(byte, b'\'' | b'"') {
+                quote = Some(byte);
+            }
+            quote.is_some()
+        }
+    }
+}
+
+pub(in crate::native::json) fn looks_computed(source: &str) -> bool {
+    let mut brackets = 0usize;
+    let mut quoted = quoted_byte();
+    for (index, byte) in source.bytes().enumerate() {
+        if quoted(byte) {
             continue;
         }
         match byte {
-            b'\'' | b'"' => quote = Some(byte),
             b'[' => brackets += 1,
             b']' => brackets = brackets.saturating_sub(1),
             b'(' | b')' | b'~' | b' ' if brackets == 0 => return true,
@@ -127,19 +140,11 @@ struct Parser<'a> {
     tail: Tail,
 }
 fn preflight(source: &str) -> io::Result<()> {
-    let (mut depth, mut quote, mut escaped) = (0usize, None, false);
+    let mut depth = 0usize;
+    let mut quoted = quoted_byte();
     for byte in source.bytes() {
-        if let Some(end) = quote {
-            if escaped {
-                escaped = false;
-            } else if byte == b'\\' {
-                escaped = true;
-            } else if byte == end {
-                quote = None;
-            }
-        } else {
+        if !quoted(byte) {
             match byte {
-                b'\'' | b'"' => quote = Some(byte),
                 b'(' | b'[' | b'{' => {
                     depth += 1;
                     if depth > 128 {
@@ -285,21 +290,14 @@ impl<'a> Parser<'a> {
         if self.byte() != Some(b'(') {
             return false;
         }
-        let (mut depth, mut quote, mut escaped) = (0usize, None, false);
+        let mut depth = 0usize;
+        let mut quoted = quoted_byte();
         let start = self.position;
         for (offset, byte) in self.source.as_bytes()[start..].iter().copied().enumerate() {
-            if let Some(end) = quote {
-                if escaped {
-                    escaped = false;
-                } else if byte == b'\\' {
-                    escaped = true;
-                } else if byte == end {
-                    quote = None;
-                }
+            if quoted(byte) {
                 continue;
             }
             match byte {
-                b'\'' | b'"' => quote = Some(byte),
                 b'(' => depth += 1,
                 b')' => {
                     depth -= 1;
@@ -570,22 +568,13 @@ impl<'a> Parser<'a> {
     }
     fn bracket(&mut self) -> io::Result<()> {
         let mut depth = 0usize;
-        let mut quote = None;
-        let mut escaped = false;
+        let mut quoted = quoted_byte();
         while let Some(byte) = self.byte() {
             self.position += 1;
-            if let Some(end) = quote {
-                if escaped {
-                    escaped = false;
-                } else if byte == b'\\' {
-                    escaped = true;
-                } else if byte == end {
-                    quote = None;
-                }
+            if quoted(byte) {
                 continue;
             }
             match byte {
-                b'\'' | b'"' => quote = Some(byte),
                 b'[' => {
                     depth += 1;
                     if depth > 128 {

@@ -29,7 +29,6 @@ use std::{
 
 #[cfg(feature = "persistence")]
 const NZGR_MAGIC: &[u8; 8] = b"NAZOVGR3";
-const MAX_REPLY_BYTES: usize = 64 * 1024 * 1024;
 
 #[cfg(all(test, feature = "persistence"))]
 thread_local! {
@@ -157,7 +156,7 @@ impl VectorIndex {
     ) -> io::Result<Self> {
         let r = (m * 2).clamp(16, Self::MAX_DEGREE);
         let l_build = ef.clamp(32, 128);
-        let (encoded, _, _) = encode_vector(enc, dim, start_vec)?;
+        let encoded = encode_vector(enc, dim, start_vec)?;
         Ok(match encoded {
             EncodedVec::Float(v) => Self::Float(ann::create(
                 v.into_boxed_slice(),
@@ -214,7 +213,7 @@ impl VectorIndex {
         }
     }
 
-    fn delete(&self, id: u64, _ef: usize) -> io::Result<()> {
+    fn delete(&self, id: u64) -> io::Result<()> {
         match self {
             Self::Float(idx) => idx
                 .write()
@@ -360,10 +359,10 @@ impl VectorIndex {
 // reduces the dot product with the sign vector by more.
 // Only equal scores straddling the last result can change membership.
 // Delay reading their bytes until the final cutoff is known.
-fn rank_boundary<T>(
+pub(crate) fn rank_boundary<T, D: PartialOrd>(
     hits: &mut [T],
     count: usize,
-    dist: impl Fn(&T) -> f32,
+    dist: impl Fn(&T) -> D,
     cost: impl FnMut(&T) -> u32,
 ) {
     if count == 0 || hits.len() <= count || dist(&hits[count - 1]) != dist(&hits[count]) {
@@ -375,7 +374,7 @@ fn rank_boundary<T>(
     hits[start..end].sort_by_cached_key(cost);
 }
 
-fn binary_mismatch(values: &[f32], query: &[u8], bits: &[u8]) -> f32 {
+pub(crate) fn binary_mismatch(values: &[f32], query: &[u8], bits: &[u8]) -> f32 {
     let mut cost = 0.0;
     for (i, (&q, &b)) in query.iter().zip(bits).enumerate() {
         let mut diff = q ^ b;
@@ -390,21 +389,17 @@ fn binary_mismatch(values: &[f32], query: &[u8], bits: &[u8]) -> f32 {
     cost
 }
 
-fn encode_vector(
-    enc: Quantization,
-    dim: usize,
-    values: &[f32],
-) -> io::Result<(EncodedVec, f32, f32)> {
+fn encode_vector(enc: Quantization, dim: usize, values: &[f32]) -> io::Result<EncodedVec> {
     if values.len() != dim {
         return Err(dimension_mismatch(values.len(), dim));
     }
     let emb = enc.encode(values)?;
-    Ok((raw_to_encoded(enc, &emb.data)?, emb.l2, emb.range))
+    raw_to_encoded(enc, &emb.data)
 }
 
-fn copy_sample(name: &[u8], charged: &mut usize) -> io::Result<Vec<u8>> {
+pub(super) fn copy_sample(name: &[u8], charged: &mut usize) -> io::Result<Vec<u8>> {
     *charged = charged.saturating_add(name.len() + size_of::<Vec<u8>>());
-    if *charged > MAX_REPLY_BYTES {
+    if *charged > super::MAX_SET_BYTES {
         return Err(invalid("ERR reply exceeds service limit"));
     }
     Ok(name.to_vec())
@@ -412,7 +407,20 @@ fn copy_sample(name: &[u8], charged: &mut usize) -> io::Result<Vec<u8>> {
 
 /// Partial Fisher-Yates for distinct samples. A negative count draws with replacement.
 pub(crate) fn sample_members(mut members: Vec<&[u8]>, count: i64) -> io::Result<Vec<Vec<u8>>> {
-    let len = members.len();
+    sample_by(members.len(), count, |i, j| {
+        let selected = members[j];
+        if count > 0 {
+            members.swap(i, j);
+        }
+        Ok(selected)
+    })
+}
+
+pub(super) fn sample_by<'a>(
+    len: usize,
+    count: i64,
+    mut select: impl FnMut(usize, usize) -> io::Result<&'a [u8]>,
+) -> io::Result<Vec<Vec<u8>>> {
     if len == 0 || count == 0 {
         return Ok(Vec::new());
     }
@@ -427,10 +435,7 @@ pub(crate) fn sample_members(mut members: Vec<&[u8]>, count: i64) -> io::Result<
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
         let start = if count > 0 { i } else { 0 };
         let j = start + ((u128::from(state) * (len - start) as u128) >> 64) as usize;
-        out.push(copy_sample(members[j], &mut charged)?);
-        if count > 0 {
-            members.swap(i, j);
-        }
+        out.push(copy_sample(select(i, j)?, &mut charged)?);
     }
     Ok(out)
 }
@@ -441,14 +446,7 @@ pub(crate) fn filter_range(
     end: &[u8],
     count: i64,
 ) -> io::Result<Vec<Vec<u8>>> {
-    // The command has already validated both bounds.
-    let ([left, lower @ ..], [right, upper @ ..]) = (start, end) else {
-        return Err(invalid("ERR invalid range format"));
-    };
-    members.retain(|&s| {
-        (left == &b'-' || s > lower || (s == lower && *left == b'['))
-            && (right == &b'+' || s < upper || (s == upper && *right == b'['))
-    });
+    members.retain(|&s| super::after_start(s, start) && !super::past_end(s, end));
     if let Ok(n) = usize::try_from(count)
         && n < members.len()
     {
@@ -668,7 +666,11 @@ pub(crate) struct NativeVector {
     image_materialized: AtomicBool,
 }
 
-fn projection<'a>(vector: &'a [f32], dim: usize, matrix: Option<&[u8]>) -> Cow<'a, [f32]> {
+pub(super) fn projection<'a>(
+    vector: &'a [f32],
+    dim: usize,
+    matrix: Option<&[u8]>,
+) -> Cow<'a, [f32]> {
     if dim == vector.len() && matrix.is_none() {
         Cow::Borrowed(vector)
     } else {
@@ -763,19 +765,14 @@ impl NativeVector {
         m: usize,
         ef: usize,
         enc: Quantization,
-    ) -> io::Result<Arc<Self>> {
+    ) -> io::Result<(Arc<Self>, Embedding<'static>)> {
         if dim == 0 || dim > vector.len() {
             return Err(invalid("invalid vector dimension"));
         }
-        Self::from_seed(
-            dim,
-            vector.len(),
-            m,
-            ef,
-            enc,
-            &projection(vector, dim, None),
-            None,
-        )
+        let seed = projection(vector, dim, None);
+        let encoded = enc.encode(&seed)?;
+        let nv = Self::with_seed(dim, vector.len(), m, ef, enc, seed.into_owned(), None);
+        Ok((nv, encoded))
     }
 
     /// A freshly created set starts flat, including staged and copied rows.
@@ -788,11 +785,22 @@ impl NativeVector {
         seed: &[f32],
         projection: Option<Arc<[u8]>>,
     ) -> io::Result<Arc<Self>> {
-        let nv = Self::new(dim, input_dim, m, ef, enc, seed, projection)?;
-        nv.phase.store(FLAT, AOrd::Relaxed);
-        Ok(nv)
+        if dim == 0 || seed.len() != dim {
+            return Err(dimension_mismatch(seed.len(), dim));
+        }
+        super::encoding::norm(seed)?;
+        Ok(Self::with_seed(
+            dim,
+            input_dim,
+            m,
+            ef,
+            enc,
+            seed.to_vec(),
+            projection,
+        ))
     }
 
+    #[cfg(any(feature = "persistence", test))]
     pub(crate) fn new(
         dim: usize,
         input_dim: usize,
@@ -802,14 +810,24 @@ impl NativeVector {
         start_vec: &[f32],
         projection: Option<Arc<[u8]>>,
     ) -> io::Result<Arc<Self>> {
-        if dim == 0 || start_vec.len() != dim {
-            return Err(dimension_mismatch(start_vec.len(), dim));
-        }
+        let nv = Self::from_seed(dim, input_dim, m, ef, enc, start_vec, projection)?;
+        nv.phase.store(LINKED, AOrd::Relaxed);
+        Ok(nv)
+    }
+
+    fn with_seed(
+        dim: usize,
+        input_dim: usize,
+        m: usize,
+        ef: usize,
+        enc: Quantization,
+        start_vec: Vec<f32>,
+        projection: Option<Arc<[u8]>>,
+    ) -> Arc<Self> {
         let m = m.max(2);
         let ef = ef.max(1);
-        super::encoding::norm(start_vec)?;
         let uid = RandomState::new().hash_one((dim, m, ef));
-        Ok(Arc::new_cyclic(|owner| Self {
+        Arc::new_cyclic(|owner| Self {
             owner: owner.clone(),
             links: super::linking::Pending::default(),
             dim,
@@ -818,11 +836,11 @@ impl NativeVector {
             ef,
             enc,
             uid,
-            start_vec: start_vec.to_vec(),
+            start_vec,
             projection,
             index: OnceLock::new(),
             flat: parking_lot::RwLock::default(),
-            phase: AtomicU8::new(LINKED),
+            phase: AtomicU8::new(FLAT),
             next_id: AtomicU64::new(1),
             serial: AtomicU64::new(0),
             members: std::array::from_fn(|_| MemberStripe::default()),
@@ -836,7 +854,7 @@ impl NativeVector {
             totals: OnceLock::new(),
             accounted: AtomicUsize::new(0),
             image_materialized: AtomicBool::new(false),
-        }))
+        })
     }
 
     pub(crate) fn attach_totals(&self, totals: Arc<crate::byte_memory::Totals>) {
@@ -877,6 +895,7 @@ impl NativeVector {
         self.image_materialized.store(true, AOrd::Relaxed);
     }
 
+    #[cfg(feature = "persistence")]
     pub(crate) fn start_vec(&self) -> &[f32] {
         &self.start_vec
     }
@@ -1009,7 +1028,7 @@ impl NativeVector {
             }
         }
         self.links.drain();
-        self.graph()?.delete(id, self.ef)
+        self.graph()?.delete(id)
     }
 
     fn raw_row(&self, id: u64) -> Option<Vec<u8>> {
@@ -1277,15 +1296,7 @@ impl NativeVector {
     }
 
     pub(crate) fn vemb(&self, member: &[u8]) -> io::Result<Option<Vec<f32>>> {
-        let Some(raw) = self.vemb_raw(member)? else {
-            return Ok(None);
-        };
-        let emb = Embedding {
-            data: Cow::Borrowed(&raw.data),
-            l2: raw.norm,
-            range: raw.range,
-        };
-        Ok(Some(self.enc.decode(self.dim, &emb)))
+        Ok(self.vemb_raw(member)?.map(|r| r.decode(self.dim)))
     }
 
     // Pin the directories only while selecting names. Returned rows own their bytes.
@@ -1411,7 +1422,7 @@ impl NativeVector {
                     truth: true,
                     ..Default::default()
                 };
-                for hit in self.search_rows(VectorQuery::Element(member), &opts, None)? {
+                for hit in self.search_rows(VectorQuery::Element(member), &opts)? {
                     if let Some(other) = self.member_id(&hit.member)
                         && other != id
                     {
@@ -1454,22 +1465,39 @@ impl NativeVector {
         query: VectorQuery<'_>,
         opt: &VectorSearch<'_>,
     ) -> io::Result<Vec<VectorHit>> {
-        self.vsearch_with_attrs(query, opt, None)
-    }
-
-    pub(crate) fn vsearch_with_attrs(
-        &self,
-        query: VectorQuery<'_>,
-        opt: &VectorSearch<'_>,
-        attrs: Option<&StagedAttrs>,
-    ) -> io::Result<Vec<VectorHit>> {
         let _view = self.revisions.read();
-        self.search_rows(query, opt, attrs)
+        self.search_rows(query, opt)
     }
 
     fn search_rows(
         &self,
         query: VectorQuery<'_>,
+        opt: &VectorSearch<'_>,
+    ) -> io::Result<Vec<VectorHit>> {
+        let query = super::PreparedQuery::new(
+            query,
+            self.dim,
+            self.input_dim,
+            self.enc,
+            self.projection.as_deref(),
+            |name| Ok(self.vemb_raw(name)?.map(VectorRaw::into_embedding)),
+        )?;
+        self.search_prepared(&query, opt, None)
+    }
+
+    pub(crate) fn vsearch_with_attrs(
+        &self,
+        query: &super::PreparedQuery<'_>,
+        opt: &VectorSearch<'_>,
+        attrs: &StagedAttrs,
+    ) -> io::Result<Vec<VectorHit>> {
+        let _view = self.revisions.read();
+        self.search_prepared(query, opt, Some(attrs))
+    }
+
+    fn search_prepared(
+        &self,
+        query: &super::PreparedQuery<'_>,
         opt: &VectorSearch<'_>,
         attrs: Option<&StagedAttrs>,
     ) -> io::Result<Vec<VectorHit>> {
@@ -1482,26 +1510,7 @@ impl NativeVector {
             }
             self.attr(*id).is_some_and(|a| filter.matches(a.as_slice()))
         };
-        let q_emb = match query {
-            VectorQuery::Values(vals) => {
-                let proj = if vals.len() == self.dim {
-                    Cow::Borrowed(vals)
-                } else {
-                    self.prepare_input(vals)?
-                };
-                self.enc.encode(&proj)?
-            }
-            VectorQuery::Element(name) => {
-                let Some(raw) = self.vemb_raw(name)? else {
-                    return Err(invalid("ERR element not found in set"));
-                };
-                Embedding {
-                    data: Cow::Owned(raw.data),
-                    l2: raw.norm,
-                    range: raw.range,
-                }
-            }
-        };
+        let q_emb = &query.embedding;
         let len = self.len();
         if opt.count == 0 || len == 0 {
             return Ok(Vec::new());
@@ -1509,26 +1518,8 @@ impl NativeVector {
 
         let min_sim = 1.0 - opt.epsilon;
 
-        // A short BIN code often has many equal Hamming distances at
-        // rank k. Use the original query only to break that boundary tie,
-        // without retaining floats or changing stored scores or search EF.
-        let tie_query = match query {
-            VectorQuery::Values(q) if self.enc == Quantization::Binary && q.len() == self.dim => {
-                Some(q)
-            }
-            _ => None,
-        };
-        let l_search = if opt.filter.is_some() {
-            opt.filter_ef
-                .unwrap_or(opt.ef.max(opt.count.saturating_mul(4)))
-        } else {
-            opt.ef.max(opt.count)
-        };
-        let k = if tie_query.is_some() {
-            opt.count.saturating_add(8).min(l_search.max(opt.count))
-        } else {
-            opt.count
-        };
+        let tie_query = query.tie;
+        let (k, l_search) = query.limits(opt);
         if opt.truth
             || self.phase.load(AOrd::Acquire) != LINKED
             || opt.count >= len
@@ -1555,7 +1546,7 @@ impl NativeVector {
                         i += 1;
                     });
                 } else {
-                    flat.scan_quantized(self.enc, self.dim, &q_emb, |id, rank, dist, _| {
+                    flat.scan_quantized(self.enc, self.dim, q_emb, |id, rank, dist, _| {
                         consider(id, if cosine { rank } else { dist }, dist);
                     });
                 }
@@ -1564,7 +1555,7 @@ impl NativeVector {
                 if self.phase.load(AOrd::Relaxed) != FLAT {
                     let mut score = |id, raw: &[u8]| {
                         let row = self.scoring_embedding(id, raw);
-                        let dist = self.enc.distance(self.dim, &q_emb, &row);
+                        let dist = self.enc.distance(self.dim, q_emb, &row);
                         consider(id, dist, dist);
                     };
                     if !opt.truth
@@ -1591,7 +1582,7 @@ impl NativeVector {
                         return;
                     }
                     let cand = self.scoring_embedding(id, raw);
-                    let dist = self.enc.distance(self.dim, &q_emb, &cand);
+                    let dist = self.enc.distance(self.dim, q_emb, &cand);
                     consider(id, dist, dist);
                 });
             }
@@ -1608,10 +1599,8 @@ impl NativeVector {
                     opt.count,
                     |c| c.dist,
                     |c| {
-                        self.with_row(c.id, |bits| {
-                            binary_mismatch(values, &q_emb.data, bits).to_bits()
-                        })
-                        .unwrap_or(u32::MAX)
+                        self.with_row(c.id, |bits| query.mismatch(values, bits))
+                            .unwrap_or(u32::MAX)
                     },
                 );
                 res.truncate(opt.count);
@@ -1652,9 +1641,7 @@ impl NativeVector {
                 |h| h.1,
                 |&(id, _)| {
                     reader
-                        .with_bytes(id, |bits| {
-                            binary_mismatch(values, &q_emb.data, bits).to_bits()
-                        })
+                        .with_bytes(id, |bits| query.mismatch(values, bits))
                         .unwrap_or(u32::MAX)
                 },
             );
@@ -1680,7 +1667,7 @@ impl NativeVector {
                             l2,
                             range,
                         };
-                        f64::from(self.enc.similarity(self.dim, &q_emb, &row))
+                        f64::from(self.enc.similarity(self.dim, q_emb, &row))
                     })
                     .unwrap_or_else(|| 1.0 - f64::from(dist) / 2.0)
             };

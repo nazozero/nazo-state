@@ -101,10 +101,6 @@ impl<'a> View<'a> {
         ))
     }
 
-    pub fn project(&self, values: &[f32]) -> Vec<f32> {
-        super::encoding::project_with(values, self.config.dim, self.projection)
-    }
-
     fn offset(&self, id: usize) -> io::Result<usize> {
         let bytes = self.offsets.get(id * 8..id * 8 + 8).ok_or_else(corrupt)?;
         usize::try_from(u64::from_le_bytes(bytes.try_into().unwrap())).map_err(|_| corrupt())

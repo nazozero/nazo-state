@@ -1,4 +1,4 @@
-use super::{Bytes, Operation, PersistentStore, operation};
+use super::{Operation, PersistentStore, operation};
 use crate::{ByteEdit, Change, EntryRef};
 use smallvec::SmallVec;
 use std::io;
@@ -113,18 +113,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         };
                         let operations: SmallVec<[_; 3]> = patch
                             .segments()
-                            .map(|(offset, bytes)| match expires_at {
-                                Some(expires_at) => Operation::TimedField {
-                                    key: Bytes(key),
-                                    offset,
-                                    expires_at,
-                                    bytes: Bytes(bytes),
-                                },
-                                None => Operation::Field {
-                                    key: Bytes(key),
-                                    offset,
-                                    bytes: Bytes(bytes),
-                                },
+                            .map(|(offset, bytes)| {
+                                super::wire::field(key, expires_at, offset, bytes)
                             })
                             .collect();
                         self.append(&operations)

@@ -3,55 +3,16 @@
 //! A cache miss needs a histogram and a canonical replacement, not a retained
 //! array of registers. Mutation/merge decoding remains in the parent module.
 use super::{
-    CORRUPT, Change, REGISTERS, WRONG, decode_string, encode_owned_string, estimate_histogram,
-    invalid,
+    Change, DENSE_BYTES, SPARSE_LIMIT, View, encode_owned_string, estimate_histogram, write_dense,
+    write_run,
 };
 use std::io;
 
-struct View<'a>(&'a [u8]);
-
-impl<'a> View<'a> {
-    fn open(raw: &'a [u8]) -> io::Result<Self> {
-        let raw = decode_string(raw).map_err(|_| invalid(WRONG))?;
-        if raw.len() < 16 || &raw[..4] != b"HYLL" || raw[4] > 1 || raw[4] == 0 && raw.len() != 12304
-        {
-            return Err(invalid(WRONG));
-        }
-        Ok(Self(raw))
-    }
-
-    fn visit_sparse(&self, mut visit: impl FnMut(usize, u8, usize)) -> io::Result<()> {
-        let mut at = 16;
-        let mut index = 0usize;
-        while at < self.0.len() {
-            let byte = self.0[at];
-            at += 1;
-            let (value, count) = if byte & 128 != 0 {
-                (((byte >> 2) & 31) + 1, usize::from(byte & 3) + 1)
-            } else if byte & 64 != 0 {
-                let next = *self.0.get(at).ok_or_else(|| invalid(CORRUPT))?;
-                at += 1;
-                (0, ((usize::from(byte & 63) << 8) | usize::from(next)) + 1)
-            } else {
-                (0, usize::from(byte & 63) + 1)
-            };
-            let end = index
-                .checked_add(count)
-                .filter(|&end| end <= REGISTERS)
-                .ok_or_else(|| invalid(CORRUPT))?;
-            visit(index, value, count);
-            index = end;
-        }
-        if index != REGISTERS {
-            return Err(invalid(CORRUPT));
-        }
-        Ok(())
-    }
-
+impl View<'_> {
     fn visit_canonical(&self, mut visit: impl FnMut(u8, usize)) -> io::Result<()> {
         let mut pending_value = 0;
         let mut pending_count = 0usize;
-        self.visit_sparse(|_, value, count| {
+        self.visit_sparse(|_, value, count, _| {
             if pending_count != 0 && value != pending_value {
                 visit(pending_value, pending_count);
                 pending_count = 0;
@@ -91,43 +52,24 @@ impl<'a> View<'a> {
             // The first pass has validated the complete immutable input. The
             // threshold uses canonical bytes, never the source opcode count.
             // No register array or discarded sparse output is allocated.
-            if size + 16 <= 3000 {
+            if size + 16 <= SPARSE_LIMIT {
                 let mut output = Vec::with_capacity(size + 16);
                 output.extend_from_slice(&self.0[..16]);
                 self.visit_canonical(|value, count| {
-                    if value == 0 {
-                        if count <= 64 {
-                            output.push((count - 1) as u8);
-                        } else {
-                            output.extend([0x40 | ((count - 1) >> 8) as u8, (count - 1) as u8]);
-                        }
-                    } else {
-                        let mut remaining = count;
-                        while remaining != 0 {
-                            let group = remaining.min(4);
-                            output.push(0x80 | ((value - 1) << 2) | (group - 1) as u8);
-                            remaining -= group;
-                        }
-                    }
+                    write_run(&mut output, value, count);
                 })?;
                 output
             } else {
-                let mut output = Vec::with_capacity(12304);
+                let mut output = Vec::with_capacity(DENSE_BYTES);
                 output.extend_from_slice(&self.0[..16]);
                 output[4] = 0;
-                output.resize(12304, 0);
-                self.visit_sparse(|start, value, count| {
+                output.resize(DENSE_BYTES, 0);
+                self.visit_sparse(|start, value, count, _| {
                     if value == 0 {
                         return;
                     }
                     for index in start..start + count {
-                        let bit = index * 6;
-                        let byte = 16 + bit / 8;
-                        let packed = u16::from(value) << (bit % 8);
-                        output[byte] |= packed as u8;
-                        if byte + 1 < output.len() {
-                            output[byte + 1] |= (packed >> 8) as u8;
-                        }
+                        write_dense(&mut output, index, value);
                     }
                 })?;
                 output
@@ -151,7 +93,7 @@ pub(super) fn read(raw: Option<&[u8]>) -> io::Result<(Change<Vec<u8>>, u64)> {
         // Cached sparse objects still need complete validation, but remain
         // byte-for-byte unchanged even if their representation is nonminimal.
         if view.0[4] == 1 {
-            view.visit_sparse(|_, _, _| {})?;
+            view.visit_sparse(|_, _, _, _| {})?;
         }
         return Ok((
             Change::Keep,

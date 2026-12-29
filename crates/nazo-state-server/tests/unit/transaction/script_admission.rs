@@ -192,7 +192,11 @@ fn script_admission_search_language_commands_use_shared_catalog_scope() {
         &[b"FT.SPELLCHECK".as_slice(), b"idx", b"term"][..],
     ] {
         let args = Args::Borrowed(words);
-        assert!(super::script_scope_supports(args, words[0]));
+        assert!(super::script_scope_supports(
+            args,
+            words[0],
+            crate::commands::metadata::resolve(args).unwrap().1
+        ));
         assert!(super::script_requires_scope(args));
     }
 }

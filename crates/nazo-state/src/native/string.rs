@@ -227,15 +227,13 @@ impl<B: NativeBackend> Native<B> {
     }
     pub fn mset(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
         if pairs.len() > crate::MAX_WRITE_KEYS {
+            // Wide protocol writes are already distinct and ordered. Direct
+            // native callers may supply duplicate keys, with the last value winning.
+            if pairs.is_sorted_by(|a, b| a.0 < b.0) {
+                return self.mset_wide(pairs.iter().copied());
+            }
             let final_values: std::collections::BTreeMap<_, _> = pairs.iter().copied().collect();
-            let keys: Vec<_> = final_values.keys().copied().collect();
-            return self.0.native_indexed_transaction(&keys, |_| {
-                let edits = final_values
-                    .values()
-                    .map(|value| Change::set(encode_string(value).into_owned()).into())
-                    .collect();
-                Ok((edits, ()))
-            });
+            return self.mset_wide(final_values.iter().map(|(&key, &value)| (key, value)));
         }
         if pairs.iter().all(|(_, v)| v.first() != Some(&super::ESC)) {
             return self.0.native_put_many(pairs);
@@ -243,5 +241,18 @@ impl<B: NativeBackend> Native<B> {
         let encoded: Vec<_> = pairs.iter().map(|(k, v)| (*k, encode_string(v))).collect();
         let views: Vec<_> = encoded.iter().map(|(k, v)| (*k, v.as_ref())).collect();
         self.0.native_put_many(&views)
+    }
+
+    fn mset_wide<'a>(
+        &self,
+        pairs: impl Iterator<Item = (&'a [u8], &'a [u8])> + Clone,
+    ) -> io::Result<()> {
+        let keys: Vec<_> = pairs.clone().map(|(key, _)| key).collect();
+        self.0.native_indexed_transaction(&keys, |_| {
+            let edits = pairs
+                .map(|(_, value)| Change::set(encode_string(value).into_owned()).into())
+                .collect();
+            Ok((edits, ()))
+        })
     }
 }

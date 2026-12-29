@@ -32,8 +32,8 @@ pub(crate) use persisted::{Persisted, PersistedView};
 #[cfg(test)]
 use strings::INTEGER;
 use strings::{
-    SYNTAX, SetOptions, counter, exists, expire, expiry_error, getex, is, matches_time, number,
-    set_options, store, with_read_keys,
+    SetOptions, counter, exists, expire, expiry_error, getex, is, number, set_options, store,
+    with_read_keys,
 };
 pub(crate) use strings::{WRONGTYPE, deadline, string_bulk};
 

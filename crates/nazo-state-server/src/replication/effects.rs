@@ -63,8 +63,7 @@ pub(crate) fn key(physical: &[u8]) -> bool {
     if physical == crate::rdb::function_payload::KEY {
         return true;
     }
-    physical.first() != Some(&0xff)
-        || physical.len() >= 9
+    nazo_state::DatabaseId::split(physical).is_some()
         || physical == nazo_state::native::catalog::SEARCH
 }
 
@@ -521,7 +520,7 @@ fn encode(
             crate::resp::command(&mut frame, &[b"DEL", logical]);
         }
         select(&mut frame, id);
-        crate::resp::command(&mut frame, &args.tail(0).collect::<Vec<_>>());
+        crate::resp::command_parts(&mut frame, args.tail(0));
         return Ok(frame);
     }
     #[cfg(feature = "search")]

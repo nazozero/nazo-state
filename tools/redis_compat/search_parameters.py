@@ -4,17 +4,10 @@ Two fresh Redis 8.12 references distinguish stable behavior from reference
 ordering or timing. The surrounding KNN, GEO, NUMERIC, GEOSHAPE and HYBRID
 commands use their existing structured entry points and real binary vectors.
 """
-import argparse
-from contextlib import ExitStack, closing
-import json
-from pathlib import Path
+from search_diff import repeat
 import struct
-from tempfile import TemporaryDirectory
 
 from hybrid_cases import normalize as hybrid_normalize
-from matrix import reference, settle_reference_index
-from streams import server
-from wire import Connection
 
 
 def bind(query, *pairs):
@@ -144,42 +137,5 @@ def cases():
             yield [command, 'params', query, *extra, 'PARAMS', 2, 'p', '2', 'DIALECT', 1]
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--candidate')
-    parser.add_argument('--output', required=True, type=Path)
-    args = parser.parse_args()
-    observations = differences = unstable = 0
-    with args.output.open('w') as output:
-        for protocol in (2, 3):
-            for mode in ((None, 'sync') if args.candidate else (None,)):
-                with TemporaryDirectory() as directory, ExitStack() as stack:
-                    refs = [stack.enter_context(closing(Connection(stack.enter_context(
-                        reference(args, 'distribution')), protocol))) for _ in range(2)]
-                    candidate = None if not args.candidate else stack.enter_context(closing(Connection(
-                        stack.enter_context(server(args.candidate, Path(directory), mode)), protocol)))
-                    for command in cases():
-                        expected, repeated = [connection.request(*command) for connection in refs]
-                        for connection, reply in zip(refs, (expected, repeated)):
-                            settle_reference_index(connection, command, reply)
-                        actual = candidate.request(*command) if candidate else expected
-                        comparison = hybrid_normalize if command[0] == 'FT.HYBRID' else lambda value: value
-                        stable = comparison(expected) == comparison(repeated)
-                        equal = comparison(expected) == comparison(actual)
-                        observations += 1
-                        differences += not equal
-                        unstable += not stable
-                        output.write(json.dumps(dict(protocol=protocol, mode=mode or 'memory',
-                            request=[{'hex': value.hex()} if isinstance(value, bytes) else value for value in command],
-                            reference=expected, repeat=repeated, candidate=actual,
-                            stable=stable, equal=equal)) + '\n')
-                    output.flush()
-    print(json.dumps(dict(observations=observations, differences=differences,
-                         reference_unstable=unstable)), flush=True)
-    raise SystemExit(bool(differences or unstable))
-
-
 if __name__ == '__main__':
-    main()
+    repeat(__doc__, cases, {'FT.HYBRID': hybrid_normalize})

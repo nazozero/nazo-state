@@ -43,31 +43,26 @@ impl OrderedBatch<'_> {
                 unreachable!("unmaterialized ordered row")
             }
             RowChange::Value(Change::Keep) | RowChange::Touch => self.original[index]?,
-            RowChange::Expiration(at) => EntryRef {
-                allocated_bytes: self.original[index]?.allocated_bytes,
-                access: self.original[index].and_then(|entry| entry.access),
-                access_word: self.original[index].map_or_else(
-                    || crate::AccessConfig::modified_word(0),
-                    |row| crate::AccessConfig::modified_word(row.access_word),
-                ),
-                no_evict: self.original[index]?.no_evict,
-                value: self.original[index]?.value,
-                expires_at: *at,
-            },
+            RowChange::Expiration(at) => {
+                let old = self.original[index]?;
+                EntryRef {
+                    expires_at: *at,
+                    access_word: crate::AccessConfig::modified_word(old.access_word),
+                    ..old
+                }
+            }
             RowChange::Metadata {
                 expires_at,
                 no_evict,
-            } => EntryRef {
-                allocated_bytes: self.original[index]?.allocated_bytes,
-                access: self.original[index].and_then(|entry| entry.access),
-                access_word: self.original[index].map_or_else(
-                    || crate::AccessConfig::modified_word(0),
-                    |row| crate::AccessConfig::modified_word(row.access_word),
-                ),
-                value: self.original[index]?.value,
-                expires_at: *expires_at,
-                no_evict: *no_evict,
-            },
+            } => {
+                let old = self.original[index]?;
+                EntryRef {
+                    expires_at: *expires_at,
+                    no_evict: *no_evict,
+                    access_word: crate::AccessConfig::modified_word(old.access_word),
+                    ..old
+                }
+            }
             RowChange::Put {
                 value,
                 expires_at,
@@ -128,26 +123,12 @@ impl OrderedBatch<'_> {
     pub fn observed_entry(&self, index: usize) -> (Option<EntryRef<'_, [u8]>>, bool) {
         let entry = self.entry(index);
         let mask = 1u64.checked_shl(index as u32).unwrap_or(0);
-        let due = entry.is_none()
-            && self
-                .original
-                .get(index)
-                .copied()
-                .flatten()
-                .is_some_and(|entry| entry.expires_at.is_some())
-            && matches!(
-                self.changes.get(index),
-                Some(RowChange::Value(Change::Keep) | RowChange::Touch)
-            );
+        let due = entry.is_none() && self.has_original_deadline(index);
         (entry, self.expired & mask != 0 || due)
     }
 
-    /// Reclaim only when a business lookup observes an expired row. Admission
-    /// and control-plane reads keep using entry() without publishing expiry.
-    pub fn reclaim_expired(&mut self, index: usize) -> io::Result<bool> {
-        let mask = 1u64.checked_shl(index as u32).unwrap_or(0);
-        let due = self
-            .original
+    fn has_original_deadline(&self, index: usize) -> bool {
+        self.original
             .get(index)
             .copied()
             .flatten()
@@ -156,7 +137,13 @@ impl OrderedBatch<'_> {
                 self.changes.get(index),
                 Some(RowChange::Value(Change::Keep) | RowChange::Touch)
             )
-            && self.entry(index).is_none();
+    }
+
+    /// Reclaim only when a business lookup observes an expired row. Admission
+    /// and control-plane reads keep using entry() without publishing expiry.
+    pub fn reclaim_expired(&mut self, index: usize) -> io::Result<bool> {
+        let mask = 1u64.checked_shl(index as u32).unwrap_or(0);
+        let due = self.has_original_deadline(index) && self.entry(index).is_none();
         if self.lazy_expiry && (self.expired & mask != 0 || due) {
             self.set(index, Change::Delete)?;
             // An expired physical row is distinct from a never-present miss.
@@ -542,19 +529,7 @@ impl OrderedBatch<'_> {
                     ) = (&self.patches[i], &op)
                     {
                         for (offset, bytes) in patch.segments() {
-                            operations.push(match expires_at {
-                                Some(expires_at) => Operation::TimedField {
-                                    key: super::Bytes(key.0),
-                                    offset,
-                                    expires_at: *expires_at,
-                                    bytes: super::Bytes(bytes),
-                                },
-                                None => Operation::Field {
-                                    key: super::Bytes(key.0),
-                                    offset,
-                                    bytes: super::Bytes(bytes),
-                                },
-                            });
+                            operations.push(super::wire::field(key.0, *expires_at, offset, bytes));
                         }
                         continue;
                     }

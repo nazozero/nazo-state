@@ -94,10 +94,10 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
             bool,
         ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
     ) -> io::Result<R> {
-        super::observed_position(keys, observed_index)?;
         if keys.len() > MAX_WRITE_KEYS {
             return super::observed_transaction_scope(self, keys, observed_index, edit);
         }
+        super::observed_position(keys, observed_index)?;
         self.ordered_batch(keys, |batch| {
             let (source, expired) = batch.observed_entry(observed_index);
             let entries: Vec<_> = (0..keys.len())

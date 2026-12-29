@@ -35,7 +35,7 @@ impl Controls<'_> {
     }
     fn sync(&self, database: u64) {
         self.record
-            .connection_state(self.name(), self.auth.name(), database, *self.version);
+            .state(self.name(), self.auth.name(), database, *self.version, None);
     }
     pub(crate) fn command(
         &mut self,

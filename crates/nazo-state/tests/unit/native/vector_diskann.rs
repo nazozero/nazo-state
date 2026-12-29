@@ -734,7 +734,7 @@ fn flat_q8_selects_by_cosine_but_reports_and_filters_by_stored_score() {
     for dim in [2, 128] {
         let mut q = vec![0.0; dim];
         q[..2].copy_from_slice(&[1.0, 0.48]);
-        let nv = super::NativeVector::from_first(&q, dim, 8, 32, Quantization::Q8).unwrap();
+        let (nv, _) = super::NativeVector::from_first(&q, dim, 8, 32, Quantization::Q8).unwrap();
         for (name, y) in [(b"b", 0.485), (b"a", 0.484), (b"c", -1.0)] {
             let mut row = q.clone();
             row[1] = y;
@@ -925,7 +925,7 @@ fn cold_links_bound_large_m_without_starting_writer_helpers() {
     std::thread::spawn(|| {
         crate::native::vector::Linkers::new(|| panic!("a single VLINKS started the writer pool"))
             .install();
-        let nv =
+        let (nv, _) =
             super::NativeVector::from_first(&make_vec(0, 17), 17, 4096, 64, Quantization::Float)
                 .unwrap();
         for i in 0..256usize {
@@ -946,7 +946,7 @@ fn partial_graph_and_flat_prefix_contribute_to_the_same_top_k() {
     let enc = Quantization::Float;
     assert_eq!(super::flat_limit(enc, 128), 4096);
     assert_eq!(super::flat_limit(enc, 1024), 512);
-    let nv = super::NativeVector::from_first(&[1., 0.], 2, 8, 32, enc).unwrap();
+    let (nv, _) = super::NativeVector::from_first(&[1., 0.], 2, 8, 32, enc).unwrap();
     for i in 0..256u16 {
         let angle = f32::from(i) * 0.01;
         nv.vadd(&i.to_le_bytes(), &[angle.cos(), angle.sin()], None)
@@ -1010,7 +1010,7 @@ fn flat_blocks_swap_and_reuse_whole_rows() {
 fn flat_rows_migrate_once_across_overwrites_and_deletes() {
     use std::sync::atomic::Ordering;
     for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
-        let nv = super::NativeVector::from_first(&make_vec(0, 17), 17, 8, 32, enc).unwrap();
+        let (nv, _) = super::NativeVector::from_first(&make_vec(0, 17), 17, 8, 32, enc).unwrap();
         let add = |i: usize| nv.vadd(&i.to_le_bytes(), &make_vec(i, 17), None).unwrap();
         let limit = super::flat_limit(enc, 17);
         assert_eq!(limit, 4096);
@@ -1113,7 +1113,8 @@ fn float_scan_preserves_fused_lanes_and_scalar_tail() {
 fn binary_graph_matches_the_exact_scan_across_word_boundaries() {
     for dim in [64, 65, 100, 128, 129] {
         let q = make_vec(0, dim);
-        let nv = super::NativeVector::from_first(&q, dim, 8, 32, Quantization::Binary).unwrap();
+        let (nv, _) =
+            super::NativeVector::from_first(&q, dim, 8, 32, Quantization::Binary).unwrap();
         for i in 0..8 {
             nv.vadd(&[i as u8], &make_vec(i, dim), None).unwrap();
         }
@@ -1163,7 +1164,7 @@ fn binary_reranking_only_reads_the_cutoff_tie() {
 fn migrating_q8_limits_graph_candidates_but_truth_and_filters_still_scan() {
     // Encoded cosine prefers a. Rounding makes b win by stored score.
     let q = [1.0, 0.48];
-    let nv = super::NativeVector::from_first(&q, 2, 8, 32, Quantization::Q8).unwrap();
+    let (nv, _) = super::NativeVector::from_first(&q, 2, 8, 32, Quantization::Q8).unwrap();
     nv.vadd(b"flat", &[-1.0, -1.0], None).unwrap();
     nv.vadd(b"a", &[1.0, 0.484], None).unwrap();
     nv.vadd(b"b", &[1.0, 0.485], Some(br#"{"tag":"hot"}"#))
@@ -1208,7 +1209,7 @@ fn migrating_q8_limits_graph_candidates_but_truth_and_filters_still_scan() {
 #[test]
 fn binary_boundary_ties_use_query_magnitude_without_changing_scores() {
     let q = [0.25, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
-    let nv = super::NativeVector::from_first(&q, 8, 8, 32, Quantization::Binary).unwrap();
+    let (nv, _) = super::NativeVector::from_first(&q, 8, 8, 32, Quantization::Binary).unwrap();
     for i in (0..8).rev() {
         let mut v = q;
         v[i] = -v[i];
@@ -1249,7 +1250,7 @@ fn binary_boundary_ties_use_query_magnitude_without_changing_scores() {
 #[test]
 fn cold_links_keep_every_flat_member_and_release_flat_capacity() {
     for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
-        let nv = super::NativeVector::from_first(&make_vec(0, 33), 33, 8, 32, enc).unwrap();
+        let (nv, _) = super::NativeVector::from_first(&make_vec(0, 33), 33, 8, 32, enc).unwrap();
         let count = super::flat_limit(enc, 33);
         for i in 0..count {
             nv.vadd(&i.to_le_bytes(), &make_vec(i, 33), None).unwrap();
@@ -1432,7 +1433,7 @@ fn check_queued_edges(enc: Quantization) {
 #[test]
 fn first_links_publish_reciprocal_edges_and_leave_the_next_slot_free() {
     for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
-        let nv = super::NativeVector::from_first(&make_vec(0, 33), 33, 8, 32, enc).unwrap();
+        let (nv, _) = super::NativeVector::from_first(&make_vec(0, 33), 33, 8, 32, enc).unwrap();
         for i in 0..10u8 {
             nv.vadd(&[i], &make_vec(i as usize, 33), None).unwrap();
         }
@@ -1465,7 +1466,7 @@ fn first_links_publish_reciprocal_edges_and_leave_the_next_slot_free() {
 
 #[test]
 fn colliding_member_stripe_survives_growth_overwrite_and_delete() {
-    let nv =
+    let (nv, _) =
         super::NativeVector::from_first(&make_vec(0, 17), 17, 8, 32, Quantization::Q8).unwrap();
     let names: Vec<_> = (0u64..)
         .map(u64::to_le_bytes)
@@ -1645,7 +1646,7 @@ fn retired_slots_survive_bursts_larger_than_the_recycle_queue() {
 #[test]
 fn vectors_without_attributes_keep_the_attribute_table_lazy() {
     let v = [1.0, -2.0, 3.0, -4.0];
-    let nv = super::NativeVector::from_first(&v, 4, 4, 8, Quantization::Q8).unwrap();
+    let (nv, _) = super::NativeVector::from_first(&v, 4, 4, 8, Quantization::Q8).unwrap();
     nv.vadd(b"m", &v, None).unwrap();
     assert!(nv.vlinks(b"m").unwrap().unwrap()[0].is_empty());
     assert!(nv.index.get().is_none());

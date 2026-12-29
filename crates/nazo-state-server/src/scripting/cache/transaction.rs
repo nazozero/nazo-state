@@ -121,12 +121,13 @@ impl ExecCache<'_> {
             crate::resp::error(out, reason);
             return Ok(());
         }
-        self.view().command(args, out, |scripts, asynchronous| {
-            let Self::Staged(tx) = self else {
-                unreachable!("cache mutation needs exclusive EXEC admission");
-            };
-            tx.retired.borrow_mut().push((scripts, asynchronous));
-        })
+        self.view()
+            .command(args, out, Some(control), |scripts, asynchronous| {
+                let Self::Staged(tx) = self else {
+                    unreachable!("cache mutation needs exclusive EXEC admission");
+                };
+                tx.retired.borrow_mut().push((scripts, asynchronous));
+            })
     }
 
     pub(crate) fn publish(self) -> io::Result<()> {

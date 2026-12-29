@@ -157,12 +157,7 @@ pub struct TimeSeries<'a> {
     pub physical_bytes: usize,
     pub chunks: Vec<Chunk<'a>>,
 }
-fn bytes<'a>(p: &mut &'a [u8]) -> io::Result<&'a [u8]> {
-    let n = u32::from_le_bytes(take_array(p)?) as usize;
-    let (a, b) = p.split_at_checked(n).ok_or_else(corrupt)?;
-    *p = b;
-    Ok(a)
-}
+use super::packed::take as bytes;
 fn read64(p: &mut &[u8]) -> io::Result<u64> {
     Ok(u64::from_le_bytes(take_array(p)?))
 }

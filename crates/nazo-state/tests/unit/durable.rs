@@ -688,3 +688,119 @@ fn check_batch_failure(
     drop(store);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn sync_port_only_confirms_synchronized_tickets() -> io::Result<()> {
+    let dir = std::env::temp_dir().join(format!("nazo-sync-port-{}", std::process::id()));
+    let store = std::sync::Arc::new(DurableStore::open_with_shards(&dir, 2)?);
+    let port = CommitPort::new(store.clone())?;
+    #[cfg(all(target_os = "linux", not(feature = "search")))]
+    let before = store.journal.test_sync_count();
+    let (result, ticket, control) = port.turn_group(
+        &store,
+        &mut (),
+        |_| store.put(b"k", b"v", None),
+        |_, _| None,
+    );
+    result?;
+    assert!(!control && ticket != 0);
+    assert!(!port.try_commit_group(&store, ticket)?);
+    assert!(!store.journal.try_drain_local()?);
+    store.journal.complete_visible(ticket)?;
+    assert!(port.try_commit_group(&store, ticket)?);
+    #[cfg(all(target_os = "linux", not(feature = "search")))]
+    assert_eq!(store.journal.test_sync_count(), before + 1);
+    drop(port);
+    drop(store);
+    std::fs::remove_dir_all(dir)
+}
+
+#[test]
+fn recycled_put_buffers_match_postcard_across_varint_boundaries() -> io::Result<()> {
+    let prefix = crate::journal::FRAME_HEADER_LEN;
+    for size in [0, 1, 64, 127, 128, 16383, 16384] {
+        let key = vec![0xff; size];
+        let value = vec![0; size + 1];
+        for protect in [false, true] {
+            let expected = postcard::to_extend(
+                &[WalOp::Put {
+                    key: Bytes(&key),
+                    value: Bytes(&value),
+                    expires_at: None,
+                    no_evict: protect,
+                }][..],
+                vec![0; prefix],
+            )
+            .unwrap();
+            for capacity in [0, 64, expected.len() - 1, expected.len() + 64] {
+                let mut single = encode_put(&key, &value, vec![1; capacity], prefix)?;
+                set_put_frame_metadata(&mut single, protect);
+                assert_eq!(single, expected);
+                #[cfg(target_os = "linux")]
+                assert_eq!(
+                    wire::put_fields(&single, key.len(), value.len()),
+                    (key.as_slice(), value.as_slice())
+                );
+                let batch =
+                    encode_put_many(&[(&key, &value)], &[protect], vec![1; capacity], prefix)?;
+                assert_eq!(batch, expected);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn rejected_and_unwinding_edits_release_results_after_guards() -> io::Result<()> {
+    use std::{
+        cell::Cell,
+        panic::{AssertUnwindSafe, catch_unwind},
+    };
+    struct ResultDrop<'a>(&'a WriteStore, &'a Cell<usize>);
+    impl Drop for ResultDrop<'_> {
+        fn drop(&mut self) {
+            assert!(self.0.inner.write_table(0).try_read().is_some());
+            self.1.set(self.1.get() + 1);
+        }
+    }
+    let dir = std::env::temp_dir().join(format!("nazo-edits-drop-{}", std::process::id()));
+    let store = WriteStore::open_with_shards(&dir, 1)?;
+    for keys in [&[b"a".as_slice()][..], &[b"a".as_slice(), b"b"][..]] {
+        let drops = Cell::new(0);
+        let calls = Cell::new(0);
+        let refused = store.transaction_edits_with_publish(
+            keys,
+            |_| {
+                calls.set(calls.get() + 1);
+                Ok((vec![], ResultDrop(&store, &drops)))
+            },
+            || panic!("invalid publication"),
+        );
+        assert!(refused.is_err());
+        assert_eq!((calls.get(), drops.get()), (1, 1));
+        let notified = Cell::new(0);
+        let panic = catch_unwind(AssertUnwindSafe(|| {
+            store.transaction_edits_with_publish(
+                keys,
+                |_| {
+                    calls.set(calls.get() + 1);
+                    Ok((
+                        keys.iter()
+                            .map(|_| crate::TransactionEdit::Value(Change::Keep))
+                            .collect(),
+                        ResultDrop(&store, &drops),
+                    ))
+                },
+                || {
+                    notified.set(notified.get() + 1);
+                    panic!("injected publication panic")
+                },
+            )
+        }));
+        assert!(panic.is_err());
+        assert_eq!((calls.get(), drops.get(), notified.get()), (2, 2, 1));
+    }
+    drop(store);
+    std::fs::remove_dir_all(dir)
+}

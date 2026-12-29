@@ -349,11 +349,29 @@ impl<B: NativeBackend> Native<B> {
             None => self.hread_reclaim(key, fields, read.take().unwrap()),
         }
     }
+    fn visible_for_edit(&self, at: u64) -> bool {
+        at == 0 || !self.0.native_lazy_expiry_enabled() || at >= self.0.native_time_millis()
+    }
+    fn edit_target<'a>(
+        &self,
+        raw: Option<&'a [u8]>,
+        field: &[u8],
+    ) -> io::Result<(expiry::Fields<'a>, bool)> {
+        let mut map = expiry::fields(raw)?;
+        let expired = map
+            .get(field)
+            .is_some_and(|f| !self.visible_for_edit(f.expires));
+        if expired {
+            map.remove(field);
+        }
+        let recreated = expired && map.is_empty();
+        Ok((map, recreated))
+    }
     pub fn hset_nx(&self, key: &[u8], field: &[u8], value: &[u8]) -> io::Result<bool> {
         if let Some(r) = self.resident_edit(key, |h| {
-            if h.field(field).is_some_and(|(_, at)| {
-                at == 0 || !self.0.native_lazy_expiry_enabled() || at >= self.0.native_time_millis()
-            }) {
+            if h.field(field)
+                .is_some_and(|(_, at)| self.visible_for_edit(at))
+            {
                 return Ok((FieldEdits::new(), false));
             }
             Ok((
@@ -365,16 +383,7 @@ impl<B: NativeBackend> Native<B> {
         }
         self.edit_hash(key, super::WriteIntent::HashFields(&[field]), |raw| {
             if expiry::timed(raw) {
-                let mut map = expiry::fields(raw)?;
-                let mut recreated = false;
-                if self.0.native_lazy_expiry_enabled()
-                    && map
-                        .get(field)
-                        .is_some_and(|f| f.expired(self.0.native_time_millis()))
-                {
-                    map.remove(field);
-                    recreated = map.is_empty();
-                }
+                let (mut map, recreated) = self.edit_target(raw, field)?;
                 if map.contains_key(field) {
                     return Ok((Change::Keep, false, false));
                 }
@@ -397,9 +406,7 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<R> {
         let mut f = Some(edit);
         if let Some(r) = self.resident_edit(key, |h| {
-            let prev = h.field(field).filter(|&(_, at)| {
-                at == 0 || !self.0.native_lazy_expiry_enabled() || at >= self.0.native_time_millis()
-            });
+            let prev = h.field(field).filter(|&(_, at)| self.visible_for_edit(at));
             let (v, r) = f.take().unwrap()(prev.map(|f| f.0))?;
             Ok((
                 smallvec::smallvec![(
@@ -417,16 +424,7 @@ impl<B: NativeBackend> Native<B> {
                 let raw = entry.map(|e| e.value);
                 let deadline = entry.and_then(|e| e.expires_at);
                 if expiry::timed(raw) {
-                    let mut map = expiry::fields(raw)?;
-                    let mut recreated = false;
-                    if self.0.native_lazy_expiry_enabled()
-                        && map
-                            .get(field)
-                            .is_some_and(|f| f.expired(self.0.native_time_millis()))
-                    {
-                        map.remove(field);
-                        recreated = map.is_empty();
-                    }
+                    let (mut map, recreated) = self.edit_target(raw, field)?;
                     let old = map.get(field).copied();
                     let (value, result) = edit(old.map(|f| f.value))?;
                     map.insert(

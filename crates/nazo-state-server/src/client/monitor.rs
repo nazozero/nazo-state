@@ -57,8 +57,7 @@ impl Hub {
         let Some((name, metadata)) = crate::commands::acl_metadata(args) else {
             return;
         };
-        let arity = metadata.arity;
-        if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
+        if !metadata.accepts_arity(args.len()) {
             return;
         }
         if metadata.family && !name.contains('|') && !(name == "command" && args.len() == 1) {

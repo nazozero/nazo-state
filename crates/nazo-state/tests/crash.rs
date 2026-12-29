@@ -7,38 +7,19 @@
 mod redeem;
 
 use nazo_state::{Change, DurableStore};
-use std::fs;
 use std::io::{self, BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::{
-    atomic::{AtomicU64, Ordering},
-    mpsc::{self, Receiver},
-};
+use std::sync::mpsc::{self, Receiver};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 const TOKENS: usize = 128;
 const BULK_BYTES: usize = 8 * 1024 * 1024;
-static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
 
-struct Directory(PathBuf);
-
-impl Directory {
-    fn new() -> Self {
-        let parent = std::env::var_os("NAZO_TEST_DIRECTORY")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("target/crash-tests"));
-        let id = NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed);
-        Self(parent.join(format!("nazo-crash-{}-{id}", std::process::id())))
-    }
-}
-
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
 
 struct Writer {
     child: Child,

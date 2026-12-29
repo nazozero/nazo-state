@@ -2,6 +2,7 @@
 //! writer stopped after routing/role checks. No elapsed-time assertion proves
 //! ordering: either acceptance completes or the real admission gate closes.
 use super::{accept, accept_reply, packet};
+use crate::cluster::support::{node_with_bus as node, view, words};
 use crate::{
     client::pause::Admission,
     cluster::{Cluster, Manual, Node, Route, State, pending::Pending},
@@ -21,7 +22,7 @@ use std::{
     net::{SocketAddr, TcpListener},
     path::PathBuf,
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicU64, Ordering},
         mpsc,
     },
@@ -53,25 +54,6 @@ pub(super) fn reject_manager_if_armed(name: &'static str) -> io::Result<()> {
         Err(io::Error::other("injected cluster manager spawn rejection"))
     } else {
         Ok(())
-    }
-}
-
-fn node(number: u8, slots: std::ops::RangeInclusive<u16>) -> Node {
-    let mut bitmap = vec![0; 2048];
-    for slot in slots {
-        bitmap[usize::from(slot) / 8] |= 1 << (slot % 8);
-    }
-    Node {
-        id: format!("{number:040x}"),
-        shard_id: format!("{number:040x}"),
-        address: ([127, 0, 0, 1], 6379 + u16::from(number)).into(),
-        bus: 16379 + u16::from(number),
-        epoch: 1,
-        offset: 0,
-        slots: bitmap,
-        last: Instant::now(),
-        master: None,
-        failed: false,
     }
 }
 
@@ -140,7 +122,7 @@ impl Fixture {
             received: 0,
             fenced: false,
         };
-        let cluster = Arc::new(Self::view(&directory, "local", state, &shared));
+        let cluster = Arc::new(view(&directory, "local", state, &shared));
         cluster.save(&mut cluster.state.lock().unwrap()).unwrap();
         assert!(cluster.state.lock().unwrap().healthy(cluster.timeout));
         assert_eq!(slot(KEY), 0);
@@ -150,21 +132,6 @@ impl Fixture {
             cluster,
             directory,
             _upstream: upstream,
-        }
-    }
-
-    fn view(directory: &std::path::Path, name: &str, state: State, shared: &Waiters) -> Cluster {
-        Cluster {
-            links: Default::default(),
-            migration: Default::default(),
-            state: Mutex::new(state),
-            file: directory.join(format!("{name}.conf")),
-            timeout: Duration::from_secs(3600),
-            broker: shared.channels.clone(),
-            shards: shared.shards.clone(),
-            _lock: std::fs::File::create(directory.join(format!("{name}.lock"))).unwrap(),
-            primary: shared.primary.clone(),
-            follower: shared.follower.clone(),
         }
     }
 
@@ -183,7 +150,7 @@ impl Fixture {
         }
         let previous = std::mem::replace(&mut state.own, peer);
         state.nodes.insert(previous.id.clone(), previous);
-        let peer = Self::view(
+        let peer = view(
             &self.directory,
             &format!("peer-{number}"),
             state,
@@ -210,7 +177,7 @@ impl Fixture {
         let sender = state.nodes.remove(&format!("{:040x}", 3)).unwrap();
         let old = std::mem::replace(&mut state.own, sender);
         state.nodes.insert(old.id.clone(), old);
-        let peer = Self::view(&self.directory, "update-sender", state, &self.shared);
+        let peer = view(&self.directory, "update-sender", state, &self.shared);
         peer.save(&mut peer.state.lock().unwrap()).unwrap();
         assert!(peer.state.lock().unwrap().healthy(peer.timeout));
         let mut bytes = packet(&peer, 7, false).unwrap();
@@ -231,17 +198,6 @@ impl Drop for Fixture {
         let _ = self.shared.follower.configure(None);
         let _ = std::fs::remove_dir_all(&self.directory);
     }
-}
-
-fn words(parts: &[&[u8]]) -> (Vec<u8>, Vec<(usize, usize)>) {
-    let mut bytes = Vec::new();
-    let mut spans = Vec::new();
-    for part in parts {
-        let start = bytes.len();
-        bytes.extend_from_slice(part);
-        spans.push((start, bytes.len()));
-    }
-    (bytes, spans)
 }
 
 struct Observed {

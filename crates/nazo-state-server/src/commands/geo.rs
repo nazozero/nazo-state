@@ -1,6 +1,6 @@
 use super::{
-    Adapter, Args, Change, Engine, Native, RespVersion, bulk, count, float, int, integer, invalid,
-    io, resp, score,
+    Adapter, Args, Engine, Native, RespVersion, bulk, count, float, int, integer, invalid, io,
+    resp, score,
 };
 use nazo_state::native::{GeoPoint, ZAddOptions};
 mod search;
@@ -16,15 +16,8 @@ fn point(lon: &[u8], lat: &[u8]) -> io::Result<GeoPoint> {
     })
 }
 fn unit(raw: &[u8]) -> io::Result<f64> {
-    match raw.to_ascii_lowercase().as_slice() {
-        b"m" => Ok(1.),
-        b"km" => Ok(1000.),
-        b"mi" => Ok(1609.34),
-        b"ft" => Ok(0.3048),
-        _ => Err(invalid(
-            "ERR unsupported unit provided. please use M, KM, FT, MI",
-        )),
-    }
+    GeoPoint::meters_per_unit(raw)
+        .ok_or_else(|| invalid("ERR unsupported unit provided. please use M, KM, FT, MI"))
 }
 fn position(out: &mut Vec<u8>, p: GeoPoint, ver: RespVersion) {
     count(out, b'*', 2);

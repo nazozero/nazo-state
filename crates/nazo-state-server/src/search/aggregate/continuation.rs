@@ -7,28 +7,8 @@ use std::{
     io,
 };
 
-struct SavedRow {
-    values: Values,
-    visible: Vec<Vec<u8>>,
-    sequence: Option<u64>,
-}
+type SavedRow = Row<'static, Option<u64>>;
 impl SavedRow {
-    fn get(&self, name: &[u8]) -> Option<&Value<'static>> {
-        self.values
-            .iter()
-            .find(|(key, _)| key == name)
-            .map(|(_, value)| value)
-    }
-    fn insert(&mut self, name: &[u8], value: Value<'static>) {
-        if let Some((_, old)) = self.values.iter_mut().find(|(key, _)| key == name) {
-            *old = value;
-        } else {
-            self.values.push((name.to_vec(), value));
-        }
-        if !self.visible.iter().any(|key| key == name) {
-            self.visible.push(name.to_vec());
-        }
-    }
     fn size(&self) -> usize {
         self.values.capacity() * std::mem::size_of::<(Vec<u8>, Value<'static>)>()
             + self
@@ -114,13 +94,10 @@ impl Continuation {
                 }
                 Step::Load(fields) => {
                     let mut loads = Vec::with_capacity(fields.len());
-                    for (source, alias) in fields {
-                        let source = if loaded.contains(alias) {
-                            FieldSource::Existing(alias.to_vec())
-                        } else if super::query::sortable_value(schema, source) {
-                            FieldSource::Existing(source.to_vec())
-                        } else {
-                            FieldSource::Document(source.to_vec())
+                    for (source, alias, existing) in super::load_plan(schema, &loaded, &fields) {
+                        let source = match existing {
+                            Some(name) => FieldSource::Existing(name.to_vec()),
+                            None => FieldSource::Document(source.to_vec()),
                         };
                         let source_size = match &source {
                             FieldSource::Existing(name) | FieldSource::Document(name) => name.len(),
@@ -130,6 +107,8 @@ impl Continuation {
                             source,
                             alias: alias.to_vec(),
                         });
+                    }
+                    for (_, alias) in fields {
                         available.insert(alias.to_vec());
                         loaded.insert(alias.to_vec());
                     }
@@ -150,7 +129,7 @@ impl Continuation {
                     .map(|(key, value)| (key, value.into_owned()))
                     .collect(),
                 visible: row.visible,
-                sequence: row.source.hit().map(|source| source.sequence),
+                source: row.source.hit().map(|source| source.sequence),
             })
             .collect();
         // Projection needs only source kind and field definitions; do not copy
@@ -220,33 +199,51 @@ impl Continuation {
             };
             self.bytes -= row.size();
             let hit = row
-                .sequence
+                .source
                 .and_then(|sequence| index.document_by_sequence(sequence));
             if self.root {
-                if row.sequence.is_some() && hit.is_none() {
+                if row.source.is_some() && hit.is_none() {
                     continue;
                 }
                 total += 1;
             }
             for step in &mut self.steps {
+                let needs_document = match &*step {
+                    Operation::LoadAll => true,
+                    Operation::Load(fields) => fields
+                        .iter()
+                        .any(|field| matches!(field.source, FieldSource::Document(_))),
+                    _ => false,
+                };
+                let document = if needs_document && row.source.is_some() {
+                    let Some(hit) = hit.as_ref() else {
+                        total = total.saturating_sub(1);
+                        continue 'rows;
+                    };
+                    let Some(content) =
+                        crate::search::loader::load(db, id, self.schema.source, hit)?
+                    else {
+                        total = total.saturating_sub(1);
+                        continue 'rows;
+                    };
+                    Some((hit, content))
+                } else {
+                    None
+                };
                 match step {
                     Operation::Apply(expr, name, properties) => {
                         for property in properties.iter() {
-                            if !row.visible.contains(property) {
-                                row.visible.push(property.clone());
-                            }
+                            row.expose(property);
                         }
                         let value = expr
                             .evaluate(&|key| row.get(key).map(Value::borrowed))?
                             .into_owned();
                         charge(&mut charged, name.len() * 2 + value.size() + 96)?;
-                        row.insert(name, value);
+                        row.insert(name, value, true);
                     }
                     Operation::Filter(expr, properties) => {
                         for property in properties.iter() {
-                            if !row.visible.contains(property) {
-                                row.visible.push(property.clone());
-                            }
+                            row.expose(property);
                         }
                         if !expr
                             .evaluate(&|key| row.get(key).map(Value::borrowed))?
@@ -264,33 +261,13 @@ impl Continuation {
                         *remaining -= 1;
                     }
                     Operation::Load(fields) => {
-                        let needs_document = fields
-                            .iter()
-                            .any(|field| matches!(field.source, FieldSource::Document(_)));
-                        let content = if needs_document && row.sequence.is_some() {
-                            let Some(hit) = hit.as_ref() else {
-                                total = total.saturating_sub(1);
-                                continue 'rows;
-                            };
-                            let Some(content) =
-                                crate::search::loader::load(db, id, self.schema.source, hit)?
-                            else {
-                                total = total.saturating_sub(1);
-                                continue 'rows;
-                            };
-                            Some(content)
-                        } else {
-                            None
-                        };
                         for field in fields {
                             let value = match &field.source {
                                 FieldSource::Existing(name) => {
                                     row.get(name).cloned().map(super::loaded)
                                 }
                                 FieldSource::Document(name) => {
-                                    if let (Some(hit), Some(content)) =
-                                        (hit.as_ref(), content.as_ref())
-                                    {
+                                    if let Some((hit, content)) = &document {
                                         projected(
                                             &hit.with_fields(content),
                                             &self.schema,
@@ -306,22 +283,12 @@ impl Continuation {
                             };
                             if let Some(value) = value {
                                 charge(&mut charged, field.alias.len() * 2 + value.size() + 96)?;
-                                row.insert(&field.alias, value);
+                                row.insert(&field.alias, value, true);
                             }
                         }
                     }
                     Operation::LoadAll => {
-                        if row.sequence.is_some() {
-                            let Some(hit) = hit.as_ref() else {
-                                total = total.saturating_sub(1);
-                                continue 'rows;
-                            };
-                            let Some(content) =
-                                crate::search::loader::load(db, id, self.schema.source, hit)?
-                            else {
-                                total = total.saturating_sub(1);
-                                continue 'rows;
-                            };
+                        if let Some((hit, content)) = document {
                             let current = hit.with_fields(&content);
                             for (name, raw) in content.iter()? {
                                 let value =
@@ -331,7 +298,7 @@ impl Continuation {
                                             Value::Bytes(std::borrow::Cow::Owned(raw.to_vec()))
                                         });
                                 charge(&mut charged, name.len() * 2 + value.size() + 96)?;
-                                row.insert(name, value);
+                                row.insert(name, value, true);
                             }
                         }
                     }

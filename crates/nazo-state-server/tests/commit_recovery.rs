@@ -6,10 +6,7 @@ use std::{
     net::{SocketAddr, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
-    sync::{
-        atomic::{AtomicU64, Ordering},
-        mpsc,
-    },
+    sync::mpsc,
     thread,
     time::{Duration, Instant},
 };
@@ -18,33 +15,14 @@ const WRITERS: usize = 4;
 const WAVES: usize = 3;
 const WIDTHS: [usize; 4] = [4096, 16_384, 65_536, 65_537];
 
-struct Directory(PathBuf);
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
 
-impl Directory {
-    fn new() -> Self {
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let root = std::env::var_os("NAZO_TEST_DATA_ROOT")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir);
-        loop {
-            let path = root.join(format!(
-                "nazo-sync-recovery-{}-{}",
-                std::process::id(),
-                NEXT.fetch_add(1, Ordering::Relaxed),
-            ));
-            match fs::create_dir(&path) {
-                Ok(()) => return Self(path),
-                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                Err(error) => panic!("create test directory: {error}"),
-            }
-        }
-    }
-}
-
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
+fn data_directory() -> Directory {
+    std::env::var_os("NAZO_TEST_DATA_ROOT")
+        .map(PathBuf::from)
+        .map_or_else(Directory::new, Directory::in_root)
 }
 
 struct Server {
@@ -161,7 +139,7 @@ fn get(stream: &mut TcpStream, key: &[u8]) -> Vec<u8> {
 fn online_writeback_preserves_snapshot_and_suffix() {
     let payload = vec![b'x'; 64 << 10];
     for range in ["0", "4"] {
-        let dir = Directory::new();
+        let dir = data_directory();
         {
             let server = Server::with_env(
                 &dir.0,
@@ -274,7 +252,7 @@ fn concurrent_sync_values_survive_ack_and_barrier_reopen() {
     for explicit_barrier in [false, true] {
         for width in WIDTHS {
             for shared in [true, false] {
-                let directory = Directory::new();
+                let directory = data_directory();
                 let mut server = Server::start(&directory.0, mode);
                 let expected = concurrent_writes(&server, width, shared);
                 if explicit_barrier {
@@ -305,7 +283,7 @@ fn concurrent_sync_values_survive_ack_and_barrier_reopen() {
 #[test]
 fn dependent_increments_and_mixed_pipeline_survive_the_ack_cut() {
     for mode in ["always", "no"] {
-        let directory = Directory::new();
+        let directory = data_directory();
         let server = Server::start(&directory.0, mode);
         let mut writer = server.connect();
         okay(&mut writer, &[b"SET", b"seq", b"0"]);
@@ -361,7 +339,7 @@ fn dependent_increments_and_mixed_pipeline_survive_the_ack_cut() {
 
 #[test]
 fn retired_policies_are_rejected_before_opening_storage() {
-    let directory = Directory::new();
+    let directory = data_directory();
     for mode in [
         "write",
         "sync-group",
@@ -385,7 +363,7 @@ fn retired_policies_are_rejected_before_opening_storage() {
 fn wal_policy_reports_effective_ack_and_barriers_survive_process_kill() {
     for policy in ["no", "everysec", "always"] {
         for ack in ["yes", "no"] {
-            let dir = Directory::new();
+            let dir = data_directory();
             let server = Server::configured(&dir.0, policy, ack);
             let mut socket = server.connect();
             for (key, val) in [
@@ -422,7 +400,7 @@ fn wal_policy_reports_effective_ack_and_barriers_survive_process_kill() {
 
 #[test]
 fn pipelined_set_batch_preserves_watch_ttl_stats_and_recovers_after_kill() {
-    let dir = Directory::new();
+    let dir = data_directory();
     {
         let server = Server::configured(&dir.0, "everysec", "yes");
         let mut writer = server.connect();
@@ -545,7 +523,7 @@ fn pipelined_set_batch_preserves_watch_ttl_stats_and_recovers_after_kill() {
 
 #[test]
 fn sync_turns_survive_peer_reuse_and_control_barriers() {
-    let dir = Directory::new();
+    let dir = data_directory();
     let server = Server::start(&dir.0, "always");
     let mut control = server.connect();
     for round in 0..3 {
@@ -590,7 +568,7 @@ fn sync_turns_survive_peer_reuse_and_control_barriers() {
 
 #[test]
 fn sync_batch_wake_slot_reuse_and_no_early_ack() {
-    let dir = Directory::new();
+    let dir = data_directory();
     let server = Server::start(&dir.0, "always");
     // Server::start configures CONNECTION_LIMIT = 8.
     let mut conns: Vec<_> = (0..8).map(|_| server.connect()).collect();

@@ -79,7 +79,7 @@ pub(super) fn flush_with<R>(
     let _ignore = crate::client::tracking::ignore();
     engine.command_scope(|read| {
         #[cfg(feature = "search")]
-        let mut edits = nazo_state::native::search::order::flush_changes(read, selected)?;
+        let mut edits = nazo_state::native::search::order::flush_changes(read)?;
         #[cfg(not(feature = "search"))]
         let mut edits = {
             let mut edits = Vec::new();
@@ -94,7 +94,7 @@ pub(super) fn flush_with<R>(
         read.visit(&mut |physical, _| {
             let visible = match selected {
                 Some(id) => id.logical_key(physical).is_some(),
-                None => physical.first() != Some(&255) || physical.len() >= 9,
+                None => nazo_state::DatabaseId::split(physical).is_some(),
             };
             if visible {
                 edits.push((physical.to_vec(), Change::Delete.into()));

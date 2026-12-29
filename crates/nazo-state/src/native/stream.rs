@@ -437,12 +437,75 @@ pub struct StreamTrim {
     pub approximate_limit: Option<usize>,
 }
 
+impl StreamTrim {
+    fn whole(self, remaining: usize, live: usize, last: Id) -> bool {
+        match self.threshold {
+            StreamThreshold::MaxLen(n) => remaining.saturating_sub(live) >= n,
+            StreamThreshold::MinId(ms, seq) => last < (ms, seq),
+        }
+    }
+    fn stop(self, removed: usize, live: usize, whole: bool) -> bool {
+        self.approximate_limit
+            .is_some_and(|limit| !whole || limit != 0 && removed + live > limit)
+    }
+    fn reached(self, remaining: usize, id: Id) -> bool {
+        match self.threshold {
+            StreamThreshold::MaxLen(n) => remaining <= n,
+            StreamThreshold::MinId(ms, seq) => id >= (ms, seq),
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct StreamAddOptions<'a> {
     pub no_create: bool,
     pub trim: Option<StreamTrim>,
     pub policy: StreamDeletePolicy,
     pub producer: Option<StreamProducer<'a>>,
+}
+
+fn write_record(out: &mut Vec<u8>, next: Id, fields: &[(&[u8], &[u8])]) -> io::Result<()> {
+    push_id(out, next);
+    // A length prefix for the entire record permits range scans to skip
+    // unrelated entries without traversing or decoding their fields.
+    let len_at = out.len();
+    out.extend([0u8; 4]);
+    let field_count =
+        u32::try_from(fields.len()).map_err(|_| invalid("stream record too large"))?;
+    out.extend(field_count.to_le_bytes());
+    for &(f, v) in fields {
+        append(out, f)?;
+        append(out, v)?;
+    }
+    let len =
+        u32::try_from(out.len() - len_at - 4).map_err(|_| invalid("stream record too large"))?;
+    out[len_at..len_at + 4].copy_from_slice(&len.to_le_bytes());
+    Ok(())
+}
+
+enum Addition<'a> {
+    Duplicate(Id, idempotency::Registry<'a>),
+    Append(Id, Option<idempotency::Registry<'a>>),
+}
+
+fn resolve_add<'a>(
+    request: AppendId,
+    last: Id,
+    now: u64,
+    producer: Option<(&'a [u8], &'a [u8])>,
+    registry: impl FnOnce() -> io::Result<idempotency::Registry<'a>>,
+) -> io::Result<Addition<'a>> {
+    let Some((producer, token)) = producer else {
+        return Ok(Addition::Append(request.generate(last, now)?, None));
+    };
+    let mut state = registry()?;
+    if let Some(old) = state.lookup(producer, token) {
+        state.duplicates = state.duplicates.saturating_add(1);
+        return Ok(Addition::Duplicate(old, state));
+    }
+    let next = request.generate(last, now)?;
+    state.insert(producer, token, next);
+    Ok(Addition::Append(next, Some(state)))
 }
 
 fn trim(
@@ -468,24 +531,11 @@ fn trim(
     let (mut output, removed) = remove_records(meta, records, false, |id, node| {
         if current != Some(node.last) {
             current = Some(node.last);
-            if let Some(limit) = target.approximate_limit {
-                let live = node.live;
-                let trimmed = records.count - remaining;
-                stopped |= limit != 0 && trimmed + live > limit;
-                if matches!(policy, StreamDeletePolicy::KeepReferences) {
-                    stopped |= match target.threshold {
-                        StreamThreshold::MaxLen(len) => remaining.saturating_sub(live) < len,
-                        StreamThreshold::MinId(ms, seq) => node.last >= (ms, seq),
-                    };
-                }
-            }
+            let whole = !matches!(policy, StreamDeletePolicy::KeepReferences)
+                || target.whole(remaining, node.live, node.last);
+            stopped |= target.stop(records.count - remaining, node.live, whole);
         }
-        if stopped
-            || match target.threshold {
-                StreamThreshold::MaxLen(len) => remaining <= len,
-                StreamThreshold::MinId(ms, seq) => id >= (ms, seq),
-            }
-        {
+        if stopped || target.reached(remaining, id) {
             return false;
         }
         if let Some(all) = &mut state {
@@ -569,6 +619,7 @@ impl<B: NativeBackend> Native<B> {
             0
         };
         let config = self.0.native_stream_config();
+        let token = || options.producer.map(|p| p.token(fields)).transpose();
         let mut trimmed = 0;
         if (options.trim.is_none() || matches!(options.policy, StreamDeletePolicy::KeepReferences))
             && let Some(store) = self.0.native_set_store()
@@ -579,24 +630,22 @@ impl<B: NativeBackend> Native<B> {
                 &mut pages::StreamEdit {
                     trim: options.trim.map(|t| (t, &mut trimmed)),
                     action: pages::Action::Resolve(&mut |view| {
-                        let token = options.producer.map(|p| p.token(fields)).transpose()?;
-                        let mut registry = None;
-                        if let Some((producer, token)) = options.producer.zip(token.as_deref()) {
-                            let mut state = idempotency::Registry::decode(view.registry())?;
-                            if let Some(old) = state.lookup(producer.producer, token) {
-                                state.duplicates = state.duplicates.saturating_add(1);
-                                result = Some(old);
-                                let mut log = Vec::new();
-                                pages::registry_log(&mut log, &state)?;
-                                return Ok(log);
-                            }
-                            registry = Some((state, producer.producer, token));
-                        }
-                        let next = request.generate(view.last(), now)?;
-                        result = Some(next);
-                        let mut log = pages::addition(next, fields, config)?;
-                        if let Some((mut state, producer, token)) = registry {
-                            state.insert(producer, token, next);
+                        let token = token()?;
+                        let producer = options.producer.map(|p| p.producer).zip(token.as_deref());
+                        let (mut log, registry) =
+                            match resolve_add(request, view.last(), now, producer, || {
+                                idempotency::Registry::decode(view.registry())
+                            })? {
+                                Addition::Duplicate(id, state) => {
+                                    result = Some(id);
+                                    (Vec::new(), Some(state))
+                                }
+                                Addition::Append(id, state) => {
+                                    result = Some(id);
+                                    (pages::addition(id, fields, config)?, state)
+                                }
+                            };
+                        if let Some(state) = registry {
                             pages::registry_log(&mut log, &state)?;
                         }
                         Ok(log)
@@ -613,22 +662,21 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((Change::Keep.into(), None));
             }
             let (base, raw_registry) = nodes::split(pack.data)?;
-            let token = options.producer.map(|p| p.token(fields)).transpose()?;
-            let mut registry = None;
-            if let Some((producer, token)) = options.producer.zip(token.as_deref()) {
-                let mut state = if v.is_none() {
-                    idempotency::Registry::configured(config)
+            let token = token()?;
+            let producer = options.producer.map(|p| p.producer).zip(token.as_deref());
+            let (next, registry) = match resolve_add(request, meta.last, now, producer, || {
+                if v.is_none() {
+                    Ok(idempotency::Registry::configured(config))
                 } else {
-                    idempotency::Registry::decode(raw_registry)?
-                };
-                if let Some(old) = state.lookup(producer.producer, token) {
-                    state.duplicates = state.duplicates.saturating_add(1);
+                    idempotency::Registry::decode(raw_registry)
+                }
+            })? {
+                Addition::Duplicate(old, state) => {
                     let out = idempotency::replace(meta, pack, groups::split(v)?.1, &state)?;
                     return Ok((Change::set(out).into(), Some(old)));
                 }
-                registry = Some((state, producer.producer, token));
-            }
-            let next = request.generate(meta.last, now)?;
+                Addition::Append(next, state) => (next, state),
+            };
             let payload = fields
                 .iter()
                 .try_fold(0_usize, |length, (field, value)| {
@@ -676,36 +724,15 @@ impl<B: NativeBackend> Native<B> {
             if !partial {
                 out.extend_from_slice(body);
             }
-            let record_start = out.len();
-            push_id(&mut out, next);
-            // A length prefix for the entire record permits range scans to skip
-            // unrelated entries without traversing or decoding their fields.
-            let len_at = out.len();
-            out.extend([0u8; 4]);
-            let field_count =
-                u32::try_from(fields.len()).map_err(|_| invalid("stream record too large"))?;
-            out.extend(field_count.to_le_bytes());
-            for &(f, v) in fields {
-                append(&mut out, f)?;
-                append(&mut out, v)?;
-            }
-            let len = u32::try_from(out.len() - len_at - 4)
-                .map_err(|_| invalid("stream record too large"))?;
-            out[len_at..len_at + 4].copy_from_slice(&len.to_le_bytes());
-            let record_bytes = out.len() - record_start;
-            nodes::append_node(
-                &mut out,
-                layout,
-                next,
-                fields,
-                config,
-                payload,
-                record_bytes,
-            )?;
-            if let Some((mut state, producer, token)) = registry {
-                state.insert(producer, token, next);
+            write_record(&mut out, next, fields)?;
+            nodes::append_node(&mut out, layout, next, fields, config, payload, record_size)?;
+            let defaults = StreamConfig::default();
+            if let Some(state) = registry {
                 state.encode(&mut out)?;
-            } else if v.is_none() && (config.idmp_duration != 100 || config.idmp_max_size != 100) {
+            } else if v.is_none()
+                && (config.idmp_duration != defaults.idmp_duration
+                    || config.idmp_max_size != defaults.idmp_max_size)
+            {
                 idempotency::Registry::configured(config).encode(&mut out)?;
             } else {
                 let start = out.len();

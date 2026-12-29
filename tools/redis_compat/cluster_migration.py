@@ -1,4 +1,6 @@
 """Owned three-node atomic slot migration, live writes, module data and cleanup."""
+from functools import partial
+from compat_support import record_check
 import argparse
 import binascii
 from concurrent.futures import ThreadPoolExecutor
@@ -16,14 +18,8 @@ from wire import Connection
 
 
 def run(args, output):
-    checks = failures = 0
-    def check(label, actual, expected):
-        nonlocal checks, failures
-        checks += 1
-        equal = actual == expected
-        failures += not equal
-        output.write(json.dumps(dict(case=label, actual=actual, expected=expected, equal=equal))+'\n')
-        output.flush()
+    summary = dict(checks=0, failures=0)
+    check = partial(record_check, summary, output)
     modes = ['redis'] + (['nazo'] if args.nazo_server else [])
     for mode in modes:
       with TemporaryDirectory() as temporary, ExitStack() as stack:
@@ -45,7 +41,7 @@ def run(args, output):
         assert created.returncode == 0, created.stdout.decode()
         wait_for(lambda: all('cluster_state:ok' in plain(c.request('CLUSTER', 'INFO')) for c in clients))
         ids = [plain(c.request('CLUSTER', 'MYID')) for c in clients]
-        check(mode+'/empty status', clients[0].request('CLUSTER', 'MIGRATION', 'STATUS', 'ALL'), ['*', []])
+        check(mode+'/empty status', actual=clients[0].request('CLUSTER', 'MIGRATION', 'STATUS', 'ALL'), expected=['*', []])
         for sequence, (source, dest) in enumerate([(0, 2), (2, 1)]):
             if sequence == 0:
                 tag = next(f'asm-{i}' for i in range(10000) if binascii.crc_hqx(f'asm-{i}'.encode(), 0)&16383 < 5461)
@@ -61,7 +57,7 @@ def run(args, output):
                          ('BLESS', 'SET', key+'string', 'NO-EVICT'), ('PEXPIRE', key+'string', 120000)]
                 for command in setup:
                     reply = clients[source].request(*command)
-                    check(mode+'/setup/'+command[0], reply[0] == '-', False)
+                    check(mode+'/setup/'+command[0], actual=reply[0] == '-', expected=False)
             # A subsequent import must start from the new owner's epoch.
             # Bus publication and observation by a third node are asynchronous.
             if sequence:
@@ -70,7 +66,7 @@ def run(args, output):
             before = clients[source].request('GET', key+'counter')
             baseline = int(plain(before))
             migration = clients[dest].request('CLUSTER', 'MIGRATION', 'IMPORT', slot, slot)
-            check(f'{mode}/{sequence}/task id', migration[0] == '$' and len(plain(migration)) == 40, True)
+            check(f'{mode}/{sequence}/task id', actual=migration[0] == '$' and len(plain(migration)) == 40, expected=True)
             if migration[0] != '$':
                 continue
             task = plain(migration)
@@ -103,13 +99,13 @@ def run(args, output):
                         raise AssertionError(status)
                     time.sleep(.02)
                 output.write(json.dumps(dict(case=f'{mode}/{sequence}/raw status', states=states))+'\n')
-                check(f'{mode}/{sequence}/complete', status['state'], 'completed')
+                check(f'{mode}/{sequence}/complete', actual=status['state'], expected='completed')
                 writer.result(20)
             wait_for(lambda: clients[dest].request('GET', key+'counter')[0] == '$')
-            check(f'{mode}/{sequence}/counter', plain(clients[dest].request('GET', key+'counter')), str(baseline+100))
-            check(f'{mode}/{sequence}/source redirect', clients[source].request('GET', key+'counter'), ['-',f'MOVED {slot} 127.0.0.1:{ports[dest]}'])
+            check(f'{mode}/{sequence}/counter', actual=plain(clients[dest].request('GET', key+'counter')), expected=str(baseline+100))
+            check(f'{mode}/{sequence}/source redirect', actual=clients[source].request('GET', key+'counter'), expected=['-',f'MOVED {slot} 127.0.0.1:{ports[dest]}'])
             wait_for(lambda: plain(clients[source].request('CLUSTER', 'COUNTKEYSINSLOT', slot)) == 0)
-            check(f'{mode}/{sequence}/source trimmed', plain(clients[source].request('CLUSTER', 'COUNTKEYSINSLOT', slot)), 0)
+            check(f'{mode}/{sequence}/source trimmed', actual=plain(clients[source].request('CLUSTER', 'COUNTKEYSINSLOT', slot)), expected=0)
             queries = [(('LRANGE', key+'list', 0, -1), ['a','b','c']),
                        (('HGETALL', key+'hash'), ['f','v']), (('SCARD', key+'set'), 2),
                        (('ZRANGE', key+'zset', 0, -1, 'WITHSCORES'), ['member','1.5']),
@@ -117,11 +113,11 @@ def run(args, output):
                        (('TS.GET', key+'ts'), [5,'7']), (('BF.EXISTS', key+'bf', 'present'), 1),
                        (('VCARD', key+'vector'), 1), (('BLESS', 'GET', key+'string'), ['NO-EVICT'])]
             for query, expected in queries:
-                check(f'{mode}/{sequence}/'+query[0], plain(clients[dest].request(*query)), expected)
+                check(f'{mode}/{sequence}/'+query[0], actual=plain(clients[dest].request(*query)), expected=expected)
             ttl = plain(clients[dest].request('PTTL', key+'string'))
-            check(f'{mode}/{sequence}/absolute ttl preserved', 0 < ttl <= 120000, True)
-            check(f'{mode}/{sequence}/completed cancel', clients[dest].request('CLUSTER', 'MIGRATION', 'CANCEL', 'ID', task), [':','0'])
-    return dict(checks=checks, failures=failures)
+            check(f'{mode}/{sequence}/absolute ttl preserved', actual=0 < ttl <= 120000, expected=True)
+            check(f'{mode}/{sequence}/completed cancel', actual=clients[dest].request('CLUSTER', 'MIGRATION', 'CANCEL', 'ID', task), expected=[':','0'])
+    return summary
 
 
 if __name__ == '__main__':

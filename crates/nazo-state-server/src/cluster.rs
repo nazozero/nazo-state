@@ -21,6 +21,9 @@ mod promotion_tests;
 #[path = "../tests/unit/cluster/slot_tests.rs"]
 mod slot_tests;
 mod stats;
+#[cfg(test)]
+#[path = "../tests/support/cluster.rs"]
+mod support;
 mod transfer;
 mod trim;
 #[cfg(any(feature = "search", feature = "timeseries"))]
@@ -201,13 +204,6 @@ fn owns(node: &Node, slot: u16) -> bool {
     node.slots[usize::from(slot) / 8] & (1 << (slot % 8)) != 0
 }
 use crate::resp::array;
-fn map(out: &mut Vec<u8>, v: RespVersion, n: usize) {
-    if v == RespVersion::Resp3 {
-        out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'%', n as i64));
-    } else {
-        array(out, n * 2);
-    }
-}
 fn fail(out: &mut Vec<u8>, msg: &str) {
     out.extend_from_slice(b"-ERR ");
     resp::error(out, msg);
@@ -694,7 +690,7 @@ impl Cluster {
             resp::error(out, CLUSTER_DOWN);
             return;
         }
-        map(out, v, 3);
+        resp::map_header(out, 3, v);
         out.extend_from_slice(b"+num_partitions\r\n");
         resp::int(out, shards.len() as i64);
         out.extend_from_slice(b"+cluster_type\r\n+redis_oss\r\n+shards\r\n");
@@ -705,7 +701,7 @@ impl Cluster {
             } else {
                 &state.nodes[&id]
             };
-            map(out, v, 4);
+            resp::map_header(out, 4, v);
             out.extend_from_slice(b"+slots\r\n");
             array(out, slots.len());
             for slot in slots {
@@ -808,7 +804,7 @@ impl Cluster {
         if self.defer_save() {
             return Ok(());
         }
-        pending::PreparedConfig::new(&self.file, state).and_then(|mut prepared| prepared.publish())
+        pending::prepare_config(&self.file, state)?.publish()
     }
     fn save(&self, state: &mut State) -> io::Result<()> {
         state.check_persistence()?;
@@ -1146,7 +1142,7 @@ impl Cluster {
                     .into_iter()
                     .filter(|(_, _, id)| id == &master.id)
                     .collect::<Vec<_>>();
-                map(out, v, 2);
+                resp::map_header(out, 2, v);
                 resp::bulk(out, Some(b"slots"));
                 array(out, ranges.len() * 2);
                 for (a, b, _) in ranges {
@@ -1162,7 +1158,7 @@ impl Cluster {
                     .collect::<Vec<_>>();
                 array(out, nodes.len());
                 for node in nodes {
-                    map(out, v, 7);
+                    resp::map_header(out, 7, v);
                     for (k, value) in [
                         (b"id".as_slice(), node.id.clone()),
                         (b"ip", node.address.ip().to_string()),

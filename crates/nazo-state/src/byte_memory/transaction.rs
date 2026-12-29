@@ -228,12 +228,14 @@ impl ByteStore {
         if n == 0 {
             return Ok(0);
         }
-        #[cfg(feature = "search")]
-        let check_search = self.search.generation() != 0;
         let (h0, s0) = self.write_route(entries[0].0);
         let mut guards: SmallVec<[(usize, super::TableWrite<'_>); 16]> = SmallVec::new();
         let mut routes: SmallVec<[(u64, usize); 16]> = SmallVec::new();
         guards.push((s0, self.shards[s0].table.write()));
+        // Catalog installation locks all shards. Sample only after acquiring
+        // the first guard, which pins this generation through publication.
+        #[cfg(feature = "search")]
+        let check_search = self.search.generation() != 0;
         #[cfg(feature = "search")]
         if check_search && self.search.matches(entries[0].0) {
             return Ok(0);
@@ -507,6 +509,13 @@ impl ByteStore {
             }
             _ => {}
         }
+        let put = |table: &mut Table, value: W, expires_at| {
+            if W::OWNS_BUFFER {
+                table.put_owned(&self.hash, hash, bucket, key, value.into(), expires_at)
+            } else {
+                table.put(&self.hash, hash, bucket, key, value.as_ref(), expires_at)
+            }
+        };
         match change {
             RowChange::ContainerDelta(d) => {
                 self.apply_container(table, (hash, shard), key, bucket, &d)
@@ -538,11 +547,7 @@ impl ByteStore {
                 no_evict,
                 access,
             } => {
-                let old = if W::OWNS_BUFFER {
-                    table.put_owned(&self.hash, hash, bucket, key, value.into(), expires_at)
-                } else {
-                    table.put(&self.hash, hash, bucket, key, value.as_ref(), expires_at)
-                };
+                let old = put(table, value, expires_at);
                 let destination = table.find(hash, key).unwrap();
                 table.set_no_evict(destination, no_evict);
                 if let Some(word) = access.word() {
@@ -584,11 +589,7 @@ impl ByteStore {
                 Ok(bucket.and_then(|b| table.remove(b)))
             }
             RowChange::Value(Change::Put { value, expires_at }) => {
-                let old = if W::OWNS_BUFFER {
-                    table.put_owned(&self.hash, hash, bucket, key, value.into(), expires_at)
-                } else {
-                    table.put(&self.hash, hash, bucket, key, value.as_ref(), expires_at)
-                };
+                let old = put(table, value, expires_at);
                 self.note(&self.shards[shard], key, expires_at);
                 Ok(old)
             }
@@ -639,7 +640,6 @@ impl ByteStore {
     where
         C: AsRef<[T]> + IntoIterator<Item = T>,
     {
-        let _reclaim = super::access::ReclaimOnExit(self);
         // Erase callback, publication hook and result type so the locking and
         // publication kernel is monomorphized per change container, not per caller.
         let mut result = None;
@@ -651,24 +651,23 @@ impl ByteStore {
             Ok((changes, ()))
         };
         let mut publish = || published.take().unwrap()();
-        self.try_transaction_observed_core(
-            keys,
-            &mut edit as &mut TransactionCallback<'_, C>,
-            &mut publish as &mut dyn FnMut(),
-        )?;
+        self.try_transaction_observed_core(keys, &mut edit, &mut publish)?;
         Ok(result.unwrap())
     }
 
+    // Already-erased durable edits can enter here without wrapping their
+    // publication callback or storing another result of type ().
     #[inline(never)]
-    fn try_transaction_observed_core<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
+    pub(crate) fn try_transaction_observed_core<C, W: OwnedBytes, T: Into<RowChange<W>>>(
         &self,
         keys: &[&[u8]],
-        f: impl FnOnce(&[Option<EntryRef<'_, [u8]>>], u64) -> io::Result<(C, R)>,
-        published: impl FnOnce(),
-    ) -> io::Result<R>
+        f: &mut TransactionCallback<'_, C>,
+        published: &mut dyn FnMut(),
+    ) -> io::Result<()>
     where
         C: AsRef<[T]> + IntoIterator<Item = T>,
     {
+        let _reclaim = super::access::ReclaimOnExit(self);
         if let [a, b] = keys {
             return self.try_pair([a, b], f, published);
         }

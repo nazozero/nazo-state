@@ -187,8 +187,12 @@ impl ByteStore {
         }
 
         let target_dim = opt.reduce.unwrap_or(vector.len());
-        let nv = NativeVector::from_first(vector, target_dim, opt.m, opt.ef, opt.quantization)?;
-        let added = apply(&nv, None, false)?;
+        let (nv, first) =
+            NativeVector::from_first(vector, target_dim, opt.m, opt.ef, opt.quantization)?;
+        commit_wal(None, false)?;
+        let added = nv
+            .add_encoded(member, first, opt.attr)
+            .inspect_err(on_post_wal_err)?;
         table.touch(key);
         self.install_vector_locked(&mut table, hash, key, nv, None, false);
         Ok(Some(added))
@@ -344,7 +348,7 @@ impl ByteStore {
                     .iter()
                     .map(|&c| f32::from_le_bytes(c))
                     .collect();
-                let nv = if let Some(bucket) = table.find(hash, key)
+                if let Some(bucket) = table.find(hash, key)
                     && let Some(rv) = table.resident_vector(bucket)
                 {
                     let nv = rv.inner.clone();
@@ -352,20 +356,12 @@ impl ByteStore {
                     table.set_deadline(bucket, deadline);
                     self.note(&self.shards[shard], key, deadline);
                     table.set_no_evict(bucket, no_evict);
-                    nv
+                    nv.vadd(member, &vec, attr)?;
                 } else {
-                    let nv = NativeVector::from_first(&vec, dim, m, ef, enc)?;
-                    self.install_vector_locked(
-                        &mut table,
-                        hash,
-                        key,
-                        nv.clone(),
-                        deadline,
-                        no_evict,
-                    );
-                    nv
-                };
-                let _ = nv.vadd(member, &vec, attr)?;
+                    let (nv, first) = NativeVector::from_first(&vec, dim, m, ef, enc)?;
+                    nv.add_encoded(member, first, attr)?;
+                    self.install_vector_locked(&mut table, hash, key, nv, deadline, no_evict);
+                }
             }
             2 => {
                 if let Some(bucket) = table.find(hash, key)

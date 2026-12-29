@@ -1009,3 +1009,54 @@ fn ordered_names_disambiguate_zero_padding_and_prefixes_across_leaves() -> io::R
     assert_eq!(db.zrange_withscores(b"z", 0, -1)?, expected);
     Ok(())
 }
+
+#[test]
+fn lcs_length_matches_traceback_and_keeps_memory_admission() -> io::Result<()> {
+    for (first, second) in [
+        (b"".as_slice(), b"abcd".as_slice()),
+        (b"abc", b""),
+        (b"abc", b"abc"),
+        (b"ababc", b"bcaba"),
+        (b"aaab", b"baaa"),
+    ] {
+        let full = longest_common_subsequence(first, second, LcsOptions::default())?;
+        let mut options = LcsOptions {
+            length_only: true,
+            max_temporary_bytes: (first.len() + 1) * (second.len() + 1) * 4,
+            ..Default::default()
+        };
+        let len = longest_common_subsequence(first, second, options)?;
+        assert_eq!(len.length, full.sequence.len());
+        assert!(len.sequence.is_empty() && len.matches.is_empty());
+        options.max_temporary_bytes -= 1;
+        assert!(longest_common_subsequence(first, second, options).is_err());
+    }
+    Ok(())
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn time_series_aggregate_agrees_with_rules_across_overflow_and_gaps() -> io::Result<()> {
+    use timeseries::{
+        aggregate::{aggregate_samples, aggregate_values, weighted_average},
+        context::Context,
+    };
+    let values = [(0, f64::MAX), (2, f64::NAN), (3, f64::MAX)];
+    assert_eq!(aggregate_samples(b"avg", &values), f64::MAX);
+    assert_eq!(aggregate_values(b"count", values.iter().map(|s| s.1)), 2.);
+    assert!(aggregate_values(b"sum", [f64::NAN].into_iter()).is_nan());
+    let rows = [(0, 0.), (1, f64::NAN), (4, 4.), (6, f64::NAN), (8, 0.)];
+    for op in [b"avg".as_slice(), b"std.p", b"std.s", b"var.p", b"var.s"] {
+        let mut rule = Context::new(op)?;
+        for &sample in &rows {
+            if Context::accepts(op, sample.1) {
+                rule.append(op, sample);
+            }
+        }
+        assert_eq!(aggregate_samples(op, &rows), rule.value(op));
+    }
+    assert_eq!(weighted_average(&rows, 2, 3, 2, 6), 3.);
+    assert_eq!(weighted_average(&rows, 1, 2, 1, 3), 2.);
+    assert_eq!(weighted_average(&rows, 1, 2, 2, 2), 2.);
+    Ok(())
+}

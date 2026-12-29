@@ -4,8 +4,8 @@
 use super::ScopeEntry;
 use super::{
     Arc, Batch, Bucket, ByteStore, Container, ContainerDelta, Directory, Effects, HashBytes,
-    INITIAL_ITEMS, Instant, MAX_ITEMS, MemberTimes, Payload, ResidentEdit, SHORT_KEY, Storage,
-    Table, Totals, compare_name, io, locate_name, prefix, search_leaf,
+    INITIAL_ITEMS, Instant, MAX_ITEMS, MemberTimes, ResidentEdit, Table, Totals, compare_name, io,
+    locate_name, prefix, search_leaf,
 };
 use crate::native::ordered::{STRIDE, index_size};
 pub type NativeHash = Directory<HashLeaf>;
@@ -568,38 +568,10 @@ impl io::Write for Verify<'_> {
     }
 }
 impl Table {
-    pub(in crate::byte_memory) fn is_container(&self, b: Bucket) -> bool {
-        match b {
-            Bucket::Short(_) => false,
-            Bucket::Heap(i) => self
-                .heap
-                .rows
-                .get_bucket(i)
-                .is_some_and(|r| matches!(r.body.data, Payload::Native(_))),
-            Bucket::Long(i) => self
-                .long
-                .rows
-                .get_bucket(i)
-                .is_some_and(|r| matches!(r.body.bytes, Payload::Native(_))),
-        }
-    }
     pub(in crate::byte_memory) fn resident_hash(&self, b: Bucket) -> Option<&NativeHash> {
-        match b {
-            Bucket::Short(_) => None,
-            Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Hash(h) => Some(h),
-                    _ => None,
-                },
-                _ => None,
-            },
-            Bucket::Long(i) => match &self.long.rows.get_bucket(i)?.body.bytes {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Hash(h) => Some(h),
-                    _ => None,
-                },
-                _ => None,
-            },
+        match self.container(b)? {
+            Container::Hash(base) => Some(base),
+            _ => None,
         }
     }
 }
@@ -782,30 +754,16 @@ impl ByteStore {
         use crate::native::HashSource;
         let h = self.hash.hash_bytes(key);
         let t = self.shards[self.shard_id(h)].table.read();
-        if key.len() <= SHORT_KEY
-            && !t.short.is_empty()
-            && let Some(v) = t.short.lookup(h, key, Instant::now)
-        {
-            return Some(f(HashSource::Bytes(v)));
-        }
-        let b = if key.len() > SHORT_KEY {
-            Bucket::Long(t.long.find(h, key)?)
-        } else {
-            Bucket::Heap(t.heap.find(h, key)?)
-        };
-        if t.set_deadline_at(b).is_some_and(|at| at <= Instant::now()) {
-            return None;
-        }
-        t.observe_set(b);
-        if let Some(s) = t.resident_hash(b) {
-            return Some(f(HashSource::Resident(s)));
-        }
-        let raw = match b {
-            Bucket::Heap(i) => t.heap.rows.get_bucket(i)?.body.value(),
-            Bucket::Long(i) => t.long.rows.get_bucket(i)?.body.value(),
-            _ => unreachable!(),
-        };
-        Some(f(HashSource::Bytes(raw)))
+        t.read_container(
+            h,
+            key,
+            |c| match c {
+                Container::Hash(base) => Some(HashSource::Resident(base)),
+                _ => None,
+            },
+            HashSource::Bytes,
+        )
+        .map(f)
     }
     // A Memory write has no failure point after validation. Reuse the
     // position under the same guard, without constructing an owned WAL edit.
@@ -1090,10 +1048,7 @@ impl ByteStore {
         let (hash, id) = self.write_route(key);
         let mut t = self.shards[id].table.get_mut();
         let invalid = || io::Error::new(io::ErrorKind::InvalidData, "hash predecessor mismatch");
-        let b = t.find(hash, key).ok_or_else(invalid)?;
-        if t.set_deadline_at(b) != at {
-            return Err(invalid());
-        }
+        let b = t.delta_predecessor(hash, key, at).ok_or_else(invalid)?;
         if t.resident_hash(b).is_none() {
             let Some(h) = t.prepare_hash_min(b, key, &self.totals, HASH_REDO) else {
                 return Ok(false);
@@ -1108,15 +1063,6 @@ impl ByteStore {
         t.set_no_evict(b, protect);
         Ok(true)
     }
-}
-
-#[cfg(feature = "persistence")]
-pub(crate) struct HashGroup<'a> {
-    pub ops: &'a FieldEdits,
-    pub before: usize,
-    pub after: usize,
-    pub deadline: Option<Instant>,
-    pub protected: bool,
 }
 
 type Changes = std::collections::BTreeMap<Vec<u8>, FieldState>;

@@ -1,9 +1,13 @@
 #[cfg(feature = "fixed-clock")]
 use super::Change;
+use super::wire;
 use super::{
     Bytes, EntryRef, Operation, PersistentStore, Serialize, WalOp, can_shorten_deadline,
     codec_error, encode_put, invalid, io, put_operation, set_put_frame_metadata,
 };
+use crate::byte_memory::Effects;
+#[cfg(feature = "vector")]
+use crate::native::vector::diskann_store::VectorTxOp;
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(super) fn append_transaction_edits<'a>(
@@ -15,7 +19,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             ),
         >,
     ) -> io::Result<()> {
-        let edits: smallvec::SmallVec<[_; 2]> = edits.collect();
+        let edits: smallvec::SmallVec<[_; 2]> = edits
+            .filter(|(_, edit)| !matches!(edit, crate::TransactionEdit::Patch { patch, .. } if patch.is_empty()))
+            .collect();
         // Relative deadline clocks cannot prove the predecessor survives every
         // restart time. Also bound repeated key/span overhead: a long key with
         // many tiny patches must not cost more WAL bytes than its full image.
@@ -50,14 +56,18 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(feature = "vector")]
         for ((_, _), edit) in edits.iter() {
             if let crate::TransactionEdit::ContainerDelta(d) = edit
-                && let Some((vops, dim, m, ef, enc, ..)) = d.vector_ops()
+                && let Effects::Vector {
+                    ops: vops,
+                    dim,
+                    m,
+                    ef,
+                    enc,
+                    ..
+                } = &d.effects
             {
                 for vop in vops {
-                    if let crate::native::vector::diskann_store::VectorTxOp::Add {
-                        vector, ..
-                    } = vop
-                    {
-                        let b = super::wire::vector_payload(vector, dim, m, ef, enc)?;
+                    if let VectorTxOp::Add { vector, .. } = vop {
+                        let b = wire::vector_payload(vector, *dim, *m, *ef, *enc)?;
                         owned_vbytes.push(b);
                     }
                 }
@@ -65,118 +75,108 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
         let mut operations = smallvec::SmallVec::<[WalOp<'_>; 2]>::new();
         #[cfg(feature = "vector")]
-        let mut vb_idx = 0usize;
+        let mut payloads = owned_vbytes.iter();
         for (index, ((key, row), edit)) in edits.into_iter().enumerate() {
             let op = match edit {
                 crate::TransactionEdit::ContainerDelta(d) => {
-                    #[cfg(feature = "vector")]
-                    if let Some((vops, .., reset, at, protect)) = d.vector_ops() {
-                        if reset {
-                            operations.push(Operation::Delete { key: Bytes(key) });
-                        }
-                        let expires_at = match at {
-                            None => None,
-                            Some(deadline) => {
-                                let (wall, mono) = times()?;
-                                super::absolute_deadline(Some(deadline), wall, mono)?
+                    let (before, at, protect) = (d.len, d.deadline, d.protected);
+                    let renew = |expires_at| {
+                        d.renewal().map(|(value_len, no_evict)| Operation::Renew {
+                            key: Bytes(key),
+                            value_len,
+                            expires_at,
+                            no_evict,
+                        })
+                    };
+                    match &d.effects {
+                        #[cfg(feature = "vector")]
+                        Effects::Vector { ops, reset, .. } => {
+                            if *reset {
+                                operations.push(Operation::Delete { key: Bytes(key) });
                             }
-                        };
-                        // Renew an expired predecessor before replaying member changes.
-                        if let Some((value_len, no_evict)) = d.renewal() {
-                            operations.push(Operation::Renew {
-                                key: Bytes(key),
-                                value_len,
-                                expires_at,
-                                no_evict,
-                            });
-                        }
-                        for vop in vops {
-                            match vop {
-                                crate::native::vector::diskann_store::VectorTxOp::Add {
-                                    member,
-                                    attr,
-                                    ..
-                                } => {
-                                    let vb = owned_vbytes[vb_idx].as_slice();
-                                    vb_idx += 1;
-                                    operations.push(Operation::VectorDelta {
-                                        key: Bytes(key),
-                                        op: 1,
-                                        member: Bytes(member),
-                                        vector: Bytes(vb),
-                                        attr: attr.as_deref().map(Bytes),
-                                        expires_at,
-                                        no_evict: protect,
-                                    });
-                                }
-                                crate::native::vector::diskann_store::VectorTxOp::Rem {
-                                    member,
-                                } => {
-                                    operations.push(Operation::VectorDelta {
-                                        key: Bytes(key),
-                                        op: 2,
-                                        member: Bytes(member),
-                                        vector: Bytes(&[]),
-                                        attr: None,
-                                        expires_at,
-                                        no_evict: protect,
-                                    });
-                                }
-                                crate::native::vector::diskann_store::VectorTxOp::SetAttr {
-                                    member,
-                                    attr,
-                                } => {
-                                    operations.push(Operation::VectorDelta {
-                                        key: Bytes(key),
-                                        op: 3,
-                                        member: Bytes(member),
-                                        vector: Bytes(&[]),
-                                        attr: Some(Bytes(attr)),
-                                        expires_at,
-                                        no_evict: protect,
-                                    });
-                                }
+                            let expires_at = wire::vector_deadline(at, &mut times)?;
+                            operations.extend(renew(expires_at));
+                            for op in ops {
+                                let (member, vector, attr) = match op {
+                                    VectorTxOp::Add { member, attr, .. } => (
+                                        member,
+                                        Some(payloads.next().unwrap().as_slice()),
+                                        attr.as_deref(),
+                                    ),
+                                    VectorTxOp::Rem { member } => (member, None, None),
+                                    VectorTxOp::SetAttr { member, attr } => {
+                                        (member, None, Some(attr.as_ref()))
+                                    }
+                                };
+                                operations.push(wire::vector_delta(
+                                    key, member, vector, attr, expires_at, protect,
+                                ));
                             }
                         }
-                        continue;
-                    }
-                    if let Some((ops, before, after, at, protect)) = d.sequences() {
-                        if !ops.is_empty() {
-                            operations.push(
-                                self.sequence_operation(key, ops, before, after, at, protect)?,
-                            )
+                        Effects::Sequence(p) => {
+                            if !p.log().is_empty() {
+                                operations.push(self.sequence_operation(
+                                    key,
+                                    p.log(),
+                                    before,
+                                    p.len(),
+                                    at,
+                                    protect,
+                                )?);
+                            }
                         }
-                        continue;
-                    }
-                    if let Some((ops, before, after, at, protect)) = d.scores() {
-                        if !ops.is_empty() {
-                            operations
-                                .push(self.score_operation(key, ops, before, after, at, protect)?)
+                        Effects::Scores { ops, after, .. } => {
+                            if !ops.is_empty() {
+                                operations.push(
+                                    self.score_operation(key, ops, before, *after, at, protect)?,
+                                );
+                            }
                         }
-                        continue;
-                    }
-                    if let Some(g) = d.fields() {
-                        if !g.ops.is_empty() {
-                            operations.push(self.hash_operation(
-                                key,
-                                g.ops,
-                                g.before,
-                                g.after,
-                                g.deadline,
-                                g.protected,
-                            )?)
+                        Effects::Fields { ops, after, .. } => {
+                            if !ops.is_empty() {
+                                operations.push(
+                                    self.hash_operation(key, ops, before, *after, at, protect)?,
+                                );
+                            }
                         }
-                        continue;
+                        Effects::Members(ops) => {
+                            if ops.is_empty() && d.renewal().is_none() {
+                                continue;
+                            }
+                            let wire::Deadline::Live(expires_at) =
+                                wire::write_deadline(at, &mut times)?
+                            else {
+                                operations.push(Operation::Delete { key: Bytes(key) });
+                                continue;
+                            };
+                            // Renew before applying any member effects in this frame.
+                            operations.extend(renew(expires_at));
+                            if d.timed && !ops.is_empty() {
+                                operations.push(Operation::SetDelta {
+                                    key: Bytes(key),
+                                    prior: Some(before),
+                                    len: ops.last().unwrap().borrowed().after,
+                                    expires_at,
+                                    no_evict: protect,
+                                    edits: ops
+                                        .iter()
+                                        .map(|op| {
+                                            let e = op.borrowed();
+                                            (Bytes(e.member), e.state.stamp())
+                                        })
+                                        .collect(),
+                                });
+                            } else {
+                                operations.extend(
+                                    ops.iter()
+                                        .map(|op| wire::member(key, &op.borrowed(), expires_at)),
+                                );
+                            }
+                        }
                     }
-                    let mut ops = Vec::new();
-                    self.log_members(&mut ops, std::slice::from_ref(&d.group(key)))?;
-                    operations.extend(ops);
                     continue;
                 }
                 crate::TransactionEdit::Patch { patch, .. } => {
-                    if patch.is_empty() {
-                        continue;
-                    }
                     let row = row.expect("validated live patch predecessor");
                     if images.peek().is_some_and(|(i, _)| *i == index) {
                         let (_, value) = images.next().unwrap();
@@ -188,19 +188,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         let template = put_operation(key, row.value, row.expires_at, &mut times)?;
                         if let Operation::Put { expires_at, .. } = template {
                             operations.extend(patch.segments().map(|(offset, bytes)| {
-                                match expires_at {
-                                    Some(expires_at) => Operation::TimedField {
-                                        key: Bytes(key),
-                                        offset,
-                                        expires_at,
-                                        bytes: Bytes(bytes),
-                                    },
-                                    None => Operation::Field {
-                                        key: Bytes(key),
-                                        offset,
-                                        bytes: Bytes(bytes),
-                                    },
-                                }
+                                wire::field(key, expires_at, offset, bytes)
                             }));
                             None
                         } else {

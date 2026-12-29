@@ -1,4 +1,4 @@
-use super::wire::{Deadline, write_deadline};
+use super::wire::{Deadline, delta_deadline, write_deadline};
 use super::{Bytes, Instant, Operation, PersistentStore, WalOp, invalid};
 use crate::{ByteStore, byte_memory::MemberEdit};
 use std::io;
@@ -14,10 +14,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         protect: bool,
     ) -> io::Result<WalOp<'a>> {
         let key = Bytes(key);
-        if after == 0 {
-            return Ok(Operation::Delete { key });
-        }
-        let Deadline::Live(expires_at) = write_deadline(at, || self.times())? else {
+        let Deadline::Live(expires_at) = delta_deadline(after, at, || self.times())? else {
             return Ok(Operation::Delete { key });
         };
         Ok(Operation::SequenceDelta {
@@ -28,60 +25,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             expires_at,
             no_evict: protect,
         })
-    }
-    pub(super) fn log_members<'a>(
-        &self,
-        ops: &mut Vec<super::WalOp<'a>>,
-        groups: &[crate::byte_memory::MemberGroup<'a>],
-    ) -> io::Result<()> {
-        for group in groups {
-            let (key, edits, deadline, timed) =
-                (group.key, &group.edits, group.deadline, group.timed);
-            if edits.is_empty() && group.renew.is_none() {
-                continue;
-            }
-            let Deadline::Live(expires_at) = write_deadline(deadline, || self.times())? else {
-                ops.push(Operation::Delete { key: Bytes(key) });
-                continue;
-            };
-            // Replay may already have discarded the old, now expired
-            // predecessor. Ordinary recovery resolves Renew before any
-            // following member effects in this same atomic frame.
-            if let Some((value_len, no_evict)) = group.renew {
-                ops.push(Operation::Renew {
-                    key: Bytes(key),
-                    value_len,
-                    expires_at,
-                    no_evict,
-                });
-            }
-            if edits.is_empty() {
-                continue;
-            }
-            if let Some(no_evict) = timed {
-                ops.push(Operation::SetDelta {
-                    key: Bytes(key),
-                    prior: Some(edits[0].before),
-                    len: edits.last().unwrap().after,
-                    expires_at,
-                    no_evict,
-                    edits: edits
-                        .iter()
-                        .map(|e| (Bytes(e.member), e.state.stamp()))
-                        .collect(),
-                });
-                continue;
-            }
-            ops.extend(edits.iter().map(|op| Operation::SetMember {
-                key: Bytes(key),
-                member: Bytes(op.member),
-                add: op.state.live(),
-                before: op.before,
-                after: op.after,
-                expires_at,
-            }));
-        }
-        Ok(())
     }
     fn append_members(
         &self,
@@ -94,14 +37,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         };
         let records: smallvec::SmallVec<[_; 1]> = delta
             .iter()
-            .map(|op| Operation::SetMember {
-                key: Bytes(key),
-                member: Bytes(op.member),
-                add: op.state.live(),
-                before: op.before,
-                after: op.after,
-                expires_at,
-            })
+            .map(|op| super::wire::member(key, op, expires_at))
             .collect();
         self.append(&records)
     }
@@ -163,17 +99,15 @@ impl<const SYNC: bool> crate::native::vector::DiskAnnBackend for PersistentStore
             vector,
             opt,
             |deadline, no_evict| {
-                let (wall, mono) = self.times()?;
-                let expires_at = super::absolute_deadline(deadline, wall, mono)?;
-                let op = Operation::VectorDelta {
-                    key: Bytes(key),
-                    op: 1,
-                    member: Bytes(member),
-                    vector: Bytes(&vbytes),
-                    attr: opt.attr.map(Bytes),
+                let expires_at = super::wire::vector_deadline(deadline, || self.times())?;
+                let op = super::wire::vector_delta(
+                    key,
+                    member,
+                    Some(&vbytes),
+                    opt.attr,
                     expires_at,
                     no_evict,
-                };
+                );
                 self.append(&[op])
             },
             |_| self.journal.fence(),
@@ -188,17 +122,8 @@ impl<const SYNC: bool> crate::native::vector::DiskAnnBackend for PersistentStore
             key,
             member,
             |deadline, no_evict| {
-                let (wall, mono) = self.times()?;
-                let expires_at = super::absolute_deadline(deadline, wall, mono)?;
-                let op = Operation::VectorDelta {
-                    key: Bytes(key),
-                    op: 2,
-                    member: Bytes(member),
-                    vector: Bytes(&[]),
-                    attr: None,
-                    expires_at,
-                    no_evict,
-                };
+                let expires_at = super::wire::vector_deadline(deadline, || self.times())?;
+                let op = super::wire::vector_delta(key, member, None, None, expires_at, no_evict);
                 self.append(&[op])
             },
             || self.append(&[Operation::Delete { key: Bytes(key) }]),
@@ -215,17 +140,9 @@ impl<const SYNC: bool> crate::native::vector::DiskAnnBackend for PersistentStore
             member,
             attr,
             |deadline, no_evict| {
-                let (wall, mono) = self.times()?;
-                let expires_at = super::absolute_deadline(deadline, wall, mono)?;
-                let op = Operation::VectorDelta {
-                    key: Bytes(key),
-                    op: 3,
-                    member: Bytes(member),
-                    vector: Bytes(&[]),
-                    attr: Some(Bytes(attr)),
-                    expires_at,
-                    no_evict,
-                };
+                let expires_at = super::wire::vector_deadline(deadline, || self.times())?;
+                let op =
+                    super::wire::vector_delta(key, member, None, Some(attr), expires_at, no_evict);
                 self.append(&[op])
             },
             |_| self.journal.fence(),

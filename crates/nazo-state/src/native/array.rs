@@ -433,6 +433,12 @@ impl<'a> ArrayState<'a> {
         slice.capacity = size;
         slice.offset = ((first - base) as u32).min(self.config.slice_size - size);
     }
+    fn set_contiguous(&mut self, start: u64, end: u64, values: &[&'a [u8]]) {
+        self.prepare_contiguous(start, end);
+        for (position, value) in values.iter().enumerate() {
+            self.set(start + position as u64, value);
+        }
+    }
     fn prepare_contiguous(&mut self, start: u64, end: u64) {
         if self.config.sparse_max == 0 || start == end {
             return;
@@ -582,10 +588,7 @@ impl<B: NativeBackend> Native<B> {
         self.edit(key, |raw| {
             let mut array = ArrayState::open(raw, config)?;
             let before = array.entries.len();
-            array.prepare_contiguous(index, last);
-            for (position, value) in values.iter().enumerate() {
-                array.set(index + position as u64, value);
-            }
+            array.set_contiguous(index, last, values);
             Ok((array.encode()?, array.entries.len() - before))
         })
     }
@@ -668,10 +671,7 @@ impl<B: NativeBackend> Native<B> {
                 .filter(|last| *last != u64::MAX)
                 .ok_or_else(|| invalid("ERR insert index overflow"))?;
             let first = first.unwrap();
-            array.prepare_contiguous(first, last);
-            for (position, value) in values.iter().enumerate() {
-                array.set(first + position as u64, value);
-            }
+            array.set_contiguous(first, last, values);
             array.cursor = Some(last);
             Ok((array.encode()?, last))
         })

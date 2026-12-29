@@ -11,12 +11,12 @@ from contextlib import ExitStack, closing
 import json
 from pathlib import Path
 import struct
-import subprocess
+from search_cluster_catalog import primaries
 from tempfile import TemporaryDirectory
 
 from persistence import plain, redis_server
 from streams import server
-from topology import free_port, wait_for
+from topology import wait_for
 from wire import Connection
 
 
@@ -126,22 +126,7 @@ def exercise(args, implementation, mode, protocol):
     rows = []
     with TemporaryDirectory(prefix='nazo-search-query-') as temporary, ExitStack() as stack:
         root = Path(temporary)
-        ports, clients = [], []
-        for node in range(3):
-            directory = root / str(node)
-            directory.mkdir()
-            extra = ['--cluster-enabled', 'yes', '--cluster-bus-port-protected-mode', 'no',
-                     '--cluster-port', str(free_port()), '--cluster-node-timeout', '1000',
-                     '--cluster-config-file', str(directory / 'nodes.conf')]
-            process = (redis_server(args, directory, extra_args=extra) if implementation == 'redis'
-                       else server(args.nazo_server, directory, mode, extra_args=extra))
-            ports.append(stack.enter_context(process))
-            clients.append(stack.enter_context(closing(Connection(ports[-1], protocol))))
-        formed = subprocess.run([str(args.redis_server.parent / 'redis-cli'), '--cluster', 'create',
-                                 *[f'127.0.0.1:{port}' for port in ports], '--cluster-replicas', '0', '--cluster-yes'],
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=35)
-        assert formed.returncode == 0, formed.stdout.decode()
-        wait_for(lambda: all('cluster_state:ok' in plain(c.request('CLUSTER', 'INFO')) for c in clients))
+        ports, clients = primaries(stack, args, root, implementation, mode, protocol)
 
         def q(case, node, *command, client=None, view=None, cursor=None):
             sent = [cursor if part == '<cursor>' else part for part in command] if cursor is not None else command

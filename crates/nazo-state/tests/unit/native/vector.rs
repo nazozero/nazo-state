@@ -18,8 +18,10 @@ fn vector_sets_reject_retired_search_graph_formats() -> io::Result<()> {
 fn logical_images_remain_searchable_after_byte_edits() -> io::Result<()> {
     let store = ByteStore::new(2);
     let native = Native::new(&store);
-    // The keyspace view uses the generic byte backend for vector commands.
-    let bytes = crate::Keyspace::select(&store, 0);
+    let bytes = Native::new(crate::native::bytes_only::BytesOnly {
+        raw: &store,
+        fail: false.into(),
+    });
     for (i, quantization) in [Quantization::Q8, Quantization::Float, Quantization::Binary]
         .into_iter()
         .enumerate()
@@ -176,4 +178,111 @@ fn graph_survives_deletion_replacement_and_projection() -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+#[test]
+fn database_and_byte_vectors_agree_on_projection_and_cutoff() -> io::Result<()> {
+    fn check<B: NativeBackend>(db: Native<B>) -> io::Result<()> {
+        let opt = VectorAdd {
+            quantization: Quantization::Float,
+            reduce: Some(2),
+            ..Default::default()
+        };
+        let key = b"\xffv";
+        db.vadd_with(key, b"a", &[1., 0.], opt)?;
+        assert_eq!(db.vemb(key, b"a")?.unwrap(), [1., 0.]);
+        db.vadd_with(
+            key,
+            b"b",
+            &[0., 1.],
+            VectorAdd {
+                reduce: None,
+                ..opt
+            },
+        )?;
+        let info = db.vinfo(key)?.unwrap();
+        assert_eq!((info.dim, info.input, info.level), (2, 2, 1));
+        let opt = VectorAdd {
+            quantization: Quantization::Binary,
+            ..Default::default()
+        };
+        for (name, values) in [(b"a", [-1., 1.]), (b"z", [1., -1.])] {
+            db.vadd_with(b"bin", name, &values, opt)?;
+        }
+        let hits = db
+            .vsearch(
+                b"bin",
+                VectorQuery::Values(&[10., 1.]),
+                &VectorSearch {
+                    count: 1,
+                    truth: true,
+                    ..Default::default()
+                },
+            )?
+            .unwrap();
+        assert_eq!(hits[0].member, b"z");
+        db.vadd(b"q", b"a", &[1., 3., 4.])?;
+        let hits = db
+            .vsearch(
+                b"q",
+                VectorQuery::Element(b"a"),
+                &VectorSearch {
+                    epsilon: 0.00045,
+                    truth: true,
+                    ..Default::default()
+                },
+            )?
+            .unwrap();
+        // Q8 preserves the original quantized score, which lies below this cutoff.
+        assert!(hits.is_empty());
+        Ok(())
+    }
+    let store = ByteStore::new(2);
+    check(crate::Keyspace::select(&store, 0))?;
+    check(crate::Keyspace::select(&store, 7))?;
+    check(Native::new(crate::native::bytes_only::BytesOnly {
+        raw: &ByteStore::new(2),
+        fail: false.into(),
+    }))
+}
+
+#[test]
+fn transaction_uses_the_stored_query_and_ranks_across_staged_rows() -> io::Result<()> {
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    db.vadd(b"q", b"x", &[1., 3., 4.])?;
+    let opts = VectorSearch {
+        count: 1,
+        truth: true,
+        ..Default::default()
+    };
+    let q = VectorQuery::Element(b"x");
+    let before = db.vsearch(b"q", q, &opts)?.unwrap()[0].score;
+    let add = VectorAdd {
+        quantization: Quantization::Binary,
+        ..Default::default()
+    };
+    db.vadd_with(b"bin", b"a", &[-1., 1.], add)?;
+    store.transaction_scope(|read| {
+        let mut sets = crate::byte_memory::ScopedSets::new(|_| {});
+        assert!(sets.bind(b"q", read.scope_entry(b"q"), 0, 1));
+        assert!(sets.bind(b"bin", read.scope_entry(b"bin"), 0, 1));
+        let vectors = sets.backend().unwrap().vector_backend().unwrap();
+        vectors.vec_vsetattr(b"q", b"x", b"{}")?.unwrap();
+        let hits = vectors.vec_vsearch(b"q", q, &opts)?.unwrap().unwrap();
+        assert_eq!(hits[0].score, before);
+        assert!(vectors.vec_vadd(b"bin", b"z", &[1., -1.], add)?.unwrap());
+        let hits = vectors
+            .vec_vsearch(b"bin", VectorQuery::Values(&[10., 1.]), &opts)?
+            .unwrap()
+            .unwrap();
+        assert_eq!(hits[0].member, b"z");
+        assert_eq!(vectors.vec_vemb(b"bin", b"z")?.unwrap().unwrap(), [1., -1.]);
+        let hits = vectors
+            .vec_vsearch(b"bin", VectorQuery::Element(b"z"), &opts)?
+            .unwrap()
+            .unwrap();
+        assert_eq!(hits[0].member, b"z");
+        Ok((Vec::new(), ()))
+    })
 }

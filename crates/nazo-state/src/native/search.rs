@@ -17,6 +17,9 @@ mod selection;
 pub use selection::pattern::spelling_matches;
 mod statistics;
 #[cfg(test)]
+#[path = "../../tests/support/native/search.rs"]
+mod test_support;
+#[cfg(test)]
 #[path = "../../tests/unit/native/search/token_origin_tests.rs"]
 mod token_origin_tests;
 #[cfg(test)]
@@ -159,6 +162,23 @@ fn check_deadline(deadline: Option<Instant>) -> io::Result<()> {
 pub struct IndexingOptions {
     pub min_stem: u32,
     pub min_phonetic: u32,
+}
+impl IndexingOptions {
+    fn stem(self, field: &FieldOptions, language: &Language, word: &[u8]) -> Option<Vec<u8>> {
+        if field.nostem || word.len() < self.min_stem as usize {
+            return None;
+        }
+        text::stem(language, word)
+    }
+    fn phonetic(self, field: &FieldOptions, word: &[u8]) -> Option<Vec<u8>> {
+        if !field.phonetic || word.len() < self.min_phonetic as usize {
+            return None;
+        }
+        text::phonetic(word)
+    }
+    fn valid(self) -> bool {
+        self.min_stem >= 2 && self.min_phonetic != 0
+    }
 }
 impl Default for IndexingOptions {
     fn default() -> Self {
@@ -303,6 +323,34 @@ pub struct Schema {
     pub source: DocumentKind,
     pub prefixes: Vec<Vec<u8>>,
     pub fields: Vec<Field>,
+}
+
+impl Schema {
+    fn dependencies(&self) -> impl Iterator<Item = &[u8]> {
+        let opts = &self.options;
+        self.fields
+            .iter()
+            .filter(|f| !f.options.noindex || f.options.sortable)
+            .map(|f| &f.source)
+            .chain(opts.language_field.iter())
+            .chain(opts.score_field.iter())
+            .chain(opts.payload_field.iter())
+            .chain(opts.filter.iter().flat_map(|f| f.properties()))
+            .map(Vec::as_slice)
+    }
+    fn references(&self, name: &[u8]) -> bool {
+        self.dependencies().any(|field| field == name)
+    }
+}
+
+impl DocumentKind {
+    fn physical(raw: &[u8]) -> Option<Self> {
+        match raw {
+            [super::ESC, b'h' | b'H' | b'e' | b'E', ..] => Some(Self::Hash),
+            [super::ESC, b'j', ..] => Some(Self::Json),
+            _ => None,
+        }
+    }
 }
 
 impl Precision {
@@ -1269,6 +1317,11 @@ fn append_text_value(
 }
 
 impl SearchIndex {
+    fn word(&self, language: Language, raw: &[u8]) -> Option<Vec<u8>> {
+        let word = text::lowercase(raw);
+        // Chinese keeps stopwords when indexing, irrespective of query admission.
+        (language == Language::Chinese || !self.stopwords.contains(&word)).then_some(word)
+    }
     /// Keep document and graph state when extending the same live schema.
     /// Existing field definitions and calibration must remain identical. This
     /// preserves loader failures for document IDs that were not reindexed.
@@ -1449,20 +1502,11 @@ impl SearchIndex {
                     && !matches!(self.schema.fields[i].kind, FieldKind::Text)
             });
         let load_vector = self.external_content && plain;
-        let metadata = columns
-            .iter()
-            .find(|column| column.index == projection::METADATA)
-            .map(|column| projection::metadata(column.value))
-            .transpose()?;
+        let metadata = projection::document_metadata(&columns)?;
         if metadata.as_ref().is_some_and(|metadata| !metadata.admitted) {
             return Ok((None, Vec::new()));
         }
-        let stemmer = metadata
-            .as_ref()
-            .and_then(|metadata| metadata.language)
-            .map(text::stemmer)
-            .transpose()?;
-        let document_stemmer = stemmer.as_ref().unwrap_or(&self.stemmer);
+        let document_stemmer = projection::language(metadata.as_ref(), self.stemmer)?;
         let mut warnings = Vec::new();
         let mut extras = DocumentMetadata {
             display: (order::logical_key(source).unwrap_or(source) != name)
@@ -1620,20 +1664,12 @@ impl SearchIndex {
                                 TextToken::Original,
                             )?;
                         }
-                        for token in text::tokens_for(*document_stemmer, &value) {
+                        for token in text::tokens_for(document_stemmer, &value) {
                             charge(&mut doc.bytes, 128 + name.len() + token.len() * 2)?;
-                            let term = text::lowercase(&token);
-                            // Chinese indexing retains stopwords; query-level
-                            // stopword admission still uses the index setting.
-                            if *document_stemmer != Language::Chinese
-                                && self.stopwords.contains(&term)
-                            {
+                            let Some(term) = self.word(document_stemmer, &token) else {
                                 continue;
-                            }
-                            if field.options.phonetic
-                                && term.len() >= indexing.min_phonetic as usize
-                                && let Some(phonetic) = text::phonetic(&term)
-                            {
+                            };
+                            if let Some(phonetic) = indexing.phonetic(&field.options, &term) {
                                 charge(&mut doc.bytes, 128 + name.len() + phonetic.len() * 2)?;
                                 extras.text_term(
                                     &mut doc,
@@ -1643,9 +1679,8 @@ impl SearchIndex {
                                     TextToken::Expansion,
                                 )?;
                             }
-                            if !field.options.nostem
-                                && term.len() >= indexing.min_stem as usize
-                                && let Some(stem) = text::stem(document_stemmer, &term)
+                            if let Some(stem) =
+                                indexing.stem(&field.options, &document_stemmer, &term)
                                 && stem[1..] != term
                             {
                                 charge(&mut doc.bytes, 128 + name.len() + stem.len() * 2)?;
@@ -2008,12 +2043,7 @@ impl SearchIndex {
                         let Projection::Batch(range) = &change.projection else {
                             unreachable!()
                         };
-                        projection::decode(&batch[range.clone()])
-                            .ok()?
-                            .1
-                            .into_iter()
-                            .find(|c| c.index == tag)
-                            .map(|c| c.value)
+                        projection::sort_key(&batch[range.clone()], tag)
                     });
                     scratch.release(bytes);
                 }
@@ -2507,6 +2537,30 @@ impl SearchIndex {
                 )
             }
         };
+        let hit = |ordinal: usize,
+                   name: &'a [u8],
+                   doc: &'a Document,
+                   distance|
+         -> io::Result<SearchMatch<'a>> {
+            if ordinal & 255 == 0 {
+                options.check_deadline()?;
+            }
+            let (score, explanation) = rank(doc)?;
+            Ok(SearchMatch {
+                explanation,
+                score,
+                docscore: doc.docscore(),
+                payload: doc.payload(),
+                identity: name,
+                sequence: doc.order,
+                failed: &doc.load_failed,
+                name: doc.display(name),
+                fields: doc.fields(),
+                json_source: None,
+                projection: doc.raw().map(AsRef::as_ref),
+                distance,
+            })
+        };
         let mut matches = Vec::new();
         if let Some(knn) = knn {
             let i = self.field(knn.field)?;
@@ -2530,7 +2584,7 @@ impl SearchIndex {
                 .ok_or_else(|| invalid("ERR invalid query vector blob size"))?;
             let mut scored = Vec::new();
             if let Some(graph) = self.data.mutable_graphs.get(&i) {
-                let mut candidates = Vec::new();
+                let q = quantized::Point::query(v, &q);
                 let size = graph.len();
                 let flat = v.algorithm == Algorithm::Flat;
                 let mut limit = if !flat && knn.range.is_some() {
@@ -2547,44 +2601,48 @@ impl SearchIndex {
                 if selected.is_some() {
                     limit = knn.count.min(size);
                 }
-                while limit > 0 {
-                    if flat {
-                        candidates = graph.flat_nearest(
-                            &q,
-                            limit,
-                            selected,
-                            knn.range.map(|r| r.0),
-                            options,
-                        )?;
-                        break;
+                let document = |(name, distance): (&[u8], f64)| {
+                    let (name, doc) = self.data.docs.get_key_value(name)?;
+                    Some((name, doc.as_ref(), distance))
+                };
+                if limit != 0 && flat {
+                    // FLAT applies the exact radius before offering a candidate.
+                    let candidates =
+                        graph.flat_nearest(&q, limit, selected, knn.range.map(|r| r.0), options)?;
+                    scored.extend(candidates.into_iter().filter_map(document));
+                } else if limit != 0 {
+                    let mut candidates;
+                    loop {
+                        candidates =
+                            graph.nearest_with_deadline(&q, limit, window, selected, options)?;
+                        if selected.is_some() {
+                            break;
+                        }
+                        let outside = knn.range.is_some_and(|(radius, epsilon)| {
+                            candidates
+                                .last()
+                                .is_some_and(|(_, d)| *d > radius + radius.abs() * epsilon)
+                        });
+                        if let Some(hits) = &plan.hits {
+                            candidates.retain(|(name, _)| hits.contains(name));
+                        }
+                        if limit == size
+                            || outside
+                            || (knn.range.is_none() && candidates.len() >= knn.count)
+                        {
+                            break;
+                        }
+                        limit = limit.saturating_mul(2).min(size);
                     }
-                    candidates =
-                        graph.nearest_with_deadline(&q, limit, window, selected, options)?;
-                    if selected.is_some() {
-                        break;
-                    }
-                    let outside = knn.range.is_some_and(|(radius, epsilon)| {
+                    scored.extend(
                         candidates
-                            .last()
-                            .is_some_and(|(_, d)| *d > radius + radius.abs() * epsilon)
-                    });
-                    if let Some(hits) = &plan.hits {
-                        candidates.retain(|(name, _)| hits.contains(name));
-                    }
-                    if limit == size
-                        || outside
-                        || (knn.range.is_none() && candidates.len() >= knn.count)
-                    {
-                        break;
-                    }
-                    limit = limit.saturating_mul(2).min(size);
+                            .into_iter()
+                            .filter(|(_, distance)| {
+                                knn.range.is_none_or(|(radius, _)| *distance <= radius)
+                            })
+                            .filter_map(document),
+                    );
                 }
-                scored.extend(candidates.into_iter().filter_map(|(name, distance)| {
-                    let (name, document) = self.data.docs.get_key_value(name)?;
-                    knn.range
-                        .is_none_or(|(radius, _)| distance <= radius)
-                        .then_some((name, document.as_ref(), distance))
-                }));
             }
             let compare = |a: &(&Arc<[u8]>, &Document, f64), b: &(&Arc<[u8]>, &Document, f64)| {
                 a.2.total_cmp(&b.2)
@@ -2602,24 +2660,7 @@ impl SearchIndex {
             }
             scored.sort_unstable_by(compare);
             for (ordinal, (name, doc, distance)) in scored.into_iter().enumerate() {
-                if ordinal & 255 == 0 {
-                    options.check_deadline()?;
-                }
-                let (score, explanation) = rank(doc)?;
-                matches.push(SearchMatch {
-                    explanation,
-                    score,
-                    docscore: doc.docscore(),
-                    payload: doc.payload(),
-                    identity: name,
-                    sequence: doc.order,
-                    failed: &doc.load_failed,
-                    name: doc.display(name),
-                    fields: doc.fields(),
-                    json_source: None,
-                    projection: doc.raw().map(AsRef::as_ref),
-                    distance: Some(distance),
-                });
+                matches.push(hit(ordinal, name, doc, Some(distance))?);
             }
         } else {
             // A single TAG contributes frequency one. BM25STD ties when no
@@ -2653,24 +2694,7 @@ impl SearchIndex {
                 docs.sort_unstable_by(|(ka, a), (kb, b)| a.order.cmp(&b.order).then(ka.cmp(kb)));
             }
             for (ordinal, (name, doc)) in docs.into_iter().enumerate() {
-                if ordinal & 255 == 0 {
-                    options.check_deadline()?;
-                }
-                let (score, explanation) = rank(doc)?;
-                matches.push(SearchMatch {
-                    explanation,
-                    score,
-                    docscore: doc.docscore(),
-                    payload: doc.payload(),
-                    identity: name,
-                    sequence: doc.order,
-                    failed: &doc.load_failed,
-                    name: doc.display(name),
-                    fields: doc.fields(),
-                    json_source: None,
-                    projection: doc.raw().map(AsRef::as_ref),
-                    distance: None,
-                });
+                matches.push(hit(ordinal, name, doc, None)?);
             }
         }
         options.check_deadline()?;

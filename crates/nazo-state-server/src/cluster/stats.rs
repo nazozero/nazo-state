@@ -1,7 +1,5 @@
 //! Default Redis slot diagnostics, computed on demand without per-key counters.
-use super::{
-    Args, Cluster, Codec, DecimalI64, Engine, RespVersion, array, fail, io, map, resp, slot,
-};
+use super::{Args, Cluster, Codec, DecimalI64, Engine, RespVersion, array, fail, io, resp, slot};
 
 const SLOTS: usize = 16384;
 const DUPLICATE: &str = "Multiple filters of the same type are disallowed.";
@@ -137,7 +135,7 @@ impl Cluster {
             for n in slots {
                 array(out, 2);
                 resp::int(out, i64::from(n));
-                map(out, v, 1);
+                resp::map_header(out, 1, v);
                 resp::bulk(out, Some(b"key-count"));
                 resp::int(out, count(n));
             }

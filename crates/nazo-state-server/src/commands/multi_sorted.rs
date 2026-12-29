@@ -1,6 +1,4 @@
-use super::{
-    Args, Change, Engine, RespVersion, bulk, count, float, int, integer, invalid, io, resp, score,
-};
+use super::{Args, Change, Engine, RespVersion, int, integer, invalid, io, resp, score};
 use nazo_state::native::{encode_sorted_set, sorted_set_members};
 use std::collections::BTreeMap;
 
@@ -242,10 +240,7 @@ pub(super) fn run<E: Engine>(
             }
             Ok((edits, size))
         })?;
-        if size != 0 {
-            engine.list_pushed(a.at(1));
-        }
-        int(out, size as i64);
+        super::sorted_transfer::stored(engine, a.at(1), size, out);
     } else {
         engine.read_many_dyn(&source, |values| -> io::Result<()> {
             let (result, options) = compute(values, a, number + 1 + length, operation, output)?;
@@ -261,21 +256,7 @@ pub(super) fn run<E: Engine>(
             } else {
                 let mut rows: Vec<_> = result.into_iter().collect();
                 rows.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(b.0)));
-                let nested = options.scores && ver == RespVersion::Resp3;
-                count(
-                    out,
-                    b'*',
-                    rows.len() * if options.scores && !nested { 2 } else { 1 },
-                );
-                for (member, score) in rows {
-                    if nested {
-                        count(out, b'*', 2);
-                    }
-                    bulk(out, Some(member));
-                    if options.scores {
-                        float(out, score, ver);
-                    }
-                }
+                super::sorted::emit_rows(out, &rows, options.scores, ver);
             }
             Ok(())
         })??;

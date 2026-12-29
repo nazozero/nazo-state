@@ -284,11 +284,11 @@ impl Session {
         }
         // The previous ID is a hint only. Check the complete verb in the
         // active catalog. Families still need their subcommand resolved.
-        let last = usize::from(*ctx.last_cmd_id);
+        let last = *ctx.last_cmd_id;
         let previous = crate::commands::metadata::names()
-            .get(last)
+            .get(usize::from(last))
             .filter(|m| !m.family && m.lookup.as_bytes().eq_ignore_ascii_case(name));
-        let Some((cmd_index, metadata)) = previous
+        let Some((cmd_id, metadata)) = previous
             .map(|m| (last, m))
             .or_else(|| crate::commands::metadata::resolve(args))
         else {
@@ -298,9 +298,6 @@ impl Session {
         if metadata.family && !metadata.lookup.contains('|') {
             return Ok(false);
         }
-        let Ok(cmd_id) = u16::try_from(cmd_index) else {
-            return Ok(false);
-        };
         let waiters = ctx.waiters;
         let Self {
             record,
@@ -343,6 +340,15 @@ impl Session {
         );
         drop(admission);
         result
+    }
+}
+
+#[inline(always)]
+fn measured_reply(out: &[u8], start: usize, direct: usize) -> (&[u8], usize) {
+    if direct != 0 {
+        (&[], direct)
+    } else {
+        (out.get(start..).unwrap_or_default(), 0)
     }
 }
 
@@ -413,13 +419,8 @@ fn execute_unified_admitted<const IS_TCP: bool, E: Engine>(
             feed_monitor_cold(waiters, record, args, db_id);
         }
         let delta = clock::elapsed_ticks(t0, t1);
-        let (reply_slice, extra_bytes) = if IS_TCP && direct != 0 {
-            (&[][..], direct)
-        } else if IS_TCP {
-            (out.get(start..).unwrap_or_default(), 0)
-        } else {
-            (out.as_slice(), 0)
-        };
+        let (reply_slice, extra_bytes) =
+            measured_reply(out, start, if IS_TCP { direct } else { 0 });
         if let Some(fresh) = stats.record_fast_ticks(
             cmd,
             delta,
@@ -515,14 +516,8 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
             feed_monitor_cold(waiters, record, args, db_id);
         }
         let delta = clock::elapsed_ticks(t0, t1);
-        let extra_bytes = direct.get();
-        let (reply_slice, extra_bytes) = if IS_TCP && extra_bytes != 0 {
-            (&[][..], extra_bytes)
-        } else if IS_TCP {
-            (out.get(start..).unwrap_or_default(), 0)
-        } else {
-            (out.as_slice(), 0)
-        };
+        let (reply_slice, extra_bytes) =
+            measured_reply(out, start, if IS_TCP { direct.get() } else { 0 });
         if let Some(fresh) = stats.record_extra_ticks(
             cmd_id,
             delta,
@@ -548,12 +543,7 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
         if (active & modes::MONITOR) != 0 {
             feed_monitor_cold(waiters, record, args, db_id);
         }
-        let extra_bytes = direct.get();
-        let reply_slice = if extra_bytes != 0 {
-            &[]
-        } else {
-            out.get(start..).unwrap_or_default()
-        };
+        let (reply_slice, extra_bytes) = measured_reply(out, start, direct.get());
         if let Some(fresh) = stats.record_extra_nanos(
             cmd_id,
             nanos,
@@ -682,6 +672,20 @@ fn execute_scoped<const IS_TCP: bool, E: Engine>(
     let _clock = cmd
         .needs_command_clock(args.len())
         .then(crate::command_clock::CommandClock::enter);
+    with_access::<IS_TCP, E, _>(waiters, record, args, tracking, embedded_sec, || {
+        engine::execute_core_reply(named, cmd, args, out, version, emit)
+    })
+}
+
+#[inline(always)]
+fn with_access<const IS_TCP: bool, E: Engine, T>(
+    waiters: &Waiters,
+    record: &std::sync::Arc<crate::client::Record>,
+    args: Args<'_>,
+    tracking: InlineTracking,
+    embedded_sec: Option<u32>,
+    execute: impl FnOnce() -> io::Result<T>,
+) -> io::Result<T> {
     let _access_clock = if !IS_TCP {
         embedded_sec.map(nazo_state::AccessConfig::enter_clock)
     } else {
@@ -691,11 +695,10 @@ fn execute_scoped<const IS_TCP: bool, E: Engine>(
     let _access = (no_touch || (!IS_TCP && nazo_state::AccessNoTouch::is_active()))
         .then(|| nazo_state::AccessNoTouch::client(no_touch));
     if matches!(tracking, InlineTracking::Off) {
-        return engine::execute_core_reply(named, cmd, args, out, version, emit);
+        execute()
+    } else {
+        with_tracking::<E, _>(waiters, record, args, tracking, execute)
     }
-    with_tracking::<E, _>(waiters, record, args, tracking, || {
-        engine::execute_core_reply(named, cmd, args, out, version, emit)
-    })
 }
 
 #[cold]
@@ -731,18 +734,7 @@ fn execute_native_scoped<const IS_TCP: bool, E: Engine>(
     emit: &mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     let _clock = crate::command_clock::CommandClock::enter();
-    let _access_clock = if !IS_TCP {
-        embedded_sec.map(nazo_state::AccessConfig::enter_clock)
-    } else {
-        None
-    };
-    let no_touch = record.no_touch.load(Ordering::Relaxed);
-    let _access = (no_touch || (!IS_TCP && nazo_state::AccessNoTouch::is_active()))
-        .then(|| nazo_state::AccessNoTouch::client(no_touch));
-    if matches!(tracking, InlineTracking::Off) {
-        return engine::execute_native_unified(named, name, args, out, version, emit);
-    }
-    with_tracking::<E, _>(waiters, record, args, tracking, || {
+    with_access::<IS_TCP, E, _>(waiters, record, args, tracking, embedded_sec, || {
         engine::execute_native_unified(named, name, args, out, version, emit)
     })
 }
@@ -899,6 +891,12 @@ fn observe_and_sweep(
 ) -> io::Result<bool> {
     let elapsed = waiters.clients.tick(now);
     waiters.clients.observe(record);
+    sweep_if_due(db, waiters, elapsed)
+}
+
+// Embedded runtimes have no background worker. One connection performs
+// bounded maintenance on behalf of the runtime each second.
+pub(crate) fn sweep_if_due(db: &impl Engine, waiters: &Waiters, elapsed: u64) -> io::Result<bool> {
     let next = waiters.embedded_sweep.load(Ordering::Relaxed);
     if elapsed >= next
         && waiters
@@ -962,11 +960,7 @@ fn execute_unified_instant<const IS_TCP: bool, E: Engine>(
     if (active & modes::MONITOR) != 0 {
         feed_monitor_cold(waiters, record, args, db_id);
     }
-    let reply_slice = if direct != 0 {
-        &[]
-    } else {
-        out.get(start..).unwrap_or_default()
-    };
+    let (reply_slice, direct) = measured_reply(out, start, direct);
     if let Some(fresh) =
         stats.record_fast_nanos(cmd, nanos, args, reply_slice, direct, record, cpu_start)
         && IS_TCP

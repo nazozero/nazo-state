@@ -495,19 +495,7 @@ impl Registry {
         {
             return;
         }
-        *self.pause.controller.lock().unwrap() = Some(std::thread::current());
-        self.pause
-            .set_mode(crate::modes::PAUSE_TRANSITION, true, Ordering::SeqCst);
-        self.pause.transition.store(true, Ordering::SeqCst);
-        membarrier_expedited();
-        self.await_activities();
-        membarrier_expedited();
-        db.set_expiry_pause(DEADLINE);
-        self.pause.transition.store(false, Ordering::SeqCst);
-        self.pause
-            .set_mode(crate::modes::PAUSE_TRANSITION, false, Ordering::Release);
-        *self.pause.controller.lock().unwrap() = None;
-        self.wake_waiting();
+        self.quiesce(db, false);
     }
     #[cfg(feature = "replication")]
     pub(crate) fn failover_resume(&self, db: &impl Engine, generation: u64) {
@@ -538,6 +526,11 @@ impl Registry {
         if self.pause.shutdown.load(Ordering::SeqCst) != generation {
             return;
         }
+        self.quiesce(db, finishing);
+    }
+
+    // The generation check and the transition share the caller's control lock.
+    fn quiesce(&self, db: &impl Engine, finishing: bool) {
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
         self.pause
             .set_mode(crate::modes::PAUSE_TRANSITION, true, Ordering::SeqCst);

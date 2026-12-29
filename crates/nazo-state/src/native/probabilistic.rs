@@ -114,10 +114,7 @@ impl<'a> Reader<'a> {
         Ok(f64::from_bits(self.u64()?))
     }
     fn bytes(&mut self) -> io::Result<&'a [u8]> {
-        let n = self.u32()? as usize;
-        let (raw, rest) = self.0.split_at_checked(n).ok_or_else(corrupt)?;
-        self.0 = rest;
-        Ok(raw)
+        super::packed::take(&mut self.0)
     }
 }
 fn zeros(n: usize) -> io::Result<Vec<u8>> {

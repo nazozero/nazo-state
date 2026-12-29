@@ -1,5 +1,5 @@
 use super::*;
-use crate::cluster::pending::PreparedConfig;
+use crate::cluster::pending::prepare_config;
 
 #[test]
 fn lost_grant_can_only_be_replayed_by_the_same_source_for_the_same_transfer() {
@@ -23,10 +23,7 @@ fn lost_grant_can_only_be_replayed_by_the_same_source_for_the_same_transfer() {
     task.assign_destination(&mut state);
     assert!(!task.granted(&state));
     state.released_task = Some(task.id.clone());
-    PreparedConfig::new(&path, &state)
-        .unwrap()
-        .publish()
-        .unwrap();
+    prepare_config(&path, &state).unwrap().publish().unwrap();
     let mut restored = State::restore(&path, addr, 16379).unwrap();
     std::fs::remove_file(path).unwrap();
     restored.refresh();

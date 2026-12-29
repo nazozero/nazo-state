@@ -115,9 +115,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     ) -> io::Result<()> {
         self.healthy()?;
         let mut wal_committed = false;
-        let res = self.inner.try_transaction_observed_with_publish(
+        let res = self.inner.try_transaction_observed_core(
             keys,
-            |entries, expired| {
+            &mut |entries, expired| {
                 self.healthy()?;
                 let edits = edit(entries, expired)?;
                 crate::TransactionEdit::validate(&edits, entries).and_then(|()| {

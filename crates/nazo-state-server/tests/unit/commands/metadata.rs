@@ -72,7 +72,7 @@ fn compact_metadata_preserves_compiled_catalogs() {
             ] {
                 let (id, found) =
                     find_in(all, slots, maximum, word.iter().copied(), word.len()).unwrap();
-                assert_eq!((id, found.lookup), (index, name.as_str()));
+                assert_eq!((usize::from(id), found.lookup), (index, name.as_str()));
             }
             // Appending any byte must not alias an existing identity,
             // including collisions inside the same probe chain.
@@ -105,8 +105,20 @@ fn subcommands_round_trip_to_the_registered_slot() {
                 child(family, sub.to_ascii_uppercase().as_bytes())
                     .unwrap()
                     .0,
-                id
+                u16::try_from(id).unwrap()
             );
         }
+    }
+}
+
+#[test]
+fn fast_commands_use_catalog_identities_and_admission() {
+    for (slot, &id) in crate::engine::FAST_CMD_IDS.iter().enumerate() {
+        let row = &COMMANDS[usize::from(id)];
+        let command = crate::engine::fast_cmd(row.lookup.as_bytes()).unwrap();
+        assert_eq!(command.slot(), slot);
+        assert_eq!(command.id(), id);
+        assert_eq!(command.is_write(), row.writes);
+        assert_eq!(command.deny_oom(), row.deny_oom);
     }
 }

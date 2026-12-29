@@ -1,22 +1,13 @@
 """Compare Redis 8.12 library registration and callback globals."""
 import json
 import sys
-import tempfile
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 from pathlib import Path
-from replica import process
-from topology import free_port, request, wait_for
-from wire import Connection
+from replica import standalone
 
 def run(binary, is_redis):
     with ExitStack() as stack:
-        cwd = Path(stack.enter_context(tempfile.TemporaryDirectory()))
-        port = free_port()
-        args = (["--bind", "127.0.0.1", "--port", str(port), "--save", ""]
-                if is_redis else [f"127.0.0.1:{port}", "8"])
-        process(stack, [binary, *args], cwd)
-        wait_for(lambda: request(port, "PING") == ["+", "PONG"])
-        conn = stack.enter_context(closing(Connection(port)))
+        conn, _ = standalone(stack, binary, is_redis, clients=8)
 
         def load(body):
             return conn.request("FUNCTION", "LOAD", "REPLACE", "#!lua name=compat\n" + body)

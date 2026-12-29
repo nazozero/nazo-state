@@ -513,48 +513,64 @@ pub(super) fn vector_payload(
     Ok(payload)
 }
 
+#[inline]
+fn varint_len(n: usize) -> usize {
+    (usize::BITS - (n | 1).leading_zeros()).div_ceil(7) as usize
+}
+
+#[inline]
+fn put_capacity(base: usize, key: &[u8], value: &[u8]) -> Option<usize> {
+    base.checked_add(3 + varint_len(key.len()) + varint_len(value.len()))?
+        .checked_add(key.len())?
+        .checked_add(value.len())
+}
+
+#[inline]
+fn start_puts(
+    buf: &mut Vec<u8>,
+    prefix: usize,
+    count: usize,
+    capacity: Option<usize>,
+) -> io::Result<()> {
+    let total = capacity
+        .and_then(|n| n.checked_add(varint_len(count)))
+        .ok_or_else(|| invalid("byte transaction length overflow"))?;
+    buf.clear();
+    buf.try_reserve_exact(total).map_err(io::Error::other)?;
+    buf.resize(prefix, 0);
+    push_varint(buf, count);
+    Ok(())
+}
+
 pub(super) fn encode_put(
     key: &[u8],
     value: &[u8],
     mut buf: Vec<u8>,
     prefix: usize,
 ) -> io::Result<Vec<u8>> {
-    let need = key
-        .len()
-        .checked_add(value.len())
-        .and_then(|n| n.checked_add(prefix))
-        .and_then(|n| n.checked_add(3 + 2 * (usize::BITS as usize).div_ceil(7)))
-        .ok_or_else(|| invalid("byte transaction length overflow"))?;
-    if key.len() < 128 && value.len() < 128 {
-        let total = prefix + 1 + 1 + 1 + key.len() + 1 + value.len() + 2;
-        buf.clear();
-        if buf.capacity() < total {
-            buf.try_reserve_exact(total - buf.capacity())
-                .map_err(io::Error::other)?;
-        }
-        buf.resize(prefix, 0);
-        buf.push(1);
-        buf.push(0);
-        buf.push(key.len() as u8);
-        buf.extend_from_slice(key);
-        buf.push(value.len() as u8);
-        buf.extend_from_slice(value);
-        buf.push(0);
-        buf.push(0);
-        return Ok(buf);
-    }
-    buf.try_reserve_exact(need).map_err(io::Error::other)?;
-    buf.resize(prefix, 0);
-    postcard::to_extend(
-        &[WalOp::Put {
-            key: Bytes(key),
-            value: Bytes(value),
-            expires_at: None,
-            no_evict: false,
-        }][..],
-        buf,
-    )
-    .map_err(codec_error)
+    start_puts(&mut buf, prefix, 1, put_capacity(prefix, key, value))?;
+    push_put(&mut buf, key, value, false);
+    Ok(buf)
+}
+
+// Only for a single permanent Put produced above. The queue owns the sealed
+// frame and carries the original lengths across the journal transfer.
+#[cfg(target_os = "linux")]
+pub(super) fn put_fields(frame: &[u8], key_len: usize, value_len: usize) -> (&[u8], &[u8]) {
+    let start = crate::journal::FRAME_HEADER_LEN + 2 + varint_len(key_len);
+    let end = frame.len() - 2;
+    (&frame[start..start + key_len], &frame[end - value_len..end])
+}
+
+#[inline]
+fn push_put(buf: &mut Vec<u8>, key: &[u8], value: &[u8], no_evict: bool) {
+    buf.push(0); // Operation::Put
+    push_varint(buf, key.len());
+    buf.extend_from_slice(key);
+    push_varint(buf, value.len());
+    buf.extend_from_slice(value);
+    buf.push(0); // expires_at = None
+    buf.push(u8::from(no_evict));
 }
 
 #[inline]
@@ -575,28 +591,12 @@ pub(super) fn encode_put_many(
     prefix: usize,
 ) -> io::Result<Vec<u8>> {
     debug_assert_eq!(entries.len(), protected.len());
-    // Reserve relative to the cleared length, including both length varints.
-    const VARINT: usize = (usize::BITS as usize).div_ceil(7);
     let capacity = entries
         .iter()
-        .try_fold(prefix + VARINT, |size, (k, v)| {
-            size.checked_add(3 + 2 * VARINT)?
-                .checked_add(k.len())?
-                .checked_add(v.len())
-        })
-        .ok_or_else(|| invalid("byte transaction length overflow"))?;
-    buf.clear();
-    buf.try_reserve_exact(capacity).map_err(io::Error::other)?;
-    buf.resize(prefix, 0);
-    push_varint(&mut buf, entries.len());
+        .try_fold(prefix, |n, (k, v)| put_capacity(n, k, v));
+    start_puts(&mut buf, prefix, entries.len(), capacity)?;
     for (&(key, value), &no_evict) in entries.iter().zip(protected) {
-        buf.push(0); // Operation::Put variant 0
-        push_varint(&mut buf, key.len());
-        buf.extend_from_slice(key);
-        push_varint(&mut buf, value.len());
-        buf.extend_from_slice(value);
-        buf.push(0); // expires_at = None
-        buf.push(u8::from(no_evict));
+        push_put(&mut buf, key, value, no_evict);
     }
     Ok(buf)
 }
@@ -637,6 +637,89 @@ pub(super) fn write_deadline(
         return Ok(Deadline::Expired);
     }
     Ok(Deadline::Live(absolute_deadline(Some(at), wall, mono)?))
+}
+
+pub(super) fn delta_deadline(
+    after: usize,
+    at: Option<Instant>,
+    times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
+) -> io::Result<Deadline<WireStamp>> {
+    if after == 0 {
+        Ok(Deadline::Expired)
+    } else {
+        write_deadline(at, times)
+    }
+}
+
+#[inline]
+pub(super) fn field<'a>(
+    key: &'a [u8],
+    expires_at: Option<WireStamp>,
+    offset: usize,
+    bytes: &'a [u8],
+) -> WalOp<'a> {
+    let (key, bytes) = (Bytes(key), Bytes(bytes));
+    match expires_at {
+        Some(expires_at) => Operation::TimedField {
+            key,
+            offset,
+            expires_at,
+            bytes,
+        },
+        None => Operation::Field { key, offset, bytes },
+    }
+}
+
+pub(super) fn member<'a>(
+    key: &'a [u8],
+    op: &crate::byte_memory::MemberEdit<'a>,
+    expires_at: Option<WireStamp>,
+) -> WalOp<'a> {
+    Operation::SetMember {
+        key: Bytes(key),
+        member: Bytes(op.member),
+        add: op.state.live(),
+        before: op.before,
+        after: op.after,
+        expires_at,
+    }
+}
+
+#[cfg(feature = "vector")]
+pub(super) fn vector_deadline(
+    deadline: Option<Instant>,
+    times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
+) -> io::Result<Option<WireStamp>> {
+    if deadline.is_none() {
+        return Ok(None);
+    }
+    let (wall, mono) = times()?;
+    absolute_deadline(deadline, wall, mono)
+}
+
+#[cfg(feature = "vector")]
+pub(super) fn vector_delta<'a>(
+    key: &'a [u8],
+    member: &'a [u8],
+    vector: Option<&'a [u8]>,
+    attr: Option<&'a [u8]>,
+    expires_at: Option<WireStamp>,
+    no_evict: bool,
+) -> WalOp<'a> {
+    let op = match (vector, attr) {
+        (Some(_), _) => 1,    // Add
+        (None, None) => 2,    // Remove
+        (None, Some(_)) => 3, // SetAttr
+    };
+    Operation::VectorDelta {
+        key: Bytes(key),
+        op,
+        member: Bytes(member),
+        vector: Bytes(vector.unwrap_or_default()),
+        attr: attr.map(Bytes),
+        expires_at,
+        no_evict,
+    }
 }
 
 pub(super) fn put_operation<'a>(

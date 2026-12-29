@@ -6,15 +6,8 @@ NOSTEM fields distinguish query tokenization from English stemming. The existing
 search_text_syntax.py suite covers the surrounding language and scoring behavior.
 Parameter substitution is a separate command-layer path and is not exercised here.
 """
-import argparse
-from contextlib import ExitStack, closing
-import json
-from pathlib import Path
-from tempfile import TemporaryDirectory
+from search_diff import repeat
 
-from matrix import reference, settle_reference_index
-from streams import server
-from wire import Connection
 
 
 def cases():
@@ -110,39 +103,5 @@ def cases():
         yield ['FT.EXPLAINCLI', 'dictionary', '@t:running', 'DIALECT', dialect]
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--candidate')
-    parser.add_argument('--output', required=True, type=Path)
-    args = parser.parse_args()
-    observations = differences = unstable = 0
-    with args.output.open('w') as output:
-        for protocol in (2, 3):
-            for mode in ((None, 'sync') if args.candidate else (None,)):
-                with TemporaryDirectory() as directory, ExitStack() as stack:
-                    references = [stack.enter_context(closing(Connection(stack.enter_context(
-                        reference(args, 'distribution')), protocol))) for _ in range(2)]
-                    candidate = None if not args.candidate else stack.enter_context(closing(Connection(
-                        stack.enter_context(server(args.candidate, Path(directory), mode)), protocol)))
-                    for command in cases():
-                        expected, repeated = [connection.request(*command) for connection in references]
-                        for connection, reply in zip(references, (expected, repeated)):
-                            settle_reference_index(connection, command, reply)
-                        actual = candidate.request(*command) if candidate else expected
-                        stable, equal = expected == repeated, expected == actual
-                        observations += 1
-                        unstable += not stable
-                        differences += not equal
-                        output.write(json.dumps(dict(protocol=protocol, mode=mode or 'memory',
-                            request=command, reference=expected, repeat=repeated,
-                            candidate=actual, stable=stable, equal=equal)) + '\n')
-                    output.flush()
-    print(json.dumps(dict(observations=observations, differences=differences,
-                         reference_unstable=unstable)), flush=True)
-    raise SystemExit(bool(differences or unstable))
-
-
 if __name__ == '__main__':
-    main()
+    repeat(__doc__, cases)

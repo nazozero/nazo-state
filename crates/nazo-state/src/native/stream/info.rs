@@ -7,6 +7,12 @@ use super::{
     idempotency, invalid, io, nodes, open,
 };
 
+fn stats(data: &[u8]) -> io::Result<((usize, usize), StreamProducerInfo)> {
+    let (base, registry) = nodes::split(data)?;
+    let nodes = nodes::stats(nodes::split(base)?.1)?;
+    Ok((nodes, idempotency::Registry::decode(registry)?.info()))
+}
+
 pub struct StreamInfo<'a> {
     pub nodes: (usize, usize),
     pub producer: StreamProducerInfo,
@@ -58,9 +64,7 @@ impl<B: NativeBackend> Native<B> {
             } else {
                 decode_count(&mut dir)?
             };
-            let (base, registry) = nodes::split(records.data)?;
-            let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer = idempotency::Registry::decode(registry)?.info();
+            let (node_info, producer) = stats(records.data)?;
             render(StreamInfo {
                 nodes: node_info,
                 producer,
@@ -301,9 +305,7 @@ impl<B: NativeBackend> Native<B> {
                 ((u64::MAX, u64::MAX), false),
                 Some(count),
             )?;
-            let (base, registry) = nodes::split(records.data)?;
-            let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer = idempotency::Registry::decode(registry)?.info();
+            let (node_info, producer) = stats(records.data)?;
             render(StreamFullInfo {
                 nodes: node_info,
                 producer,

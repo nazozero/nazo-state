@@ -1,6 +1,6 @@
 //! One bounded, authenticated transfer per primary. No migration state is
 //! consulted on the command data path. The normal topology remains authoritative.
-use super::{Args, Cluster, Engine, RespVersion, State, array, fail, map, resp, transfer};
+use super::{Args, Cluster, Engine, RespVersion, State, array, fail, resp, transfer};
 use crate::Transport as TcpStream;
 use crate::engine::EngineSource;
 use std::{
@@ -154,7 +154,7 @@ impl Task {
             .map(|(a, b)| format!("{a}-{b}"))
             .collect::<Vec<_>>()
             .join(" ");
-        map(out, v, 18);
+        resp::map_header(out, 18, v);
         for (k, val) in [
             ("id", self.id.as_str()),
             ("slots", &slots),

@@ -230,7 +230,7 @@ fn vector_exec_keeps_deadline_and_member_edits_incremental() {
 #[test]
 #[cfg(feature = "vector")]
 fn vector_exec_reports_staged_attributes_and_hides_stale_links() {
-    use super::{Frame, Limits, decode, vector_capability::request};
+    use super::{Frame, Limits, decode, request};
 
     let server = Server::start(None);
     let mut s = server.connect();

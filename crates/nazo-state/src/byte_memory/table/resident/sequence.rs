@@ -57,22 +57,9 @@ impl NativeSequence {
 }
 impl Table {
     pub(in crate::byte_memory) fn resident_sequence(&self, b: Bucket) -> Option<&NativeSequence> {
-        match b {
-            Bucket::Short(_) => None,
-            Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Sequence(h) => Some(h),
-                    _ => None,
-                },
-                _ => None,
-            },
-            Bucket::Long(i) => match &self.long.rows.get_bucket(i)?.body.bytes {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Sequence(h) => Some(h),
-                    _ => None,
-                },
-                _ => None,
-            },
+        match self.container(b)? {
+            Container::Sequence(base) => Some(base),
+            _ => None,
         }
     }
 }
@@ -342,16 +329,13 @@ impl ByteStore {
         let mut t = self.shards[id].table.get_mut();
         let invalid =
             || io::Error::new(io::ErrorKind::InvalidData, "sequence predecessor mismatch");
-        let mut b = t.find(hash, key).ok_or_else(invalid)?;
-        if t.set_deadline_at(b) != at {
-            return Err(invalid());
-        }
+        let mut b = t.delta_predecessor(hash, key, at).ok_or_else(invalid)?;
         // A checkpoint encodes the logical sequence, not its storage class.
         // A list that shrank in place may now fit a compact row. Only a
         // subsequent delta needs the directory back.
         if matches!(b, Bucket::Short(_)) {
             let raw = t.physical_entry(b).value.to_vec();
-            t.install_heap(&self.hash, hash, key, raw, at);
+            t.install_heap(&self.hash, hash, Heap::owned(key, raw), at, protect);
             t.remove(b);
             b = t.find(hash, key).ok_or_else(invalid)?;
         }

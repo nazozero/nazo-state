@@ -169,26 +169,11 @@ fn unhex(bytes: &[u8]) -> Option<[u8; 32]> {
     Some(result)
 }
 use crate::resp::array;
-fn map(out: &mut Vec<u8>, n: usize, version: RespVersion) {
-    out.extend_from_slice(resp::numeric_line(
-        &mut [0; 24],
-        if version == RespVersion::Resp3 {
-            b'%'
-        } else {
-            b'*'
-        },
-        if version == RespVersion::Resp3 {
-            n
-        } else {
-            n * 2
-        } as i64,
-    ));
-}
 fn bulk(out: &mut Vec<u8>, bytes: &[u8]) {
     resp::bulk(out, Some(bytes));
 }
 fn selector(out: &mut Vec<u8>, rules: &Selector, version: RespVersion) {
-    map(out, 3, version);
+    resp::map_header(out, 3, version);
     selector_fields(out, rules);
 }
 fn selector_fields(out: &mut Vec<u8>, rules: &Selector) {
@@ -332,8 +317,7 @@ impl Auth {
         let Some((_, metadata)) = commands::metadata::resolve(args) else {
             return true;
         };
-        let arity = metadata.arity;
-        if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
+        if !metadata.accepts_arity(args.len()) {
             return true;
         }
         if metadata.no_auth {
@@ -719,7 +703,7 @@ impl Acl {
                 let users = self.users.read().unwrap();
                 if let Some(user) = users.get(args.at(2)) {
                     let settings = user.settings.read().unwrap();
-                    map(out, 6, version);
+                    resp::map_header(out, 6, version);
                     bulk(out, b"flags");
                     let flags = flags(&settings);
                     out.extend_from_slice(resp::numeric_line(
@@ -954,7 +938,7 @@ impl Acl {
         let records = self.log.lock().unwrap();
         array(out, count.min(records.len()));
         for row in records.iter().take(count) {
-            map(out, 10, version);
+            resp::map_header(out, 10, version);
             bulk(out, b"count");
             resp::int(out, row.count as i64);
             bulk(out, b"reason");

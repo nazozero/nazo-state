@@ -10,6 +10,24 @@ use std::io;
 pub struct DatabaseId(pub u64);
 
 impl DatabaseId {
+    fn prefix(self) -> [u8; 9] {
+        let mut prefix = [0xff; 9];
+        prefix[1..].copy_from_slice(&self.0.to_be_bytes());
+        prefix
+    }
+
+    /// Split a physical key into its database and logical name.
+    /// Reserved short metadata keys have no logical database.
+    #[doc(hidden)]
+    #[inline]
+    pub fn split(physical: &[u8]) -> Option<(Self, &[u8])> {
+        let [0xff, tail @ ..] = physical else {
+            return Some((Self(0), physical));
+        };
+        let (id, key) = tail.split_first_chunk::<8>()?;
+        Some((Self(u64::from_be_bytes(*id)), key))
+    }
+
     /// Ordinary keys in DB 0 are already in physical form. Escape the reserved
     /// prefix even in DB 0 so that every binary key remains representable.
     #[inline]
@@ -26,7 +44,7 @@ impl DatabaseId {
         }
         let mut use_key = Some(use_key);
         let mut out = None;
-        with_prefixed_key(self.0, key, &mut |physical| {
+        with_prefixed_key(self, key, &mut |physical| {
             out = Some(use_key.take().unwrap()(physical));
         });
         out.unwrap()
@@ -34,7 +52,7 @@ impl DatabaseId {
     /// Translate an atomic multi-key operation while preserving argument order and repeats.
     #[inline]
     pub fn with_keys<R>(self, keys: &[&[u8]], apply: impl FnOnce(&[&[u8]]) -> R) -> R {
-        if self.0 == 0 && keys.iter().all(|key| key.first() != Some(&0xff)) {
+        if keys.iter().all(|key| self.is_unprefixed(key)) {
             return apply(keys);
         }
         let mut apply = Some(apply);
@@ -48,12 +66,8 @@ impl DatabaseId {
     /// Decode a key from the shared physical namespace only if it belongs to this DB.
     #[doc(hidden)]
     pub fn logical_key(self, physical: &[u8]) -> Option<&[u8]> {
-        if physical.first() != Some(&0xff) {
-            return (self.0 == 0).then_some(physical);
-        }
-        let tail = physical.get(1..)?;
-        let (id, key) = tail.split_first_chunk::<8>()?;
-        (u64::from_be_bytes(*id) == self.0).then_some(key)
+        let (db, key) = Self::split(physical)?;
+        (db == self).then_some(key)
     }
 
     #[inline]
@@ -76,9 +90,8 @@ impl DatabaseId {
 
 #[cold]
 #[inline(never)]
-fn with_prefixed_key(id: u64, key: &[u8], use_key: &mut dyn FnMut(&[u8])) {
-    let mut prefix = [0xff; 9];
-    prefix[1..].copy_from_slice(&id.to_be_bytes());
+fn with_prefixed_key(id: DatabaseId, key: &[u8], use_key: &mut dyn FnMut(&[u8])) {
+    let prefix = id.prefix();
     let mut inline = [0; 64];
     if let Some(target) = inline.get_mut(..prefix.len() + key.len()) {
         let (head, tail) = target.split_at_mut(prefix.len());
@@ -98,15 +111,15 @@ fn with_prefixed_key(id: u64, key: &[u8], use_key: &mut dyn FnMut(&[u8])) {
 fn with_prefixed_keys(id: DatabaseId, keys: &[&[u8]], apply: &mut dyn FnMut(&[&[u8]])) {
     // Common pairs fit inline. Reserve once for longer translated keys;
     // unescaped DB 0 keys keep borrowing the caller's input.
+    let prefix = id.prefix();
     let capacity = keys
         .iter()
         .filter(|key| !id.is_unprefixed(key))
-        .map(|key| 9 + key.len())
+        .map(|key| prefix.len() + key.len())
         .sum();
     let mut names = SmallVec::<[u8; 128]>::with_capacity(capacity);
     for key in keys.iter().filter(|key| !id.is_unprefixed(key)) {
-        names.push(0xff);
-        names.extend_from_slice(&id.0.to_be_bytes());
+        names.extend_from_slice(&prefix);
         names.extend_from_slice(key);
     }
     let mut remaining = names.as_slice();
@@ -116,7 +129,7 @@ fn with_prefixed_keys(id: DatabaseId, keys: &[&[u8]], apply: &mut dyn FnMut(&[&[
             if id.is_unprefixed(key) {
                 *key
             } else {
-                let (name, tail) = remaining.split_at(9 + key.len());
+                let (name, tail) = remaining.split_at(prefix.len() + key.len());
                 remaining = tail;
                 name
             }
@@ -167,7 +180,21 @@ impl<B: NativeBackend + Clone> Keyspace<B> {
     }
 }
 
+impl<B: NativeBackend> crate::native::ContainerNamespace for Keyspace<B> {
+    fn database_id(&self) -> DatabaseId {
+        self.id
+    }
+    fn physical_store(&self) -> Option<&dyn crate::native::SetBackend> {
+        self.backend.native_set_store()
+    }
+}
+
 impl<B: NativeBackend> NativeBackend for Keyspace<B> {
+    fn native_set_store(&self) -> Option<&dyn crate::native::SetBackend> {
+        self.backend.native_set_store()?;
+        Some(self)
+    }
+
     fn native_opaque_search_catalog(&self) -> bool {
         self.backend.native_opaque_search_catalog()
     }

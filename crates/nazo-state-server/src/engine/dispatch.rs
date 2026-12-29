@@ -305,12 +305,8 @@ fn execute_extended<E: Engine>(
             }
             return Ok(false);
         }
-        b"BLPOP" | b"BRPOP" | b"LMPOP" | b"BLMPOP" | b"LMOVE" | b"BLMOVE" | b"LMOVEM"
-        | b"BLMOVEM" | b"RPOPLPUSH" | b"BRPOPLPUSH" | b"BZPOPMIN" | b"BZPOPMAX" | b"BZMPOP"
-        | b"BZMOVE" => {
-            if !crate::blocking_list::execute_immediate(db, args, version, out)? {
-                crate::resp::unknown_command(out, args);
-            }
+        word if crate::session::route::blocking_list_word(word) => {
+            crate::blocking_list::execute_immediate(db, args, version, out)?;
             return Ok(false);
         }
         _ => {

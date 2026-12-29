@@ -36,6 +36,83 @@ fn indices(len: usize, count: i64, rng: &mut Random) -> io::Result<Vec<usize>> {
         Ok(indexes)
     }
 }
+// Keep only the requested rows under the read guard. Copy a value only
+// when the row enters the reservoir and the reply needs it.
+struct Sample<T> {
+    rows: Vec<(Vec<u8>, T)>,
+    seen: usize,
+    limit: usize,
+    requested: i64,
+    rng: Random,
+}
+impl<T> Sample<T> {
+    fn new(requested: i64, rng: Random) -> Self {
+        let limit = if requested.unsigned_abs() <= resp::MAX_FRAME as u64 / 5 {
+            requested.unsigned_abs() as usize
+        } else {
+            0
+        };
+        Self {
+            rows: Vec::new(),
+            seen: 0,
+            limit,
+            requested,
+            rng,
+        }
+    }
+    fn consider(&mut self, key: &[u8], value: impl FnOnce() -> T) {
+        self.seen += 1;
+        if self.seen <= self.limit {
+            self.rows.push((key.to_vec(), value()));
+        } else {
+            let i = self.rng.next(self.seen);
+            if i < self.limit {
+                let slot = &mut self.rows[i];
+                slot.0.clear();
+                slot.0.extend_from_slice(key);
+                slot.1 = value();
+            }
+        }
+    }
+    fn emit(
+        mut self,
+        out: &mut Vec<u8>,
+        ver: RespVersion,
+        single: bool,
+        extra: bool,
+        encode: impl Fn(&mut Vec<u8>, &T),
+    ) -> io::Result<()> {
+        if single {
+            item(out, self.rows.first().map(|row| row.0.as_slice()), ver);
+            return Ok(());
+        }
+        let mut selection = indices(
+            if self.requested < 0 {
+                self.seen
+            } else {
+                self.rows.len()
+            },
+            self.requested,
+            &mut self.rng,
+        )?;
+        if self.requested < 0 && self.seen > self.rows.len() {
+            // With replacement, reproduce the equality pattern of draws
+            // from the full population by mapping distinct draws to slots.
+            let mut order = indices(self.rows.len(), self.limit as i64, &mut self.rng)?.into_iter();
+            let mut slots = std::collections::HashMap::new();
+            for slot in &mut selection {
+                *slot = *slots.entry(*slot).or_insert_with(|| order.next().unwrap());
+            }
+        }
+        let rows = selection.into_iter().map(|i| {
+            let (key, value) = &self.rows[i];
+            (key.as_slice(), value)
+        });
+        super::emit_members(out, rows, extra, ver, encode);
+        Ok(())
+    }
+}
+
 pub(super) fn run(
     db: &Native<impl NativeBackend>,
     name: &[u8],
@@ -98,99 +175,30 @@ pub(super) fn run(
                 }
             }
         } else if name == b"SRANDMEMBER" {
-            let values = db.smembers(a.at(1))?;
-            let selection = indices(values.len(), requested, &mut rng)?;
-            if n == 2 {
-                item(out, selection.first().map(|&i| values[i].as_slice()), ver)
-            } else {
-                count(out, b'*', selection.len());
-                for i in selection {
-                    bulk(out, Some(&values[i]));
-                }
-            }
-        } else if name == b"HRANDFIELD" {
-            // Reservoir sampling keeps only the requested rows under the
-            // read guard. Never copy values unless WITHVALUES was requested.
-            let limit = if requested.unsigned_abs() <= resp::MAX_FRAME as u64 / 5 {
-                requested.unsigned_abs() as usize
-            } else {
-                0
-            };
-            let mut values = Vec::new();
-            let mut seen = 0usize;
-            db.visit_hgetall(a.at(1), |k, v| {
-                seen += 1;
-                let i = if seen <= limit {
-                    seen - 1
-                } else {
-                    rng.next(seen)
-                };
-                if i < limit {
-                    let pair = (k.to_vec(), if extra { v.to_vec() } else { Vec::new() });
-                    if i == values.len() {
-                        values.push(pair);
-                    } else {
-                        values[i] = pair;
-                    }
-                }
+            let mut sample = Sample::new(requested, rng);
+            db.visit_smembers(a.at(1), |key| {
+                sample.consider(key, || ());
                 Ok(())
             })?;
-            let mut selection = indices(
-                if requested < 0 { seen } else { values.len() },
-                requested,
-                &mut rng,
-            )?;
-            if requested < 0 && seen > values.len() {
-                // With replacement, the equality pattern is that of draws
-                // from the *full* population. Assign each distinct draw a
-                // different randomly ordered member of the uniform sample.
-                let mut order = indices(values.len(), limit as i64, &mut rng)?.into_iter();
-                let mut slots = std::collections::HashMap::new();
-                for slot in &mut selection {
-                    *slot = *slots.entry(*slot).or_insert_with(|| order.next().unwrap());
-                }
-            }
-            if n == 2 {
-                item(out, selection.first().map(|&i| values[i].0.as_slice()), ver)
-            } else {
-                let nested = extra && ver == RespVersion::Resp3;
-                count(
-                    out,
-                    b'*',
-                    selection.len() * if extra && !nested { 2 } else { 1 },
-                );
-                for i in selection {
-                    if nested {
-                        count(out, b'*', 2)
-                    }
-                    bulk(out, Some(&values[i].0));
-                    if extra {
-                        bulk(out, Some(&values[i].1));
-                    }
-                }
-            }
+            sample.emit(out, ver, n == 2, false, |_, _| {})?;
+        } else if name == b"HRANDFIELD" {
+            let mut sample = Sample::new(requested, rng);
+            db.visit_hgetall(a.at(1), |key, value| {
+                sample.consider(key, || if extra { value.to_vec() } else { Vec::new() });
+                Ok(())
+            })?;
+            sample.emit(out, ver, n == 2, extra, |out, v| {
+                bulk(out, Some(v));
+            })?;
         } else {
-            let values = db.zrange_withscores(a.at(1), 0, -1)?;
-            let selection = indices(values.len(), requested, &mut rng)?;
-            if n == 2 {
-                item(out, selection.first().map(|&i| values[i].0.as_slice()), ver)
-            } else {
-                let nested = extra && ver == RespVersion::Resp3;
-                count(
-                    out,
-                    b'*',
-                    selection.len() * if extra && !nested { 2 } else { 1 },
-                );
-                for i in selection {
-                    if nested {
-                        count(out, b'*', 2)
-                    }
-                    bulk(out, Some(&values[i].0));
-                    if extra {
-                        float(out, values[i].1, ver)
-                    }
-                }
-            }
+            let mut sample = Sample::new(requested, rng);
+            db.visit_zrange(a.at(1), 0, -1, |key, value| {
+                sample.consider(key, || value);
+                Ok(())
+            })?;
+            sample.emit(out, ver, n == 2, extra, |out, score| {
+                float(out, *score, ver)
+            })?;
         }
         return Ok(true);
     }
@@ -223,9 +231,11 @@ pub(super) fn run(
     let pattern = pattern.map(nazo_state::ByteGlob::new);
     let mut payload = Vec::new();
     let mut returned = 0;
-    let mut position = 0usize;
+    // For ZSCAN the rank index skips the prefix. Include one extra
+    // element to distinguish the final page from a full intermediate page.
+    let mut position = if name == b"ZSCAN" { cursor } else { 0 };
     let stop = cursor.saturating_add(limit);
-    let mut emit = |k: &[u8], v: &[u8]| {
+    let mut emit = |k: &[u8], v: &[u8], score: Option<f64>| {
         let i = position;
         position += 1;
         if i < cursor
@@ -238,7 +248,10 @@ pub(super) fn run(
         }
         bulk(&mut payload, Some(k));
         returned += 1;
-        if name != b"SSCAN" && values {
+        if let Some(score) = score {
+            bulk(&mut payload, Some(score.to_string().as_bytes()));
+            returned += 1;
+        } else if name == b"HSCAN" && values {
             bulk(&mut payload, Some(v));
             returned += 1;
         }
@@ -248,15 +261,16 @@ pub(super) fn run(
         Ok(())
     };
     if name == b"HSCAN" {
-        db.visit_hgetall(a.at(1), &mut emit)?;
+        db.visit_hgetall(a.at(1), |k, v| emit(k, v, None))?;
     } else if name == b"ZSCAN" {
-        for (m, s) in db.zrange_withscores(a.at(1), 0, -1)? {
-            emit(&m, s.to_string().as_bytes())?;
-        }
+        db.visit_zrange(
+            a.at(1),
+            i64::try_from(cursor).unwrap_or(i64::MAX),
+            i64::try_from(stop).unwrap_or(i64::MAX),
+            |k, s| emit(k, &[], Some(s)),
+        )?;
     } else {
-        for m in db.smembers(a.at(1))? {
-            emit(&m, &[])?;
-        }
+        db.visit_smembers(a.at(1), |k| emit(k, &[], None))?;
     }
     count(out, b'*', 2);
     bulk(

@@ -110,14 +110,33 @@ pub(super) fn classify_word(name: &[u8]) -> Route {
         #[cfg(feature = "timeseries")]
         b"TS.READ" => Route::Blocking,
         b"WAIT" | b"WAITAOF" | b"XREAD" | b"XREADGROUP" => Route::Blocking,
-        b"BLPOP" | b"BRPOP" | b"LMPOP" | b"BLMPOP" | b"LMOVE" | b"BLMOVE" | b"LMOVEM"
-        | b"BLMOVEM" | b"RPOPLPUSH" | b"BRPOPLPUSH" | b"BZPOPMIN" | b"BZPOPMAX" | b"BZMPOP"
-        | b"BZMOVE" => Route::BlockingList,
+        command if blocking_list_word(command) => Route::BlockingList,
         b"SHUTDOWN" => Route::Shutdown,
         #[cfg(feature = "replication")]
         b"FAILOVER" => Route::Failover,
         _ => Route::Native,
     }
+}
+
+#[inline]
+pub(crate) fn blocking_list_word(word: &[u8]) -> bool {
+    matches!(
+        word,
+        b"BLPOP"
+            | b"BRPOP"
+            | b"LMPOP"
+            | b"BLMPOP"
+            | b"LMOVE"
+            | b"BLMOVE"
+            | b"LMOVEM"
+            | b"BLMOVEM"
+            | b"RPOPLPUSH"
+            | b"BRPOPLPUSH"
+            | b"BZPOPMIN"
+            | b"BZPOPMAX"
+            | b"BZMPOP"
+            | b"BZMOVE"
+    )
 }
 
 #[cfg(test)]

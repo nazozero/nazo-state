@@ -1,44 +1,22 @@
 //! Real monitor scheduling against one loopback endpoint with two monitor identities.
+use super::support::{command_name, isolated, request, wait_until};
 use super::*;
 use crate::{
     resp::{self, Args},
-    resp_codec::{self, Frame, Limits, RespVersion},
+    resp_codec::{self, RespVersion},
     sentinel::{CONFIG, Options},
 };
 use std::{
     fs::{self, File},
-    io::{Read, Write},
+    io::Write,
     net::{TcpListener, TcpStream},
     path::PathBuf,
-    process::Command,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
     thread::JoinHandle,
 };
-
-fn isolated(name: &str, run: impl FnOnce()) {
-    const KEY: &str = "NAZO_SENTINEL_PEER_IDENTITY_ORACLE";
-    if std::env::var(KEY).as_deref() == Ok(name) {
-        run();
-        return;
-    }
-    let status = Command::new(std::env::current_exe().unwrap())
-        .args([
-            "--exact",
-            &format!("sentinel::monitor::peer_identity_tests::{name}"),
-            "--nocapture",
-        ])
-        .env(KEY, name)
-        .env("RUST_TEST_THREADS", "1")
-        .status()
-        .unwrap();
-    assert!(
-        status.success(),
-        "isolated Sentinel oracle {name}: {status}"
-    );
-}
 
 #[derive(Clone, Default, Debug)]
 struct Observations {
@@ -88,63 +66,6 @@ struct Node {
     observations: Arc<Mutex<Observations>>,
     stop: Arc<AtomicBool>,
     worker: Option<JoinHandle<()>>,
-}
-
-fn request(
-    socket: &mut TcpStream,
-    input: &mut Vec<u8>,
-    decoder: &mut resp_codec::Decoder,
-    stop: &AtomicBool,
-) -> io::Result<Option<Vec<Vec<u8>>>> {
-    while !stop.load(Ordering::Acquire) {
-        if let Some((frame, consumed)) = decoder
-            .decode(
-                input,
-                RespVersion::Resp2,
-                Limits {
-                    max_frame: 64 * 1024,
-                    max_bulk: 64 * 1024,
-                    max_items: 64,
-                },
-            )
-            .map_err(io::Error::other)?
-        {
-            let Frame::Array(words) = frame else {
-                return Err(io::Error::other("expected command array"));
-            };
-            let words = words
-                .into_iter()
-                .map(|word| match word {
-                    Frame::Bulk(value) => Ok(value.to_vec()),
-                    _ => Err(io::Error::other("expected command bulk argument")),
-                })
-                .collect::<io::Result<Vec<_>>>()?;
-            input.drain(..consumed);
-            return Ok(Some(words));
-        }
-        let mut bytes = [0; 4096];
-        match socket.read(&mut bytes) {
-            Ok(0) => return Ok(None),
-            Ok(n) => input.extend_from_slice(&bytes[..n]),
-            Err(error)
-                if matches!(
-                    error.kind(),
-                    io::ErrorKind::WouldBlock
-                        | io::ErrorKind::TimedOut
-                        | io::ErrorKind::Interrupted
-                ) => {}
-            Err(error) => return Err(error),
-        }
-    }
-    Ok(None)
-}
-
-fn command_name(base: &str, user: &str) -> String {
-    if user == "anonymous" {
-        base.to_owned()
-    } else {
-        format!("{base}_{}", user.to_ascii_uppercase())
-    }
 }
 
 fn serve(mut socket: TcpStream, observations: Arc<Mutex<Observations>>, stop: Arc<AtomicBool>) {
@@ -275,17 +196,6 @@ fn call(this: &Sentinel, words: &[&str]) {
         &mut reply
     ));
     assert_eq!(reply, b"+OK\r\n", "configuration command {words:?}");
-}
-
-fn wait_until(mut ready: impl FnMut() -> bool) -> bool {
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while !ready() {
-        if Instant::now() >= deadline {
-            return false;
-        }
-        thread::sleep(Duration::from_millis(1));
-    }
-    true
 }
 
 fn configure_identity(this: &Sentinel, monitor: &str, user: &str) {
@@ -435,36 +345,41 @@ impl Drop for Harness {
 
 #[test]
 fn same_address_monitors_each_receive_health_and_info() {
-    isolated("same_address_monitors_each_receive_health_and_info", || {
-        let harness = Harness::new(false);
-        let both_observed = wait_until(|| {
-            let state = harness.sentinel().state.lock().unwrap();
-            ["alpha", "beta"].iter().all(|name| {
-                let m = &state.masters[*name];
-                m.node.last_ok.is_some() && m.node.info.is_some()
-            })
-        });
-        let alpha_observed = harness.sentinel().state.lock().unwrap().masters["alpha"]
-            .node
-            .info
-            .is_some();
-        assert!(alpha_observed, "the loopback peer must be healthy");
-        assert!(
-            both_observed,
-            "both accepted monitor identities must receive the healthy peer's observations"
-        );
-        let observations = harness.node.observations.lock().unwrap().clone();
-        assert_eq!(observations.rejected, 0);
-        assert_eq!(
-            observations.connections, 4,
-            "each monitor owns one reused command and one subscription connection"
-        );
-    });
+    isolated(
+        module_path!(),
+        "same_address_monitors_each_receive_health_and_info",
+        || {
+            let harness = Harness::new(false);
+            let both_observed = wait_until(|| {
+                let state = harness.sentinel().state.lock().unwrap();
+                ["alpha", "beta"].iter().all(|name| {
+                    let m = &state.masters[*name];
+                    m.node.last_ok.is_some() && m.node.info.is_some()
+                })
+            });
+            let alpha_observed = harness.sentinel().state.lock().unwrap().masters["alpha"]
+                .node
+                .info
+                .is_some();
+            assert!(alpha_observed, "the loopback peer must be healthy");
+            assert!(
+                both_observed,
+                "both accepted monitor identities must receive the healthy peer's observations"
+            );
+            let observations = harness.node.observations.lock().unwrap().clone();
+            assert_eq!(observations.rejected, 0);
+            assert_eq!(
+                observations.connections, 4,
+                "each monitor owns one reused command and one subscription connection"
+            );
+        },
+    );
 }
 
 #[test]
 fn same_address_monitors_keep_auth_rename_and_connection_reuse() {
     isolated(
+        module_path!(),
         "same_address_monitors_keep_auth_rename_and_connection_reuse",
         || {
             let harness = Harness::new(true);

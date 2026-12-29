@@ -39,12 +39,12 @@ impl<'a> Source<'a> {
         }
     }
 }
-struct Row<'a> {
+struct Row<'a, S = Source<'a>> {
     values: Vec<(Vec<u8>, Value<'a>)>,
     visible: Vec<Vec<u8>>,
-    source: Source<'a>,
+    source: S,
 }
-impl<'a> Row<'a> {
+impl<'a, S> Row<'a, S> {
     fn get(&self, key: &[u8]) -> Option<&Value<'a>> {
         self.values.iter().find(|(k, _)| k == key).map(|(_, v)| v)
     }
@@ -535,6 +535,25 @@ pub(super) fn evaluate(
     pipeline(db, id, schema, rows, steps, options, charged)
 }
 
+// Resolve an entire LOAD against the names from earlier stages. Within
+// one LOAD, aliases become visible together, even when an alias is repeated.
+fn load_plan<'a>(
+    schema: &Schema,
+    loaded: &BTreeSet<Vec<u8>>,
+    fields: &[(&'a [u8], &'a [u8])],
+) -> impl Iterator<Item = (&'a [u8], &'a [u8], Option<&'a [u8]>)> {
+    fields.iter().map(move |&(source, alias)| {
+        let existing = if loaded.contains(alias) {
+            Some(alias)
+        } else if query::sortable_value(schema, source) {
+            Some(source)
+        } else {
+            None
+        };
+        (source, alias, existing)
+    })
+}
+
 struct PipelineStages<'a, E> {
     db: &'a E,
     id: nazo_state::DatabaseId,
@@ -649,19 +668,7 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
         rows: Vec<Row<'r>>,
         fields: &[(&[u8], &[u8])],
     ) -> io::Result<Vec<Row<'r>>> {
-        let plan: Vec<_> = fields
-            .iter()
-            .map(|&(source, alias)| {
-                let existing = if self.loaded_names.contains(alias) {
-                    Some(alias)
-                } else if query::sortable_value(self.schema, source) {
-                    Some(source)
-                } else {
-                    None
-                };
-                (source, alias, existing)
-            })
-            .collect();
+        let plan: Vec<_> = load_plan(self.schema, &self.loaded_names, fields).collect();
         for &(_, alias) in fields {
             self.register_loaded(alias);
         }

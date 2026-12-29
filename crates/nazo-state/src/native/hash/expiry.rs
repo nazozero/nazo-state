@@ -444,19 +444,7 @@ impl<B: NativeBackend> Native<B> {
         seconds: bool,
     ) -> io::Result<Vec<i64>> {
         let now = self.0.native_time_millis();
-        let ttl = |at: Option<u64>| match at {
-            None => -2,
-            Some(0) => -1,
-            Some(t) if t < now => -2,
-            Some(t) => {
-                let t = if absolute { t } else { t - now };
-                if seconds {
-                    t.div_ceil(1000) as i64
-                } else {
-                    t as i64
-                }
-            }
-        };
+        let ttl = |at| crate::native::field_expiry::ttl(at, now, absolute, seconds);
         self.0.native_hash_read(key, |source| {
             let raw = match source {
                 Some(HashSource::Resident(h)) => {

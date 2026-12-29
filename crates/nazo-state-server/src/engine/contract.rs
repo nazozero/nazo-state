@@ -42,7 +42,7 @@ pub trait Engine {
     fn logical_key_count(&self) -> io::Result<usize> {
         let mut count = 0;
         self.visit_live_rows(&mut |key, _| {
-            if key.first() != Some(&0xff) || key.len() >= 9 {
+            if nazo_state::DatabaseId::split(key).is_some() {
                 count += 1;
             }
             Ok(())

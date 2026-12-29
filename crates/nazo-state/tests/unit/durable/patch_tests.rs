@@ -258,3 +258,66 @@ fn timed_transaction_patch_replays_at_the_exclusive_deadline() -> io::Result<()>
     }
     std::fs::remove_dir_all(dir)
 }
+
+#[test]
+fn empty_patch_does_not_displace_a_timed_patch_image() -> io::Result<()> {
+    fn check<const SYNC: bool>(empty_first: bool) -> io::Result<()> {
+        let dir = std::env::temp_dir().join(format!(
+            "nazo-empty-patch-{SYNC}-{empty_first}-{}",
+            std::process::id()
+        ));
+        let store = PersistentStore::<SYNC>::open_at(
+            &dir,
+            2,
+            SystemTime::now(),
+            Instant::now(),
+            false,
+            #[cfg(feature = "fixed-clock")]
+            None,
+        )?;
+        let deadline = Instant::now() + Duration::from_secs(3600);
+        let body = vec![b'A'; 4096];
+        let keys = [b"one".as_slice(), b"two"];
+        for key in keys {
+            store.put(key, &body, Some(deadline))?;
+        }
+        let mut edits = vec![
+            edit(BytePatch::new(body.len())),
+            edit(patch(body.len(), 0, b"Z")),
+        ];
+        if !empty_first {
+            edits.reverse();
+        }
+        let before = std::fs::metadata(dir.join("state.wal"))?.len();
+        store.transaction_edits(&keys, |_| Ok((edits, ())))?;
+        let written = std::fs::metadata(dir.join("state.wal"))?.len() - before;
+        assert!(
+            (4096..8192).contains(&written),
+            "expected one complete image, got {written} bytes"
+        );
+        drop(store);
+        let store = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?;
+        for (i, key) in keys.into_iter().enumerate() {
+            store.read_entry(key, |row| {
+                let row = row.unwrap();
+                assert_eq!(
+                    row.value[0],
+                    if i == usize::from(empty_first) {
+                        b'Z'
+                    } else {
+                        b'A'
+                    }
+                );
+                assert_eq!(row.value[1..], body[1..]);
+                assert!(row.expires_at.is_some_and(|at| at > Instant::now()));
+            })?;
+        }
+        drop(store);
+        std::fs::remove_dir_all(dir)
+    }
+    for first in [false, true] {
+        check::<false>(first)?;
+        check::<true>(first)?;
+    }
+    Ok(())
+}

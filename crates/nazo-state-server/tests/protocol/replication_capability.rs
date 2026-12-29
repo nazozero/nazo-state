@@ -1,4 +1,4 @@
-use super::vector_capability::request;
+use super::request;
 use super::{Frame, Limits, RespVersion, Server, decode, expect, hello};
 
 const CONTROLS: &[&[u8]] = &[

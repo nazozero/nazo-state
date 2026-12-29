@@ -11,7 +11,7 @@ mod snapshot;
 
 use super::{Change, MAX_VECTOR_DIMENSIONS, Native, NativeBackend, corrupt, invalid};
 pub use encoding::Quantization;
-use encoding::{Embedding, Quantization as Encoding, project};
+use encoding::{Embedding, Quantization as Encoding};
 pub use filter::VectorFilter;
 use image::{Config, LogicalImage, View};
 pub use snapshot::{
@@ -135,6 +135,100 @@ pub struct VectorRaw {
     pub norm: f32,
     pub range: f32,
 }
+impl VectorRaw {
+    pub(crate) fn encode(
+        encoding: Quantization,
+        dim: usize,
+        values: &[f32],
+        matrix: Option<&[u8]>,
+    ) -> io::Result<Self> {
+        let row = encoding.encode(&diskann_store::projection(values, dim, matrix))?;
+        Ok(Self::from_row(encoding, row))
+    }
+    fn from_row(encoding: Quantization, row: Embedding<'_>) -> Self {
+        Self {
+            encoding,
+            data: row.data.into_owned(),
+            norm: row.l2,
+            range: row.range,
+        }
+    }
+    pub(crate) fn into_embedding(self) -> Embedding<'static> {
+        Embedding {
+            data: self.data.into(),
+            l2: self.norm,
+            range: self.range,
+        }
+    }
+    pub(crate) fn decode(self, dim: usize) -> Vec<f32> {
+        self.encoding.decode(dim, &self.into_embedding())
+    }
+}
+
+pub(crate) struct PreparedQuery<'a> {
+    embedding: Embedding<'a>,
+    // Only VALUES has original magnitudes to break a BIN cutoff tie.
+    pub(crate) tie: Option<&'a [f32]>,
+}
+
+impl<'a> PreparedQuery<'a> {
+    pub(crate) fn new(
+        query: VectorQuery<'a>,
+        dim: usize,
+        input: usize,
+        enc: Quantization,
+        matrix: Option<&[u8]>,
+        element: impl FnOnce(&[u8]) -> io::Result<Option<Embedding<'a>>>,
+    ) -> io::Result<Self> {
+        let mut tie = None;
+        let embedding = match query {
+            VectorQuery::Element(name) => {
+                element(name)?.ok_or_else(|| invalid("ERR element not found in set"))?
+            }
+            VectorQuery::Values(values) => {
+                check_dims(values)?;
+                if values.len() == dim {
+                    if enc == Quantization::Binary {
+                        tie = Some(values);
+                    }
+                    enc.encode(values)?
+                } else if values.len() == input {
+                    enc.encode(&diskann_store::projection(values, dim, matrix))?
+                } else if input != dim {
+                    return Err(projection_mismatch(values.len(), input));
+                } else {
+                    return Err(dimension_mismatch(values.len(), dim));
+                }
+            }
+        };
+        Ok(Self { embedding, tie })
+    }
+
+    pub(crate) fn score(&self, dim: usize, row: VectorRaw) -> f64 {
+        1.0 - f64::from(
+            row.encoding
+                .distance(dim, &self.embedding, &row.into_embedding()),
+        ) / 2.0
+    }
+    pub(crate) fn limits(&self, opt: &VectorSearch<'_>) -> (usize, usize) {
+        let l_search = if opt.filter.is_some() {
+            opt.filter_ef
+                .unwrap_or(opt.ef.max(opt.count.saturating_mul(4)))
+        } else {
+            opt.ef.max(opt.count)
+        };
+        let k = if self.tie.is_some() {
+            opt.count.saturating_add(8).min(l_search.max(opt.count))
+        } else {
+            opt.count
+        };
+        (k, l_search)
+    }
+    pub(crate) fn mismatch(&self, values: &[f32], bits: &[u8]) -> u32 {
+        diskann_store::binary_mismatch(values, &self.embedding.data, bits).to_bits()
+    }
+}
+
 pub type VectorNeighbors = Vec<Vec<(Vec<u8>, f64)>>;
 
 #[doc(hidden)]
@@ -172,6 +266,14 @@ pub trait DiskAnnBackend {
     ) -> io::Result<Option<Option<Vec<VectorHit>>>>;
 }
 
+// Public VRANGE validates the two bounds before selecting the storage layout.
+fn after_start(name: &[u8], start: &[u8]) -> bool {
+    start == b"-" || name > &start[1..] || name == &start[1..] && start[0] == b'['
+}
+fn past_end(name: &[u8], end: &[u8]) -> bool {
+    end != b"+" && (name > &end[1..] || name == &end[1..] && end[0] == b'(')
+}
+
 fn random() -> u64 {
     RandomState::new().hash_one(0u64)
 }
@@ -199,7 +301,7 @@ fn check_dims(values: &[f32]) -> io::Result<()> {
 fn new_config(vector: &[f32], opt: VectorAdd<'_>) -> Config {
     Config {
         dim: opt.reduce.unwrap_or(vector.len()),
-        input_dim: if opt.reduce.is_some() {
+        input_dim: if opt.reduce.is_some_and(|dim| dim < vector.len()) {
             vector.len()
         } else {
             0
@@ -257,39 +359,12 @@ impl<B: NativeBackend> Native<B> {
                 .as_ref()
                 .map(|v| v.config)
                 .unwrap_or_else(|| new_config(vector, opt));
-            if c.enc != opt.quantization {
-                return Err(invalid(
-                    "ERR asked quantization mismatch with existing vector set",
-                ));
-            }
-            if c.m != opt.m {
-                return Err(invalid(
-                    "ERR asked M value mismatch with existing vector set",
-                ));
-            }
-            if c.input_dim == 0 && c.dim != vector.len()
-                || c.input_dim != 0 && opt.reduce != Some(c.dim)
-            {
-                return Err(dimension_mismatch(vector.len(), c.dim));
-            }
-            if c.input_dim == 0 && opt.reduce.is_some() {
-                return Err(invalid(
-                    "ERR cannot add projection to existing set without projection",
-                ));
-            }
-            if c.input_dim != 0 && vector.len() != c.input_dim {
-                return Err(projection_mismatch(vector.len(), c.input_dim));
-            }
-            let projected;
-            let values = if c.input_dim != 0 {
-                projected = view
-                    .as_ref()
-                    .map_or_else(|| project(vector, c.dim), |v| v.project(vector));
-                &projected[..]
-            } else {
-                vector
-            };
-            let embedding = c.enc.encode(values)?;
+            diskann_store::check_add(c.dim, c.input_dim.max(c.dim), c.enc, c.m, vector, opt)?;
+            let embedding = c.enc.encode(&diskann_store::projection(
+                vector,
+                c.dim,
+                view.as_ref().and_then(|v| v.projection),
+            ))?;
             // A mixed transaction can create a set through the byte backend.
             // Publish the same logical image used by COPY so the next resident
             // operation can promote it without inheriting a packed graph.
@@ -349,9 +424,9 @@ impl<B: NativeBackend> Native<B> {
                     encoding: c.enc,
                     m: c.m,
                     dim: c.dim,
-                    input: c.input_dim,
+                    input: c.input_dim.max(c.dim),
                     count: v.count,
-                    level: 0,
+                    level: 1,
                     attrs: c.attrs,
                     uid: c.uid,
                     serial: c.serial,
@@ -448,13 +523,10 @@ impl<B: NativeBackend> Native<B> {
             let Some(id) = v.find(name)? else {
                 return Ok(None);
             };
-            let e = v.row(id)?.embedding;
-            Ok(Some(VectorRaw {
-                encoding: v.config.enc,
-                data: e.data.into_owned(),
-                norm: e.l2,
-                range: e.range,
-            }))
+            Ok(Some(VectorRaw::from_row(
+                v.config.enc,
+                v.row(id)?.embedding,
+            )))
         })
     }
     pub fn vlinks(&self, key: &[u8], name: &[u8]) -> io::Result<Option<VectorNeighbors>> {
@@ -511,10 +583,10 @@ impl<B: NativeBackend> Native<B> {
                     break;
                 }
                 let name = v.row(i)?.member;
-                if end != b"+" && (name > &end[1..] || name == &end[1..] && end[0] == b'(') {
+                if past_end(name, end) {
                     break;
                 }
-                if start == b"-" || name > &start[1..] || name == &start[1..] && start[0] == b'[' {
+                if after_start(name, start) {
                     out.push(name.to_vec());
                 }
             }
@@ -529,34 +601,19 @@ impl<B: NativeBackend> Native<B> {
             return Ok(res);
         }
         self.with_vectors(key, |v| {
-            let mut out = Vec::new();
-            let Some(v) = v else { return Ok(out) };
-            if v.count == 0 {
-                return Ok(out);
-            }
-            let amount = if count < 0 {
-                usize::try_from(count.unsigned_abs()).unwrap_or(usize::MAX)
-            } else {
-                (count as usize).min(v.count)
-            };
-            let mut charged = 0usize;
-            let mut state = RandomState::new().hash_one(0usize);
-            let start = state as usize % v.count;
-            for i in 0..amount {
-                state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
-                let id = if count < 0 {
-                    ((u128::from(state) * v.count as u128) >> 64) as usize
+            let Some(v) = v else { return Ok(Vec::new()) };
+            // Sparse swaps preserve the immutable member directory. A single
+            // draw and draws with replacement need no map allocation.
+            let mut swaps = std::collections::HashMap::new();
+            diskann_store::sample_by(v.count, count, |i, j| {
+                let id = if count > 1 && i != j {
+                    let left = swaps.remove(&i).unwrap_or(i);
+                    swaps.insert(j, left).unwrap_or(j)
                 } else {
-                    (start + i) % v.count
+                    swaps.remove(&j).unwrap_or(j)
                 };
-                let member = v.row(id)?.member;
-                charged = charged.saturating_add(member.len() + std::mem::size_of::<Vec<u8>>());
-                if charged > MAX_SET_BYTES {
-                    return Err(invalid("ERR reply exceeds service limit"));
-                }
-                out.push(member.to_vec());
-            }
-            Ok(out)
+                Ok(v.row(id)?.member)
+            })
         })
     }
 
@@ -600,27 +657,20 @@ impl<B: NativeBackend> Native<B> {
         self.with_vectors(key, |v| {
             let Some(v) = v else { return Ok(None) };
             let c = v.config;
-            let q = match query {
-                VectorQuery::Values(vec) => {
-                    check_dims(vec)?;
-                    if vec.len() == c.dim {
-                        c.enc.encode(vec)?
-                    } else if vec.len() == c.input_dim {
-                        c.enc.encode(&v.project(vec))?
-                    } else if c.input_dim != 0 {
-                        return Err(projection_mismatch(vec.len(), c.input_dim));
-                    } else {
-                        return Err(dimension_mismatch(vec.len(), c.dim));
-                    }
-                }
-                VectorQuery::Element(name) => {
-                    let id = v
-                        .find(name)?
-                        .ok_or_else(|| invalid("ERR element not found in set"))?;
-                    c.enc.encode(&c.enc.decode(c.dim, &v.row(id)?.embedding))?
-                }
-            };
-            let mut best = BinaryHeap::with_capacity(opt.count.min(v.count));
+            let q = PreparedQuery::new(
+                query,
+                c.dim,
+                c.input_dim.max(c.dim),
+                c.enc,
+                v.projection,
+                |name| {
+                    v.find(name)?
+                        .map(|id| v.row(id).map(|r| r.embedding))
+                        .transpose()
+                },
+            )?;
+            let (k, _) = q.limits(opt);
+            let mut best = BinaryHeap::with_capacity(k.min(v.count));
             for id in 0..v.count {
                 let row = v.row(id)?;
                 if let Some(filter) = opt.filter
@@ -628,18 +678,23 @@ impl<B: NativeBackend> Native<B> {
                 {
                     continue;
                 }
-                let dist = c.enc.distance(c.dim, &q, &row.embedding);
-                Candidate::offer(
-                    &mut best,
-                    opt.count,
-                    1.0 - opt.epsilon,
-                    id as u64,
-                    dist,
-                    dist,
-                );
+                let dist = c.enc.distance(c.dim, &q.embedding, &row.embedding);
+                Candidate::offer(&mut best, k, 1.0 - opt.epsilon, id as u64, dist, dist);
             }
-            let hits = best
-                .into_sorted_vec()
+            let mut rows = best.into_sorted_vec();
+            if let Some(values) = q.tie {
+                diskann_store::rank_boundary(
+                    &mut rows,
+                    opt.count,
+                    |c| c.dist,
+                    |c| {
+                        let row = v.row(c.id as usize).expect("already scanned row");
+                        q.mismatch(values, &row.embedding.data)
+                    },
+                );
+                rows.truncate(opt.count);
+            }
+            let hits = rows
                 .into_iter()
                 .map(|Candidate { id, dist, .. }| {
                     let row = v.row(id as usize)?;

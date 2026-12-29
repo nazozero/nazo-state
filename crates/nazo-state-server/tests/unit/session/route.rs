@@ -45,7 +45,14 @@ fn routes_agree_with_runtime_handler_admission() {
             #[cfg(feature = "timeseries")]
             assert_eq!(
                 route == Route::TimeseriesQuery,
-                crate::timeseries_cluster::query(verb),
+                matches!(
+                    upper.as_slice(),
+                    b"TS.MGET"
+                        | b"TS.MRANGE"
+                        | b"TS.MREVRANGE"
+                        | b"TS.QUERYINDEX"
+                        | b"TS.QUERYLABELS"
+                ),
                 "time series {verb:?}"
             );
             #[cfg(feature = "search")]
@@ -62,7 +69,7 @@ fn routes_agree_with_runtime_handler_admission() {
                 assert_eq!(route == Route::Search, search, "search {verb:?}");
             }
             assert_eq!(
-                crate::blocking_list::is_command(verb),
+                route == Route::BlockingList,
                 matches!(
                     upper.as_slice(),
                     b"BLPOP"
@@ -84,7 +91,7 @@ fn routes_agree_with_runtime_handler_admission() {
             );
             assert_eq!(
                 matches!(route, Route::Blocking | Route::BlockingList),
-                crate::blocking_list::is_command(verb)
+                super::blocking_list_word(&upper)
                     || crate::acknowledgement::is_wait(verb)
                     || [
                         b"XREAD".as_slice(),

@@ -297,8 +297,7 @@ pub(crate) fn is_command(name: &[u8]) -> bool {
 }
 pub(crate) fn valid_arity(a: Args<'_>, out: &mut Vec<u8>) -> bool {
     if let Some((name, row)) = crate::commands::acl_metadata(a) {
-        let arity = row.arity;
-        if a.len() < arity.unsigned_abs() as usize || arity > 0 && a.len() != arity as usize {
+        if !row.accepts_arity(a.len()) {
             resp::wrong_arity(out, name.as_bytes());
             return false;
         }
@@ -667,7 +666,7 @@ pub(crate) fn atomic_write(path: &Path, contents: &[u8]) -> io::Result<()> {
     file.write(contents)?;
     file.publish()
 }
-struct AtomicFile {
+pub(crate) struct AtomicFile {
     temporary: PathBuf,
     target: PathBuf,
     file: Option<File>,
@@ -678,7 +677,10 @@ impl AtomicFile {
             .parent()
             .ok_or_else(|| io::Error::other("missing persistence directory"))?;
         ensure_directory(parent)?;
-        let temporary = parent.join(format!(
+        Self::create(path)
+    }
+    fn create(path: &Path) -> io::Result<Self> {
+        let temporary = path.with_file_name(format!(
             ".nazo-{}-{}.tmp",
             std::process::id(),
             crate::identity::new()
@@ -693,15 +695,33 @@ impl AtomicFile {
             file: Some(file),
         })
     }
+    #[cfg(any(feature = "cluster", feature = "sentinel"))]
+    pub(crate) fn config(
+        path: &Path,
+        write: impl FnOnce(&mut File) -> io::Result<()>,
+    ) -> io::Result<Self> {
+        // Control files require an existing parent. Never recreate a removed
+        // configuration directory or publish before the keyspace commit.
+        let mut pending = Self::create(path)?;
+        let file = pending.file.as_mut().unwrap();
+        write(file)?;
+        file.sync_all()?;
+        Ok(pending)
+    }
     fn write(&mut self, contents: &[u8]) -> io::Result<()> {
         let file = self.file.as_mut().unwrap();
         file.write_all(contents)?;
         file.sync_all()
     }
-    fn publish(mut self) -> io::Result<()> {
+    pub(crate) fn publish(mut self) -> io::Result<()> {
         self.file.take();
         fs::rename(&self.temporary, &self.target)?;
-        sync_directory(self.target.parent().unwrap())
+        sync_directory(
+            self.target
+                .parent()
+                .filter(|path| !path.as_os_str().is_empty())
+                .unwrap_or(Path::new(".")),
+        )
     }
 }
 impl Drop for AtomicFile {

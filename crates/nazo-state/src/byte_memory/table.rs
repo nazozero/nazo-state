@@ -11,7 +11,7 @@ pub(super) mod resident;
 pub(super) use resident::Payload;
 pub use resident::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
 #[cfg(feature = "persistence")]
-pub(crate) use resident::{MemberEdit, MemberGroup};
+pub(crate) use resident::{Effects, MemberEdit};
 pub(crate) type RetiredPayload = Payload<Vec<u8>>;
 impl RetiredPayload {
     pub(crate) fn detached(self, key_len: usize) -> Vec<u8> {
@@ -750,62 +750,71 @@ impl<L: LongStorage> Table<L> {
             false
         }
     }
-    fn set_heap_row(
+    // The caller already holds the shard write guard. Install the new allocation
+    // before retiring a possible compact row; both representations use this lock.
+    fn install_heap(
         &mut self,
-        hasher: &RandomState,
+        hash: &RandomState,
         h: u64,
-        i: Option<usize>,
-        k: &[u8],
+        mut body: Heap,
+        at: Option<Instant>,
+        protected: bool,
+    ) {
+        self.heap.allocated += body.footprint();
+        body.set_no_evict(protected);
+        if let Some(access) = &self.heap.access {
+            access.inline(&body.stamp).reset();
+        }
+        let idx = self
+            .heap
+            .rows
+            .insert_unique(
+                h,
+                Row {
+                    body,
+                    expires_at: (),
+                },
+                |row| hash.hash_bytes(row.body.key()),
+            )
+            .bucket_index();
+        if at.is_some() {
+            self.assign_heap_deadline(idx, at);
+        }
+    }
+    #[inline]
+    fn prepare_heap_overwrite(&mut self, i: usize, at: Option<Instant>) {
+        let expired = {
+            let row = self.heap.rows.get_bucket(i).unwrap();
+            row.body.no_evict()
+                && !row.body.is_permanent()
+                && self.heap_expiry(row).is_some_and(|t| t <= Instant::now())
+        };
+        if expired {
+            self.heap
+                .rows
+                .get_bucket_mut(i)
+                .unwrap()
+                .body
+                .set_no_evict(false);
+        }
+        self.assign_heap_deadline(i, at);
+    }
+
+    fn overwrite_heap(
+        &mut self,
+        i: usize,
         v: &[u8],
         at: Option<Instant>,
     ) -> Option<RetiredPayload> {
-        if let Some(i) = i {
-            let expired = {
-                let row = self.heap.rows.get_bucket(i).unwrap();
-                row.body.no_evict()
-                    && !row.body.is_permanent()
-                    && self.heap_expiry(row).is_some_and(|t| t <= Instant::now())
-            };
-            if expired {
-                self.heap
-                    .rows
-                    .get_bucket_mut(i)
-                    .unwrap()
-                    .body
-                    .set_no_evict(false);
-            }
-            self.assign_heap_deadline(i, at);
-            let row = self.heap.rows.get_bucket_mut(i).unwrap();
-            if (at.is_some() || v.len() > compact::MAX_VALUE) && row.body.small_seen() {
-                row.body.set_small_seen(false);
-            }
-            let before = row.body.footprint();
-            let retired = row.body.replace_value(v);
-            self.heap.allocated = self.heap.allocated - before + row.body.footprint();
-            retired
-        } else {
-            let body = Heap::new(k, v);
-            if let Some(access) = &self.heap.access {
-                access.inline(&body.stamp).reset();
-            }
-            self.heap.allocated += body.footprint();
-            let idx = self
-                .heap
-                .rows
-                .insert_unique(
-                    h,
-                    Row {
-                        body,
-                        expires_at: (),
-                    },
-                    |r| hasher.hash_bytes(r.body.key()),
-                )
-                .bucket_index();
-            if at.is_some() {
-                self.assign_heap_deadline(idx, at);
-            }
-            None
+        self.prepare_heap_overwrite(i, at);
+        let row = self.heap.rows.get_bucket_mut(i).unwrap();
+        if (at.is_some() || v.len() > compact::MAX_VALUE) && row.body.small_seen() {
+            row.body.set_small_seen(false);
         }
+        let before = row.body.footprint();
+        let retired = row.body.replace_value(v);
+        self.heap.allocated = self.heap.allocated - before + row.body.footprint();
+        retired
     }
     fn access_word(&self, bucket: Bucket) -> u32 {
         match bucket {
@@ -1102,14 +1111,6 @@ impl Table {
 
     pub(crate) fn len(&self) -> usize {
         self.short.len() + self.heap.rows.len() + self.long.rows.len()
-    }
-
-    #[cfg(all(feature = "persistence", target_os = "linux"))]
-    pub(crate) fn predecessor(&self, hash: u64, key: &[u8]) -> (Option<Bucket>, bool) {
-        self.locate(hash, key, Instant::now)
-            .map_or((None, false), |(bucket, entry)| {
-                (Some(bucket), entry.is_some())
-            })
     }
 
     #[cfg(feature = "persistence")]
@@ -1598,40 +1599,6 @@ impl Table {
         k.len() <= SHORT_KEY && len > compact::MAX_VALUE
     }
 
-    // The caller already holds the shard write guard. Install the new allocation
-    // before retiring a possible compact row; both representations use this lock.
-    fn install_heap(
-        &mut self,
-        hash: &RandomState,
-        h: u64,
-        k: &[u8],
-        v: Vec<u8>,
-        at: Option<Instant>,
-    ) {
-        self.heap.allocated += Footprint {
-            allocated: v.capacity(),
-            payload: k.len() + v.len(),
-        };
-        let body = Heap::owned(k, v);
-        if let Some(access) = &self.heap.access {
-            access.inline(&body.stamp).reset();
-        }
-        let idx = self
-            .heap
-            .rows
-            .insert_unique(
-                h,
-                Row {
-                    body,
-                    expires_at: (),
-                },
-                |row| hash.hash_bytes(row.body.key()),
-            )
-            .bucket_index();
-        if at.is_some() {
-            self.assign_heap_deadline(idx, at);
-        }
-    }
     fn swap_heap_at(
         &mut self,
         i: usize,
@@ -1737,15 +1704,7 @@ impl Table {
         let protected = old
             .and_then(|i| self.short.entry(i, Instant::now))
             .is_some_and(|e| e.no_evict);
-        self.install_heap(hash, h, k, v, None);
-        if protected {
-            self.heap
-                .rows
-                .find_mut(h, |r| r.body.matches_key(k))
-                .unwrap()
-                .body
-                .set_no_evict(true);
-        }
+        self.install_heap(hash, h, Heap::owned(k, v), None, protected);
         (old.and_then(|i| self.short.take(i)).map(Payload::Raw), true)
     }
     pub(super) fn exchange_packed(
@@ -1870,21 +1829,7 @@ impl Table {
             if NOTIFY {
                 self.touch(k);
             }
-            let expired = {
-                let row = self.heap.rows.get_bucket(i).unwrap();
-                row.body.no_evict()
-                    && !row.body.is_permanent()
-                    && self.heap_expiry(row).is_some_and(|t| t <= Instant::now())
-            };
-            if expired {
-                self.heap
-                    .rows
-                    .get_bucket_mut(i)
-                    .unwrap()
-                    .body
-                    .set_no_evict(false);
-            }
-            self.assign_heap_deadline(i, at);
+            self.prepare_heap_overwrite(i, at);
             let row = self.heap.rows.get_bucket_mut(i).unwrap();
             if Self::needs_heap(k, v.len()) && row.body.small_seen() {
                 row.body.set_small_seen(false);
@@ -1904,15 +1849,7 @@ impl Table {
         let protected = b
             .and_then(|pos| self.entry(pos, Instant::now))
             .is_some_and(|e| e.no_evict);
-        self.install_heap(hash, h, k, v, at);
-        if protected {
-            self.heap
-                .rows
-                .find_mut(h, |r| r.body.matches_key(k))
-                .unwrap()
-                .body
-                .set_no_evict(true);
-        }
+        self.install_heap(hash, h, Heap::owned(k, v), at, protected);
         b.and_then(|pos| self.remove(pos))
     }
     /// Return the predecessor observed under this guard before the journal append.
@@ -1996,15 +1933,7 @@ impl Table {
                     .short
                     .entry(i, Instant::now)
                     .is_some_and(|e| e.no_evict);
-                self.set_heap_row(hash, h, None, k, v, None);
-                if protected {
-                    self.heap
-                        .rows
-                        .find_mut(h, |r| r.body.matches_key(k))
-                        .unwrap()
-                        .body
-                        .set_no_evict(true);
-                }
+                self.install_heap(hash, h, Heap::new(k, v), None, protected);
                 (self.short.take(i).map(Payload::Raw), true)
             }
             None => {
@@ -2230,7 +2159,7 @@ impl Table {
 }
 
 impl<L: LongStorage> Table<L> {
-    pub(super) fn find(&self, h: u64, k: &[u8]) -> Option<Bucket> {
+    pub(crate) fn find(&self, h: u64, k: &[u8]) -> Option<Bucket> {
         if k.len() <= SHORT_KEY {
             if self.short.is_empty() {
                 self.heap.find(h, k).map(Bucket::Heap)
@@ -2321,7 +2250,7 @@ impl<L: LongStorage> Table<L> {
                 if at.is_none() && v.len() <= compact::MAX_VALUE {
                     return self.put(hasher, h, Some(Bucket::Heap(i)), k, v, at);
                 }
-                let old = self.set_heap_row(hasher, h, Some(i), k, v, at);
+                let old = self.overwrite_heap(i, v, at);
                 self.touch(k);
                 return old;
             }
@@ -2406,8 +2335,8 @@ impl<L: LongStorage> Table<L> {
                 self.short.put(hash, h, Some(i), k, v, at);
                 None
             }
-            (false, Some(Bucket::Heap(i))) => self.set_heap_row(hash, h, Some(i), k, v, at),
-            (true, old) => {
+            (false, Some(Bucket::Heap(i))) => self.overwrite_heap(i, v, at),
+            (short, old) => {
                 let protected = old
                     .and_then(|b| match b {
                         Bucket::Short(i) => self.short.entry(i, Instant::now),
@@ -2415,29 +2344,14 @@ impl<L: LongStorage> Table<L> {
                         Bucket::Long(_) => unreachable!(),
                     })
                     .is_some_and(|e| e.no_evict);
-                self.short.put(hash, h, None, k, v, at);
-                if protected {
-                    self.short
-                        .set_no_evict(self.short.find(h, k).unwrap(), true);
-                }
-                old.and_then(|b| self.remove(b))
-            }
-            (false, old) => {
-                let protected = old
-                    .and_then(|b| match b {
-                        Bucket::Short(i) => self.short.entry(i, Instant::now),
-                        Bucket::Heap(i) => self.heap_entry(i, Instant::now),
-                        Bucket::Long(_) => unreachable!(),
-                    })
-                    .is_some_and(|e| e.no_evict);
-                self.set_heap_row(hash, h, None, k, v, at);
-                if protected {
-                    self.heap
-                        .rows
-                        .find_mut(h, |r| r.body.matches_key(k))
-                        .unwrap()
-                        .body
-                        .set_no_evict(true);
+                if short {
+                    self.short.put(hash, h, None, k, v, at);
+                    if protected {
+                        self.short
+                            .set_no_evict(self.short.find(h, k).unwrap(), true);
+                    }
+                } else {
+                    self.install_heap(hash, h, Heap::new(k, v), at, protected);
                 }
                 old.and_then(|b| self.remove(b))
             }

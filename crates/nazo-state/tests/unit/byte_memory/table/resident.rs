@@ -704,3 +704,50 @@ fn resident_edits_preserve_charges_and_protection_across_bucket_boundaries() -> 
     }
     Ok(())
 }
+
+#[test]
+fn staged_set_demotion_preserves_key_and_protection() -> io::Result<()> {
+    let names: Vec<_> = (0u32..128).map(u32::to_be_bytes).collect();
+    let items: Vec<_> = names.iter().map(|item| item.as_slice()).collect();
+    for len in [16, 17] {
+        let key = &b"12345678901234567"[..len];
+        let db = ByteStore::new(1);
+        let api = Native::new(&db);
+        api.sadd(key, &items)?;
+        api.sadd(key, &[b"keep"])?;
+        api.set_no_evict(key, true)?;
+        let _image = db.get_owned(key).unwrap();
+        assert_eq!(
+            db.read_set_index(key, |s| s.image.get().is_some()),
+            Some(true)
+        );
+        db.stage_members(
+            crate::native::SetPlan {
+                physical: &[key],
+                logical: &[key],
+                member_keys: &[crate::native::RowUse::Members],
+                bound: items.len(),
+                changed: |_| {},
+                published: || {},
+                millis: &|| 0,
+                resident_only: false,
+            },
+            false,
+            || panic!("unexpected apply error"),
+            &mut |staged, _| {
+                assert_eq!(
+                    staged.change_set_index(key, &items, false).unwrap()?,
+                    items.len()
+                );
+                Ok(vec![crate::Change::Keep.into()])
+            },
+            |_, _| Ok(()),
+        )
+        .unwrap()?;
+        assert_eq!(db.read_set_index(key, |_| ()), None);
+        assert_eq!(api.smembers(key)?, [b"keep".to_vec()]);
+        assert_eq!(api.no_evict(key)?, Some(true));
+        assert_charges(&db, key);
+    }
+    Ok(())
+}

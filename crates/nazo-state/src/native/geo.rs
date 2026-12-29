@@ -11,6 +11,21 @@ pub struct GeoPoint {
     pub latitude: f64,
 }
 impl GeoPoint {
+    /// Number of meters per Redis GEO distance unit.
+    pub fn meters_per_unit(unit: &[u8]) -> Option<f64> {
+        if unit.eq_ignore_ascii_case(b"m") {
+            Some(1.)
+        } else if unit.eq_ignore_ascii_case(b"km") {
+            Some(1000.)
+        } else if unit.eq_ignore_ascii_case(b"mi") {
+            Some(1609.34)
+        } else if unit.eq_ignore_ascii_case(b"ft") {
+            Some(0.3048)
+        } else {
+            None
+        }
+    }
+
     pub fn new(longitude: f64, latitude: f64) -> io::Result<Self> {
         if !(-180. ..=180.).contains(&longitude) || !(-LAT..=LAT).contains(&latitude) {
             return Err(invalid("ERR invalid longitude,latitude pair"));

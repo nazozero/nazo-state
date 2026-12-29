@@ -1,4 +1,6 @@
 """Observe requested replication snapshots, filters, checksums and connection closure."""
+from functools import partial
+from compat_support import record_check
 import argparse
 from contextlib import closing
 import json
@@ -14,14 +16,8 @@ from wire import Connection
 
 
 def run(args, output):
-    observations = differences = 0
-    def check(label, expected, actual):
-        nonlocal observations, differences
-        observations += 1
-        equal = expected == actual
-        differences += not equal
-        output.write(json.dumps(dict(case=label, expected=expected, actual=actual, equal=equal))+'\n')
-        output.flush()
+    summary = dict(checks=0, failures=0)
+    check = partial(record_check, summary, output)
     def instance(kind, directory):
         directory.mkdir(exist_ok=True)
         return redis_server(args, directory) if kind == 'redis' else server(args.nazo_server, directory)
@@ -88,10 +84,10 @@ def run(args, output):
                 candidate = root/'candidate'; candidate.mkdir()
                 actual = scenario('nazo', candidate, version)
                 for e, a in zip(expected, actual, strict=True):
-                    check(f'RESP{version}/{e[0]}', e, a)
+                    check(f'RESP{version}/{e[0]}', expected=e, actual=a)
             else:
-                for row in expected: check(f'RESP{version}/{row[0]}', row, row)
-    return dict(observations=observations, differences=differences)
+                for row in expected: check(f'RESP{version}/{row[0]}', expected=row, actual=row)
+    return dict(observations=summary["checks"], differences=summary["failures"])
 
 
 if __name__ == '__main__':

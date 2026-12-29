@@ -1,5 +1,5 @@
 //! Atomic string writes with key-count, existence and expiration options.
-use super::{Args, Engine, SetOptions, expiry_error, is, matches_time, number};
+use super::{Args, Engine, SetOptions, expiry_error, is, number};
 use crate::resp::{self, error, int};
 use nazo_state::{Change, native::encode_string};
 use std::io;
@@ -37,32 +37,7 @@ pub(super) fn execute<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>) -> io::
         nx: !extended,
         ..Default::default()
     };
-    let mut unit = None;
-    if extended {
-        let mut args = a.tail(start + 2 * n);
-        while let Some(word) = args.next() {
-            if is(word, b"NX") && !opt.xx {
-                opt.nx = true
-            } else if is(word, b"XX") && !opt.nx {
-                opt.xx = true
-            } else if is(word, b"KEEPTTL") && unit.is_none() {
-                opt.keep = true
-            } else if matches_time(word) && !opt.keep && unit.is_none_or(|(old, _)| is(word, old)) {
-                if let Some(value) = args.next() {
-                    unit = Some((word, value));
-                    continue;
-                }
-                error(out, super::SYNTAX);
-                return Ok(());
-            } else {
-                error(out, super::SYNTAX);
-                return Ok(());
-            }
-        }
-    }
-    if let Some((u, x)) = unit
-        && let Err(e) = opt.set_deadline(db.command_time(), u, x)
-    {
+    if extended && let Err(e) = opt.parse_tail::<false>(db, a.tail(start + 2 * n)) {
         expiry_error(out, e, a.at(0));
         return Ok(());
     }

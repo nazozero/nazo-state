@@ -4,7 +4,7 @@ use super::{
 };
 
 pub(crate) struct Persisted<const SYNC: bool> {
-    port: Option<nazo_state::CommitPort>,
+    port: nazo_state::CommitPort,
     store: std::sync::Arc<PersistentStore<SYNC>>,
 }
 impl<const SYNC: bool> Persisted<SYNC> {
@@ -34,7 +34,7 @@ impl<const SYNC: bool> EngineSource for Persisted<SYNC> {
 
     fn with_engine<'a, R>(&'a self, run: impl FnOnce(&Self::View<'a>) -> R) -> R {
         run(&PersistedView {
-            port: self.port.as_ref(),
+            port: Some(&self.port),
             store: &self.store,
         })
     }
@@ -290,10 +290,6 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         Ok(())
     }
     fn try_commit_group(&self, ticket: u64) -> io::Result<bool> {
-        // Only the WAL worker may wait for sync_data on grouped writes.
-        if SYNC {
-            return Ok(false);
-        }
         self.port
             .map_or(Ok(true), |port| port.try_commit_group(self.store, ticket))
     }

@@ -1,8 +1,8 @@
 use super::{
-    Args, Change, Engine, GeoPoint, RespVersion, bulk, count, int, integer, invalid, io, point,
-    position, resp, score, unit,
+    Args, Engine, GeoPoint, RespVersion, bulk, count, int, integer, invalid, io, point, position,
+    resp, score, unit,
 };
-use nazo_state::native::{encode_sorted_set, sorted_set_rows};
+use nazo_state::native::sorted_set_rows;
 
 pub(crate) fn destination<'a>(name: &[u8], a: Args<'a>) -> Option<&'a [u8]> {
     if name.eq_ignore_ascii_case(b"GEOSEARCHSTORE") {
@@ -51,39 +51,23 @@ pub(super) fn run(
     }
     let source = a.at(if name == b"GEOSEARCHSTORE" { 2 } else { 1 });
     if let Some(target) = destination(name, a) {
-        let mut keys = vec![source, target];
-        keys.sort_unstable();
-        keys.dedup();
-        let source_index = keys.binary_search(&source).unwrap();
-        let target_index = keys.binary_search(&target).unwrap();
-        let size = engine.indexed_commit(&keys, |entries| {
-            let result = select(entries[source_index].map(|entry| entry.value), name, a)?;
-            let size = result.hits.len();
-            let mut edits: Vec<nazo_state::TransactionEdit> =
-                keys.iter().map(|_| Change::Keep.into()).collect();
-            if size != 0 || entries[target_index].is_some() {
-                let rows = result
-                    .hits
-                    .iter()
-                    .map(|hit| {
-                        (
-                            hit.member,
-                            if result.storedist {
-                                hit.distance / result.scale
-                            } else {
-                                hit.score
-                            },
-                        )
-                    })
-                    .collect();
-                edits[target_index] = encode_sorted_set(rows)?.into();
-            }
-            Ok((edits, size))
+        crate::commands::sorted_transfer::replace(engine, source, target, out, |value| {
+            let result = select(value, name, a)?;
+            Ok(result
+                .hits
+                .iter()
+                .map(|hit| {
+                    (
+                        hit.member,
+                        if result.storedist {
+                            hit.distance / result.scale
+                        } else {
+                            hit.score
+                        },
+                    )
+                })
+                .collect())
         })?;
-        if size > 0 {
-            engine.list_pushed(target);
-        }
-        int(out, size as i64);
     } else {
         engine.get(source, |value| -> io::Result<()> {
             let result = select(value, name, a)?;

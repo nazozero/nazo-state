@@ -334,7 +334,7 @@ impl Manager {
                 db.eviction_candidates(*cursor, options.samples.saturating_mul(8))?;
             *cursor = next;
             candidates.retain(|candidate| {
-                if candidate.key.first() == Some(&255) && candidate.key.len() < 9 {
+                if nazo_state::DatabaseId::split(&candidate.key).is_none() {
                     return false;
                 }
                 if volatile && candidate.metadata.expires_at.is_none() {
@@ -561,7 +561,7 @@ fn memory_stats(m: MemoryUsage, v: RespVersion, out: &mut Vec<u8>) {
         ),
         ("dataset.bytes", m.payload_bytes),
     ];
-    map(out, v, fields.len() + 2);
+    resp::map_header(out, fields.len() + 2, v);
     for (name, value) in fields {
         label(out, name);
         number(out, value as u64);
@@ -595,13 +595,6 @@ fn number(out: &mut Vec<u8>, v: u64) {
 }
 fn label(out: &mut Vec<u8>, name: &str) {
     resp::bulk(out, Some(name.as_bytes()));
-}
-fn map(out: &mut Vec<u8>, v: RespVersion, n: usize) {
-    out.extend_from_slice(resp::numeric_line(
-        &mut [0; 24],
-        if v == RespVersion::Resp3 { b'%' } else { b'*' },
-        (n * if v == RespVersion::Resp3 { 1 } else { 2 }) as i64,
-    ));
 }
 fn real(out: &mut Vec<u8>, v: RespVersion, n: f64) {
     let raw = n.to_string();

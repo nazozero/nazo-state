@@ -39,22 +39,28 @@ def cluster_node(args, implementation, directory, mode):
     return server(args.nazo_server, directory, mode, extra_args=extra, port=port)
 
 
+def primaries(stack, args, root, implementation, mode, protocol):
+    ports, clients = [], []
+    for node in range(3):
+        directory = root / str(node)
+        directory.mkdir()
+        ports.append(stack.enter_context(cluster_node(args, implementation, directory, mode)))
+        clients.append(stack.enter_context(closing(Connection(ports[-1], protocol))))
+    created = subprocess.run([str(args.redis_server.parent / 'redis-cli'), '--cluster', 'create',
+                              *[f'127.0.0.1:{port}' for port in ports], '--cluster-replicas', '0', '--cluster-yes'],
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=35)
+    assert created.returncode == 0, created.stdout.decode()
+    wait_for(lambda: all('cluster_state:ok' in plain(c.request('CLUSTER', 'INFO')) for c in clients))
+    return ports, clients
+
+
 def exercise(args, implementation, mode, protocol):
     rows, retained = [], []
     with TemporaryDirectory(prefix='nazo-search-cluster-') as temporary:
         root = Path(temporary)
         directories = [root / str(node) for node in range(3)]
         with ExitStack() as stack:
-            ports, clients = [], []
-            for directory in directories:
-                directory.mkdir()
-                ports.append(stack.enter_context(cluster_node(args, implementation, directory, mode)))
-                clients.append(stack.enter_context(closing(Connection(ports[-1], protocol))))
-            created = subprocess.run([str(args.redis_server.parent / 'redis-cli'), '--cluster', 'create',
-                                      *[f'127.0.0.1:{port}' for port in ports], '--cluster-replicas', '0', '--cluster-yes'],
-                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=35)
-            assert created.returncode == 0, created.stdout.decode()
-            wait_for(lambda: all('cluster_state:ok' in plain(c.request('CLUSTER', 'INFO')) for c in clients))
+            ports, clients = primaries(stack, args, root, implementation, mode, protocol)
 
             def q(label, node, *command, client=None, view=None):
                 return trace_request(rows, clients, label, node, protocol, *command, client=client, view=view)
@@ -163,17 +169,7 @@ def replication_exercise(args, implementation, mode, protocol):
     rows = []
     with TemporaryDirectory(prefix='nazo-search-catalog-repl-') as temporary, ExitStack() as stack:
         root = Path(temporary)
-        ports, clients = [], []
-        for node in range(3):
-            directory = root / str(node)
-            directory.mkdir()
-            ports.append(stack.enter_context(cluster_node(args, implementation, directory, mode)))
-            clients.append(stack.enter_context(closing(Connection(ports[-1], protocol))))
-        created = subprocess.run([str(args.redis_server.parent / 'redis-cli'), '--cluster', 'create',
-                                  *[f'127.0.0.1:{port}' for port in ports], '--cluster-replicas', '0', '--cluster-yes'],
-                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=35)
-        assert created.returncode == 0, created.stdout.decode()
-        wait_for(lambda: all('cluster_state:ok' in plain(c.request('CLUSTER', 'INFO')) for c in clients))
+        ports, clients = primaries(stack, args, root, implementation, mode, protocol)
         directory = root / 'replica'
         directory.mkdir()
         replica_port = stack.enter_context(redis_server(args, directory))

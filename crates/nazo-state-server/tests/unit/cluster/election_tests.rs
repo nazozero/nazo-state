@@ -1,5 +1,6 @@
 //! The same test module and progress hook are used on parent and candidate.
-use super::{Cluster, Node, State, owns};
+use super::{Cluster, State, owns};
+use crate::cluster::support::node;
 use crate::{
     engine::{Engine, Memory},
     resp::Args,
@@ -17,7 +18,7 @@ use std::{
         atomic::{AtomicU64, Ordering},
         mpsc,
     },
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 // The binary hash tag hashes to slot zero, which the fixture's master owns.
@@ -57,27 +58,6 @@ impl Drop for Resume {
     fn drop(&mut self) {
         // An assertion failure in the main test thread must not strand progress.
         let _ = self.0.send(());
-    }
-}
-
-fn node(number: u8, range: std::ops::RangeInclusive<u16>) -> Node {
-    let mut slots = vec![0; 2048];
-    for slot in range {
-        slots[usize::from(slot) / 8] |= 1 << (slot % 8);
-    }
-    Node {
-        id: format!("{number:040x}"),
-        shard_id: format!("{number:040x}"),
-        address: ([127, 0, 0, 1], 6379 + u16::from(number)).into(),
-        // No bus worker is started. Real broadcast attempts go to loopback
-        // port zero, which cannot be another test's listening endpoint.
-        bus: 0,
-        epoch: 1,
-        offset: 0,
-        slots,
-        last: Instant::now(),
-        master: None,
-        failed: false,
     }
 }
 

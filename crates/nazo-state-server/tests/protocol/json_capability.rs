@@ -1,7 +1,7 @@
 #[cfg(any(not(feature = "json"), feature = "search"))]
 use super::expect;
-use super::vector_capability::{contains_pair, request};
 use super::{Frame, Limits, RespVersion, Server, decode, hello};
+use super::{contains_pair, request};
 use std::collections::BTreeSet;
 
 #[test]
@@ -20,58 +20,9 @@ fn json_capability_discovery_covers_every_documented_command() {
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let mut socket = server.connect();
         hello(&mut socket, version);
-        let reply = request(
-            &mut socket,
-            version,
-            &[b"COMMAND", b"LIST", b"FILTERBY", b"MODULE", b"ReJSON"],
-        );
-        let Frame::Array(names) = decode(&reply, version, Limits::default())
-            .unwrap()
-            .unwrap()
-            .0
-        else {
-            panic!("COMMAND LIST is not an array");
-        };
-        let actual: BTreeSet<Vec<u8>> = names
-            .into_iter()
-            .map(|name| {
-                let Frame::Bulk(name) = name else {
-                    panic!("invalid command name")
-                };
-                name.to_ascii_lowercase()
-            })
-            .collect();
-        assert_eq!(
-            actual,
-            if cfg!(feature = "json") {
-                expected.clone()
-            } else {
-                BTreeSet::new()
-            }
-        );
-        for name in &expected {
-            let reply = request(&mut socket, version, &[b"COMMAND", b"INFO", name]);
-            let Frame::Array(rows) = decode(&reply, version, Limits::default())
-                .unwrap()
-                .unwrap()
-                .0
-            else {
-                panic!("COMMAND INFO is not an array");
-            };
-            assert_eq!(rows.len(), 1);
-            assert_eq!(matches!(&rows[0], Frame::Array(_)), cfg!(feature = "json"));
-            let reply = request(&mut socket, version, &[b"COMMAND", b"DOCS", name]);
-            let count = match decode(&reply, version, Limits::default())
-                .unwrap()
-                .unwrap()
-                .0
-            {
-                Frame::Map(rows) => rows.len(),
-                Frame::Array(rows) => rows.len() / 2,
-                other => panic!("invalid COMMAND DOCS: {other:?}"),
-            };
-            assert_eq!(count, usize::from(cfg!(feature = "json")));
-        }
+        super::assert_inventory(&mut socket, version, b"ReJSON", &expected, |_| {
+            cfg!(feature = "json")
+        });
         let reply = request(&mut socket, version, &[b"MODULE", b"LIST"]);
         let Frame::Array(modules) = decode(&reply, version, Limits::default())
             .unwrap()

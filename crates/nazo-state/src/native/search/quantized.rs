@@ -47,6 +47,16 @@ impl Point {
             let norm = coordinates.iter().map(|&x| x * x).sum::<f64>().sqrt();
             return Self::Raw(coordinates.iter().map(|x| x / norm).collect());
         }
+        Self::float(field, &coordinates)
+    }
+    pub(super) fn query(field: VectorField, coordinates: &[f64]) -> Self {
+        if field.precision == Precision::Float64 {
+            Self::new(field, coordinates.into())
+        } else {
+            Self::float(field, coordinates)
+        }
+    }
+    fn float(field: VectorField, coordinates: &[f64]) -> Self {
         // All other precisions already score and calibrate in f32.
         let values = coordinates.iter().map(|&x| x as f32);
         if field.metric != Metric::Cosine {

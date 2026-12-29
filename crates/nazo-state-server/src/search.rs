@@ -440,12 +440,11 @@ fn execute<E: Engine>(
             }
             let index =
                 SearchIndex::with_content_loader(definition::parse(name, Cursor { a, i: 2 })?)?;
-            let aliases = state.aliases.clone();
             state.save(
                 db,
                 Some((name, index.schema())),
                 None,
-                &aliases,
+                None,
                 catalog::SaveOptions {
                     scan: if index.schema().options.skip_initial_scan {
                         catalog::Scan::Skip
@@ -495,7 +494,7 @@ fn execute<E: Engine>(
                 db,
                 None,
                 Some(&canonical),
-                &aliases,
+                Some(&aliases),
                 catalog::SaveOptions {
                     delete_documents: delete_documents.then_some(id),
                     ..Default::default()
@@ -565,7 +564,7 @@ fn execute<E: Engine>(
                 }
                 aliases.insert(name.to_vec(), target.to_vec());
             }
-            state.save(db, None, None, &aliases, Default::default())?;
+            state.save(db, None, None, Some(&aliases), Default::default())?;
             state.aliases = aliases;
             out.extend_from_slice(resp::OK);
         } else {
@@ -634,26 +633,16 @@ fn execute<E: Engine>(
                         terms.push(term);
                     }
                 }
-                let replacement = SearchIndex::with_content_loader(schema)?;
-                let aliases = state.aliases.clone();
-                state.save(
+                state.replace_schema(
                     db,
-                    Some((&canonical, replacement.schema())),
-                    Some(&canonical),
-                    &aliases,
-                    catalog::SaveOptions {
-                        scan: if skip_scan {
-                            catalog::Scan::Skip
-                        } else {
-                            catalog::Scan::Force
-                        },
-                        ..Default::default()
+                    canonical,
+                    schema,
+                    if skip_scan {
+                        catalog::Scan::Skip
+                    } else {
+                        catalog::Scan::Force
                     },
                 )?;
-                let previous = state.indices.remove(&canonical).unwrap();
-                let mut replacement = replacement;
-                replacement.retain_documents(previous);
-                state.indices.insert(canonical, replacement);
                 out.extend_from_slice(resp::OK);
                 return Ok(());
             }
@@ -693,26 +682,16 @@ fn execute<E: Engine>(
                 }
                 let mut schema = index.schema().clone();
                 definition::fields(&canonical, &mut c, &mut schema)?;
-                let replacement = SearchIndex::with_content_loader(schema)?;
-                let aliases = state.aliases.clone();
-                state.save(
+                state.replace_schema(
                     db,
-                    Some((&canonical, replacement.schema())),
-                    Some(&canonical),
-                    &aliases,
-                    catalog::SaveOptions {
-                        scan: if skip_scan {
-                            catalog::Scan::Skip
-                        } else {
-                            catalog::Scan::Auto
-                        },
-                        ..Default::default()
+                    canonical,
+                    schema,
+                    if skip_scan {
+                        catalog::Scan::Skip
+                    } else {
+                        catalog::Scan::Auto
                     },
                 )?;
-                let previous = state.indices.remove(&canonical).unwrap();
-                let mut replacement = replacement;
-                replacement.retain_documents(previous);
-                state.indices.insert(canonical, replacement);
                 out.extend_from_slice(resp::OK);
                 return Ok(());
             }
@@ -731,8 +710,7 @@ fn execute<E: Engine>(
                 })?;
             }
             if index.calibration_dirty() {
-                let aliases = state.aliases.clone();
-                if let Err(e) = state.save(db, None, None, &aliases, Default::default()) {
+                if let Err(e) = state.save(db, None, None, None, Default::default()) {
                     *state = Default::default();
                     return Err(e);
                 }
@@ -851,8 +829,7 @@ pub(super) fn valid_queue_arity(a: Args<'_>) -> bool {
     let Some((_, row)) = crate::commands::acl_metadata(a) else {
         return false;
     };
-    let arity = row.arity;
-    a.len() >= arity.unsigned_abs() as usize && (arity < 0 || a.len() == arity as usize)
+    row.accepts_arity(a.len())
 }
 
 pub(super) fn wrong_arity(a: Args<'_>, out: &mut Vec<u8>) {

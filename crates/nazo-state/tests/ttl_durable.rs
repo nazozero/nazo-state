@@ -4,34 +4,16 @@ use nazo_state::{Change, DurableStore};
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
-
-struct Directory(PathBuf);
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
 
 impl Directory {
-    fn new() -> Self {
-        let root = std::env::var_os("NAZO_TEST_DIRECTORY")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir);
-        Self(root.join(format!(
-            "nazo-ttl-durable-{}-{}",
-            std::process::id(),
-            NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed)
-        )))
-    }
-
     fn wal(&self) -> Vec<u8> {
         std::fs::read(self.0.join("state.wal")).unwrap()
-    }
-}
-
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
     }
 }
 

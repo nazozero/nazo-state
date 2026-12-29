@@ -16,7 +16,6 @@ pub(super) fn run(
     let valid = match name {
         b"INCRBYFLOAT" => a.len() == 3,
         b"INCREX" => a.len() >= 2,
-        b"SUBSTR" => a.len() == 4,
         b"LCS" => a.len() >= 3,
         b"FLUSHALL" | b"FLUSHDB" => a.len() >= 1,
         b"SWAPDB" => a.len() == 3,
@@ -53,10 +52,6 @@ pub(super) fn run(
                     }
                 }
             }
-        }
-        b"SUBSTR" => {
-            let (start, stop) = (integer(a.at(2))?, integer(a.at(3))?);
-            db.read_range(a.at(1), start, stop, |bytes| bulk(out, Some(bytes)))?;
         }
         b"LCS" => lcs(engine, a, out, ver)?,
         b"SWAPDB" => {

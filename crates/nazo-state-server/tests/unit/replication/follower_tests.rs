@@ -1,7 +1,7 @@
 //! Actual FULLRESYNC traffic with deterministic storage and role boundaries.
 use super::*;
 use crate::engine::{LiveRowVisitor, Memory};
-use nazo_state::{Change, EntryRef, TransactionEdit, TransactionRead};
+use nazo_state::{EntryRef, TransactionEdit, TransactionRead};
 #[cfg(feature = "cluster")]
 use std::cell::Cell;
 use std::{
@@ -77,46 +77,7 @@ impl Engine for SnapshotSignal {
     ) -> io::Result<R> {
         Engine::entry(&self.store, key, read)
     }
-    fn update<R>(
-        &self,
-        key: &[u8],
-        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
-    ) -> io::Result<R> {
-        Engine::update(&self.store, key, edit)
-    }
-    fn put(&self, key: &[u8], value: &[u8], deadline: Option<Instant>) -> io::Result<()> {
-        Engine::put(&self.store, key, value, deadline)
-    }
-    fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        Engine::delete(&self.store, key)
-    }
-    fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
-        Engine::replace_many(&self.store, entries)
-    }
-    fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        Engine::remove_many(&self.store, keys)
-    }
-    fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
-        Engine::expire(&self.store, key, deadline)
-    }
-    fn expire_if(
-        &self,
-        key: &[u8],
-        deadline: Option<Instant>,
-        condition: impl FnOnce(Option<Instant>) -> bool,
-    ) -> io::Result<bool> {
-        Engine::expire_if(&self.store, key, deadline, condition)
-    }
-    fn sweep(&self) -> io::Result<()> {
-        Engine::sweep(&self.store)
-    }
-    fn read_many_dyn<R>(
-        &self,
-        keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&[u8]>]) -> R,
-    ) -> io::Result<R> {
-        Engine::read_many_dyn(&self.store, keys, read)
-    }
+    crate::test_engine::forward_mutations_and_reads!(store);
 }
 
 fn request(reader: &mut BufReader<std::net::TcpStream>) -> Vec<Vec<u8>> {

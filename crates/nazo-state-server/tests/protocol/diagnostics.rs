@@ -1,10 +1,7 @@
-use super::{Frame, Limits, RespVersion, Server, decode, frame, hello, message};
-use std::{io::Write, net::TcpStream};
+use super::{Frame, Limits, RespVersion, Server, decode, hello};
+use std::net::TcpStream;
 
-fn request(socket: &mut TcpStream, version: RespVersion, args: &[&[u8]]) -> Vec<u8> {
-    socket.write_all(&frame(args)).unwrap();
-    message(socket, version)
-}
+use super::request;
 
 fn slow_arguments(socket: &mut TcpStream, version: RespVersion) -> Vec<Vec<Vec<u8>>> {
     let bytes = request(socket, version, &[b"SLOWLOG", b"GET", b"-1"]);

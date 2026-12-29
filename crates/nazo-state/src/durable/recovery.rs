@@ -122,6 +122,27 @@ impl<'a> Recovery<'a> {
         fn log_len(file: &mut impl Seek) -> io::Result<u64> {
             file.seek(SeekFrom::End(0))
         }
+        fn rescan(
+            #[cfg(not(target_family = "wasm"))] file: &mut File,
+            #[cfg(target_family = "wasm")] file: &mut (impl io::Read + Seek),
+            length: u64,
+            end: u64,
+            window: &mut Vec<u8>,
+            mut visit: impl FnMut(Op<'_>, u64) -> io::Result<()>,
+        ) -> io::Result<()> {
+            file.rewind()?;
+            let mut seq = 0;
+            let again = crate::journal::scan(file, end, &mut |reader, n, crc, _| {
+                byte_recovery::visit_input(reader, n, crc, window, |op| {
+                    seq += 1;
+                    visit(op, seq)
+                })
+            })?;
+            if again.is_some() || log_len(file)? != length {
+                return Err(invalid("ordinary WAL prefix changed during recovery"));
+            }
+            Ok(())
+        }
         let length = log_len(file)?;
         #[cfg(target_family = "wasm")]
         file.rewind()?;
@@ -155,23 +176,15 @@ impl<'a> Recovery<'a> {
             })
             .max()
         {
-            file.seek(SeekFrom::Start(0))?;
             // The first pass validated the entire locked file. Every update of
             // an unresolved row marked its complete frame; later frames cannot
             // contribute to the bodies or final deadlines we are reconstructing.
-            let mut seq = 0;
-            let again = crate::journal::scan(file, rebuild_end, &mut |reader, n, crc, _| {
-                byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
-                    seq += 1;
-                    if let Some(row) = waiting.get_mut(op.key()) {
-                        rebuild(op, row, self.table, (self.wall, self.mono), dir, seq, false)?;
-                    }
-                    Ok(())
-                })
+            rescan(file, length, rebuild_end, &mut self.window, |op, seq| {
+                if let Some(row) = waiting.get_mut(op.key()) {
+                    rebuild(op, row, self.table, (self.wall, self.mono), dir, seq, false)?;
+                }
+                Ok(())
             })?;
-            if again.is_some() || log_len(file)? != length {
-                return Err(invalid("ordinary WAL prefix changed during recovery"));
-            }
             // Length-changing redos can reach the required final size from
             // a skipped base. Replay just those keys from their last full
             // image. Ordinary fixed-width renewal recovery stays two-pass.
@@ -181,22 +194,14 @@ impl<'a> Recovery<'a> {
                 .map(|(key, row)| (key.as_slice(), row))
                 .collect();
             if !missing.is_empty() {
-                file.seek(SeekFrom::Start(0))?;
-                let mut seq = 0;
-                let again = crate::journal::scan(file, rebuild_end, &mut |reader, n, crc, _| {
-                    byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
-                        seq += 1;
-                        if let Some(row) = missing.get_mut(op.key())
-                            && seq >= row.last_put
-                        {
-                            rebuild(op, row, self.table, (self.wall, self.mono), dir, seq, true)?;
-                        }
-                        Ok(())
-                    })
+                rescan(file, length, rebuild_end, &mut self.window, |op, seq| {
+                    if let Some(row) = missing.get_mut(op.key())
+                        && seq >= row.last_put
+                    {
+                        rebuild(op, row, self.table, (self.wall, self.mono), dir, seq, true)?;
+                    }
+                    Ok(())
                 })?;
-                if again.is_some() || log_len(file)? != length {
-                    return Err(invalid("ordinary WAL prefix changed during recovery"));
-                }
             }
             for (key, row) in waiting {
                 match row.history {

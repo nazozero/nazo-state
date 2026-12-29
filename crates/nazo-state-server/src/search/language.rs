@@ -63,12 +63,11 @@ pub(super) fn dictionary(
         if dict.is_empty() {
             dictionaries.remove(name);
         }
-        let aliases = state.aliases.clone();
         state.save(
             db,
             None,
             None,
-            &aliases,
+            None,
             super::catalog::SaveOptions {
                 dictionaries: Some(&dictionaries),
                 ..Default::default()

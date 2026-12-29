@@ -3,8 +3,8 @@
 //! pages enter an EXEC overlay. Publication is after successful submission.
 use super::{
     HEADER, Id, MAX_SPARE, Pack, StreamConfig, StreamFieldsRef, StreamMeta, StreamRange,
-    StreamRecords, StreamThreshold, StreamTrim, append, corrupt, groups, id_bytes, idempotency,
-    invalid, io, nodes, open, push_id, read_id, stream_fields, stream_header, take_array,
+    StreamRecords, StreamTrim, append, corrupt, groups, id_bytes, idempotency, invalid, io, nodes,
+    open, push_id, read_id, stream_fields, stream_header, take_array,
 };
 use std::{collections::BTreeMap, sync::Arc};
 #[derive(Debug, Clone)]
@@ -895,19 +895,7 @@ pub(super) fn addition(
     out.push(1);
     out.extend(config.node_max_bytes.to_le_bytes());
     out.extend(config.node_max_entries.to_le_bytes());
-    push_id(&mut out, next);
-    out.extend([0; 4]);
-    out.extend(
-        u32::try_from(fields.len())
-            .map_err(|_| invalid("stream record too large"))?
-            .to_le_bytes(),
-    );
-    for &(k, v) in fields {
-        append(&mut out, k)?;
-        append(&mut out, v)?;
-    }
-    let size = u32::try_from(out.len() - 37).map_err(|_| invalid("stream record too large"))?;
-    out[33..37].copy_from_slice(&size.to_le_bytes());
+    super::write_record(&mut out, next, fields)?;
     Ok(out)
 }
 impl Patch {
@@ -995,25 +983,15 @@ impl Patch {
         let mut take = 0;
         while let Some((k, page)) = view.find(cursor, false) {
             let span = nodes::peek_forward(&page.body.layout, 0)?;
-            let whole = match target.threshold {
-                StreamThreshold::MaxLen(n) => {
-                    self.head.count - take >= page.live().saturating_add(n)
-                }
-                StreamThreshold::MinId(ms, seq) => span.last < (ms, seq),
-            };
-            if let Some(limit) = target.approximate_limit
-                && (!whole || limit != 0 && take + page.live() > limit)
-            {
+            let whole = target.whole(self.head.count - take, page.live(), span.last);
+            if target.stop(take, page.live(), whole) {
                 break;
             }
             if !whole {
                 let mut records = page.records();
                 for _ in 0..page.live() {
                     let id = records.next()?.0;
-                    if match target.threshold {
-                        StreamThreshold::MaxLen(n) => self.head.count - take <= n,
-                        StreamThreshold::MinId(ms, seq) => id >= (ms, seq),
-                    } {
+                    if target.reached(self.head.count - take, id) {
                         return Ok(take);
                     }
                     take += 1;

@@ -2,7 +2,7 @@ use super::super::RetiredPayload;
 use super::ranks::Ranks;
 use super::{
     Arc, Batch, Bucket, ByteStore, Container, ContainerDelta, Effects, Ids, Instant, OnceLock,
-    Payload, ResidentEdit, Table, Totals, io,
+    ResidentEdit, Table, Totals, io,
 };
 use crate::native::{ScoreEdit, ScoreEdits, ScoreView};
 pub struct NativeZSet {
@@ -160,22 +160,9 @@ impl ScoreView for NativeZSet {
 }
 impl Table {
     pub(in crate::byte_memory) fn resident_zset(&self, b: Bucket) -> Option<&NativeZSet> {
-        match b {
-            Bucket::Short(_) => None,
-            Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::ZSet(h) => Some(h),
-                    _ => None,
-                },
-                _ => None,
-            },
-            Bucket::Long(i) => match &self.long.rows.get_bucket(i)?.body.bytes {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::ZSet(h) => Some(h),
-                    _ => None,
-                },
-                _ => None,
-            },
+        match self.container(b)? {
+            Container::ZSet(base) => Some(base),
+            _ => None,
         }
     }
 }
@@ -329,10 +316,7 @@ impl ByteStore {
         let (hash, id) = self.write_route(key);
         let mut t = self.shards[id].table.get_mut();
         let invalid = || io::Error::new(io::ErrorKind::InvalidData, "zset predecessor mismatch");
-        let b = t.find(hash, key).ok_or_else(invalid)?;
-        if t.set_deadline_at(b) != at {
-            return Err(invalid());
-        }
+        let b = t.delta_predecessor(hash, key, at).ok_or_else(invalid)?;
         if t.resident_zset(b).is_none() {
             let Some(h) = t.prepare_zset(b, key, &self.totals) else {
                 return Ok(false);

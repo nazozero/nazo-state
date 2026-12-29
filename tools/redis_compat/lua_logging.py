@@ -1,25 +1,17 @@
 """Exercise actual Lua log output and the low-level validation path."""
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 import json
 from pathlib import Path
 import sys
-import tempfile
 
-from replica import process
-from topology import free_port, request, wait_for
-from wire import Connection
+from replica import standalone
+from topology import wait_for
 
 
 def run(binary, redis, budget):
     with ExitStack() as stack:
-        directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
-        port = free_port()
-        args = (["--bind", "127.0.0.1", "--port", str(port), "--save", ""]
-                if redis else [f"127.0.0.1:{port}", "64"])
         log_name = "lua.log"
-        process(stack, [binary] + args, directory, log_name=log_name)
-        wait_for(lambda: request(port, "PING") == ["+", "PONG"])
-        c = stack.enter_context(closing(Connection(port)))
+        c, directory = standalone(stack, binary, redis, log_name=log_name)
         if budget:
             code = "redis.log(redis.LOG_NOTICE,ARGV[1]); return 1"
             reply = c.request("EVAL", code, 0, b"A" * 300000)

@@ -1,24 +1,15 @@
 """Compare safe Redis Lua shebang flags, caching and queued write rejection."""
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 import json
 from pathlib import Path
 import sys
-import tempfile
 
-from replica import process
-from topology import free_port, request, wait_for
-from wire import Connection
+from replica import standalone
 
 
 def run(binary, redis):
     with ExitStack() as stack:
-        directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
-        port = free_port()
-        args = (["--bind", "127.0.0.1", "--port", str(port), "--save", ""]
-                if redis else [f"127.0.0.1:{port}", "64"])
-        process(stack, [binary] + args, directory)
-        wait_for(lambda: request(port, "PING") == ["+", "PONG"])
-        c = stack.enter_context(closing(Connection(port)))
+        c, _ = standalone(stack, binary, redis)
         assert c.request("SET", "k", "before") == ["+", "OK"]
         get = "#!lua flags=no-writes\nreturn redis.call('GET',KEYS[1])"
         put = "#!lua flags=no-writes\nreturn redis.call('SET',KEYS[1],'unexpected')"

@@ -13,7 +13,7 @@ pub(crate) struct Details {
     module: u16,
     specs: u16,
     children: std::ops::Range<u16>,
-    pub(super) positions: [i8; 3],
+    pub(crate) positions: [i8; 3],
     document: std::ops::Range<u32>,
 }
 
@@ -27,7 +27,7 @@ impl Details {
     pub(super) fn tips(&self) -> &'static [&'static str] {
         LISTS[self.tips as usize]
     }
-    pub(super) fn module(&self) -> Option<&'static str> {
+    pub(crate) fn module(&self) -> Option<&'static str> {
         MODULES[self.module as usize]
     }
     pub(super) fn children(&self) -> std::ops::Range<usize> {
@@ -65,7 +65,23 @@ impl Metadata {
         self.writes || matches!(self.lookup, "pfcount" | "publish" | "spublish")
     }
 
-    #[cfg(feature = "lua")]
+    // The public catalog represents a fixed or minimum count. Preserve its
+    // wire description while checking bounded option lists and tuples in
+    // the same way for standalone commands, MULTI and scripts.
+    pub(crate) fn accepts_execution_arity(&self, argc: usize) -> bool {
+        self.accepts_arity(argc)
+            && match self.lookup {
+                "json.arrappend" => argc >= 4,
+                "json.arrindex" => argc <= 6,
+                "json.objkeys" | "json.resp" | "json.clear" | "json.del" | "json.forget"
+                | "json.type" | "json.arrlen" | "json.strlen" | "json.objlen" => argc <= 3,
+                "json.mset" | "ts.madd" => (argc - 1).is_multiple_of(3),
+                "ts.createrule" => argc <= 7,
+                _ => true,
+            }
+    }
+
+    #[inline]
     pub(crate) fn accepts_arity(&self, argc: usize) -> bool {
         let argc = argc as i64;
         if self.arity >= 0 {
@@ -104,7 +120,7 @@ pub(crate) fn names() -> &'static [Metadata] {
 // Open-addressed slots are built from the immutable registered names. Both
 // hits and misses compare the full bytes, so a hash collision cannot change
 // authorization or command identity. The maximum length bounds unknown input.
-fn find(raw: impl Iterator<Item = u8> + Clone, len: usize) -> Option<(usize, &'static Metadata)> {
+fn find(raw: impl Iterator<Item = u8> + Clone, len: usize) -> Option<(u16, &'static Metadata)> {
     #[cfg(feature = "sentinel")]
     let (all, slots, maximum) = if crate::sentinel::enabled() {
         (
@@ -126,7 +142,7 @@ fn find_in(
     maximum: usize,
     raw: impl Iterator<Item = u8> + Clone,
     len: usize,
-) -> Option<(usize, &'static Metadata)> {
+) -> Option<(u16, &'static Metadata)> {
     if len > maximum {
         return None;
     }
@@ -146,19 +162,19 @@ fn find_in(
                 .bytes()
                 .eq(raw.clone().map(|byte| byte.to_ascii_lowercase()))
         {
-            return Some((usize::from(index), metadata));
+            return Some((index, metadata));
         }
         at = (at + 1) & (slots.len() - 1);
     }
 }
 
 #[inline]
-pub(crate) fn named(raw: &[u8]) -> Option<(usize, &'static Metadata)> {
+pub(crate) fn named(raw: &[u8]) -> Option<(u16, &'static Metadata)> {
     find(raw.iter().copied(), raw.len())
 }
 
 #[inline]
-pub(crate) fn child(name: &Metadata, sub: &[u8]) -> Option<(usize, &'static Metadata)> {
+pub(crate) fn child(name: &Metadata, sub: &[u8]) -> Option<(u16, &'static Metadata)> {
     if !name.family {
         return None;
     }
@@ -169,7 +185,7 @@ pub(crate) fn child(name: &Metadata, sub: &[u8]) -> Option<(usize, &'static Meta
 }
 
 #[inline]
-pub(crate) fn resolve(args: Args<'_>) -> Option<(usize, &'static Metadata)> {
+pub(crate) fn resolve(args: Args<'_>) -> Option<(u16, &'static Metadata)> {
     let entry = named(args.at(0))?;
     if entry.1.family
         && let Some(sub) = args.get(1)

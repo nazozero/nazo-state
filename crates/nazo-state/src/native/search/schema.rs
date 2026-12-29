@@ -119,13 +119,4 @@ impl IndexOptions {
     pub fn score(&self) -> f64 {
         f64::from_bits(self.default_score)
     }
-    pub(super) fn references(&self, field: &[u8]) -> bool {
-        self.language_field.as_deref() == Some(field)
-            || self.score_field.as_deref() == Some(field)
-            || self.payload_field.as_deref() == Some(field)
-            || self
-                .filter
-                .as_ref()
-                .is_some_and(|filter| filter.references(field))
-    }
 }

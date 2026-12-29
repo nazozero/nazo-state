@@ -1,22 +1,16 @@
-//! One authenticated request with a shared whole-operation deadline. Neither
+//! One shard exchange with a shared whole-operation deadline. Neither
 //! remote response length nor a declared RESP size can grow without a bound.
-#[cfg(feature = "cluster")]
 use crate::Transport as TcpStream;
-#[cfg(feature = "cluster")]
 use crate::resp_codec::RespVersion;
-#[cfg(feature = "cluster")]
 use crate::{
     resp,
     resp_codec::{self, Frame},
 };
-#[cfg(feature = "cluster")]
 use std::{
     io::{self, Read, Write},
-    net::SocketAddr,
     time::{Duration, Instant},
 };
 
-#[cfg(feature = "cluster")]
 pub(crate) fn limits() -> resp_codec::Limits {
     resp_codec::Limits {
         max_frame: resp::MAX_FRAME,
@@ -24,8 +18,7 @@ pub(crate) fn limits() -> resp_codec::Limits {
         max_items: resp::MAX_FRAME / std::mem::size_of::<Frame<'_>>(),
     }
 }
-#[cfg(feature = "cluster")]
-fn remaining(deadline: Instant) -> io::Result<Duration> {
+pub(crate) fn remaining(deadline: Instant) -> io::Result<Duration> {
     let left = deadline.saturating_duration_since(Instant::now());
     if left.is_zero() {
         Err(io::ErrorKind::TimedOut.into())
@@ -33,21 +26,20 @@ fn remaining(deadline: Instant) -> io::Result<Duration> {
         Ok(left)
     }
 }
-#[cfg(feature = "cluster")]
-pub(super) fn request(
-    address: SocketAddr,
-    secret: &[u8],
-    command: &[&[u8]],
+pub(crate) fn exchange<T>(
+    socket: &mut TcpStream,
+    commands: &[&[&[u8]]],
     deadline: Instant,
-) -> io::Result<Vec<u8>> {
-    let mut socket = TcpStream::connect_timeout(&address, remaining(deadline)?)?;
+    limit_error: &'static str,
+    preceding: impl Fn(Frame<'_>) -> io::Result<()>,
+    finish: impl FnOnce(Frame<'_>, &[u8]) -> io::Result<T>,
+) -> io::Result<T> {
     let mut wire = Vec::new();
-    crate::resp::command(&mut wire, &[b"AUTH", b"internal connection", secret]);
-    crate::resp::command(&mut wire, command);
+    for command in commands {
+        resp::command(&mut wire, command);
+    }
     if wire.len() > resp::MAX_FRAME {
-        return Err(io::Error::other(
-            "Search shard request exceeds service limit",
-        ));
+        return Err(io::Error::other(limit_error));
     }
     let mut pending = wire.as_slice();
     while !pending.is_empty() {
@@ -59,28 +51,21 @@ pub(super) fn request(
             Err(error) => return Err(error),
         }
     }
+    drop(wire);
     let mut input = Vec::new();
     let mut decoder = resp_codec::Decoder::default();
-    let mut authenticated = false;
+    let mut replies = commands.len();
     loop {
         if let Some((frame, length)) = decoder
             .decode(&input, RespVersion::Resp2, limits())
             .map_err(io::Error::other)?
         {
-            if authenticated {
-                input.truncate(length);
-                return Ok(input);
+            replies -= 1;
+            if replies == 0 {
+                return finish(frame, &input[..length]);
             }
-            if !matches!(frame, Frame::Simple(b"OK")) {
-                // Credentials and their wire encoding never enter diagnostics.
-                return Err(io::Error::new(
-                    io::ErrorKind::PermissionDenied,
-                    "Search shard authentication failed",
-                ));
-            }
-            authenticated = true;
+            preceding(frame)?;
             input.drain(..length);
-            decoder = resp_codec::Decoder::default();
             continue;
         }
         socket.set_read_timeout(Some(remaining(deadline)?))?;
@@ -90,7 +75,7 @@ pub(super) fn request(
             return Err(io::ErrorKind::UnexpectedEof.into());
         }
         if count > resp::MAX_FRAME.saturating_sub(input.len()) {
-            return Err(io::Error::other("Search shard reply exceeds service limit"));
+            return Err(io::Error::other(limit_error));
         }
         input.extend_from_slice(&bytes[..count]);
     }

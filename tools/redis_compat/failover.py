@@ -1,4 +1,6 @@
 """Coordinated handoff over real replication links and deliberately delayed ACKs."""
+from functools import partial
+from compat_support import record_check
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -16,14 +18,8 @@ from client_replies import frame
 
 
 def run(args, output):
-    count = differences = 0
-    def check(label, expected, actual):
-        nonlocal count, differences
-        count += 1
-        equal = expected == actual
-        differences += not equal
-        output.write(json.dumps(dict(case=label, equal=equal, expected=expected, actual=actual))+'\n')
-        output.flush()
+    summary = dict(checks=0, failures=0)
+    check = partial(record_check, summary, output)
     def instance(kind, directory, extra=()):
         directory.mkdir()
         return redis_server(args, directory, extra_args=extra) if kind == 'redis' else server(args.nazo_server, directory, args.mode, extra_args=extra)
@@ -134,7 +130,7 @@ def run(args, output):
                     destination = root/f'{source}-{target}'; destination.mkdir()
                     actual = handoff(source, target, destination, version)
                     for i, (e, a) in enumerate(zip(expected, actual, strict=True)):
-                        check(f'RESP{version}/{source}-{target}/{i}', e, a)
+                        check(f'RESP{version}/{source}-{target}/{i}', expected=e, actual=a)
     if args.scope in ('all', 'wait'):
         for version in (2, 3):
             with TemporaryDirectory() as temp:
@@ -142,8 +138,8 @@ def run(args, output):
                 expected = waiting('redis', root/'reference', version)
                 actual = waiting('nazo', root/'candidate', version)
                 for i, (e, a) in enumerate(zip(expected, actual, strict=True)):
-                    check(f'wait/RESP{version}/{i}', e, a)
-    return dict(observations=count, differences=differences, mode=args.mode)
+                    check(f'wait/RESP{version}/{i}', expected=e, actual=a)
+    return dict(observations=summary["checks"], differences=summary["failures"], mode=args.mode)
 
 
 if __name__ == '__main__':

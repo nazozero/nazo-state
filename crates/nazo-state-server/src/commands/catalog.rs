@@ -331,6 +331,17 @@ pub(crate) fn visit_keys<'a>(
     visit_key_spec::<true>(a, base, metadata, visit)
 }
 
+// The caller owns validation and error timing. EXEC can safely clip malformed
+// counted ranges to the available arguments while the catalog rejects them.
+pub(crate) fn key_range(
+    args: Args<'_>,
+    first: usize,
+    count: usize,
+    step: usize,
+) -> impl Iterator<Item = &[u8]> {
+    args.tail(first).step_by(step).take(count)
+}
+
 fn visit_key_spec<'a, const EXECUTION: bool>(
     a: Args<'a>,
     base: usize,
@@ -340,8 +351,7 @@ fn visit_key_spec<'a, const EXECUTION: bool>(
     let name = metadata.lookup;
     let specs = metadata.details().specs().as_array().unwrap();
     let n = a.len() - base;
-    let arity = metadata.arity;
-    if n < arity.unsigned_abs() as usize || arity > 0 && n != arity as usize {
+    if !metadata.accepts_arity(n) {
         return Err("-ERR Invalid number of arguments specified for command");
     }
     if !EXECUTION && matches!(name, "ft.get" | "ft.del") && n < 3 {
@@ -380,7 +390,19 @@ fn visit_key_spec<'a, const EXECUTION: bool>(
         }
         return Ok(());
     }
-    let mut found_key = false;
+    if matches!(name, "xread" | "xreadgroup") {
+        let args = a.skip(base);
+        let req = if name == "xreadgroup" {
+            super::stream_request::<true>(args)
+        } else {
+            super::stream_request::<false>(args)
+        }
+        .map_err(|_| "-ERR Invalid arguments specified for command")?;
+        for key in req.keys() {
+            visit(key, &specs[0]["flags"])?;
+        }
+        return Ok(());
+    }
     for rule in specs {
         let begin = &rule["begin_search"];
         let find = &rule["find_keys"];
@@ -443,13 +465,11 @@ fn visit_key_spec<'a, const EXECUTION: bool>(
         {
             return Err("-ERR Invalid arguments specified for command");
         }
-        for i in 0..count_keys {
-            visit(a.at(base + first + i * step), &rule["flags"])?;
-            found_key = true;
+        if count_keys > 0 {
+            for key in key_range(a, base + first, count_keys, step) {
+                visit(key, &rule["flags"])?;
+            }
         }
-    }
-    if !found_key && matches!(name, "xread" | "xreadgroup") {
-        return Err("-ERR Invalid arguments specified for command");
     }
     Ok(())
 }
@@ -480,8 +500,7 @@ pub(crate) fn validate_family(a: Args<'_>, out: &mut Vec<u8>) -> bool {
         resp::unknown_command(out, a);
         return false;
     };
-    let arity = metadata.arity;
-    if (arity > 0 && a.len() != arity as usize) || (arity < 0 && a.len() < (-arity) as usize) {
+    if !metadata.accepts_arity(a.len()) {
         resp::wrong_arity(out, metadata.lookup.as_bytes());
         false
     } else {

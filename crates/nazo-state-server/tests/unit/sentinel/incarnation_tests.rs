@@ -1,18 +1,18 @@
 //! Shared parent/candidate oracles. Real loopback transports, production worker
 //! caches, public management commands, and the production observation appliers.
+use super::support::{command_name, isolated, request, wait_until};
 use super::*;
 use crate::{
     resp::{self, Args},
-    resp_codec::{self, Frame, Limits, RespVersion},
+    resp_codec::{self, RespVersion},
     sentinel::{CONFIG, Options},
 };
 use std::{
     collections::BTreeSet,
     fs::{self, File},
-    io::{Read, Write},
+    io::Write,
     net::{TcpListener, TcpStream},
     path::PathBuf,
-    process::Command,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -23,28 +23,6 @@ use std::{
 const NAME: &str = "group";
 const PEER_ID: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const LEADER: &str = "cccccccccccccccccccccccccccccccccccccccc";
-
-fn isolated(name: &str, run: impl FnOnce()) {
-    const KEY: &str = "NAZO_SENTINEL_INCARNATION_ORACLE";
-    if std::env::var(KEY).as_deref() == Ok(name) {
-        run();
-        return;
-    }
-    let status = Command::new(std::env::current_exe().unwrap())
-        .args([
-            "--exact",
-            &format!("sentinel::monitor::incarnation_tests::{name}"),
-            "--nocapture",
-        ])
-        .env(KEY, name)
-        .env("RUST_TEST_THREADS", "1")
-        .status()
-        .unwrap();
-    assert!(
-        status.success(),
-        "isolated Sentinel oracle {name}: {status}"
-    );
-}
 
 #[derive(Clone, Default, Debug)]
 struct Observations {
@@ -91,63 +69,6 @@ struct Node {
     address: Address,
     shared: Arc<Shared>,
     worker: Option<JoinHandle<()>>,
-}
-
-fn request(
-    socket: &mut TcpStream,
-    input: &mut Vec<u8>,
-    decoder: &mut resp_codec::Decoder,
-    stop: &AtomicBool,
-) -> io::Result<Option<Vec<Vec<u8>>>> {
-    while !stop.load(Ordering::Acquire) {
-        if let Some((frame, consumed)) = decoder
-            .decode(
-                input,
-                RespVersion::Resp2,
-                Limits {
-                    max_frame: 64 * 1024,
-                    max_bulk: 64 * 1024,
-                    max_items: 64,
-                },
-            )
-            .map_err(io::Error::other)?
-        {
-            let Frame::Array(words) = frame else {
-                return Err(io::Error::other("expected command array"));
-            };
-            let words = words
-                .into_iter()
-                .map(|word| match word {
-                    Frame::Bulk(value) => Ok(value.to_vec()),
-                    _ => Err(io::Error::other("expected command bulk argument")),
-                })
-                .collect::<io::Result<Vec<_>>>()?;
-            input.drain(..consumed);
-            return Ok(Some(words));
-        }
-        let mut bytes = [0; 4096];
-        match socket.read(&mut bytes) {
-            Ok(0) => return Ok(None),
-            Ok(n) => input.extend_from_slice(&bytes[..n]),
-            Err(e)
-                if matches!(
-                    e.kind(),
-                    io::ErrorKind::WouldBlock
-                        | io::ErrorKind::TimedOut
-                        | io::ErrorKind::Interrupted
-                ) => {}
-            Err(e) => return Err(e),
-        }
-    }
-    Ok(None)
-}
-
-fn command_name(base: &str, user: &str) -> String {
-    if user == "anonymous" {
-        base.into()
-    } else {
-        format!("{base}_{}", user.to_ascii_uppercase())
-    }
 }
 
 fn serve(mut socket: TcpStream, id: usize, shared: Arc<Shared>) {
@@ -316,17 +237,6 @@ impl Drop for Node {
             let _ = worker.join();
         }
     }
-}
-
-fn wait_until(mut predicate: impl FnMut() -> bool) -> bool {
-    let until = Instant::now() + Duration::from_secs(5);
-    while !predicate() {
-        if Instant::now() >= until {
-            return false;
-        }
-        thread::sleep(Duration::from_millis(1));
-    }
-    true
 }
 
 fn call(this: &Sentinel, words: &[&str], expected: &[u8]) {
@@ -538,8 +448,15 @@ impl Harness {
     fn positive_node(&mut self, user: &str) {
         self.periods("1");
         thread::sleep(Duration::from_millis(2));
+        let start = Instant::now();
         let (state, master, observed) = self.observe_node(NAME);
-        assert_eq!(observed.health, Some(true));
+        assert_eq!(
+            observed.health,
+            Some(true),
+            "first observation after {:?}, network: {:?}",
+            start.elapsed(),
+            self.node.observations()
+        );
         assert!(
             observed
                 .answer
@@ -581,6 +498,7 @@ fn peer_unobserved(state: &State) -> bool {
 #[test]
 fn stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor() {
     isolated(
+        module_path!(),
         "stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor",
         || {
             let mut h = Harness::new();
@@ -745,6 +663,7 @@ fn active_for(observed: &Observations, user: &str) -> BTreeSet<usize> {
 #[test]
 fn remove_readd_between_snapshots_replaces_same_auth_peers_and_timers() {
     isolated(
+        module_path!(),
         "remove_readd_between_snapshots_replaces_same_auth_peers_and_timers",
         || {
             let mut h = Harness::new();

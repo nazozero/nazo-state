@@ -77,21 +77,38 @@ pub fn longest_common_subsequence(
             "ERR Insufficient memory, transient memory for LCS exceeds proto-max-bulk-len",
         ));
     }
+    // Keep the same admission limit. LEN needs only the previous and current rows.
+    let cells = if options.length_only {
+        count.min(2 * columns)
+    } else {
+        count
+    };
     let mut table = Vec::<u32>::new();
-    table.try_reserve_exact(count).map_err(|_| {
+    table.try_reserve_exact(cells).map_err(|_| {
         invalid("ERR Insufficient memory, failed allocating transient memory for LCS")
     })?;
-    table.resize(count, 0);
-    for (i, left) in first.iter().enumerate() {
+    table.resize(cells, 0);
+    let mut prev = 0;
+    for left in first {
+        let row = if options.length_only {
+            columns - prev
+        } else {
+            prev + columns
+        };
+        let (mut diagonal, mut last) = (0, 0);
         for (j, right) in second.iter().enumerate() {
-            table[(i + 1) * columns + j + 1] = if left == right {
-                table[i * columns + j] + 1
+            let up = table[prev + j + 1];
+            last = if left == right {
+                diagonal + 1
             } else {
-                table[i * columns + j + 1].max(table[(i + 1) * columns + j])
+                last.max(up)
             };
+            table[row + j + 1] = last;
+            diagonal = up;
         }
+        prev = row;
     }
-    let length = table[count - 1] as usize;
+    let length = table[prev + second.len()] as usize;
     let mut result = LcsResult {
         length,
         sequence: Vec::new(),

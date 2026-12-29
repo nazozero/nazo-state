@@ -233,15 +233,21 @@ impl Graph {
 
     #[cfg(test)]
     pub fn nearest(&self, query: &[f64], limit: usize, window: usize) -> Vec<(Vec<u8>, f64)> {
-        self.nearest_with_deadline(query, limit, window, None, super::QueryOptions::default())
-            .unwrap()
-            .into_iter()
-            .map(|(name, score)| (name.to_vec(), score))
-            .collect()
+        self.nearest_with_deadline(
+            &Point::query(self.field, query),
+            limit,
+            window,
+            None,
+            super::QueryOptions::default(),
+        )
+        .unwrap()
+        .into_iter()
+        .map(|(name, score)| (name.to_vec(), score))
+        .collect()
     }
     pub fn nearest_with_deadline(
         &self,
-        query: &[f64],
+        q: &Point,
         limit: usize,
         window: usize,
         selected: Option<&Names<'_>>,
@@ -253,7 +259,6 @@ impl Graph {
         if size == 0 || limit == 0 {
             return Ok(Vec::new());
         }
-        let q = Point::new(self.field, Arc::from(query));
         let width = window.max(limit).min(size);
         let metric = self.field.metric;
         let distance = |id: usize| {
@@ -281,7 +286,7 @@ impl Graph {
                     selected,
                     options,
                     |id, raw| {
-                        if let (Point::Float(q), Some(raw)) = (&q, raw) {
+                        if let (Point::Float(q), Some(raw)) = (q, raw) {
                             metric.score_f32(
                                 q.iter().copied().zip(
                                     raw.as_chunks::<4>()
@@ -299,10 +304,10 @@ impl Graph {
             }
             Some(Links::Scalar(index, scales)) => {
                 let model = self.calibration.as_ref().unwrap();
-                let Point::Float(values) = &q else {
+                let Point::Float(values) = q else {
                     unreachable!()
                 };
-                let bytes = model.probe(metric, &q);
+                let bytes = model.probe(metric, q);
                 self.candidates(
                     index,
                     &bytes,
@@ -412,14 +417,13 @@ impl Graph {
 
     pub(super) fn flat_nearest(
         &self,
-        query: &[f64],
+        q: &Point,
         limit: usize,
         selected: Option<&Names<'_>>,
         radius: Option<f64>,
         options: super::QueryOptions,
     ) -> io::Result<Vec<(&[u8], f64)>> {
         options.check_deadline()?;
-        let q = Point::new(self.field, Arc::from(query));
         let metric = self.field.metric;
         let mut best = BinaryHeap::new();
         let mut visit = |id: usize, distance: f64| {
@@ -436,7 +440,7 @@ impl Graph {
                 );
             }
         };
-        if let Point::Float(values) = &q
+        if let Point::Float(values) = q
             && self.len() == self.documents
             && selected.is_none_or(|keys| keys.len() >= self.tiles.len().div_ceil(16))
         {
@@ -501,7 +505,7 @@ impl Graph {
                 selected,
                 options,
                 |id| {
-                    Ok(match &q {
+                    Ok(match q {
                         Point::Float(values) => metric.score_f32(
                             values
                                 .iter()

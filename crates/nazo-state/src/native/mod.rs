@@ -12,6 +12,9 @@ use std::{borrow::Cow, io, sync::Arc};
 pub(crate) mod admission_test_hook;
 mod array;
 mod bitmap;
+#[cfg(test)]
+#[path = "../../tests/support/native/bytes_only.rs"]
+mod bytes_only;
 #[doc(hidden)]
 pub mod catalog;
 #[cfg(all(test, not(feature = "search"), feature = "persistence"))]
@@ -22,6 +25,7 @@ pub use array::{ArrayConfig, ArrayEntries, ArraySliceStatistics, ArrayView, enco
 mod number;
 pub use bitmap::{
     BitAction, BitField, BitOverflow, BitRange, BitmapView, bitmap_from_portable, bitmap_operation,
+    validate_bitmap_operation,
 };
 pub use number::{FloatText, LongDouble, format_float, parse_float};
 pub(crate) mod field_expiry;
@@ -54,6 +58,9 @@ pub use sequence::SequenceEdit;
 #[cfg(any(feature = "search", feature = "vector"))]
 mod ann;
 mod metadata;
+mod namespace;
+#[doc(hidden)]
+pub use namespace::ContainerNamespace;
 pub(crate) mod ordered;
 mod packed;
 #[cfg(feature = "probabilistic")]
@@ -221,17 +228,7 @@ pub trait NativeBackend {
     ) -> io::Result<R> {
         self.native_update(key, |entry| {
             let (change, result) = edit(entry);
-            (
-                match change {
-                    Change::Keep => Change::Keep,
-                    Change::Delete => Change::Delete,
-                    Change::Put { value, expires_at } => Change::Put {
-                        value: value.to_vec(),
-                        expires_at,
-                    },
-                },
-                result,
-            )
+            (owned(change), result)
         })
     }
     fn native_indexed_transaction<R>(
@@ -439,10 +436,7 @@ pub trait NativeBackend {
             let mut prepare = Some(prepare);
             if !cache.matches(key) || matches!(intent, WriteIntent::PreserveType) {
                 let attempt = self.native_byte_edit(key, intent, |entry| {
-                    if !intent.non_document(entry)
-                        && (cache.generation() != generation
-                            || (generation != 0 && cache.matches(key)))
-                    {
+                    if !intent.non_document(entry) && cache.requires_index(generation, key) {
                         return Err(io::ErrorKind::WouldBlock.into());
                     }
                     prepare.take().unwrap()(entry)
@@ -488,6 +482,17 @@ pub trait NativeBackend {
         #[cfg(all(test, not(feature = "search"), feature = "persistence"))]
         admission_test_hook::run(admission_test_hook::Point::BeforePut);
         self.native_indexed_update(key, WriteIntent::All, |_| (Change::set(value.to_vec()), ()))
+    }
+}
+
+fn owned(change: Change<&[u8]>) -> Change<Vec<u8>> {
+    match change {
+        Change::Keep => Change::Keep,
+        Change::Delete => Change::Delete,
+        Change::Put { value, expires_at } => Change::Put {
+            value: value.to_vec(),
+            expires_at,
+        },
     }
 }
 
@@ -827,6 +832,39 @@ fn note_subexpiry_edits(db: &impl NativeBackend, keys: &[&[u8]], edits: &[crate:
 // third-party NativeBackend implementations retain their opt-in defaults.
 macro_rules! store_transactions {
     () => {
+        #[inline]
+        fn native_set_store(&self) -> Option<&dyn SetBackend> {
+            Some(self)
+        }
+        fn native_opaque_search_catalog(&self) -> bool {
+            self.opaque_search_catalog()
+        }
+        fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
+            Some(self)
+        }
+        fn native_bitmap_roaring(&self) -> bool {
+            self.bitmap_roaring()
+        }
+        fn native_array_config(&self) -> ArrayConfig {
+            self.array_config()
+        }
+        fn native_stream_config(&self) -> StreamConfig {
+            self.stream_config()
+        }
+        #[cfg(feature = "search")]
+        fn native_search_cache(&self) -> Option<&search::order::Cache> {
+            Some(self.search_cache())
+        }
+        #[cfg(feature = "search")]
+        fn native_search_scope<R>(
+            &self,
+            run: impl FnOnce(
+                &dyn crate::TransactionRead,
+            ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
+        ) -> io::Result<R> {
+            self.transaction_scope(run)
+        }
+
         fn native_update_borrowed<'a, R>(
             &self,
             key: &[u8],
@@ -960,38 +998,6 @@ impl NativeBackend for ByteStore {
             .unwrap_or_else(|| self.read(key, |v| read(SetView::Bytes(v))))
     }
 
-    #[inline]
-    fn native_set_store(&self) -> Option<&dyn SetBackend> {
-        Some(self)
-    }
-    fn native_opaque_search_catalog(&self) -> bool {
-        self.opaque_search_catalog()
-    }
-    fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
-        Some(self)
-    }
-    fn native_bitmap_roaring(&self) -> bool {
-        self.bitmap_roaring()
-    }
-    fn native_array_config(&self) -> ArrayConfig {
-        self.array_config()
-    }
-    fn native_stream_config(&self) -> StreamConfig {
-        self.stream_config()
-    }
-    #[cfg(feature = "search")]
-    fn native_search_cache(&self) -> Option<&search::order::Cache> {
-        Some(self.search_cache())
-    }
-    #[cfg(feature = "search")]
-    fn native_search_scope<R>(
-        &self,
-        run: impl FnOnce(
-            &dyn crate::TransactionRead,
-        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
-    ) -> io::Result<R> {
-        self.transaction_scope(run)
-    }
     fn native_note_subexpiry(&self, key: &[u8]) {
         self.note_subexpiry(key);
     }
@@ -1162,38 +1168,6 @@ impl ByteStore {
 impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     store_transactions!();
 
-    #[inline]
-    fn native_set_store(&self) -> Option<&dyn SetBackend> {
-        Some(self)
-    }
-    fn native_opaque_search_catalog(&self) -> bool {
-        self.opaque_search_catalog()
-    }
-    fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
-        Some(self)
-    }
-    fn native_bitmap_roaring(&self) -> bool {
-        self.bitmap_roaring()
-    }
-    fn native_array_config(&self) -> ArrayConfig {
-        self.array_config()
-    }
-    fn native_stream_config(&self) -> StreamConfig {
-        self.stream_config()
-    }
-    #[cfg(feature = "search")]
-    fn native_search_cache(&self) -> Option<&search::order::Cache> {
-        Some(self.search_cache())
-    }
-    #[cfg(feature = "search")]
-    fn native_search_scope<R>(
-        &self,
-        run: impl FnOnce(
-            &dyn crate::TransactionRead,
-        ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
-    ) -> io::Result<R> {
-        self.transaction_scope(run)
-    }
     fn native_note_subexpiry(&self, key: &[u8]) {
         self.native_expiry_note(key);
     }

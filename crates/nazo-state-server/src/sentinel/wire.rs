@@ -45,18 +45,6 @@ fn own(frame: Frame<'_>) -> io::Result<Value> {
         }
     })
 }
-fn encode(args: &[&[u8]]) -> Vec<u8> {
-    let mut out = Vec::new();
-    out.extend_from_slice(crate::resp::numeric_line(
-        &mut [0; 24],
-        b'*',
-        args.len() as i64,
-    ));
-    for a in args {
-        crate::resp::bulk(&mut out, Some(a));
-    }
-    out
-}
 pub(super) struct Link {
     socket: TcpStream,
     input: Vec<u8>,
@@ -113,7 +101,9 @@ impl Link {
         }
     }
     pub(super) fn command(&mut self, args: &[&[u8]]) -> io::Result<Value> {
-        self.socket.write_all(&encode(args))?;
+        let mut out = Vec::new();
+        crate::resp::command(&mut out, args);
+        self.socket.write_all(&out)?;
         loop {
             if let Some(value) = self.next()? {
                 return Ok(value);

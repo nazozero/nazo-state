@@ -4,12 +4,6 @@ use nazo_state::native::{DocumentPath, JsonFloatHint, JsonFormat, JsonSetMode};
 use serde_json::Value;
 use std::io;
 
-fn wrong_arity(name: &[u8], out: &mut Vec<u8>) {
-    out.extend_from_slice(b"-ERR wrong number of arguments for '");
-    out.extend(name.iter().map(u8::to_ascii_lowercase));
-    out.extend_from_slice(b"' command\r\n");
-}
-
 fn input_format(raw: &[u8]) -> io::Result<JsonFormat> {
     match text(raw)? {
         "BSON" => Ok(JsonFormat::Bson),
@@ -28,8 +22,12 @@ pub(super) fn mset<E: crate::engine::Engine>(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
-    if a.len() < 4 || !(a.len() - 1).is_multiple_of(3) {
-        wrong_arity(b"json.mset", out);
+    if !super::metadata::named(b"JSON.MSET")
+        .unwrap()
+        .1
+        .accepts_execution_arity(a.len())
+    {
+        resp::wrong_arity(out, b"json.mset");
         return Ok(true);
     }
     let mut keys = Vec::new();
@@ -90,28 +88,11 @@ pub(super) fn execute(
     ver: RespVersion,
 ) -> io::Result<bool> {
     let n = a.len();
-    let arity = match name {
-        b"JSON.SET" => n >= 4,
-        b"JSON.MERGE" => n >= 4,
-        b"JSON.GET" => n >= 2,
-        b"JSON.DEBUG" => n >= 2,
-        b"JSON.MGET" => n >= 3,
-        b"JSON.ARRINDEX" => (4..=6).contains(&n),
-        b"JSON.OBJKEYS" | b"JSON.RESP" => (2..=3).contains(&n),
-        b"JSON.CLEAR" => (2..=3).contains(&n),
-        b"JSON.ARRPOP" => n >= 2,
-        b"JSON.TOGGLE" => n == 3,
-        b"JSON.ARRTRIM" => n == 5,
-        b"JSON.STRAPPEND" => n >= 3,
-        b"JSON.ARRAPPEND" => n >= 4,
-        b"JSON.ARRINSERT" => n >= 5,
-        b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" => n == 4,
-        b"JSON.DEL" | b"JSON.FORGET" | b"JSON.TYPE" | b"JSON.ARRLEN" | b"JSON.STRLEN"
-        | b"JSON.OBJLEN" => (2..=3).contains(&n),
-        _ => return Ok(false),
+    let Some((_, row)) = super::metadata::named(name) else {
+        return Ok(false);
     };
-    if !arity {
-        wrong_arity(name, out);
+    if !row.accepts_execution_arity(n) {
+        resp::wrong_arity(out, name);
         return Ok(true);
     }
     let start = out.len();
@@ -138,7 +119,7 @@ pub(super) fn execute(
                 ));
             }
             let Some(key) = a.get(2) else {
-                wrong_arity(name, out);
+                resp::wrong_arity(out, name);
                 return Ok(());
             };
             let path = a.get(3).unwrap_or(b".");

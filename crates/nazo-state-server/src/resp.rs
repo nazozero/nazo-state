@@ -336,6 +336,32 @@ fn header(buf: &[u8], cursor: usize, marker: u8) -> Result<Option<(usize, usize)
     }
 }
 
+/// Retain a command past the receive buffer's lifetime. Both queues charge
+/// their own budget before allocating the backing bytes and offsets.
+pub(crate) struct OwnedArgs {
+    data: Vec<u8>,
+    spans: Vec<(usize, usize)>,
+}
+
+impl OwnedArgs {
+    pub(crate) fn capture(args: Args<'_>, bytes: usize) -> Self {
+        let mut data = Vec::with_capacity(bytes);
+        let spans = args
+            .tail(0)
+            .map(|part| {
+                let start = data.len();
+                data.extend_from_slice(part);
+                (start, data.len())
+            })
+            .collect();
+        Self { data, spans }
+    }
+
+    pub(crate) fn as_args(&self) -> Args<'_> {
+        Args::from_spans(&self.data, &self.spans)
+    }
+}
+
 #[derive(Clone, Copy)]
 pub enum Args<'a> {
     Spans {
@@ -346,6 +372,10 @@ pub enum Args<'a> {
 }
 
 impl<'a> Args<'a> {
+    pub(crate) fn payload_bytes(self) -> usize {
+        self.tail(0).map(<[u8]>::len).sum()
+    }
+
     #[inline]
     pub(super) fn from_spans(bytes: &'a [u8], spans: &'a [(usize, usize)]) -> Self {
         Self::Spans { bytes, spans }
@@ -394,6 +424,14 @@ pub const OK: &[u8] = b"+OK\r\n";
 
 pub(crate) fn aggregate_header(out: &mut Vec<u8>, marker: u8, count: usize) {
     out.extend_from_slice(numeric_line(&mut [0; 24], marker, count as i64));
+}
+
+pub(crate) fn map_header(out: &mut Vec<u8>, pairs: usize, version: crate::resp_codec::RespVersion) {
+    if version == crate::resp_codec::RespVersion::Resp3 {
+        aggregate_header(out, b'%', pairs);
+    } else {
+        array(out, pairs * 2);
+    }
 }
 
 pub(crate) fn array(out: &mut Vec<u8>, count: usize) {
@@ -614,23 +652,8 @@ pub(super) fn wrong_arity(out: &mut Vec<u8>, name: &[u8]) {
     let module = false;
     #[cfg(feature = "vector")]
     let module = module
-        || [
-            b"VADD".as_slice(),
-            b"VCARD",
-            b"VDIM",
-            b"VEMB",
-            b"VGETATTR",
-            b"VINFO",
-            b"VLINKS",
-            b"VRANDMEMBER",
-            b"VREM",
-            b"VSETATTR",
-            b"VSIM",
-            b"VISMEMBER",
-            b"VRANGE",
-        ]
-        .iter()
-        .any(|command| name.eq_ignore_ascii_case(command));
+        || crate::commands::metadata::named(name)
+            .is_some_and(|(_, row)| row.details().module() == Some("vectorset"));
     if module {
         out.extend(name.iter().map(u8::to_ascii_uppercase));
     } else {
@@ -704,11 +727,25 @@ pub fn error(out: &mut Vec<u8>, s: &str) {
     out.extend_from_slice(b"\r\n");
 }
 
-#[cfg(any(feature = "replication", feature = "timeseries"))]
+#[cfg(any(feature = "replication", feature = "timeseries", feature = "sentinel"))]
 pub(crate) fn command(out: &mut Vec<u8>, args: &[&[u8]]) {
-    out.extend_from_slice(numeric_line(&mut [0; 24], b'*', args.len() as i64));
-    for s in args {
-        bulk(out, Some(s));
+    command_parts(out, args.iter().copied());
+}
+
+#[cfg(any(feature = "replication", feature = "timeseries", feature = "sentinel"))]
+pub(crate) fn command_parts<'a>(out: &mut Vec<u8>, args: impl ExactSizeIterator<Item = &'a [u8]>) {
+    array(out, args.len());
+    for arg in args {
+        bulk(out, Some(arg));
+    }
+}
+
+#[cfg(any(feature = "vector", feature = "probabilistic"))]
+pub(crate) fn boolean(out: &mut Vec<u8>, value: bool, version: crate::resp_codec::RespVersion) {
+    if version == crate::resp_codec::RespVersion::Resp3 {
+        out.extend_from_slice(if value { b"#t\r\n" } else { b"#f\r\n" });
+    } else {
+        int(out, i64::from(value));
     }
 }
 

@@ -81,19 +81,38 @@ impl<'a> Cuckoo<'a> {
         deleted: u64,
         filters: Vec<Cow<'a, [u8]>>,
     ) -> io::Result<Self> {
+        let mut value = Self::empty(
+            bucket_size,
+            iterations,
+            expansion,
+            buckets,
+            items,
+            deleted,
+            filters.len(),
+        )?;
+        for filter in &filters {
+            value.check_block(filter)?;
+        }
+        value.filters = filters;
+        Ok(value)
+    }
+    fn empty(
+        bucket_size: u32,
+        iterations: u32,
+        expansion: u32,
+        buckets: u64,
+        items: u64,
+        deleted: u64,
+        n: usize,
+    ) -> io::Result<Self> {
         if !(1..=255).contains(&bucket_size)
             || !(1..=65535).contains(&iterations)
             || expansion > 32768
             || !buckets.is_power_of_two()
             || buckets > 0x00ff_ffff_ffff_ffff
-            || filters.is_empty()
-            || filters.len() > u16::MAX as usize
-            || (expansion == 0 && filters.len() != 1)
-            || filters.iter().any(|filter| {
-                !filter.len().is_multiple_of(bucket_size as usize)
-                    || !(filter.len() / bucket_size as usize).is_power_of_two()
-                    || (filter.len() / bucket_size as usize) as u64 > 0x00ff_ffff_ffff_ffff
-            })
+            || n == 0
+            || n > u16::MAX as usize
+            || (expansion == 0 && n != 1)
         {
             return Err(corrupt());
         }
@@ -104,8 +123,19 @@ impl<'a> Cuckoo<'a> {
             buckets,
             items,
             deleted,
-            filters,
+            filters: Vec::new(),
         })
+    }
+    fn check_block(&self, block: &[u8]) -> io::Result<()> {
+        let size = self.bucket_size as usize;
+        let buckets = block.len() / size;
+        if !block.len().is_multiple_of(size)
+            || !buckets.is_power_of_two()
+            || buckets as u64 > 0x00ff_ffff_ffff_ffff
+        {
+            return Err(corrupt());
+        }
+        Ok(())
     }
     pub fn filters(&self) -> &[Cow<'a, [u8]>] {
         &self.filters
@@ -255,26 +285,24 @@ impl<'a> Cuckoo<'a> {
         let items = rd.u64()?;
         let deleted = rd.u64()?;
         let n = rd.u32()? as usize;
-        if bucket_size == 0 || n == 0 || n > rd.0.len() / 4 {
+        if n > rd.0.len() / 4 {
             return Err(corrupt());
         }
-        let mut filters = Vec::new();
-        for _ in 0..n {
-            let f = rd.bytes()?;
-            if f.is_empty() || !f.len().is_multiple_of(bucket_size as usize) {
-                return Err(corrupt());
-            }
-            filters.push(Cow::Borrowed(f));
-        }
-        Self::from_parts(
+        let mut value = Self::empty(
             bucket_size,
             iterations,
             expansion,
             buckets,
             items,
             deleted,
-            filters,
-        )
+            n,
+        )?;
+        for _ in 0..n {
+            let filter = rd.bytes()?;
+            value.check_block(filter)?;
+            value.filters.push(Cow::Borrowed(filter));
+        }
+        Ok(value)
     }
 }
 impl Cuckoo<'_> {

@@ -1,4 +1,5 @@
 //! A committed promotion cannot become an aborted election when reconfiguration expires.
+use super::support::isolated;
 use super::*;
 use crate::{
     resp::{self, Args},
@@ -9,36 +10,11 @@ use std::{
     fs::{self, File},
     net::TcpListener,
     path::PathBuf,
-    process::Command,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
 };
-
-// CONFIG is process-wide and enables Sentinel mode. Give each oracle its own
-// process so an all-library run cannot change unrelated service tests' mode.
-fn isolated(name: &str, run: impl FnOnce()) {
-    const KEY: &str = "NAZO_SENTINEL_TIMEOUT_ORACLE";
-    if std::env::var(KEY).as_deref() == Ok(name) {
-        run();
-        return;
-    }
-    let status = Command::new(std::env::current_exe().unwrap())
-        .args([
-            "--exact",
-            &format!("sentinel::monitor::timeout_tests::{name}"),
-            "--nocapture",
-        ])
-        .env(KEY, name)
-        .env("RUST_TEST_THREADS", "1")
-        .status()
-        .unwrap();
-    assert!(
-        status.success(),
-        "isolated Sentinel oracle {name}: {status}"
-    );
-}
 
 struct Fixture {
     sentinel: Option<Sentinel>,
@@ -249,6 +225,7 @@ fn assert_reopened(fixture: &mut Fixture, target: &Address, epoch: u64) {
 #[test]
 fn promoted_timeout_keeps_committed_topology_and_reopen_agreement() {
     isolated(
+        module_path!(),
         "promoted_timeout_keeps_committed_topology_and_reopen_agreement",
         || {
             let mut fixture = Fixture::new(true, true);
@@ -286,12 +263,16 @@ fn promoted_timeout_keeps_committed_topology_and_reopen_agreement() {
 #[test]
 fn promoted_timeout_save_failure_preserves_durable_recovery_target() {
     isolated(
+        module_path!(),
         "promoted_timeout_save_failure_preserves_durable_recovery_target",
         || {
             let mut fixture = Fixture::new(true, true);
             let this = fixture.sentinel();
-            let temporary_path = fixture.directory.join("state.tmp");
-            fs::create_dir(&temporary_path).unwrap();
+            // Fail publication without assuming any particular temporary name.
+            let target = fixture.directory.join("state.json");
+            let committed = fixture.directory.join("committed.json");
+            fs::rename(&target, &committed).unwrap();
+            fs::create_dir(&target).unwrap();
             advance(this, "group", &mut BTreeMap::new());
             {
                 let state = this.state.lock().unwrap();
@@ -309,6 +290,8 @@ fn promoted_timeout_save_failure_preserves_durable_recovery_target() {
             assert_master_lookup(this, &fixture.target);
             fixture.no_network_commands();
 
+            fs::remove_dir(&target).unwrap();
+            fs::rename(&committed, &target).unwrap();
             // The failed rewrite left the committed promotion marker intact.
             // Recovery must choose the same target from either representation.
             let saved = fixture.persisted();
@@ -318,7 +301,6 @@ fn promoted_timeout_save_failure_preserves_durable_recovery_target() {
                 saved.masters["group"].promoted_address.as_ref(),
                 Some(&fixture.target)
             );
-            fs::remove_dir(&temporary_path).unwrap();
             let target = fixture.target.clone();
             assert_reopened(&mut fixture, &target, 7);
         },
@@ -328,6 +310,7 @@ fn promoted_timeout_save_failure_preserves_durable_recovery_target() {
 #[test]
 fn unpromoted_timeout_aborts_without_publishing_candidate() {
     isolated(
+        module_path!(),
         "unpromoted_timeout_aborts_without_publishing_candidate",
         || {
             let fixture = Fixture::new(false, true);
@@ -363,32 +346,36 @@ fn unpromoted_timeout_aborts_without_publishing_candidate() {
 
 #[test]
 fn promoted_reconfiguration_completes_before_timeout() {
-    isolated("promoted_reconfiguration_completes_before_timeout", || {
-        let fixture = Fixture::new(true, false);
-        let this = fixture.sentinel();
-        {
-            let mut state = this.state.lock().unwrap();
-            let m = state.masters.get_mut("group").unwrap();
-            for n in std::iter::once(&mut m.node).chain(m.replicas.values_mut()) {
-                if n.address != fixture.target {
-                    n.role = "slave".into();
-                    n.master = Some(fixture.target.clone());
-                    n.link_up = true;
+    isolated(
+        module_path!(),
+        "promoted_reconfiguration_completes_before_timeout",
+        || {
+            let fixture = Fixture::new(true, false);
+            let this = fixture.sentinel();
+            {
+                let mut state = this.state.lock().unwrap();
+                let m = state.masters.get_mut("group").unwrap();
+                for n in std::iter::once(&mut m.node).chain(m.replicas.values_mut()) {
+                    if n.address != fixture.target {
+                        n.role = "slave".into();
+                        n.master = Some(fixture.target.clone());
+                        n.link_up = true;
+                    }
                 }
             }
-        }
-        advance(this, "group", &mut BTreeMap::new());
-        let state = this.state.lock().unwrap();
-        let m = &state.masters["group"];
-        assert!(m.failover.is_none());
-        assert!(m.promoted_address.is_none());
-        assert_eq!(m.node.address, fixture.target);
-        assert_eq!(m.config_epoch, 7);
-        drop(state);
-        fixture.no_network_commands();
-        assert_advertised(this, &fixture.target, 7);
-        let saved = fixture.persisted();
-        assert_eq!(saved.masters["group"].node.address, fixture.target);
-        assert!(saved.masters["group"].promoted_address.is_none());
-    });
+            advance(this, "group", &mut BTreeMap::new());
+            let state = this.state.lock().unwrap();
+            let m = &state.masters["group"];
+            assert!(m.failover.is_none());
+            assert!(m.promoted_address.is_none());
+            assert_eq!(m.node.address, fixture.target);
+            assert_eq!(m.config_epoch, 7);
+            drop(state);
+            fixture.no_network_commands();
+            assert_advertised(this, &fixture.target, 7);
+            let saved = fixture.persisted();
+            assert_eq!(saved.masters["group"].node.address, fixture.target);
+            assert!(saved.masters["group"].promoted_address.is_none());
+        },
+    );
 }

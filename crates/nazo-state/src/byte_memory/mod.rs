@@ -60,7 +60,7 @@ pub use table::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
 pub(crate) type ShardRestoreOp<'a> = (u64, &'a [u8], Option<&'a [u8]>, Option<Instant>, bool);
 
 #[cfg(feature = "persistence")]
-pub(crate) use table::{MemberEdit, MemberGroup};
+pub(crate) use table::{Effects, MemberEdit};
 pub(crate) enum SnapshotValue<'a> {
     Bytes(&'a [u8]),
     Set(&'a NativeSet),
@@ -486,13 +486,7 @@ impl ByteStore {
         let table = shard.table.read();
         let permanent = shard.deadline_hint(key).load(Ordering::Relaxed) == NEVER;
         let present = table.contains(hash, key, permanent);
-        if present
-            || permanent
-            || !self.lazy_expiry_enabled()
-            || !table
-                .deadline(hash, key)
-                .is_some_and(|at| at.is_some_and(|at| at <= Instant::now()))
-        {
+        if present || !self.reclaim_miss(&table, hash, key, permanent) {
             return present;
         }
         drop(table);

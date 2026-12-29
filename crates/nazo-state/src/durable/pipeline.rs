@@ -131,7 +131,7 @@ impl CommitPort {
         commit::lanes::prepare();
     }
 
-    pub fn new<const SYNC: bool>(store: Arc<PersistentStore<SYNC>>) -> io::Result<Option<Self>> {
+    pub fn new<const SYNC: bool>(store: Arc<PersistentStore<SYNC>>) -> io::Result<Self> {
         Self::start(store, false, true)
     }
 
@@ -140,7 +140,7 @@ impl CommitPort {
         store: Arc<PersistentStore<SYNC>>,
         everysec: bool,
         ack_after_write: bool,
-    ) -> io::Result<Option<Self>> {
+    ) -> io::Result<Self> {
         if SYNC {
             return Self::new(store);
         }
@@ -151,7 +151,7 @@ impl CommitPort {
         store: Arc<PersistentStore<SYNC>>,
         everysec: bool,
         ack_after_write: bool,
-    ) -> io::Result<Option<Self>> {
+    ) -> io::Result<Self> {
         let id = store.journal.identity();
         let (tx, rx) = mpsc::channel::<Request>();
         let queued = (!ack_after_write).then(|| Arc::new(AtomicU8::new(IDLE)));
@@ -185,17 +185,9 @@ impl CommitPort {
             .spawn(move || {
                 let journal = &store.journal;
                 let mut batch = Vec::new();
-                // Gate the Plain-200 coalescing window on measured sync_data()
-                // latency (min of last 3 real syncs to reject single preemption
-                // spikes). High-sync storage keeps Plain-200 unchanged; low-sync
-                // storage (< 100 us) switches to a 20 us micro-window that
-                // eliminates the 200 us stall while preventing P99.9 tail spikes
-                // from excessive single-turn splitting.
-                const WINDOW: Duration = Duration::from_micros(200);
-                const LOW_WINDOW: Duration = Duration::from_micros(20);
-                const MIN_SYNC_FOR_WINDOW_NS: u64 = 100_000;
-                let mut sync_samples = [0u64; 3];
-                let mut sync_count: usize = 0;
+                // A sync below 100 µs selects the short window for the next
+                // three batches with sync samples. Start short until the first sample.
+                let mut short_windows: u8 = 1;
                 let mut contended = true;
                 let mut retry = None;
                 let mut checkpoint = None;
@@ -230,17 +222,8 @@ impl CommitPort {
                     let mut turns = first.turns;
                     batch.push(first);
                     if !first_barrier {
-                        let min_sync_ns = match sync_count {
-                            0 => 0,
-                            1 => sync_samples[0],
-                            2 => sync_samples[0].min(sync_samples[1]),
-                            _ => sync_samples[0].min(sync_samples[1]).min(sync_samples[2]),
-                        };
-                        let window = if min_sync_ns >= MIN_SYNC_FOR_WINDOW_NS {
-                            WINDOW
-                        } else {
-                            LOW_WINDOW
-                        };
+                        let window =
+                            Duration::from_micros(if short_windows == 0 { 200 } else { 20 });
                         let start = (gather && (contended || interleaved)).then(Instant::now);
                         while batch.len() < MAX_GROUP {
                             let next = if let Some(start) = start
@@ -279,13 +262,16 @@ impl CommitPort {
                             && r.is_ok()
                             && let Some(ns) = crate::journal::take_last_sync_ns()
                         {
-                            sync_samples[sync_count % 3] = ns;
-                            sync_count = sync_count.saturating_add(1);
+                            short_windows = if ns < 100_000 {
+                                3
+                            } else {
+                                short_windows.saturating_sub(1)
+                            };
                         }
                         if r.is_err() {
                             journal.fence();
                         }
-                        r
+                        r.map_err(|_| io::ErrorKind::Other)
                     } else {
                         Ok(())
                     };
@@ -293,9 +279,6 @@ impl CommitPort {
                         let cut = request.cut;
                         let result = if !cut.barrier && !cut.checkpoint {
                             batch_res
-                                .as_ref()
-                                .map(|_| ())
-                                .map_err(|e| io::Error::new(e.kind(), e.to_string()))
                         } else {
                             let r = (|| -> io::Result<()> {
                                 journal.complete_visible(cut.ticket)?;
@@ -313,10 +296,10 @@ impl CommitPort {
                             if r.is_err() {
                                 journal.fence();
                             }
-                            r
+                            r.map_err(|_| io::ErrorKind::Other)
                         };
                         if let Some(observer) = request.notify.take() {
-                            observer(result.map_err(|_| io::ErrorKind::Other))
+                            observer(result)
                         }
                     }
                 }
@@ -325,13 +308,13 @@ impl CommitPort {
                     let _ = worker.thread.join();
                 }
             })?;
-        Ok(Some(Self {
+        Ok(Self {
             id,
             queued,
             sender: Some(tx),
             worker: Some(worker),
             periodic,
-        }))
+        })
     }
     pub fn finish_local<const SYNC: bool>(&self, store: &PersistentStore<SYNC>) -> io::Result<()> {
         if self.queued.is_some() {
@@ -409,14 +392,6 @@ impl CommitPort {
             return Ok(true);
         }
         store.journal.try_complete_visible(ticket)
-    }
-    pub fn submit_group_async<const SYNC: bool>(
-        &self,
-        store: &PersistentStore<SYNC>,
-        ticket: u64,
-        notify: Completion,
-    ) -> bool {
-        self.submit_turns(store, ticket, 1, 0, notify)
     }
     /// A single completion covers a reactor turn through its last ticket.
     /// The connection counts guide batching only.
