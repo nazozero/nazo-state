@@ -418,9 +418,15 @@ fn random_draws_with_replacement_keep_field_value_pairs() -> std::io::Result<()>
     for ver in [RespVersion::Resp2, RespVersion::Resp3] {
         let mut client = runtime.connect(ver);
         client.command(&[
-            b"HSET", b"h", b"a", b"1", b"b", b"2", b"c", b"3", b"d", b"4",
+            b"HSET", b"h", b"", b"1", b"\xff", b"2", b"ab", b"3", b"x\0y", b"4",
         ])?;
-        for (count, n) in [(b"-3", 3), (b"-5", 5)] {
+        let pairs: [&[u8]; 4] = [
+            b"$0\r\n\r\n$1\r\n1\r\n",
+            b"$1\r\n\xff\r\n$1\r\n2\r\n",
+            b"$2\r\nab\r\n$1\r\n3\r\n",
+            b"$3\r\nx\0y\r\n$1\r\n4\r\n",
+        ];
+        for (count, n) in [(b"-1", 1), (b"-3", 3), (b"-5", 5)] {
             let reply = client.command(&[b"HRANDFIELD", b"h", count, b"WITHVALUES"])?;
             let nested = ver == RespVersion::Resp3;
             let items = if nested { n } else { n * 2 };
@@ -431,10 +437,10 @@ fn random_draws_with_replacement_keep_field_value_pairs() -> std::io::Result<()>
                 if nested {
                     reply = reply.strip_prefix(b"*2\r\n").unwrap();
                 }
-                let (pair, rest) = reply.split_at(14);
-                assert!((0..4).any(|i| pair
-                    == format!("$1\r\n{}\r\n$1\r\n{}\r\n", (b'a' + i) as char, i + 1).as_bytes()));
-                reply = rest;
+                reply = pairs
+                    .iter()
+                    .find_map(|pair| reply.strip_prefix(*pair))
+                    .unwrap();
             }
             assert!(reply.is_empty());
         }

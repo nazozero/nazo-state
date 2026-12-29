@@ -2,7 +2,6 @@ use super::{
     Args, Instant, Native, NativeBackend, RespVersion, bulk, count, float, integer, invalid, io,
     item, resp,
 };
-use smallvec::SmallVec;
 use std::hash::BuildHasher;
 
 struct Random(u64);
@@ -17,11 +16,24 @@ impl Random {
         (self.0 % (limit as u64)) as usize
     }
 }
-// Keep only the requested rows under the read guard. Copy a value only
-// when the row enters the reservoir and the reply needs it.
+enum SampleKey {
+    Packed(std::ops::Range<usize>),
+    Replaced(Box<[u8]>),
+}
+impl SampleKey {
+    fn bytes<'a>(&'a self, keys: &'a [u8]) -> &'a [u8] {
+        match self {
+            Self::Packed(range) => &keys[range.clone()],
+            Self::Replaced(key) => key,
+        }
+    }
+}
+
+// Copy the initial reservoir into one buffer. A replacement with a different
+// length owns its bytes so discarded members cannot keep growing the buffer.
 struct Sample<T> {
-    // Inline short members in the space of a Vec header.
-    rows: Vec<(SmallVec<[u8; 2 * size_of::<usize>()]>, T)>,
+    keys: Vec<u8>,
+    rows: Vec<(SampleKey, T)>,
     seen: usize,
     limit: usize,
     requested: i64,
@@ -35,6 +47,7 @@ impl<T> Sample<T> {
             0
         };
         Self {
+            keys: Vec::new(),
             rows: Vec::new(),
             seen: 0,
             limit,
@@ -45,13 +58,23 @@ impl<T> Sample<T> {
     fn consider(&mut self, key: &[u8], value: impl FnOnce() -> T) {
         self.seen += 1;
         if self.seen <= self.limit {
-            self.rows.push((SmallVec::from_slice(key), value()));
+            let start = self.keys.len();
+            self.keys.extend_from_slice(key);
+            self.rows
+                .push((SampleKey::Packed(start..self.keys.len()), value()));
         } else {
             let i = self.rng.next(self.seen);
             if i < self.limit {
                 let slot = &mut self.rows[i];
-                slot.0.clear();
-                slot.0.extend_from_slice(key);
+                let bytes = match &mut slot.0 {
+                    SampleKey::Packed(range) => &mut self.keys[range.clone()],
+                    SampleKey::Replaced(key) => key.as_mut(),
+                };
+                if bytes.len() == key.len() {
+                    bytes.copy_from_slice(key);
+                } else {
+                    slot.0 = SampleKey::Replaced(key.into());
+                }
                 slot.1 = value();
             }
         }
@@ -65,7 +88,11 @@ impl<T> Sample<T> {
         encode: impl Fn(&mut Vec<u8>, &T),
     ) -> io::Result<()> {
         if single {
-            item(out, self.rows.first().map(|row| row.0.as_slice()), ver);
+            item(
+                out,
+                self.rows.first().map(|row| row.0.bytes(&self.keys)),
+                ver,
+            );
             return Ok(());
         }
         if self.requested != 0 && self.limit == 0 {
@@ -97,7 +124,7 @@ impl<T> Sample<T> {
                 i
             };
             let (key, value) = &self.rows[index];
-            (key.as_slice(), value)
+            (key.bytes(&self.keys), value)
         });
         super::emit_members(out, rows, extra, ver, encode);
         Ok(())
