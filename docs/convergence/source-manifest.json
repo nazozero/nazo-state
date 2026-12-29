@@ -35,11 +35,11 @@
     },
     "Cargo.lock": {
       "bytes": 49184,
-      "sha256": "2a68eb79f176be79e458a4c46ead68bc5c518607a9f65a1fcc20cfbcebbad91f"
+      "sha256": "ba3f246edbe0a4dd8320e9a3db05ffd09d7ece11ac5a0243ba09373723b0c2f6"
     },
     "Cargo.toml": {
       "bytes": 1004,
-      "sha256": "c04fea8e2a212ffbd3a03638ab9206ad1f324a0001382b8be433e133a939adf2"
+      "sha256": "c3af2c84c3f6bc541f975f2df4efe5e65f509b5a346696fac63e353937a472a7"
     },
     "Dockerfile": {
       "bytes": 324,
@@ -210,8 +210,8 @@
       "sha256": "816d28217a09937dbedee0401a26ed9f7ea56e06e90c1ec1b15286a03ede3ce2"
     },
     "crates/nazo-state-server/src/commands.rs": {
-      "bytes": 45277,
-      "sha256": "1b5019dcf111add960ea420c2df2ca0d93c7252d1a2b060b96563ee1e6c4847f"
+      "bytes": 45310,
+      "sha256": "5088ebef39c461591aba1b0530795d7a85803f8dfaf1d412b766c5fe073ce801"
     },
     "crates/nazo-state-server/src/commands/array.rs": {
       "bytes": 14441,
@@ -1090,8 +1090,8 @@
       "sha256": "ad0c6aee6e2174194ba180d532e550ef2cdb32d24cfa26037b028366a65633a3"
     },
     "crates/nazo-state-server/tests/protocol/mod.rs": {
-      "bytes": 77542,
-      "sha256": "ddec0903386a2d795c228bacb9dc4a8b05b8eea248418a36be791908c49c990a"
+      "bytes": 78075,
+      "sha256": "78ce775dcb47a120e919b3fa0d4bdbce6512521fb0f4e89cb8550fa79ffc6b69"
     },
     "crates/nazo-state-server/tests/protocol/no_scripting.rs": {
       "bytes": 8847,
@@ -2282,8 +2282,8 @@
       "sha256": "33707d5ca5adba896eecde7b481d1ac4f5ac3b7a9fa19ce3c22ff69bbff3c1dc"
     },
     "crates/nazo-state/src/native/stream.rs": {
-      "bytes": 47925,
-      "sha256": "04953d7f9542b51b583381506d458116189093659aa0eb2030f86b5808fb8287"
+      "bytes": 47928,
+      "sha256": "8138b60d8b2bed924544c7308cf7212de69b6a5da08474e8e0b6e67f4c65c9bb"
     },
     "crates/nazo-state/src/native/stream/config.rs": {
       "bytes": 4430,
@@ -2419,7 +2419,7 @@
     },
     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.lock": {
       "bytes": 19549,
-      "sha256": "762a687c562333758baa78be8a08fecd231cc9ba09bef81496b95ef9d1d31af9"
+      "sha256": "11612fe14152a121ff49702a9983f7c7dc78bbf25e67907dfffa01f3a7007bad"
     },
     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml": {
       "bytes": 560,
@@ -2602,8 +2602,8 @@
       "sha256": "31be357fda97e15ef506bc75f8b50f603e981551ab03aa9dfe827d3798953892"
     },
     "crates/nazo-state/tests/unit/commit.rs": {
-      "bytes": 52605,
-      "sha256": "f630cc0f95ff89f0a3d077300480c12eecdc17e4bef8d9cc603109e1ec95cb66"
+      "bytes": 52809,
+      "sha256": "f9b8ffbece7592462a8684d8f7b11cd44701851ed3cd283841f327cff9e8d3ab"
     },
     "crates/nazo-state/tests/unit/commit_lanes_layout.rs": {
       "bytes": 517,
@@ -3144,6 +3144,10 @@
     "docs/releases/v0.2.2.md": {
       "bytes": 2494,
       "sha256": "67dcc64c10d518b29deadccddfa490ca5704015108019b862b3cdaccd620d4fd"
+    },
+    "docs/releases/v0.2.3.md": {
+      "bytes": 1947,
+      "sha256": "fef7e74421b4c9f40db571f08ee6b23e840a5f653d275e8f9b4d59bace31c851"
     },
     "rust-toolchain.toml": {
       "bytes": 87,

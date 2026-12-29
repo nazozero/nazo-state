@@ -1391,8 +1391,13 @@ fn sync_write_done_before_fdatasync_never_advances_completed_or_acks_early() {
     // returns true only when waiter is actually parked inside await_write. Two
     // round-trips prove waiter entered await_write, observed write-done/fsync-pending,
     // survived a spurious wakeup without returning early, and re-parked.
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
     for _ in 0..2 {
         while !j.ready.notify_one() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "sync waiter did not park"
+            );
             thread::yield_now();
         }
     }
