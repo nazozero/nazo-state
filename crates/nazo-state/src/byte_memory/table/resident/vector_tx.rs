@@ -386,22 +386,25 @@ impl<'a> Pending<'a> {
         )?;
         // Only the layer that joins candidates may expand and rank a BIN tie.
         // Attribute-only edits leave the base search window and metric intact.
-        let changed = self.staged_rems.len() + self.staged_adds.len();
-        let mut count = opt.count;
-        let mut tie = None;
-        if changed != 0 {
-            count = query.limits(opt).0.saturating_add(changed);
-            tie = query.tie.take();
-        }
+        let changed = !self.staged_rems.is_empty() || !self.staged_adds.is_empty();
+        let window = query.limits(opt).0;
+        let tie = if changed { query.tie.take() } else { None };
         let mut hits = if let Some(nv) = self.base {
+            // Only removed or replaced base rows can displace a candidate.
+            // A new member must never widen the original BIN tie window.
+            let hidden = nv.len() - (self.count - self.staged_adds.len());
             let base_opt = VectorSearch {
-                count,
+                count: if changed {
+                    window.saturating_add(hidden)
+                } else {
+                    opt.count
+                },
                 attributes: false,
                 ..*opt
             };
             // The filter must see attribute edits before top-k selection.
             let mut hits = nv.vsearch_with_attrs(&query, &base_opt, &self.staged_attrs)?;
-            if changed != 0 {
+            if hidden != 0 {
                 hits.retain(|h| {
                     !self.staged_rems.contains(h.member.as_slice())
                         && !self.staged_adds.contains_key(h.member.as_slice())
@@ -412,7 +415,7 @@ impl<'a> Pending<'a> {
                     hit.attr = self.vgetattr(&hit.member);
                 }
             }
-            if changed == 0 {
+            if !changed {
                 return Ok(Some(hits));
             }
             hits
@@ -442,6 +445,7 @@ impl<'a> Pending<'a> {
         }
         hits.sort_by(|a, b| b.score.total_cmp(&a.score));
         if let Some(values) = tie {
+            hits.truncate(window);
             let mut error = None;
             rank_boundary(
                 &mut hits,

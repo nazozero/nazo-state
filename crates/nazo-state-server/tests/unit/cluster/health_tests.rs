@@ -1,5 +1,6 @@
 //! Compare routing health with the pre-optimization rule on normalized slot maps.
 use super::{Node, State, owns};
+use crate::cluster::support::{claim, id, node_with_bus};
 use std::{
     collections::{BTreeMap, BTreeSet},
     time::{Duration, Instant},
@@ -23,22 +24,16 @@ fn topology(count: usize, primary_mask: u8, interleaved: bool, missing: bool) ->
     let primary_indices = (0..count)
         .filter(|index| primary_mask & (1 << index) != 0)
         .collect::<Vec<_>>();
-    let parent = primary_indices.first().map_or_else(
-        || format!("{:040x}", 99),
-        |index| format!("{:040x}", index + 1),
-    );
+    let parent = id(primary_indices
+        .first()
+        .map_or(99, |index| (index + 1) as u8));
     let mut nodes = (0..count)
         .map(|index| Node {
-            id: format!("{:040x}", index + 1),
-            shard_id: format!("{:040x}", index + 1),
             address: ([127, 0, 0, 1], 6379 + index as u16).into(),
             bus: 16379 + index as u16,
-            epoch: 1,
-            offset: 0,
-            slots: vec![0; SLOTS / 8],
             last: fresh,
             master: (primary_mask & (1 << index) == 0).then(|| parent.clone()),
-            failed: false,
+            ..node_with_bus((index + 1) as u8, [])
         })
         .collect::<Vec<_>>();
     if !primary_indices.is_empty() {
@@ -51,7 +46,7 @@ fn topology(count: usize, primary_mask: u8, interleaved: bool, missing: bool) ->
             } else {
                 slot * primary_indices.len() / SLOTS
             };
-            claim(&mut nodes[primary_indices[partition]], slot as u16);
+            claim(&mut nodes[primary_indices[partition]].slots, slot as u16);
         }
         let inherited = nodes[primary_indices[0]].slots.clone();
         for node in nodes.iter_mut().filter(|node| node.master.is_some()) {
@@ -147,10 +142,6 @@ fn status(state: &mut State, failed: u8, fresh: u8, times: (Instant, Instant)) {
     }
 }
 
-fn claim(node: &mut Node, slot: u16) {
-    node.slots[usize::from(slot) / 8] |= 1 << (slot % 8);
-}
-
 fn stage(state: &mut State, label: &str) {
     // Production slot/role changes normalize while holding cluster control,
     // including private transaction state before defer_save returns.
@@ -224,8 +215,8 @@ fn health_ignores_replica_slot_copies_and_slotless_failed_primaries() {
 #[test]
 fn health_matches_reference_during_slot_and_role_transitions() {
     let mut state = topology(4, 0b0111, false, false);
-    let peer = format!("{:040x}", 2);
-    let other = format!("{:040x}", 3);
+    let peer = id(2);
+    let other = id(3);
     let target = 100_u16;
     state.nodes.get_mut(&peer).unwrap().epoch = 8;
     state.nodes.get_mut(&other).unwrap().epoch = 2;
@@ -244,7 +235,7 @@ fn health_matches_reference_during_slot_and_role_transitions() {
     assert!(state.healthy(TIMEOUT));
 
     let mut arrival = state.nodes[&other].clone();
-    claim(&mut arrival, target);
+    claim(&mut arrival.slots, target);
     state.observe(arrival);
     stage(&mut state, "lower epoch takes an unclaimed slot");
     assert_eq!(state.owner(target).unwrap().id, other);
@@ -261,7 +252,7 @@ fn health_matches_reference_during_slot_and_role_transitions() {
     state.importing.insert(target, other.clone());
     let mut arrival = state.nodes[&peer].clone();
     arrival.epoch = 9;
-    claim(&mut arrival, target);
+    claim(&mut arrival.slots, target);
     state.observe(arrival.clone());
     stage(&mut state, "import shields the published owner");
     assert_eq!(state.owner(target).unwrap().id, other);
@@ -272,7 +263,7 @@ fn health_matches_reference_during_slot_and_role_transitions() {
 
     let mut arrival = state.nodes[&other].clone();
     arrival.epoch = 9;
-    claim(&mut arrival, target);
+    claim(&mut arrival.slots, target);
     state.observe(arrival.clone());
     stage(&mut state, "equal epoch cannot steal a claimed slot");
     assert_eq!(state.owner(target).unwrap().id, peer);
@@ -282,7 +273,7 @@ fn health_matches_reference_during_slot_and_role_transitions() {
     assert_eq!(state.owner(target).unwrap().id, other);
     let mut stale = state.nodes[&peer].clone();
     stale.epoch = 8;
-    claim(&mut stale, target);
+    claim(&mut stale.slots, target);
     state.observe(stale);
     stage(&mut state, "stale peer epoch is ignored");
     assert_eq!(state.owner(target).unwrap().id, other);

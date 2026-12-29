@@ -276,16 +276,36 @@ fn transaction_uses_the_stored_query_and_ranks_across_staged_rows() -> io::Resul
         assert!(sets.bind(b"bin", read.scope_entry(b"bin"), 0, 1));
         assert!(sets.bind(b"ties", read.scope_entry(b"ties"), 0, 1));
         let vectors = sets.backend().unwrap().vector_backend().unwrap();
+        let winner = || -> io::Result<Vec<u8>> {
+            let hits = vectors
+                .vec_vsearch(b"ties", values, &opts)?
+                .unwrap()
+                .unwrap();
+            Ok(hits.into_iter().next().unwrap().member)
+        };
         vectors.vec_vsetattr(b"ties", b"a", b"{}")?.unwrap();
-        let hits = vectors
-            .vec_vsearch(b"ties", values, &opts)?
-            .unwrap()
-            .unwrap();
-        assert_eq!(hits[0].member, direct[0].member);
+        assert_eq!(winner()?, direct[0].member);
+        assert!(
+            vectors
+                .vec_vadd(b"ties", b"tail", &[-1., -1.], add)?
+                .unwrap()
+        );
+        assert_eq!(winner()?, direct[0].member);
+        // A hidden base row must still be filled from the next candidate.
+        assert!(vectors.vec_vrem(b"ties", b"a")?.unwrap());
+        assert_eq!(winner()?, b"z");
+        assert!(!vectors.vec_vadd(b"ties", b"z", &[-1., -1.], add)?.unwrap());
+        assert_ne!(winner()?, b"z");
         vectors.vec_vsetattr(b"q", b"x", b"{}")?.unwrap();
         let hits = vectors.vec_vsearch(b"q", q, &opts)?.unwrap().unwrap();
         assert_eq!(hits[0].score, before);
         assert!(vectors.vec_vadd(b"bin", b"z", &[1., -1.], add)?.unwrap());
+        let narrow = VectorSearch { ef: 1, ..opts };
+        let hits = vectors
+            .vec_vsearch(b"bin", values, &narrow)?
+            .unwrap()
+            .unwrap();
+        assert_eq!(hits[0].member, b"a");
         let hits = vectors
             .vec_vsearch(b"bin", VectorQuery::Values(&[10., 1.]), &opts)?
             .unwrap()

@@ -10,10 +10,14 @@ pub(super) fn id(number: u8) -> String {
     format!("{number:040x}")
 }
 
+pub(super) fn claim(slots: &mut [u8], slot: u16) {
+    slots[usize::from(slot) / 8] |= 1 << (slot % 8);
+}
+
 pub(super) fn bitmap(slots: impl IntoIterator<Item = u16>) -> Vec<u8> {
     let mut result = vec![0; 2048];
     for slot in slots {
-        result[usize::from(slot) / 8] |= 1 << (slot % 8);
+        claim(&mut result, slot);
     }
     result
 }

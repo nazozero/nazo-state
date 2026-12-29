@@ -1,29 +1,18 @@
 use super::{Node, State, owns};
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    time::Instant,
-};
-
-fn node(id: u8, epoch: u64) -> Node {
-    Node {
-        id: format!("{id:040x}"),
-        shard_id: format!("{id:040x}"),
-        address: ([127, 0, 0, 1], 6379 + u16::from(id)).into(),
-        bus: 16379 + u16::from(id),
-        epoch,
-        offset: 0,
-        slots: vec![0; 2048],
-        last: Instant::now(),
-        master: None,
-        failed: false,
-    }
-}
+use crate::cluster::support::{claim, id, node_with_bus};
+use std::collections::{BTreeMap, BTreeSet};
 
 fn state() -> State {
-    let peer = node(2, 8);
-    let other = node(3, 2);
+    let peer = Node {
+        epoch: 8,
+        ..node_with_bus(2, [])
+    };
+    let other = Node {
+        epoch: 2,
+        ..node_with_bus(3, [])
+    };
     State {
-        own: node(1, 1),
+        own: node_with_bus(1, []),
         internal_secret: [0; 40],
         nodes: [(peer.id.clone(), peer), (other.id.clone(), other)].into(),
         seeds: BTreeSet::new(),
@@ -46,15 +35,11 @@ fn state() -> State {
     }
 }
 
-fn claim(node: &mut Node, slot: u16) {
-    node.slots[usize::from(slot) / 8] |= 1 << (slot % 8);
-}
-
 #[test]
 fn closing_import_bumps_only_the_local_epoch_when_needed() {
     let mut state = state();
     let own = state.own.id.clone();
-    let peer = node(2, 8).id;
+    let peer = id(2);
     state.assign_slot(100, &peer);
     state.assign_slot(101, &own);
     assert_eq!(
@@ -84,8 +69,8 @@ fn closing_import_bumps_only_the_local_epoch_when_needed() {
 #[test]
 fn withdrawing_owner_remains_routable_until_another_claims_the_slot() {
     let mut state = state();
-    let peer = node(2, 8).id;
-    let other = node(3, 2).id;
+    let peer = id(2);
+    let other = id(3);
     state.assign_slot(100, &peer);
     state.assign_slot(101, &peer);
     let mut withdrawal = state.nodes[&peer].clone();
@@ -99,7 +84,7 @@ fn withdrawing_owner_remains_routable_until_another_claims_the_slot() {
     // The old owner stopped claiming this slot, so a lower-epoch destination
     // can finish the transfer without leaving a hole in the slot map.
     let mut arrival = state.nodes[&other].clone();
-    claim(&mut arrival, 100);
+    claim(&mut arrival.slots, 100);
     assert!(state.observe(arrival));
     state.refresh();
     assert_eq!(state.covered(), 2);
@@ -112,7 +97,7 @@ fn withdrawing_owner_remains_routable_until_another_claims_the_slot() {
 #[test]
 fn repeated_owner_claim_clears_uncertainty_and_stale_epoch_is_ignored() {
     let mut state = state();
-    let peer = node(2, 8).id;
+    let peer = id(2);
     state.assign_slot(100, &peer);
     let mut withdrawal = state.nodes[&peer].clone();
     withdrawal.slots.fill(0);
@@ -131,12 +116,12 @@ fn repeated_owner_claim_clears_uncertainty_and_stale_epoch_is_ignored() {
 #[test]
 fn claims_require_newer_epochs_and_do_not_close_a_local_import() {
     let mut state = state();
-    let peer = node(2, 8).id;
-    let other = node(3, 2).id;
+    let peer = id(2);
+    let other = id(3);
     state.assign_slot(100, &peer);
     let mut arrival = state.nodes[&other].clone();
     arrival.epoch = 8;
-    claim(&mut arrival, 100);
+    claim(&mut arrival.slots, 100);
     assert!(state.observe(arrival.clone()));
     state.refresh();
     assert_eq!(state.owner(100).unwrap().id, peer);
