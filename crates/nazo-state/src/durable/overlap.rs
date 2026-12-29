@@ -56,7 +56,6 @@ impl<const SYNC: bool> Drop for Followers<'_, SYNC> {
 }
 struct Queue {
     active: bool,
-    reserved: usize,
     entries: VecDeque<Waiting>,
 }
 pub(super) struct Lane {
@@ -70,7 +69,6 @@ impl Lane {
         Self {
             queue: Mutex::new(Queue {
                 active: false,
-                reserved: 0,
                 entries: VecDeque::new(),
             }),
             wake: Condvar::new(),
@@ -83,7 +81,7 @@ impl Drop for Lead<'_> {
     fn drop(&mut self) {
         let mut q = self.0.queue.lock();
         q.active = false;
-        if q.reserved == 0 && q.entries.is_empty() {
+        if q.entries.is_empty() {
             self.0.slow.store(false, Ordering::Release);
         }
         self.0.wake.notify_all();
@@ -167,9 +165,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let native = self.inner.write_table(id);
         let reply = Arc::new(Mutex::new(None));
         let mut q = lane.queue.lock();
-        while q.entries.len() + q.reserved >= crate::MAX_WRITE_KEYS {
-            lane.wake.wait(&mut q);
-        }
+        // Every queued or in-flight put already holds a store-wide group slot.
         self.healthy()?;
         lane.slow.store(true, Ordering::Release);
         q.entries.push_back(Waiting {
@@ -200,29 +196,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             {
                 let first = q.entries.pop_front().unwrap().put;
                 q.active = true;
-                // Include the elected leader in the admission bound while it
-                // waits for an unrelated native reader/writer to leave.
-                q.reserved += 1;
                 drop(q);
-                let _lead = Lead(lane);
+                let lead = Lead(lane);
                 let table = native.write();
-                let mut q = lane.queue.lock();
-                q.reserved -= 1;
-                let pending = std::mem::take(&mut q.entries);
-                let held = pending.len();
-                q.reserved += held;
-                drop(q);
-                // Every entry in this lane belongs to the guarded shard.
-                let others: Vec<_> = pending.into();
-                if held != 0 {
-                    let mut q = lane.queue.lock();
-                    q.reserved -= held;
-                    lane.wake.notify_all();
-                }
+                let pending = std::mem::take(&mut lane.queue.lock().entries);
                 // The native guard now orders publication against all other
                 // operations. The next coordinator may prepare its own group.
-                drop(_lead);
-                return self.commit_overlapping(lane, table, first, others);
+                drop(lead);
+                return self.commit_overlapping(lane, table, first, pending.into());
             }
             lane.wake.wait(&mut q);
         }

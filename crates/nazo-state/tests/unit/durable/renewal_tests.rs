@@ -92,7 +92,6 @@ fn copied_vector_survives_byte_and_staged_renewals_after_original_expiry() -> io
             2,
             SystemTime::now() + Duration::from_secs(seconds),
             Instant::now(),
-            true,
             #[cfg(feature = "fixed-clock")]
             None,
         )?;
@@ -139,7 +138,6 @@ fn copied_vector_deltas_use_the_recovery_clock_across_expiry() -> io::Result<()>
             2,
             wall + Duration::from_secs(3540),
             Instant::now() - Duration::from_secs(120),
-            true,
             #[cfg(feature = "fixed-clock")]
             None,
         )?;
@@ -176,7 +174,6 @@ fn check_recreated_vector<const DIM: usize>() -> io::Result<()> {
         2,
         SystemTime::now() + Duration::from_secs(7200),
         Instant::now(),
-        true,
         #[cfg(feature = "fixed-clock")]
         Some(crate::FixedClock::new()),
     )?;
@@ -218,7 +215,6 @@ fn check_recreated_vector<const DIM: usize>() -> io::Result<()> {
         2,
         SystemTime::now() + Duration::from_secs(18000),
         Instant::now(),
-        true,
         #[cfg(feature = "fixed-clock")]
         None,
     )?;
@@ -283,7 +279,6 @@ fn vector_renewal_replays_members_across_expired_wal_and_checkpoint_bases() -> i
                 2,
                 wall,
                 Instant::now(),
-                true,
                 #[cfg(feature = "fixed-clock")]
                 None,
             )?;
@@ -351,7 +346,7 @@ fn renew_after_expiry_replays_real_fields_across_a_checkpoint_and_torn_tail() ->
             .append(true)
             .open(&wal)?
             .write_all(b"short")?;
-        let db = PersistentStore::<SYNC>::open_at(&dir, 2, stamp, Instant::now(), true, None)?;
+        let db = PersistentStore::<SYNC>::open_at(&dir, 2, stamp, Instant::now(), None)?;
         db.read(b"keep", |v| assert_eq!(v, Some(expected.as_slice())))?;
         db.read(b"replace", |v| assert_eq!(v, Some(&b"new"[..])))?;
         db.read(b"gone", |v| assert!(v.is_none()))?;
@@ -499,7 +494,7 @@ fn acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline() -> io
     }
     child.kill()?;
     child.wait()?;
-    let db = DurableStore::open_at(&dir, 4, stamp, Instant::now(), true, None)?;
+    let db = DurableStore::open_at(&dir, 4, stamp, Instant::now(), None)?;
     let mut expected = [0x37; 256];
     expected[..4].copy_from_slice(b"EDIT");
     db.read(b"k", |row| assert_eq!(row, Some(expected.as_slice())))?;

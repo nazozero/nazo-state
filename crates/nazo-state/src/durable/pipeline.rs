@@ -252,17 +252,12 @@ impl CommitPort {
                         }
                     }
                     let batch_res = if max_plain != 0 {
-                        if SYNC {
-                            let _ = crate::journal::take_last_sync_ns();
-                        }
+                        let mut sample = None;
                         let r = journal
-                            .complete_visible(max_plain)
+                            .complete_visible(max_plain, SYNC.then_some(&mut sample))
                             .and_then(|()| store.healthy());
-                        if SYNC
-                            && r.is_ok()
-                            && let Some(ns) = crate::journal::take_last_sync_ns()
-                        {
-                            short_windows = if ns < 100_000 {
+                        if let (Ok(()), Some(elapsed)) = (&r, sample) {
+                            short_windows = if elapsed < Duration::from_micros(100) {
                                 3
                             } else {
                                 short_windows.saturating_sub(1)
@@ -281,7 +276,7 @@ impl CommitPort {
                             batch_res
                         } else {
                             let r = (|| -> io::Result<()> {
-                                journal.complete_visible(cut.ticket)?;
+                                journal.complete_visible(cut.ticket, None)?;
                                 if cut.checkpoint {
                                     CheckpointWorker::submit(
                                         &mut checkpoint,

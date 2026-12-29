@@ -187,7 +187,6 @@ fn patch_redo_bounds_repeated_large_keys_and_relative_deadlines() -> io::Result<
         2,
         SystemTime::now(),
         Instant::now(),
-        false,
         #[cfg(feature = "fixed-clock")]
         None,
     )?;
@@ -241,14 +240,7 @@ fn timed_transaction_patch_replays_at_the_exclusive_deadline() -> io::Result<()>
     drop(store);
     let tick = Duration::from_nanos(if cfg!(windows) { 100 } else { 1 });
     for (wall, live) in [(wall - tick, true), (wall, false), (wall + tick, false)] {
-        let store = WriteStore::open_at(
-            &dir,
-            2,
-            wall,
-            deadline + Duration::from_secs(3600),
-            false,
-            None,
-        )?;
+        let store = WriteStore::open_at(&dir, 2, wall, deadline + Duration::from_secs(3600), None)?;
         store.read(b"k", |row| {
             assert_eq!(row.is_some(), live);
             if let Some(row) = row {
@@ -271,7 +263,6 @@ fn empty_patch_does_not_displace_a_timed_patch_image() -> io::Result<()> {
             2,
             SystemTime::now(),
             Instant::now(),
-            false,
             #[cfg(feature = "fixed-clock")]
             None,
         )?;

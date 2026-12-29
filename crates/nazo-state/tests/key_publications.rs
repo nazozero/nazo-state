@@ -388,25 +388,20 @@ fn native_mutator_misses_publish_expiry_under_the_existing_guard() -> io::Result
 #[test]
 #[cfg(feature = "persistence")]
 fn native_expiry_misses_preserve_each_durable_publication_contract() -> io::Result<()> {
-    for early in [false, true] {
+    fn check<const SYNC: bool>() -> io::Result<()> {
         let path =
-            std::env::temp_dir().join(format!("nazo-native-expiry-{early}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("nazo-native-expiry-{SYNC}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
-        if early {
-            native_expiry_lookups(&nazo_state::PublishFirstStore::<true>::open_with_shards(
-                &path, 4,
-            )?)?;
-        } else {
-            native_expiry_lookups(&nazo_state::PersistentStore::<true>::open_with_shards(
-                &path, 4,
-            )?)?;
-        }
-        let reopened = nazo_state::PersistentStore::<true>::open_with_shards(&path, 4)?;
+        native_expiry_lookups(&nazo_state::PersistentStore::<SYNC>::open_with_shards(
+            &path, 4,
+        )?)?;
+        let reopened = nazo_state::PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
         reopened.read(b"expired", |row| assert!(row.is_none()))?;
         drop(reopened);
-        std::fs::remove_dir_all(path)?;
+        std::fs::remove_dir_all(path)
     }
-    Ok(())
+    check::<false>()?;
+    check::<true>()
 }
 
 #[test]

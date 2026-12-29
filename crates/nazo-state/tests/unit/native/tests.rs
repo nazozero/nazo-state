@@ -579,11 +579,11 @@ fn bounded_replies_abort_before_mutation_and_visitors_stop_early() -> io::Result
 
 #[cfg(feature = "persistence")]
 #[test]
-fn publish_first_uses_the_same_native_schema_and_command_boundaries() -> io::Result<()> {
-    let temp = std::env::temp_dir().join(format!("nazo-native-published-{}", std::process::id()));
+fn write_store_reopens_with_the_same_native_schema_in_sync_mode() -> io::Result<()> {
+    let temp = std::env::temp_dir().join(format!("nazo-native-cross-mode-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&temp);
     {
-        let store = crate::PublishFirstStore::<true>::open_with_shards(&temp, 4)?;
+        let store = crate::WriteStore::open_with_shards(&temp, 4)?;
         let db = crate::Keyspace::select(&store, 9999);
         db.mset(&[(b"b", b"old"), (b"a", b"one"), (b"b", b"\xffnew")])?;
         assert_eq!(

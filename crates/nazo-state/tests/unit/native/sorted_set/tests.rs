@@ -164,48 +164,28 @@ fn sorted_move_visits_business_keys_in_order() -> io::Result<()> {
 #[cfg(feature = "persistence")]
 #[test]
 fn sorted_move_lookup_publication_survives_durable_backends() -> io::Result<()> {
-    fn run<const SYNC: bool>(publish_first: bool) -> io::Result<()> {
-        let path = std::env::temp_dir().join(format!(
-            "nazo-sorted-move-{SYNC}-{publish_first}-{}",
-            std::process::id()
-        ));
+    fn run<const SYNC: bool>() -> io::Result<()> {
+        let path =
+            std::env::temp_dir().join(format!("nazo-sorted-move-{SYNC}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
-        if publish_first {
-            let store = crate::PublishFirstStore::<SYNC>::open_with_shards(&path, 4)?;
-            let expected = exercise(&store, DatabaseId(0))?;
-            let scoped_expected = exercise(Keyspace::select(&store, 7).backend(), DatabaseId(7))?;
-            drop(store);
-            let reopened = crate::PublishFirstStore::<SYNC>::open_with_shards(&path, 4)?;
-            assert_eq!(
-                Native::new(&reopened).zrange_withscores(TARGET, 0, -1)?,
-                expected
-            );
-            assert_eq!(
-                Keyspace::select(&reopened, 7).zrange_withscores(TARGET, 0, -1)?,
-                scoped_expected
-            );
-        } else {
-            let store = crate::PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
-            let expected = exercise(&store, DatabaseId(0))?;
-            let scoped_expected = exercise(Keyspace::select(&store, 7).backend(), DatabaseId(7))?;
-            drop(store);
-            let reopened = crate::PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
-            assert_eq!(
-                Native::new(&reopened).zrange_withscores(TARGET, 0, -1)?,
-                expected
-            );
-            assert_eq!(
-                Keyspace::select(&reopened, 7).zrange_withscores(TARGET, 0, -1)?,
-                scoped_expected
-            );
-        }
+        let store = crate::PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
+        let expected = exercise(&store, DatabaseId(0))?;
+        let scoped_expected = exercise(Keyspace::select(&store, 7).backend(), DatabaseId(7))?;
+        drop(store);
+        let reopened = crate::PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
+        assert_eq!(
+            Native::new(&reopened).zrange_withscores(TARGET, 0, -1)?,
+            expected
+        );
+        assert_eq!(
+            Keyspace::select(&reopened, 7).zrange_withscores(TARGET, 0, -1)?,
+            scoped_expected
+        );
+        drop(reopened);
         std::fs::remove_dir_all(path)
     }
-    for publish_first in [false, true] {
-        run::<false>(publish_first)?;
-        run::<true>(publish_first)?;
-    }
-    Ok(())
+    run::<false>()?;
+    run::<true>()
 }
 
 #[test]

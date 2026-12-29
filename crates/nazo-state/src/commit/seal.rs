@@ -57,7 +57,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         let (mut plan, input, output) = Plan::prepare(dir)?;
         let mut state = self.idle_journal()?;
         plan.begin = state.journal.as_mut().unwrap().end()?;
-        plan.origin = state.written_frames();
+        plan.origin = state.completed;
         Ok((plan, input, output))
     }
 
@@ -68,13 +68,12 @@ impl<const SYNC: bool> Committer<SYNC> {
         let Some(next) = plan.prepare_switch()? else {
             return self.snapshot_end();
         };
-        self.complete_visible(self.issued())?;
+        self.complete_visible(self.issued(), None)?;
         let _gate = self.lock_sync_gate();
         let mut state = self.idle_journal()?;
         let journal = state.journal.as_mut().unwrap();
         let end = journal.end()?;
         let old = journal.swap_file(next);
-        let frames = state.written_frames();
         let ticket = state.completed;
         let needs_sync = !SYNC || state.durable < ticket;
         drop(state);
@@ -95,7 +94,9 @@ impl<const SYNC: bool> Committer<SYNC> {
                     .store(state.durable, Ordering::Release);
             }
         }
-        Ok((end, frames, ticket))
+        // Here the entire old file is durable. A retry in snapshot_end
+        // may still have a written prefix ahead of its durable ticket.
+        Ok((end, ticket, ticket))
     }
 }
 

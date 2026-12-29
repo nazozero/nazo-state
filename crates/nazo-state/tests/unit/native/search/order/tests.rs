@@ -287,25 +287,20 @@ fn indexed_expiry(backend: &impl NativeBackend, high_position: bool) {
 
 fn indexed_expiry_backends(high_position: bool) {
     indexed_expiry(&crate::ByteStore::new(4), high_position);
-    for early in [false, true] {
+    fn check<const SYNC: bool>(high_position: bool) {
         let path = Directory::new();
-        if early {
-            indexed_expiry(
-                &crate::PublishFirstStore::<true>::open_with_shards(&path.0, 4).unwrap(),
-                high_position,
-            );
-        } else {
-            indexed_expiry(
-                &DurableStore::open_with_shards(&path.0, 4).unwrap(),
-                high_position,
-            );
-        }
+        indexed_expiry(
+            &crate::PersistentStore::<SYNC>::open_with_shards(&path.0, 4).unwrap(),
+            high_position,
+        );
         let reopened = DurableStore::open_with_shards(&path.0, 8).unwrap();
         let source = DatabaseId(if high_position { u64::MAX } else { 0 })
             .with_key(b"d:expired", <[u8]>::to_vec);
         assert_eq!(sequence(&reopened, &source), None);
         assert!(reopened.read(&source, |row| row.is_none()).unwrap());
     }
+    check::<false>(high_position);
+    check::<true>(high_position);
 }
 
 #[test]
@@ -407,7 +402,7 @@ fn indexed_expiry_observation_never_reclaims_declared_metadata_or_rejected_edits
     let path = Directory::new();
     check(&DurableStore::open_with_shards(&path.0, 4).unwrap());
     let path = Directory::new();
-    check(&crate::PublishFirstStore::<true>::open_with_shards(&path.0, 4).unwrap());
+    check(&WriteStore::open_with_shards(&path.0, 4).unwrap());
 }
 
 #[test]

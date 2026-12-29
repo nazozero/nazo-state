@@ -575,7 +575,7 @@ impl Session {
 #[cfg(feature = "lua")]
 impl Session {
     /// Cache/catalog edits publish in-process state only after native persistence
-    /// has completed. They must not use a captured publish-first WAL turn.
+    /// has completed. Captured WAL turns can expose changes before that point.
     pub(super) fn requires_strict_commit(&self, args: Args<'_>) -> bool {
         match &self.transaction {
             Some(tx) => args.at(0).eq_ignore_ascii_case(b"EXEC") && tx.requires_strict_commit(),

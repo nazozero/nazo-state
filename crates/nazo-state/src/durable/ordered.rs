@@ -117,16 +117,6 @@ impl OrderedBatch<'_> {
         Some(entry)
     }
 
-    /// Observe expiry without staging a change. Used by native index plans,
-    /// whose source and dependent postings must be edited together.
-    #[doc(hidden)]
-    pub fn observed_entry(&self, index: usize) -> (Option<EntryRef<'_, [u8]>>, bool) {
-        let entry = self.entry(index);
-        let mask = 1u64.checked_shl(index as u32).unwrap_or(0);
-        let due = entry.is_none() && self.has_original_deadline(index);
-        (entry, self.expired & mask != 0 || due)
-    }
-
     fn has_original_deadline(&self, index: usize) -> bool {
         self.original
             .get(index)
@@ -592,20 +582,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     /// Execute at most MAX_WRITE_KEYS ordered commands on at most MAX_WRITE_KEYS
     /// distinct positions. The callback runs once under all affected guards
     /// and must not re-enter the store. Finish each command before returning.
-    /// Callback errors/unwinds discard staged changes. On success all affected
-    /// rows are published after the instance's write/sync barrier. Ordinary
-    /// WALs synchronize the complete group once in Sync. Sync extents use
-    /// their existing group proof and Write extents write ordinary frames. A crash or I/O failure can leave a prefix of complete
-    /// commands on disk even if the group never returned success.
+    /// A callback error or unwind discards the staged changes. Embedded callers
+    /// publish the group after the OS write (WriteStore) or sync (DurableStore).
+    /// After a crash or I/O failure, recovery may retain a prefix of complete
+    /// commands even if the group never returned success.
     pub fn ordered_batch<R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
-    ) -> io::Result<R> {
-        self.execute_ordered::<false, R>(keys, run)
-    }
-
-    pub(super) fn execute_ordered<const EARLY: bool, R>(
         &self,
         keys: &[&[u8]],
         run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
@@ -617,7 +598,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 TooManyWriteKeys,
             ));
         }
-        let mut admitted = None;
         let mut callback = Some(run);
         let mut rejected = None;
         let result = self.inner.try_transaction_observed_with_publish(
@@ -650,13 +630,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         io::ErrorKind::InvalidInput,
                         "unfinished ordered command",
                     ))
-                } else if EARLY {
-                    let journal = &self.journal;
-                    journal
-                        .queue_visible_framed(batch.frames)
-                        .map(|at| admitted = Some(super::publish_first::Ticket::new(journal, at)))
-                } else if batch.frames.is_empty() {
-                    self.healthy()
                 } else {
                     self.journal.append_ordered_framed(batch.frames)
                 };
@@ -669,9 +642,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             },
             || {},
         )?;
-        if let Some(ticket) = admitted {
-            ticket.complete()?;
-        }
         self.healthy()?;
         Ok(result)
     }

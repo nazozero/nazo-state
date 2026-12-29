@@ -64,13 +64,20 @@ enum Fault {
 type Outcome = Result<io::Result<()>, Box<dyn Any + Send>>;
 
 fn store(path: &Path) -> io::Result<PersistentStore<true>> {
-    let mut store = PersistentStore::<true>::open_default(path, 1, false)?;
+    let mut store = PersistentStore::<true>::open_with_shards(path, 1)?;
     // Production avoids Sync overlap on memory filesystems. This correctness
     // fixture explicitly selects the existing coordinator regardless of where
     // the test directory lives; it does not replace the WAL or the byte table.
     store.put_lanes = vec![std::sync::OnceLock::new()].into_boxed_slice();
     store.replace_snapshot(image(false))?;
     Ok(store)
+}
+
+fn check_spare_slots(journal: &Committer<true>, occupied: usize) {
+    let _spare: Vec<_> = (occupied..crate::MAX_WRITE_KEYS)
+        .map(|_| journal.try_group_slot().unwrap())
+        .collect();
+    assert!(journal.try_group_slot().is_none());
 }
 
 fn group(
@@ -80,7 +87,7 @@ fn group(
     fault: Fault,
 ) -> Vec<Outcome> {
     let original = &store.journal;
-    let (results, syncs) = thread::scope(|scope| {
+    let (results, syncs, prefix) = thread::scope(|scope| {
         let (ready_tx, ready_rx) = mpsc::channel();
         let (queued_tx, queued_rx) = mpsc::channel();
         let spawn = |index: usize, resume: Option<mpsc::Receiver<()>>| {
@@ -157,6 +164,7 @@ fn group(
         }
         let held = store.inner.write_table(0).write();
         let before = original.test_sync_count();
+        let prefix = original.written_prefix().unwrap();
         // Each callback fires only after the real coordinator owns its frame.
         // Holding the actual shard guard keeps every request in this group.
         for index in 0..requests.len() {
@@ -172,6 +180,7 @@ fn group(
                 index
             );
         }
+        check_spare_slots(original, requests.len());
         if fault == Fault::Io {
             original.test_fail_writes();
         }
@@ -180,30 +189,26 @@ fn group(
             .into_iter()
             .map(|handle| handle.unwrap().join().unwrap())
             .collect();
-        (results, original.test_sync_count() - before)
+        (results, original.test_sync_count() - before, prefix)
     });
     let lane = store.put_lanes[0].get().unwrap();
     let queue = lane.queue.lock();
     assert!(!queue.active);
-    assert_eq!(queue.reserved, 0);
     assert!(queue.entries.is_empty());
     assert!(!lane.slow.load(Ordering::Acquire));
     drop(queue);
     // Rejections, I/O failure and unwinding all return every admission permit.
-    let permits: Vec<_> = (0..crate::MAX_WRITE_KEYS)
-        .map(|_| original.try_group_slot())
-        .collect();
-    assert!(permits.iter().all(Option::is_some));
-    assert!(original.try_group_slot().is_none());
-    drop(permits);
+    check_spare_slots(original, 0);
     if fault == Fault::None {
         assert!(
             !original.is_failed(),
             "Unsupported is an admission result, not uncertain durability"
         );
+        let admitted = requests.iter().filter(|request| !request.reject).count();
+        assert_eq!(original.written_prefix().unwrap(), prefix + admitted as u64);
         assert_eq!(
             syncs,
-            usize::from(requests.iter().any(|request| !request.reject)),
+            usize::from(admitted != 0),
             "all admitted requests retain their one shared Sync flush"
         );
         for (request, result) in requests.iter().zip(&results) {
@@ -277,7 +282,7 @@ fn opaque_admission_sync_queue_uses_each_accepted_predecessor_and_preserves_raw_
         );
     }
     {
-        let reopened = PersistentStore::<true>::open_default(&directory.0, 1, false)?;
+        let reopened = PersistentStore::<true>::open_with_shards(&directory.0, 1)?;
         assert_eq!(
             reopened.read(b"doc", |raw| raw.map(<[u8]>::to_vec))?,
             Some(document())
@@ -292,7 +297,7 @@ fn opaque_admission_sync_queue_uses_each_accepted_predecessor_and_preserves_raw_
         assert!(reopened.opaque_search_catalog());
         reopened.checkpoint()?;
     }
-    let reopened = PersistentStore::<true>::open_default(&directory.0, 1, false)?;
+    let reopened = PersistentStore::<true>::open_with_shards(&directory.0, 1)?;
     assert_eq!(
         reopened.read(b"doc", |raw| raw.map(<[u8]>::to_vec))?,
         Some(document())
@@ -349,7 +354,15 @@ fn opaque_admission_all_rejected_sync_group_writes_nothing_and_keeps_the_lane_us
     assert!(store.ttl(b"doc")?.flatten().is_some());
     assert_eq!(Native::new(&store).no_evict(b"doc")?, Some(true));
     Native::new(&store).set(b"ordinary", b"ordinary still writable")?;
-    store.put(b"doc", b"raw still writable", None)?;
+    group(
+        &store,
+        &[
+            Request::raw(b"doc", b"first"),
+            Request::raw(b"doc", b"raw still writable"),
+        ],
+        false,
+        Fault::None,
+    );
     assert_eq!(
         store
             .read(b"doc", |raw| raw.map(<[u8]>::to_vec))?
@@ -377,7 +390,7 @@ fn opaque_admission_mixed_sync_group_still_fences_io_failure_and_unwind() -> io:
             );
             assert!(store.read(b"ordinary", |_| ()).is_err());
         }
-        let reopened = PersistentStore::<true>::open_default(&directory.0, 1, false)?;
+        let reopened = PersistentStore::<true>::open_with_shards(&directory.0, 1)?;
         assert_eq!(
             reopened.read(b"doc", |raw| raw.map(<[u8]>::to_vec))?,
             Some(document())
@@ -423,7 +436,7 @@ fn opaque_admission_sync_queue_keeps_active_subexpiry_for_admitted_encoded_value
             Some(b"same shared flush".as_slice())
         );
     }
-    let reopened = PersistentStore::<true>::open_default(&directory.0, 1, false)?;
+    let reopened = PersistentStore::<true>::open_with_shards(&directory.0, 1)?;
     assert!(reopened.read(b"ordinary", |raw| raw.is_none())?);
     assert_eq!(
         reopened.read(b"doc", |raw| raw.map(<[u8]>::to_vec))?,

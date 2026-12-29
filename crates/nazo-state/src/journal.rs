@@ -5,26 +5,23 @@
 //! uncertain and poisons this handle: close and recover before writing again.
 //! Recovery discards only an incomplete final frame, never a checksum failure.
 
-use std::cell::Cell;
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
-thread_local! {
-    static LAST_SYNC_NS: Cell<Option<u64>> = const { Cell::new(None) };
-}
+/// Only the adaptive WAL worker supplies a slot. It remains empty when
+/// another leader already synchronized the requested prefix.
+pub(crate) type SyncSample<'a> = Option<&'a mut Option<Duration>>;
 
-#[inline]
-pub(crate) fn sync_data_measured(file: &File) -> io::Result<()> {
-    let start = std::time::Instant::now();
+pub(crate) fn sync_data(file: &File, sample: SyncSample<'_>) -> io::Result<()> {
+    let Some(sample) = sample else {
+        return file.sync_data();
+    };
+    let start = Instant::now();
     file.sync_data()?;
-    LAST_SYNC_NS.set(Some(start.elapsed().as_nanos().min(u64::MAX as u128) as u64));
+    *sample = Some(start.elapsed());
     Ok(())
-}
-
-#[inline]
-pub(crate) fn take_last_sync_ns() -> Option<u64> {
-    LAST_SYNC_NS.take()
 }
 
 pub(crate) mod fixed;
@@ -156,7 +153,7 @@ impl Journal {
         &mut self,
         payloads: impl IntoIterator<Item = impl AsRef<[u8]>>,
     ) -> io::Result<()> {
-        self.append_with_sync::<SYNC>(|file| {
+        self.append_with_sync::<SYNC>(None, |file| {
             for payload in payloads {
                 write_frame::<SYNC>(file, payload.as_ref())?;
             }
@@ -168,18 +165,20 @@ impl Journal {
     pub(crate) fn append_framed_single<const SYNC: bool>(
         &mut self,
         frame: &[u8],
+        sample: SyncSample<'_>,
     ) -> io::Result<()> {
         debug_assert!(frame.len() >= FRAME_HEADER_LEN);
-        self.append_with_sync::<SYNC>(|file| file.write_all(frame))
+        self.append_with_sync::<SYNC>(sample, |file| file.write_all(frame))
     }
 
     // Linux accepts 1024 iovecs. Each pre-framed WAL record uses one iovec.
     pub(crate) fn append_framed_gathered<'a, const SYNC: bool>(
         &mut self,
         mut frames: impl Iterator<Item = &'a Vec<u8>>,
+        sample: SyncSample<'_>,
     ) -> io::Result<()> {
         if SYNC {
-            return self.append_with_sync::<SYNC>(|file| {
+            return self.append_with_sync::<SYNC>(sample, |file| {
                 write_framed_group(
                     file,
                     frames,
@@ -190,7 +189,7 @@ impl Journal {
         // Small pre-framed records amortize one kernel copy over many WAL frames.
         // Large payloads still use vectored I/O without an extra copy.
         let mut buffer = self.gathered.take();
-        let result = self.append_with_sync::<SYNC>(|file| {
+        let result = self.append_with_sync::<SYNC>(sample, |file| {
             let mut used = 0;
             for frame in frames.by_ref() {
                 let len = frame.len();
@@ -223,13 +222,14 @@ impl Journal {
 
     fn append_with_sync<const SYNC: bool>(
         &mut self,
+        sample: SyncSample<'_>,
         write: impl FnOnce(&mut File) -> io::Result<()>,
     ) -> io::Result<()> {
         self.check_healthy()?;
         self.poisoned = true;
         write(&mut self.file)?;
         if SYNC {
-            sync_data_measured(&self.file)?;
+            sync_data(&self.file, sample)?;
             #[cfg(test)]
             {
                 self.syncs += 1;

@@ -65,8 +65,6 @@ pub(crate) mod ordered;
 mod packed;
 #[cfg(feature = "probabilistic")]
 pub mod probabilistic;
-#[cfg(feature = "persistence")]
-mod published;
 #[cfg(feature = "search")]
 pub mod search;
 mod set;

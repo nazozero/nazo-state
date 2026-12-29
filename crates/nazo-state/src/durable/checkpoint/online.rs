@@ -37,19 +37,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     #[cold]
     #[inline(never)]
     pub(in crate::durable) fn online_checkpoint(&self, serialize_publish: bool) -> io::Result<()> {
-        self.online_checkpoint_with_cut(serialize_publish, || Ok(()))
-    }
-
-    #[cold]
-    #[inline(never)]
-    pub(in crate::durable) fn online_checkpoint_with_cut(
-        &self,
-        serialize_publish: bool,
-        cut: impl FnOnce() -> io::Result<()>,
-    ) -> io::Result<()> {
         let mut completed = self.checkpoint.lock();
         self.healthy()?;
-        cut()?;
         let wal = &self.journal;
         let (_, mono) = self.times()?;
         let prefix = wal.written_prefix()?;
@@ -157,7 +146,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let mut positions = [0; STRIPES];
             for (stripe, pos) in positions.iter_mut().enumerate() {
                 self.inner.snapshot_shard(shard, |table| {
-                    *pos = wal.snapshot_position().wrapping_sub(origin);
+                    *pos = wal.issued() - origin;
                     table.visit_payloads(|key, value, at, flag| {
                         if self.inner.write_route(key).0 as usize & (STRIPES - 1) != stripe {
                             return Ok(());
@@ -266,7 +255,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
         drop((out, spare, ready));
         let (end, through, sealed_ticket) = seal()?;
-        let through = through.wrapping_sub(origin);
+        let through = through - origin;
         let torn = journal::scan_frames(&mut reader, begin, end, &mut |r, n, crc, _| {
             frame += 1;
             body.clear();

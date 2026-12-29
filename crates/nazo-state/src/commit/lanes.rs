@@ -214,7 +214,7 @@ impl State {
 }
 
 impl<const SYNC: bool> Committer<SYNC> {
-    pub(super) fn issued(&self) -> u64 {
+    pub(crate) fn issued(&self) -> u64 {
         self.ingress.issued.load(Ordering::Acquire)
     }
 

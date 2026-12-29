@@ -1,4 +1,4 @@
-//! Embedded storage handles and written prefixes. The TCP publication policy lives in `publish_first`.
+//! Embedded storage handles and written prefixes.
 
 use super::Journal;
 #[cfg(feature = "fixed-clock")]
@@ -132,13 +132,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         Self::open_with_shards(path, crate::default_shard_count())
     }
     pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
-        Self::open_default(path.as_ref(), shards, true)
-    }
-    pub(super) fn open_default(
-        path: &Path,
-        shards: usize,
-        allow_overlap: bool,
-    ) -> io::Result<Self> {
         #[cfg(feature = "fixed-clock")]
         let clock = crate::FixedClock::shared();
         #[cfg(feature = "fixed-clock")]
@@ -146,11 +139,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(not(feature = "fixed-clock"))]
         let (wall, mono) = (SystemTime::now(), Instant::now());
         Self::open_at(
-            path,
+            path.as_ref(),
             shards,
             wall,
             mono,
-            allow_overlap,
             #[cfg(feature = "fixed-clock")]
             Some(clock),
         )
@@ -162,14 +154,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         clock: crate::FixedClock,
     ) -> io::Result<Self> {
         let (wall, mono) = clock.sample().ok_or_else(|| invalid("clock range"))?;
-        Self::open_at(path.as_ref(), shards, wall, mono, true, Some(clock))
+        Self::open_at(path.as_ref(), shards, wall, mono, Some(clock))
     }
     pub(super) fn open_at(
         path: &Path,
         shards: usize,
         wall: SystemTime,
         mono: Instant,
-        allow_overlap: bool,
         #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
     ) -> io::Result<Self> {
         let mut inner = ByteStore::new(shards);
@@ -178,9 +169,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let (path, lock) = crate::journal::lock_directory(path)?;
         let raw = Journal::open_locked(path, lock, |file| replay.ordinary(file))?;
         #[cfg(target_os = "linux")]
-        let overlap = allow_overlap && SYNC && !raw.memory_filesystem();
-        #[cfg(not(target_os = "linux"))]
-        let _ = allow_overlap;
+        let overlap = SYNC && !raw.memory_filesystem();
         let journal = Committer::new(raw);
         inner.mark_native_expiry_rebuild();
         #[cfg(feature = "search")]

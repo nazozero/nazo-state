@@ -73,7 +73,11 @@ fn stalled_producer(fail: bool) {
             j.append_ordered(vec![vec![3], vec![4]]).unwrap()
         });
         assert_eq!(last.ticket, 4);
-        scope.spawn(move || finished.send(j.complete_visible(last.ticket)).unwrap());
+        scope.spawn(move || {
+            finished
+                .send(j.complete_visible(last.ticket, None))
+                .unwrap()
+        });
         let start = Instant::now();
         while j.written_prefix().unwrap() < first.ticket {
             assert!(start.elapsed() < limit);
@@ -227,168 +231,6 @@ fn local_write_publishes_the_whole_reserved_prefix_without_syncing() {
     assert_eq!(journal.state.lock().durable, 2);
     drop(journal);
     assert_eq!(dir.replay(), vec![vec![1], vec![2]]);
-}
-
-#[test]
-fn early_admission_bounds_pending_and_inflight_frames() {
-    for (length, groups) in [(1, 4), (4 * crate::journal::SMALL_PAYLOAD, 1)] {
-        let directory = Directory::new();
-        let journal = directory.committer();
-        let limit = crate::MAX_WRITE_KEYS;
-        thread::scope(|scope| {
-            let gate = Leadership {
-                owner: &journal,
-                journal: journal.state.lock().journal.take(),
-            };
-            let mut first = 0;
-            for _ in 0..groups {
-                first = journal.queue_visible(vec![vec![1; length]; limit]).unwrap();
-            }
-            assert_eq!(first, (4 * limit) as u64);
-            let (started, wait) = mpsc::channel();
-            let (released, reply) = mpsc::channel();
-            let journal = &journal;
-            scope.spawn(move || {
-                started.send(()).unwrap();
-                let ticket = journal.queue_visible(vec![vec![2]]).unwrap();
-                released.send(ticket).unwrap();
-                journal.complete_visible(ticket).unwrap();
-            });
-            wait.recv().unwrap();
-            assert!(matches!(
-                reply.recv_timeout(Duration::from_millis(30)),
-                Err(mpsc::RecvTimeoutError::Timeout)
-            ));
-            assert_eq!(journal.state.lock().next_ticket, first);
-            gate.finish(Ok(()), None).unwrap();
-            assert_eq!(
-                reply.recv_timeout(Duration::from_secs(3)).unwrap(),
-                first + 1
-            );
-        });
-        drop(journal);
-        let mut expected = vec![vec![1; length]; groups * limit];
-        expected.push(vec![2]);
-        assert_eq!(directory.replay(), expected);
-    }
-}
-
-#[test]
-fn early_visibility_keeps_writes_conditions_barriers_and_checkpoints_waiting() {
-    fn check<const SYNC: bool>(fail: bool) {
-        use crate::{Change, PersistentStore, PublishFirstStore};
-        let directory = Directory::new();
-        let db = PublishFirstStore::<SYNC>::open_with_shards(&directory.0, 2).unwrap();
-        db.checkpoint().unwrap(); // The cached image precedes the tentative write.
-        let journal = db.test_committer();
-        thread::scope(|scope| {
-            // Hold the actual WAL descriptor before any writer takes it. An
-            // assertion unwind fences and wakes everyone through Leadership.
-            let mut gate = Leadership {
-                owner: journal,
-                journal: journal.state.lock().journal.take(),
-            };
-            let (completed, results) = mpsc::channel();
-            let db = &db;
-            let writer = completed.clone();
-            scope.spawn(move || {
-                writer
-                    .send(
-                        db.ordered_batch(&[b"a", b"b"], |batch| {
-                            batch.set(0, Change::set(vec![1]))?;
-                            batch.set(1, Change::set(vec![2]))?;
-                            batch.finish_command()
-                        })
-                        .is_ok(),
-                    )
-                    .unwrap();
-            });
-            let (observed, view) = mpsc::channel();
-            scope.spawn(move || {
-                let until = Instant::now() + Duration::from_secs(3);
-                while Instant::now() < until {
-                    let Ok(visible) = db.read_many_dyn(&[b"a", b"b"], |entries| {
-                        assert!(
-                            entries.iter().all(Option::is_none)
-                                || entries == [Some(&[1][..]), Some(&[2][..])]
-                        );
-                        entries[0].is_some()
-                    }) else {
-                        return;
-                    };
-                    if visible {
-                        observed.send(()).unwrap();
-                        return;
-                    }
-                    thread::yield_now();
-                }
-            });
-            view.recv_timeout(Duration::from_secs(4)).unwrap();
-            let (checked, checked_rx) = mpsc::channel();
-            let no_op = completed.clone();
-            scope.spawn(move || {
-                no_op
-                    .send(
-                        db.ordered_batch(&[b"b", b"absent"], |batch| {
-                            assert_eq!(batch.entry(0).unwrap().value, &[2]);
-                            assert!(batch.entry(1).is_none());
-                            checked.send(()).unwrap();
-                            batch.finish_command()
-                        })
-                        .is_ok(),
-                    )
-                    .unwrap();
-            });
-            checked_rx.recv_timeout(Duration::from_secs(2)).unwrap();
-            let barrier = completed.clone();
-            scope.spawn(move || {
-                barrier.send(db.durability_barrier().is_ok()).unwrap();
-            });
-            scope.spawn(move || {
-                completed.send(db.checkpoint().is_ok()).unwrap();
-            });
-            assert!(matches!(
-                results.recv_timeout(Duration::from_millis(30)),
-                Err(mpsc::RecvTimeoutError::Timeout)
-            ));
-            if fail {
-                gate.journal.as_mut().unwrap().fail_writes();
-            }
-            gate.finish(Ok(()), None).unwrap();
-            for _ in 0..4 {
-                assert_eq!(results.recv_timeout(Duration::from_secs(3)).unwrap(), !fail);
-            }
-        });
-        assert_eq!(db.read(b"a", |_| ()).is_err(), fail);
-        if fail {
-            assert!(
-                db.read_many_dyn(&[b"a", b"b"], |_| panic!("fenced callback"))
-                    .is_err()
-            );
-            assert!(
-                db.ordered_batch::<()>(&[b"untouched"], |_| panic!("fenced callback"))
-                    .is_err()
-            );
-            assert!(db.ttl(b"a").is_err());
-            assert!(db.sweep(2).is_err());
-            assert!(db.durability_barrier().is_err());
-            assert!(db.checkpoint().is_err());
-        }
-        drop(db);
-        let db = PersistentStore::<false>::open(&directory.0).unwrap();
-        db.read_many_dyn(&[b"a", b"b"], |entries| {
-            if fail {
-                assert_eq!(entries, &[None, None]);
-            } else {
-                assert_eq!(entries, &[Some(&[1][..]), Some(&[2][..])]);
-            }
-        })
-        .unwrap();
-    }
-    for fail in [false, true] {
-        check::<false>(fail);
-        check::<true>(fail);
-    }
 }
 
 #[test]
@@ -676,7 +518,10 @@ fn checkpoint_queues_later_tickets_on_the_replacement_only() {
         let mut ticket = 0;
         let result = wal.checkpoint(&mut |file| {
             let frame = crate::journal::snapshot_bytes(b"snapshot")(file)?;
-            ticket = wal.queue_visible(vec![b"later".to_vec()])?;
+            let (result, cut) = capture(wal.identity(), || wal.append(b"later".to_vec()));
+            result?;
+            ticket = cut.ticket;
+            assert_eq!(ticket, 2);
             assert_eq!(wal.written_prefix()?, 1);
             if fail {
                 return Err(io::Error::other("snapshot interrupted"));
@@ -684,7 +529,7 @@ fn checkpoint_queues_later_tickets_on_the_replacement_only() {
             Ok(frame)
         });
         assert_eq!(result.is_err(), fail);
-        assert_eq!(wal.complete_visible(ticket).is_err(), fail);
+        assert_eq!(wal.complete_visible(ticket, None).is_err(), fail);
         assert_eq!(wal.is_failed(), fail);
         drop(wal);
         if fail {
@@ -865,17 +710,22 @@ fn concurrent_acknowledgements_survive_process_kill() {
 }
 
 #[test]
-fn fixed_cut_counts_frames_not_tickets_and_retries_without_a_third_log() -> std::io::Result<()> {
+fn fixed_cut_counts_each_grouped_frame_and_retries_without_a_third_log() -> std::io::Result<()> {
     let dir = std::mem::ManuallyDrop::new(Directory::new());
     let wal = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(()))?);
-    wal.append_frames(vec![vec![1], vec![2]])?;
+    wal.append_frames_framed(vec![
+        crate::journal::wrap_frame(&[1]),
+        crate::journal::wrap_frame(&[2]),
+    ])?;
     let (mut first, input, tmp) = wal.fixed_plan()?;
     assert_eq!(first.origin, 2);
-    let pending = wal.queue_visible(vec![vec![3]])?;
-    assert_eq!(wal.state.lock().written_frames(), 2);
+    let (result, pending) = capture(wal.identity(), || wal.append(vec![3]));
+    result?;
+    assert_eq!(pending.ticket, 3);
+    assert_eq!(wal.state.lock().completed, 2);
     let (_, frames, _) = wal.seal(&mut first)?;
     assert_eq!(frames, 3);
-    assert_eq!(wal.state.lock().durable, pending);
+    assert_eq!(wal.state.lock().durable, pending.ticket);
     drop((first, input, tmp)); // interrupted projection after the descriptor swap
     wal.append(vec![4])?;
     let (mut retry, input, mut tmp) = wal.fixed_plan()?;
@@ -890,7 +740,7 @@ fn fixed_cut_counts_frames_not_tickets_and_retries_without_a_third_log() -> std:
     wal.append(vec![5])?;
     retry.publish(end, tmp)?;
     let state = wal.state.lock();
-    assert_eq!(state.durable, pending);
+    assert_eq!(state.durable, pending.ticket);
     assert!(state.completed > state.durable);
     drop(state);
     wal.sync_dirty()?;
@@ -1307,24 +1157,29 @@ fn sync_lock_free_completion_respects_durable_prefix_and_fence() {
     // Neither ticket is durable before fdatasync completes (no early ACK).
     assert_eq!(j.completed_ticket(), 0);
 
-    let _ = crate::journal::take_last_sync_ns();
-    j.complete_visible(cut1.ticket).unwrap();
+    assert!(!j.try_complete_visible(cut1.ticket).unwrap());
+    assert_eq!(j.completed_ticket(), 0);
+    let mut sample = None;
+    j.complete_visible(cut1.ticket, Some(&mut sample)).unwrap();
     assert!(
-        crate::journal::take_last_sync_ns().is_some(),
+        sample.is_some(),
         "initial sync must measure a real sync_data call"
     );
     assert_eq!(j.completed_ticket(), 2);
     assert_eq!(j.state.lock().journal.as_ref().unwrap().sync_count(), 1);
 
     // Ticket 2 was already covered by the same durable prefix; lock-free fast path skips sync.
-    j.complete_visible(cut2.ticket).unwrap();
-    assert_eq!(crate::journal::take_last_sync_ns(), None);
+    let mut covered = None;
+    j.complete_visible(cut2.ticket, Some(&mut covered)).unwrap();
+    assert_eq!(covered, None);
     assert_eq!(j.state.lock().journal.as_ref().unwrap().sync_count(), 1);
 
+    assert!(j.try_complete_visible(cut2.ticket).unwrap());
     // Fencing must block even previously completed tickets on the lock-free fast path.
     j.fence();
-    assert!(j.complete_visible(cut1.ticket).is_err());
-    assert!(j.complete_visible(cut2.ticket).is_err());
+    assert!(j.try_complete_visible(cut1.ticket).is_err());
+    assert!(j.complete_visible(cut1.ticket, None).is_err());
+    assert!(j.complete_visible(cut2.ticket, None).is_err());
 
     // An I/O failure during sync must never advance completed_ticket or allow later ACKs.
     let fail_dir = Directory::new();
@@ -1333,9 +1188,9 @@ fn sync_lock_free_completion_respects_durable_prefix_and_fence() {
     let (_, cut) = capture(failing.identity(), || {
         failing.append(b"unwritten".to_vec()).unwrap()
     });
-    assert!(failing.complete_visible(cut.ticket).is_err());
+    assert!(failing.complete_visible(cut.ticket, None).is_err());
     assert_eq!(failing.completed_ticket(), 0);
-    assert!(failing.complete_visible(cut.ticket).is_err());
+    assert!(failing.complete_visible(cut.ticket, None).is_err());
 }
 
 #[test]
@@ -1351,23 +1206,13 @@ fn sync_write_done_before_fdatasync_never_advances_completed_or_acks_early() {
     let (_, cut2) = capture(j.identity(), || j.append(b"stage1-b".to_vec()).unwrap());
     assert_eq!((cut1.ticket, cut2.ticket), (1, 2));
 
-    let (journal, completed, batch) = {
-        let mut state = j.state.lock();
-        state.gather(j.issued());
-        let journal = state.journal.take().unwrap();
-        let completed = state.next_ticket;
-        let batch = std::mem::take(&mut state.pending);
-        j.release_bytes(&mut state);
-        (journal, completed, batch)
-    };
+    let mut state = j.state.lock();
+    state.gather(j.issued());
+    let (mut leader, completed, batch) = j.take_batch(state);
     assert_eq!(completed, 2);
 
-    // Stage 1: real OS write succeeds without fdatasync; hold sync_gate to pin Stage 2.
-    let mut leader = Leadership {
-        owner: &j,
-        journal: Some(journal),
-    };
-    write_batch::<false>(leader.journal.as_mut().unwrap(), &batch).unwrap();
+    // Hold the sync gate between the OS write and fdatasync.
+    write_batch::<false>(leader.journal.as_mut().unwrap(), &batch, None).unwrap();
     let gate = j.try_lock_sync_gate().expect("sync_gate must be free");
     let sync_file = leader.journal.as_ref().unwrap().sync_handle().unwrap();
     leader.finish_write(completed, batch, false);
@@ -1380,11 +1225,13 @@ fn sync_write_done_before_fdatasync_never_advances_completed_or_acks_early() {
     }
     assert_eq!(j.completed_ticket(), 0);
 
+    assert!(!j.try_complete_visible(cut1.ticket).unwrap());
+    assert!(!j.try_drain_local().unwrap());
     // A concurrent waiter must park while Stage 2 (sync_gate) is held, never returning early.
     let (done_tx, done_rx) = mpsc::channel();
     let j_waiter = Arc::clone(&j);
     let waiter = thread::spawn(move || {
-        let res = j_waiter.complete_visible(cut1.ticket);
+        let res = j_waiter.complete_visible(cut1.ticket, None);
         done_tx.send(res).unwrap();
     });
     // Deterministic synchronization without sleep: parking_lot::Condvar::notify_one
@@ -1409,11 +1256,14 @@ fn sync_write_done_before_fdatasync_never_advances_completed_or_acks_early() {
         owner: &j,
         gate: Some(gate),
     };
-    let _ = crate::journal::take_last_sync_ns();
+    let mut sample = None;
     guard
-        .finish(crate::journal::sync_data_measured(&sync_file), completed)
+        .finish(
+            crate::journal::sync_data(&sync_file, Some(&mut sample)),
+            completed,
+        )
         .unwrap();
-    assert!(crate::journal::take_last_sync_ns().is_some());
+    assert!(sample.is_some());
 
     // Waiter unblocks cleanly; cut2 hits the lock-free fast path without extra sync.
     done_rx
@@ -1422,8 +1272,9 @@ fn sync_write_done_before_fdatasync_never_advances_completed_or_acks_early() {
         .unwrap();
     waiter.join().unwrap();
     assert_eq!(j.completed_ticket(), 2);
-    j.complete_visible(cut2.ticket).unwrap();
-    assert_eq!(crate::journal::take_last_sync_ns(), None);
+    let mut covered = None;
+    j.complete_visible(cut2.ticket, Some(&mut covered)).unwrap();
+    assert_eq!(covered, None);
 
     // 2. Failure path: OS write succeeds, but Stage 2 fdatasync fails with EIO.
     //    completed_ticket must stay 0, handle must be fenced, and waiters must get Err.
@@ -1432,20 +1283,10 @@ fn sync_write_done_before_fdatasync_never_advances_completed_or_acks_early() {
         Journal::open(&fail_dir.0, |_| Ok(())).unwrap(),
     ));
     let (_, fcut) = capture(jf.identity(), || jf.append(b"stage2-eio".to_vec()).unwrap());
-    let (fjournal, fcomp, fbatch) = {
-        let mut state = jf.state.lock();
-        state.gather(jf.issued());
-        let journal = state.journal.take().unwrap();
-        let completed = state.next_ticket;
-        let batch = std::mem::take(&mut state.pending);
-        jf.release_bytes(&mut state);
-        (journal, completed, batch)
-    };
-    let mut fleader = Leadership {
-        owner: &jf,
-        journal: Some(fjournal),
-    };
-    write_batch::<false>(fleader.journal.as_mut().unwrap(), &fbatch).unwrap();
+    let mut state = jf.state.lock();
+    state.gather(jf.issued());
+    let (mut fleader, fcomp, fbatch) = jf.take_batch(state);
+    write_batch::<false>(fleader.journal.as_mut().unwrap(), &fbatch, None).unwrap();
     let fgate = jf.try_lock_sync_gate().unwrap();
     fleader.finish_write(fcomp, fbatch, false);
     assert_eq!(jf.completed_ticket(), 0);
@@ -1460,5 +1301,5 @@ fn sync_write_done_before_fdatasync_never_advances_completed_or_acks_early() {
     assert_eq!(err.raw_os_error(), Some(5));
     assert!(jf.is_failed());
     assert_eq!(jf.completed_ticket(), 0);
-    assert!(jf.complete_visible(fcut.ticket).is_err());
+    assert!(jf.complete_visible(fcut.ticket, None).is_err());
 }
