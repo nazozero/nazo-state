@@ -95,14 +95,20 @@ pub fn longest_common_subsequence(
         } else {
             prev + columns
         };
-        let (mut diagonal, mut last) = (0, 0);
-        // A match can add at most one to the diagonal. The left
-        // prefix never exceeds that bound, so only max depends on last.
-        for (j, &right) in second.iter().enumerate() {
-            let up = table[prev + j + 1];
-            last = last.max(if left == right { diagonal + 1 } else { up });
-            table[row + j + 1] = last;
-            diagonal = up;
+        // LEN swaps the two rows. Traceback advances through the table.
+        // Split once per row so the inner loop only walks adjacent cells.
+        let (before, after) = table.split_at_mut(row.max(prev));
+        let (up, current) = if row == 0 {
+            (&after[..columns], &mut before[..columns])
+        } else {
+            (&before[prev..row], &mut after[..columns])
+        };
+        let mut last = 0;
+        for ((&right, &[diagonal, above]), cell) in
+            second.iter().zip(up.array_windows()).zip(&mut current[1..])
+        {
+            last = last.max(if left == right { diagonal + 1 } else { above });
+            *cell = last;
         }
         prev = row;
     }

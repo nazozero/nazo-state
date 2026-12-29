@@ -2,6 +2,7 @@ use super::{
     Args, Instant, Native, NativeBackend, RespVersion, bulk, count, float, integer, invalid, io,
     item, resp,
 };
+use smallvec::SmallVec;
 use std::hash::BuildHasher;
 
 struct Random(u64);
@@ -19,7 +20,8 @@ impl Random {
 // Keep only the requested rows under the read guard. Copy a value only
 // when the row enters the reservoir and the reply needs it.
 struct Sample<T> {
-    rows: Vec<(Vec<u8>, T)>,
+    // Inline short members in the space of a Vec header.
+    rows: Vec<(SmallVec<[u8; 2 * size_of::<usize>()]>, T)>,
     seen: usize,
     limit: usize,
     requested: i64,
@@ -43,7 +45,7 @@ impl<T> Sample<T> {
     fn consider(&mut self, key: &[u8], value: impl FnOnce() -> T) {
         self.seen += 1;
         if self.seen <= self.limit {
-            self.rows.push((key.to_vec(), value()));
+            self.rows.push((SmallVec::from_slice(key), value()));
         } else {
             let i = self.rng.next(self.seen);
             if i < self.limit {
