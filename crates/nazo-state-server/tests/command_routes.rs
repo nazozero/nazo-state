@@ -345,6 +345,27 @@ fn load_aliases_become_visible_after_the_entire_stage() -> std::io::Result<()> {
 }
 
 #[test]
+fn sscan_pages_preserve_empty_and_binary_members_before_matching() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    client.command(&[b"SADD", b"s", b"", b"a\0", b"b", b"c"])?;
+    assert_eq!(
+        client.command(&[b"SSCAN", b"s", b"0", b"COUNT", b"2"])?,
+        b"*2\r\n$1\r\n2\r\n*2\r\n$0\r\n\r\n$2\r\na\0\r\n"
+    );
+    assert_eq!(
+        client.command(&[b"SSCAN", b"s", b"0", b"COUNT", b"2", b"MATCH", b"c"])?,
+        b"*2\r\n$1\r\n2\r\n*0\r\n"
+    );
+    assert_eq!(
+        client.command(&[b"SSCAN", b"s", b"2", b"COUNT", b"2", b"MATCH", b"c"])?,
+        b"*2\r\n$1\r\n0\r\n*1\r\n$1\r\nc\r\n"
+    );
+    Ok(())
+}
+
+#[test]
 fn zscan_count_and_match_apply_to_ranks_before_filtering() -> std::io::Result<()> {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);

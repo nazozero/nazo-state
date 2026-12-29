@@ -2609,6 +2609,7 @@ impl SearchIndex {
                     // FLAT applies the exact radius before offering a candidate.
                     let candidates =
                         graph.flat_nearest(&q, limit, selected, knn.range.map(|r| r.0), options)?;
+                    scored.reserve(candidates.len());
                     scored.extend(candidates.into_iter().filter_map(document));
                 } else if limit != 0 {
                     let mut candidates;
@@ -2659,6 +2660,7 @@ impl SearchIndex {
                 scored.truncate(knn.count);
             }
             scored.sort_unstable_by(compare);
+            matches.reserve(scored.len());
             for (ordinal, (name, doc, distance)) in scored.into_iter().enumerate() {
                 matches.push(hit(ordinal, name, doc, Some(distance))?);
             }

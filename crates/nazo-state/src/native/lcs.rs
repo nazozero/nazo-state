@@ -89,20 +89,18 @@ pub fn longest_common_subsequence(
     })?;
     table.resize(cells, 0);
     let mut prev = 0;
-    for left in first {
+    for &left in first {
         let row = if options.length_only {
             columns - prev
         } else {
             prev + columns
         };
         let (mut diagonal, mut last) = (0, 0);
-        for (j, right) in second.iter().enumerate() {
+        // A match can add at most one to the diagonal. The left
+        // prefix never exceeds that bound, so only max depends on last.
+        for (j, &right) in second.iter().enumerate() {
             let up = table[prev + j + 1];
-            last = if left == right {
-                diagonal + 1
-            } else {
-                last.max(up)
-            };
+            last = last.max(if left == right { diagonal + 1 } else { up });
             table[row + j + 1] = last;
             diagonal = up;
         }

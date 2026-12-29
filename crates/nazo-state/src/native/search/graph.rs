@@ -425,19 +425,28 @@ impl Graph {
     ) -> io::Result<Vec<(&[u8], f64)>> {
         options.check_deadline()?;
         let metric = self.field.metric;
+        // Range queries keep every matching document. There is no top-k
+        // cutoff to maintain before the final document ordering.
+        let all = limit >= self.documents;
+        let mut matches = Vec::new();
         let mut best = BinaryHeap::new();
         let mut visit = |id: usize, distance: f64| {
             if radius.is_none_or(|r| distance <= r) {
                 let node = self.node(id);
-                offer(
-                    &mut best,
-                    limit,
-                    Candidate {
-                        id: node.name.as_ref(),
-                        distance,
-                        sequence: node.sequence,
-                    },
-                );
+                let name = node.name.as_ref();
+                if all {
+                    matches.push((name, distance));
+                } else {
+                    offer(
+                        &mut best,
+                        limit,
+                        Candidate {
+                            id: name,
+                            distance,
+                            sequence: node.sequence,
+                        },
+                    );
+                }
             }
         };
         if let Point::Float(values) = q
@@ -524,6 +533,9 @@ impl Graph {
             )?;
         }
         options.check_deadline()?;
+        if all {
+            return Ok(matches);
+        }
         Ok(best.into_iter().map(|c| (c.id, c.distance)).collect())
     }
 

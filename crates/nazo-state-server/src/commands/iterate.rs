@@ -220,18 +220,17 @@ pub(super) fn run(
     let pattern = pattern.map(nazo_state::ByteGlob::new);
     let mut payload = Vec::new();
     let mut returned = 0;
-    // For ZSCAN the rank index skips the prefix. Include one extra
-    // element to distinguish the final page from a full intermediate page.
-    let mut position = if name == b"ZSCAN" { cursor } else { 0 };
     let stop = cursor.saturating_add(limit);
-    let mut emit = |k: &[u8], v: &[u8], score: Option<f64>| {
+    let mut position = 0;
+    let mut in_page = || {
         let i = position;
         position += 1;
-        if i < cursor
-            || i >= stop
-            || pattern
-                .as_ref()
-                .is_some_and(|p| !super::scan::member_matches(p, k))
+        (cursor..stop).contains(&i)
+    };
+    let mut emit = |k: &[u8], v: &[u8], score: Option<f64>| {
+        if pattern
+            .as_ref()
+            .is_some_and(|p| !super::scan::member_matches(p, k))
         {
             return Ok(());
         }
@@ -249,30 +248,46 @@ pub(super) fn run(
         }
         Ok(())
     };
-    if name == b"HSCAN" {
-        db.visit_hgetall(a.at(1), |k, v| emit(k, v, None))?;
+    let more = if name == b"HSCAN" {
+        db.visit_hgetall(a.at(1), |k, v| {
+            if in_page() {
+                emit(k, v, None)?;
+            }
+            Ok(())
+        })? > stop
     } else if name == b"ZSCAN" {
-        db.visit_zrange(
+        // The inclusive stop rank probes for another page. Release the
+        // read guard before matching members or formatting scores.
+        let page = db.zrange_withscores(
             a.at(1),
             i64::try_from(cursor).unwrap_or(i64::MAX),
             i64::try_from(stop).unwrap_or(i64::MAX),
-            |k, s| emit(k, &[], Some(s)),
         )?;
+        for (key, score) in page.iter().take(limit) {
+            emit(key, &[], Some(*score))?;
+        }
+        page.len() > limit
     } else {
-        db.visit_smembers(a.at(1), |k| emit(k, &[], None))?;
-    }
-    count(out, b'*', 2);
-    bulk(
-        out,
-        Some(
-            if stop >= position {
-                b"0".to_vec()
-            } else {
-                stop.to_string().into_bytes()
+        // Sets have no rank seek. Keep only this page in one byte buffer.
+        let mut page = Vec::new();
+        let mut ends = Vec::new();
+        let total = db.visit_smembers(a.at(1), |key| {
+            if in_page() {
+                page.extend_from_slice(key);
+                ends.push(page.len());
             }
-            .as_slice(),
-        ),
-    );
+            Ok(())
+        })?;
+        let mut start = 0;
+        for end in ends {
+            emit(&page[start..end], &[], None)?;
+            start = end;
+        }
+        total > stop
+    };
+    count(out, b'*', 2);
+    let next = if more { stop } else { 0 };
+    bulk(out, Some(next.to_string().as_bytes()));
     count(out, b'*', returned);
     out.extend_from_slice(&payload);
     Ok(true)
