@@ -85,11 +85,7 @@ pub(super) fn syndump(index: &SearchIndex, v: RespVersion, out: &mut Vec<u8>) {
             terms.entry(word).or_default().push(group);
         }
     }
-    header(
-        out,
-        if v == RespVersion::Resp3 { b'%' } else { b'*' },
-        terms.len() * if v == RespVersion::Resp3 { 1 } else { 2 },
-    );
+    resp::map_header(out, terms.len(), v);
     for (term, groups) in terms {
         bulk(out, Some(term));
         header(out, b'*', groups.len());

@@ -601,7 +601,8 @@ fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io:
                 &mut socket,
                 &[&[b"AUTH", &peer.password]],
                 deadline,
-                LIMIT_ERROR,
+                None,
+                || error(LIMIT_ERROR),
                 accepted,
                 |frame, _| accepted(frame),
             )?;
@@ -635,7 +636,8 @@ fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io:
             &mut socket,
             commands,
             deadline,
-            LIMIT_ERROR,
+            None,
+            || error(LIMIT_ERROR),
             accepted,
             |frame, _| {
                 if let Frame::Error(message) = frame {

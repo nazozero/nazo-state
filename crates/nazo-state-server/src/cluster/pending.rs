@@ -136,7 +136,7 @@ impl<'a> Pending<'a> {
             {
                 db.barrier()?;
             }
-            prepared.publish()
+            prepared.publish_config()
         });
         if let Err(error) = result {
             // Keyspace edits have committed. Any failure to publish the

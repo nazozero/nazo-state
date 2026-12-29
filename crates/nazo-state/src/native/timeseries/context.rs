@@ -96,32 +96,41 @@ impl Context {
             !value.is_nan()
         }
     }
-    pub fn append(&mut self, op: &[u8], (timestamp, incoming): Sample) {
+    pub fn append(&mut self, op: &[u8], sample: Sample) {
+        self.append_all(op, std::iter::once(sample))
+    }
+    pub(super) fn append_all(&mut self, op: &[u8], samples: impl Iterator<Item = Sample>) {
         match self {
             Self::Single {
                 value,
                 timestamp: at,
                 fresh,
-            } => match op {
-                b"sum" => *value += incoming,
-                b"last" => {
-                    if *fresh || timestamp >= *at {
-                        *value = incoming;
-                        *at = timestamp;
-                        *fresh = false;
+            } => {
+                for (timestamp, incoming) in samples {
+                    match op {
+                        b"sum" => *value += incoming,
+                        b"last" => {
+                            if *fresh || timestamp >= *at {
+                                *value = incoming;
+                                *at = timestamp;
+                                *fresh = false;
+                            }
+                        }
+                        _ => *value += 1.,
                     }
                 }
-                _ => *value += 1.,
-            },
+            }
             Self::First {
                 value,
                 timestamp: at,
                 empty,
             } => {
-                if *empty || timestamp < *at {
-                    *value = incoming;
-                    *at = timestamp;
-                    *empty = false;
+                for (timestamp, incoming) in samples {
+                    if *empty || timestamp < *at {
+                        *value = incoming;
+                        *at = timestamp;
+                        *empty = false;
+                    }
                 }
             }
             Self::Average {
@@ -129,22 +138,38 @@ impl Context {
                 count,
                 overflow,
             } => {
-                *count += 1.;
-                if *overflow
-                    || ((*value < 0.) == (incoming < 0.) && value.abs() > f64::MAX - incoming.abs())
-                {
-                    *value = average_after_overflow(*value, incoming, *count, *overflow);
-                    *overflow = true;
-                } else {
-                    *value += incoming;
+                let mut samples = samples;
+                while !*overflow {
+                    let Some((_, incoming)) = samples.next() else {
+                        return;
+                    };
+                    *count += 1.;
+                    let total = *value + incoming;
+                    // Only a sum rounded to MAX or infinity can exceed the
+                    // threshold used by a persisted compaction bucket.
+                    if total.abs() >= f64::MAX
+                        && (*value < 0.) == (incoming < 0.)
+                        && value.abs() > f64::MAX - incoming.abs()
+                    {
+                        *value = average_after_overflow(*value, incoming, *count, false);
+                        *overflow = true;
+                    } else {
+                        *value = total;
+                    }
+                }
+                for (_, incoming) in samples {
+                    *count += 1.;
+                    *value = average_after_overflow(*value, incoming, *count, true);
                 }
             }
             Self::Extrema { min, max } => {
-                if op != b"max" && incoming < *min {
-                    *min = incoming;
-                }
-                if op != b"min" && incoming > *max {
-                    *max = incoming;
+                for (_, incoming) in samples {
+                    if op != b"max" && incoming < *min {
+                        *min = incoming;
+                    }
+                    if op != b"min" && incoming > *max {
+                        *max = incoming;
+                    }
                 }
             }
             Self::Variance {
@@ -152,11 +177,17 @@ impl Context {
                 squares,
                 count,
             } => {
-                *count += 1;
-                *sum += incoming;
-                *squares += incoming * incoming;
+                for (_, incoming) in samples {
+                    *count += 1;
+                    *sum += incoming;
+                    *squares += incoming * incoming;
+                }
             }
-            Self::TimeWeighted(state) => state.append((timestamp, incoming)),
+            Self::TimeWeighted(state) => {
+                for sample in samples {
+                    state.append(sample);
+                }
+            }
         }
     }
     pub fn value(&self, op: &[u8]) -> f64 {

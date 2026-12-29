@@ -162,11 +162,7 @@ fn info(
     v: RespVersion,
 ) -> io::Result<()> {
     let resp3 = v == RespVersion::Resp3;
-    count(
-        out,
-        if resp3 { b'%' } else { b'*' },
-        (14 + usize::from(debug) * 2) * if resp3 { 1 } else { 2 },
-    );
+    resp::map_header(out, 14 + usize::from(debug) * 2, v);
     let floor = view.cutoff();
     let mut visible = 0;
     let mut first = 0;
@@ -245,11 +241,7 @@ fn info(
         simple(out, "Chunks");
         count(out, b'*', view.chunks.len());
         for chunk in &view.chunks {
-            count(
-                out,
-                if resp3 { b'%' } else { b'*' },
-                if resp3 { 5 } else { 10 },
-            );
+            resp::map_header(out, 5, v);
             for (field, value) in [
                 (
                     "startTimestamp",
@@ -594,10 +586,8 @@ pub(super) fn execute<E: Engine>(
     }
     let db = Native::new(Adapter(engine));
     let n = a.len();
-    let Some((_, row)) = super::metadata::named(verb) else {
-        return Ok(false);
-    };
-    if !row.accepts_execution_arity(n) {
+    // Unknown TS verbs historically report arity before dispatch on short requests.
+    if !super::metadata::named(verb).map_or(n >= 4, |(_, row)| row.accepts_execution_arity(n)) {
         resp::wrong_arity(out, a.at(0));
         return Ok(true);
     }

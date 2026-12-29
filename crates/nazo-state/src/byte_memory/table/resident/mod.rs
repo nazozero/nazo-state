@@ -40,6 +40,13 @@ pub(crate) use transaction::Effects;
 pub use transaction::{ContainerDelta, ScopeEntry, ScopedSets};
 pub use zset::NativeZSet;
 
+// Counts in the native image are u32 even when the host uses 32-bit usize.
+fn count_fits(count: usize, additions: usize) -> bool {
+    count
+        .checked_add(additions)
+        .is_some_and(|n| u32::try_from(n).is_ok())
+}
+
 // A demotion retires the whole container. Otherwise only its old image
 // (or the sequence's previous allocation) leaves the shard guard.
 enum ResidentEdit {

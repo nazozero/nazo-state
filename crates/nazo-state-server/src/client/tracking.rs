@@ -1145,11 +1145,7 @@ impl Hub {
             }
         }
         let resp3 = version == RespVersion::Resp3;
-        header(
-            out,
-            if resp3 { b'%' } else { b'*' },
-            if resp3 { 3 } else { 6 },
-        );
+        resp::map_header(out, 3, version);
         resp::bulk(out, Some(b"flags"));
         header(out, if resp3 { b'~' } else { b'*' }, flags.len());
         for flag in flags {

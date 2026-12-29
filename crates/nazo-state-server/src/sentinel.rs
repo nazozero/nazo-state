@@ -453,7 +453,7 @@ impl Sentinel {
             serde_json::to_writer(&mut *file, state).map_err(io::Error::other)?;
             file.write_all(b"\n")
         })?
-        .publish()
+        .publish_config()
     }
     fn save_reply(&self, state: &State, out: &mut Vec<u8>) {
         match self.save(state) {
@@ -673,11 +673,11 @@ impl Sentinel {
             return true;
         };
         let sub = sub.to_ascii_lowercase();
-        if let Some((_, row)) = crate::commands::acl_metadata(a) {
-            if !row.accepts_arity(a.len()) {
-                arity_error(out, &sub);
-                return true;
-            }
+        if let Some((_, row)) = crate::commands::acl_metadata(a)
+            && !row.accepts_arity(a.len())
+        {
+            arity_error(out, &sub);
+            return true;
         }
         let mut s = self.state.lock().unwrap();
         match sub.as_slice() {

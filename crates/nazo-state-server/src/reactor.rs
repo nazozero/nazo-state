@@ -712,17 +712,9 @@ where
                                 .map(|_| ())
                         });
                         let live = flush_res.is_ok() && (!peer.closing || !peer.tx.is_empty());
-                        if !live {
-                            close_peer(
-                                &mut peers[index],
-                                index,
-                                &mut poller,
-                                &mut pubsub,
-                                &mut free,
-                            )?;
-                            continue;
-                        }
-                        if !resume(index, peer, before, &mut poller, &mut pending, &mut queued)? {
+                        if !live
+                            || !resume(index, peer, before, &mut poller, &mut pending, &mut queued)?
+                        {
                             close_peer(
                                 &mut peers[index],
                                 index,

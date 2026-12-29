@@ -23,7 +23,10 @@ fn lost_grant_can_only_be_replayed_by_the_same_source_for_the_same_transfer() {
     task.assign_destination(&mut state);
     assert!(!task.granted(&state));
     state.released_task = Some(task.id.clone());
-    prepare_config(&path, &state).unwrap().publish().unwrap();
+    prepare_config(&path, &state)
+        .unwrap()
+        .publish_config()
+        .unwrap();
     let mut restored = State::restore(&path, addr, 16379).unwrap();
     std::fs::remove_file(path).unwrap();
     restored.refresh();

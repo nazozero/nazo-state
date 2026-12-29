@@ -30,7 +30,8 @@ pub(crate) fn exchange<T>(
     socket: &mut TcpStream,
     commands: &[&[&[u8]]],
     deadline: Instant,
-    limit_error: &'static str,
+    request_limit: Option<&'static str>,
+    reply_limit: impl FnOnce() -> io::Error,
     preceding: impl Fn(Frame<'_>) -> io::Result<()>,
     finish: impl FnOnce(Frame<'_>, &[u8]) -> io::Result<T>,
 ) -> io::Result<T> {
@@ -38,8 +39,10 @@ pub(crate) fn exchange<T>(
     for command in commands {
         resp::command(&mut wire, command);
     }
-    if wire.len() > resp::MAX_FRAME {
-        return Err(io::Error::other(limit_error));
+    if wire.len() > resp::MAX_FRAME
+        && let Some(message) = request_limit
+    {
+        return Err(io::Error::other(message));
     }
     let mut pending = wire.as_slice();
     while !pending.is_empty() {
@@ -75,7 +78,7 @@ pub(crate) fn exchange<T>(
             return Err(io::ErrorKind::UnexpectedEof.into());
         }
         if count > resp::MAX_FRAME.saturating_sub(input.len()) {
-            return Err(io::Error::other(limit_error));
+            return Err(reply_limit());
         }
         input.extend_from_slice(&bytes[..count]);
     }

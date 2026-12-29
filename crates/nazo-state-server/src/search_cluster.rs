@@ -282,7 +282,8 @@ impl Coordinator {
                             &mut socket,
                             &[&[b"AUTH", b"internal connection", &secret], command],
                             deadline,
-                            "Search shard reply exceeds service limit",
+                            Some("Search shard request exceeds service limit"),
+                            || io::Error::other("Search shard reply exceeds service limit"),
                             |frame| match frame {
                                 Frame::Simple(b"OK") => Ok(()),
                                 _ => Err(io::Error::new(

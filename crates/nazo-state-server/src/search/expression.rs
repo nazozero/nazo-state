@@ -154,12 +154,7 @@ impl Emit for Value<'_> {
                 }
             }
             Self::Map(values) => {
-                let modern = version == RespVersion::Resp3;
-                super::header(
-                    out,
-                    if modern { b'%' } else { b'*' },
-                    values.len() * if modern { 1 } else { 2 },
-                );
+                resp::map_header(out, values.len(), version);
                 for (key, value) in values {
                     resp::bulk(out, Some(key));
                     value.emit(out, version, expand)?;

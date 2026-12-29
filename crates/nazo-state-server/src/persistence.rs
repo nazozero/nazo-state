@@ -296,11 +296,11 @@ pub(crate) fn is_command(name: &[u8]) -> bool {
     .any(|v| name.eq_ignore_ascii_case(v))
 }
 pub(crate) fn valid_arity(a: Args<'_>, out: &mut Vec<u8>) -> bool {
-    if let Some((name, row)) = crate::commands::acl_metadata(a) {
-        if !row.accepts_arity(a.len()) {
-            resp::wrong_arity(out, name.as_bytes());
-            return false;
-        }
+    if let Some((name, row)) = crate::commands::acl_metadata(a)
+        && !row.accepts_arity(a.len())
+    {
+        resp::wrong_arity(out, name.as_bytes());
+        return false;
     }
     true
 }
@@ -713,9 +713,19 @@ impl AtomicFile {
         file.write_all(contents)?;
         file.sync_all()
     }
-    pub(crate) fn publish(mut self) -> io::Result<()> {
+    #[cfg(any(feature = "cluster", feature = "sentinel"))]
+    pub(crate) fn publish_config(self) -> io::Result<()> {
+        self.rename(cfg!(unix))
+    }
+    fn publish(self) -> io::Result<()> {
+        self.rename(true)
+    }
+    fn rename(mut self, sync_parent: bool) -> io::Result<()> {
         self.file.take();
         fs::rename(&self.temporary, &self.target)?;
+        if !sync_parent {
+            return Ok(());
+        }
         sync_directory(
             self.target
                 .parent()

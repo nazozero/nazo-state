@@ -709,11 +709,11 @@ fn execute<E: Engine>(
                     ))
                 })?;
             }
-            if index.calibration_dirty() {
-                if let Err(e) = state.save(db, None, None, None, Default::default()) {
-                    *state = Default::default();
-                    return Err(e);
-                }
+            if index.calibration_dirty()
+                && let Err(e) = state.save(db, None, None, None, Default::default())
+            {
+                *state = Default::default();
+                return Err(e);
             }
             if verb.eq_ignore_ascii_case(b"FT.SPELLCHECK") {
                 return language::spell(

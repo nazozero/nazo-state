@@ -615,8 +615,7 @@ impl NativeHash {
         } else {
             0
         };
-        self.count.saturating_sub(reserved) > bound
-            && self.count.saturating_add(bound) <= u32::MAX as usize
+        self.count.saturating_sub(reserved) > bound && super::count_fits(self.count, bound)
     }
     pub(super) fn projected(&self, edits: &FieldEdits) -> io::Result<usize> {
         self.plan(edits).map(|(len, _)| len)

@@ -273,15 +273,7 @@ fn info(array: ArrayView<'_>, full: bool, out: &mut Vec<u8>, ver: RespVersion) -
     }
     let stats = array.slice_statistics()?;
     let fields = if full { 12 } else { 7 };
-    count(
-        out,
-        if ver == RespVersion::Resp3 {
-            b'%'
-        } else {
-            b'*'
-        },
-        fields * if ver == RespVersion::Resp3 { 1 } else { 2 },
-    );
+    resp::map_header(out, fields, ver);
     for (name, value) in [
         (b"count".as_slice(), array.count() as u64),
         (b"len", array.len),

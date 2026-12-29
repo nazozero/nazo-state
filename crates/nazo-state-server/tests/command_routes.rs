@@ -125,13 +125,18 @@ fn module_options_aliases_and_unknown_family_members_keep_their_handlers() {
             &[b"BF.UNKNOWN", b"key"],
             #[cfg(feature = "timeseries")]
             &[b"TS.UNKNOWN"],
+            #[cfg(feature = "timeseries")]
+            &[b"TS.UNKNOWN", b"key"],
+            #[cfg(feature = "timeseries")]
+            &[b"TS.UNKNOWN", b"key", b"0"],
         ];
         for args in family_arity {
             assert!(
                 client
                     .command(args)
                     .unwrap()
-                    .starts_with(b"-ERR wrong number of arguments")
+                    .starts_with(b"-ERR wrong number of arguments"),
+                "{args:?}"
             );
         }
         for args in [

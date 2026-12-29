@@ -804,7 +804,7 @@ impl Cluster {
         if self.defer_save() {
             return Ok(());
         }
-        pending::prepare_config(&self.file, state)?.publish()
+        pending::prepare_config(&self.file, state)?.publish_config()
     }
     fn save(&self, state: &mut State) -> io::Result<()> {
         state.check_persistence()?;

@@ -224,15 +224,7 @@ impl Controls<'_> {
         }
         *self.version = version;
         let fields = if waiters.sentinel_mode() { 6 } else { 7 };
-        out.extend_from_slice(resp::numeric_line(
-            &mut [0; 24],
-            if version == RespVersion::Resp3 {
-                b'%'
-            } else {
-                b'*'
-            },
-            fields * if version == RespVersion::Resp3 { 1 } else { 2 },
-        ));
+        resp::map_header(out, fields, version);
         bulk(out, Some(b"server"));
         bulk(out, Some(b"nazo-state"));
         bulk(out, Some(b"version"));

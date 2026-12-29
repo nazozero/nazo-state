@@ -726,21 +726,13 @@ fn emit(
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
     let modern = version == RespVersion::Resp3;
-    header(
-        out,
-        if modern { b'%' } else { b'*' },
-        if modern { 4 } else { 8 },
-    );
+    resp::map_header(out, 4, version);
     out.extend_from_slice(b"+total_results\r\n");
     resp::int(out, result.total as i64);
     out.extend_from_slice(b"+results\r\n");
     header(out, b'*', result.rows.len());
     for row in result.rows {
-        header(
-            out,
-            if modern { b'%' } else { b'*' },
-            row.len() * if modern { 1 } else { 2 },
-        );
+        resp::map_header(out, row.len(), version);
         for (name, value) in row {
             if out
                 .len()

@@ -269,12 +269,7 @@ impl Config {
                 args.tail(2)
                     .any(|pattern| crate::commands::scan::config_pattern_matches(pattern, name))
             });
-            let map = version == RespVersion::Resp3;
-            out.extend_from_slice(resp::numeric_line(
-                &mut [0; 24],
-                if map { b'%' } else { b'*' },
-                (rows.len() * if map { 1 } else { 2 }) as i64,
-            ));
+            resp::map_header(out, rows.len(), version);
             for (name, value) in rows {
                 resp::bulk(out, Some(name));
                 resp::bulk(out, Some(&value));

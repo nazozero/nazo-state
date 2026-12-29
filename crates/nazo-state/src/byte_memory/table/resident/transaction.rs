@@ -121,7 +121,7 @@ impl ScopeEntry<'_> {
         } = self
         {
             return base.count() > bound
-                && base.count().saturating_add(bound) <= u32::MAX as usize
+                && super::count_fits(base.count(), bound)
                 && (expires_at.is_none() || allow_deadlines);
         }
         if let Self::Hash {
@@ -131,7 +131,7 @@ impl ScopeEntry<'_> {
             return base.can_stage(bound, may_purge) && (expires_at.is_none() || allow_deadlines);
         }
         matches!(self,Self::Set{base,expires_at,no_evict,..}
-            if base.count().saturating_add(bound)<=u32::MAX as usize
+            if super::count_fits(base.count(), bound)
             && (expires_at.is_none() || allow_deadlines)
             && (base.count()>bound || (!no_evict && expires_at.is_none())))
     }

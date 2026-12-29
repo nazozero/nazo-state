@@ -1043,8 +1043,30 @@ fn time_series_aggregate_agrees_with_rules_across_overflow_and_gaps() -> io::Res
     };
     let values = [(0, f64::MAX), (2, f64::NAN), (3, f64::MAX)];
     assert_eq!(aggregate_samples(b"avg", &values), f64::MAX);
+    let overflow = [(0, f64::MAX), (1, f64::MAX), (2, -f64::MAX)];
+    let mut rule = Context::new(b"avg")?;
+    for sample in overflow {
+        rule.append(b"avg", sample);
+    }
+    assert_eq!(aggregate_samples(b"avg", &overflow), rule.value(b"avg"));
     assert_eq!(aggregate_values(b"count", values.iter().map(|s| s.1)), 2.);
-    assert!(aggregate_values(b"sum", [f64::NAN].into_iter()).is_nan());
+    for op in [
+        b"count".as_slice(),
+        b"sum",
+        b"first",
+        b"last",
+        b"std.s",
+        b"var.s",
+    ] {
+        assert!(aggregate_values(op, [f64::NAN].into_iter()).is_nan());
+        assert_eq!(aggregate_samples(op, &[(0, f64::NAN)]), 0.);
+    }
+    assert_eq!(aggregate_samples(b"min", &[]), f64::INFINITY);
+    assert_eq!(aggregate_samples(b"max", &[]), f64::NEG_INFINITY);
+    assert_eq!(aggregate_samples(b"range", &[]), f64::NEG_INFINITY);
+    for op in [b"avg".as_slice(), b"std.p", b"var.p"] {
+        assert!(aggregate_samples(op, &[]).is_nan());
+    }
     let rows = [(0, 0.), (1, f64::NAN), (4, 4.), (6, f64::NAN), (8, 0.)];
     for op in [b"avg".as_slice(), b"std.p", b"std.s", b"var.p", b"var.s"] {
         let mut rule = Context::new(op)?;
@@ -1058,5 +1080,6 @@ fn time_series_aggregate_agrees_with_rules_across_overflow_and_gaps() -> io::Res
     assert_eq!(weighted_average(&rows, 2, 3, 2, 6), 3.);
     assert_eq!(weighted_average(&rows, 1, 2, 1, 3), 2.);
     assert_eq!(weighted_average(&rows, 1, 2, 2, 2), 2.);
+    assert_eq!(weighted_average(&[(0, 1e30), (1, 3.)], 1, 2, 1, 1), 3.);
     Ok(())
 }

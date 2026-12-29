@@ -751,3 +751,11 @@ fn staged_set_demotion_preserves_key_and_protection() -> io::Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn staging_rejects_counts_beyond_the_native_width_or_host_width() {
+    let max = u32::MAX as usize;
+    assert!(count_fits(max - 1, 1));
+    assert!(!count_fits(max, 1));
+    assert!(!count_fits(1, usize::MAX));
+}

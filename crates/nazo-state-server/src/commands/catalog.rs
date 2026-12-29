@@ -15,11 +15,7 @@ fn documents(a: Args<'_>, out: &mut Vec<u8>, ver: RespVersion) {
     } else {
         a.tail(2).filter_map(named).count()
     };
-    count(
-        out,
-        if resp3 { b'%' } else { b'*' },
-        size * if resp3 { 1 } else { 2 },
-    );
+    resp::map_header(out, size, ver);
     let mut emit = |row: &Metadata| {
         keyspec_string(out, row.display);
         row.document(out, resp3);
@@ -117,12 +113,7 @@ fn spec(out: &mut Vec<u8>, value: &Value, ver: RespVersion) {
             }
         }
         Value::Object(map) => {
-            let resp3 = ver == RespVersion::Resp3;
-            count(
-                out,
-                if resp3 { b'%' } else { b'*' },
-                if resp3 { map.len() } else { map.len() * 2 },
-            );
+            resp::map_header(out, map.len(), ver);
             for (k, v) in map {
                 keyspec_string(out, k);
                 if k == "flags" {

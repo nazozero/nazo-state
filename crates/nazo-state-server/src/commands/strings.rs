@@ -214,15 +214,7 @@ fn lcs(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, ver: RespVersion) -
         let result =
             nazo_state::native::longest_common_subsequence(strings[0], strings[1], options)?;
         if options.indexes {
-            count(
-                out,
-                if ver == RespVersion::Resp3 {
-                    b'%'
-                } else {
-                    b'*'
-                },
-                if ver == RespVersion::Resp3 { 2 } else { 4 },
-            );
+            resp::map_header(out, 2, ver);
             bulk(out, Some(b"matches"));
             count(out, b'*', result.matches.len());
             for range in result.matches {
