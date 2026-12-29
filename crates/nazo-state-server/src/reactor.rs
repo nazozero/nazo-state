@@ -393,8 +393,16 @@ where
             TurnState::default()
         };
         let initial_turn_cpu = turn.cpu;
+        let clients = if E::NEEDS_SYNC {
+            waiters
+                .clients
+                .active
+                .load(std::sync::atomic::Ordering::Relaxed)
+        } else {
+            0
+        };
         let use_group_flush = E::MAY_BLOCK
-            && !E::NEEDS_SYNC
+            && (!E::NEEDS_SYNC || clients > 1)
             && db.commit_port().is_some_and(|p| p.is_ack_after_write());
         let mut group_peers: smallvec::SmallVec<[usize; 64]> = smallvec::SmallVec::new();
         let mut group_max_ticket: u64 = 0;
@@ -488,7 +496,11 @@ where
                                     Some(Box::new(move |ok| record.finish_wal(ok, &[])))
                                 },
                             );
-                            if !async_parked && ticket != 0 && matches!(res, Ok(true)) {
+                            // A disconnected sync peer can still leave a ticket to drain.
+                            if !async_parked
+                                && ticket != 0
+                                && (E::NEEDS_SYNC || matches!(res, Ok(true)))
+                            {
                                 group_max_ticket = group_max_ticket.max(ticket);
                                 group_peers.push(index);
                                 peer.wal_wait = true;
@@ -497,16 +509,7 @@ where
                         } else {
                             port.turn(
                                 peer,
-                                || {
-                                    if E::NEEDS_SYNC {
-                                        waiters
-                                            .clients
-                                            .active
-                                            .load(std::sync::atomic::Ordering::Relaxed)
-                                    } else {
-                                        0
-                                    }
-                                },
+                                || clients,
                                 |peer| {
                                     let live = peer.step_with_session(
                                         db,
@@ -717,9 +720,11 @@ where
                             records.push(peer.session.record.clone());
                         }
                     }
-                    if !records.is_empty() {
+                    if E::NEEDS_SYNC || !records.is_empty() {
                         let _ = db.submit_group_async(
                             group_max_ticket,
+                            records.len(),
+                            clients,
                             Box::new(move |ok| {
                                 for rec in records {
                                     rec.finish_wal(ok, &[]);

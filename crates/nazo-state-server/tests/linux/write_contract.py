@@ -128,6 +128,20 @@ def main():
         subprocess.run(["cc","-Wall","-Wextra","-Werror","-shared","-fPIC",str(source),"-o",str(shim)],check=True)
         checkpoint_lag(a.binary.resolve(), shim)
         env=dict(os.environ,LD_PRELOAD=str(shim),NAZO_WRITE_DIR=str(directory),NAZO_WRITE_PHASE="sync-eio")
+        # With another live connection the reactor hands grouped writes to the WAL worker.
+        with server(a.binary.resolve(), [str(directory), "--appendfsync", "always"], env) as (_, address), \
+                socket.create_connection(address, timeout=10) as reader, \
+                socket.create_connection(address, timeout=10) as writer:
+            reader.sendall(frame(b"PING"))
+            stream = reader.makefile("rb")
+            assert reply(stream) == b"+PONG\r\n"
+            armed = directory / "armed"
+            armed.touch()
+            writer.sendall(frame(b"MSET", b"x", b"1", b"y", b"2") + frame(b"GET", b"x"))
+            assert writer.recv(1) == b"", "failed sync leaked a grouped reply"
+            reader.sendall(frame(b"GET", b"y"))
+            assert reply(stream) == b"-MISCONF storage operation failed\r\n"
+            armed.unlink()
         with server(a.binary.resolve(),[str(directory),"--appendfsync","no"],env) as (_,address):
             with socket.create_connection(address,timeout=10) as sock:
                 stream=sock.makefile("rb")

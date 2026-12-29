@@ -389,6 +389,8 @@ pub trait Engine {
     fn submit_group_async(
         &self,
         _ticket: u64,
+        _turns: usize,
+        _peers: usize,
         _notify: Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>,
     ) -> bool {
         true

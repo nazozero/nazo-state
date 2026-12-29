@@ -418,8 +418,8 @@
       "sha256": "213541868ad8bb8858c8de3bcb566124946b1971a6fe252c67b9dcfbc39d114d"
     },
     "crates/nazo-state-server/src/engine/contract.rs": {
-      "bytes": 26249,
-      "sha256": "047a1c15839ded58eccf1103000a3764fe5708f087863f8df98fa0ac500eb646"
+      "bytes": 26295,
+      "sha256": "57c17c42ff5338583589bac2fd9f9ac0391939e5527a8a0a200ae40485749725"
     },
     "crates/nazo-state-server/src/engine/contract/dyn_engine.rs": {
       "bytes": 18805,
@@ -450,8 +450,8 @@
       "sha256": "a0d1512b105b919b840e36c4bad9713128a6e5fdbfe37ec8ed1e5b7070b70759"
     },
     "crates/nazo-state-server/src/engine/persisted.rs": {
-      "bytes": 14208,
-      "sha256": "23d114e30aca37c49672f801cc67f221b7dfcf055143ebecb0e07663325b5ad5"
+      "bytes": 14391,
+      "sha256": "ea675ef45f5fbafca23bad7821a36aeb2eb007170c62ad71b387cffee4aaef02"
     },
     "crates/nazo-state-server/src/engine/strings.rs": {
       "bytes": 12468,
@@ -634,8 +634,8 @@
       "sha256": "9361f471897b0256daaea5195f33869efc5e2daa897079e00dffa4f1649cf918"
     },
     "crates/nazo-state-server/src/reactor.rs": {
-      "bytes": 34551,
-      "sha256": "74d449f65af51266da46ad2497645fa40d954ed794ca71b078ccbec012f04499"
+      "bytes": 34630,
+      "sha256": "9d023964b17190e8c6cc050e888a307ce10bbb9bf4b5345503c7a50c9c7f4ceb"
     },
     "crates/nazo-state-server/src/reactor/completion.rs": {
       "bytes": 999,
@@ -1018,8 +1018,8 @@
       "sha256": "9f4c8382c037a75c44a103f0980d67f1d64054aef322b6868cc8e3d053dbeae2"
     },
     "crates/nazo-state-server/tests/commit_recovery.rs": {
-      "bytes": 19657,
-      "sha256": "783d072ddccf01ab5ae378c7179c771103ad0f8cf5ff0122c576325152ee6df3"
+      "bytes": 21204,
+      "sha256": "4929d50ca7bc1b901e0b37a02e57433cecf2fa513ad5a994f71eaa8899cd8a73"
     },
     "crates/nazo-state-server/tests/config_rewrite.rs": {
       "bytes": 7208,
@@ -1070,8 +1070,8 @@
       "sha256": "03cdfb5c7a13f323e16e6788bed4e4f8cf09e2f866e2506f670f7a12f6431291"
     },
     "crates/nazo-state-server/tests/linux/write_contract.py": {
-      "bytes": 8164,
-      "sha256": "a18e1df66aaafb6d36c9a4349b446e7e7678cf7f5f87626c96abe382b67886fc"
+      "bytes": 9033,
+      "sha256": "9a565696c4045fe7b012b14f136feebaeaa3dde9f6158d11d52d41f63c309fce"
     },
     "crates/nazo-state-server/tests/memory_admission.rs": {
       "bytes": 5596,
@@ -1874,8 +1874,8 @@
       "sha256": "0f9e3a9b2284569f9e6f7a255c6cc269c820dfb5352b6518e58d1eddab279a03"
     },
     "crates/nazo-state/src/durable/pipeline.rs": {
-      "bytes": 16528,
-      "sha256": "4da3b4c808b86a467934e4d4b79b89a4ca30202ad5658da17da9f97709619701"
+      "bytes": 16903,
+      "sha256": "ea3d8eb2bb2933ef463f07d527b7bfdca2f6d260620fc7d77d2dd98a8e43a7c3"
     },
     "crates/nazo-state/src/durable/publish_first.rs": {
       "bytes": 11909,

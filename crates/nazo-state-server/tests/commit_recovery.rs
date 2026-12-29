@@ -542,3 +542,48 @@ fn pipelined_set_batch_preserves_watch_ttl_stats_and_recovers_after_kill() {
         );
     }
 }
+
+#[test]
+fn sync_turns_survive_peer_reuse_and_control_barriers() {
+    let dir = Directory::new();
+    let server = Server::start(&dir.0, "always");
+    let mut control = server.connect();
+    for round in 0..3 {
+        let mut clients = Vec::new();
+        for i in 0..4 {
+            let mut socket = server.connect();
+            let key = format!("sync-{round}-{i}");
+            let sibling = format!("{key}-sibling");
+            request(
+                &mut socket,
+                &[b"MSET", key.as_bytes(), b"v", sibling.as_bytes(), b"kept"],
+            );
+            if i % 3 != 0 {
+                request(&mut socket, &[b"GET", key.as_bytes()]);
+                clients.push((socket, key));
+            }
+        }
+        okay(&mut control, &[b"NZSYNC"]);
+        for (mut socket, key) in clients {
+            let mut response = [0; 12];
+            socket.read_exact(&mut response).unwrap();
+            assert_eq!(&response, b"+OK\r\n$1\r\nv\r\n");
+            okay(&mut socket, &[b"SET", key.as_bytes(), b"done"]);
+        }
+    }
+    drop(server);
+    let reopened = Server::start(&dir.0, "always");
+    let mut reader = reopened.connect();
+    for round in 0..3 {
+        for i in 0..4 {
+            if i % 3 != 0 {
+                let key = format!("sync-{round}-{i}");
+                assert_eq!(get(&mut reader, key.as_bytes()), b"done");
+                assert_eq!(
+                    get(&mut reader, format!("{key}-sibling").as_bytes()),
+                    b"kept"
+                );
+            }
+        }
+    }
+}
