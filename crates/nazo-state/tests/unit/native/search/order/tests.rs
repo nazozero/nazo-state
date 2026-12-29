@@ -1006,6 +1006,12 @@ fn duplicate_names_and_moved_outside_bindings_survive_reopen() {
         .unwrap();
         assert!(store.native_search_cache().unwrap().matches(&outside));
         assert!(!store.native_search_cache().unwrap().matches(b"unrelated"));
+        assert_eq!(
+            store
+                .put_many_borrowed_prefix(&[(b"unrelated", &hash()), (&outside, &hash())])
+                .unwrap(),
+            1
+        );
         one.hset(b"outside", b"a", b"after").unwrap();
         index
             .refresh(|stamps, visit| store.index_snapshot(stamps, visit))

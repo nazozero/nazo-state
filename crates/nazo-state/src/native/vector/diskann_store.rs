@@ -359,10 +359,10 @@ impl VectorIndex {
 // reduces the dot product with the sign vector by more.
 // Only equal scores straddling the last result can change membership.
 // Delay reading their bytes until the final cutoff is known.
-pub(crate) fn rank_boundary<T, D: PartialOrd>(
+pub(crate) fn rank_boundary<T>(
     hits: &mut [T],
     count: usize,
-    dist: impl Fn(&T) -> D,
+    dist: impl Fn(&T) -> f32,
     cost: impl FnMut(&T) -> u32,
 ) {
     if count == 0 || hits.len() <= count || dist(&hits[count - 1]) != dist(&hits[count]) {

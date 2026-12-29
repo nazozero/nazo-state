@@ -263,10 +263,11 @@ pub(super) fn run(
             i64::try_from(cursor).unwrap_or(i64::MAX),
             i64::try_from(stop).unwrap_or(i64::MAX),
         )?;
-        for (key, score) in page.iter().take(limit) {
-            emit(key, &[], Some(*score))?;
+        let more = page.len() > limit;
+        for (key, score) in page.into_iter().take(limit) {
+            emit(&key, &[], Some(score))?;
         }
-        page.len() > limit
+        more
     } else {
         // Sets have no rank seek. Keep only this page in one byte buffer.
         let mut page = Vec::new();

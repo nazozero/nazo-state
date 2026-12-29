@@ -242,20 +242,24 @@ impl ByteStore {
         }
         routes.push((h0, 0));
         for &(key, _) in &entries[1..] {
+            let (hash, sid) = self.write_route(key);
+            let (gidx, acquired) = if let Some(gidx) = guards.iter().position(|g| g.0 == sid) {
+                (gidx, None)
+            } else if let Some(guard) = self.shards[sid].table.try_write() {
+                (guards.len(), Some(guard))
+            } else {
+                break;
+            };
+            // A rename can move a binding without changing the catalog.
+            // Inspect it only while holding this key's shard.
             #[cfg(feature = "search")]
             if check_search && self.search.matches(key) {
                 break;
             }
-            let (hash, sid) = self.write_route(key);
-            if let Some(gidx) = guards.iter().position(|g| g.0 == sid) {
-                routes.push((hash, gidx));
-            } else if let Some(guard) = self.shards[sid].table.try_write() {
-                let gidx = guards.len();
+            if let Some(guard) = acquired {
                 guards.push((sid, guard));
-                routes.push((hash, gidx));
-            } else {
-                break;
             }
+            routes.push((hash, gidx));
         }
         let m = routes.len();
         let now = Instant::now();
