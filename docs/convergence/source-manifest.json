@@ -3498,8 +3498,8 @@
       "sha256": "6675c593c6be429cbeb9bc0872335f63554e0d1899888f94fa4d5d3abb086c8f"
     },
     "tools/redis_compat/hash_expiry.py": {
-      "bytes": 19322,
-      "sha256": "6d0fc203f84eb910fb124160f84aeb19fcb4a2ecbaee1ce5bfddc334b4f3fc9f"
+      "bytes": 19400,
+      "sha256": "adb5382cd8ad341dc5f6524179618ea2a16b1ef1dcf0bdc01ec60b5c23d65d9a"
     },
     "tools/redis_compat/hash_import.py": {
       "bytes": 6757,
