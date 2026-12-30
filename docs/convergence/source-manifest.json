@@ -3274,8 +3274,8 @@
       "sha256": "310bc4c133211c533313481f18bca85e4ef4ccb05aae23008f574611680c018c"
     },
     "tools/check196.py": {
-      "bytes": 8594,
-      "sha256": "30892f7cc2a0f2a3a552f48d5ae03eff9c6a58451debeaad3e1aefc23f56c291"
+      "bytes": 8834,
+      "sha256": "cbcce3b2dfe6e643d412d3dd41b6d983ee60a4be3a1f4b94e91b8ea840ff9160"
     },
     "tools/check_rust_dependencies.py": {
       "bytes": 9642,

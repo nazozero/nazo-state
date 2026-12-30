@@ -11,7 +11,6 @@ import subprocess as sp
 import sys
 from tempfile import TemporaryDirectory
 import threading
-from time import sleep
 
 HERE=Path(__file__).resolve().parent
 TARGET='x86_64-unknown-linux-gnu'
@@ -162,7 +161,8 @@ def measure():
     orders=list(itertools.permutations(('base','same','pr')))
     def record(name,rounds):
         assert all(len(r)==3 for r in rounds)
-        print(json.dumps(dict(name=name,rows=rounds)),file=raw)
+        cols=['ops_s','cpu_ns','p50_ns','p99_ns','p999_ns','anon_kib','file_kib','uss_kib']
+        print(json.dumps(dict(name=name,columns=cols[:len(rounds[0]['base'])],rows=rounds)),file=raw)
         for other in ('pr','same'):
             a=list(zip(*(r['base'] for r in rounds)))
             b=list(zip(*(r[other] for r in rounds)))
@@ -175,6 +175,8 @@ def measure():
                 bad=sum(d<0 if i==0 else d>0 for d in delta)
                 stats.append(f'{median(delta):+.2f}({bad})')
             print('PAIR',name,other,len(rounds),*stats,flush=True)
+            if other=='pr':
+                print('LEVEL',name,*[f'{median(x):.2f}/{median(y):.2f}' for x,y in zip(a,b)],flush=True)
     print('Percent changes (adverse rounds): op/s CPU/op p50 p99 p99.9 anon file USS')
     for size,repeat in [(0,48),(64,12),(262144,12),(524288,24)]:
         results={}
