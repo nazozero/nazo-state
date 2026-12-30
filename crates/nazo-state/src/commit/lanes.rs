@@ -130,12 +130,22 @@ fn channel() -> (Sender, Mailbox) {
     )
 }
 
-pub(crate) fn prepare() {
-    FIRST.set(Some(channel()));
+fn registered(id: usize, cached: Option<&(usize, Sender)>) -> bool {
+    cached.is_some_and(|(owner, tx)| *owner == id && !tx.outgoing.is_abandoned())
+}
+
+pub(crate) fn prepare(id: usize) {
+    // A deferred worker serves many tasks, including read-only ones before
+    // it ever registers its first lane.
+    if !LANE.with_borrow(|cached| registered(id, cached.as_ref())) {
+        FIRST.with_borrow_mut(|first| {
+            first.get_or_insert_with(channel);
+        });
+    }
 }
 
 thread_local! {
-    static FIRST: std::cell::Cell<Option<(Sender,Mailbox)>> = const { std::cell::Cell::new(None) };
+    static FIRST: RefCell<Option<(Sender, Mailbox)>> = const { RefCell::new(None) };
     #[cfg(test)]
     pub(super) static PAUSE: std::cell::Cell<Option<Pause>>=const{std::cell::Cell::new(None)};
     static LANE: RefCell<Option<(usize, Sender)>> = const {RefCell::new(None)};
@@ -227,10 +237,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         self.healthy()?;
         let id = self.identity();
         LANE.with_borrow_mut(|cached| {
-            if cached
-                .as_ref()
-                .is_none_or(|(owner, tx)| *owner != id || tx.outgoing.is_abandoned())
-            {
+            if !registered(id, cached.as_ref()) {
                 *cached = Some((id, self.register()));
             }
             let sender = &mut cached.as_mut().unwrap().1;
@@ -239,9 +246,6 @@ impl<const SYNC: bool> Committer<SYNC> {
                 let (next, rx) = RingBuffer::new(SLOTS);
                 assert!(tx.push(Slot::Link(Lane(rx))).is_ok());
                 *tx = next;
-            }
-            if self.ingress.issued.load(Ordering::Relaxed) > u64::MAX - n {
-                return Err(exhausted());
             }
             // Charge only outstanding frames. An empty queue admits one oversized
             // frame, including the WAL overhead of a maximum-size bulk value.
@@ -254,11 +258,17 @@ impl<const SYNC: bool> Committer<SYNC> {
                 })
                 .map_err(|_| io::Error::from(io::ErrorKind::WouldBlock))?;
             let in_flight = previous + charge;
-            let start = self.ingress.issued.fetch_add(n, Ordering::AcqRel);
-            if start > u64::MAX - n {
+            // Check and reserve together: concurrent lanes must never wrap the prefix.
+            let Ok(start) =
+                self.ingress
+                    .issued
+                    .try_update(Ordering::AcqRel, Ordering::Relaxed, |issued| {
+                        issued.checked_add(n)
+                    })
+            else {
                 self.ingress.bytes.fetch_sub(charge, Ordering::Relaxed);
                 return Err(exhausted());
-            }
+            };
             #[cfg(test)]
             if let Some((signal, resume)) = PAUSE.take() {
                 signal.send(()).unwrap();
@@ -374,6 +384,10 @@ fn exhausted() -> io::Error {
 pub(super) fn retained() -> usize {
     LANE.with_borrow(|lane| lane.as_ref().unwrap().1.retained.load(Ordering::Relaxed))
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/commit/lanes.rs"]
+mod tests;
 
 #[cfg(all(
     test,

@@ -101,14 +101,11 @@ impl Stream {
             .as_ref()
             .is_some_and(|s| s.lock().unwrap().wants_write())
     }
-    pub(crate) fn buffered(&self) -> bool {
-        self.session.as_ref().is_some_and(|s| {
-            s.lock()
-                .unwrap()
-                .reader()
-                .into_first_chunk()
-                .is_ok_and(|b| !b.is_empty())
-        })
+    // A clean TLS EOF is readable even if the underlying TCP stream stays open.
+    pub(crate) fn read_ready(&self) -> bool {
+        self.session
+            .as_ref()
+            .is_some_and(|s| s.lock().unwrap().reader().into_first_chunk().is_ok())
     }
 
     fn drain(&self, conn: &mut Connection) -> io::Result<()> {

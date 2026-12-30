@@ -48,6 +48,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return Ok(());
         }
         *completed = None;
+        let mut publish_gate = None;
         let result = (|| -> io::Result<()> {
             let (mut plan, input, mut output) = wal.fixed_plan()?;
             let plan_dir = plan.dir().join(".nazo-fixed");
@@ -66,21 +67,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             // during publish fences them before returning. Background TCP
             // checkpoints (everysec/NZSYNC) and SYNC stores skip this gate so
             // snapshot fsync never stalls periodic sync or foreground ACKs.
-            let retired = {
-                let _publish_gate = serialize_publish.then(|| wal.lock_sync_gate());
-                match plan.publish(end, output) {
-                    Ok(retired) => retired,
-                    Err(error) => {
-                        if !matches!(
-                            error.kind(),
-                            io::ErrorKind::WouldBlock | io::ErrorKind::InvalidData
-                        ) {
-                            wal.fence();
-                        }
-                        return Err(error);
-                    }
-                }
-            };
+            publish_gate = serialize_publish.then(|| wal.lock_sync_gate());
+            let retired = plan.publish(end, output)?;
+            drop(publish_gate.take());
             retired.retire();
             if first_expiry.is_none() || self.fixed_deadline_mapping() {
                 *completed = Some(super::CheckpointCut {

@@ -310,7 +310,7 @@ fn change(
         };
         int(out, count as i64);
     } else if is(b"PUBSUB") {
-        crate::pubsub::introspect(a, delivery.broker, &delivery.waiters.shards, out);
+        crate::pubsub::introspect(a, &delivery.waiters.channels, &delivery.waiters.shards, out);
     } else {
         return Ok(false);
     }

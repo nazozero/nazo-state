@@ -115,7 +115,6 @@ impl Fixture {
                 reject_barrier: AtomicBool::new(false),
             },
             ([127, 0, 0, 1], 0).into(),
-            Default::default(),
         )
         .unwrap();
         assert!(shared.cluster.is_none());

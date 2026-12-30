@@ -10,6 +10,38 @@ use nazo_state::{
 use std::io;
 
 #[test]
+fn deletion_checks_retention_only_for_live_compaction_rules() -> io::Result<()> {
+    let store = ByteStore::new(4);
+    let db = Native::new(&store);
+    let options = SeriesOptions {
+        retention: Some(10),
+        ..Default::default()
+    };
+    db.ts_configure(b"source", &options, true)?;
+    for (dest, width) in [(b"wide".as_slice(), 64), (b"narrow", 10)] {
+        db.ts_configure(dest, &Default::default(), true)?;
+        db.ts_rule(b"source", dest, Some((b"sum", width, 0)))?;
+    }
+    for ts in [101, 105] {
+        db.ts_add(b"source", (ts, 1.), &options, None, SeriesWrite::Add)?;
+    }
+
+    // Only the wide bucket starts before the retention floor of 95.
+    assert!(db.ts_del(b"source", 100, 101).is_err());
+    assert!(store.delete(b"wide")?);
+    db.ts_configure(b"wide", &Default::default(), true)?;
+    let replacement = store.get_owned(b"wide").unwrap();
+    assert_eq!(db.ts_del(b"source", 100, 101)?, 1);
+    assert!(db.ts_del(b"source", 0, 105).is_err());
+
+    assert!(store.expire(b"narrow", Some(std::time::Instant::now()))?);
+    assert!(db.ts_read(b"source", |s| Ok(s.meta.rules.is_empty()))?);
+    assert_eq!(db.ts_del(b"source", 0, 105)?, 1);
+    assert_eq!(store.get_owned(b"wide").unwrap(), replacement);
+    Ok(())
+}
+
+#[test]
 fn open_compaction_retains_observations_after_source_retention() -> io::Result<()> {
     for compressed in [false, true] {
         let store = ByteStore::new(4);

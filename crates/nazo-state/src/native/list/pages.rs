@@ -255,6 +255,7 @@ impl Pages {
             initial: self.count,
             count: self.count,
             used: self.used,
+            invalidate: false,
             log: Default::default(),
             parts: smallvec::smallvec![Part::Base(0..self.count)],
         }
@@ -409,6 +410,7 @@ pub(crate) struct Patch {
     initial: usize,
     count: usize,
     used: usize,
+    pub(crate) invalidate: bool,
     parts: smallvec::SmallVec<[Part; 3]>,
     pub(crate) log: smallvec::SmallVec<[u8; 64]>,
 }
@@ -644,9 +646,9 @@ impl Patch {
         Ok(())
     }
     pub(crate) fn edit(&mut self, base: &Pages, edit: &mut Edit<'_>) -> io::Result<bool> {
-        let old = self.log.len();
+        let old = (self.log.len(), self.invalidate);
         (edit.0)(self, base)?;
-        Ok(self.log.len() != old)
+        Ok((self.log.len(), self.invalidate) != old)
     }
 }
 type Resolve<'a> = dyn FnMut(&mut Patch, &Pages) -> io::Result<()> + 'a;
@@ -824,6 +826,11 @@ impl<B: super::NativeBackend> super::Native<B> {
             let keep = range(p.count, first, last);
             if keep.is_empty() {
                 return p.splice(b, 0, p.count, None);
+            }
+            // A full-range LTRIM invalidates WATCH without changing any pages.
+            if keep.len() == p.count {
+                p.invalidate = true;
+                return Ok(());
             }
             p.splice(b, keep.end, p.count - keep.end, None)?;
             p.splice(b, 0, keep.start, None)

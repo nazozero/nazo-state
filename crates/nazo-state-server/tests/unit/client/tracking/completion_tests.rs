@@ -296,6 +296,8 @@ fn completion_ordinary_commands_and_errors_consume_one_shot_choice() {
             ok(&mut reader, &[b"CLIENT", b"TRACKING", b"ON", mode]);
             let cases: &[(&[&[u8]], &[u8])] = &[
                 (&[b"PING"], b"+PONG\r\n"),
+                (&[b"ECHO", b"x"], b"$1\r\nx\r\n"),
+                (&[b"ECHO"], b"-ERR"),
                 (&[b"GET"], b"-ERR"),
                 (&[b"GET", b"list"], b"-WRONGTYPE"),
                 (&[b"no-such-command"], b"-ERR"),

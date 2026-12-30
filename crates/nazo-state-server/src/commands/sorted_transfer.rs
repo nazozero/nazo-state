@@ -112,11 +112,7 @@ pub(super) fn run(
         if let Some((key, members)) = db.zmpop(&source, count, max)? {
             count_reply(out, &key, &members, ver);
         } else {
-            out.extend_from_slice(if ver == RespVersion::Resp2 {
-                b"*-1\r\n"
-            } else {
-                resp::nil(ver)
-            });
+            out.extend_from_slice(resp::nil_array(ver));
         }
         return Ok(true);
     }
@@ -183,11 +179,7 @@ pub(super) fn run(
     };
     let moved = db.zmove(a.at(1), a.at(2), selection, condition)?;
     if moved.is_empty() {
-        out.extend_from_slice(if ver == RespVersion::Resp2 {
-            b"*-1\r\n"
-        } else {
-            resp::nil(ver)
-        });
+        out.extend_from_slice(resp::nil_array(ver));
     } else {
         pairs(out, &moved, ver);
         engine.list_pushed(a.at(2));

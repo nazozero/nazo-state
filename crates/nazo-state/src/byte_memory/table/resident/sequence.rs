@@ -65,8 +65,20 @@ impl Table {
 }
 
 impl Table {
-    pub(super) fn publish_sequence(&mut self, b: Bucket, patch: &Patch) -> Option<RetiredPayload> {
-        self.mutate_sequence(b, |h| h.pages.publish(patch))
+    pub(super) fn publish_sequence(
+        &mut self,
+        b: Bucket,
+        patch: &Patch,
+        first_producer: impl FnOnce(),
+    ) -> Option<RetiredPayload> {
+        self.mutate_sequence(b, |h| {
+            let tracked = h.has_subexpiry();
+            let old = h.pages.publish(patch);
+            if !tracked && h.has_subexpiry() {
+                first_producer();
+            }
+            old
+        })
     }
     fn mutate_sequence(
         &mut self,
@@ -284,6 +296,12 @@ impl ByteStore {
             Ok(c) => c,
             Err(e) => return Some(Err(e)),
         };
+        if changed && patch.log().is_empty() {
+            let mut t = guard.track();
+            t.observe_set(b);
+            t.invalidate(key);
+            return Some(Ok(()));
+        }
         if changed
             && let Err(e) = submit(
                 patch.log(),
@@ -303,7 +321,7 @@ impl ByteStore {
             retired = t.remove(b);
             t.touch(key);
         } else if changed {
-            retired = t.publish_sequence(b, &patch);
+            retired = t.publish_sequence(b, &patch, || self.note_subexpiry(key));
             t.modified(b);
             t.touch(key);
         } else {
@@ -358,7 +376,8 @@ impl ByteStore {
         if len == 0 {
             return Err(invalid());
         }
-        t.publish_sequence(b, &patch);
+        // Recovery rebuilds the scheduler once from the final live rows.
+        t.publish_sequence(b, &patch, || {});
         t.set_no_evict(b, protect);
         Ok(())
     }
@@ -429,6 +448,9 @@ impl<'a> Pending<'a> {
         let access = self.access.as_ref().map(|a| a.word());
         let patch = self.edits.replace(self.base.pages.patch());
         let changed = !patch.log().is_empty();
+        if !changed && matches!(&patch, Patch::List(p) if p.invalidate) {
+            return Ok(Some(crate::TransactionEdit::Touch));
+        }
         if !changed && access.is_none() {
             return Ok(None);
         }

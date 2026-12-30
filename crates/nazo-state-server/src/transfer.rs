@@ -168,7 +168,7 @@ impl<'a> Transfer<'a> {
                 expires_at: entry.expires_at,
             };
             if self.kind != Kind::Copy {
-                rows.set(src, Change::Delete)?
+                rows.set(src, Change::Delete);
             }
             let Change::Put { value, expires_at } = put else {
                 unreachable!()

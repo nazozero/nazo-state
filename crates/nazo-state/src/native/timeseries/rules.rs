@@ -105,6 +105,18 @@ fn keep_ttl(entry: Option<EntryRef<'_, [u8]>>, data: Vec<u8>) -> TransactionEdit
     .into()
 }
 
+// A destination may have expired or been replaced independently of its source.
+pub(super) fn destination<'a>(
+    source: &[u8],
+    entry: Option<EntryRef<'a, [u8]>>,
+) -> io::Result<Option<TimeSeries<'a>>> {
+    let Some(entry) = entry.filter(|e| e.value.starts_with(&[super::super::ESC, TAG])) else {
+        return Ok(None);
+    };
+    let dst = TimeSeries::open(entry.value)?;
+    Ok((dst.meta.source == Some(source)).then_some(dst))
+}
+
 fn update_destination(
     rule: &mut Rule<'_>,
     old_last: Option<Sample>,
@@ -407,7 +419,7 @@ impl<B: NativeBackend> Native<B> {
         &self,
         key: &[u8],
         edit: SampleEdit,
-        apply: impl Fn(Option<&[u8]>) -> io::Result<(Change<Vec<u8>>, R)>,
+        apply: impl Fn(Option<&[u8]>, &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Change<Vec<u8>>, R)>,
     ) -> io::Result<R> {
         let affected = |v: Option<&[u8]>| -> io::Result<Vec<Vec<u8>>> {
             let Some(data) = v else { return Ok(Vec::new()) };
@@ -418,7 +430,7 @@ impl<B: NativeBackend> Native<B> {
         let mut progress = self.edit(key, |v| {
             let dests = affected(v)?;
             if dests.is_empty() {
-                let (ch, r) = apply(v)?;
+                let (ch, r) = apply(v, &[])?;
                 Ok((ch, Edit::Applied(r)))
             } else {
                 Ok((Change::Keep, Edit::Discover(dests)))
@@ -439,7 +451,8 @@ impl<B: NativeBackend> Native<B> {
                 if destinations != dests {
                     return Ok((changes, Edit::Discover(destinations)));
                 }
-                let (ch, result) = apply(original)?;
+                // The locked destinations now follow the source's rule order.
+                let (ch, result) = apply(original, &old[1..])?;
                 if let Change::Put { value, .. } = ch {
                     let mut source = TimeSeries::open(&value)?;
                     let prev = original
@@ -451,18 +464,12 @@ impl<B: NativeBackend> Native<B> {
                     } else { source.samples().collect::<io::Result<Vec<_>>>()? };
                     let cutoff = source.cutoff();
                     for (i, rule) in source.meta.rules.iter_mut().enumerate() {
-                        let Some(original) =
-                            old[i + 1].filter(|e| e.value.starts_with(&[super::super::ESC, TAG]))
-                        else {
+                        let Some(mut dst) = destination(key, old[i + 1])? else {
                             continue;
                         };
-                        let mut dst = TimeSeries::open(original.value)?;
-                        if dst.meta.source != Some(key) {
-                            continue;
-                        }
                         let updated =
                             update_destination(rule, prev, &samples, cutoff, edit, &mut dst)?;
-                        changes[i + 1] = keep_ttl(Some(original), updated);
+                        changes[i + 1] = keep_ttl(old[i + 1], updated);
                     }
                     changes[0] = keep_ttl(old[0], source.encode()?);
                 }

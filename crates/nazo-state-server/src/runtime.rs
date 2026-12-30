@@ -8,11 +8,10 @@ use std::{io, net::SocketAddr, sync::Arc};
 pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     db: E,
     address: SocketAddr,
-    broker: nazo_state::pubsub::PubSub,
 ) -> io::Result<(Arc<E>, Arc<Waiters>)> {
     let db = Arc::new(db);
     let port = address.port();
-    let service = Waiters::with_channels(broker);
+    let service = Waiters::unbound();
     #[cfg(any(feature = "cluster", feature = "sentinel"))]
     let mut service = service;
     #[cfg(feature = "cluster")]

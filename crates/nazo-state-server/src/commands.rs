@@ -686,9 +686,7 @@ pub(super) fn render_xread<B: NativeBackend>(
     })?;
     if streams == 0 {
         reply.out.truncate(reply.start);
-        reply
-            .out
-            .extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
+        reply.out.extend_from_slice(resp::nil_array(v));
     } else {
         reply.finish(streams)?;
     }
@@ -761,7 +759,6 @@ fn dispatch<E: Engine>(
     let n = a.len();
     let key = || a.at(1);
     let tail = || a.tail(2).collect::<Vec<_>>();
-    let resp3 = v == RespVersion::Resp3;
     // Route each owned verb once. A command in the native match below must not
     // visit unrelated module handlers before reaching its operation. Keep the
     // count form of LPOP/RPOP separate from their scalar forms, and retain the
@@ -1160,9 +1157,7 @@ fn dispatch<E: Engine>(
                 reply.finish(count)?;
             } else {
                 reply.out.truncate(reply.start);
-                reply
-                    .out
-                    .extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
+                reply.out.extend_from_slice(resp::nil_array(v));
             }
         }
         b"XREAD" => {

@@ -72,6 +72,22 @@ fn reject_inconsistent_native_wal_options() {
     }
 }
 
+#[test]
+fn buffered_wal_reports_ack_after_write_by_default() {
+    let persistence = Arc::new(Persistence::default());
+    for policy in ["no", "everysec"] {
+        let mut args = vec!["--appendfsync".into(), policy.into()];
+        let mut options = arguments(&mut args).unwrap();
+        options.resolve(Some("db".into()), None).unwrap();
+        persistence.configure(options);
+        assert!(
+            persistence
+                .config_rows()
+                .contains(&(b"ack-after-write", b"yes".to_vec()))
+        );
+    }
+}
+
 fn native_recovery<const SYNC: bool>() {
     let directory = Directory::new();
     let native = directory.0.join("native");
@@ -93,13 +109,15 @@ fn native_recovery<const SYNC: bool>() {
     let legacy = directory.0.join("appendonly.aof");
     fs::write(&manifest, b"foreign or incomplete Redis manifest\n").unwrap();
     fs::write(&legacy, b"*1\r\n$8\r\nFLUSHALL\r\n").unwrap();
-    let options = Options {
+    let mut options = Options {
         directory: directory.0.clone(),
         ..Options::default()
     };
     let shared = Waiters::default();
     let db = Persisted::<SYNC>::open(native).unwrap();
     db.with_engine(|db| {
+        recover(db, &shared, &options).unwrap();
+        options.filename = "appendonlydir".into();
         recover(db, &shared, &options).unwrap();
         db.get(b"recover:key", |raw| {
             assert_eq!(decode_string(raw.unwrap()).unwrap(), b"native");
@@ -120,6 +138,44 @@ fn native_recovery<const SYNC: bool>() {
 fn native_write_and_sync_recovery_ignore_foreign_redis_persistence_files() {
     native_recovery::<false>();
     native_recovery::<true>();
+}
+
+fn shutdown_before_group_submission<const SYNC: bool>() -> io::Result<()> {
+    let directory = Directory::new();
+    let path = directory.0.join("native");
+    let value = encode_string(b"admitted");
+    {
+        let owner = Persisted::<SYNC>::open(path.clone())?;
+        let wal = path.join("state.wal");
+        let before = fs::metadata(&wal)?.len();
+        owner.with_engine(|db| {
+            // Quiescing excludes new commands. The reactor may still own the
+            // ticket of a completed command until it submits its group.
+            let (result, ticket, control) = db.turn_group(
+                &mut (),
+                |_| db.put(b"k", &value, None),
+                |_, _| unreachable!(),
+            );
+            result?;
+            assert!(ticket != 0 && !control);
+            let shared = Waiters::default();
+            shared.persistence.shutdown(db, &shared, false, false)
+        })?;
+        // Check the barrier itself before the WAL worker shuts down.
+        assert!(fs::metadata(wal)?.len() > before);
+    }
+    let reopened = Persisted::<SYNC>::open(path)?;
+    reopened.with_engine(|db| db.get(b"k", |raw| assert_eq!(raw, Some(value.as_ref()))))
+}
+
+#[test]
+fn buffered_shutdown_covers_unsubmitted_group() -> io::Result<()> {
+    shutdown_before_group_submission::<false>()
+}
+
+#[test]
+fn synchronous_shutdown_covers_unsubmitted_group() -> io::Result<()> {
+    shutdown_before_group_submission::<true>()
 }
 
 #[test]
@@ -166,6 +222,119 @@ fn projected_native_engine_survives_callback_unwind_and_reopens() {
     }
     check::<false>();
     check::<true>();
+}
+
+#[test]
+fn save_owns_the_snapshot_until_publication_and_releases_it_on_error() {
+    fn run(shared: &Waiters, db: &impl Engine, name: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        assert!(
+            shared
+                .persistence
+                .command(db, Args::Borrowed(&[name]), RespVersion::Resp2, &mut out,)
+                .unwrap()
+        );
+        out
+    }
+
+    struct Capture<'a> {
+        store: Memory,
+        shared: &'a Waiters,
+    }
+    impl Engine for Capture<'_> {
+        fn command_scope<R>(
+            &self,
+            capture: impl FnOnce(
+                &dyn nazo_state::TransactionRead,
+            )
+                -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
+        ) -> io::Result<R> {
+            let image = Engine::command_scope(&self.store, capture)?;
+            // Another reactor can write after capture, before the old image is published.
+            Engine::put(&self.store, b"k", &encode_string(b"new"), None)?;
+            for name in [b"SAVE".as_slice(), b"BGSAVE"] {
+                assert_eq!(
+                    run(self.shared, &self.store, name),
+                    b"-ERR Save already in progress\r\n"
+                );
+            }
+            Ok(image)
+        }
+        fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+            Engine::get(&self.store, key, read)
+        }
+        crate::test_engine::forward_mutations_and_reads!(store);
+    }
+
+    let dir = Directory::new();
+    let shared = Waiters::default();
+    let db = Capture {
+        store: Memory::default(),
+        shared: &shared,
+    };
+    let options = Options {
+        directory: dir.0.clone(),
+        ..Options::default()
+    };
+    shared.persistence.configure(options.clone());
+    let path = dir.0.join(&options.filename);
+    fs::create_dir(&path).unwrap();
+    assert_eq!(run(&shared, &db.store, b"SAVE"), b"-ERR\r\n");
+    fs::remove_dir(&path).unwrap();
+    assert_eq!(run(&shared, &db, b"SAVE"), resp::OK);
+    assert_eq!(run(&shared, &db.store, b"SAVE"), resp::OK);
+    let restored = Memory::default();
+    recover(&restored, &shared, &options).unwrap();
+    Engine::get(&restored, b"k", |raw| {
+        assert_eq!(decode_string(raw.unwrap()).unwrap(), b"new")
+    })
+    .unwrap();
+}
+
+#[test]
+fn memory_recovery_rejects_a_directory_at_the_optional_snapshot_path() {
+    let directory = Directory::new();
+    let options = Options {
+        directory: directory.0.clone(),
+        ..Options::default()
+    };
+    let db = Memory::default();
+    let shared = Waiters::default();
+    recover(&db, &shared, &options).unwrap();
+    fs::create_dir(directory.0.join(&options.filename)).unwrap();
+    assert_eq!(
+        recover(&db, &shared, &options).unwrap_err().kind(),
+        io::ErrorKind::InvalidInput
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn memory_recovery_follows_snapshot_links_and_reports_lookup_errors() {
+    use std::os::unix::fs::symlink;
+
+    let directory = Directory::new();
+    let mut options = Options {
+        directory: directory.0.clone(),
+        ..Options::default()
+    };
+    let db = Memory::default();
+    let shared = Waiters::default();
+    symlink("target.rdb", directory.0.join(&options.filename)).unwrap();
+    assert_eq!(
+        recover(&db, &shared, &options).unwrap_err().kind(),
+        io::ErrorKind::NotFound
+    );
+    let target = directory.0.join("target.rdb");
+    fs::write(&target, snapshot(&db).unwrap()).unwrap();
+    Engine::put(&db, b"later", &encode_string(b"value"), None).unwrap();
+    recover(&db, &shared, &options).unwrap();
+    assert!(!Engine::contains_key(&db, b"later").unwrap());
+    options.directory = target;
+    assert_eq!(
+        recover(&db, &shared, &options).unwrap_err().kind(),
+        io::ErrorKind::NotADirectory
+    );
 }
 
 #[test]

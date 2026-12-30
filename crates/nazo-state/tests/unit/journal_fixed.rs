@@ -38,6 +38,17 @@ fn missing_or_unknown_root_never_initializes_a_fresh_store() {
     fs::remove_dir_all(d).unwrap();
 }
 
+#[cfg(unix)]
+#[test]
+fn unavailable_generation_directory_cannot_create_a_new_wal() {
+    let dir = fixture("unavailable");
+    fs::rename(dir.join(DIR), dir.join("offline")).unwrap();
+    std::os::unix::fs::symlink("missing", dir.join(DIR)).unwrap();
+    assert_eq!(replay(&dir).unwrap_err().kind(), io::ErrorKind::InvalidData);
+    assert!(!dir.join(WAL_NAME).exists());
+    fs::remove_dir_all(dir).unwrap();
+}
+
 #[test]
 fn intent_with_empty_successor_and_torn_active_tail() {
     for tail in [false, true] {

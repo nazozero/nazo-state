@@ -79,7 +79,7 @@ where
             if self.closing && self.tx.is_empty() {
                 return Ok(false);
             }
-            if tls.buffered() {
+            if tls.read_ready() {
                 events | native_io::READ
             } else {
                 events
@@ -151,9 +151,7 @@ where
                 .as_deref()
                 .is_some_and(session::Blocked::postponed);
             if !completed_deferred && !self.session.poll_wait(db, delivery.waiters, &mut self.tx)? {
-                if let Some(at) = self.session.wait_deadline() {
-                    delivery.deadlines.insert((at, slot));
-                }
+                self.register_wait_deadline(delivery, slot);
                 return Ok(true);
             }
             if !paused && !completed_deferred {
@@ -425,7 +423,7 @@ where
                     }
                     #[cfg(feature = "lua")]
                     let deferred = if self.session.wait.is_some() {
-                        self.session.register_wait(args, delivery, slot)?;
+                        self.session.register_wait(delivery, slot)?;
                         self.buffered = false;
                         Some(SlowOutcome::Break)
                     } else if script_requested || contended {
@@ -481,6 +479,9 @@ where
                             poller,
                         )?,
                     };
+                    // Only TCP waiters use the reactor timer queue. In-process
+                    // callers sleep directly until the session's deadline.
+                    self.register_wait_deadline(delivery, slot);
                     match outcome {
                         SlowOutcome::Continue => {
                             self.decoder.consumed(end);
@@ -667,11 +668,8 @@ where
             {
                 session.restore_asking(asking);
             }
-            if let Some(at) = pause.deadline() {
-                delivery.deadlines.insert((at, slot));
-            }
             session.wait = Some(Box::new(session::Blocked::ClientPause(pause)));
-            session.register_wait(args, delivery, slot)?;
+            session.register_wait(delivery, slot)?;
             *buffered = false;
             return Ok(SlowOutcome::Break);
         }
@@ -864,7 +862,7 @@ where
         // Avoid taking native/history locks while a deferred turn is preparing.
         if let Some(barrier) = waiters.deferred.active_barrier(waiters) {
             session.wait = Some(Box::new(session::Blocked::DeferredBarrier(barrier)));
-            session.register_wait(args, delivery, slot)?;
+            session.register_wait(delivery, slot)?;
             *buffered = false;
             return Ok(SlowOutcome::Break);
         }
@@ -901,10 +899,9 @@ where
         && session.may_write(args)
     {
         let pause = cluster.wait();
-        delivery.deadlines.insert((pause.deadline(), slot));
         session.wait = Some(Box::new(session::Blocked::Pause(pause)));
         session.restore_asking(asking);
-        session.register_wait(args, delivery, slot)?;
+        session.register_wait(delivery, slot)?;
         *buffered = false;
         return Ok(SlowOutcome::Break);
     }
@@ -945,9 +942,7 @@ where
         borrowed_reply,
         ..
     } = wire;
-    if session.wait.is_some() {
-        session.register_wait(args, delivery, slot)?;
-    } else {
+    if session.wait.is_none() {
         session.finish_command(tx, response_start);
     }
     Ok(SlowOutcome::Executed {
@@ -970,8 +965,7 @@ pub(crate) fn execute_deferred(
     notify: std::sync::Arc<session::Wake>,
     slot: usize,
 ) -> io::Result<(Vec<u8>, bool)> {
-    let mut delivery =
-        session::Delivery::new(&waiters.channels, waiters).with_subscription_target(notify, slot);
+    let mut delivery = session::Delivery::new(waiters).with_subscription_target(notify, slot);
     let mut out = Vec::new();
     let mut release_tx = false;
     let mut buffered = false;

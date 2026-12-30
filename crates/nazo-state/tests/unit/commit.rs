@@ -46,11 +46,60 @@ impl Drop for Directory {
     }
 }
 
+impl Committer<false> {
+    pub(crate) fn with_busy_writer<T>(&self, run: impl FnOnce() -> T) -> T {
+        let _guard = self.state.lock();
+        run()
+    }
+}
+
+impl<const SYNC: bool> Committer<SYNC> {
+    // Observe the live owner's progress without issuing another request or
+    // letting service teardown flush a stranded ticket.
+    pub(crate) fn wait_until_written(&self, ticket: u64) {
+        let limit = Instant::now() + Duration::from_secs(5);
+        let mut state = self.state.lock();
+        while self.completed_ticket() < ticket {
+            assert!(!self.is_failed());
+            assert!(Instant::now() < limit, "WAL owner stalled before {ticket}");
+            self.ready.wait_until(&mut state, limit);
+        }
+    }
+}
+
+// These coordinator tests drive the captured tickets directly, without a TCP owner.
+fn capture<R>(id: usize, run: impl FnOnce() -> R) -> (R, Cut) {
+    super::capture(id, run, |_| {})
+}
+
 fn wait_until_queued(committer: &Committer, count: usize) {
     let until = Instant::now() + Duration::from_secs(10);
     while committer.state.lock().pending.len() != count {
         assert!(Instant::now() < until, "followers did not reach the queue");
         thread::yield_now();
+    }
+}
+
+#[test]
+fn sync_through_drives_admitted_frames_and_fences_write_failure() {
+    fn check<const SYNC: bool>(fail: bool) {
+        let dir = Directory::new();
+        let mut file = Journal::open(&dir.0, |_| Ok(())).unwrap();
+        if fail {
+            file.fail_writes();
+        }
+        let journal = Committer::<SYNC>::new(file);
+        let ((), cut) = capture(journal.identity(), || journal.append(vec![1]).unwrap());
+        assert_eq!(journal.completed_ticket(), 0);
+        assert_eq!(journal.sync_through(cut.ticket).is_err(), fail);
+        assert_eq!(journal.is_failed(), fail);
+        let state = journal.state.lock();
+        let expected = if fail { 0 } else { cut.ticket };
+        assert_eq!((state.completed, state.durable), (expected, expected));
+    }
+    for fail in [false, true] {
+        check::<false>(fail);
+        check::<true>(fail);
     }
 }
 
@@ -611,6 +660,11 @@ fn exhausted_tickets_never_wrap_or_touch_the_wal() {
     committer.state.lock().next_ticket = u64::MAX;
     committer.ingress.issued.store(u64::MAX, Ordering::Release);
     assert!(committer.append(vec![1]).is_err());
+    let (result, cut) = capture(committer.identity(), || committer.append(vec![2]));
+    assert!(result.is_err());
+    assert_eq!(cut.ticket, 0);
+    assert_eq!(committer.issued(), u64::MAX);
+    assert_eq!(committer.ingress.bytes.load(Ordering::Relaxed), 0);
     assert!(committer.state.lock().pending.is_empty());
     assert!(!committer.is_failed());
     drop(committer);

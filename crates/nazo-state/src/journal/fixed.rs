@@ -98,10 +98,12 @@ impl Root {
     pub(crate) fn read(dir: &Path) -> io::Result<Option<Self>> {
         let mut f = match File::open(dir.join(WAL_NAME)) {
             Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                if dir.join(DIR).exists() {
-                    return Err(invalid("missing fixed WAL root"));
-                }
-                return Ok(None);
+                // A broken generation link is not an empty store.
+                return match dir.join(DIR).symlink_metadata() {
+                    Ok(_) => Err(invalid("missing fixed WAL root")),
+                    Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+                    Err(e) => Err(e),
+                };
             }
             other => other?,
         };

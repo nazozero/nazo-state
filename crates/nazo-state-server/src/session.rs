@@ -95,13 +95,14 @@ pub(super) struct Waiters {
 
 impl Default for Waiters {
     fn default() -> Self {
-        let waiters = Self::with_channels(PubSub::default());
+        let waiters = Self::unbound();
         waiters.bind_modes();
         waiters
     }
 }
 impl Waiters {
-    pub(super) fn with_channels(channels: PubSub) -> Self {
+    // TCP installs its optional services before binding their mode flags.
+    pub(super) fn unbound() -> Self {
         let memory = crate::memory_controls::Manager::default();
         let mut initial = crate::modes::MEM_UNINIT;
         if memory.enabled() {
@@ -149,7 +150,7 @@ impl Waiters {
             #[cfg(feature = "sentinel")]
             sentinel: None,
             shards: Default::default(),
-            channels,
+            channels: Default::default(),
             server_info: Default::default(),
             #[cfg(feature = "replication")]
             primary: Default::default(),
@@ -342,9 +343,8 @@ impl Blocked {
     }
 }
 
-/// A worker allocates its shared notification descriptor at the first SUBSCRIBE.
+/// A reactor shares one notification descriptor across its connections.
 pub(super) struct Delivery<'a> {
-    broker: &'a PubSub,
     pub(super) waiters: &'a Waiters,
     pub(super) deadlines: BTreeSet<(std::time::Instant, usize)>,
     pipe: Option<(WakeStream, Arc<Wake>)>,
@@ -353,9 +353,8 @@ pub(super) struct Delivery<'a> {
 }
 
 impl<'a> Delivery<'a> {
-    pub(super) fn new(_broker: &'a PubSub, waiters: &'a Waiters) -> Self {
+    pub(super) fn new(waiters: &'a Waiters) -> Self {
         Self {
-            broker: &waiters.channels,
             waiters,
             deadlines: BTreeSet::new(),
             pipe: None,
@@ -435,7 +434,8 @@ impl<'a> Delivery<'a> {
     fn subscriber(&mut self, slot: usize) -> io::Result<Subscription> {
         let (wake, target) = self.subscription_notifier(slot)?;
         Ok(self
-            .broker
+            .waiters
+            .channels
             .subscriber(resp::MAX_FRAME, move || wake.ready(target)))
     }
     pub(super) fn fd(&self) -> Option<RawSocket> {
@@ -529,7 +529,6 @@ pub(super) struct Session {
     local: bool,
     pub(super) wait: Option<Box<Blocked>>,
     auth: crate::acl::Auth,
-    wait_timeout: Vec<u8>,
     wait_pause: Option<crate::client::pause::Wait>,
     watches: Option<Box<crate::transaction::Watches>>,
     himports: crate::himport::Fieldsets,
@@ -553,7 +552,6 @@ impl Session {
             replies: Default::default(),
             reply_handled: false,
             last_client: false,
-            wait_timeout: Vec::new(),
             wait_pause: None,
             local: true,
             db: 0,
@@ -767,27 +765,20 @@ impl Session {
 
     pub(super) fn register_wait(
         &mut self,
-        _args: Args<'_>,
         delivery: &mut Delivery<'_>,
         slot: usize,
     ) -> io::Result<()> {
         self.wait_pause = None;
-
-        if self.wait.as_deref().is_some_and(Blocked::postponed) {
-            self.record.postponed.store(true, Ordering::Release);
-            self.record.wait(&delivery.notifier()?, slot);
-            // Recheck once after registration, covering a transition that
-            // finished just before the notification destination was installed.
-            self.record.wake();
-            return Ok(());
-        }
-        self.record.postponed.store(false, Ordering::Release);
+        let wait = self
+            .wait
+            .as_deref()
+            .expect("wait installed before registration");
+        let postponed = wait.postponed();
+        self.record.postponed.store(postponed, Ordering::Release);
         self.record.wait(&delivery.notifier()?, slot);
-        self.wait_timeout.clear();
-        if self.version == RespVersion::Resp3 {
-            self.wait_timeout.extend_from_slice(b"_\r\n");
-        } else {
-            self.wait_timeout.extend_from_slice(b"*-1\r\n");
+        // A pause or shutdown can finish before the registry sees this waiter.
+        if postponed || matches!(wait, Blocked::Shutdown(_)) {
+            self.record.wake();
         }
         Ok(())
     }
@@ -819,7 +810,7 @@ impl Session {
                         .timeout_deadline()
                         .is_some_and(|at| at <= std::time::Instant::now())
                     {
-                        out.extend_from_slice(&self.wait_timeout);
+                        out.extend_from_slice(resp::nil_array(self.version));
                         self.wait_pause = None;
                         self.record.waiting.store(false, Ordering::Release);
                         self.record.postponed.store(false, Ordering::Release);
@@ -841,7 +832,7 @@ impl Session {
             if let Blocked::Replicas(wait) = &**wait {
                 wait.reply(out);
             } else {
-                out.extend_from_slice(&self.wait_timeout);
+                out.extend_from_slice(resp::nil_array(self.version));
             }
             true
         } else if wait.key_wait().is_some() {
@@ -1187,7 +1178,7 @@ impl Session {
         )
     }
 
-    #[cfg(feature = "lua")]
+    #[cfg(any(feature = "lua", feature = "replication"))]
     pub(crate) fn has_transaction(&self) -> bool {
         self.transaction.is_some()
     }
@@ -1498,9 +1489,7 @@ impl Session {
                         &self.record,
                     ) {
                         Ok(Some(wait)) => {
-                            delivery.deadlines.insert((wait.deadline(), slot));
                             self.wait = Some(Box::new(Blocked::Search(wait)));
-                            self.register_wait(a, delivery, slot)?;
                             return Ok(true);
                         }
                         Ok(None) => {}
@@ -1528,8 +1517,6 @@ impl Session {
                     .command(delivery.waiters, a, out)?
                 {
                     self.wait = Some(Box::new(Blocked::Shutdown(wait)));
-                    self.register_wait(a, delivery, slot)?;
-                    self.record.wake();
                 }
                 Ok(true)
             }
@@ -1573,7 +1560,6 @@ impl Session {
                 ) {
                     Ok(Some(wait)) => {
                         self.wait = Some(Box::new(Blocked::Timeseries(wait)));
-                        self.register_wait(a, delivery, slot)?;
                         return Ok(true);
                     }
                     Ok(None) if delivery.waiters.timeseries.distributed() => {
@@ -1604,12 +1590,10 @@ impl Session {
                 delivery.waiters.cluster.as_deref(),
                 out,
             )),
-            Route::Persistence => {
-                delivery
-                    .waiters
-                    .persistence
-                    .command(db, delivery.waiters, a, self.version, out)
-            }
+            Route::Persistence => delivery
+                .waiters
+                .persistence
+                .command(db, a, self.version, out),
             Route::Config => {
                 delivery
                     .waiters
@@ -1741,9 +1725,6 @@ impl Session {
                 self.settings.as_ref().map_or(0, |s| s.write_offset),
                 out,
             ) {
-                if let Some(at) = wait.deadline() {
-                    delivery.deadlines.insert((at, slot));
-                }
                 self.wait = Some(Box::new(Blocked::Replicas(wait)));
             }
             return Ok(true);
@@ -1779,9 +1760,6 @@ impl Session {
                 }
             };
             if !block.initial(db, self.version, out)? {
-                if let Some(deadline) = block.deadline() {
-                    delivery.deadlines.insert((deadline, slot));
-                }
                 self.wait = Some(Box::new(Blocked::Stream(block)));
             }
             return Ok(true);
@@ -1842,9 +1820,6 @@ impl Session {
             }
         };
         if !wait.poll(db, self.version, out)? {
-            if let Some(at) = wait.deadline {
-                delivery.deadlines.insert((at, slot));
-            }
             self.wait = Some(Box::new(Blocked::List(wait)));
         }
         Ok(true)
@@ -1930,9 +1905,6 @@ impl Session {
                     }
                 };
                 if !wait.initial(db, self.version, out)? {
-                    if let Some(at) = wait.deadline() {
-                        delivery.deadlines.insert((at, slot));
-                    }
                     self.wait = Some(Box::new(Blocked::Stream(wait)));
                 }
                 return Ok(true);

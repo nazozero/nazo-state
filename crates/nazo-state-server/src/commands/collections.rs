@@ -85,11 +85,7 @@ pub(super) fn run(
             let limit = super::parse_limit(a.at(2))
                 .map_err(|_| invalid("ERR value is out of range, must be positive"))?;
             if !engine.contains_key(key)? {
-                out.extend_from_slice(if ver == RespVersion::Resp2 {
-                    b"*-1\r\n"
-                } else {
-                    resp::nil(ver)
-                })
+                out.extend_from_slice(resp::nil_array(ver))
             } else {
                 let values = db.lmpop_bounded(
                     key,

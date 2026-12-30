@@ -3,6 +3,171 @@
 use nazo_state::{ByteStore, Keyspace};
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 
+#[cfg(feature = "vector")]
+#[test]
+fn dropping_an_index_keeps_vector_sets_that_replaced_expired_documents() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let db = Keyspace::select(&store, 0);
+    assert_eq!(
+        client
+            .command(&[b"FT.CREATE", b"idx", b"SCHEMA", b"t", b"TEXT"])
+            .unwrap(),
+        b"+OK\r\n"
+    );
+    for key in [b"native".as_slice(), b"resp", b"live"] {
+        db.hset(key, b"t", b"red").unwrap();
+    }
+    order(&mut client, b"idx", &[b"native", b"resp", b"live"]);
+    for key in [b"native".as_slice(), b"resp"] {
+        assert!(store.expire(key, Some(std::time::Instant::now())).unwrap());
+    }
+    // Exercise both an expired physical row and an already reclaimed one.
+    assert!(store.read(b"resp", |value| value.is_none()));
+    assert!(db.vadd(b"native", b"m", &[1., 0.]).unwrap());
+    assert_eq!(
+        client
+            .command(&[b"VADD", b"resp", b"VALUES", b"2", b"1", b"0", b"m"])
+            .unwrap(),
+        b":1\r\n"
+    );
+    // No intervening query can collect stale postings on behalf of DROPINDEX.
+    assert_eq!(
+        client.command(&[b"FT.DROPINDEX", b"idx", b"DD"]).unwrap(),
+        b"+OK\r\n"
+    );
+    assert!(db.vismember(b"native", b"m").unwrap());
+    assert!(db.vismember(b"resp", b"m").unwrap());
+    assert!(!db.exists(b"live").unwrap());
+}
+
+#[test]
+fn expiring_filter_inputs_refresh_admission_before_query_and_drop() {
+    use nazo_state::native::NativeBackend;
+
+    let store = ByteStore::new(16);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    for (index, filter) in [
+        (b"shown".as_slice(), b"@show == '1'".as_slice()),
+        (b"hidden", b"!exists(@show)"),
+        (b"cold", b"@show == '1'"),
+    ] {
+        assert_eq!(
+            c.command(&[
+                b"FT.CREATE",
+                index,
+                b"FILTER",
+                filter,
+                b"SCHEMA",
+                b"t",
+                b"TAG"
+            ])
+            .unwrap(),
+            b"+OK\r\n"
+        );
+    }
+    // The plain vector path keeps only a sequence and a reference to its
+    // owner. Expiration can invalidate admission without a sequence change.
+    assert_eq!(
+        c.command(&[
+            b"FT.CREATE",
+            b"vectors",
+            b"FILTER",
+            b"@show == '1'",
+            b"SCHEMA",
+            b"v",
+            b"VECTOR",
+            b"FLAT",
+            b"6",
+            b"TYPE",
+            b"FLOAT32",
+            b"DIM",
+            b"16",
+            b"DISTANCE_METRIC",
+            b"L2",
+        ])
+        .unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        c.command(&[
+            b"HSET", b"doc", b"t", b"blue", b"show", b"1", b"v", &[0; 64]
+        ])
+        .unwrap(),
+        b":3\r\n"
+    );
+    order(&mut c, b"shown", &[b"doc"]);
+    order(&mut c, b"hidden", &[]);
+    assert_eq!(
+        c.command(&[b"HPEXPIRE", b"doc", b"100", b"FIELDS", b"1", b"show"])
+            .unwrap(),
+        b"*1\r\n:1\r\n"
+    );
+    // The physical source and its postings can be on different shards.
+    order(&mut c, b"vectors", &[b"doc"]);
+    order(&mut c, b"shown", &[b"doc"]);
+    order(&mut c, b"hidden", &[]);
+    std::thread::sleep(std::time::Duration::from_millis(120));
+    order(&mut c, b"shown", &[]);
+    order(&mut c, b"vectors", &[]);
+    order(&mut c, b"hidden", &[b"doc"]);
+    store.native_sweep_subexpiry(16).unwrap();
+    assert_eq!(
+        c.command(&[b"FT.DROPINDEX", b"cold", b"DD"]).unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        c.command(&[b"HGET", b"doc", b"t"]).unwrap(),
+        b"$4\r\nblue\r\n"
+    );
+    order(&mut c, b"hidden", &[b"doc"]);
+}
+
+#[test]
+fn expiring_text_drops_its_synonyms_but_keeps_live_expansions() {
+    let store = ByteStore::new(16);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    for args in [
+        &[
+            b"FT.CREATE".as_slice(),
+            b"idx",
+            b"SCHEMA",
+            b"a",
+            b"TEXT",
+            b"b",
+            b"TEXT",
+        ][..],
+        &[b"FT.SYNUPDATE", b"idx", b"g1", b"red", b"blue"],
+        &[b"FT.SYNUPDATE", b"idx", b"g2", b"six", b"seven"],
+    ] {
+        assert_eq!(c.command(args).unwrap(), b"+OK\r\n");
+    }
+    assert_eq!(
+        c.command(&[b"HSET", b"doc", b"a", b"red", b"b", b"six"])
+            .unwrap(),
+        b":2\r\n"
+    );
+    assert_eq!(
+        c.command(&[b"HPEXPIRE", b"doc", b"100", b"FIELDS", b"1", b"a"])
+            .unwrap(),
+        b"*1\r\n:1\r\n"
+    );
+    let mut query = |word: &[u8]| {
+        c.command(&[b"FT.SEARCH", b"idx", word, b"NOCONTENT"])
+            .unwrap()
+    };
+    let hit = b"*2\r\n:1\r\n$3\r\ndoc\r\n";
+    assert_eq!(query(b"blue"), hit);
+    assert_eq!(query(b"seven"), hit);
+    std::thread::sleep(std::time::Duration::from_millis(120));
+    assert_eq!(query(b"red"), b"*1\r\n:0\r\n");
+    assert_eq!(query(b"blue"), b"*1\r\n:0\r\n");
+    assert_eq!(query(b"seven"), hit);
+}
+
 #[test]
 fn independent_sessions_share_atomic_catalog_updates_and_watch_source_mutations() {
     let store = ByteStore::new(8);

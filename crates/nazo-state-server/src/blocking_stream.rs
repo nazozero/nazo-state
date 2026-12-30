@@ -322,11 +322,7 @@ impl Block {
     ) -> io::Result<bool> {
         let now = Instant::now();
         if !self.is_series() && timed && self.request_deadline.is_some_and(|t| t <= now) {
-            out.extend_from_slice(if version == RespVersion::Resp3 {
-                b"_\r\n"
-            } else {
-                b"*-1\r\n"
-            });
+            out.extend_from_slice(crate::resp::nil_array(version));
             return Ok(true);
         }
         if let Err(e) = self.arm(db, now) {

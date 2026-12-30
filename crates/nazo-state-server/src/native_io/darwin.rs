@@ -23,10 +23,10 @@ fn change(fd: RawSocket, index: usize, filter: i16, flags: u16) -> libc::kevent 
 }
 
 fn filter(mask: i16) -> i16 {
-    if mask == READ {
-        libc::EVFILT_READ
-    } else {
-        libc::EVFILT_WRITE
+    match mask {
+        READ => libc::EVFILT_READ,
+        WRITE => libc::EVFILT_WRITE,
+        _ => unreachable!(),
     }
 }
 
@@ -71,14 +71,23 @@ impl Poller {
         self.apply(&[change(fd, index, filter(mask), libc::EV_ADD)])
     }
 
-    pub(crate) fn modify(&mut self, fd: RawSocket, index: usize, mask: i16) -> io::Result<()> {
-        // Each live connection monitors one direction. The reactor calls this
-        // method only when switching between request input and pending output.
-        let previous = if mask == READ { WRITE } else { READ };
-        self.apply(&[
-            change(fd, index, filter(previous), libc::EV_DELETE),
-            change(fd, index, filter(mask), libc::EV_ADD),
-        ])
+    pub(crate) fn modify(
+        &mut self,
+        fd: RawSocket,
+        index: usize,
+        before: i16,
+        mask: i16,
+    ) -> io::Result<()> {
+        // A WAL wait can suspend both directions. Resume from the actual
+        // registration, without deleting a filter that no longer exists.
+        if before == 0 {
+            return self.add(fd, index, mask);
+        }
+        let remove = change(fd, index, filter(before), libc::EV_DELETE);
+        if mask == 0 {
+            return self.apply(&[remove]);
+        }
+        self.apply(&[remove, change(fd, index, filter(mask), libc::EV_ADD)])
     }
 
     pub(crate) fn delete(&mut self, fd: RawSocket, index: usize) -> io::Result<()> {

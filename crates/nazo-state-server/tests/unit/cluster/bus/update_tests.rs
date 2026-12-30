@@ -37,12 +37,8 @@ impl Runtime {
     fn new() -> Self {
         // Normal runtime binding installs the real native role callback and
         // follower transport. With CONFIG unset it starts no cluster bus.
-        let (db, shared) = crate::runtime::bind(
-            Memory::new(4),
-            ([127, 0, 0, 1], 0).into(),
-            Default::default(),
-        )
-        .unwrap();
+        let (db, shared) =
+            crate::runtime::bind(Memory::new(4), ([127, 0, 0, 1], 0).into()).unwrap();
         assert!(shared.cluster.is_none());
         Self { _db: db, shared }
     }

@@ -97,6 +97,7 @@ fn manager() -> Manager {
     let options = Options::default();
     Manager {
         options: Mutex::new(options),
+        limit_changes: Mutex::new(()),
         initialized: OnceLock::new(),
         limit: AtomicUsize::new(0),
         modes: OnceLock::new(),

@@ -32,11 +32,8 @@ fn client_verb_reuse_tracks_only_the_same_registered_command() {
 #[test]
 fn batch_wal_completion_isolates_reused_slot_and_propagates_faults() {
     use crate::session::{Delivery, Waiters};
-    use nazo_state::pubsub::PubSub;
-
-    let broker = PubSub::default();
     let waiters = Waiters::default();
-    let mut delivery = Delivery::new(&broker, &waiters);
+    let mut delivery = Delivery::new(&waiters);
     let wake = delivery.notifier().unwrap();
 
     // Old connection occupies slot 2, new connection reuses slot 2 before old batch callback runs.

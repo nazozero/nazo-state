@@ -232,6 +232,9 @@ impl Session {
         } else {
             observation.finish(args, out.get(start..).unwrap_or_default(), 0);
         }
+        if self.wait.is_some() {
+            self.register_wait(delivery, slot)?;
+        }
         Ok((control, quit))
     }
 }

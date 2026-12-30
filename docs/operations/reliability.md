@@ -264,7 +264,10 @@ written prefixes about once a second in `everysec`, including after traffic stop
 Appending can continue during this sync. Only the written prefix captured
 before it started is certified. Slow I/O can extend that interval. With `no`, use `NZSYNC` for an explicit
 durability boundary. A barrier covers prior admitted writes across connections,
-including those acknowledged before the OS write.
+including those acknowledged before the OS write. After quiescing commands,
+normal TCP shutdown also completes and synchronizes this admitted prefix,
+even if a reactor has not submitted its last group yet. `SHUTDOWN FORCE`
+can still stop the server after a persistence error.
 
 On the ordinary WAL the server reserves frame order under the affected shard
 guards and publishes in memory. I/O can be shared across connections. A
@@ -275,7 +278,8 @@ confirm the observed write. A later ticket cannot bypass a gap in the confirmed 
 A pipeline runs in connection order. Each transaction retains its own atomic
 frame. A batch of commands is not an atomic transaction. A terminal I/O failure
 fences the store until reopen. Pending replies may be lost when the connection
-closes. Complete unacknowledged frames can survive recovery, so check the
+closes. Closing a connection or suppressing replies does not cancel admitted
+WAL writes. Complete unacknowledged frames can survive recovery, so check the
 recovered state before retrying non-idempotent operations.
 
 NZSYNC confirms the captured prefix on stable storage. NZCHECKPOINT

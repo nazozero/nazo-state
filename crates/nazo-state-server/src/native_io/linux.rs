@@ -63,7 +63,13 @@ impl Epoll {
         self.control(libc::EPOLL_CTL_ADD, fd, index, mask)
     }
 
-    pub(crate) fn modify(&mut self, fd: RawSocket, index: usize, mask: i16) -> io::Result<()> {
+    pub(crate) fn modify(
+        &mut self,
+        fd: RawSocket,
+        index: usize,
+        _before: i16,
+        mask: i16,
+    ) -> io::Result<()> {
         self.control(libc::EPOLL_CTL_MOD, fd, index, mask)
     }
 

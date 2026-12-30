@@ -785,6 +785,171 @@ fn captured_barriers_and_checkpoints_cover_the_unsubmitted_turn() -> io::Result<
 }
 
 #[test]
+fn buffered_drain_behind_a_pressure_turn_does_not_lose_the_next_wakeup() -> io::Result<()> {
+    use std::sync::{Arc, mpsc};
+
+    let dir = std::env::temp_dir().join(format!("nazo-wake-{}", std::process::id()));
+    let store = Arc::new(WriteStore::open_with_shards(&dir, 2)?);
+    let port = CommitPort::buffered(store.clone(), false, false)?;
+    let timeout = Duration::from_secs(10);
+    let (entered, paused) = mpsc::channel();
+    let (resume, release) = mpsc::channel();
+    // Hold the WAL worker in a completion so both requests are in its inbox
+    // before it starts gathering the next batch.
+    let (result, wait) = port.turn(
+        &mut (),
+        || 1,
+        |_| store.put(b"init", b"1", None),
+        |_, _| {
+            Some(Box::new(move |result| {
+                result.unwrap();
+                entered.send(()).unwrap();
+                release.recv_timeout(timeout).unwrap();
+            }))
+        },
+    );
+    result?;
+    assert!(wait);
+    paused.recv_timeout(timeout).unwrap();
+    let (done, completed) = mpsc::channel();
+    let (result, wait) = port.turn(
+        &mut (),
+        || 1,
+        |_| {
+            store.put(b"large", &vec![0; 1 << 20], None)?;
+            assert!(!port.finish_buffered(&store, || unreachable!())?);
+            Ok::<_, io::Error>(())
+        },
+        |_, _| Some(Box::new(move |result| done.send(result).unwrap())),
+    );
+    result?;
+    assert!(wait);
+    let drain = || store.journal.with_busy_writer(|| port.drain_no_ack(&store));
+    drain()?;
+    resume.send(()).unwrap();
+    completed.recv_timeout(timeout).unwrap().unwrap();
+
+    // This admitted write has no waiter or later barrier to rescue it.
+    let (early, wait) = port.turn(
+        &mut (),
+        || 1,
+        |_| {
+            store.put(b"tail", b"last", None)?;
+            port.finish_buffered(&store, || Ok(false))
+        },
+        |_, _| unreachable!(),
+    );
+    assert!(early? && !wait);
+    drain()?;
+    store.journal.wait_until_written(store.journal.issued());
+    drop(port);
+    assert_eq!(store.journal.written_prefix()?, store.journal.issued());
+    drop(store);
+    let reopened = WriteStore::open_with_shards(&dir, 2)?;
+    reopened.read(b"tail", |v| assert_eq!(v, Some(&b"last"[..])))?;
+    drop(reopened);
+    std::fs::remove_dir_all(dir)
+}
+
+#[test]
+fn unwinding_turn_hands_its_ticket_to_the_wal_owner() -> io::Result<()> {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    let dir = std::env::temp_dir().join(format!("nazo-turn-unwind-{}", std::process::id()));
+    let store = std::sync::Arc::new(DurableStore::open_with_shards(&dir, 2)?);
+    let port = CommitPort::new(store.clone())?;
+    let interrupted = catch_unwind(AssertUnwindSafe(|| {
+        port.turn(
+            &mut (),
+            || 1,
+            |_| {
+                store.put(b"k", b"before", None).unwrap();
+                panic!("interrupted command");
+            },
+            |_, _| unreachable!(),
+        )
+    }));
+    assert!(interrupted.is_err());
+    assert!(!CommitPort::pending());
+    store.journal.wait_until_written(1);
+    drop(port);
+    assert_eq!(store.journal.written_prefix()?, 1);
+    drop(store);
+    let reopened = DurableStore::open_with_shards(&dir, 2)?;
+    reopened.read(b"k", |v| assert_eq!(v, Some(&b"before"[..])))?;
+    drop(reopened);
+    std::fs::remove_dir_all(dir)
+}
+
+#[test]
+fn closing_the_wal_owner_drains_an_abandoned_reactor_group() -> io::Result<()> {
+    fn check<const SYNC: bool>(early: bool) -> io::Result<()> {
+        let dir = std::env::temp_dir().join(format!(
+            "nazo-last-group-{SYNC}-{early}-{}",
+            std::process::id()
+        ));
+        let store = std::sync::Arc::new(PersistentStore::<SYNC>::open_with_shards(&dir, 2)?);
+        let port = CommitPort::buffered(store.clone(), false, !early)?;
+        if early {
+            let (result, wait) = port.turn(
+                &mut (),
+                || 0,
+                |_| {
+                    store.put(b"k", b"last", None)?;
+                    port.finish_buffered(&store, || Ok(false))
+                },
+                |_, _| unreachable!(),
+            );
+            assert!(result? && !wait);
+        } else {
+            let (result, ticket, control) = port.turn_group(
+                &store,
+                &mut (),
+                |_| store.put(b"k", b"last", None),
+                |_, _| unreachable!(),
+            );
+            result?;
+            assert!(ticket != 0 && !control);
+        }
+        assert_eq!(store.journal.completed_ticket(), 0);
+        // A failed poller can lose the rest of the reactor turn, including
+        // the group's submission or the early-reply drain notification.
+        drop(port);
+        assert_eq!(store.journal.written_prefix()?, 1);
+        drop(store);
+        let reopened = WriteStore::open_with_shards(&dir, 2)?;
+        reopened.read(b"k", |v| assert_eq!(v, Some(&b"last"[..])))?;
+        drop(reopened);
+        std::fs::remove_dir_all(dir)
+    }
+    check::<false>(false)?;
+    check::<false>(true)?;
+    check::<true>(false)
+}
+
+#[test]
+fn wal_owner_unwind_fences_the_store() -> io::Result<()> {
+    let dir = std::env::temp_dir().join(format!("nazo-wal-owner-unwind-{}", std::process::id()));
+    let store = std::sync::Arc::new(WriteStore::open_with_shards(&dir, 2)?);
+    let port = CommitPort::new(store.clone())?;
+    let (result, waiting) = port.turn(
+        &mut (),
+        || 1,
+        |_| store.put(b"k", b"before", None),
+        |_, _| Some(Box::new(|_| panic!("interrupted WAL observer"))),
+    );
+    result?;
+    assert!(waiting);
+    drop(port); // Join the failed owner before observing its state.
+    assert!(store.journal.is_failed());
+    assert!(store.put(b"k", b"after", None).is_err());
+    drop(store);
+    let reopened = WriteStore::open_with_shards(&dir, 2)?;
+    reopened.read(b"k", |v| assert_eq!(v, Some(&b"before"[..])))?;
+    drop(reopened);
+    std::fs::remove_dir_all(dir)
+}
+
+#[test]
 fn sync_port_only_confirms_synchronized_tickets() -> io::Result<()> {
     let dir = std::env::temp_dir().join(format!("nazo-sync-port-{}", std::process::id()));
     let store = std::sync::Arc::new(DurableStore::open_with_shards(&dir, 2)?);

@@ -250,6 +250,12 @@ impl Master {
         }
     }
 
+    // The promotion marker is durable before reconfiguration finishes.
+    // Recovery, lookups and monitor resets must select the same primary.
+    fn primary_address(&self) -> &Address {
+        self.promoted_address.as_ref().unwrap_or(&self.node.address)
+    }
+
     fn candidate(&self) -> Option<&Instance> {
         self.replicas
             .values()
@@ -721,20 +727,12 @@ impl Sentinel {
             }
             b"get-master-addr-by-name" if a.len() == 3 => {
                 if let Some(m) = s.masters.get(&text(a.at(2))) {
-                    let addr = m
-                        .failover
-                        .as_ref()
-                        .filter(|f| f.promoted)
-                        .map_or(&m.node.address, |f| &f.target);
+                    let addr = m.primary_address();
                     array(out, 2);
                     resp::bulk(out, Some(addr.announced(&s).as_bytes()));
                     resp::bulk(out, Some(addr.port.to_string().as_bytes()));
                 } else {
-                    out.extend_from_slice(if version == RespVersion::Resp3 {
-                        b"_\r\n"
-                    } else {
-                        b"*-1\r\n"
-                    });
+                    out.extend_from_slice(resp::nil_array(version));
                 }
             }
             b"monitor" if a.len() == 6 => {
@@ -795,10 +793,21 @@ impl Sentinel {
                 }
             }
             b"reset" if a.len() == 3 => {
+                // Ownership is checked by name and incarnation. One new
+                // generation invalidates every matching monitor's old round.
+                let incarnation = match s.next_incarnation() {
+                    Ok(incarnation) => incarnation,
+                    Err(error) => {
+                        resp::error(out, &format!("-ERR {error}"));
+                        return true;
+                    }
+                };
                 let mut count = 0;
                 for (n, m) in &mut s.masters {
                     if crate::commands::scan::config_pattern_matches(a.at(2), n.as_bytes()) {
-                        m.node = Instance::new(m.node.address.clone());
+                        m.incarnation = incarnation;
+                        m.node = Instance::new(m.primary_address().clone());
+                        m.promoted_address = None;
                         m.replicas.clear();
                         m.sentinels.clear();
                         m.failover = None;

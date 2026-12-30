@@ -327,16 +327,23 @@ pub struct Schema {
 
 impl Schema {
     fn dependencies(&self) -> impl Iterator<Item = &[u8]> {
-        let opts = &self.options;
         self.fields
             .iter()
             .filter(|f| !f.options.noindex || f.options.sortable)
-            .map(|f| &f.source)
-            .chain(opts.language_field.iter())
+            .map(|f| f.source.as_slice())
+            .chain(self.metadata_dependencies())
+    }
+    fn metadata_dependencies(&self) -> impl Iterator<Item = &[u8]> {
+        let opts = &self.options;
+        opts.language_field
+            .iter()
             .chain(opts.score_field.iter())
             .chain(opts.payload_field.iter())
             .chain(opts.filter.iter().flat_map(|f| f.properties()))
             .map(Vec::as_slice)
+    }
+    fn has_hash_metadata(&self) -> bool {
+        self.source == DocumentKind::Hash && self.metadata_dependencies().next().is_some()
     }
     fn references(&self, name: &[u8]) -> bool {
         self.dependencies().any(|field| field == name)
@@ -350,6 +357,11 @@ impl DocumentKind {
             [super::ESC, b'j', ..] => Some(Self::Json),
             _ => None,
         }
+    }
+
+    fn matches_live(self, raw: Option<&[u8]>, now_ms: u64) -> io::Result<bool> {
+        let Some(raw) = raw else { return Ok(false) };
+        Ok(Self::physical(raw) == Some(self) && super::hash_value_alive(raw, now_ms)?)
     }
 }
 
@@ -578,14 +590,17 @@ impl Document {
         self.extras.as_ref()?.raw.as_ref()
     }
 
-    fn same_projection(&self, raw: &[u8], sequence: u64) -> io::Result<bool> {
-        // Every recapture gets a new sequence, even for a same-key update.
-        let Some(stored) = &self.extras else {
-            return Ok(self.order == sequence);
+    fn same_projection(&self, raw: &[u8], sequence: u64, schema: &Schema) -> io::Result<bool> {
+        let Some(stored) = self
+            .extras
+            .as_ref()
+            .filter(|stored| stored.raw.is_some() || !stored.fields.is_empty())
+        else {
+            // External plain columns use their sequence as identity. Expiry
+            // can add metadata (including rejection) without a new sequence.
+            return Ok(self.order == sequence
+                && (!schema.has_hash_metadata() || projection::metadata_slot(raw)?.1.is_empty()));
         };
-        if stored.raw.is_none() && stored.fields.is_empty() {
-            return Ok(self.order == sequence);
-        }
         if let Some(previous) = &stored.raw {
             return Ok(previous.as_ref() == raw);
         }
@@ -1534,7 +1549,7 @@ impl SearchIndex {
                 .fields
                 .reserve_exact(columns.len().min(self.schema.fields.len()));
         }
-        for column in columns {
+        for column in &columns {
             let i = column.index;
             if i == projection::METADATA {
                 continue;
@@ -1545,6 +1560,14 @@ impl SearchIndex {
                 for (field, group, count) in groups {
                     if field >= self.schema.fields.len() || count > 8 * 1024 * 1024 {
                         return Err(invalid("ERR invalid projected synonym"));
+                    }
+                    // Synonym groups belong to the captured field, including
+                    // its deadline. Ignore expansions whose source has expired.
+                    if columns
+                        .binary_search_by_key(&field, |c| c.index)
+                        .is_ok_and(|i| columns[i].expires.is_some_and(|at| at < now))
+                    {
+                        continue;
                     }
                     let term = [b"~".as_slice(), group.as_slice()].concat();
                     charge(&mut doc.bytes, count.saturating_mul(term.len() + 64))?;
@@ -1912,23 +1935,14 @@ impl SearchIndex {
                 });
                 Ok(())
             })? {
-                return Ok(false);
+                // Metadata may depend on a timed HASH field absent from the
+                // public schema. Refresh this posting along with its source.
+                return Ok(row.field_deadline.is_some());
             }
             if order::logical_key(row.key).is_none() {
                 return Ok(false);
             }
-            let kind = match self.schema.source {
-                DocumentKind::Hash => {
-                    row.value.first() == Some(&super::ESC)
-                        && row
-                            .value
-                            .get(1)
-                            .is_some_and(|t| matches!(t, b'h' | b'H' | b'e' | b'E'))
-                        && super::hash_value_alive(row.value, now)?
-                }
-                DocumentKind::Json => row.value.starts_with(&[super::ESC, b'j']),
-            };
-            if !kind {
+            if !self.schema.source.matches_live(Some(row.value), now)? {
                 return Ok(false);
             }
             scratch.charge(row.key.len() + 64)?;
@@ -2100,7 +2114,7 @@ impl SearchIndex {
                 }
                 if let Some((identity, doc)) = self.data.docs.get_key_value_mut(source.as_slice())
                     && doc.display(&source) == display
-                    && doc.same_projection(&raw, change.sequence)?
+                    && doc.same_projection(&raw, change.sequence, &self.schema)?
                     && doc.field_deadline().is_none_or(|at| at >= now)
                 {
                     if doc.order != change.sequence

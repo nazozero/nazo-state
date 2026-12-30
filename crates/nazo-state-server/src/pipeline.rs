@@ -69,15 +69,14 @@ pub(super) trait Rows {
         false
     }
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>>;
-    fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()>;
+    /// Report a logical write, including a replacement cleared by a native overlay.
+    /// Keep and deletion of a missing row leave the current edit untouched.
+    fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> bool;
     #[cfg(not(feature = "search"))]
-    fn delete_retained(&mut self, index: usize) -> io::Result<()> {
+    fn delete_retained(&mut self, index: usize) -> bool {
         self.set(index, Change::Delete)
     }
-    fn byte_edit(&mut self, index: usize, edit: nazo_state::ByteEdit) -> io::Result<()> {
-        let change = edit.into_change(self.entry(index))?;
-        self.set(index, change)
-    }
+    fn patch(&mut self, index: usize, patch: nazo_state::BytePatch) -> io::Result<bool>;
     fn put_object(
         &mut self,
         index: usize,
@@ -85,18 +84,19 @@ pub(super) trait Rows {
         expires_at: Option<Instant>,
         no_evict: bool,
     ) -> io::Result<()>;
-    fn apply_edit(&mut self, index: usize, edit: nazo_state::TransactionEdit) -> io::Result<()> {
+    fn apply_edit(&mut self, index: usize, edit: nazo_state::TransactionEdit) -> io::Result<bool> {
         use nazo_state::TransactionEdit;
-        match edit {
+        let changed = match edit {
             TransactionEdit::ContainerDelta(_) => {
                 return Err(io::Error::other("container effect requires storage scope"));
             }
-            TransactionEdit::Value(change) => self.set(index, change)?,
+            TransactionEdit::Value(change) => self.set(index, change),
             TransactionEdit::Patch { patch, access } => {
-                self.byte_edit(index, nazo_state::ByteEdit::Patch(patch))?;
+                let changed = self.patch(index, patch)?;
                 if !matches!(access, nazo_state::AccessMetadata::Preserve) {
                     self.set_access(index, access)?;
                 }
+                changed
             }
             TransactionEdit::Put {
                 value,
@@ -108,18 +108,33 @@ pub(super) trait Rows {
                 if !matches!(access, nazo_state::AccessMetadata::Preserve) {
                     self.set_access(index, access)?;
                 }
+                true
             }
             TransactionEdit::Metadata {
                 expires_at,
                 no_evict,
-            } => self.metadata(index, expires_at, no_evict)?,
-            TransactionEdit::Touch => self.touch(index)?,
-            TransactionEdit::Expiration(at) => self.expire(index, at)?,
+            } => {
+                self.metadata(index, expires_at, no_evict)?;
+                true
+            }
+            TransactionEdit::Touch => {
+                let live = self.entry(index).is_some();
+                self.touch(index, live);
+                live
+            }
+            TransactionEdit::Expiration(at) => {
+                let live = self.entry(index).is_some();
+                if live {
+                    self.expire_live(index, at);
+                }
+                live
+            }
             TransactionEdit::Representation { value, expires_at } => {
                 self.representation(index, value, expires_at)?;
+                false
             }
-        }
-        Ok(())
+        };
+        Ok(changed)
     }
     fn metadata(
         &mut self,
@@ -127,8 +142,8 @@ pub(super) trait Rows {
         expires_at: Option<Instant>,
         no_evict: bool,
     ) -> io::Result<()>;
-    fn touch(&mut self, index: usize) -> io::Result<()>;
-    fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()>;
+    fn touch(&mut self, index: usize, live: bool);
+    fn expire_live(&mut self, index: usize, at: Option<Instant>);
     fn representation(
         &mut self,
         index: usize,
@@ -534,10 +549,8 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
                 }
                 continue;
             }
-            let changed = batch.entry(index).is_some();
-            count += usize::from(changed);
-            batch.set(index, Change::Delete)?;
-            if changed {
+            if batch.set(index, Change::Delete) {
+                count += 1;
                 #[cfg(feature = "replication")]
                 self.record(_key);
             }
@@ -615,10 +628,7 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
         let index = self.public_access_index(key)?;
         let mut batch = self.batch.borrow_mut();
         let (change, result) = update(self.observe(batch.entry(index)));
-        let changed = !matches!(change, Change::Keep)
-            && (!matches!(change, Change::Delete) || batch.entry(index).is_some());
-        batch.set(index, change)?;
-        if changed {
+        if batch.set(index, change) {
             self.access_changed(&mut **batch, index)?;
             #[cfg(feature = "replication")]
             self.record(key);
@@ -640,30 +650,28 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
         index: usize,
         edit: nazo_state::TransactionEdit,
     ) -> io::Result<()> {
-        use nazo_state::TransactionEdit;
-        let changed = match &edit {
-            TransactionEdit::Value(Change::Keep) | TransactionEdit::Representation { .. } => false,
-            TransactionEdit::Value(Change::Put { .. }) | TransactionEdit::Put { .. } => true,
-            TransactionEdit::Patch { patch, .. } => !patch.is_empty(),
-            #[cfg(not(feature = "search"))]
-            TransactionEdit::Value(Change::Delete)
+        // An explicit access word already describes the completed write.
+        // Refreshing it here would discard the age supplied by RESTORE.
+        let explicit_access = matches!(
+            &edit,
+            nazo_state::TransactionEdit::Put { access, .. }
+                if !matches!(access, nazo_state::AccessMetadata::Preserve)
+        );
+        #[cfg(feature = "search")]
+        let changed = rows.apply_edit(index, edit)?;
+        #[cfg(not(feature = "search"))]
+        let changed = match edit {
+            nazo_state::TransactionEdit::Value(Change::Delete)
                 if nazo_state::native::catalog::search_metadata(_key) =>
             {
-                rows.entry(index).is_some() || rows.observed_lookup(_key).1
-            }
-            _ => rows.entry(index).is_some(),
-        };
-        match edit {
-            #[cfg(not(feature = "search"))]
-            TransactionEdit::Value(Change::Delete)
-                if nazo_state::native::catalog::search_metadata(_key) =>
-            {
-                rows.delete_retained(index)?;
+                rows.delete_retained(index)
             }
             edit => rows.apply_edit(index, edit)?,
-        }
+        };
         if changed {
-            self.access_changed(rows, index)?;
+            if !explicit_access {
+                self.access_changed(rows, index)?;
+            }
             #[cfg(feature = "replication")]
             self.record(_key);
         }
@@ -1167,18 +1175,18 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
             keys: self.keys,
             at: self.at,
         };
+        let mut snapshot = nazo_state::native::search::order::Snapshot::new(now, None);
         rows.visit(&mut |key, value| {
             let deadline = read.entry(key).and_then(|row| row.expires_at);
-            let value = nazo_state::native::search::order::snapshot_value(key, value, |source| {
-                read.entry(source).map(|row| row.value)
-            })?;
+            let (value, field_deadline) =
+                snapshot.value(key, value, |source| read.entry(source).map(|row| row.value))?;
             visit(
                 0,
                 Some(IndexDocument {
                     key,
                     value: &value,
                     deadline,
-                    field_deadline: nazo_state::native::hash_field_deadline(&value, now)?,
+                    field_deadline,
                 }),
             )?;
             Ok(())
@@ -1234,10 +1242,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
     ) -> io::Result<R> {
         self.public_keys(keys)?;
-        self.commit_raw(keys, |rows| {
-            let (edits, result) = run(rows)?;
-            Ok((edits, result))
-        })
+        self.commit_raw(keys, run)
     }
 
     fn commit_lookup<R>(
@@ -1440,13 +1445,10 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         let (edit, result) = prepare(row)?;
         #[cfg(not(feature = "search"))]
         nazo_state::native::catalog::bytes(present, key, row, &edit)?;
-        let changed = match &edit {
-            nazo_state::ByteEdit::Value(Change::Keep) => false,
-            nazo_state::ByteEdit::Value(Change::Delete) => rows.entry(index).is_some(),
-            nazo_state::ByteEdit::Value(Change::Put { .. }) => true,
-            nazo_state::ByteEdit::Patch(patch) => !patch.is_empty(),
+        let changed = match edit {
+            nazo_state::ByteEdit::Value(change) => rows.set(index, change),
+            nazo_state::ByteEdit::Patch(patch) => rows.patch(index, patch)?,
         };
-        rows.byte_edit(index, edit)?;
         if changed {
             self.access_changed(&mut **rows, index)?;
             #[cfg(feature = "replication")]
@@ -1535,7 +1537,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         for (index, (_key, value)) in indexes.into_iter().zip(entries) {
             self.track_access(&mut **batch, index)?;
             self.observe(batch.entry(index));
-            batch.set(index, Change::set(value.to_vec()))?;
+            batch.set(index, Change::set(value.to_vec()));
             self.access_changed(&mut **batch, index)?;
             #[cfg(feature = "replication")]
             self.record(_key);
@@ -1582,7 +1584,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
             .observe(batch.entry(index))
             .is_some_and(|e| accept(e.expires_at))
         {
-            batch.expire(index, at)?;
+            batch.expire_live(index, at);
             self.access_changed(&mut **batch, index)?;
             #[cfg(feature = "replication")]
             self.record(key);
@@ -1598,7 +1600,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         if crate::engine::string_bulk(out, entry.map(|e| e.value))
             && entry.is_some_and(|e| at.is_some() || e.expires_at.is_some())
         {
-            batch.expire(index, at)?;
+            batch.expire_live(index, at);
             self.access_changed(&mut **batch, index)?;
             #[cfg(feature = "replication")]
             self.record(key);

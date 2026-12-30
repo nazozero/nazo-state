@@ -259,6 +259,41 @@ fn mixed_native_config_is_visible_to_following_exec_children() {
             );
 
             ask(&mut c, &[b"DEL", b"bitmap"], b":1\r\n");
+
+            // A zero/nonzero transition switches allocation accounting. Both
+            // the declared-key and whole-store EXEC paths already own rows.
+            for scoped in [false, true] {
+                for limit in [b"104857600".as_slice(), b"0"] {
+                    let set: &[&[u8]] = &[
+                        b"CONFIG",
+                        b"SET",
+                        b"maxmemory-policy",
+                        b"noeviction",
+                        b"MaxMemory",
+                        limit,
+                    ];
+                    let commands: &[&[&[u8]]] = &[
+                        set,
+                        &[b"SET", b"key", limit],
+                        &[b"CONFIG", b"GET", b"maxmemory"],
+                        &[b"DBSIZE"],
+                    ];
+                    let commands = if scoped { commands } else { &commands[..3] };
+                    let mut expected =
+                        format!("*{}\r\n+OK\r\n+OK\r\n", commands.len()).into_bytes();
+                    expected.extend_from_slice(config_get);
+                    expected.extend_from_slice(b"$9\r\nmaxmemory\r\n");
+                    crate::resp::bulk(&mut expected, Some(limit));
+                    if scoped {
+                        expected.extend_from_slice(b":1\r\n");
+                    }
+                    assert_eq!(transaction(&mut c, commands), expected);
+                    let mut value = Vec::new();
+                    crate::resp::bulk(&mut value, Some(limit));
+                    ask(&mut c, &[b"GET", b"key"], &value);
+                }
+            }
+            ask(&mut c, &[b"DEL", b"key"], b":1\r\n");
         }
     }
     let (send, receive) = std::sync::mpsc::sync_channel(1);

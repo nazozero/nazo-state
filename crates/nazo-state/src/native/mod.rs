@@ -777,7 +777,8 @@ fn observed_transaction_scope<B: NativeBackend + ?Sized, R>(
     })
 }
 
-// In-place patches register in finish_patch. A replacement can add the first field deadline.
+// In-place patches register in finish_patch. A replacement can add the first
+// field deadline or the first stream producer.
 #[inline]
 fn finish_byte_edit(
     db: &impl NativeBackend,
@@ -786,7 +787,7 @@ fn finish_byte_edit(
     edit: crate::ByteEdit,
     expired: bool,
 ) -> crate::ByteEdit {
-    if matches!(intent, WriteIntent::HashFields(_))
+    if matches!(intent, WriteIntent::HashFields(_) | WriteIntent::All)
         && let crate::ByteEdit::Value(Change::Put { value, .. }) = &edit
         && has_subexpiry(value)
     {

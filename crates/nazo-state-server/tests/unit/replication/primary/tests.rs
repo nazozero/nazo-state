@@ -168,7 +168,7 @@ fn sockets() -> (TcpStream, TcpStream) {
 
 fn full_attach(
     primary: &Arc<Primary>,
-    db: &Memory,
+    db: &impl Engine,
     socket: &TcpStream,
     rdb_only: bool,
     record: Arc<crate::client::Record>,
@@ -196,6 +196,92 @@ fn await_closed(record: &crate::client::Record) {
         record.closed.load(Ordering::Acquire),
         "worker did not release its client"
     );
+}
+
+// Insert a host publication after attach's preflight, before the snapshot
+// acquires storage. The existing key observer sees the real publication.
+struct LateWrite {
+    store: Memory,
+    key: &'static [u8],
+}
+impl Engine for LateWrite {
+    const ATOMIC_COMMANDS: bool = true;
+
+    fn command_scope<R>(
+        &self,
+        run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
+    ) -> io::Result<R> {
+        Engine::put(&self.store, self.key, b"[[],[],[],1]", None)?;
+        Engine::command_scope(&self.store, run)
+    }
+
+    fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        Engine::get(&self.store, key, read)
+    }
+    crate::test_engine::forward_mutations_and_reads!(store);
+}
+
+#[test]
+fn full_sync_publishes_late_writes_even_if_the_snapshot_codec_fails() {
+    for codec_error in [false, true] {
+        let primary = Arc::new(Primary::default());
+        let db = LateWrite {
+            store: Memory::new(1),
+            key: b"late",
+        };
+        if codec_error {
+            // Service-private metadata cannot be emitted as a logical key.
+            Engine::put(&db.store, b"\xffprivate", b"opaque", None).unwrap();
+        }
+        primary.enable(&db.store).unwrap();
+        let (id, before) = primary.failover_cursor(&db.store);
+        drop(registered(&primary, 99));
+        let (local, mut remote) = sockets();
+        let record = crate::client::Record::new(100);
+        let result = full_attach(&primary, &db, &local, true, record);
+        let history = primary.state.lock().unwrap();
+        assert_eq!(history.id, id);
+        assert!(history.offset > before);
+        assert_eq!(primary.offset(), history.offset);
+        assert_eq!(primary.acked(73), 1);
+        if codec_error {
+            assert_eq!(
+                result.unwrap_err().to_string(),
+                "unsupported service metadata in replication snapshot"
+            );
+        } else {
+            result.unwrap();
+            let mut initial = Vec::new();
+            remote.read_to_end(&mut initial).unwrap();
+            assert!(
+                initial.starts_with(format!("+FULLRESYNC {id} {}\r\n", history.offset).as_bytes())
+            );
+        }
+    }
+}
+
+#[test]
+fn full_sync_invalidates_old_history_on_an_unrepresentable_late_write() {
+    let primary = Arc::new(Primary::default());
+    let db = LateWrite {
+        store: Memory::new(1),
+        key: nazo_state::native::catalog::SEARCH,
+    };
+    primary.enable(&db.store).unwrap();
+    Engine::put(&db.store, b"seed", b"accepted", None).unwrap();
+    let (id, before) = primary.failover_cursor(&db.store);
+    assert!(before > 0);
+    drop(registered(&primary, 99));
+    let (local, _remote) = sockets();
+    let record = crate::client::Record::new(100);
+    let error = full_attach(&primary, &db, &local, true, record).unwrap_err();
+    assert_eq!(error.to_string(), "unjournaled Search catalog publication");
+    let history = primary.state.lock().unwrap();
+    assert_ne!(history.id, id);
+    assert_eq!(primary.identity(), history.id);
+    assert_eq!((history.offset, primary.offset()), (0, 0));
+    assert!(history.backlog.is_empty());
+    assert_eq!(primary.acked(73), 0);
 }
 
 #[test]

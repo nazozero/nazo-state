@@ -159,16 +159,25 @@ impl<const SYNC: bool> Committer<SYNC> {
         });
     }
 }
-pub(crate) fn capture<R>(id: usize, run: impl FnOnce() -> R) -> (R, Cut) {
+pub(crate) fn capture<R>(
+    id: usize,
+    run: impl FnOnce() -> R,
+    on_unwind: impl FnOnce(u64),
+) -> (R, Cut) {
     assert_eq!(ACTIVE.get(), 0);
     let _reset = std::mem::DropGuard::new((), |()| {
         ACTIVE.set(0);
-        CUT.set(Cut::EMPTY);
+        let cut = CUT.replace(Cut::EMPTY);
+        // A completed turn took its cut. An unwinding turn has no caller
+        // left to submit any frames that were already admitted.
+        if cut.ticket != 0 {
+            on_unwind(cut.ticket);
+        }
     });
     lanes::collect();
     ACTIVE.set(id);
     let result = run();
-    (result, CUT.get())
+    (result, CUT.replace(Cut::EMPTY))
 }
 
 // A queued reply transfers responsibility for the admitted prefix to the
@@ -291,9 +300,17 @@ impl<const SYNC: bool> Committer<SYNC> {
     }
 
     pub(crate) fn fence(&self) {
-        let _state = self.state.lock();
+        self.fence_locked(self.state.lock());
+    }
+
+    #[cold]
+    fn fence_locked(&self, mut state: parking_lot::MutexGuard<'_, State>) {
         self.failed.store(true, Ordering::Release);
+        self.release_bytes(&mut state);
+        let pending = std::mem::take(&mut state.pending);
+        drop(state);
         self.ready.notify_all();
+        drop(pending);
     }
     pub(crate) fn is_failed(&self) -> bool {
         self.failed.load(Ordering::Acquire)
@@ -648,7 +665,12 @@ impl<const SYNC: bool> Committer<SYNC> {
         Ok(state)
     }
 
+    /// A TCP barrier can precede the reactor's submission of this ticket.
     pub(crate) fn sync_through(&self, ticket: u64) -> io::Result<()> {
+        self.complete_visible(ticket, None)?;
+        if SYNC {
+            return Ok(());
+        }
         let state = self.state.lock();
         self.healthy()?;
         if ticket != 0 && state.durable >= ticket {
@@ -719,7 +741,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         })
     }
 
-    fn healthy(&self) -> io::Result<()> {
+    pub(crate) fn healthy(&self) -> io::Result<()> {
         if self.is_failed() {
             Err(io::Error::other(
                 "journal commit failed; close and reopen the store",
@@ -752,7 +774,7 @@ struct Leadership<'a, const SYNC: bool> {
 }
 
 impl<const SYNC: bool> Leadership<'_, SYNC> {
-    fn finish<T>(self, result: io::Result<T>, completed: Option<u64>) -> io::Result<T> {
+    fn finish(self, result: io::Result<()>, completed: Option<u64>) -> io::Result<()> {
         self.finish_batch(result, completed, Vec::new())
     }
 
@@ -775,18 +797,20 @@ impl<const SYNC: bool> Leadership<'_, SYNC> {
         }
     }
 
-    fn finish_batch<T>(
+    fn finish_batch(
         mut self,
-        result: io::Result<T>,
+        result: io::Result<()>,
         completed: Option<u64>,
         mut batch: Vec<Payload>,
-    ) -> io::Result<T> {
+    ) -> io::Result<()> {
         let mut state = self.owner.state.lock();
-        let failed = result.is_err() || self.owner.is_failed();
-        if failed {
-            self.owner.failed.store(true, Ordering::Release);
-            state.pending.clear();
-        } else if let Some(completed) = completed {
+        self.release(&mut state, &mut batch);
+        // Keep the I/O error, or report a concurrent fence before publishing success.
+        if let Err(error) = result.and_then(|()| self.owner.healthy()) {
+            self.owner.fence_locked(state);
+            return Err(error);
+        }
+        if let Some(completed) = completed {
             state.completed = completed;
             self.owner
                 .ingress
@@ -805,26 +829,18 @@ impl<const SYNC: bool> Leadership<'_, SYNC> {
                     .store(state.durable, Ordering::Release);
             }
         }
-        self.release(&mut state, &mut batch);
         drop(state);
         self.owner.ready.notify_all();
-        if failed {
-            result.and_then(|_| self.owner.healthy().map(|()| unreachable!()))
-        } else {
-            result
-        }
+        Ok(())
     }
 }
 
 impl<const SYNC: bool> Drop for Leadership<'_, SYNC> {
     fn drop(&mut self) {
         if let Some(journal) = self.journal.take() {
-            self.owner.failed.store(true, Ordering::Release);
             let mut state = self.owner.state.lock();
-            state.pending.clear();
             state.journal = Some(journal);
-            drop(state);
-            self.owner.ready.notify_all();
+            self.owner.fence_locked(state);
         }
     }
 }
@@ -873,10 +889,9 @@ impl<'a, const SYNC: bool> SyncGuard<'a, SYNC> {
     fn finish(mut self, result: io::Result<()>, through: u64) -> io::Result<()> {
         let outcome = {
             let mut state = self.owner.state.lock();
-            if result.is_err() || self.owner.is_failed() {
-                self.owner.failed.store(true, Ordering::Release);
-                state.pending.clear();
-                result.and_then(|()| self.owner.healthy())
+            if let Err(error) = result.and_then(|()| self.owner.healthy()) {
+                self.owner.fence_locked(state);
+                Err(error)
             } else {
                 state.durable = state.durable.max(through);
                 if SYNC {
@@ -900,11 +915,7 @@ impl<'a, const SYNC: bool> SyncGuard<'a, SYNC> {
 impl<const SYNC: bool> Drop for SyncGuard<'_, SYNC> {
     fn drop(&mut self) {
         if let Some(gate) = self.gate.take() {
-            {
-                let mut state = self.owner.state.lock();
-                self.owner.failed.store(true, Ordering::Release);
-                state.pending.clear();
-            }
+            self.owner.fence();
             drop(gate);
         }
     }

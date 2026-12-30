@@ -35,14 +35,17 @@ impl ByteStore {
         shard: usize,
         hash: u64,
         key: &[u8],
-        now: Instant,
+        fixed: Option<Instant>,
     ) -> io::Result<()> {
+        // Replay pins a single observation time. Live promotion rechecks the
+        // current deadline after decoding without holding the shard guard.
+        let expired = |at| at <= fixed.unwrap_or_else(Instant::now);
         let raw_opt = {
             let table = self.shards[shard].table.read();
             let Some(bucket) = table.find(hash, key) else {
                 return Ok(());
             };
-            if table.set_deadline_at(bucket).is_some_and(|at| at <= now) {
+            if table.set_deadline_at(bucket).is_some_and(expired) {
                 return Ok(());
             }
             if table.resident_vector(bucket).is_some() {
@@ -63,7 +66,7 @@ impl ByteStore {
                 if table.resident_vector(bucket).is_some() {
                     return Ok(());
                 }
-                if table.set_deadline_at(bucket).is_some_and(|t| t <= now) {
+                if table.set_deadline_at(bucket).is_some_and(expired) {
                     return Ok(());
                 }
                 let entry = table.physical_entry(bucket);
@@ -84,14 +87,15 @@ impl ByteStore {
         missing: Option<R>,
         read: impl FnOnce(&NativeVector) -> io::Result<R>,
     ) -> io::Result<Option<R>> {
-        let (hash, shard) = self.write_route(key);
-        let now = Instant::now();
-        let mut table = self.shards[shard].table.read();
         loop {
+            let (hash, table) = self.entry_guard(key);
             let Some(bucket) = table.find(hash, key) else {
                 return Ok(missing);
             };
-            if table.set_deadline_at(bucket).is_some_and(|at| at <= now) {
+            if table
+                .set_deadline_at(bucket)
+                .is_some_and(|at| at <= Instant::now())
+            {
                 return Ok(missing);
             }
             if let Some(rv) = table.resident_vector(bucket) {
@@ -105,8 +109,7 @@ impl ByteStore {
                 ));
             }
             drop(table);
-            self.promote_canonical_if_needed(shard, hash, key, now)?;
-            table = self.shards[shard].table.read();
+            self.promote_canonical_if_needed(self.shard_id(hash), hash, key, None)?;
         }
     }
 
@@ -157,7 +160,7 @@ impl ByteStore {
                 }
             }
         }
-        self.promote_canonical_if_needed(shard, hash, key, Instant::now())?;
+        self.promote_canonical_if_needed(shard, hash, key, None)?;
         // Key lifecycle changes, image invalidation and WATCH publication
         // require the exclusive guard. Recheck the current binding under it.
         let _retired;
@@ -253,14 +256,18 @@ impl ByteStore {
         edit: impl FnOnce(&NativeVector, Option<Instant>, bool) -> io::Result<usize>,
     ) -> io::Result<Option<bool>> {
         let (hash, shard) = self.write_route(key);
-        let now = Instant::now();
-        self.promote_canonical_if_needed(shard, hash, key, now)?;
+        self.promote_canonical_if_needed(shard, hash, key, None)?;
         let _retired;
+        #[cfg(test)]
+        super::tests::before_entry_lock();
         let mut table = self.shards[shard].table.write();
         let Some(bucket) = table.find(hash, key) else {
             return Ok(Some(false));
         };
-        if table.set_deadline_at(bucket).is_some_and(|at| at <= now) {
+        if table
+            .set_deadline_at(bucket)
+            .is_some_and(|at| at <= Instant::now())
+        {
             _retired = self.reclaim_expired_locked(&mut table, key, bucket);
             return Ok(Some(false));
         }
@@ -337,7 +344,7 @@ impl ByteStore {
         let (hash, shard) = self.write_route(key);
         // The entire replay shares a clock sample. A later Renew can still
         // depend on a copied image whose deadline passed during open.
-        self.promote_canonical_if_needed(shard, hash, key, mono)?;
+        self.promote_canonical_if_needed(shard, hash, key, Some(mono))?;
         let mut table = self.shards[shard].table.write();
         match op {
             1 => {

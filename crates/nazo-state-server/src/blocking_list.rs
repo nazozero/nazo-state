@@ -632,14 +632,6 @@ impl Block {
         Ok(())
     }
 
-    fn timeout_reply(version: RespVersion, out: &mut Vec<u8>) {
-        out.extend_from_slice(if version == RespVersion::Resp2 {
-            b"*-1\r\n"
-        } else {
-            b"_\r\n"
-        });
-    }
-
     pub(super) fn poll(
         &mut self,
         db: &impl Engine,
@@ -650,7 +642,7 @@ impl Block {
         let parked = self.attempted;
         self.attempted = true;
         if parked && self.deadline.is_some_and(|at| at <= now) {
-            Self::timeout_reply(v, out);
+            out.extend_from_slice(resp::nil_array(v));
             return Ok(true);
         }
         // Readiness subscriptions and declared-key capture are bookkeeping,
@@ -700,7 +692,7 @@ impl Block {
             Ok(None) if self.deadline.is_some_and(|at| at <= Instant::now()) => {
                 // A direct blocking command times out as a null array even
                 // when its first lookup used the entire timeout budget.
-                Self::timeout_reply(v, out);
+                out.extend_from_slice(resp::nil_array(v));
                 Ok(true)
             }
             Ok(None) => Ok(false),
@@ -942,10 +934,9 @@ impl Action {
     }
 
     fn immediate_empty(&self, v: RespVersion, out: &mut Vec<u8>) {
-        out.extend_from_slice(match (v, self) {
-            (RespVersion::Resp3, _) => b"_\r\n",
-            (_, Action::Move { batch: None, .. }) => b"$-1\r\n",
-            _ => b"*-1\r\n",
+        out.extend_from_slice(match self {
+            Action::Move { batch: None, .. } => resp::nil(v),
+            _ => resp::nil_array(v),
         });
     }
 

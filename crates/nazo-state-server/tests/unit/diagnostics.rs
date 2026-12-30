@@ -142,6 +142,36 @@ fn calls_include_untracked_intervals_without_reconstructing_latency() {
 }
 
 #[test]
+fn config_and_hotkeys_publish_independent_observation_flags() {
+    let stats = Stats::default();
+    let phase = std::sync::Barrier::new(2);
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            for round in 0..64 {
+                phase.wait();
+                stats.set_hot_active(round % 2 == 0);
+                phase.wait();
+            }
+        });
+        let mut observed = Vec::new();
+        for round in 0..64 {
+            phase.wait();
+            stats.configure(Options {
+                tracking: round % 4 < 2,
+                slow_us: -1,
+                ..Options::default()
+            });
+            phase.wait();
+            observed.push(stats.obs_flags());
+        }
+        for (round, flags) in observed.into_iter().enumerate() {
+            assert_eq!(flags & OBS_TRACKING != 0, round % 4 < 2);
+            assert_eq!(flags & OBS_HOT_ACTIVE != 0, round % 2 == 0);
+        }
+    });
+}
+
+#[test]
 fn short_observations_still_honor_slowlog_events_and_hotkeys() {
     let client = Record::new(1);
     let args = Args::Borrowed(&[b"GET", b"key"]);
@@ -262,6 +292,38 @@ fn embedded_observer_lends_one_owner_and_restores_it_on_unwind() {
 }
 
 #[test]
+fn inline_timers_keep_fast_and_native_counters_separate_across_reset() {
+    let stats = Arc::new(Stats::default());
+    stats.configure(Options {
+        tracking: true,
+        slow_us: -1,
+        ..Options::default()
+    });
+    let client = Record::new(1);
+    let fast = Args::Borrowed(&[b"GET", b"k"]);
+    let native = Args::Borrowed(&[b"HGET", b"k", b"f"]);
+    let id = crate::commands::metadata::resolve(native).unwrap().0;
+    let shard = stats.current_thread_shard();
+    for _ in 0..2 {
+        let get = crate::engine::FastCmd::Get;
+        let flags = stats.obs_flags();
+        let error = b"-ERR test\r\n";
+        stats.record_fast_ticks(get, 1, flags, 2, fast, &[], 7, &client, None, shard);
+        stats.record_extra_ticks(id, 1, flags, 2, native, &[], 7, &client, None, shard);
+        stats.record_fast_nanos(get, 1_000, fast, error, 0, &client, None);
+        stats.record_extra_nanos(id, 1_000, native, error, 0, &client, None);
+        for command in ["get", "hget"] {
+            let rows = stats.totals(true, |name| name == command);
+            let count = &rows[0].1;
+            assert_eq!((count.calls, count.failures), (2, 1), "{command}");
+            assert_eq!(count.histogram[0], 2);
+        }
+        stats.reset();
+        assert!(stats.totals(true, |_| true).is_empty());
+    }
+}
+
+#[test]
 fn slow_command_refreshes_turn_cpu_sample_for_subsequent_commands() {
     let stats = Arc::new(Stats::default());
     let client = Record::new(1);
@@ -299,7 +361,10 @@ fn slow_command_refreshes_turn_cpu_sample_for_subsequent_commands() {
 #[test]
 fn info_section_combinations_append_in_protocol_order() {
     let diagnostics = Stats::default();
-    diagnostics.tracking.store(true, Relaxed);
+    diagnostics.configure(Options {
+        tracking: true,
+        ..Options::default()
+    });
     for mask in 0..8 {
         let stats = mask & 1 != 0;
         let commands = mask & 2 != 0;

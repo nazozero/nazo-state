@@ -278,11 +278,7 @@ pub(super) fn execute(
                     int(out, number as i64);
                 }
             } else {
-                out.extend_from_slice(if v == RespVersion::Resp3 {
-                    b"_\r\n"
-                } else {
-                    b"*-1\r\n"
-                });
+                out.extend_from_slice(resp::nil_array(v));
             }
         }
         b"VRANGE" if n == 4 || n == 5 => {

@@ -465,6 +465,12 @@ pub fn numeric_line(buf: &mut [u8; 24], marker: u8, value: i64) -> &[u8] {
 pub fn array_size<V: AsRef<[u8]> + ?Sized>(values: &[Option<&V>]) -> Result<usize, &'static str> {
     array_size_version(values, crate::resp_codec::RespVersion::Resp2)
 }
+pub fn nil_array(version: crate::resp_codec::RespVersion) -> &'static [u8] {
+    match version {
+        crate::resp_codec::RespVersion::Resp2 => b"*-1\r\n",
+        crate::resp_codec::RespVersion::Resp3 => b"_\r\n",
+    }
+}
 pub fn nil(version: crate::resp_codec::RespVersion) -> &'static [u8] {
     if version == crate::resp_codec::RespVersion::Resp3 {
         b"_\r\n"

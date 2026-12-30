@@ -156,6 +156,44 @@ fn bitmap_conversion_and_noop_writes_preserve_length_type_and_deadline() -> io::
 }
 
 #[test]
+fn bitfield_set_honors_overflow_and_returns_the_previous_value() -> io::Result<()> {
+    use BitAction::{Get, Increment, Set};
+    use BitOverflow::{Fail, Saturate, Wrap};
+
+    for sparse in [false, true] {
+        let store = ByteStore::new(1);
+        store.set_bitmap_default_roaring(sparse);
+        let native = Native::new(&store);
+        for (signed, action, overflow, reply, stored) in [
+            (false, Set(17), Fail, None, 3),
+            (false, Set(17), Saturate, Some(3), 15),
+            (false, Set(-3), Saturate, Some(3), 15),
+            (false, Increment(-6), Saturate, Some(0), 0),
+            (true, Set(-9), Fail, None, 3),
+            (true, Set(-9), Saturate, Some(3), -8),
+            (true, Set(9), Saturate, Some(3), 7),
+            (true, Set(9), Wrap, Some(3), -7),
+        ] {
+            let field = |action, overflow| BitField {
+                signed,
+                width: 4,
+                offset: 6,
+                action,
+                overflow,
+            };
+            let operations = [
+                field(Set(3), Wrap),
+                field(action, overflow),
+                field(Get, Wrap),
+            ];
+            let result = native.bitfields(b"b", &operations, 2)?;
+            assert_eq!(result[1..], [reply, Some(stored)]);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn bitfield_failure_extends_both_encodings_and_preserves_ordered_reads() -> io::Result<()> {
     let store = ByteStore::new(1);
     let native = Native::new(&store);

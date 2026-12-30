@@ -1,6 +1,6 @@
 //! The same test module and progress hook are used on parent and candidate.
 use super::{Cluster, State, owns};
-use crate::cluster::support::node;
+use crate::cluster::support::{node, words};
 use crate::{
     engine::{Engine, Memory},
     resp::Args,
@@ -90,12 +90,7 @@ impl Fixture {
         let voters = [first.id.clone(), second.id.clone()];
         // Automatic progress runs through the production service admission
         // registry. Parent and candidate use the same real runtime binding.
-        let (store, waiters) = runtime::bind(
-            Memory::new(4),
-            ([127, 0, 0, 1], 0).into(),
-            Default::default(),
-        )
-        .unwrap();
+        let (store, waiters) = runtime::bind(Memory::new(4), ([127, 0, 0, 1], 0).into()).unwrap();
         assert!(waiters.cluster.is_none());
         let cluster = Arc::new(Cluster {
             links: Default::default(),
@@ -161,26 +156,20 @@ impl Fixture {
         std::fs::read(&self.cluster().file).unwrap()
     }
 
-    fn command(&self, arguments: &[&[u8]]) {
-        let mut bytes = Vec::new();
-        let mut spans = Vec::new();
-        for argument in arguments {
-            let start = bytes.len();
-            bytes.extend_from_slice(argument);
-            spans.push((start, bytes.len()));
-        }
+    fn reply(&self, arguments: &[&[u8]]) -> io::Result<Vec<u8>> {
+        let (bytes, spans) = words(arguments);
         let mut out = Vec::new();
-        assert!(
-            self.cluster()
-                .command(
-                    &*self.store,
-                    Args::from_spans(&bytes, &spans),
-                    RespVersion::Resp2,
-                    &mut out,
-                )
-                .unwrap()
-        );
-        assert_eq!(out, b"+OK\r\n");
+        assert!(self.cluster().command(
+            &*self.store,
+            Args::from_spans(&bytes, &spans),
+            RespVersion::Resp2,
+            &mut out,
+        )?);
+        Ok(out)
+    }
+
+    fn command(&self, arguments: &[&[u8]]) {
+        assert_eq!(self.reply(arguments).unwrap(), b"+OK\r\n");
     }
 
     fn failover(&self, mode: &[u8]) -> u64 {
@@ -324,6 +313,84 @@ impl Drop for Fixture {
         self.waiters.follower.configure(None).unwrap();
         std::fs::remove_dir_all(&self.directory).unwrap();
     }
+}
+
+#[test]
+fn replicate_discards_the_previous_primary_pause_only_on_success() {
+    let fixture = Fixture::new();
+    fixture.command(&[b"CLUSTER", b"FAILOVER"]);
+    let target = &fixture.voters[0];
+    let deadline = {
+        let mut state = fixture.cluster().state.lock().unwrap();
+        // Keep the receiver from connecting to another local test server.
+        state.nodes.get_mut(target).unwrap().address.set_port(0);
+        let manual = state.manual.as_mut().unwrap();
+        manual.master_offset = Some(37);
+        manual.deadline
+    };
+    let image = fixture.image();
+    assert!(
+        fixture
+            .reply(&[b"CLUSTER", b"REPLICATE", b"unknown"])
+            .unwrap()
+            .starts_with(b"-ERR ")
+    );
+    assert!(
+        fixture
+            .reply(&[b"CLUSTER", b"FAILOVER", b"unknown"])
+            .unwrap()
+            .starts_with(b"-ERR ")
+    );
+    {
+        let state = fixture.cluster().state.lock().unwrap();
+        assert_eq!(state.own.master.as_ref(), Some(&fixture.master));
+        let manual = state.manual.as_ref().unwrap();
+        assert_eq!(
+            (manual.deadline, manual.master_offset),
+            (deadline, Some(37))
+        );
+    }
+    assert_eq!(fixture.image(), image);
+
+    fixture.command(&[b"CLUSTER", b"REPLICATE", target.as_bytes()]);
+    let state = fixture.cluster().state.lock().unwrap();
+    assert_eq!(state.own.master.as_ref(), Some(target));
+    assert!(state.manual.is_none());
+    assert!(state.election.is_none());
+}
+
+#[test]
+fn replicate_fences_published_routing_if_the_receiver_cannot_start() {
+    let fixture = Fixture::new();
+    let target = &fixture.voters[0];
+    let error = crate::replication::follower::with_rejected_transport(|| {
+        fixture.reply(&[b"CLUSTER", b"REPLICATE", target.as_bytes()])
+    })
+    .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("injected replica transport start rejection")
+    );
+    assert!(!fixture.waiters.follower.active());
+    let state = fixture.cluster().state.lock().unwrap();
+    assert_eq!(state.own.master.as_ref(), Some(target));
+    assert!(state.fenced);
+    assert!(!state.healthy(fixture.cluster().timeout));
+}
+
+#[test]
+fn force_does_not_inherit_the_previous_manual_deadline() {
+    let fixture = Fixture::new();
+    fixture.command(&[b"CLUSTER", b"FAILOVER"]);
+    // Expire the old attempt before the next background progress tick.
+    {
+        let mut state = fixture.cluster().state.lock().unwrap();
+        state.manual.as_mut().unwrap().deadline = std::time::Instant::now();
+    }
+    let epoch = fixture.certified();
+    fixture.cluster().progress().unwrap();
+    fixture.assert_promoted(epoch);
 }
 
 #[test]

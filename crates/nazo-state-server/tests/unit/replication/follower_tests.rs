@@ -105,6 +105,77 @@ fn request(reader: &mut BufReader<std::net::TcpStream>) -> Vec<Vec<u8>> {
         .collect()
 }
 
+fn handshake(reader: &mut BufReader<std::net::TcpStream>) -> Vec<Vec<u8>> {
+    for expected in [b"PING".as_slice(), b"REPLCONF", b"REPLCONF"] {
+        assert_eq!(request(reader)[0], expected);
+        reader.get_mut().write_all(b"+OK\r\n").unwrap();
+    }
+    let psync = request(reader);
+    assert_eq!(psync[0], b"PSYNC");
+    psync
+}
+
+#[test]
+fn replication_ack_and_resume_follow_exec_and_discard() -> io::Result<()> {
+    let listener = TcpListener::bind(("127.0.0.1", 0))?;
+    let address = listener.local_addr()?;
+    let db = Memory::new(4);
+    let shared = Waiters::default();
+    let id = "1".repeat(40);
+    {
+        let mut state = shared.follower.state.lock().unwrap();
+        state.upstream = Some(address);
+        state.replid.clone_from(&id);
+    }
+    shared.follower.active.store(true, Ordering::Release);
+    let mut offset = 0usize;
+    for end in [b"DISCARD".as_slice(), b"EXEC"] {
+        thread::scope(|scope| -> io::Result<()> {
+            let receiver = scope.spawn(|| receive(&db, &shared, address, 0, 0));
+            let (socket, _) = listener.accept()?;
+            socket.set_read_timeout(Some(Duration::from_secs(5)))?;
+            let mut peer = BufReader::new(socket);
+            let psync = handshake(&mut peer);
+            assert_eq!(psync[1], id.as_bytes());
+            assert_eq!(psync[2], (offset + 1).to_string().as_bytes());
+            peer.get_mut().write_all(b"+CONTINUE\r\n")?;
+            let ack = |peer: &mut BufReader<_>, expected: usize| {
+                let words = request(peer);
+                assert_eq!(words[0], b"REPLCONF");
+                assert_eq!(words[1], b"ACK");
+                assert_eq!(words[2], expected.to_string().as_bytes());
+            };
+            ack(&mut peer, offset);
+
+            let mut data = Vec::new();
+            resp::command(&mut data, &[b"MULTI"]);
+            resp::command(&mut data, &[b"SET", b"queued", b"value"]);
+            resp::command(&mut data, &[b"REPLCONF", b"GETACK", b"*"]);
+            peer.get_mut().write_all(&data)?;
+            ack(&mut peer, offset);
+            offset += data.len();
+            for words in [&[end][..], &[b"INCR".as_slice(), b"counter"]] {
+                data.clear();
+                resp::command(&mut data, words);
+                resp::command(&mut data, &[b"REPLCONF", b"GETACK", b"*"]);
+                peer.get_mut().write_all(&data)?;
+                offset += data.len();
+                ack(&mut peer, offset);
+            }
+            drop(peer);
+            assert!(receiver.join().unwrap().is_err());
+            Ok(())
+        })?;
+        assert_eq!(
+            Engine::get(&db, b"queued", |row| row.is_some())?,
+            end == b"EXEC"
+        );
+        assert_eq!(shared.follower.role_view().offset(), offset as i64);
+    }
+    Engine::get(&db, b"counter", |row| assert_eq!(row, Some(&b"2"[..])))?;
+    Ok(())
+}
+
 fn upstream(snapshot: Vec<u8>) -> (SocketAddr, Receiver<()>, Sender<()>, thread::JoinHandle<()>) {
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let address = listener.local_addr().unwrap();
@@ -116,11 +187,7 @@ fn upstream(snapshot: Vec<u8>) -> (SocketAddr, Receiver<()>, Sender<()>, thread:
             .set_read_timeout(Some(Duration::from_secs(5)))
             .unwrap();
         let mut reader = BufReader::new(socket);
-        for expected in [b"PING".as_slice(), b"REPLCONF", b"REPLCONF"] {
-            assert_eq!(request(&mut reader)[0], expected);
-            reader.get_mut().write_all(b"+OK\r\n").unwrap();
-        }
-        assert_eq!(request(&mut reader)[0], b"PSYNC");
+        handshake(&mut reader);
         write!(
             reader.get_mut(),
             "+FULLRESYNC {} 0\r\n${}\r\n",

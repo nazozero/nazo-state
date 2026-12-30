@@ -69,6 +69,17 @@ impl Default for Config {
         }
     }
 }
+pub(crate) fn sets_memory_limit(args: Args<'_>) -> bool {
+    args.at(0).eq_ignore_ascii_case(b"CONFIG")
+        && args
+            .get(1)
+            .is_some_and(|sub| sub.eq_ignore_ascii_case(b"SET"))
+        && args
+            .tail(2)
+            .step_by(2)
+            .any(|name| name.eq_ignore_ascii_case(b"maxmemory"))
+}
+
 impl Config {
     #[cfg(all(feature = "cluster", feature = "timeseries"))]
     pub(crate) fn password(&self) -> Vec<u8> {
@@ -248,6 +259,18 @@ impl Config {
         version: RespVersion,
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
+        let _limit = sets_memory_limit(args).then(|| waiters.memory.prepare_limit(db));
+        self.apply(db, waiters, args, version, out)
+    }
+    /// EXEC prepares limit tracking before acquiring its row guards.
+    pub(crate) fn apply(
+        &self,
+        db: &impl Engine,
+        waiters: &Waiters,
+        args: Args<'_>,
+        version: RespVersion,
+        out: &mut Vec<u8>,
+    ) -> io::Result<bool> {
         if !args.at(0).eq_ignore_ascii_case(b"CONFIG") {
             return Ok(false);
         }
@@ -318,8 +341,6 @@ impl Config {
                     failed(out, name, "duplicate parameter");
                     return Ok(true);
                 }
-                #[cfg(feature = "search")]
-                let search_result = search.modern_set(&lower, value);
                 let result = match lower.as_slice() {
                     #[cfg(feature = "replication")]
                     b"replica-serve-stale-data" | b"slave-serve-stale-data" => {
@@ -411,7 +432,7 @@ impl Config {
                         Err("can't set immutable config".to_owned())
                     }
                     #[cfg(feature = "search")]
-                    _ if search_result.is_some() => {
+                    _ if let Some(result) = search.modern_set(&lower, value) => {
                         search_changes.push((name, value));
                         if matches!(
                             lower.as_slice(),
@@ -419,19 +440,19 @@ impl Config {
                         ) {
                             indexing_name = Some(name);
                         }
-                        search_result.unwrap()
+                        result
                     }
-                    _ if diagnostics.set(&lower, value).is_some() => {
+                    _ if let Some(result) = diagnostics.set(&lower, value) => {
                         diagnostics_changed = true;
-                        diagnostics.set(&lower, value).unwrap()
+                        result
                     }
-                    _ if memory.set(&lower, value).is_some() => {
+                    _ if let Some(result) = memory.set(&lower, value) => {
                         memory_changed = true;
-                        memory.set(&lower, value).unwrap()
+                        result
                     }
-                    _ if persistence.set(&lower, value, true).is_some() => {
+                    _ if let Some(result) = persistence.set(&lower, value, true) => {
                         persistence_changed = true;
-                        persistence.set(&lower, value, true).unwrap()
+                        result
                     }
                     _ => {
                         resp::error(

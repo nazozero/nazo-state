@@ -72,7 +72,7 @@ impl ByteStore {
             return read(value);
         }
         drop(table);
-        self.reclaimed_entry(hash, key, None, |entry| read(entry.map(|e| e.value)))
+        self.reclaimed_entry(hash, key, None, |entry, _| read(entry.map(|e| e.value)))
     }
 
     pub(super) fn reclaim_expired_locked(
@@ -95,7 +95,7 @@ impl ByteStore {
         hash: u64,
         key: &[u8],
         at: Option<Instant>,
-        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>, Instant) -> R,
     ) -> R {
         let mut table = self.shards[self.shard_id(hash)].table.write();
         let at = at.unwrap_or_else(Instant::now);
@@ -107,9 +107,9 @@ impl ByteStore {
                 .is_some_and(|at| at.is_some_and(|at| at <= Instant::now()))
         {
             retired = self.reclaim_expired_locked(&mut table, key, bucket);
-            read(None)
+            read(None, at)
         } else {
-            read(located.and_then(|(_, entry)| entry))
+            read(located.and_then(|(_, entry)| entry), at)
         };
         drop(table);
         drop(retired);

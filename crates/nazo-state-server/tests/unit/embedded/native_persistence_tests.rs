@@ -128,6 +128,133 @@ fn unsupported_aof_controls_do_not_activate_history_for_any_native_mode() {
     }
 }
 
+#[test]
+fn native_modes_restore_access_hints_in_commands_and_exec() {
+    fn exercise(runtime: &EmbeddedCommands<'_>) {
+        use crate::resp;
+        let mut client = runtime.connect(RespVersion::Resp2);
+        let payload = crate::rdb::dump(b"\x00\x01v");
+        let started = std::time::Instant::now();
+        let idle = |reply: &[u8], age: u64| {
+            let value = std::str::from_utf8(reply).unwrap();
+            let seconds = value
+                .strip_prefix(':')
+                .unwrap()
+                .trim_end()
+                .parse::<u64>()
+                .unwrap();
+            assert!(
+                (age..=age + started.elapsed().as_secs() + 1).contains(&seconds),
+                "{value}"
+            );
+        };
+        for policy in [b"allkeys-lru", b"allkeys-lrm"] {
+            ask(
+                &mut client,
+                &[b"CONFIG", b"SET", b"maxmemory-policy", policy],
+                resp::OK,
+            );
+            ask(
+                &mut client,
+                &[
+                    b"RESTORE",
+                    b"k",
+                    b"0",
+                    &payload,
+                    b"REPLACE",
+                    b"IDLETIME",
+                    b"1",
+                    b"IDLETIME",
+                    b"3600",
+                ],
+                resp::OK,
+            );
+            let inspect: &[&[u8]] = &[b"OBJECT", b"IDLETIME", b"k"];
+            idle(&client.command(inspect).unwrap(), 3600);
+            ask(&mut client, &[b"MULTI"], resp::OK);
+            ask(
+                &mut client,
+                &[
+                    b"RESTORE-ASKING",
+                    b"k",
+                    b"0",
+                    &payload,
+                    b"REPLACE",
+                    b"IDLETIME",
+                    b"7200",
+                ],
+                b"+QUEUED\r\n",
+            );
+            ask(&mut client, inspect, b"+QUEUED\r\n");
+            let reply = client.command(&[b"EXEC"]).unwrap();
+            idle(reply.strip_prefix(b"*2\r\n+OK\r\n").unwrap(), 7200);
+            idle(&client.command(inspect).unwrap(), 7200);
+        }
+        ask(
+            &mut client,
+            &[
+                b"CONFIG",
+                b"SET",
+                b"maxmemory-policy",
+                b"allkeys-lfu",
+                b"lfu-decay-time",
+                b"0",
+                b"lfu-log-factor",
+                b"0",
+            ],
+            resp::OK,
+        );
+        let inspect: &[&[u8]] = &[b"OBJECT", b"FREQ", b"k"];
+        ask(
+            &mut client,
+            &[
+                b"RESTORE", b"k", b"0", &payload, b"REPLACE", b"FREQ", b"1", b"FREQ", b"255",
+            ],
+            resp::OK,
+        );
+        ask(&mut client, inspect, b":255\r\n");
+        ask(
+            &mut client,
+            &[
+                b"RESTORE",
+                b"k",
+                b"0",
+                &payload,
+                b"REPLACE",
+                b"FREQ",
+                b"3",
+                b"IDLETIME",
+                b"1",
+            ],
+            b"-ERR syntax error\r\n",
+        );
+        ask(&mut client, inspect, b":255\r\n");
+        ask(&mut client, &[b"MULTI"], resp::OK);
+        ask(
+            &mut client,
+            &[b"RESTORE", b"k", b"0", &payload, b"REPLACE", b"FREQ", b"0"],
+            b"+QUEUED\r\n",
+        );
+        ask(&mut client, inspect, b"+QUEUED\r\n");
+        ask(&mut client, &[b"GET", b"k"], b"+QUEUED\r\n");
+        ask(&mut client, inspect, b"+QUEUED\r\n");
+        ask(
+            &mut client,
+            &[b"EXEC"],
+            b"*4\r\n+OK\r\n:0\r\n$1\r\nv\r\n:1\r\n",
+        );
+        ask(&mut client, inspect, b":1\r\n");
+    }
+
+    let root = Directory::new();
+    let memory = ByteStore::new(4);
+    exercise(&EmbeddedCommands::memory(&memory));
+    let write = WriteStore::open(root.0.join("write")).unwrap();
+    exercise(&EmbeddedCommands::write(&write));
+    let sync = DurableStore::open(root.0.join("sync")).unwrap();
+    exercise(&EmbeddedCommands::sync(&sync));
+}
+
 #[cfg(feature = "lua")]
 #[test]
 fn native_modes_reopen_function_catalog_without_rdb() {
