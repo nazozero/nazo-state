@@ -1,7 +1,7 @@
 use crate::resp_codec::{self, Frame, Limits, RespVersion};
 use std::{
     io::{self, Read},
-    net::TcpStream,
+    net::{TcpListener, TcpStream},
     process::Command,
     sync::atomic::{AtomicBool, Ordering},
     thread,
@@ -27,6 +27,37 @@ pub(super) fn isolated(module: &str, name: &str, run: impl FnOnce()) {
         status.success(),
         "isolated Sentinel oracle {name}: {status}"
     );
+}
+
+pub(super) fn accept_connections(
+    listener: TcpListener,
+    stop: &AtomicBool,
+    mut spawn: impl FnMut(TcpStream) -> thread::JoinHandle<()>,
+) {
+    listener.set_nonblocking(true).unwrap();
+    let mut connections = Vec::new();
+    while !stop.load(Ordering::Acquire) {
+        match listener.accept() {
+            Ok((socket, _)) => {
+                // Only accept polls for shutdown. Accepted sockets may inherit
+                // nonblocking mode, which would bypass the mock's I/O timeouts.
+                socket.set_nonblocking(false).unwrap();
+                let timeout = Some(Duration::from_millis(50));
+                socket.set_read_timeout(timeout).unwrap();
+                socket.set_write_timeout(timeout).unwrap();
+                socket.set_nodelay(true).unwrap();
+                connections.push(spawn(socket));
+            }
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                thread::sleep(Duration::from_millis(1));
+            }
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(e) => panic!("loopback accept: {e}"),
+        }
+    }
+    for connection in connections {
+        connection.join().unwrap();
+    }
 }
 
 pub(super) fn request(

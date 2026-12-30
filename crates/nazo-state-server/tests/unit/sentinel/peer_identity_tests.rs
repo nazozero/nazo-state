@@ -1,5 +1,5 @@
 //! Real monitor scheduling against one loopback endpoint with two monitor identities.
-use super::support::{command_name, isolated, request, wait_until};
+use super::support::{accept_connections, command_name, isolated, request, wait_until};
 use super::*;
 use crate::{
     resp::{self, Args},
@@ -69,13 +69,6 @@ struct Node {
 }
 
 fn serve(mut socket: TcpStream, observations: Arc<Mutex<Observations>>, stop: Arc<AtomicBool>) {
-    socket
-        .set_read_timeout(Some(Duration::from_millis(50)))
-        .unwrap();
-    socket
-        .set_write_timeout(Some(Duration::from_millis(50)))
-        .unwrap();
-    socket.set_nodelay(true).unwrap();
     let mut input = Vec::new();
     let mut decoder = resp_codec::Decoder::default();
     let mut connection = Connection::new(observations.clone());
@@ -128,32 +121,18 @@ impl Node {
     fn new() -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let socket = listener.local_addr().unwrap();
-        listener.set_nonblocking(true).unwrap();
         let address = Address::new(socket.ip().to_string(), socket.port()).unwrap();
         let observations = Arc::new(Mutex::new(Observations::default()));
         let stop = Arc::new(AtomicBool::new(false));
         let child_stop = stop.clone();
         let child_observations = observations.clone();
         let worker = thread::spawn(move || {
-            let mut connections = Vec::new();
-            while !child_stop.load(Ordering::Acquire) {
-                match listener.accept() {
-                    Ok((socket, _)) => {
-                        child_observations.lock().unwrap().connections += 1;
-                        let observations = child_observations.clone();
-                        let stop = child_stop.clone();
-                        connections.push(thread::spawn(move || serve(socket, observations, stop)));
-                    }
-                    Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                        thread::sleep(Duration::from_millis(1));
-                    }
-                    Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
-                    Err(error) => panic!("loopback accept: {error}"),
-                }
-            }
-            for connection in connections {
-                connection.join().unwrap();
-            }
+            accept_connections(listener, &child_stop, |socket| {
+                child_observations.lock().unwrap().connections += 1;
+                let observations = child_observations.clone();
+                let stop = child_stop.clone();
+                thread::spawn(move || serve(socket, observations, stop))
+            });
         });
         Self {
             address,

@@ -1,6 +1,6 @@
 //! Shared parent/candidate oracles. Real loopback transports, production worker
 //! caches, public management commands, and the production observation appliers.
-use super::support::{command_name, isolated, request, wait_until};
+use super::support::{accept_connections, command_name, isolated, request, wait_until};
 use super::*;
 use crate::{
     resp::{self, Args},
@@ -72,13 +72,6 @@ struct Node {
 }
 
 fn serve(mut socket: TcpStream, id: usize, shared: Arc<Shared>) {
-    socket
-        .set_read_timeout(Some(Duration::from_millis(50)))
-        .unwrap();
-    socket
-        .set_write_timeout(Some(Duration::from_millis(50)))
-        .unwrap();
-    socket.set_nodelay(true).unwrap();
     let mut connection = Connection {
         id,
         user: "anonymous".into(),
@@ -166,7 +159,6 @@ impl Node {
     fn new() -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
-        listener.set_nonblocking(true).unwrap();
         let shared = Arc::new(Shared {
             observations: Mutex::new(Observations::default()),
             subscriptions: Mutex::new(BTreeMap::new()),
@@ -175,30 +167,17 @@ impl Node {
         });
         let child = shared.clone();
         let worker = thread::spawn(move || {
-            let mut connections = Vec::new();
-            while !child.stop.load(Ordering::Acquire) {
-                match listener.accept() {
-                    Ok((socket, _)) => {
-                        let id = {
-                            let mut observed = child.observations.lock().unwrap();
-                            observed.accepted += 1;
-                            let id = observed.accepted;
-                            observed.active.insert(id, "anonymous".into());
-                            id
-                        };
-                        let shared = child.clone();
-                        connections.push(thread::spawn(move || serve(socket, id, shared)));
-                    }
-                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-                        thread::sleep(Duration::from_millis(1))
-                    }
-                    Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
-                    Err(e) => panic!("loopback accept: {e}"),
-                }
-            }
-            for connection in connections {
-                connection.join().unwrap();
-            }
+            accept_connections(listener, &child.stop, |socket| {
+                let id = {
+                    let mut observed = child.observations.lock().unwrap();
+                    observed.accepted += 1;
+                    let id = observed.accepted;
+                    observed.active.insert(id, "anonymous".into());
+                    id
+                };
+                let shared = child.clone();
+                thread::spawn(move || serve(socket, id, shared))
+            });
         });
         Self {
             address: Address::new(address.ip().to_string(), address.port()).unwrap(),
@@ -672,8 +651,8 @@ fn remove_readd_between_snapshots_replaces_same_auth_peers_and_timers() {
             let old = h.node.observations();
             let old_alpha = active_for(&old, "alpha");
             let stable_beta = active_for(&old, "beta");
-            assert_eq!(old_alpha.len(), 2);
-            assert_eq!(stable_beta.len(), 2);
+            assert_eq!(old_alpha.len(), 2, "{old:?}");
+            assert_eq!(stable_beta.len(), 2, "{old:?}");
             assert_eq!(old.accepted, 4);
             assert_eq!(
                 old.info.iter().filter(|(_, user)| user == "alpha").count(),
