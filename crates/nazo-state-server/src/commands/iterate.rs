@@ -16,27 +16,11 @@ impl Random {
         (self.0 % (limit as u64)) as usize
     }
 }
-enum SampleKey {
-    Packed(std::ops::Range<usize>),
-    Owned(Box<[u8]>),
-}
-impl SampleKey {
-    fn bytes<'a>(&'a self, keys: &'a [u8]) -> &'a [u8] {
-        match self {
-            Self::Packed(range) => &keys[range.clone()],
-            Self::Owned(key) => key,
-        }
-    }
-}
 
-// Pack short keys to amortize allocations. A variable-width replacement
-// cannot reclaim packed bytes, so keep long fields individually replaceable.
-const PACKED_KEY: usize = 256;
-const PACKED_BYTES: usize = 1024 * 1024;
-
+// Keep only selected rows past the read guard. Equal-width replacements
+// reuse the slot, and changing widths release the previous key immediately.
 struct Sample<T> {
-    keys: Vec<u8>,
-    rows: Vec<(SampleKey, T)>,
+    rows: Vec<(Box<[u8]>, T)>,
     seen: usize,
     limit: usize,
     requested: i64,
@@ -50,7 +34,6 @@ impl<T> Sample<T> {
             0
         };
         Self {
-            keys: Vec::new(),
             rows: Vec::new(),
             seen: 0,
             limit,
@@ -61,30 +44,17 @@ impl<T> Sample<T> {
     fn consider(&mut self, key: &[u8], value: impl FnOnce() -> T) {
         self.seen += 1;
         if self.seen <= self.limit {
-            let start = self.keys.len();
-            let field = if key.len() <= PACKED_KEY
-                && key.len().saturating_mul(self.limit) <= PACKED_BYTES
-            {
-                self.keys.extend_from_slice(key);
-                SampleKey::Packed(start..self.keys.len())
-            } else {
-                SampleKey::Owned(key.into())
-            };
-            self.rows.push((field, value()));
+            self.rows.push((key.into(), value()));
         } else {
             let i = self.rng.next(self.seen);
             if i < self.limit {
-                let slot = &mut self.rows[i];
-                let bytes = match &mut slot.0 {
-                    SampleKey::Packed(range) => &mut self.keys[range.clone()],
-                    SampleKey::Owned(key) => key.as_mut(),
-                };
-                if bytes.len() == key.len() {
-                    bytes.copy_from_slice(key);
+                let (stored, payload) = &mut self.rows[i];
+                if stored.len() == key.len() {
+                    stored.copy_from_slice(key);
                 } else {
-                    slot.0 = SampleKey::Owned(key.into());
+                    *stored = key.into();
                 }
-                slot.1 = value();
+                *payload = value();
             }
         }
     }
@@ -97,11 +67,7 @@ impl<T> Sample<T> {
         encode: impl Fn(&mut Vec<u8>, &T),
     ) -> io::Result<()> {
         if single {
-            item(
-                out,
-                self.rows.first().map(|row| row.0.bytes(&self.keys)),
-                ver,
-            );
+            item(out, self.rows.first().map(|row| row.0.as_ref()), ver);
             return Ok(());
         }
         if self.requested != 0 && self.limit == 0 {
@@ -133,7 +99,7 @@ impl<T> Sample<T> {
                 i
             };
             let (key, value) = &self.rows[index];
-            (key.bytes(&self.keys), value)
+            (key.as_ref(), value)
         });
         super::emit_members(out, rows, extra, ver, encode);
         Ok(())
