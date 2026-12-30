@@ -4,6 +4,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
+# Tests that kill the server after an ACK require a written or synchronized WAL prefix.
+WAL_OPTIONS = {
+    "write": ("--appendfsync", "no", "--ack-after-write", "yes"),
+    "sync": ("--appendfsync", "always"),
+}
+
+
 def wire_text(value):
     return ["$", value.encode().hex()]
 

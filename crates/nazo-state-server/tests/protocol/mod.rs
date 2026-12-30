@@ -469,7 +469,7 @@ fn xread_negotiates_map_or_array_and_returns_null_when_caught_up() {
 fn xread_plus_returns_last_survivor_after_sync_reopen() {
     let directory = Directory::new();
     for reopen in [false, true] {
-        let server = Server::start(Some(&directory.0));
+        let server = Server::start_mode(Some(&directory.0), Some("sync"));
         if !reopen {
             expect(
                 &mut server.connect(),

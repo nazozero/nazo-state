@@ -1,15 +1,33 @@
 # Running the RESP server
 
-Build the separate `nazo-state-server` workspace member for the RESP2 and RESP3 service. Pass a loopback address and connection limit. A third
-argument selects synchronous storage in a trusted state directory. Port zero
-lets the kernel choose a port. The process prints the bound address when ready.
+Run `nazo-state-server` without arguments for an in-memory RESP2 and RESP3
+service on `127.0.0.1:6379` with a limit of 10,000 clients. Pass a trusted
+directory to enable the native WAL. The process prints the bound address
+when ready. Use `--help` for the startup syntax.
 
 ```sh
 cargo +1.100.0 build -p nazo-state-server --release --locked
-target/release/nazo-state-server 127.0.0.1:6380 128
-# For appendfsync always, start the service with a durable directory:
-target/release/nazo-state-server 127.0.0.1:6380 128 ./state
+target/release/nazo-state-server
+# Alternatively, enable the WAL with periodic synchronization
+target/release/nazo-state-server ./state
+# Wait for synchronization before acknowledging each write
+target/release/nazo-state-server ./state --appendfsync always
 ```
+
+The directory default is now `--appendfsync everysec --ack-after-write no`.
+A process crash can lose acknowledged writes still in the queue. See the
+[WAL policy and upgrade guidance](reliability.md#loopback-service).
+
+To change the address, run `nazo-state-server 127.0.0.1:6380`. Port zero lets
+the kernel choose a port. The legacy form `IP:PORT LIMIT DIRECTORY [sync]`
+remains valid. A bare number selects the connection limit. Use `./123` for
+a numeric directory. The client limit controls admission. On Unix, budget
+two file descriptors per connected TCP client plus headroom for listeners,
+workers and storage. Check the process file descriptor limit before serving
+10,000 simultaneous clients.
+
+Without a WAL directory, the memory service still
+imports an existing `dump.rdb` in its working directory at startup.
 
 For encrypted RESP and node connections, build with the optional [TLS feature](../protocol/tls.md). Binding outside loopback requires mutual TLS.
 
@@ -26,11 +44,22 @@ See [the scripting contract and resource boundaries](../protocol/redis-compatibi
 
 ## Configuration files
 
-Start with an existing file, for example
-`nazo-state-server 127.0.0.1:6380 128 --config ./server.conf`. Use a supported
-option name without the leading dashes and one value per line. Lines starting
+Start with `nazo-state-server --config ./server.conf`. For example, this file
+changes the port and enables the WAL while keeping the default connection limit.
+
+```text
+listen 127.0.0.1:6380
+wal-dir ./data
+```
+
+The positional address, client limit and directory correspond to `--listen`,
+`--maxclients` and `--wal-dir`. Both CLI forms override file settings.
+Relative paths use the process working directory. The separate `dir` setting
+controls RDB and backup paths and does not enable the WAL.
+
+Use a supported option name without the leading dashes and one value per line. Lines starting
 with `#` are comments. Quoted values, inline ACL users and a two-argument
-`replicaof` directive are supported. Explicit command-line options take priority.
+`replicaof` directive are supported.
 Keep the file and its parent directory private. The file can contain credentials.
 
 The client idle timeout accepts 0 through 2147483647 seconds in the configuration
@@ -90,7 +119,7 @@ Build the optional network backend and select it at startup.
 
 ```sh
 cargo build --release --locked -p nazo-state-server --features io-uring
-NAZO_NETWORK_IO=auto target/release/nazo-state-server 127.0.0.1:6380 128
+NAZO_NETWORK_IO=auto target/release/nazo-state-server
 ```
 
 | `NAZO_NETWORK_IO` | Behavior |
@@ -110,10 +139,18 @@ network dependency. Its default `vector`, `timeseries` and `probabilistic`
 features retain the native vector-set, time-series and sketch APIs. The server selects
 `fixed-clock`, which enables `persistence` and provides a stable conversion
 for absolute deadlines throughout the process lifetime. Connections share one store. Each connection stays on one I/O thread and replies in order.
-The worker count follows available CPU parallelism, capped by the connection
-limit. WAL-backed services use at least two workers when the limit permits,
-so one blocking writer can leave another worker available. On Linux, when
-workers are bound to individual CPUs, Memory and buffered WAL give a worker
+At startup the server reads Rust's `available_parallelism()` estimate, falling
+back to one CPU. Memory uses that many I/O workers. WAL uses at least two
+so a blocking writer can leave another worker available. The startup client
+limit caps both counts. For example, with four available CPUs and a limit of
+two clients, either mode uses two workers. Changing `maxclients` at runtime
+adjusts admission only. Restart to resize the worker pool.
+
+A single worker accepts connections itself. With multiple workers a separate
+dispatcher accepts connections. WAL writing and periodic synchronization
+use separate threads. On Linux the server tries to pin one worker per CPU
+when the affinity mask contains exactly as many CPUs as there are workers.
+When workers are bound, Memory and buffered WAL give a worker
 on the incoming socket's physical core a one-connection load preference.
 With `always`, locality only breaks ties between equally loaded workers.
 

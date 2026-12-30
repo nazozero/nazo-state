@@ -84,10 +84,10 @@ def checkpoint_lag(binary, shim):
 def main():
     p=argparse.ArgumentParser();p.add_argument("binary",type=Path);p.add_argument("--output",type=Path,required=True);a=p.parse_args()
     checks=[]
-    for mode in ["memory","default-sync","always","no"]:
+    for mode in ["memory","default-everysec","always","no"]:
         with tempfile.TemporaryDirectory(prefix="resp-write-") as temp:
             directory=Path(temp)/"state"
-            args=[] if mode=="memory" else [str(directory)]+([] if mode=="default-sync" else ["--appendfsync",mode])
+            args=[] if mode=="memory" else [str(directory)]+([] if mode=="default-everysec" else ["--appendfsync",mode])
             with server(a.binary.resolve(),args) as (proc,address):
                 with socket.create_connection(address,timeout=10) as sock:
                     stream=sock.makefile("rb")

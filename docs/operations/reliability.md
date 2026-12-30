@@ -207,13 +207,13 @@ per-key modes or an unprotected mixed-domain transaction API.
 
 The GHCR image uses the release's static musl binaries on Linux AMD64, ARM64,
 ARMv7 and 386. Pin a version without the leading `v`, or use `latest` for stable
-releases and `next` for prereleases. The default is in-memory on 127.0.0.1:6379.
+releases and `next` for prereleases. The image uses the server defaults, in memory on 127.0.0.1:6379 with up to 10,000 connections.
 Use host networking on Linux for local plaintext access. For persistence, mount
 a volume writable by UID 65532 and pass the data directory explicitly.
 
 ```sh
 docker run --rm --network host -v nazo-data:/data \
-  ghcr.io/nazozero/nazo-state:latest 127.0.0.1:6379 128 /data
+  ghcr.io/nazozero/nazo-state:latest /data
 ```
 
 For a Docker bridge, bind to a non-loopback address inside the container.
@@ -224,30 +224,36 @@ the address or hostname clients use.
 
 ```sh
 docker run --rm -p 127.0.0.1:6379:6379 -v "$PWD/server-tls:/tls:ro" \
-  ghcr.io/nazozero/nazo-state:latest 0.0.0.0:6379 128 \
+  ghcr.io/nazozero/nazo-state:latest 0.0.0.0:6379 \
   --tls-cert-file /tls/server.crt --tls-key-file /tls/server.key --tls-ca-cert-file /tls/ca.crt
 ```
 
 ## Loopback service
 
 ```
-nazo-state-server 127.0.0.1:6379 64
-nazo-state-server 127.0.0.1:6379 64 ./db
-nazo-state-server 127.0.0.1:6379 64 ./db --appendfsync no --ack-after-write yes
-nazo-state-server 127.0.0.1:6379 64 ./db --appendfsync everysec --ack-after-write no
+nazo-state-server
+nazo-state-server ./db
+nazo-state-server ./db --ack-after-write yes
+nazo-state-server ./db --appendfsync always
 ```
 
 A directory enables the native binary WAL. Without one the server runs in memory.
 Optional `--appendonly yes|no` must agree with the directory. The server rejects
-the former positional `write` mode. Positional `sync` still selects the default
-`always`. Inspect effective startup settings with `CONFIG GET`. They cannot be
-changed on a running WAL. These options apply only to the TCP service.
+the former positional `write` mode. Positional `sync` still selects `always`.
+Inspect effective startup settings with `CONFIG GET`. They cannot be changed
+on a running WAL. These options apply only to the TCP service.
 
-| appendfsync | ack-after-write yes (default) | ack-after-write no |
+**Upgrading an existing deployment.** The directory default is now
+`--appendfsync everysec --ack-after-write no`, including when reopening an
+existing WAL. Set `--appendfsync always` before restarting to retain the previous
+directory guarantee. If you previously selected `everysec` and relied on the
+OS write completing before the reply, add `--ack-after-write yes`.
+
+| appendfsync | ack-after-write yes | ack-after-write no |
 | --- | --- | --- |
-| always (default) | Wait for the synchronized contiguous prefix | Same guarantee, effective setting is yes |
-| everysec | Wait for the OS write | Reply after ordered queue admission and publication |
-| no | Wait for the OS write | Reply after ordered queue admission and publication |
+| everysec (default) | Wait for the OS write | Reply after ordered queue admission and publication (default) |
+| always | Wait for the synchronized contiguous prefix | Same guarantee, effective setting is yes |
+| no | Wait for the OS write (default for this policy) | Reply after ordered queue admission and publication |
 
 Early replies are optional even when enabled. Once queued frame capacity plus
 accounting overhead reaches 1 MiB, the current connection waits for its
@@ -258,7 +264,12 @@ transaction can occupy a batch alone. Overflow fails admission before
 publication rather than blocking under shard locks.
 
 With early replies a process crash or a later I/O error can lose acknowledged
-changes. A failed journal blocks subsequent mutations with MISCONF. OS writes
+changes. This matters for ordinary `MIGRATE`, which can delete the source
+key once the destination acknowledges `RESTORE`. Select `always` on the
+destination if that acknowledgement must confirm durable storage.
+`WAIT` confirms replication progress and does not guarantee a disk sync.
+
+A failed journal blocks subsequent mutations with MISCONF. OS writes
 alone do not protect against host failure. A dedicated timer synchronizes dirty
 written prefixes about once a second in `everysec`, including after traffic stops.
 Appending can continue during this sync. Only the written prefix captured

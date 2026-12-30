@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from compat_support import WAL_OPTIONS
 from lua_boundary import server
 from lua_fcall_multi import SOURCE
 from matrix import running
@@ -14,8 +15,7 @@ from wire import Connection
 @contextmanager
 def loaded_function(binary, mode, version, directory):
     command = [str(binary), "127.0.0.1:0", "32", str(directory / "db")]
-    if mode == "write":
-        command += ["--appendfsync", "no", "--ack-after-write", "yes"]
+    command.extend(WAL_OPTIONS[mode])
     with running(command, directory, crash=True) as port, closing(Connection(port, version)) as client:
         assert client.request("FUNCTION", "LOAD", SOURCE) == ["$", "717565756564"]
         yield command, client

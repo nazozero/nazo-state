@@ -87,40 +87,32 @@ impl Fsync {
 
 impl Options {
     pub(crate) fn ack_after_write(&self) -> bool {
-        self.ack_after_write.unwrap_or(true)
+        match self.appendfsync {
+            Some(Fsync::Always) => true,
+            Some(Fsync::Everysec) => self.ack_after_write.unwrap_or(false),
+            Some(Fsync::No) | None => self.ack_after_write.unwrap_or(true),
+        }
     }
 
     pub(crate) fn resolve(
         &mut self,
         path: Option<PathBuf>,
-        mode: Option<&str>,
-    ) -> Result<Option<PathBuf>, String> {
-        if let Some(mode) = mode {
-            if mode != "sync" {
-                return Err("unknown persistence mode".into());
-            }
-            if self.appendfsync.is_some() {
-                return Err("cannot combine positional sync with --appendfsync".into());
-            }
-        }
-        if self.appendonly == Some(false) && path.is_some() {
-            return Err("--appendonly no conflicts with a WAL directory".into());
-        }
-        if path.is_none() {
+    ) -> Result<Option<(PathBuf, Fsync)>, String> {
+        let Some(path) = path else {
             if self.appendonly == Some(true) {
                 return Err("--appendonly yes requires a WAL directory".into());
             }
             if self.appendfsync.is_some() || self.ack_after_write.is_some() {
                 return Err("WAL options require an enabled WAL".into());
             }
-        } else {
-            self.appendonly = Some(true);
-            let policy = self.appendfsync.get_or_insert(Fsync::Always);
-            if *policy == Fsync::Always {
-                self.ack_after_write = Some(true);
-            }
+            return Ok(None);
+        };
+        if self.appendonly == Some(false) {
+            return Err("--appendonly no conflicts with a WAL directory".into());
         }
-        Ok(path)
+        self.appendonly = Some(true);
+        let policy = *self.appendfsync.get_or_insert(Fsync::Everysec);
+        Ok(Some((path, policy)))
     }
 
     pub(crate) fn set(

@@ -1,6 +1,68 @@
 use super::*;
 
 #[test]
+fn address_directory_and_limit_are_independently_optional() {
+    assert_eq!(DEFAULT_ADDRESS.to_string(), "127.0.0.1:6379");
+    for (args, address, directory, limit) in [
+        ("", "127.0.0.1:6379", None, 10000),
+        ("./data", "127.0.0.1:6379", Some("./data"), 10000),
+        ("[::1]:0 ./123", "[::1]:0", Some("./123"), 10000),
+        ("127.0.0.1:0 128 db", "127.0.0.1:0", Some("db"), 128),
+        (
+            "--listen 127.0.0.1:1 --wal-dir 123",
+            "127.0.0.1:1",
+            Some("123"),
+            10000,
+        ),
+        (
+            "--requirepass --wal-dir --maxclients 9",
+            "127.0.0.1:6379",
+            None,
+            9,
+        ),
+    ] {
+        let mut options = args
+            .split_whitespace()
+            .map(std::ffi::OsString::from)
+            .collect();
+        let launch = config::file::load(&mut options).unwrap();
+        assert_eq!(
+            launch.listen.unwrap_or(DEFAULT_ADDRESS).to_string(),
+            address
+        );
+        assert_eq!(launch.wal_dir, directory.map(PathBuf::from));
+        let mut initial = config::Initial::default();
+        take_initial_options(&mut initial, &mut options).unwrap();
+        assert_eq!(initial.max_clients, limit);
+        assert!(options.is_empty());
+    }
+}
+
+#[test]
+fn malformed_addresses_do_not_become_wal_directories() {
+    for args in [
+        "127.0.0.1",
+        "127.0.0.1:65536",
+        "localhost:bad",
+        "[::1]",
+        "--listen path",
+        "127.0.0.1:0 --listen 127.0.0.1:1",
+        "db --wal-dir other",
+        "db sync --appendfsync everysec",
+        "db --appendfsync always sync",
+        "db sync sync",
+        "--wal-dir",
+        "-x",
+    ] {
+        let mut options = args
+            .split_whitespace()
+            .map(std::ffi::OsString::from)
+            .collect();
+        assert!(config::file::load(&mut options).is_err(), "{args}");
+    }
+}
+
+#[test]
 fn initial_options_respect_units_and_value_boundaries() {
     for (name, min, max, invalid) in [
         ("maxclients", "1", "4294967295", "4294967296"),

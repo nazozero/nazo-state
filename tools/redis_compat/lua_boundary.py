@@ -5,7 +5,7 @@ This is a targeted differential, not a statement of complete scripting parity.
 """
 from pathlib import Path
 
-from compat_support import compare_modes, wire_array, wire_integer, wire_text
+from compat_support import WAL_OPTIONS, compare_modes, wire_array, wire_integer, wire_text
 from matrix import reference, running
 from wire import Connection
 
@@ -14,8 +14,7 @@ def server(binary, directory, mode):
     cmd = [str(Path(binary).resolve()), "127.0.0.1:0", "32"]
     if mode is not None:
         cmd.append(str(directory / "store"))
-        if mode == "write":
-            cmd += ["--appendfsync", "no", "--ack-after-write", "yes"]
+        cmd.extend(WAL_OPTIONS[mode])
     return running(cmd, directory)
 
 

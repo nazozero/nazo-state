@@ -1,7 +1,7 @@
 //! Standalone service configuration, capability checks and backend selection.
 use super::*;
 use engine::Persisted;
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 
 fn cluster_configured() -> bool {
@@ -75,24 +75,38 @@ fn take_initial_options(
     Ok(())
 }
 
+const DEFAULT_ADDRESS: SocketAddr =
+    SocketAddr::new(std::net::IpAddr::V4(Ipv4Addr::LOCALHOST), 6379);
+
 /// Run the standalone TCP service using the process command-line arguments.
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     // Register private expedited membarrier while the process is still
     // single-threaded so Linux skips multi-thread synchronize_rcu() on first command.
     client::pause::init_membarrier();
-    let mut args = std::env::args_os().skip(1).peekable();
+    let args = std::env::args_os().skip(1);
+    #[cfg(feature = "tls")]
+    let mut args = args.peekable();
     #[cfg(feature = "tls")]
     let require_tls = args.next_if_eq("--require-tls").is_some();
-    let address: SocketAddr = args
-        .next()
-        .ok_or(
-            "usage: nazo-state-server LOOPBACK:PORT CONNECTION_LIMIT [DURABLE_DIRECTORY [sync]] [--config PATH] [--appendonly yes|no] [--appendfsync no|everysec|always] [--ack-after-write yes|no] [--databases COUNT|unlimited]",
-        )?
-        .to_str()
-        .ok_or("address encoding")?
-        .parse()?;
     let mut options = args.collect::<Vec<_>>();
-    let auth = config::file::load(&mut options)?;
+    if options == ["--help"] || options == ["-h"] {
+        println!(
+            "Usage: nazo-state-server [IP:PORT] [CONNECTION_LIMIT] [WAL_DIRECTORY [sync]] [--config PATH]\n\
+            Defaults: {DEFAULT_ADDRESS}, {} clients, memory only.\n\
+            A WAL directory enables --appendfsync everysec --ack-after-write no.\n\
+            Use --appendfsync always to wait for durable writes.\n\
+            Options: --listen IP:PORT --maxclients COUNT --wal-dir PATH --databases COUNT|unlimited\n\
+            --appendonly yes|no --appendfsync no|everysec|always --ack-after-write yes|no",
+            config::Initial::default().max_clients
+        );
+        return Ok(());
+    }
+    let config::file::Launch {
+        auth,
+        listen,
+        wal_dir,
+    } = config::file::load(&mut options)?;
+    let address = listen.unwrap_or(DEFAULT_ADDRESS);
     #[cfg(any(not(feature = "replication"), not(feature = "sentinel")))]
     validate_capability_options(&options)?;
     #[cfg(feature = "tls")]
@@ -203,26 +217,14 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     replication::follower::INITIAL_SERVE_STALE
         .set(serve_stale)
         .map_err(|_| "replica serving policy already configured")?;
-    if options
-        .first()
-        .and_then(|value| value.to_str())
-        .is_some_and(|value| value.bytes().all(|b| b.is_ascii_digit()) && !value.is_empty())
-    {
-        initial.max_clients = options
-            .remove(0)
-            .to_str()
-            .ok_or("connection limit encoding")?
-            .parse()?;
-    }
     let address_allowed = address.ip().is_loopback();
     #[cfg(feature = "tls")]
     let address_allowed = address_allowed || crate::tls::mutual();
-    if !address_allowed || initial.max_clients == 0 || initial.max_clients > u32::MAX as usize {
+    if !address_allowed {
         #[cfg(feature = "tls")]
-        if !address_allowed {
-            return Err("non-loopback requires mutual TLS".into());
-        }
-        return Err("address must be loopback, connection limit 1..=4294967295".into());
+        return Err("non-loopback requires mutual TLS".into());
+        #[cfg(not(feature = "tls"))]
+        return Err("address must be loopback".into());
     }
     take_initial_options(&mut initial, &mut options)?;
     initial.array.validate()?;
@@ -341,10 +343,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             limit
         })
         .map_err(|_| "databases already configured")?;
-    if options
-        .first()
-        .is_some_and(|arg| arg.as_encoded_bytes().starts_with(b"--"))
-    {
+    if !options.is_empty() {
         return Err("unknown server option".into());
     }
     #[cfg(feature = "sentinel")]
@@ -362,24 +361,13 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     if sentinel::enabled() && data_role {
         return Err("Sentinel mode cannot be combined with a data-node role".into());
     }
-    let mut positional = options.into_iter();
-    let durable = positional.next().map(PathBuf::from);
-    let policy = positional.next();
-    if positional.next().is_some() {
-        return Err("too many arguments".into());
-    }
-    let policy = policy
-        .as_ref()
-        .map(|p| p.to_str().ok_or("invalid persistence mode"))
-        .transpose()?;
-    let durable = persistence_options.resolve(durable, policy)?;
-    let policy = persistence_options.appendfsync;
+    let durable = persistence_options.resolve(wal_dir)?;
     persistence::INITIAL
         .set(persistence_options)
         .map_err(|_| "persistence already configured")?;
     let socket = TcpListener::bind(address)?;
     match durable {
-        Some(path) => serve_durable(socket, path, policy.expect("resolved WAL policy"), clients)?,
+        Some((path, policy)) => serve_durable(socket, path, policy, clients)?,
         None => admission::serve(socket, Memory::default(), clients)?,
     }
     Ok(())

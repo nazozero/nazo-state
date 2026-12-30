@@ -66,25 +66,31 @@ fn reject_inconsistent_native_wal_options() {
         let mut args = vec![flag.into(), value.into()];
         assert!(
             arguments(&mut args)
-                .and_then(|mut o| o.resolve(dir.then(|| "db".into()), None))
+                .and_then(|mut o| o.resolve(dir.then(|| "db".into())))
                 .is_err()
         );
     }
 }
 
 #[test]
-fn buffered_wal_reports_ack_after_write_by_default() {
+fn wal_defaults_and_overrides_report_the_effective_policy() {
     let persistence = Arc::new(Persistence::default());
-    for policy in ["no", "everysec"] {
-        let mut args = vec!["--appendfsync".into(), policy.into()];
+    for (flags, policy, ack) in [
+        ("", "everysec", "no"),
+        ("--appendonly yes", "everysec", "no"),
+        ("--appendfsync everysec", "everysec", "no"),
+        ("--ack-after-write yes", "everysec", "yes"),
+        ("--appendfsync no", "no", "yes"),
+        ("--appendfsync no --ack-after-write no", "no", "no"),
+        ("--appendfsync always --ack-after-write no", "always", "yes"),
+    ] {
+        let mut args = flags.split_whitespace().map(OsString::from).collect();
         let mut options = arguments(&mut args).unwrap();
-        options.resolve(Some("db".into()), None).unwrap();
+        options.resolve(Some("db".into())).unwrap();
         persistence.configure(options);
-        assert!(
-            persistence
-                .config_rows()
-                .contains(&(b"ack-after-write", b"yes".to_vec()))
-        );
+        let rows = persistence.config_rows();
+        assert!(rows.contains(&(b"appendfsync", policy.into())), "{flags}");
+        assert!(rows.contains(&(b"ack-after-write", ack.into())), "{flags}");
     }
 }
 

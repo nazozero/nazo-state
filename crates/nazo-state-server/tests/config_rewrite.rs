@@ -7,6 +7,9 @@ use std::{
     time::Duration,
 };
 
+#[path = "support/directory.rs"]
+mod directory;
+
 struct Server(Child, TcpStream);
 impl Drop for Server {
     fn drop(&mut self) {
@@ -16,8 +19,11 @@ impl Drop for Server {
 }
 impl Server {
     fn launch(path: Option<&Path>, extra: &[&str]) -> (Child, String) {
+        Self::launch_at(Some("127.0.0.1:0"), path, extra)
+    }
+    fn launch_at(address: Option<&str>, path: Option<&Path>, extra: &[&str]) -> (Child, String) {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_nazo-state-server"));
-        cmd.arg("127.0.0.1:0");
+        cmd.args(address);
         if let Some(path) = path {
             cmd.arg("--config").arg(path);
         }
@@ -34,7 +40,9 @@ impl Server {
         (child, line)
     }
     fn start(path: Option<&Path>, extra: &[&str]) -> Self {
-        let (child, line) = Self::launch(path, extra);
+        Self::connect(Self::launch(path, extra))
+    }
+    fn connect((child, line): (Child, String)) -> Self {
         let stream = TcpStream::connect(line.trim()).unwrap();
         stream
             .set_read_timeout(Some(Duration::from_secs(5)))
@@ -50,6 +58,53 @@ impl Server {
             String::from_utf8_lossy(expected)
         );
     }
+}
+
+#[test]
+fn config_only_startup_and_positional_overrides_select_one_store() {
+    let root = directory::Directory::new();
+    let config = root.0.join("server.conf");
+    let wal = root.0.join("configured store");
+    let other = root.0.join("other");
+    fs::write(
+        &config,
+        format!(
+            "listen 127.0.0.1:0\nwal-dir \"{}\"\nmaxclients 7\nappendfsync everysec\n",
+            wal.display().to_string().replace('\\', "/")
+        ),
+    )
+    .unwrap();
+    {
+        let mut server = Server::connect(Server::launch_at(None, Some(&config), &[]));
+        server.check(
+            b"CONFIG GET maxclients\r\n",
+            b"*2\r\n$10\r\nmaxclients\r\n$1\r\n7\r\n",
+        );
+        server.check(
+            b"CONFIG GET ack-after-write\r\n",
+            b"*2\r\n$15\r\nack-after-write\r\n$2\r\nno\r\n",
+        );
+        server.check(
+            b"SET k v\r\nNZSYNC\r\nCONFIG REWRITE\r\n",
+            b"+OK\r\n+OK\r\n+OK\r\n",
+        );
+        assert!(wal.join("state.wal").exists());
+    }
+    {
+        let mut server = Server::start(Some(&config), &["128", other.to_str().unwrap(), "sync"]);
+        server.check(
+            b"CONFIG GET maxclients\r\n",
+            b"*2\r\n$10\r\nmaxclients\r\n$3\r\n128\r\n",
+        );
+        server.check(
+            b"CONFIG GET appendfsync\r\n",
+            b"*2\r\n$11\r\nappendfsync\r\n$6\r\nalways\r\n",
+        );
+        server.check(b"GET k\r\n", b"$-1\r\n");
+        assert!(other.join("state.wal").exists());
+    }
+    let mut server = Server::connect(Server::launch_at(None, Some(&config), &[]));
+    server.check(b"GET k\r\n", b"$1\r\nv\r\n");
 }
 
 #[test]
