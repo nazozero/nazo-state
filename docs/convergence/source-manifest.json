@@ -50,12 +50,12 @@
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
     "README.md": {
-      "bytes": 8640,
-      "sha256": "6b95bfc61761d1d016ef04c51336816c14b9cac3166eb097c55ada5572fe1f3b"
+      "bytes": 8759,
+      "sha256": "d1d2e246c168d9ef28cecdfaf1572f67a9a8b8d584a65b235ecca6695845caa4"
     },
     "README.zh-CN.md": {
-      "bytes": 8605,
-      "sha256": "4875097141b61a392dddfe58460f17420336399733dd9d1479ed50c37e4f15f6"
+      "bytes": 8694,
+      "sha256": "3835fec1bde2df2be22ac34785e83a1c1abda30a677cbd4cdbdc31b18e0fe5aa"
     },
     "crates/nazo-linux-io/Cargo.toml": {
       "bytes": 387,

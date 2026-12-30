@@ -126,6 +126,10 @@ The virtual Cargo workspace builds the core by default. Run `cargo test --worksp
 
 [Architecture](docs/architecture/README.md) · [Performance and evidence](docs/performance/results.md) · [Contributing](CONTRIBUTING.md) · [NazoAuth](https://github.com/nazozero/NazoAuth)
 
+## Community
+
+Thanks to the [LINUX DO Community](https://linux.do) for providing a space for discussion and feedback.
+
 ## Project history and credits
 
 [@bymoye](https://github.com/bymoye) [started this repository](https://github.com/nazozero/nazo-state/commit/a4192c5763048dffc83d34c3df4245621d84f812) on November 28, 2026. [The first pull request](https://github.com/nazozero/nazo-state/pull/1) introduced the Rust storage engine and a benchmark suite.
