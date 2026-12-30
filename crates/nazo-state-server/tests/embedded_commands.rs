@@ -289,9 +289,36 @@ fn wire_and_binary_commands_accept_the_same_wide_and_streamed_requests() {
             .unwrap(),
         b"$2\r\nhi\r\n"
     );
+    for frame in [
+        b"*1\r\n$4\r\nPING\r\n\r\n".as_slice(),
+        b"*1\r\n$4\r\nPING\r\n*1\r\n$4\r\nPING\r\n",
+    ] {
+        assert_eq!(
+            conn.request(frame).unwrap_err().kind(),
+            std::io::ErrorKind::InvalidInput
+        );
+    }
     let mut args = vec![b"LPUSH".as_slice(), b"many".as_slice()];
     args.extend((0..200).map(|_| b"value".as_slice()));
     assert_eq!(conn.command(&args).unwrap(), b":200\r\n");
+    assert_eq!(
+        conn.request(&family_contract::frame(&args)).unwrap(),
+        b":400\r\n"
+    );
+}
+
+#[test]
+fn zscan_uses_redis_score_text_inside_bulk_strings() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut conn = runtime.connect(version);
+        conn.command(&[b"ZADD", b"z", b"1e-10", b"a"]).unwrap();
+        assert_eq!(
+            conn.command(&[b"ZSCAN", b"z", b"0"]).unwrap(),
+            b"*2\r\n$1\r\n0\r\n*2\r\n$1\r\na\r\n$5\r\n1e-10\r\n"
+        );
+    }
 }
 
 #[path = "support/family_contract.rs"]

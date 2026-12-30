@@ -294,7 +294,8 @@ pub(super) fn run(
         bulk(&mut payload, Some(k));
         returned += 1;
         if let Some(score) = score {
-            bulk(&mut payload, Some(score.to_string().as_bytes()));
+            let text = nazo_state::native::format_float(score);
+            bulk(&mut payload, Some(text.as_bytes()));
             returned += 1;
         } else if values {
             bulk(&mut payload, Some(v));

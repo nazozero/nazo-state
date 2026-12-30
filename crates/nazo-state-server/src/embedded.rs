@@ -124,8 +124,20 @@ impl EmbeddedConnection<'_, '_> {
 
     /// Execute exactly one borrowed RESP request without copying bulk arguments.
     pub fn request(&mut self, frame: &[u8]) -> io::Result<Vec<u8>> {
+        let mut spans = [(0, 0); crate::resp::INLINE_SPANS];
+        let Some((argc, end)) = Decoder::parse_fast_at(frame, 0, &mut spans) else {
+            return self.request_slow(frame);
+        };
+        if end != frame.len() {
+            return Err(incomplete_request());
+        }
+        self.execute(Args::from_spans(frame, &spans[..argc]))
+    }
+
+    #[inline(never)]
+    fn request_slow(&mut self, frame: &[u8]) -> io::Result<Vec<u8>> {
         let mut decoder = Decoder::default();
-        let parsed = match decoder.parse(frame) {
+        let parsed = match decoder.parse_slow(frame) {
             Ok(parsed) => parsed,
             Err(_) if self.client.session.version == RespVersion::Resp3 => {
                 let Some((wire, len)) = crate::resp_codec::Decoder::default()
@@ -150,10 +162,7 @@ impl EmbeddedConnection<'_, '_> {
             Some(Frame::Inline(end)) if end == frame.len() => {
                 self.execute(decoder.inline_command())
             }
-            _ => Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "expected one complete command",
-            )),
+            _ => Err(incomplete_request()),
         }
     }
     /// Drain already-available messages without waiting for a publisher.
@@ -228,6 +237,11 @@ impl EmbeddedConnection<'_, '_> {
             Storage::Write(db) => self.client.dispatch(db, args),
         }
     }
+}
+
+#[cold]
+fn incomplete_request() -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, "expected one complete command")
 }
 
 #[cold]
