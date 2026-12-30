@@ -1,0 +1,57 @@
+name: Measure PR 196 against its main revision
+
+on:
+  push:
+    branches: ['bench/196-b283ed99']
+
+permissions:
+  contents: read
+
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    env:
+      CARGO_BUILD_JOBS: '3'
+      NAZO_NETWORK_IO: epoll
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: 0aee8bfe667d60ec44ea4419e794da14f1b2237e
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: b283ed9905c8acb72fdcd650fd53954879c8069e
+          path: pr
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          components: llvm-tools-preview
+      - name: Build both Linux releases with independent training
+        shell: bash
+        run: |
+          mkdir results
+          rustc -vV
+          nproc
+          lscpu
+          for side in base pr; do
+            git -C "$side" rev-parse HEAD | tee "results/$side.sha"
+            python3 -Bu harness/tools/check196.py build "$side" 2>&1 | tee "results/$side.log"
+          done
+          sha256sum *.server *.probe | tee results/binaries.sha256
+          size *.server
+      - name: Run alternating pairs and identical baseline controls
+        shell: bash
+        run: python3 -Bu harness/tools/check196.py measure | tee results/summary.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: paired-196-b283ed99
+          path: results/
+          retention-days: 30

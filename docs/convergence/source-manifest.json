@@ -13,6 +13,10 @@
       "bytes": 21374,
       "sha256": "db70b07e93852ef908a39452115b00b92c34648c29accec222750b58c1777ac4"
     },
+    ".github/workflows/paired-196.yml": {
+      "bytes": 1653,
+      "sha256": "ac7dd8b2853f4577a6bacfb27a597ffd16bc44f43204dca7867c4308b193f6c4"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 23709,
       "sha256": "c24c4f06568240af380ed45066908071ba9f5820de730676165b14b1af84e4c2"
@@ -3269,6 +3273,10 @@
       "bytes": 11852,
       "sha256": "310bc4c133211c533313481f18bca85e4ef4ccb05aae23008f574611680c018c"
     },
+    "tools/check196.py": {
+      "bytes": 8594,
+      "sha256": "30892f7cc2a0f2a3a552f48d5ae03eff9c6a58451debeaad3e1aefc23f56c291"
+    },
     "tools/check_rust_dependencies.py": {
       "bytes": 9642,
       "sha256": "44e23f18d7431c229a809243303fa16ff76064b7e54469cebb4c4561472d0c6f"
@@ -3332,6 +3340,10 @@
     "tools/pgo/train.py": {
       "bytes": 12590,
       "sha256": "b9bf8ba110eb68262116cc99a7344fcb964ca01233fcb6060a015c97a6bfea5e"
+    },
+    "tools/probe196.rs": {
+      "bytes": 9195,
+      "sha256": "d8ac2d418d72078a50f362d6f4060ca880aa2cdd8dbfddbf94804a487f126c41"
     },
     "tools/redis_compat/README.md": {
       "bytes": 6596,
