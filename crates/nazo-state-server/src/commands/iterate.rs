@@ -29,8 +29,8 @@ impl SampleKey {
     }
 }
 
-// Pack small samples together. Bound the growing allocation so large replies
-// do not repeatedly move megabytes or pin discarded fields until emission.
+// Share the byte budget across slots. Uniform fields use one representation
+// throughout, without growing a packed prefix before switching to owned keys.
 const PACKED_BYTES: usize = 1024 * 1024;
 
 struct Sample<T> {
@@ -61,7 +61,7 @@ impl<T> Sample<T> {
         self.seen += 1;
         if self.seen <= self.limit {
             let start = self.keys.len();
-            let field = if key.len() <= PACKED_BYTES - start {
+            let field = if key.len().saturating_mul(self.limit) <= PACKED_BYTES {
                 self.keys.extend_from_slice(key);
                 SampleKey::Packed(start..self.keys.len())
             } else {
