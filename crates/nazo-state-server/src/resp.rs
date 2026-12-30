@@ -12,7 +12,7 @@ pub enum Frame {
     EmptyLine(usize),
 }
 
-const INLINE_SPANS: usize = 8;
+pub(super) const INLINE_SPANS: usize = 8;
 
 #[derive(Default)]
 pub struct Decoder {
@@ -143,7 +143,7 @@ impl Decoder {
     }
 
     #[inline(never)]
-    fn parse_slow(&mut self, bytes: &[u8]) -> Result<Option<Frame>, &'static str> {
+    pub(super) fn parse_slow(&mut self, bytes: &[u8]) -> Result<Option<Frame>, &'static str> {
         if self.argc == 0 {
             if bytes.get(self.cursor) == Some(&b'\r') {
                 return match bytes.get(self.cursor + 1) {
@@ -464,6 +464,12 @@ pub fn numeric_line(buf: &mut [u8; 24], marker: u8, value: i64) -> &[u8] {
 #[cfg(test)]
 pub fn array_size<V: AsRef<[u8]> + ?Sized>(values: &[Option<&V>]) -> Result<usize, &'static str> {
     array_size_version(values, crate::resp_codec::RespVersion::Resp2)
+}
+pub fn nil_array(version: crate::resp_codec::RespVersion) -> &'static [u8] {
+    match version {
+        crate::resp_codec::RespVersion::Resp2 => b"*-1\r\n",
+        crate::resp_codec::RespVersion::Resp3 => b"_\r\n",
+    }
 }
 pub fn nil(version: crate::resp_codec::RespVersion) -> &'static [u8] {
     if version == crate::resp_codec::RespVersion::Resp3 {

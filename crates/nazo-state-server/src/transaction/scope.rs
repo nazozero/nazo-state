@@ -11,12 +11,7 @@ use crate::{
     session::Waiters,
 };
 use nazo_state::{Change, DatabaseId, EntryRef, TransactionEdit, TransactionRead};
-use std::{
-    borrow::Cow,
-    collections::{BTreeMap, BTreeSet},
-    io,
-    time::Instant,
-};
+use std::{collections::BTreeMap, io, time::Instant};
 
 pub(crate) type ScopeEdits = Vec<(Vec<u8>, TransactionEdit)>;
 
@@ -29,7 +24,6 @@ mod opaque_tests;
 pub(crate) struct ScopeRows<'a> {
     read: &'a dyn TransactionRead,
     indexes: BTreeMap<Vec<u8>, usize>,
-    expired: BTreeSet<usize>,
     rows: AtomicRows<'a>,
 }
 
@@ -118,7 +112,7 @@ fn scope_control(
         return Ok(true);
     }
     Ok(args.at(0).eq_ignore_ascii_case(b"CONFIG")
-        && waiters.config.command(db, waiters, args, version, reply)?)
+        && waiters.config.apply(db, waiters, args, version, reply)?)
 }
 
 impl<'a> ScopeRows<'a> {
@@ -168,21 +162,8 @@ impl<'a> ScopeRows<'a> {
     pub(crate) fn new(read: &'a dyn TransactionRead) -> Self {
         Self {
             read,
-
             indexes: BTreeMap::new(),
-            expired: BTreeSet::new(),
-            rows: AtomicRows {
-                members: None,
-                original: Cow::Owned(Vec::new()),
-                changes: Vec::new(),
-                patches: BTreeMap::new(),
-                at: read.command_time(),
-                list_pushes: Vec::new(),
-                offset: 0,
-                tracking_keys: None,
-                expired: BTreeMap::new(),
-                replay: crate::replay::replaying(),
-            },
+            rows: AtomicRows::new(&[], read.command_time()),
         }
     }
 
@@ -196,18 +177,29 @@ impl<'a> ScopeRows<'a> {
             TransactionEdit::Value(Change::Put { .. })
             | TransactionEdit::Put { .. }
             | TransactionEdit::Representation { .. } => true,
-            _ => self.rows.original[index].is_some() || self.expired.contains(&index),
+            _ => self.rows.original[index].is_some() || self.rows.expired(index),
         }
     }
 
-    fn tracked_change(&self, index: usize) -> crate::client::tracking::Change {
+    fn tracked_change(
+        indexes: &BTreeMap<Vec<u8>, usize>,
+        index: usize,
+    ) -> crate::client::tracking::Change {
         if crate::client::tracking::atomic_active()
-            && let Some((key, _)) = self.indexes.iter().find(|(_, row)| **row == index)
+            && let Some((key, _)) = indexes.iter().find(|(_, row)| **row == index)
         {
             crate::client::tracking::prepare_change(key, true)
         } else {
             Default::default()
         }
+    }
+
+    fn remove_physical(&mut self, index: usize) {
+        let tracking = Self::tracked_change(&self.indexes, index);
+        self.rows.patches.remove(&index);
+        self.rows.changes[index] = Change::Delete.into();
+        self.rows.expired.remove(&index);
+        tracking.commit();
     }
 
     pub(crate) fn finish(mut self) -> (ScopeEdits, Vec<Vec<u8>>) {
@@ -380,7 +372,7 @@ impl Rows for ScopeRows<'_> {
         let index = self.rows.original.len();
         let (original, expired) = self.read.observed_entry(key);
         if expired {
-            self.expired.insert(index);
+            self.rows.expired.insert(index, true);
         }
         self.rows.original.to_mut().push(original);
         self.rows.changes.push(Change::Keep.into());
@@ -389,19 +381,14 @@ impl Rows for ScopeRows<'_> {
     }
 
     fn reclaim(&mut self, index: usize) -> io::Result<bool> {
-        if self.expired.contains(&index) {
-            let tracking = self.tracked_change(index);
-            self.rows.patches.remove(&index);
-            self.rows.changes[index] = Change::Delete.into();
-            self.expired.remove(&index);
-            tracking.commit();
-
+        if self.rows.expired(index) {
+            self.remove_physical(index);
             return Ok(true);
         }
         Ok(false)
     }
     fn expired(&self, index: usize) -> bool {
-        self.expired.contains(&index) || self.rows.expired(index)
+        self.rows.expired(index)
     }
     fn command_time(&self) -> Instant {
         self.rows.command_time()
@@ -409,32 +396,24 @@ impl Rows for ScopeRows<'_> {
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
         self.rows.entry(index)
     }
-    fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
-        let deleted = matches!(change, Change::Delete);
-        let changed =
-            !matches!(change, Change::Keep) && (!deleted || self.rows.entry(index).is_some());
-        let tracking = changed.then(|| self.tracked_change(index));
-        self.rows.set(index, change)?;
-        if let Some(tracking) = tracking {
-            tracking.commit();
-        }
-        Ok(())
+    fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> bool {
+        self.rows.set_tracked(index, change, |_, index| {
+            Self::tracked_change(&self.indexes, index)
+        })
     }
     #[cfg(not(feature = "search"))]
-    fn delete_retained(&mut self, index: usize) -> io::Result<()> {
-        if self.rows.entry(index).is_some() || !self.retained(index) {
-            return self.set(index, Change::Delete);
+    fn delete_retained(&mut self, index: usize) -> bool {
+        if self.set(index, Change::Delete) {
+            return true;
+        }
+        if !self.retained(index) {
+            return false;
         }
         // Explicit metadata removal is physical, even with lazy expiry off.
         // Ordinary DEL/UNLINK still use set and retain their live-row contract.
 
-        let tracking = self.tracked_change(index);
-        self.rows.patches.remove(&index);
-        self.rows.changes[index] = Change::Delete.into();
-        self.expired.remove(&index);
-        tracking.commit();
-
-        Ok(())
+        self.remove_physical(index);
+        true
     }
     fn put_object(
         &mut self,
@@ -443,7 +422,7 @@ impl Rows for ScopeRows<'_> {
         expires_at: Option<Instant>,
         no_evict: bool,
     ) -> io::Result<()> {
-        let tracking = self.tracked_change(index);
+        let tracking = Self::tracked_change(&self.indexes, index);
         self.rows.put_object(index, value, expires_at, no_evict)?;
         tracking.commit();
 
@@ -455,43 +434,31 @@ impl Rows for ScopeRows<'_> {
         expires_at: Option<Instant>,
         no_evict: bool,
     ) -> io::Result<()> {
-        let tracking = self.tracked_change(index);
+        let tracking = Self::tracked_change(&self.indexes, index);
         self.rows.metadata(index, expires_at, no_evict)?;
         tracking.commit();
 
         Ok(())
     }
-    fn byte_edit(&mut self, index: usize, edit: nazo_state::ByteEdit) -> io::Result<()> {
-        let changed = match &edit {
-            nazo_state::ByteEdit::Value(Change::Keep) => false,
-            nazo_state::ByteEdit::Value(Change::Delete) => self.rows.entry(index).is_some(),
-            nazo_state::ByteEdit::Value(Change::Put { .. }) => true,
-            nazo_state::ByteEdit::Patch(patch) => !patch.is_empty(),
-        };
-        let tracking = changed.then(|| self.tracked_change(index));
-        self.rows.byte_edit(index, edit)?;
+    fn patch(&mut self, index: usize, patch: nazo_state::BytePatch) -> io::Result<bool> {
+        let tracking = (!patch.is_empty()).then(|| Self::tracked_change(&self.indexes, index));
+        let changed = self.rows.patch(index, patch)?;
         if let Some(tracking) = tracking {
             tracking.commit();
         }
-        Ok(())
+        Ok(changed)
     }
-    fn touch(&mut self, index: usize) -> io::Result<()> {
-        let changed = self.rows.entry(index).is_some();
-        let tracking = changed.then(|| self.tracked_change(index));
-        self.rows.touch(index)?;
+    fn touch(&mut self, index: usize, live: bool) {
+        let tracking = live.then(|| Self::tracked_change(&self.indexes, index));
+        self.rows.touch(index, live);
         if let Some(tracking) = tracking {
             tracking.commit();
         }
-        Ok(())
     }
-    fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()> {
-        let changed = self.rows.entry(index).is_some();
-        let tracking = changed.then(|| self.tracked_change(index));
-        self.rows.expire(index, at)?;
-        if let Some(tracking) = tracking {
-            tracking.commit();
-        }
-        Ok(())
+    fn expire_live(&mut self, index: usize, at: Option<Instant>) {
+        let tracking = Self::tracked_change(&self.indexes, index);
+        self.rows.expire_live(index, at);
+        tracking.commit();
     }
     fn representation(
         &mut self,
@@ -902,10 +869,7 @@ impl Transaction {
             *connection_replies = replies;
             out.extend(reply);
         } else if connection_replies.enabled() {
-            out.extend_from_slice(match version {
-                RespVersion::Resp2 => b"*-1\r\n",
-                RespVersion::Resp3 => b"_\r\n",
-            });
+            out.extend_from_slice(resp::nil_array(version));
         }
         Ok(())
     }

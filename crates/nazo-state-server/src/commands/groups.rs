@@ -308,11 +308,7 @@ pub(super) fn execute(
                 }
             }
             if pending.count == 0 {
-                out.extend_from_slice(if v == RespVersion::Resp3 {
-                    b"_\r\n"
-                } else {
-                    b"*-1\r\n"
-                });
+                out.extend_from_slice(resp::nil_array(v));
             } else {
                 let mut reply = Aggregate::new(out, b'*');
                 let n = pending.consumers.len();
@@ -766,11 +762,7 @@ impl Delivery<'_> {
                     } else {
                         reply.header(2)?;
                         reply.bytes(id)?;
-                        let nil = if resp3 {
-                            b"_\r\n".as_slice()
-                        } else {
-                            b"*-1\r\n"
-                        };
+                        let nil = resp::nil_array(v);
                         reply.room(nil.len())?;
                         reply.out.extend_from_slice(nil);
                     }
@@ -792,9 +784,7 @@ impl Delivery<'_> {
         }
         if n == 0 {
             reply.out.truncate(reply.start);
-            reply
-                .out
-                .extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
+            reply.out.extend_from_slice(resp::nil_array(v));
         } else {
             reply.finish(n)?;
         }

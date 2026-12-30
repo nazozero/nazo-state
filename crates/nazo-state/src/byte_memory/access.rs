@@ -34,6 +34,25 @@ impl AccessConfig {
             refreshed_word(previous)
         }
     }
+    /// Build a volatile access word from the hint for the active policy.
+    /// Idle ages use the same wrapping 24-bit clock as live observations.
+    #[doc(hidden)]
+    pub fn restored_metadata(
+        self,
+        idle_seconds: Option<u64>,
+        frequency: Option<u8>,
+    ) -> AccessMetadata {
+        let word = match (self.mode, idle_seconds, frequency) {
+            (AccessMode::Lru | AccessMode::Lrm, Some(age), _) => {
+                Self::modified_word(0).wrapping_sub((age as u32) << 8)
+            }
+            (AccessMode::Lfu, _, Some(count)) => (seconds() << 8) | u32::from(count),
+            _ => return AccessMetadata::Preserve,
+        };
+        // Staged rows reserve zero for an uninitialized counter. At clock
+        // wrap, a frequency of zero is equally zero one second earlier.
+        AccessMetadata::Word(if word == 0 { u32::MAX << 8 } else { word })
+    }
     #[doc(hidden)]
     #[inline]
     pub fn sample_clock() -> u32 {
@@ -130,7 +149,8 @@ impl MemoryIntrospection for super::ByteStore {
         self.configure_access(config)
     }
     fn track_memory_limit(&self, enabled: bool) {
-        let _transition = self.access.transition.lock();
+        // The handoff already owns all shard guards. Do not take the access
+        // policy lock here: an EXEC can change an enabled policy under a shard.
         self.totals.track_limit(&self.shards, enabled);
     }
     fn memory_allocated(&self) -> std::io::Result<usize> {

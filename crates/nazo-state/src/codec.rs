@@ -253,8 +253,10 @@ impl<K: Codec + ?Sized, V: Codec + ?Sized, B: Backend> TypedStore<K, V, B> {
     /// returns false. An invalid range, callback error or panic leaves the original
     /// bytes intact. Only the chosen field is saved for rollback; the full codec is
     /// skipped. Unrelated bytes, the allocation and deadline are preserved.
-    /// Durable views journal the entire resulting value. On a journal or subsequent
-    /// health-check error, recovery follows the store's ordinary commit protocol.
+    /// Durable views can journal just the changed field when it is smaller than
+    /// the value and replay can establish the original value and deadline.
+    /// Otherwise they journal the full result. On a journal or subsequent health
+    /// check error, recovery follows the store's ordinary commit protocol.
     /// The callback runs under the shard lock and must not re-enter the collection.
     pub fn update_field<const N: usize>(
         &self,

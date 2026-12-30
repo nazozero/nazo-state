@@ -154,6 +154,17 @@ impl Fixture {
         }
     }
 
+    fn advance_with_publication_blocked(&self) {
+        // Fail publication without assuming any particular temporary name.
+        let target = self.directory.join("state.json");
+        let committed = self.directory.join("committed.json");
+        fs::rename(&target, &committed).unwrap();
+        fs::create_dir(&target).unwrap();
+        advance(self.sentinel(), "group", &mut BTreeMap::new());
+        fs::remove_dir(&target).unwrap();
+        fs::rename(&committed, &target).unwrap();
+    }
+
     fn persisted(&self) -> State {
         serde_json::from_slice(&fs::read(self.directory.join("state.json")).unwrap()).unwrap()
     }
@@ -222,6 +233,116 @@ fn assert_reopened(fixture: &mut Fixture, target: &Address, epoch: u64) {
     );
 }
 
+fn reset_group(this: &Sentinel) {
+    let mut reply = Vec::new();
+    assert!(this.command(
+        Args::from_spans(b"SENTINELRESETgroup", &[(0, 8), (8, 13), (13, 18)]),
+        RespVersion::Resp2,
+        &mut reply,
+    ));
+    assert_eq!(reply, b":1\r\n");
+}
+
+fn hello_for(target: &Address, epoch: u64) -> String {
+    format!(
+        "127.0.0.1,26380,{},{epoch},group,{},{},{epoch}",
+        "b".repeat(40),
+        target.host,
+        target.port
+    )
+}
+
+#[test]
+fn reset_keeps_the_durable_promotion_during_reconfiguration() {
+    isolated(
+        module_path!(),
+        "reset_keeps_the_durable_promotion_during_reconfiguration",
+        || {
+            let mut fixture = Fixture::new(true, false);
+            let this = fixture.sentinel();
+            reset_group(this);
+            assert_advertised(this, &fixture.target, 7);
+            let saved = fixture.persisted();
+            let m = &saved.masters["group"];
+            assert_eq!(m.node.address, fixture.target);
+            assert!(m.promoted_address.is_none());
+            assert!(m.replicas.is_empty());
+            let target = fixture.target.clone();
+            assert_reopened(&mut fixture, &target, 7);
+        },
+    );
+}
+
+#[test]
+fn reset_rejects_late_observations_before_rediscovery() {
+    isolated(
+        module_path!(),
+        "reset_rejects_late_observations_before_rediscovery",
+        || {
+            let fixture = Fixture::new(false, false);
+            let this = fixture.sentinel();
+            let before = this.state.lock().unwrap().clone();
+            let observed = || NodeObservation {
+                answer: Some(format!(
+                    "role:master\r\nslave0:ip={},port={}\r\n",
+                    fixture.target.host, fixture.target.port
+                )),
+                health: Some(true),
+            };
+            let apply = |state: &State| {
+                let m = &state.masters["group"];
+                apply_node_observation(this, state, "group", m, &m.node, observed());
+            };
+            reset_group(this);
+            apply(&before);
+            this.hello_from_monitor(&before, "group", hello_for(&fixture.target, 8).as_bytes());
+            assert_advertised(this, &fixture.old, 6);
+            let current = this.state.lock().unwrap().clone();
+            let m = &current.masters["group"];
+            assert!(m.node.last_ok.is_none());
+            assert!(m.failover.is_none());
+            assert!(m.replicas.is_empty() && m.sentinels.is_empty());
+            assert!(fixture.persisted().masters["group"].replicas.is_empty());
+            apply(&current);
+            assert!(
+                fixture.persisted().masters["group"]
+                    .replicas
+                    .contains_key(&fixture.target.label())
+            );
+        },
+    );
+}
+
+#[test]
+fn newer_hello_can_restore_the_previous_primary_during_reconfiguration() {
+    isolated(
+        module_path!(),
+        "newer_hello_can_restore_the_previous_primary_during_reconfiguration",
+        || {
+            let mut fixture = Fixture::new(true, false);
+            let this = fixture.sentinel();
+            let owner = this.state.lock().unwrap().masters["group"].clone();
+            this.hello(hello_for(&fixture.old, 7).as_bytes());
+            assert_advertised(this, &fixture.target, 7);
+            this.hello(hello_for(&fixture.old, 8).as_bytes());
+            finish_failover(this, "group", &owner, owner.failover.as_ref().unwrap());
+            assert_advertised(this, &fixture.old, 8);
+            assert!(
+                this.state.lock().unwrap().masters["group"]
+                    .failover
+                    .is_none()
+            );
+            assert!(
+                fixture.persisted().masters["group"]
+                    .promoted_address
+                    .is_none()
+            );
+            let old = fixture.old.clone();
+            assert_reopened(&mut fixture, &old, 8);
+        },
+    );
+}
+
 #[test]
 fn promoted_timeout_keeps_committed_topology_and_reopen_agreement() {
     isolated(
@@ -261,6 +382,44 @@ fn promoted_timeout_keeps_committed_topology_and_reopen_agreement() {
 }
 
 #[test]
+fn failed_promotion_save_keeps_the_previous_address_and_config_epoch_together() {
+    isolated(
+        module_path!(),
+        "failed_promotion_save_keeps_the_previous_address_and_config_epoch_together",
+        || {
+            let fixture = Fixture::new(false, false);
+            let this = fixture.sentinel();
+            {
+                let mut state = this.state.lock().unwrap();
+                let m = state.masters.get_mut("group").unwrap();
+                m.replicas.get_mut(&fixture.target.label()).unwrap().role = "master".into();
+            }
+            fixture.advance_with_publication_blocked();
+            assert!(this.unsynced.load(Ordering::Acquire));
+            assert!(this.hello_message("group").is_none());
+            // The monitor retries unsynced configuration before the next round.
+            this.save(&this.state.lock().unwrap()).unwrap();
+            assert_advertised(this, &fixture.old, 6);
+            let saved = fixture.persisted();
+            assert_eq!(saved.epoch, 7);
+            assert_eq!(saved.masters["group"].vote_epoch, 7);
+            assert_eq!(saved.masters["group"].config_epoch, 6);
+            assert!(saved.masters["group"].promoted_address.is_none());
+
+            advance(this, "group", &mut BTreeMap::new());
+            assert_advertised(this, &fixture.target, 7);
+            let saved = fixture.persisted();
+            assert_eq!(saved.masters["group"].config_epoch, 7);
+            assert_eq!(
+                saved.masters["group"].promoted_address.as_ref(),
+                Some(&fixture.target)
+            );
+            fixture.no_network_commands();
+        },
+    );
+}
+
+#[test]
 fn promoted_timeout_save_failure_preserves_durable_recovery_target() {
     isolated(
         module_path!(),
@@ -268,12 +427,7 @@ fn promoted_timeout_save_failure_preserves_durable_recovery_target() {
         || {
             let mut fixture = Fixture::new(true, true);
             let this = fixture.sentinel();
-            // Fail publication without assuming any particular temporary name.
-            let target = fixture.directory.join("state.json");
-            let committed = fixture.directory.join("committed.json");
-            fs::rename(&target, &committed).unwrap();
-            fs::create_dir(&target).unwrap();
-            advance(this, "group", &mut BTreeMap::new());
+            fixture.advance_with_publication_blocked();
             {
                 let state = this.state.lock().unwrap();
                 let m = &state.masters["group"];
@@ -290,8 +444,6 @@ fn promoted_timeout_save_failure_preserves_durable_recovery_target() {
             assert_master_lookup(this, &fixture.target);
             fixture.no_network_commands();
 
-            fs::remove_dir(&target).unwrap();
-            fs::rename(&committed, &target).unwrap();
             // The failed rewrite left the committed promotion marker intact.
             // Recovery must choose the same target from either representation.
             let saved = fixture.persisted();

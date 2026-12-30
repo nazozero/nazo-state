@@ -63,10 +63,10 @@ pub struct PersistentPreparedRead<'a, const SYNC: bool> {
 }
 impl<const SYNC: bool> PersistentPreparedRead<'_, SYNC> {
     pub fn read<R>(&self, f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-        healthy(self.journal)?;
+        self.journal.healthy()?;
         let mut pending = Some(f);
         self.prepared.read(|value| {
-            healthy(self.journal)?;
+            self.journal.healthy()?;
             Ok(pending.take().unwrap()(value))
         })
     }
@@ -191,7 +191,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.inner.last_vector_restore_used_graph()
     }
     pub(super) fn healthy(&self) -> io::Result<()> {
-        healthy(&self.journal)
+        self.journal.healthy()
     }
     pub(crate) fn native_expiry_note(&self, key: &[u8]) {
         self.inner.note_subexpiry(key);
@@ -298,7 +298,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         key: &[u8],
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
-        self.read_entry_at(key, Instant::now(), read)
+        self.healthy()?;
+        self.inner.read_entry(key, |entry| {
+            self.healthy()?;
+            Ok(read(entry))
+        })
     }
     pub fn read_entry_at<R>(
         &self,
@@ -433,14 +437,5 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     pub fn resident_len(&self) -> io::Result<usize> {
         self.healthy()?;
         Ok(self.inner.resident_len())
-    }
-}
-fn healthy<const SYNC: bool>(j: &Committer<SYNC>) -> io::Result<()> {
-    if j.is_failed() {
-        Err(io::Error::other(
-            "persistence I/O failed; close and reopen the store",
-        ))
-    } else {
-        Ok(())
     }
 }

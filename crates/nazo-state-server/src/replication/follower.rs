@@ -628,11 +628,9 @@ fn receive(
         state.client = Some(record.clone());
     }
     let mut diagnostic_scope = None;
-    let broker = nazo_state::pubsub::PubSub::default();
-    let mut delivery = Delivery::new(&broker, shared);
+    let mut delivery = Delivery::new(shared);
     let mut buf = Vec::new();
     let mut decoder = resp::Decoder::default();
-    let mut in_multi = false;
     let mut last_ack = Instant::now();
     write_command(
         &mut tx,
@@ -670,7 +668,7 @@ fn receive(
                 }) {
                     crate::client::pause::Admission::Blocked(pause) => {
                         session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
-                        session.register_wait(a, &mut delivery, 0)?;
+                        session.register_wait(&mut delivery, 0)?;
                         let mut ignored = Vec::new();
                         while !session.poll_wait(db, shared, &mut ignored)? {
                             delivery.wait_in_process(session.wait_deadline())?;
@@ -748,20 +746,15 @@ fn receive(
                         String::from_utf8_lossy(&out)
                     )));
                 }
-                if verb.eq_ignore_ascii_case(b"MULTI") {
-                    in_multi = true;
-                }
-                if verb.eq_ignore_ascii_case(b"EXEC") {
-                    in_multi = false;
-                }
-                if !in_multi && let Some(state) = history.as_mut() {
-                    shared.primary.capture(state, db);
-                }
             }
             offset = offset
                 .checked_add(i64::try_from(end).map_err(io::Error::other)?)
                 .ok_or_else(|| io::Error::other("offset overflow"))?;
-            if !in_multi {
+            // Queued commands become resumable together at EXEC or DISCARD.
+            if !session.has_transaction() {
+                if let Some(state) = history.as_mut() {
+                    shared.primary.capture(state, db);
+                }
                 let mut s = shared.follower.state.lock().unwrap();
                 // A GETACK does not own apply and can race a role change.
                 if s.epoch != epoch {

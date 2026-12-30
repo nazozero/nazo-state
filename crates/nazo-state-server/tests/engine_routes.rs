@@ -1,4 +1,4 @@
-use nazo_state::ByteStore;
+use nazo_state::{ByteStore, DatabaseId, native::NativeBackend};
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 
 #[test]
@@ -46,6 +46,29 @@ fn engine_command_groups_keep_arity_errors_and_original_unknown_names() {
             assert_eq!(response, expected.as_bytes());
         }
         assert_eq!(client.command(&[b"PING"]).unwrap(), b"+PONG\r\n");
+    }
+}
+
+#[test]
+fn conditional_set_get_emits_one_reply_per_command_even_in_exec() {
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let store = ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(version);
+        let mut ask = |args: &[&[u8]]| client.command(args).unwrap();
+        let invalid = &[b"SET".as_slice(), b"k", b"new", b"GET", b"IFDEQ", b"bad"];
+        let missed = &[b"SET".as_slice(), b"k", b"new", b"GET", b"IFEQ", b"other"];
+        let error = b"-ERR must be exactly 16 hexadecimal characters\r\n";
+        let old = b"$3\r\nold\r\n";
+
+        assert_eq!(ask(&[b"SET", b"k", b"old"]), b"+OK\r\n");
+        assert_eq!(ask(invalid), error);
+        assert_eq!(ask(missed), old);
+        assert_eq!(ask(&[b"MULTI"]), b"+OK\r\n");
+        assert_eq!(ask(invalid), b"+QUEUED\r\n");
+        assert_eq!(ask(missed), b"+QUEUED\r\n");
+        assert_eq!(ask(&[b"EXEC"]), [b"*2\r\n".as_slice(), error, old].concat());
+        assert_eq!(ask(&[b"GET", b"k"]), old);
     }
 }
 
@@ -132,6 +155,30 @@ fn directly_routed_restore_and_controls_preserve_error_precedence() {
                 .starts_with(b":")
         );
     }
+}
+
+#[test]
+fn exec_move_replaces_the_expired_row_in_the_selected_database() {
+    let store = ByteStore::new(4);
+    store.native_set_active_expiry(false);
+    store.set(b"k", b"55");
+    DatabaseId(1).with_key(b"k", |key| {
+        store
+            .put(key, b"old", Some(std::time::Instant::now()))
+            .unwrap();
+    });
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let mut ask = |args: &[&[u8]]| client.command(args).unwrap();
+    assert_eq!(ask(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(ask(&[b"MOVE", b"k", b"1"]), b"+QUEUED\r\n");
+    assert_eq!(ask(&[b"SELECT", b"1"]), b"+QUEUED\r\n");
+    assert_eq!(ask(&[b"SET", b"k", b"1", b"NX"]), b"+QUEUED\r\n");
+    assert_eq!(ask(&[b"INCR", b"k"]), b"+QUEUED\r\n");
+    assert_eq!(ask(&[b"EXEC"]), b"*4\r\n:1\r\n+OK\r\n$-1\r\n:56\r\n");
+    assert_eq!(ask(&[b"GET", b"k"]), b"$2\r\n56\r\n");
+    assert_eq!(ask(&[b"SELECT", b"0"]), b"+OK\r\n");
+    assert_eq!(ask(&[b"GET", b"k"]), b"$-1\r\n");
 }
 
 #[test]

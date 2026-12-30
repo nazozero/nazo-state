@@ -622,6 +622,59 @@ fn loaded_index(backend: &impl NativeBackend) -> crate::native::search::SearchIn
 }
 
 #[test]
+fn metadata_refresh_preserves_projection_and_uses_current_hash_after_recovery() {
+    let store = crate::ByteStore::new(4);
+    schema(&store);
+    let mut schema = loaded_index(&store).schema().clone();
+    schema.options.score_field = Some(b"score".to_vec());
+    schema.options.payload_field = Some(b"body".to_vec());
+    let Change::Put { value: timed, .. } = crate::native::encode_hash_expirations([
+        (b"a".as_slice(), b"value".as_slice(), None),
+        (b"score", b"0.5", Some(10)),
+        (b"body", b"payload", Some(20)),
+        (b"extra", b"unindexed", None),
+    ])
+    .unwrap() else {
+        unreachable!()
+    };
+    // An old posting has no deadlines for score or payload. An ALTER with
+    // SKIPINITIALSCAN must not start indexing an unrelated column on expiry.
+    let raw = projection::posting(
+        &schema,
+        b"d:doc",
+        projection::Source::Encoded(&timed),
+        1,
+        IndexingOptions::default(),
+    )
+    .unwrap();
+    schema.fields.push(Field {
+        name: b"extra".to_vec(),
+        source: b"extra".to_vec(),
+        kind: FieldKind::Text,
+        options: Default::default(),
+    });
+    let observe =
+        |hash: &[u8], now| projection::observe_hash(&raw, &schema, b"d:doc", hash, now).unwrap();
+    assert_eq!(observe(&timed, 10), (None, Some(10)));
+    let (partial, next) = observe(&timed, 11);
+    assert_eq!(next, Some(20));
+    let partial = partial.unwrap();
+    let (_, columns) = projection::decode(&partial).unwrap();
+    assert_eq!(columns.len(), 2);
+    let metadata = projection::document_metadata(&columns).unwrap().unwrap();
+    assert_eq!(metadata.score, 1.);
+    assert_eq!(metadata.payload, Some(b"payload".as_slice()));
+    // The old process may already have swept both expired fields.
+    let (cleaned, next) = observe(&hash(), 21);
+    assert_eq!(next, None);
+    assert_eq!(cleaned, observe(&timed, 21).0);
+    let cleaned = cleaned.unwrap();
+    let (_, columns) = projection::decode(&cleaned).unwrap();
+    assert_eq!(columns.len(), 1);
+    assert_eq!(columns[0].value, b"value");
+}
+
+#[test]
 fn raw_document_is_not_a_search_projection() {
     let store = crate::ByteStore::new(4);
     schema(&store);

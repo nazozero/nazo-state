@@ -2,7 +2,7 @@
 use super::*;
 #[cfg(all(target_os = "linux", feature = "io-uring"))]
 mod completion;
-use connection::Channel;
+use connection::{Channel, WalWait};
 use native_io::{Poller, READ, accept_retry, raw_socket, resource_pressure};
 
 pub(super) const MAINTENANCE: Duration = Duration::from_millis(50);
@@ -95,13 +95,11 @@ pub(super) fn serve(
     client::pause::init_membarrier();
     listener.set_nonblocking(true)?;
     let address = listener.local_addr()?;
-    let broker = nazo_state::pubsub::PubSub::default();
-    let (db, waiters) = crate::runtime::bind(db, address, broker.clone())?;
+    let (db, waiters) = crate::runtime::bind(db, address)?;
     db.with_engine(|db| {
         run(
             admission::Source::Listener(listener),
             db,
-            &broker,
             &waiters,
             limit,
             true,
@@ -116,7 +114,6 @@ pub(super) fn serve(
 pub(super) fn run<E: Engine>(
     source: admission::Source,
     db: &E,
-    broker: &nazo_state::pubsub::PubSub,
     waiters: &session::Waiters,
     limit: usize,
     sweep: bool,
@@ -127,20 +124,18 @@ pub(super) fn run<E: Engine>(
         return run_worker::<E, crate::tls::Stream>(
             source,
             db,
-            broker,
             waiters,
             limit,
             sweep,
             ready_to_accept,
         );
     }
-    run_worker::<E, TcpStream>(source, db, broker, waiters, limit, sweep, ready_to_accept)
+    run_worker::<E, TcpStream>(source, db, waiters, limit, sweep, ready_to_accept)
 }
 
 fn run_worker<E: Engine, S: Channel>(
     mut source: admission::Source,
     db: &E,
-    broker: &nazo_state::pubsub::PubSub,
     waiters: &session::Waiters,
     limit: usize,
     sweep: bool,
@@ -164,7 +159,7 @@ where
     let mut queued = vec![false; slots];
     let mut pending = vec![0; slots];
     // Drop registrations before their sockets, including on an early error.
-    let mut pubsub = session::Delivery::new(broker, waiters);
+    let mut pubsub = session::Delivery::new(waiters);
     let mut poller = Poller::new(initial)?;
     #[cfg(all(target_os = "linux", feature = "io-uring"))]
     let batch_tcp = poller.ring().is_some() && {
@@ -431,7 +426,8 @@ where
          -> io::Result<bool> {
             let interests = peer.interests();
             if interests != before
-                && let Err(e) = poller.modify(raw_socket(peer.socket.tcp()), index, interests)
+                && let Err(e) =
+                    poller.modify(raw_socket(peer.socket.tcp()), index, before, interests)
             {
                 if resource_pressure(&e) {
                     return Ok(false);
@@ -476,17 +472,31 @@ where
             if peer.rx.capacity() == 0 {
                 peer.rx = std::mem::take(&mut input);
             }
+            let mut step = |peer: &mut Connection<S>| {
+                peer.step_with_session(
+                    db,
+                    mask,
+                    &mut pubsub,
+                    index,
+                    &mut turn,
+                    #[cfg(all(
+                        target_os = "linux",
+                        feature = "io-uring",
+                        feature = "replication"
+                    ))]
+                    Some(&poller),
+                )
+            };
             let result = if let Some(port) = db.commit_port() {
                 let record = &peer.session.record;
-                let status = if peer.wal_wait {
+                let status = if peer.wal_wait != WalWait::Idle {
                     record.wal.swap(0, std::sync::atomic::Ordering::Acquire)
                 } else {
                     1
                 };
                 match status {
                     0 | client::WAL_ARMED => {
-                        peer.wal_readable = false;
-                        peer.wal_spurious = true;
+                        peer.wal_wait = WalWait::Parked;
                         Ok(true)
                     }
                     client::WAL_FAILED => Ok(false),
@@ -500,82 +510,48 @@ where
                                     "-TRYAGAIN checkpoint disk reserve unavailable",
                                 );
                             }
-                        } else if peer.wal_wait && sent > 1 {
+                        } else if sent > 1 {
                             peer.sent += usize::from(sent - 1);
                             if peer.sent == peer.tx.len() {
                                 peer.tx.clear();
                                 peer.sent = 0;
                             }
                         }
-                        peer.wal_readable = false;
-                        peer.wal_spurious = false;
-                        peer.wal_wait = false;
-                        let (result, pending) = if use_group_flush {
-                            let (res, ticket, async_parked) = db.turn_group(
-                                peer,
-                                |peer| {
-                                    let live = peer.step_with_session(
-                                        db,
-                                        mask,
-                                        &mut pubsub,
-                                        index,
-                                        &mut turn,
-                                        #[cfg(all(
-                                            target_os = "linux",
-                                            feature = "io-uring",
-                                            feature = "replication"
-                                        ))]
-                                        Some(&poller),
-                                    )?;
-                                    Ok(live && (!peer.closing || !peer.tx.is_empty()))
-                                },
-                                |peer, _result| {
-                                    let record = peer.session.record.clone();
-                                    Some(Box::new(move |ok| record.finish_wal(ok, &[])))
-                                },
-                            );
-                            // A disconnected sync peer can still leave a ticket to drain.
-                            if !async_parked
-                                && ticket != 0
-                                && (E::NEEDS_SYNC || matches!(res, Ok(true)))
+                        peer.wal_wait = WalWait::Idle;
+                        let run = |peer: &mut Connection<S>| -> io::Result<bool> {
+                            let live = step(peer)?;
+                            if E::NEEDS_SYNC
+                                && !use_group_flush
+                                && exclusive
+                                && nazo_state::CommitPort::pending()
+                                && let Some(guard) =
+                                    permit.as_ref().and_then(admission::Permit::reserve)
                             {
-                                group_max_ticket = group_max_ticket.max(ticket);
-                                group_peers.push(index);
-                                peer.wal_wait = true;
+                                db.finish_local()?;
+                                drop(guard);
+                                if !nazo_state::CommitPort::pending() {
+                                    peer.flush()?;
+                                }
                             }
-                            (res, async_parked)
+                            Ok(live && (!peer.closing || !peer.tx.is_empty()))
+                        };
+                        let (result, pending) = if use_group_flush {
+                            let (res, ticket, control) = db.turn_group(peer, run, |peer, _| {
+                                let record = peer.session.record.clone();
+                                Some(Box::new(move |ok| record.finish_wal(ok, &[])))
+                            });
+                            // The reactor owns the ticket even if its client is gone.
+                            group_max_ticket = group_max_ticket.max(ticket);
+                            let waiting = ticket != 0 && matches!(res, Ok(true));
+                            if waiting {
+                                group_peers.push(index);
+                            }
+                            (res, control || waiting)
                         } else {
                             port.turn(
                                 peer,
                                 || clients,
-                                |peer| {
-                                    let live = peer.step_with_session(
-                                        db,
-                                        mask,
-                                        &mut pubsub,
-                                        index,
-                                        &mut turn,
-                                        #[cfg(all(
-                                            target_os = "linux",
-                                            feature = "io-uring",
-                                            feature = "replication"
-                                        ))]
-                                        Some(&poller),
-                                    )?;
-                                    if E::NEEDS_SYNC
-                                        && exclusive
-                                        && nazo_state::CommitPort::pending()
-                                        && let Some(guard) =
-                                            permit.as_ref().and_then(admission::Permit::reserve)
-                                    {
-                                        db.finish_local()?;
-                                        drop(guard);
-                                        if !nazo_state::CommitPort::pending() {
-                                            peer.flush()?;
-                                        }
-                                    }
-                                    Ok(live && (!peer.closing || !peer.tx.is_empty()))
-                                },
+                                run,
                                 |peer, result| {
                                     let record = peer.session.record.clone();
                                     // One nonblocking send after commit avoids a second
@@ -598,7 +574,6 @@ where
                                     {
                                         len = peer.tx.len();
                                         ack[..len].copy_from_slice(&peer.tx);
-                                        peer.wal_readable = true;
                                         record.wal.store(
                                             client::WAL_ARMED,
                                             std::sync::atomic::Ordering::Release,
@@ -608,26 +583,14 @@ where
                                 },
                             )
                         };
-                        if !use_group_flush || pending {
-                            peer.wal_wait = pending;
+                        if pending {
+                            peer.wal_wait = WalWait::Pending;
                         }
                         result
                     }
                 }
             } else {
-                peer.step_with_session(
-                    db,
-                    mask,
-                    &mut pubsub,
-                    index,
-                    &mut turn,
-                    #[cfg(all(
-                        target_os = "linux",
-                        feature = "io-uring",
-                        feature = "replication"
-                    ))]
-                    Some(&poller),
-                )
+                step(peer)
             };
             // Only a wide command can leave large edit directories in
             // several arenas. Its WAL frame must have left the pipeline
@@ -637,7 +600,7 @@ where
                 target_env = "gnu",
                 not(feature = "server-jemalloc")
             ))]
-            if E::MAY_BLOCK && peer.wide_request && !peer.wal_wait {
+            if E::MAY_BLOCK && peer.wide_request && peer.wal_wait == WalWait::Idle {
                 peer.wide_request = false;
                 // SAFETY: glibc releases free pages without changing policy.
                 unsafe {
@@ -672,7 +635,7 @@ where
                 if !peer.buffered && peer.rx.len() >= 4 * RECEIVE {
                     ring.use_large_reads(index);
                 }
-                if !peer.wal_wait
+                if peer.wal_wait == WalWait::Idle
                     && !peer.coalescing
                     && !peer.closing
                     && !peer.tx.is_empty()
@@ -696,7 +659,7 @@ where
                 )?;
             }
         }
-        if !group_peers.is_empty() {
+        if group_max_ticket != 0 {
             match db.try_commit_group(group_max_ticket) {
                 Ok(true) => {
                     for index in group_peers.drain(..) {
@@ -704,15 +667,11 @@ where
                             continue;
                         };
                         let before = peer.interests();
-                        peer.wal_wait = false;
-                        let flush_res = peer.flush();
+                        peer.wal_wait = WalWait::Idle;
+                        let live = peer.flush().map(|()| !peer.closing || !peer.tx.is_empty());
                         #[cfg(feature = "tls")]
-                        let flush_res = flush_res.and_then(|()| {
-                            peer.finish_tls_turn(!peer.closing || !peer.tx.is_empty())
-                                .map(|_| ())
-                        });
-                        let live = flush_res.is_ok() && (!peer.closing || !peer.tx.is_empty());
-                        if !live
+                        let live = live.and_then(|live| peer.finish_tls_turn(live));
+                        if !matches!(live, Ok(true))
                             || !resume(index, peer, before, &mut poller, &mut pending, &mut queued)?
                         {
                             close_peer(
@@ -728,49 +687,46 @@ where
                 Ok(false) => {
                     let mut pending_peers = Vec::with_capacity(group_peers.len());
                     for index in group_peers.drain(..) {
-                        if let Some((peer, _)) = peers[index].as_mut() {
-                            peer.wal_wait = true;
+                        if let Some((peer, _)) = peers[index].as_ref() {
                             pending_peers.push((peer.session.record.clone(), index));
                         }
                     }
-                    if E::NEEDS_SYNC || !pending_peers.is_empty() {
-                        let wake = (!pending_peers.is_empty())
-                            .then(|| pubsub.notifier().ok())
-                            .flatten();
-                        let _ = db.submit_group_async(
-                            group_max_ticket,
-                            pending_peers.len(),
-                            clients,
-                            Box::new(move |ok| {
-                                if let Some(wake) = wake {
-                                    // Transition atomic WAL state and drop Arc<Record>
-                                    // outside Wake's mutex so lock hold time stays minimal.
-                                    let mut n = 0;
-                                    for i in 0..pending_peers.len() {
-                                        if pending_peers[i].0.finish_wal_batch(ok) {
-                                            pending_peers.swap(n, i);
-                                            n += 1;
-                                        }
-                                    }
-                                    if n > 0 {
-                                        wake.ready_iter(
-                                            pending_peers[..n].iter().map(|&(_, slot)| slot),
-                                        );
-                                    }
-                                    drop(pending_peers);
-                                } else {
-                                    for (rec, _) in pending_peers {
-                                        rec.finish_wal(ok, &[]);
+                    let wake = (!pending_peers.is_empty())
+                        .then(|| pubsub.notifier().ok())
+                        .flatten();
+                    let _ = db.submit_group_async(
+                        group_max_ticket,
+                        pending_peers.len(),
+                        clients,
+                        Box::new(move |ok| {
+                            if let Some(wake) = wake {
+                                // Transition atomic WAL state and drop Arc<Record>
+                                // outside Wake's mutex so lock hold time stays minimal.
+                                let mut n = 0;
+                                for i in 0..pending_peers.len() {
+                                    if pending_peers[i].0.finish_wal_batch(ok) {
+                                        pending_peers.swap(n, i);
+                                        n += 1;
                                     }
                                 }
-                            }),
-                        );
-                    }
+                                if n > 0 {
+                                    wake.ready_iter(
+                                        pending_peers[..n].iter().map(|&(_, slot)| slot),
+                                    );
+                                }
+                                drop(pending_peers);
+                            } else {
+                                for (rec, _) in pending_peers {
+                                    rec.finish_wal(ok, &[]);
+                                }
+                            }
+                        }),
+                    );
                 }
                 Err(_) => {
                     for index in group_peers.drain(..) {
                         if let Some((peer, _)) = peers[index].as_mut() {
-                            peer.wal_wait = false;
+                            peer.wal_wait = WalWait::Idle;
                             close_peer(
                                 &mut peers[index],
                                 index,

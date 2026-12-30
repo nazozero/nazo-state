@@ -9,7 +9,6 @@ use std::{
     collections::BTreeSet,
     io,
     sync::atomic::{AtomicU64, Ordering},
-    time::UNIX_EPOCH,
 };
 
 #[cfg(test)]
@@ -618,23 +617,13 @@ fn afterimage(db: &impl Engine, physical: &[u8], out: &mut Vec<u8>) -> io::Resul
     db.replication_entry(physical, |entry| encode_afterimage(out, key, entry))?
 }
 
-fn encode_afterimage(
+pub(super) fn encode_afterimage(
     out: &mut Vec<u8>,
     key: &[u8],
     entry: Option<nazo_state::EntryRef<'_, [u8]>>,
 ) -> io::Result<()> {
     if let Some(entry) = entry {
-        let ttl = entry
-            .expires_at
-            .map(|at| {
-                crate::engine::clock()
-                    .sample_at(at)
-                    .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
-                    .and_then(|time| u64::try_from(time.as_millis()).ok())
-                    .ok_or_else(|| io::Error::other("invalid replication TTL"))
-            })
-            .transpose()?
-            .unwrap_or(0);
+        let ttl = crate::rdb::deadline(entry.expires_at)?.unwrap_or(0);
         let body = crate::rdb::object_at(entry.value, key, true)?;
         let dump = crate::rdb::dump(&body);
         crate::resp::command(

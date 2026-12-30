@@ -188,6 +188,7 @@ impl Options {
 }
 pub(crate) struct Manager {
     options: Mutex<Options>,
+    limit_changes: Mutex<()>,
     initialized: OnceLock<()>,
     limit: AtomicUsize,
     modes: OnceLock<crate::modes::Modes>,
@@ -201,6 +202,7 @@ impl Default for Manager {
         Self {
             limit: AtomicUsize::new(options.limit),
             options: Mutex::new(options),
+            limit_changes: Mutex::new(()),
             initialized: OnceLock::new(),
             modes: OnceLock::new(),
             cursor: Mutex::new(0),
@@ -209,6 +211,24 @@ impl Default for Manager {
         }
     }
 }
+/// Only the physical counter needs all shards. Its lifetime encloses CONFIG
+/// (or its entire EXEC), so the new quota is usable by the very next child.
+pub(crate) struct LimitChange<'a> {
+    _owner: std::sync::MutexGuard<'a, ()>,
+    manager: &'a Manager,
+    view: Option<&'a dyn nazo_state::MemoryIntrospection>,
+}
+impl Drop for LimitChange<'_> {
+    fn drop(&mut self) {
+        // Include failed validation and WATCH aborts in the same handoff.
+        if !self.manager.enabled()
+            && let Some(view) = self.view
+        {
+            view.track_memory_limit(false);
+        }
+    }
+}
+
 impl Manager {
     pub(crate) fn bind_modes(&self, modes: &crate::modes::Modes) {
         let _ = self.modes.set(modes.clone());
@@ -216,10 +236,20 @@ impl Manager {
     pub(crate) fn options(&self) -> Options {
         self.options.lock().unwrap().clone()
     }
-    fn track_limit(db: &impl Engine, limit: usize) {
-        if let Some(view) = db.memory_view() {
-            view.track_memory_limit(limit != 0);
+    pub(crate) fn prepare_limit<'a>(&'a self, db: &'a impl Engine) -> LimitChange<'a> {
+        let change = LimitChange {
+            _owner: self.limit_changes.lock().unwrap(),
+            manager: self,
+            view: db.memory_view(),
+        };
+        if let Some(view) = change.view {
+            view.track_memory_limit(true);
         }
+        change
+    }
+    fn index_limit(db: &impl Engine, limit: usize) {
+        #[cfg(not(feature = "search"))]
+        let _ = (db, limit);
         #[cfg(feature = "search")]
         if let Some(cache) = db.search_cache() {
             cache.set_memory_limit(limit);
@@ -232,7 +262,10 @@ impl Manager {
             let options = self.options.lock().unwrap();
             if self.initialized.get().is_none() {
                 db.configure_access(options.access())?;
-                Self::track_limit(db, options.limit);
+                if let Some(view) = db.memory_view() {
+                    view.track_memory_limit(options.limit != 0);
+                }
+                Self::index_limit(db, options.limit);
                 let _ = self.initialized.set(());
                 if let Some(modes) = self.modes.get() {
                     modes.clear(crate::modes::MEM_UNINIT, Ordering::Release);
@@ -245,7 +278,7 @@ impl Manager {
         let mut options = self.options.lock().unwrap();
         db.configure_access(next.access())?;
         let limit = next.limit;
-        Self::track_limit(db, limit);
+        Self::index_limit(db, limit);
         *options = next;
         if let Some(modes) = self.modes.get() {
             modes.set_to(crate::modes::MEMORY_LIMIT, limit != 0, Ordering::Release);
@@ -434,7 +467,7 @@ impl Manager {
         let o = self.options();
         let overhead = m.allocated_bytes.saturating_sub(m.payload_bytes);
         Ok(format!(
-            "# Memory\r\nused_memory:{}\r\nused_memory_human:{}B\r\nused_memory_peak:{}\r\nused_memory_overhead:{overhead}\r\nused_memory_dataset:{}\r\nmaxmemory:{}\r\nmaxmemory_policy:{}\r\nmem_allocator:rust-system\r\nnazo_tracked_store_bytes:{}\r\n",
+            "# Memory\r\nused_memory:{}\r\nused_memory_human:{}B\r\nused_memory_peak:{}\r\nused_memory_overhead:{overhead}\r\nused_memory_dataset:{}\r\nmaxmemory:{}\r\nmaxmemory_policy:{}\r\nmem_allocator:rust-global\r\nnazo_tracked_store_bytes:{}\r\n",
             m.allocated_bytes,
             m.allocated_bytes,
             m.peak_bytes,

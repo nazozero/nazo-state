@@ -51,9 +51,15 @@ impl Poller {
         }
     }
 
-    pub(crate) fn modify(&mut self, fd: RawSocket, index: usize, mask: i16) -> io::Result<()> {
+    pub(crate) fn modify(
+        &mut self,
+        fd: RawSocket,
+        index: usize,
+        before: i16,
+        mask: i16,
+    ) -> io::Result<()> {
         match &mut self.0 {
-            Backend::Epoll(ep) => ep.modify(fd, index, mask),
+            Backend::Epoll(ep) => ep.modify(fd, index, before, mask),
             Backend::Ring(ring) => {
                 ring.change(index, Some((fd, mask)));
                 Ok(())

@@ -59,10 +59,13 @@ both complete snapshots exist. Otherwise verify and use the published
 `base.rdb` if available.
 
 To restore, start a fresh Memory instance with `--dir /path/to/copy
---dbfilename final.rdb` and the original feature set. Verify the data before
-switching traffic. A durable instance recovers from its native WAL and
-checkpoint and does not import an RDB over its state. In a cluster, back up
-each node separately. There is no cluster-wide snapshot barrier.
+--dbfilename final.rdb` and the original feature set. Memory starts empty
+if the snapshot is absent. An existing path must resolve to a readable,
+regular RDB file. A broken symlink or an invalid snapshot stops startup.
+Verify the data before switching traffic. A durable instance recovers from
+its native WAL and checkpoint and does not import an RDB over its state.
+In a cluster, back up each node separately. There is no cluster-wide snapshot
+barrier.
 
 ## Service features
 
@@ -103,11 +106,14 @@ network dependency. Its default `vector`, `timeseries` and `probabilistic`
 features retain the native vector-set, time-series and sketch APIs. The server selects
 `fixed-clock`, which enables `persistence` and provides a stable conversion
 for absolute deadlines throughout the process lifetime. Connections share one store. Each connection stays on one I/O thread and replies in order.
-The service uses up to the smaller of the connection limit and the available
-CPU parallelism. On Linux, when workers can be bound to individual CPUs, a worker on the incoming socket's physical core receives a one-connection
-load preference when capacity permits.
+The worker count follows available CPU parallelism, capped by the connection
+limit. WAL-backed services use at least two workers when the limit permits,
+so one blocking writer can leave another worker available. On Linux, when
+workers are bound to individual CPUs, Memory and buffered WAL give a worker
+on the incoming socket's physical core a one-connection load preference.
+With `always`, locality only breaks ties between equally loaded workers.
 
-Memory and WAL-backed connections use the worker pool. Concurrent writes may share a WAL sync. The [acknowledgement policy](reliability.md#loopback-service) determines which prefix must be complete before a reply. A read alone does not confirm durability.
+Memory and WAL-backed connections use the worker pool. Concurrent writes may share a WAL sync. In `always` mode, if the last sync was faster than the short batching window and there is enough CPU capacity for the connected clients, the WAL worker can drain the queue without waiting for more writes. It still syncs the WAL before replying. The [acknowledgement policy](reliability.md#loopback-service) determines which prefix must be complete before a reply. A read alone does not confirm durability.
 
 Omitting `vector` from the server disables vector-set commands, metadata,
 configuration, algorithms and the vectorset RDB codec. Search vector fields
@@ -145,11 +151,15 @@ capabilities currently remain compiled independently of these four feature flags
 
 At open, the native store and loopback service use eight lock shards when the
 process has one available CPU. Both use 256 lock shards when more than one CPU is available
-or when the CPU budget is unknown. Explicit shard
-constructors keep the requested count.
-The byte backend with per-shard files keeps its separate on-disk layout.
+or when the CPU budget is unknown. Explicit shard constructors keep the
+requested count. These shards share one WAL in persistent stores. For legacy
+per-shard directories, see the [migration instructions](../releases/v0.2.0.md#embedded-sharded-persistence).
 
 The Memory service stores short key/value pairs inline when they fit the active row width. Larger values can retain their own buffer, and long keys use the long-row representation. Removing a key releases its row. Allocator retention can keep process PSS above the live dataset size.
+
+`INFO MEMORY` reports `mem_allocator:rust-global`. The host application chooses
+Rust's global allocator. The standalone Linux GNU binary uses jemalloc when built
+with the default `server-jemalloc` feature.
 
 ## Build and test
 

@@ -208,9 +208,6 @@ pub(super) fn store(
     }
     db.update_borrowed(key, |old| {
         let mut accepted = !(opt.nx && old.is_some() || opt.xx && old.is_none());
-        if opt.get && !string_bulk(out, old.map(|old| old.value)) {
-            return (Change::Keep, ());
-        }
         if let Some((cmp, wanted)) = opt.condition {
             match cmp.accepts(old.map(|e| e.value), wanted) {
                 Ok(pass) => accepted &= pass,
@@ -220,7 +217,11 @@ pub(super) fn store(
                 }
             }
         }
-        if !opt.get {
+        if opt.get {
+            if !string_bulk(out, old.map(|entry| entry.value)) {
+                return (Change::Keep, ());
+            }
+        } else {
             out.extend_from_slice(if accepted { OK } else { NIL });
         }
         let change = if !accepted {

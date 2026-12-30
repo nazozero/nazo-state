@@ -375,8 +375,6 @@ pub trait Engine {
     }
     const MAY_BLOCK: bool = false;
     const NEEDS_SYNC: bool = false;
-    #[cfg(target_os = "linux")]
-    const SYNC_EACH_WRITE: bool = false;
     fn finish_buffered(&self, _reply: impl FnOnce() -> io::Result<bool>) -> io::Result<bool> {
         Ok(false)
     }

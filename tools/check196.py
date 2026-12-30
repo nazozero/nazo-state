@@ -189,7 +189,7 @@ def measure():
             if other=='pr':
                 print('LEVEL',name,*[f'{median(x):.2f}/{median(y):.2f}' for x,y in zip(a,b)],flush=True)
     print('Percent changes (adverse rounds): op/s CPU/op p50 p99 p99.9 anon file USS')
-    for size,repeat in [(0,48),(64,12),(262144,12),(524288,24)]:
+    for size,repeat in [(0,48),(64,12),(262144,24),(524288,24)]:
         results={}
         for i in range(repeat):
             for version in orders[i%6]:
@@ -209,12 +209,12 @@ def measure():
     cases+=[(mode,w,p,1) for mode in ('everysec','always') for w in ('SET','MIX') for p in (1,16)]
     shutil.copy2('base.server','same.server')
     for mode,w,p,c in cases:
-        n={'memory':5200,'everysec':3000,'always':400}[mode]
+        n={'memory':5200,'everysec':3000,'always':1000}[mode]
         rows=[]
-        for rotation in range(2):
+        for rotation in range(6 if c == 4 else 2):
             with ExitStack() as stack:
                 pins=singles if c==1 else pools
-                runs={s:stack.enter_context(client(s,mode,w,p,c,pins[::1 if rotation==0 else -1])) for s in orders[rotation*5]}
+                runs={s:stack.enter_context(client(s,mode,w,p,c,pins[::1 if rotation%2==0 else -1])) for s in orders[(rotation*5)%6]}
                 for run in runs.values():
                     run(min(500,n//4))
                 for order in orders:

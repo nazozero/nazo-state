@@ -240,7 +240,7 @@ impl ByteStore {
         let mut old = None;
         if let Effects::Sequence(p) = &d.effects {
             if !p.log().is_empty() {
-                old = t.publish_sequence(b, p);
+                old = t.publish_sequence(b, p, || self.note_subexpiry(key));
             }
         } else if let Effects::Scores { ops, after, .. } = &d.effects {
             if !ops.is_empty() {

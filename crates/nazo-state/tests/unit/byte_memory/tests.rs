@@ -1101,6 +1101,103 @@ fn permanent_only_sweeps_preserve_the_position_for_the_first_deadline() {
     assert_eq!(store.resident_len(), 0);
 }
 
+thread_local! {
+    static BEFORE_ENTRY_LOCK: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
+}
+
+pub(super) fn before_entry_lock() {
+    if let Some(publish) = BEFORE_ENTRY_LOCK.take() {
+        publish();
+    }
+}
+
+// Model a writer completing while a reader waits for its guard. Advance one
+// clock tick so even a coarse clock distinguishes the two observation times.
+fn publish_due_before_lock(write: impl FnOnce(Instant) + 'static) {
+    BEFORE_ENTRY_LOCK.set(Some(Box::new(move || {
+        let before = Instant::now();
+        while Instant::now() == before {
+            thread::yield_now();
+        }
+        write(Instant::now());
+    })));
+}
+
+#[test]
+fn ordinary_entry_and_deadline_reads_sample_under_the_guard() {
+    let store = std::rc::Rc::new(ByteStore::new(1));
+    let schedule = || {
+        let writer = store.clone();
+        publish_due_before_lock(move |at| writer.put(b"k", b"due", Some(at)).unwrap());
+    };
+    schedule();
+    store.read_entry(b"k", |row| assert!(row.is_none()));
+    schedule();
+    assert_eq!(store.ttl(b"k"), None);
+    schedule();
+    assert_eq!(store.expiration(b"k"), None);
+    assert_eq!(store.resident_len(), 0);
+
+    let fixed = Instant::now();
+    schedule();
+    let deadline = store.read_entry_at(b"k", fixed, |row| row.unwrap().expires_at);
+    assert_eq!(store.peek_expiration_at(b"k", fixed), Some(deadline));
+    assert_eq!(store.resident_len(), 1);
+    assert_eq!(store.ttl(b"k"), None);
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn durable_entry_read_does_not_fix_time_before_the_inner_guard() -> io::Result<()> {
+    let dir = std::env::temp_dir().join(format!("nazo-entry-clock-{}", std::process::id()));
+    let store = std::rc::Rc::new(crate::WriteStore::open_with_shards(&dir, 1)?);
+    let writer = store.clone();
+    publish_due_before_lock(move |at| writer.put(b"k", b"due", Some(at)).unwrap());
+    store.read_entry(b"k", |row| assert!(row.is_none()))?;
+    assert!(BEFORE_ENTRY_LOCK.take().is_none());
+    drop(store);
+    std::fs::remove_dir_all(dir)
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn vector_reads_and_member_edits_recheck_expiry_under_the_guard() -> io::Result<()> {
+    let store = std::rc::Rc::new(ByteStore::new(1));
+    let db = crate::native::Native::new(store.as_ref());
+    let schedule = || -> io::Result<()> {
+        assert!(db.vadd(b"v", b"member", &[1., 0.])?);
+        let writer = store.clone();
+        publish_due_before_lock(move |at| assert!(writer.expire(b"v", Some(at)).unwrap()));
+        Ok(())
+    };
+    schedule()?;
+    assert_eq!(db.vcard(b"v")?, 0);
+    schedule()?;
+    assert_eq!(
+        store.vec_vrem_with_wal(
+            b"v",
+            b"member",
+            |_, _| panic!("expired member delta"),
+            || panic!("expired key deletion"),
+            |_| unreachable!(),
+        )?,
+        Some(false)
+    );
+    schedule()?;
+    assert_eq!(
+        store.vec_vsetattr_with_wal(
+            b"v",
+            b"member",
+            b"{}",
+            |_, _| panic!("expired attribute delta"),
+            |_| unreachable!(),
+        )?,
+        Some(false)
+    );
+    assert_eq!(store.resident_len(), 0);
+    Ok(())
+}
+
 #[test]
 fn deadline_peek_tracks_expiry_across_storage_widths() {
     let store = ByteStore::new(4);

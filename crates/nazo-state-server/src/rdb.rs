@@ -875,16 +875,16 @@ pub(crate) fn command(
     use nazo_state::{Codec, DecimalI64};
     let mut replace = false;
     let mut absolute = false;
-    let mut idle = false;
-    let mut frequency = false;
+    let mut idle = None;
+    let mut frequency = None;
     let mut words = a.tail(4);
     while let Some(word) = words.next() {
         if word.eq_ignore_ascii_case(b"REPLACE") {
             replace = true;
         } else if word.eq_ignore_ascii_case(b"ABSTTL") {
             absolute = true;
-        } else if word.eq_ignore_ascii_case(b"IDLETIME") && !frequency
-            || word.eq_ignore_ascii_case(b"FREQ") && !idle
+        } else if word.eq_ignore_ascii_case(b"IDLETIME") && frequency.is_none()
+            || word.eq_ignore_ascii_case(b"FREQ") && idle.is_none()
         {
             let Some(arg) = words.next() else {
                 resp::error(out, "-ERR syntax error");
@@ -899,13 +899,13 @@ pub(crate) fn command(
                     resp::error(out, "-ERR Invalid IDLETIME value, must be >= 0");
                     return Ok(true);
                 }
-                idle = true;
+                idle = Some(number as u64);
             } else {
                 if !(0..=255).contains(&number) {
                     resp::error(out, "-ERR Invalid FREQ value, must be >= 0 and <= 255");
                     return Ok(true);
                 }
-                frequency = true;
+                frequency = Some(number as u8);
             }
         } else {
             resp::error(out, "-ERR syntax error");
@@ -998,7 +998,11 @@ pub(crate) fn command(
                 value,
                 expires_at,
                 no_evict: rows[0].is_some_and(|row| row.no_evict),
-                access: Default::default(),
+                access: if idle.is_some() || frequency.is_some() {
+                    db.access_config().restored_metadata(idle, frequency)
+                } else {
+                    Default::default()
+                },
             },
             change => change.into(),
         };

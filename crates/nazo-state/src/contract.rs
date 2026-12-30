@@ -159,7 +159,7 @@ pub struct SweepStats {
 }
 
 /// Default number of in-memory lock domains. Chosen once when opening a store.
-/// Explicit shard counts and the on-disk sharded-byte layout are independent.
+/// Explicit shard counts override this choice. Lock sharding does not change the WAL format.
 pub fn default_shard_count() -> usize {
     if std::thread::available_parallelism().is_ok_and(|cpus| cpus.get() == 1) {
         8

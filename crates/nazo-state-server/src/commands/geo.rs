@@ -81,8 +81,8 @@ pub(super) fn run(
                         bulk(out, Some(&p.geohash()));
                     }
                 } else {
-                    out.extend_from_slice(if name == b"GEOPOS" && ver == RespVersion::Resp2 {
-                        b"*-1\r\n"
+                    out.extend_from_slice(if name == b"GEOPOS" {
+                        resp::nil_array(ver)
                     } else {
                         resp::nil(ver)
                     })

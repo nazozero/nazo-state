@@ -2,6 +2,9 @@
 #[cfg(all(test, feature = "cluster"))]
 #[path = "../tests/support/timeseries_cluster/fence_tests.rs"]
 pub(crate) mod fence_tests;
+#[cfg(test)]
+#[path = "../tests/unit/timeseries_cluster.rs"]
+mod tests;
 use crate::Transport as TcpStream;
 use crate::topology::transport::{exchange, remaining};
 pub(crate) use crate::topology::{Shard, Topology};

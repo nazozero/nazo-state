@@ -32,11 +32,24 @@ pub(super) struct Metadata<'a> {
     pub payload: Option<&'a [u8]>,
 }
 impl Metadata<'_> {
+    fn new(score: f64) -> Self {
+        Self {
+            admitted: true,
+            score,
+            language: None,
+            payload: None,
+        }
+    }
+
+    fn matches(&self, other: &Self) -> bool {
+        self.admitted == other.admitted
+            && (self.score as f32).to_bits() == (other.score as f32).to_bits()
+            && self.language == other.language
+            && self.payload == other.payload
+    }
+
     fn append_if_needed(&self, out: &mut Vec<u8>) -> io::Result<()> {
-        if (self.score as f32).to_bits() != 1f32.to_bits()
-            || self.language.is_some()
-            || self.payload.is_some()
-        {
+        if !self.matches(&Self::new(1.)) {
             self.append(out)?;
         }
         Ok(())
@@ -97,14 +110,29 @@ pub(super) fn metadata(value: &[u8]) -> io::Result<Metadata<'_>> {
     })
 }
 
-pub(super) fn admitted(raw: &[u8]) -> io::Result<bool> {
-    let (_, columns) = decode(raw)?;
-    for column in columns {
-        if column.index == METADATA {
-            return Ok(metadata(column.value)?.admitted);
+/// The metadata slot follows the indexed fields and precedes any synonym
+/// groups. An absent slot is an empty range at the same insertion point.
+pub(super) fn metadata_slot(raw: &[u8]) -> io::Result<(Metadata<'_>, std::ops::Range<usize>)> {
+    indexing_options(raw)?;
+    let mut tail = &raw[MAGIC.len() + 8..];
+    let mut previous = None;
+    while !tail.is_empty() {
+        let start = raw.len() - tail.len();
+        let c = column(&mut tail, previous)?;
+        previous = Some(c.index);
+        if c.index == METADATA {
+            return Ok((metadata(c.value)?, start..raw.len() - tail.len()));
+        }
+        if c.index == SYNONYMS {
+            return Ok((Metadata::new(1.), start..start));
         }
     }
-    Ok(true)
+    Ok((Metadata::new(1.), raw.len()..raw.len()))
+}
+
+pub(super) fn admitted(raw: &[u8]) -> io::Result<bool> {
+    let (_, columns) = decode(raw)?;
+    Ok(document_metadata(&columns)?.is_none_or(|metadata| metadata.admitted))
 }
 
 fn column<'a>(raw: &mut &'a [u8], previous: Option<usize>) -> io::Result<Column<'a>> {
@@ -249,6 +277,108 @@ pub(super) fn resolve<'a>(
     Ok(())
 }
 
+fn hash_metadata<'a>(
+    schema: &Schema,
+    key: &[u8],
+    field: impl Fn(&[u8]) -> Option<&'a [u8]>,
+) -> Metadata<'a> {
+    let mut metadata = Metadata::new(schema.options.score());
+    metadata.admitted = schema.options.filter.as_ref().is_none_or(|filter| {
+        filter.evaluate(&|name| {
+            if name == b"__key" {
+                Some(super::expression::Value::Bytes(std::borrow::Cow::Borrowed(
+                    key,
+                )))
+            } else {
+                field(name)
+                    .map(|value| super::expression::Value::Bytes(std::borrow::Cow::Borrowed(value)))
+            }
+        })
+    });
+    if !metadata.admitted {
+        return metadata;
+    }
+    if let Some(value) = schema
+        .options
+        .score_field
+        .as_ref()
+        .and_then(|name| field(name))
+        && let Some(score) = std::str::from_utf8(value)
+            .ok()
+            .and_then(|value| value.parse::<f64>().ok())
+            .filter(|value| !value.is_nan())
+    {
+        metadata.score = f64::from(score as f32);
+    }
+    if let Some(value) = schema
+        .options
+        .language_field
+        .as_ref()
+        .and_then(|name| field(name))
+        && let Ok(language) = std::str::from_utf8(value)
+        && language != schema.language
+        && text::stemmer(language).is_ok()
+    {
+        metadata.language = Some(language);
+    }
+    metadata.payload = schema
+        .options
+        .payload_field
+        .as_ref()
+        .and_then(|name| field(name));
+    metadata
+}
+
+/// FILTER and the per-document options may read fields that were never
+/// indexed. Resolve them against the current HASH even for old postings
+/// whose last timed field was already reclaimed before restart.
+pub(super) fn observe_hash(
+    raw: &[u8],
+    schema: &Schema,
+    key: &[u8],
+    hash: &[u8],
+    now: u64,
+) -> io::Result<(Option<Vec<u8>>, Option<u64>)> {
+    let mut fields = smallvec::SmallVec::<[(&[u8], &[u8]); 4]>::new();
+    let mut deadline = None;
+    super::super::visit_hash_fields(hash, now, |name, value, expires| {
+        if schema.metadata_dependencies().any(|field| field == name) {
+            fields.push((name, value));
+            deadline = deadline.into_iter().chain(expires).min();
+        }
+        Ok(())
+    })?;
+    let live = hash_metadata(schema, key, |name| {
+        fields.iter().find_map(|&(k, v)| (k == name).then_some(v))
+    });
+    let (stored, slot) = metadata_slot(raw)?;
+    if live.matches(&stored) {
+        return Ok((None, deadline));
+    }
+    // Rejected postings have no columns. Only a newly admitted document
+    // requires a capture. Preserve the original columns and synonym groups
+    // across unrelated schema changes made with SKIPINITIALSCAN.
+    let out = if !live.admitted {
+        let mut out = raw[..MAGIC.len() + 8].to_vec();
+        live.append(&mut out)?;
+        out
+    } else if !stored.admitted {
+        capture_from(
+            schema,
+            key,
+            Source::Encoded(hash),
+            now,
+            indexing_options(raw)?,
+        )?
+    } else {
+        let mut out = raw[..slot.start].to_vec();
+        live.append_if_needed(&mut out)?;
+        out.extend_from_slice(&raw[slot.end..]);
+        out
+    };
+    Ok((Some(out), deadline))
+}
+
 /// Capture only the columns or JSON path matches used by this schema.
 fn capture_from(
     schema: &Schema,
@@ -264,12 +394,6 @@ fn capture_from(
     out.extend_from_slice(&options.min_stem.to_le_bytes());
     out.extend_from_slice(&options.min_phonetic.to_le_bytes());
     let mut groups = BTreeMap::<(usize, Vec<u8>), usize>::new();
-    let mut metadata = Metadata {
-        admitted: true,
-        score: schema.options.score(),
-        language: None,
-        payload: None,
-    };
     match schema.source {
         DocumentKind::Hash => {
             let mut fields = BTreeMap::new();
@@ -294,52 +418,13 @@ fn capture_from(
                     }
                 }
             }
-            metadata.admitted = schema.options.filter.as_ref().is_none_or(|filter| {
-                filter.evaluate(&|name| {
-                    if name == b"__key" {
-                        Some(super::expression::Value::Bytes(std::borrow::Cow::Borrowed(
-                            key,
-                        )))
-                    } else {
-                        fields.get(name).map(|(value, _)| {
-                            super::expression::Value::Bytes(std::borrow::Cow::Borrowed(value))
-                        })
-                    }
-                })
+            let metadata = hash_metadata(schema, key, |name| {
+                fields.get(name).map(|&(value, _)| value)
             });
             if !metadata.admitted {
                 metadata.append(&mut out)?;
                 return Ok(out);
             }
-            if let Some((value, _)) = schema
-                .options
-                .score_field
-                .as_ref()
-                .and_then(|name| fields.get(name.as_slice()))
-                && let Some(score) = std::str::from_utf8(value)
-                    .ok()
-                    .and_then(|value| value.parse::<f64>().ok())
-                    .filter(|value| !value.is_nan())
-            {
-                metadata.score = f64::from(score as f32);
-            }
-            if let Some((value, _)) = schema
-                .options
-                .language_field
-                .as_ref()
-                .and_then(|name| fields.get(name.as_slice()))
-                && let Ok(language) = std::str::from_utf8(value)
-                && language != schema.language
-                && text::stemmer(language).is_ok()
-            {
-                metadata.language = Some(language);
-            }
-            metadata.payload = schema
-                .options
-                .payload_field
-                .as_ref()
-                .and_then(|name| fields.get(name.as_slice()))
-                .map(|(value, _)| *value);
             for (index, field) in schema.fields.iter().enumerate() {
                 if field.options.noindex && !field.options.sortable {
                     continue;
@@ -353,6 +438,7 @@ fn capture_from(
             metadata.append_if_needed(&mut out)?;
         }
         DocumentKind::Json => {
+            let mut metadata = Metadata::new(schema.options.score());
             let Source::Encoded(raw) = source else {
                 return Err(corrupt());
             };

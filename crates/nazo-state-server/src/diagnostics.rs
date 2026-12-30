@@ -826,12 +826,10 @@ pub(crate) struct Stats {
     slow_us: AtomicI64,
     slow_len: AtomicUsize,
     latency_ms: AtomicU64,
-    tracking: AtomicBool,
     slow: Mutex<VecDeque<Slow>>,
     next_id: AtomicU64,
     events: Mutex<BTreeMap<String, Event>>,
     hot: Mutex<Option<hotkeys::Session>>,
-    hot_active: AtomicBool,
     cpu_tracking: AtomicBool,
     errors: Mutex<BTreeMap<String, u64>>,
     errors_enabled: AtomicBool,
@@ -845,7 +843,7 @@ impl Default for Stats {
     fn default() -> Self {
         let o = INITIAL.get().cloned().unwrap_or_default();
         let off_cpu = o.off_cpu;
-        let obs_flags = Self::compute_obs_flags(&o, false);
+        let obs_flags = Self::config_flags(&o);
         Self {
             id: NEXT_STATS_ID.fetch_add(1, Relaxed),
             monitors: Default::default(),
@@ -856,13 +854,11 @@ impl Default for Stats {
             slow_us: AtomicI64::new(o.slow_us),
             slow_len: AtomicUsize::new(o.slow_len),
             latency_ms: AtomicU64::new(o.latency_ms),
-            tracking: AtomicBool::new(o.tracking),
             options: Mutex::new(o),
             slow: Mutex::default(),
             next_id: AtomicU64::new(0),
             events: Mutex::default(),
             hot: Mutex::default(),
-            hot_active: AtomicBool::new(false),
             cpu_tracking: AtomicBool::new(off_cpu),
             errors: Mutex::default(),
             errors_enabled: AtomicBool::new(true),
@@ -875,16 +871,13 @@ impl Default for Stats {
     }
 }
 impl Stats {
-    fn compute_obs_flags(options: &Options, hot_active: bool) -> u8 {
+    fn config_flags(options: &Options) -> u8 {
         let mut flags = 0_u8;
         if options.tracking {
             flags |= OBS_TRACKING;
         }
         if (0..2).contains(&options.slow_us) && options.slow_len != 0 {
             flags |= OBS_SLOW_LT_2;
-        }
-        if hot_active {
-            flags |= OBS_HOT_ACTIVE;
         }
         if options.off_cpu && options.slow_us >= 0 && options.slow_len != 0 {
             flags |= OBS_CPU_TRACKING;
@@ -893,7 +886,6 @@ impl Stats {
     }
 
     pub(super) fn set_hot_active(&self, active: bool) {
-        self.hot_active.store(active, Relaxed);
         if active {
             self.obs_flags.fetch_or(OBS_HOT_ACTIVE, Release);
         } else {
@@ -1518,7 +1510,6 @@ impl Stats {
     pub(crate) fn configure(&self, options: Options) {
         self.slow_us.store(options.slow_us, Relaxed);
         self.latency_ms.store(options.latency_ms, Relaxed);
-        self.tracking.store(options.tracking, Relaxed);
         self.cpu_tracking.store(options.off_cpu, Relaxed);
         {
             let mut slow = self.slow.lock().unwrap();
@@ -1526,8 +1517,12 @@ impl Stats {
             slow.truncate(options.slow_len);
         }
         let mut guard = self.options.lock().unwrap();
-        let flags = Self::compute_obs_flags(&options, self.hot_active.load(Relaxed));
-        self.obs_flags.store(flags, Release);
+        // HOTKEYS starts and stops independently of CONFIG. Preserve its bit
+        // at publication, even when the session changed during validation.
+        let flags = Self::config_flags(&options);
+        self.obs_flags.update(Release, Relaxed, |current| {
+            (current & OBS_HOT_ACTIVE) | flags
+        });
         *guard = options;
     }
     #[allow(clippy::too_many_arguments)]
@@ -1568,9 +1563,10 @@ impl Stats {
         }
         // The first bucket covers both 0 and 1 µs. No millisecond event
         // can fire here. Don't compute a bucket or load the event threshold.
-        let tracking = self.tracking.load(Relaxed);
+        let flags = self.obs_flags();
+        let tracking = flags & OBS_TRACKING != 0;
         let threshold = self.slow_us.load(Relaxed);
-        let hot = hot && self.hot_active.load(Relaxed);
+        let hot = hot && flags & OBS_HOT_ACTIVE != 0;
         if tracking && nanos < 2_000 {
             c.histogram[0].fetch_add(1, Relaxed);
         } else {
@@ -1602,7 +1598,7 @@ impl Stats {
     #[cold]
     fn record_error(&self, args: Args<'_>, reply: &[u8]) -> bool {
         let rejected = crate::commands::metadata::resolve(args)
-            .is_some_and(|(_, metadata)| !metadata.accepts_arity(args.len()));
+            .is_some_and(|(_, metadata)| !metadata.accepts_execution_arity(args.len()));
         if rejected {
             self.reject(args, reply);
         } else {
@@ -2018,7 +2014,7 @@ impl Stats {
                 write_command_stat(text, name, calls, nanos, rejected, failures);
             }
         }
-        if latency && self.tracking.load(Relaxed) {
+        if latency && self.obs_flags() & OBS_TRACKING != 0 {
             text.push_str("# Latencystats\r\n");
             let options = self.options();
             for (name, t) in &totals {

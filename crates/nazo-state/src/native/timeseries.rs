@@ -570,7 +570,7 @@ impl<B: NativeBackend> Native<B> {
         write: SeriesWrite,
     ) -> io::Result<u64> {
         let ts = sample.0;
-        self.ts_edit(key, rules::SampleEdit::Add(ts), |raw| {
+        self.ts_edit(key, rules::SampleEdit::Add(ts), |raw, _| {
             let mut view = match raw {
                 Some(data) => TimeSeries::open(data).map_err(|err| match err.kind() {
                     io::ErrorKind::InvalidInput => invalid(NOT_SERIES),
@@ -637,17 +637,18 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn ts_del(&self, key: &[u8], from: u64, to: u64) -> io::Result<usize> {
-        self.ts_edit(key, rules::SampleEdit::Delete(from, to), |v| {
+        self.ts_edit(key, rules::SampleEdit::Delete(from, to), |v, destinations| {
             let mut view = TimeSeries::open(v.ok_or_else(|| invalid(NO_KEY))?)?;
             let floor = view.cutoff();
-            let rules = &view.meta.rules;
-            if !rules.is_empty()
-                && (from < floor || rules.iter().any(|rule| rule.bucket(from) < floor))
-            {
-                return Err(invalid(concat!(
-                    "ERR TSDB: When a series has compactions, deleting samples or compaction ",
-                    "buckets beyond the series retention period is not possible",
-                )));
+            for (rule, &entry) in view.meta.rules.iter().zip(destinations) {
+                if (from < floor || rule.bucket(from) < floor)
+                    && rules::destination(key, entry)?.is_some()
+                {
+                    return Err(invalid(concat!(
+                        "ERR TSDB: When a series has compactions, deleting samples or compaction ",
+                        "buckets beyond the series retention period is not possible",
+                    )));
+                }
             }
             let removed = view.delete(from, to)?;
             let change = if removed == 0 {

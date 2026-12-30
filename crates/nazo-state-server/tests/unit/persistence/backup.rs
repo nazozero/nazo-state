@@ -5,7 +5,7 @@ fn command(shared: &Waiters, db: &impl Engine, sub: &[u8], ver: RespVersion) -> 
     assert!(
         shared
             .persistence
-            .command(db, shared, Args::Borrowed(&[b"BACKUP", sub]), ver, &mut out)
+            .command(db, Args::Borrowed(&[b"BACKUP", sub]), ver, &mut out)
             .unwrap()
     );
     out

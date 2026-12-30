@@ -330,7 +330,13 @@ fn checkpoint_failure_fences_inflight_write_barrier() {
 fn write_fault_worker() {
     let dir = PathBuf::from(std::env::var_os("NAZO_WRITE_DIR").unwrap());
     let phase = std::env::var("NAZO_WRITE_PHASE").unwrap();
-    let store = WriteStore::open(&dir).unwrap();
+    let opened = WriteStore::open(&dir);
+    if phase == "bad-crc" {
+        assert!(opened.is_err_and(|e| e.kind() == std::io::ErrorKind::InvalidData));
+        println!("REJECTED InvalidData");
+        return;
+    }
+    let store = opened.unwrap();
     if phase == "reopen" {
         let expected: u8 = std::env::var("NAZO_WRITE_EXPECT").unwrap().parse().unwrap();
         assert_eq!(

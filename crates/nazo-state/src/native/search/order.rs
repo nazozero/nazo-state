@@ -7,6 +7,7 @@ use crate::{Change, DatabaseId, EntryRef, TransactionEdit, TransactionRead};
 use arc_swap::ArcSwapOption;
 use serde::Deserialize;
 use std::{
+    borrow::Cow,
     collections::{BTreeMap, BTreeSet},
     io,
     sync::{
@@ -408,20 +409,6 @@ fn wall_millis() -> u64 {
         .min(u64::MAX as u128) as u64
 }
 
-fn matches_type(schema: &Schema, raw: Option<&[u8]>) -> bool {
-    raw.and_then(DocumentKind::physical) == Some(schema.source)
-}
-
-fn matches_live_type(schema: &Schema, raw: Option<&[u8]>, now_ms: u64) -> io::Result<bool> {
-    if !matches_type(schema, raw) {
-        return Ok(false);
-    }
-    if schema.source == DocumentKind::Hash {
-        return crate::native::hash_value_alive(raw.unwrap(), now_ms);
-    }
-    Ok(true)
-}
-
 fn touches(schema: &Schema, intent: Intent<'_>) -> bool {
     match intent {
         Intent::All | Intent::PreserveType => true,
@@ -563,31 +550,105 @@ fn encode(records: &[Record]) -> io::Result<Change<Vec<u8>>> {
     Ok(Change::set(out))
 }
 
-/// Resolve compact postings against their physical owner under the caller's
-/// snapshot guards. Ordinary rows and self-contained postings stay borrowed.
+/// Resolve compact vectors and HASH metadata under the caller's read guards.
+/// A staged view can have its own uncommitted catalog.
 #[doc(hidden)]
-pub fn snapshot_value<'a, 'b>(
-    key: &[u8],
-    raw: &'a [u8],
-    lookup: impl Fn(&[u8]) -> Option<&'b [u8]>,
-) -> io::Result<std::borrow::Cow<'a, [u8]>> {
-    if key.len() == 8 && key.starts_with(DOCUMENT) {
-        let mut indirect = false;
-        decode(raw, |_, record| {
-            indirect |= projection::is_reference(record.projection);
-            Ok(())
-        })?;
-        if indirect {
-            let mut docs = records(Some(raw))?;
-            for doc in &mut docs {
-                projection::resolve(&mut doc.projection, || lookup(&doc.document))?;
-            }
-            if let Change::Put { value, .. } = encode(&docs)? {
-                return Ok(value.into());
-            }
+pub struct Snapshot {
+    now: u64,
+    registry: Option<Arc<Registry>>,
+    hash_metadata: bool,
+}
+
+impl Snapshot {
+    pub fn new(now: u64, cache: Option<&Cache>) -> Self {
+        let registry = cache.and_then(|c| c.state.get()?.registry.load_full());
+        Self::with_registry(now, registry)
+    }
+
+    fn with_registry(now: u64, registry: Option<Arc<Registry>>) -> Self {
+        let hash_metadata = registry.as_ref().is_none_or(|registry| {
+            registry
+                .indices
+                .iter()
+                .any(|(_, schema)| schema.has_hash_metadata())
+        });
+        Self {
+            now,
+            registry,
+            hash_metadata,
         }
     }
-    Ok(raw.into())
+
+    fn metadata_schema(&self, index: &[u8]) -> Option<&Schema> {
+        if !self.hash_metadata {
+            return None;
+        }
+        self.registry
+            .as_ref()?
+            .indices
+            .iter()
+            .find_map(|(name, schema)| {
+                (name == index && schema.has_hash_metadata()).then_some(schema)
+            })
+    }
+
+    pub fn value<'a, 'b>(
+        &mut self,
+        key: &[u8],
+        raw: &'a [u8],
+        lookup: impl Fn(&[u8]) -> Option<&'b [u8]>,
+    ) -> io::Result<(Cow<'a, [u8]>, Option<u64>)> {
+        if key.len() != 8 || !key.starts_with(DOCUMENT) {
+            return Ok((
+                raw.into(),
+                crate::native::hash_field_deadline(raw, self.now)?,
+            ));
+        }
+        if self.registry.is_none()
+            && let Some(image) = lookup(CATALOG)
+        {
+            *self = Self::with_registry(self.now, Some(Arc::new(Registry::parse(image, 0)?)));
+        }
+        let mut deadline = None;
+        let mut docs = Vec::new();
+        let mut position = 0;
+        decode(raw, |index, record| {
+            let schema = self.metadata_schema(index);
+            let indirect = projection::is_reference(record.projection);
+            if indirect || schema.is_some() {
+                let source = lookup(record.source);
+                let mut value = Cow::Borrowed(record.projection);
+                if indirect {
+                    projection::resolve(value.to_mut(), || source)?;
+                }
+                if let Some(schema) = schema
+                    && let Some(hash) = source
+                    && DocumentKind::physical(hash) == Some(DocumentKind::Hash)
+                {
+                    let (update, at) =
+                        projection::observe_hash(&value, schema, record.display, hash, self.now)?;
+                    if let Some(update) = update {
+                        value = Cow::Owned(update);
+                    }
+                    deadline = deadline.into_iter().chain(at).min();
+                }
+                if let Cow::Owned(value) = value {
+                    if docs.is_empty() {
+                        docs = records(Some(raw))?;
+                    }
+                    docs[position].projection = value;
+                }
+            }
+            position += 1;
+            Ok(())
+        })?;
+        if !docs.is_empty()
+            && let Change::Put { value, .. } = encode(&docs)?
+        {
+            return Ok((value.into(), deadline));
+        }
+        Ok((raw.into(), deadline))
+    }
 }
 
 /// Borrow committed posting facts while the index snapshot is held.
@@ -777,7 +838,7 @@ impl Plan {
                     .position(|r| r.index == *name && r.document == self.source);
                 let live = match new {
                     Some(Source::LiveHash(_)) => schema.source == DocumentKind::Hash,
-                    Some(Source::Encoded(v)) => matches_live_type(schema, Some(v), now_ms)?,
+                    Some(Source::Encoded(v)) => schema.source.matches_live(Some(v), now_ms)?,
                     None => false,
                 };
                 if !live {
@@ -810,7 +871,7 @@ impl Plan {
                 }
                 if existing.is_some()
                     && (matches!(new, Some(Source::LiveHash(_)))
-                        || matches_live_type(schema, old.map(|e| e.value), now_ms)?)
+                        || schema.source.matches_live(old.map(|e| e.value), now_ms)?)
                     && !touches(schema, intent)
                 {
                     continue;
@@ -1001,7 +1062,9 @@ fn catalog_changes_inner(
                 let Some(key) = DatabaseId(0).logical_key(physical) else {
                     return Ok(());
                 };
-                if !matches_prefix(schema, key) || !matches_type(schema, Some(entry.value)) {
+                if !matches_prefix(schema, key)
+                    || DocumentKind::physical(entry.value) != Some(schema.source)
+                {
                     return Ok(());
                 }
                 let sequence = increment(&mut counter, name)?;
@@ -1050,18 +1113,19 @@ pub fn drop_index_changes(
     index: &[u8],
     database: DatabaseId,
 ) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
-    let stored: Stored = serde_json::from_slice(
+    let registry = Arc::new(Registry::parse(
         read.entry(CATALOG)
             .ok_or_else(|| super::invalid("ERR missing search catalog"))?
             .value,
-    )
-    .map_err(io::Error::other)?;
-    let schema = stored
-        .0
-        .into_iter()
+        0,
+    )?);
+    let schema = registry
+        .indices
+        .iter()
         .find_map(|(name, schema)| (name == index).then_some(schema))
         .ok_or_else(|| super::invalid("ERR missing search index"))?;
-    let validate = schema.source == DocumentKind::Json
+    let kind = schema.source;
+    let validate = kind == DocumentKind::Json
         || schema.fields.iter().any(|field| {
             !field.options.noindex
                 && !matches!(
@@ -1070,17 +1134,22 @@ pub fn drop_index_changes(
                 )
         });
     let evaluator = validate
-        .then(|| super::SearchIndex::new(schema))
+        .then(|| super::SearchIndex::new(schema.clone()))
         .transpose()?;
+    let now = wall_millis();
+    let mut snapshot = Snapshot::with_registry(now, Some(registry));
     let mut sources = BTreeSet::new();
     read.visit(&mut |key, entry| {
         if key.len() == 8 && key.starts_with(DOCUMENT) {
-            let value = snapshot_value(key, entry.value, |source| {
+            let (value, _) = snapshot.value(key, entry.value, |source| {
                 read.entry(source).map(|row| row.value)
             })?;
             decode(&value, |name, record| {
+                // A posting can outlive its source until the next refresh.
+                // Validate the physical binding before following its display name.
                 if name == index
                     && projection::admitted(record.projection)?
+                    && kind.matches_live(read.entry(record.source).map(|row| row.value), now)?
                     && match &evaluator {
                         Some(index) => index
                             .parse_document(
@@ -1101,7 +1170,10 @@ pub fn drop_index_changes(
                         None => true,
                     }
                 {
-                    sources.insert(database.with_key(record.display, <[u8]>::to_vec));
+                    let target = database.with_key(record.display, <[u8]>::to_vec);
+                    if target == record.source || read.entry(&target).is_some() {
+                        sources.insert(target);
+                    }
                 }
                 Ok(())
             })?;
@@ -1133,9 +1205,7 @@ pub fn drop_index_changes(
         Ok(())
     })?;
     for source in sources {
-        if read.entry(&source).is_some() {
-            pending.insert(source, Change::Delete.into());
-        }
+        pending.insert(source, Change::Delete.into());
     }
     Ok(pending.into_iter().collect())
 }
@@ -1168,7 +1238,7 @@ pub fn collect_garbage(
     for source in sources {
         let value = read.entry(source).map(|e| e.value);
         for (name, schema) in &registry.indices {
-            if matches_live_type(schema, value, now_ms)? {
+            if schema.source.matches_live(value, now_ms)? {
                 continue;
             }
             let key = bucket(DOCUMENT, name, source);

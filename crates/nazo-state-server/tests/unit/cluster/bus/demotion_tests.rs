@@ -80,12 +80,8 @@ impl Fixture {
         // Use the ordinary production runtime binder so its client registry,
         // follower and native expiry callback have their real associations.
         // Cluster CONFIG is unset in unit tests, so no bus listener is started.
-        let (db, shared) = crate::runtime::bind(
-            Memory::new(4),
-            ([127, 0, 0, 1], 0).into(),
-            Default::default(),
-        )
-        .unwrap();
+        let (db, shared) =
+            crate::runtime::bind(Memory::new(4), ([127, 0, 0, 1], 0).into()).unwrap();
         assert!(shared.cluster.is_none());
         let own = node(1, 0..=5460);
         let second = node(2, 5461..=10922);

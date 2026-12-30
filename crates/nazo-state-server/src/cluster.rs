@@ -1325,10 +1325,19 @@ impl Cluster {
             s.own.shard_id = master.shard_id;
             s.own.slots = master.slots;
             s.own.epoch = master.epoch;
+            // A pause offset belongs to the old upstream's replication stream.
+            s.manual = None;
             s.election = None;
             self.save(&mut s)?;
             drop(s);
+            // Shared routing is already durable. EXEC still owns a private
+            // draft and handles transport failure in its publication guard.
+            let mut publication = bus::RoutingPublication {
+                cluster: self,
+                armed: matches!(source, pending::StateSource::Shared(_)),
+            };
             self.configure_follower(Some(master.address))?;
+            publication.armed = false;
             out.extend_from_slice(resp::OK);
             return Ok(true);
         } else if sub.eq_ignore_ascii_case(b"FAILOVER") && (a.len() == 2 || a.len() == 3) {
@@ -1365,6 +1374,9 @@ impl Cluster {
                 out.extend_from_slice(resp::OK);
                 return Ok(true);
             }
+            // FORCE and TAKEOVER supersede any pending coordinated failover,
+            // including its expiration deadline.
+            s.manual = None;
             s.epoch += 1;
             let epoch = s.epoch;
             s.election = Some((epoch, BTreeSet::new(), Instant::now()));

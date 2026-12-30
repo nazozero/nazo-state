@@ -4,7 +4,7 @@ use super::*;
 fn first_poll_timeout_keeps_the_blocking_reply_type() -> io::Result<()> {
     let store = nazo_state::ByteStore::new(1);
     let waiters = crate::session::Waiters::default();
-    let mut delivery = crate::session::Delivery::new(&waiters.channels, &waiters);
+    let mut delivery = crate::session::Delivery::new(&waiters);
     let wake = delivery.notifier()?;
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         for ready in [false, true] {

@@ -281,11 +281,7 @@ impl<B: Body> Item<B> {
         std::mem::size_of_val(self)
             + self.body.allocated_bytes()
             + 1
-            + match self.body.stored_deadline() {
-                PERMANENT => 0,
-                BY_KEY => std::mem::size_of::<(Box<[u8]>, Instant)>() + self.body.key().len() + 1,
-                _ => std::mem::size_of::<DeadlineSlot>(),
-            }
+            + Deadlines::slot_bytes(self.body.stored_deadline(), self.body.key().len())
     }
     fn expiry(&self, time: &Deadlines) -> Option<Instant> {
         let id = self.body.stored_deadline();
@@ -1732,18 +1728,7 @@ impl Compact {
         visit!(&mut self.width,b=>b.expire_if(h,k,at,accept,&mut self.time))
     }
     pub(super) fn reclaim_idle(&mut self) -> bool {
-        if self.time.slots.is_empty() && self.time.slots.capacity() > WARM_DEADLINES {
-            self.time.slots = Vec::new();
-        }
-        if self
-            .time
-            .excess
-            .as_ref()
-            .is_some_and(|x| x.rows.is_empty() && x.rows.capacity() > WARM_DEADLINES)
-        {
-            self.time.excess = None;
-        }
-        self.time.sparse() || self.time.sparse_excess()
+        self.time.reclaim_idle()
     }
     fn sweep_sparse(
         &mut self,
@@ -1801,14 +1786,7 @@ impl Compact {
                 examined += rows;
             }
         }
-        if self.time.sparse_excess() {
-            let mut replacement = hashbrown::HashMap::with_hasher(RandomState::new());
-            let rows = &mut self.time.excess.as_deref_mut().unwrap().rows;
-            if replacement.try_reserve(rows.len()).is_ok() {
-                replacement.extend(rows.drain());
-                *rows = replacement;
-            }
-        }
+        self.time.shrink_excess_if_sparse();
         self.reclaim_idle();
         examined
     }

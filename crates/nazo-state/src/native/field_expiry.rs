@@ -185,11 +185,11 @@ impl Scheduler {
         self: &Arc<Self>,
         raw: &ByteStore,
         backend: &impl NativeBackend,
+        now: u64,
         budget: usize,
         ordinary: bool,
         ordinary_resume: u64,
     ) -> io::Result<usize> {
-        let now = backend.native_time_millis();
         // Stream producer expiry runs independently of key/hash/set active
         // expiry (including on replicas), at the one-second maintenance rate.
         let idmp_at = self.next_idmp.load(Ordering::Relaxed);
@@ -414,8 +414,9 @@ impl ByteStore {
     pub(crate) fn set_expiry_pause(&self, until: u64) {
         let queue = self.native_expiry.get_or_init(Default::default);
         let _running = queue.running.lock();
-        queue.pause_until.store(until, Ordering::Release);
-        if until == 0 || until <= self.native_time_millis() {
+        let previous = queue.pause_until.swap(until, Ordering::AcqRel);
+        // A paused sweep may have parked ordinary alarms at the old deadline.
+        if until < previous || until == 0 || until <= self.native_time_millis() {
             queue.resume_ordinary();
         }
     }
@@ -442,12 +443,6 @@ impl ByteStore {
         let ordinary_enabled = queue.enabled.load(Ordering::Acquire);
         #[cfg(feature = "replication")]
         let ordinary_enabled = ordinary_enabled && !queue.replica.load(Ordering::Acquire);
-        let ordinary = ordinary_enabled && !queue.paused(backend.native_time_millis());
-        let ordinary_resume = if ordinary_enabled {
-            queue.pause_until.load(Ordering::Acquire)
-        } else {
-            u64::MAX
-        };
         if self.native_expiry_rebuild.swap(false, Ordering::AcqRel) {
             let scanned = self.visit_live_payloads(|key, value| {
                 if value.has_subexpiry() {
@@ -460,7 +455,14 @@ impl ByteStore {
                 return Err(error);
             }
         }
-        let visited = queue.sweep_ready(self, backend, budget, ordinary, ordinary_resume)?;
+        let now = backend.native_time_millis();
+        let ordinary = ordinary_enabled && !queue.paused(now);
+        let ordinary_resume = if ordinary_enabled {
+            queue.pause_until.load(Ordering::Acquire)
+        } else {
+            u64::MAX
+        };
+        let visited = queue.sweep_ready(self, backend, now, budget, ordinary, ordinary_resume)?;
         if ordinary {
             sweep_keys()?;
         }

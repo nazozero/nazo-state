@@ -510,6 +510,7 @@ impl<E: Engine> Engine for Database<'_, E> {
     }
 
     const MAY_BLOCK: bool = E::MAY_BLOCK;
+    const NEEDS_SYNC: bool = E::NEEDS_SYNC;
     const ATOMIC_COMMANDS: bool = E::ATOMIC_COMMANDS;
 
     fn commit_observed<R>(
@@ -546,9 +547,6 @@ impl<E: Engine> Engine for Database<'_, E> {
         self.id
             .with_keys(keys, |keys| self.engine.commit_lookup(keys, run))
     }
-
-    #[cfg(target_os = "linux")]
-    const SYNC_EACH_WRITE: bool = E::SYNC_EACH_WRITE;
 
     fn barrier(&self) -> io::Result<bool> {
         self.engine.barrier()

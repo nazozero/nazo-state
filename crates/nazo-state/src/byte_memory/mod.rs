@@ -490,7 +490,7 @@ impl ByteStore {
             return present;
         }
         drop(table);
-        self.reclaimed_entry(hash, key, None, |entry| entry.is_some())
+        self.reclaimed_entry(hash, key, None, |entry, _| entry.is_some())
     }
     /// Borrow the live value for the duration of the callback.
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
@@ -502,7 +502,7 @@ impl ByteStore {
         key: &[u8],
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> R {
-        self.read_entry_at(key, Instant::now(), read)
+        self.read_entry_with_time(key, None, read)
     }
     /// Read entry metadata at a command's fixed observation time.
     pub fn read_entry_at<R>(
@@ -511,14 +511,30 @@ impl ByteStore {
         at: Instant,
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> R {
-        let hash = self.hash.hash_bytes(key);
-        let table = self.shards[self.shard_id(hash)].table.read();
-        let located = table.locate(hash, key, clock::fixed(&at));
+        self.read_entry_with_time(key, Some(at), read)
+    }
+    fn entry_guard(&self, key: &[u8]) -> (u64, parking_lot::RwLockReadGuard<'_, Table>) {
+        let (hash, shard) = self.write_route(key);
+        #[cfg(test)]
+        tests::before_entry_lock();
+        (hash, self.shards[shard].table.read())
+    }
+    fn read_entry_with_time<R>(
+        &self,
+        key: &[u8],
+        fixed: Option<Instant>,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> R {
+        let (hash, table) = self.entry_guard(key);
+        let mut now = fixed;
+        let located = table.locate(hash, key, clock::cached(&mut now));
         if !matches!(located, Some((_, None))) || !self.lazy_expiry_enabled() {
             return read(located.and_then(|(_, entry)| entry));
         }
         drop(table);
-        self.reclaimed_entry(hash, key, Some(at), read)
+        // A new value can be published while switching guards. Only an
+        // explicitly fixed command time survives that handoff.
+        self.reclaimed_entry(hash, key, fixed, |entry, _| read(entry))
     }
     /// Observe liveness without reclaiming an expired row. Control-plane routing
     /// uses this operation so a presence probe does not publish a key mutation.
@@ -1284,33 +1300,42 @@ impl ByteStore {
     }
     /// Return the live key's deadline, or a present inner None for a permanent value.
     pub fn expiration(&self, key: &[u8]) -> Option<Option<Instant>> {
-        self.peek_expiration_at(key, Instant::now())
+        self.read_deadline(key, None, |at, _| at)
     }
 
     /// Inspect a deadline at command time without observing a value or touching LRU/LFU.
     pub fn peek_expiration_at(&self, key: &[u8], now: Instant) -> Option<Option<Instant>> {
-        let hash = self.hash.hash_bytes(key);
-        let table = self.shards[self.shard_id(hash)].table.read();
-        let deadline = table.deadline(hash, key)?;
-        if deadline.is_some_and(|at| at <= now) {
-            if self.lazy_expiry_enabled() {
-                drop(table);
-                let _peek = AccessNoTouch::enter();
-                return self.reclaimed_entry(hash, key, Some(now), |row| {
-                    row.map(|entry| entry.expires_at)
-                });
-            }
+        self.read_deadline(key, Some(now), |at, _| at)
+    }
+
+    fn read_deadline<R>(
+        &self,
+        key: &[u8],
+        fixed: Option<Instant>,
+        measure: impl FnOnce(Instant, Instant) -> R,
+    ) -> Option<Option<R>> {
+        let (hash, table) = self.entry_guard(key);
+        let Some(deadline) = table.deadline(hash, key)? else {
+            return Some(None);
+        };
+        let now = fixed.unwrap_or_else(Instant::now);
+        if deadline > now {
+            return Some(Some(measure(deadline, now)));
+        }
+        if !self.lazy_expiry_enabled() {
             return None;
         }
-        Some(deadline)
+        drop(table);
+        let _peek = AccessNoTouch::enter();
+        self.reclaimed_entry(hash, key, fixed, |row, now| {
+            Some(row?.expires_at.map(|at| measure(at, now)))
+        })
     }
 
     /// Remaining lifetime of a live key, measured under its shared guard.
     /// A permanent key returns `Some(None)`; an absent or expired key returns `None`.
     pub fn ttl(&self, key: &[u8]) -> Option<Option<std::time::Duration>> {
-        let now = Instant::now();
-        self.peek_expiration_at(key, now)
-            .map(|deadline| deadline.map(|at| at.duration_since(now)))
+        self.read_deadline(key, None, |at, now| at.duration_since(now))
     }
     pub fn expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
         self.expire_if(key, at, |_| true)

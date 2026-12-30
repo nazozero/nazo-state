@@ -489,36 +489,32 @@ impl<B: NativeBackend> Native<B> {
             let mut result = Vec::with_capacity(operations.len());
             for field in operations {
                 let old = read_field(field, |bit| Ok(bits.get(bit)))?;
-                let value = match field.action {
+                let mut value = match field.action {
                     BitAction::Get => {
                         result.push(Some(old));
                         continue;
                     }
+                    // Redis converts unsigned SET operands to u64 before checking
+                    // their width. INCRBY always uses a signed delta.
+                    BitAction::Set(value) if !field.signed => i128::from(value as u64),
                     BitAction::Set(value) => i128::from(value),
-                    BitAction::Increment(delta) => {
-                        let value = i128::from(old) + i128::from(delta);
-                        let (min, max) = if field.signed {
-                            (
-                                -(1i128 << (field.width - 1)),
-                                (1i128 << (field.width - 1)) - 1,
-                            )
-                        } else {
-                            (0, (1i128 << field.width) - 1)
-                        };
-                        if value < min || value > max {
-                            match field.overflow {
-                                BitOverflow::Fail => {
-                                    result.push(None);
-                                    continue;
-                                }
-                                BitOverflow::Saturate => value.clamp(min, max),
-                                BitOverflow::Wrap => value,
-                            }
-                        } else {
-                            value
-                        }
-                    }
+                    BitAction::Increment(delta) => i128::from(old) + i128::from(delta),
                 };
+                if !matches!(field.overflow, BitOverflow::Wrap) {
+                    let (min, max) = if field.signed {
+                        let limit = 1i128 << (field.width - 1);
+                        (-limit, limit - 1)
+                    } else {
+                        (0, (1i128 << field.width) - 1)
+                    };
+                    if value < min || value > max {
+                        if matches!(field.overflow, BitOverflow::Fail) {
+                            result.push(None);
+                            continue;
+                        }
+                        value = value.clamp(min, max);
+                    }
+                }
                 for i in 0..field.width {
                     let offset = field.offset + u64::from(i);
                     let set = ((value as u64) >> (field.width - 1 - i)) & 1 != 0;

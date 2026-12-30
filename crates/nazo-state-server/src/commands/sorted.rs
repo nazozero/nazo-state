@@ -175,8 +175,8 @@ pub(super) fn run(
                         float(out, score, ver);
                     }
                 } else {
-                    out.extend_from_slice(if n == 4 && ver == RespVersion::Resp2 {
-                        b"*-1\r\n"
+                    out.extend_from_slice(if n == 4 {
+                        resp::nil_array(ver)
                     } else {
                         resp::nil(ver)
                     });

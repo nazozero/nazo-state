@@ -96,7 +96,7 @@ impl Drop for Server {
     }
 }
 
-fn request(stream: &mut TcpStream, words: &[&[u8]]) {
+fn request(stream: &mut impl Write, words: &[&[u8]]) {
     let mut packet = format!("*{}\r\n", words.len()).into_bytes();
     for word in words {
         write!(packet, "${}\r\n", word.len()).unwrap();
@@ -356,6 +356,78 @@ fn retired_policies_are_rejected_before_opening_storage() {
         assert!(!output.status.success());
         assert!(String::from_utf8_lossy(&output.stderr).contains("unknown persistence mode"));
         assert_eq!(fs::read_dir(&directory.0).unwrap().count(), 0);
+    }
+}
+
+#[test]
+fn a_half_close_drains_complete_commands_across_turns() {
+    let mut packet = Vec::new();
+    let value = [b'x'; 225];
+    for i in 0..128 {
+        request(
+            &mut packet,
+            &[b"SET", format!("k{i:03}").as_bytes(), &value],
+        );
+    }
+    // Two full receive quanta let the durable reader see EOF before it runs
+    // the first 64 commands. Neither the budget nor EOF may drop the rest.
+    assert_eq!(packet.len(), 32 * 1024);
+    for policy in ["everysec", "always"] {
+        let dir = data_directory();
+        {
+            let server = Server::start(&dir.0, policy);
+            let roundtrip = |bytes: &[u8]| {
+                let mut client = server.connect();
+                client.write_all(bytes).unwrap();
+                client.shutdown(std::net::Shutdown::Write).unwrap();
+                let mut replies = Vec::new();
+                client.read_to_end(&mut replies).unwrap();
+                replies
+            };
+            assert!(roundtrip(b"").is_empty());
+            assert_eq!(roundtrip(&packet), b"+OK\r\n".repeat(128));
+            let mut tail = packet.clone();
+            tail.extend_from_slice(b"*3\r\n$3\r\nSET\r\n$4\r\nk127\r\n$3\r\nab");
+            let mut expected = b"+OK\r\n".repeat(128);
+            expected.extend_from_slice(b"-ERR Protocol error: truncated request\r\n");
+            assert_eq!(roundtrip(&tail), expected);
+            let mut quit = Vec::new();
+            request(&mut quit, &[b"QUIT"]);
+            request(&mut quit, &[b"DEL", b"k127"]);
+            assert_eq!(roundtrip(&quit), b"+OK\r\n");
+        }
+        let server = Server::start(&dir.0, policy);
+        assert_eq!(get(&mut server.connect(), b"k127"), value);
+    }
+}
+
+#[test]
+fn a_silent_final_write_reaches_the_wal_after_quit() {
+    let mut packet = Vec::new();
+    request(&mut packet, &[b"CLIENT", b"REPLY", b"OFF"]);
+    request(&mut packet, &[b"SET", b"last", b"value"]);
+    request(&mut packet, &[b"QUIT"]);
+    for policy in ["everysec", "no"] {
+        let dir = data_directory();
+        let wal = dir.0.join("state.wal");
+        {
+            let server = Server::start(&dir.0, policy);
+            let mut witness = server.connect();
+            okay(&mut witness, &[b"SET", b"warm", b"1"]);
+            let before = fs::metadata(&wal).unwrap().len();
+            let mut silent = server.connect();
+            silent.write_all(&packet).unwrap();
+            assert_eq!(silent.read(&mut [0]).unwrap(), 0);
+            assert_eq!(get(&mut witness, b"last"), b"value");
+            // No other write, barrier or checkpoint may flush the missing turn.
+            let until = Instant::now() + Duration::from_secs(5);
+            while fs::metadata(&wal).unwrap().len() == before {
+                assert!(Instant::now() < until, "{policy}: silent write stalled");
+                thread::sleep(Duration::from_millis(5));
+            }
+        }
+        let server = Server::start(&dir.0, policy);
+        assert_eq!(get(&mut server.connect(), b"last"), b"value");
     }
 }
 
