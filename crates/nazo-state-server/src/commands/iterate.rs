@@ -29,8 +29,9 @@ impl SampleKey {
     }
 }
 
-// Share the byte budget across slots. Uniform fields use one representation
-// throughout, without growing a packed prefix before switching to owned keys.
+// Pack short keys to amortize allocations. A variable-width replacement
+// cannot reclaim packed bytes, so keep long fields individually replaceable.
+const PACKED_KEY: usize = 256;
 const PACKED_BYTES: usize = 1024 * 1024;
 
 struct Sample<T> {
@@ -61,7 +62,9 @@ impl<T> Sample<T> {
         self.seen += 1;
         if self.seen <= self.limit {
             let start = self.keys.len();
-            let field = if key.len().saturating_mul(self.limit) <= PACKED_BYTES {
+            let field = if key.len() <= PACKED_KEY
+                && key.len().saturating_mul(self.limit) <= PACKED_BYTES
+            {
                 self.keys.extend_from_slice(key);
                 SampleKey::Packed(start..self.keys.len())
             } else {
