@@ -1,4 +1,4 @@
-name: Measure PR 196 against its main revision
+name: Recheck native service on macOS 15 for PR 196
 
 on:
   push:
@@ -8,55 +8,26 @@ permissions:
   contents: read
 
 jobs:
-  paired:
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        replica: [1, 2]
-    timeout-minutes: 110
+  native-service:
+    runs-on: macos-15
+    timeout-minutes: 25
     env:
-      CARGO_BUILD_JOBS: '3'
-      NAZO_NETWORK_IO: epoll
+      RUSTUP_TOOLCHAIN: '1.100.0'
+      # Retain source backtraces without enormous local-variable/type records
+      # in the monomorphized service archive. Debug assertions remain enabled.
+      CARGO_PROFILE_DEV_DEBUG: '1'
+      CARGO_PROFILE_TEST_DEBUG: '1'
+      CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@v7
         with:
-          path: harness
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          ref: 0aee8bfe667d60ec44ea4419e794da14f1b2237e
-          path: base
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
           ref: 02a0612b75eede540ab0f257321cc6db68e51da2
-          path: pr
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: "1.100.0"
-          components: llvm-tools-preview
-      - name: Build both Linux releases with independent training
-        shell: bash
-        run: |
-          mkdir results
-          GIT_ALTERNATE_OBJECT_DIRECTORIES="$PWD/pr/.git/objects" git -C base diff --numstat HEAD "$(git -C pr rev-parse HEAD)" > results/changes.tsv
-          rustc -vV
-          nproc
-          lscpu
-          for side in base pr; do
-            git -C "$side" rev-parse HEAD | tee "results/$side.sha"
-            python3 -Bu harness/tools/check196.py build "$side" 2>&1 | tee "results/$side.log"
-          done
-          sha256sum *.server *.probe | tee results/binaries.sha256
-          size *.server
-      - name: Run alternating pairs and identical baseline controls
-        shell: bash
-        run: python3 -Bu harness/tools/check196.py measure | tee results/summary.txt
-      - uses: actions/upload-artifact@v7
-        if: always()
+          toolchain: '1.100.0'
+      - uses: Swatinem/rust-cache@v2
         with:
-          name: extended-196-02a0612b-${{ matrix.replica }}
-          path: results/
-          retention-days: 30
+          cache-on-failure: true
+      - run: cargo test -p nazo-state-server --locked
+      - run: cargo test -p nazo-state --features fixed-clock --lib --tests --locked

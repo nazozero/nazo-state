@@ -14,8 +14,8 @@
       "sha256": "db70b07e93852ef908a39452115b00b92c34648c29accec222750b58c1777ac4"
     },
     ".github/workflows/paired-196.yml": {
-      "bytes": 1902,
-      "sha256": "120f4b9f446a196bb092c87c0b5e71a4e7029c6c8c0aa92a91c6a8010eb5e3f0"
+      "bytes": 967,
+      "sha256": "a7f84464240a73ebf43257ef904ca4889f1bfdd02f9148008d6970b807c9b474"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 23709,
