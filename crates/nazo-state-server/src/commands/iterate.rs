@@ -64,6 +64,11 @@ impl<T> Sample<T> {
     fn consider(&mut self, key: &[u8], value: impl FnOnce() -> T) {
         self.seen += 1;
         if self.seen <= self.limit {
+            // Wait for a real member and bound the hint from COUNT. Growing
+            // one row at a time leaves large buffers in the allocator cache.
+            if self.seen == 1 {
+                self.rows.reserve_exact(self.limit.min(1024));
+            }
             let field = if key.len() <= PACKED_KEY
                 && key.len().saturating_mul(self.limit) <= PACKED_BYTES
             {
