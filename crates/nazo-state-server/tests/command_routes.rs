@@ -471,7 +471,7 @@ fn full_hash_sample_keeps_pairs_across_key_blocks() -> std::io::Result<()> {
         panic!("expected field/value pairs")
     };
     assert_eq!(items.len(), 2 * expected.len());
-    for pair in items.chunks_exact(2) {
+    for pair in items.as_chunks::<2>().0 {
         let [Frame::Bulk(key), Frame::Bulk(value)] = pair else {
             panic!("expected bulk strings")
         };

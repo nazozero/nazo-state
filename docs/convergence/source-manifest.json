@@ -1014,8 +1014,8 @@
       "sha256": "80186c911ba127a0cfe6526fbd77b380d9799d9f19e93ab26639e75aa1763197"
     },
     "crates/nazo-state-server/tests/command_routes.rs": {
-      "bytes": 16595,
-      "sha256": "7dce657b14f530893fa6bd2ff37f1af362ea542540c83d16f1e331fee4a0162e"
+      "bytes": 16598,
+      "sha256": "131d6bdbc96527d6470395b2bc390639ee8fad95cca7e2484b2dabde67d9bd1c"
     },
     "crates/nazo-state-server/tests/commit_recovery.rs": {
       "bytes": 23195,
