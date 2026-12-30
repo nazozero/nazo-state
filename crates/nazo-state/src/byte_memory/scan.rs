@@ -195,10 +195,8 @@ impl ByteStore {
                 let (value, field_deadline) = if let Some(snapshot) = &mut snapshot {
                     snapshot.value(key, value, |source| {
                         let h = self.hash.hash_bytes(source);
-                        let table = &tables[self.shard_id(h)];
-                        table
-                            .entry(table.find(h, source)?, || now)
-                            .map(|row| row.value)
+                        let _peek = super::AccessNoTouch::enter();
+                        tables[self.shard_id(h)].read_at(h, source, || now)
                     })?
                 } else {
                     (std::borrow::Cow::Borrowed(value), None)
