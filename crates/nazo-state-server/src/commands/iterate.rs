@@ -18,19 +18,21 @@ impl Random {
 }
 enum SampleKey {
     Packed(std::ops::Range<usize>),
-    Replaced(Box<[u8]>),
+    Owned(Box<[u8]>),
 }
 impl SampleKey {
     fn bytes<'a>(&'a self, keys: &'a [u8]) -> &'a [u8] {
         match self {
             Self::Packed(range) => &keys[range.clone()],
-            Self::Replaced(key) => key,
+            Self::Owned(key) => key,
         }
     }
 }
 
-// Copy the initial reservoir into one buffer. A replacement with a different
-// length owns its bytes so discarded members cannot keep growing the buffer.
+// Pack small samples together. Bound the growing allocation so large replies
+// do not repeatedly move megabytes or pin discarded fields until emission.
+const PACKED_BYTES: usize = 1024 * 1024;
+
 struct Sample<T> {
     keys: Vec<u8>,
     rows: Vec<(SampleKey, T)>,
@@ -59,21 +61,25 @@ impl<T> Sample<T> {
         self.seen += 1;
         if self.seen <= self.limit {
             let start = self.keys.len();
-            self.keys.extend_from_slice(key);
-            self.rows
-                .push((SampleKey::Packed(start..self.keys.len()), value()));
+            let field = if key.len() <= PACKED_BYTES - start {
+                self.keys.extend_from_slice(key);
+                SampleKey::Packed(start..self.keys.len())
+            } else {
+                SampleKey::Owned(key.into())
+            };
+            self.rows.push((field, value()));
         } else {
             let i = self.rng.next(self.seen);
             if i < self.limit {
                 let slot = &mut self.rows[i];
                 let bytes = match &mut slot.0 {
                     SampleKey::Packed(range) => &mut self.keys[range.clone()],
-                    SampleKey::Replaced(key) => key.as_mut(),
+                    SampleKey::Owned(key) => key.as_mut(),
                 };
                 if bytes.len() == key.len() {
                     bytes.copy_from_slice(key);
                 } else {
-                    slot.0 = SampleKey::Replaced(key.into());
+                    slot.0 = SampleKey::Owned(key.into());
                 }
                 slot.1 = value();
             }
@@ -230,7 +236,7 @@ pub(super) fn run(
     let cursor = super::parse_limit(a.at(2)).map_err(|_| invalid("ERR invalid cursor"))?;
     let mut limit = 10usize;
     let mut pattern = None;
-    let mut values = true;
+    let mut values = name == b"HSCAN";
     let mut opts = a.tail(3);
     while let Some(opt) = opts.next() {
         if name == b"HSCAN" && opt.eq_ignore_ascii_case(b"NOVALUES") {
@@ -268,7 +274,7 @@ pub(super) fn run(
         if let Some(score) = score {
             bulk(&mut payload, Some(score.to_string().as_bytes()));
             returned += 1;
-        } else if name == b"HSCAN" && values {
+        } else if values {
             bulk(&mut payload, Some(v));
             returned += 1;
         }
@@ -278,12 +284,16 @@ pub(super) fn run(
         Ok(())
     };
     let more = if name == b"HSCAN" {
-        db.visit_hgetall(a.at(1), |k, v| {
-            if in_page() {
-                emit(k, v, None)?;
-            }
-            Ok(())
-        })? > stop
+        db.visit_hgetall(
+            a.at(1),
+            #[inline(always)]
+            |k, v| {
+                if in_page() {
+                    emit(k, v, None)?;
+                }
+                Ok(())
+            },
+        )? > stop
     } else if name == b"ZSCAN" {
         // The inclusive stop rank probes for another page. Release the
         // read guard before matching members or formatting scores.
