@@ -15,7 +15,7 @@ Describe the behavior change and how to reproduce it. Keep file moves separate
 from behavior changes. Preserve third-party notices when importing code or data.
 
 Cargo defaults to [nazo-state](crates/nazo-state/). Use `-p nazo-state-server`
-for the service and `--workspace` for all six members.
+for the service and `--workspace` for all workspace members.
 
 ## Rust and dependency policy
 

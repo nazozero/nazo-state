@@ -4,12 +4,6 @@ use nazo_state::native::{DocumentPath, JsonFloatHint, JsonFormat, JsonSetMode};
 use serde_json::Value;
 use std::io;
 
-fn wrong_arity(name: &[u8], out: &mut Vec<u8>) {
-    out.extend_from_slice(b"-ERR wrong number of arguments for '");
-    out.extend(name.iter().map(u8::to_ascii_lowercase));
-    out.extend_from_slice(b"' command\r\n");
-}
-
 fn input_format(raw: &[u8]) -> io::Result<JsonFormat> {
     match text(raw)? {
         "BSON" => Ok(JsonFormat::Bson),
@@ -28,30 +22,33 @@ pub(super) fn mset<E: crate::engine::Engine>(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
-    if a.len() < 4 || !(a.len() - 1).is_multiple_of(3) {
-        wrong_arity(b"json.mset", out);
+    if !super::metadata::named(b"JSON.MSET")
+        .unwrap()
+        .1
+        .accepts_execution_arity(a.len())
+    {
+        resp::wrong_arity(out, b"json.mset");
         return Ok(true);
     }
     let mut keys = Vec::new();
     let mut positions = std::collections::BTreeMap::new();
-    for key in a.tail(1).step_by(3) {
-        if let std::collections::btree_map::Entry::Vacant(entry) = positions.entry(key) {
-            entry.insert(keys.len());
+    let mut ops = Vec::with_capacity(((a.len() - 1) / 3).min(nazo_state::MAX_WRITE_KEYS));
+    for i in (1..a.len()).step_by(3) {
+        let key = a.at(i);
+        let position = positions.entry(key).or_insert_with(|| {
             keys.push(key);
+            keys.len() - 1
+        });
+        if *position >= nazo_state::MAX_WRITE_KEYS {
+            return Err(super::invalid("ERR too many keys"));
         }
-    }
-    if keys.len() > nazo_state::MAX_WRITE_KEYS {
-        return Err(super::invalid("ERR too many keys"));
+        ops.push((*position, a.at(i + 1), a.at(i + 2)));
     }
     if !engine.atomic_commands() {
         return Err(super::invalid(
             "ERR atomic commands unavailable in this persistence mode",
         ));
     }
-    let ops = (1..a.len())
-        .step_by(3)
-        .map(|i| (positions[a.at(i)], a.at(i + 1), a.at(i + 2)))
-        .collect::<Vec<_>>();
     match engine
         .indexed_commit(&keys, |entries| {
             Ok(nazo_state::native::json_mset_observed_changes(
@@ -90,28 +87,11 @@ pub(super) fn execute(
     ver: RespVersion,
 ) -> io::Result<bool> {
     let n = a.len();
-    let arity = match name {
-        b"JSON.SET" => n >= 4,
-        b"JSON.MERGE" => n >= 4,
-        b"JSON.GET" => n >= 2,
-        b"JSON.DEBUG" => n >= 2,
-        b"JSON.MGET" => n >= 3,
-        b"JSON.ARRINDEX" => (4..=6).contains(&n),
-        b"JSON.OBJKEYS" | b"JSON.RESP" => (2..=3).contains(&n),
-        b"JSON.CLEAR" => (2..=3).contains(&n),
-        b"JSON.ARRPOP" => n >= 2,
-        b"JSON.TOGGLE" => n == 3,
-        b"JSON.ARRTRIM" => n == 5,
-        b"JSON.STRAPPEND" => n >= 3,
-        b"JSON.ARRAPPEND" => n >= 4,
-        b"JSON.ARRINSERT" => n >= 5,
-        b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" => n == 4,
-        b"JSON.DEL" | b"JSON.FORGET" | b"JSON.TYPE" | b"JSON.ARRLEN" | b"JSON.STRLEN"
-        | b"JSON.OBJLEN" => (2..=3).contains(&n),
-        _ => return Ok(false),
+    let Some((_, row)) = super::metadata::named(name) else {
+        return Ok(false);
     };
-    if !arity {
-        wrong_arity(name, out);
+    if !row.accepts_execution_arity(n) {
+        resp::wrong_arity(out, name);
         return Ok(true);
     }
     let start = out.len();
@@ -138,7 +118,7 @@ pub(super) fn execute(
                 ));
             }
             let Some(key) = a.get(2) else {
-                wrong_arity(name, out);
+                resp::wrong_arity(out, name);
                 return Ok(());
             };
             let path = a.get(3).unwrap_or(b".");
@@ -249,11 +229,11 @@ pub(super) fn execute(
             out.extend_from_slice(if changed { resp::OK } else { resp::nil(ver) });
         } else if name == b"JSON.MGET" {
             let path = DocumentPath::parse(a.at(n - 1))?;
-            let keys = a.tail(1).take(n - 2).collect::<Vec<_>>();
-            if keys.len() > nazo_state::MAX_READ_KEYS {
+            if n - 2 > nazo_state::MAX_READ_KEYS {
                 return Err(super::invalid("ERR too many keys"));
             }
-            let values = db.json_mget(&keys, &path)?;
+            let values =
+                crate::engine::with_read_keys(a.range(0..n - 1), |keys| db.json_mget(keys, &path))?;
             count(out, b'*', values.len());
             for value in &values {
                 item(out, value.as_deref(), ver);

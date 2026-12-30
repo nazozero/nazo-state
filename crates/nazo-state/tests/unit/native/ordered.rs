@@ -1,5 +1,20 @@
-#[cfg(feature = "persistence")]
 use super::*;
+
+#[test]
+fn truncated_member_preserves_the_set_cursor() -> io::Result<()> {
+    let Change::Put { mut value, .. } = write(b's', 2, [[b"a".as_slice()], [b"second"]])? else {
+        panic!()
+    };
+    value.pop();
+    let mut cursor = RawSetCursor::open(&value)?;
+    let rest = cursor.rest;
+    for _ in 0..2 {
+        assert!(cursor.next_item().is_err());
+        assert_eq!(cursor.current(), Some(b"a".as_slice()));
+        assert_eq!(cursor.rest, rest);
+    }
+    Ok(())
+}
 
 #[cfg(all(test, feature = "persistence"))]
 #[test]

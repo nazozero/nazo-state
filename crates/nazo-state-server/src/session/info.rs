@@ -72,15 +72,9 @@ pub(crate) fn run(
     if section(b"KEYSPACE") && !shared.sentinel_mode() {
         let mut counts = std::collections::BTreeMap::<u64, usize>::new();
         db.visit_live_rows(&mut |key, _| {
-            let id = if key.first() == Some(&255) {
-                let Some(prefix) = key.get(1..9) else {
-                    return Ok(());
-                };
-                u64::from_be_bytes(prefix.try_into().unwrap())
-            } else {
-                0
-            };
-            *counts.entry(id).or_default() += 1;
+            if let Some((id, _)) = nazo_state::DatabaseId::split(key) {
+                *counts.entry(id.0).or_default() += 1;
+            }
             Ok(())
         })?;
         text.push_str("# Keyspace\r\n");

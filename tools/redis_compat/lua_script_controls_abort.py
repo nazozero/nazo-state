@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from compat_support import WAL_OPTIONS
 from lua_boundary import server
 from matrix import running
 from wire import Connection
@@ -61,8 +62,7 @@ def wal_failure(binary, version, mode, whole):
     with TemporaryDirectory() as tmp:
         path = Path(tmp)
         args = [sys.executable, "-c", launch, binary, "127.0.0.1:0", "4", str(path / "store")]
-        if mode == "write":
-            args.extend(["--appendfsync", "no", "--ack-after-write", "yes"])
+        args.extend(WAL_OPTIONS[mode])
         with running(args, path) as port:
             with closing(Connection(port, version)) as client, closing(Connection(port, version)) as peer:
                 assert client.request("SET", "control", "healthy") == ["+", "OK"]

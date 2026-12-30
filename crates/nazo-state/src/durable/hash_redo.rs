@@ -1,11 +1,11 @@
 //! Logical terminal effects. Replay does not run command parsing, arithmetic,
 //! NX/XX decisions, or resolve a relative field deadline a second time.
-use super::wire::{Deadline, write_deadline};
+use super::wire::{Deadline, can_reuse_preimage, delta_deadline};
 use super::{
     ByteStore, Bytes, Deserialize, Instant, Operation, PersistentStore, Serialize, WalOp, invalid,
     io,
 };
-use crate::native::{FieldEdits, FieldState, ordered::Writer, visit_hash_fields};
+use crate::native::{FieldEdits, FieldState, hash::expiry::write_sorted_fields, visit_hash_fields};
 
 type Pair<'a> = (&'a [u8], &'a [u8], u64);
 
@@ -23,24 +23,8 @@ fn pairs(raw: &[u8]) -> io::Result<smallvec::SmallVec<[Pair<'_>; 16]>> {
     Ok(row)
 }
 fn encode(row: &[Pair<'_>]) -> io::Result<Vec<u8>> {
-    if row.is_empty() {
+    let crate::Change::Put { value, .. } = write_sorted_fields(row.iter().copied())? else {
         return Err(invalid("empty hash delta"));
-    }
-    let timed = row.iter().any(|p| p.2 != 0);
-    let bytes = row
-        .iter()
-        .map(|(k, v, _)| k.len() + v.len() + if timed { 20 } else { 9 })
-        .sum();
-    let mut w = Writer::new(if timed { b'e' } else { b'h' }, row.len(), bytes)?;
-    for &(k, v, t) in row {
-        if timed {
-            w.push([k, v, &t.to_le_bytes()])?
-        } else {
-            w.push([k, v])?
-        }
-    }
-    let crate::Change::Put { value, .. } = w.finish() else {
-        unreachable!()
     };
     Ok(value)
 }
@@ -61,24 +45,22 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         protect: bool,
     ) -> io::Result<()> {
         self.healthy()?;
-        self.append(&[self.hash_operation(key, effects, before, after, at, protect)?])
+        let op = Self::hash_operation(key, effects, before, after, at, protect, || self.times())?;
+        self.append(&[op])
     }
     pub(super) fn hash_operation<'a>(
-        &self,
         key: &'a [u8],
         effects: &'a FieldEdits,
         before: usize,
         after: usize,
         at: Option<Instant>,
         protect: bool,
+        times: impl FnOnce() -> io::Result<(super::SystemTime, Instant)>,
     ) -> io::Result<WalOp<'a>> {
         let key = Bytes(key);
-        let Deadline::Live(expires_at) = write_deadline(at, || self.times())? else {
+        let Deadline::Live(expires_at) = delta_deadline(after, at, times)? else {
             return Ok(Operation::Delete { key });
         };
-        if after == 0 {
-            return Ok(Operation::Delete { key });
-        }
         let edits = effects
             .iter()
             .map(|(k, v)| {
@@ -104,18 +86,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(super) fn hash_delta<'a>(
         &self,
         old: Option<crate::EntryRef<'a, [u8]>>,
-        op: &WalOp<'a>,
+        key: Bytes<'a>,
+        value: Bytes<'a>,
+        expires_at: Option<super::WireStamp>,
+        no_evict: bool,
         at: Option<Instant>,
     ) -> Option<WalOp<'a>> {
-        let Operation::Put {
-            key,
-            value,
-            expires_at,
-            no_evict,
-        } = *op
-        else {
-            return None;
-        };
         let after = pairs(value.0).ok()?;
         // Compact rows have no padding or index. A timed row is
         // canonical only while at least one deadline remains.
@@ -127,7 +103,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return None;
         }
         let (prior, base) = old
-            .filter(|r| r.expires_at == at && (at.is_none() || self.fixed_deadline_mapping()))
+            .filter(|r| can_reuse_preimage(r.expires_at, at, self.fixed_deadline_mapping()))
             .and_then(|r| Some((Some(r.value.len()), pairs(r.value).ok()?)))
             .unwrap_or_default();
         let mut edits = Vec::new();

@@ -13,16 +13,7 @@ pub(super) fn run(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
-    let valid = match name {
-        b"INCRBYFLOAT" => a.len() == 3,
-        b"INCREX" => a.len() >= 2,
-        b"SUBSTR" => a.len() == 4,
-        b"LCS" => a.len() >= 3,
-        b"FLUSHALL" | b"FLUSHDB" => a.len() >= 1,
-        b"SWAPDB" => a.len() == 3,
-        _ => return Ok(false),
-    };
-    if !valid {
+    if !super::metadata::accepts_arity(name, a.len()) {
         resp::wrong_arity(out, name);
         return Ok(true);
     }
@@ -43,20 +34,10 @@ pub(super) fn run(
                 IncrementReply::Float { value, applied } => {
                     for number in [value, applied] {
                         let text = number.human();
-                        if ver == RespVersion::Resp3 {
-                            out.push(b',');
-                            out.extend_from_slice(text.as_bytes());
-                            out.extend_from_slice(b"\r\n");
-                        } else {
-                            bulk(out, Some(text.as_bytes()));
-                        }
+                        crate::resp::double(out, text.as_bytes(), ver == RespVersion::Resp3);
                     }
                 }
             }
-        }
-        b"SUBSTR" => {
-            let (start, stop) = (integer(a.at(2))?, integer(a.at(3))?);
-            db.read_range(a.at(1), start, stop, |bytes| bulk(out, Some(bytes)))?;
         }
         b"LCS" => lcs(engine, a, out, ver)?,
         b"SWAPDB" => {
@@ -219,15 +200,7 @@ fn lcs(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>, ver: RespVersion) -
         let result =
             nazo_state::native::longest_common_subsequence(strings[0], strings[1], options)?;
         if options.indexes {
-            count(
-                out,
-                if ver == RespVersion::Resp3 {
-                    b'%'
-                } else {
-                    b'*'
-                },
-                if ver == RespVersion::Resp3 { 2 } else { 4 },
-            );
+            resp::map_header(out, 2, ver);
             bulk(out, Some(b"matches"));
             count(out, b'*', result.matches.len());
             for range in result.matches {

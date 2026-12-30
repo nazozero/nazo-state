@@ -19,7 +19,7 @@ mod strings;
 
 pub use crate::memory::Memory;
 pub(crate) use contract::{
-    DynEngineRef, EngineSource, ScopeEdits, arm_watches, observed_edits, scoped_edits,
+    DynEngineRef, EngineSource, ScopeEdits, arm_watches, epoch_millis, store_transactions,
 };
 pub use contract::{Engine, LiveRowVisitor, ReadReply, clock};
 pub use dispatch::execute_version;
@@ -32,10 +32,11 @@ pub(crate) use persisted::{Persisted, PersistedView};
 #[cfg(test)]
 use strings::INTEGER;
 use strings::{
-    SYNTAX, SetOptions, counter, exists, expire, expiry_error, getex, is, matches_time, number,
-    set_options, store, with_read_keys,
+    SetOptions, counter, exists, expire, expiry_error, getex, is, number, set_options, store,
 };
-pub(crate) use strings::{WRONGTYPE, deadline, string_bulk};
+pub(crate) use strings::{
+    WRONGTYPE, deadline, getex_change, string_bulk, string_value, with_read_keys,
+};
 
 #[cfg(test)]
 use dispatch::execute;

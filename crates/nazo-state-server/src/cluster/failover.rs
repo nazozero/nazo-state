@@ -1,5 +1,5 @@
 //! Majority votes persist before acknowledgement. Promotion preserves applied data.
-use super::{Cluster, bus, pending::StateSource};
+use super::{Cluster, Node, bus, pending::StateSource};
 use std::{
     collections::BTreeSet,
     io,
@@ -60,7 +60,7 @@ impl Cluster {
     pub(super) fn vote(&self, sender: &str, epoch: u64, force: bool) -> io::Result<bool> {
         let source = self.state_source();
         let mut state = source.lock().unwrap();
-        let eligible = state.own.master.is_none() && state.own.slots.iter().any(|b| *b != 0);
+        let eligible = state.own.is_slot_primary();
         let failed = state
             .nodes
             .get(sender)
@@ -78,10 +78,7 @@ impl Cluster {
     pub(super) fn voted(&self, sender: &str, epoch: u64) {
         let source = self.state_source();
         let mut state = source.lock().unwrap();
-        let eligible = state
-            .nodes
-            .get(sender)
-            .is_some_and(|node| node.master.is_none() && node.slots.iter().any(|b| *b != 0));
+        let eligible = state.nodes.get(sender).is_some_and(Node::is_slot_primary);
         if eligible
             && let Some((requested, votes, _)) = state.election.as_mut()
             && *requested == epoch
@@ -137,11 +134,7 @@ impl Cluster {
             // only voters still eligible in the same view used for quorum.
             let granted = votes
                 .iter()
-                .filter(|id| {
-                    state.nodes.get(*id).is_some_and(|node| {
-                        node.master.is_none() && node.slots.iter().any(|byte| *byte != 0)
-                    })
-                })
+                .filter(|id| state.nodes.get(*id).is_some_and(Node::is_slot_primary))
                 .count();
             if granted < state.quorum() {
                 return Ok(false);
@@ -186,7 +179,7 @@ impl Cluster {
             state.election = None;
         }
         let quorum = state.quorum();
-        let own_master = state.own.master.is_none() && state.own.slots.iter().any(|b| *b != 0);
+        let own_master = state.own.is_slot_primary();
         let failed = state
             .nodes
             .values()

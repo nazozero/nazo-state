@@ -1,5 +1,51 @@
 use super::*;
 #[test]
+fn page_addition_uses_the_same_record_and_preserves_the_group_trailer() -> io::Result<()> {
+    let raw = crate::ByteStore::new(1);
+    let api = crate::native::Native::new(&raw);
+    let fields = [(b"".as_slice(), b"".as_slice()), (b"a\0b", &[0x7f; 4096])];
+    api.xadd(b"x", b"1-0", &fields)?;
+    let log = addition((1, 0), &fields, StreamConfig::default())?;
+    let (payload, encoded) = super::super::record_size(&fields)?;
+    assert_eq!(payload, 4099);
+    assert_eq!(log.len(), 17 + encoded);
+    let value = raw.get_owned(b"x").unwrap();
+    let packed = open(Some(&value))?;
+    assert_eq!(&log[17..], &packed.records.data[..encoded]);
+
+    api.xadd(b"x", b"2-0", &[(b"f", b"v")])?;
+    let mut value = raw.get_owned(b"x").unwrap();
+    assert!(!open(Some(&value))?.spare.is_empty());
+    let mut directory = groups::Groups::new();
+    directory.insert(b"g\0roup".to_vec(), Default::default());
+    let trailer = groups::encode_directory(&directory)?;
+    groups::suffix(&mut value, &trailer);
+    let packed = open(Some(&value))?;
+    assert_eq!(packed.groups, trailer);
+    assert!(!packed.spare.is_empty());
+    assert_eq!(Pages::load(&value)?.head.spare, packed.spare.len());
+    let end = HEADER + packed.records.data.len();
+    value[end] = 1;
+    assert!(Pages::load(&value).is_err());
+    value[end] = 0;
+    let len = value.len();
+    value[len - 4..].fill(0);
+    assert!(open(Some(&value)).is_err());
+    Ok(())
+}
+
+#[test]
+fn append_payload_limit_is_checked_before_allocating_a_record() {
+    let block = vec![0u8; 1 << 20];
+    let fields = vec![(b"".as_slice(), block.as_slice()); 1025];
+    assert_eq!(
+        super::super::record_payload(&fields[..1024]).unwrap(),
+        1 << 30
+    );
+    assert!(super::super::record_size(&fields).is_err());
+}
+
+#[test]
 fn incremental_ids_roundtrip_and_revert_to_plain_on_overflow() {
     for (ms, seq, width) in [
         (65536u64, 65535u64, 2),

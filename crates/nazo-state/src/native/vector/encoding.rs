@@ -103,12 +103,12 @@ pub(super) fn q8_distance(dot: f32, a: f32, b: f32, dim: usize) -> f32 {
 }
 
 #[inline]
-fn binary_distance(hamming: f32, dim: usize) -> f32 {
+pub(super) fn binary_distance(hamming: f32, dim: usize) -> f32 {
     hamming * 2.0 / dim as f32
 }
 
-pub(super) fn binary_similarity(hamming: f32, dim: usize) -> f32 {
-    (1.0 - f64::from(binary_distance(hamming, dim)) / 2.0) as f32
+pub(super) fn similarity(distance: f32) -> f64 {
+    1.0 - f64::from(distance) / 2.0
 }
 
 impl Quantization {
@@ -192,10 +192,6 @@ impl Quantization {
         }
     }
 
-    pub(super) fn similarity(self, dim: usize, a: &Embedding<'_>, b: &Embedding<'_>) -> f32 {
-        (1.0_f64 - f64::from(self.distance(dim, a, b)) / 2.0) as f32
-    }
-
     pub(super) fn decode(self, dim: usize, value: &Embedding<'_>) -> Vec<f32> {
         match self {
             Self::Float => value
@@ -252,29 +248,42 @@ pub(crate) struct Embedding<'a> {
     pub range: f32,
 }
 
-/// The leading Hadamard rows used by Redis REDUCE. The weights can be
-/// regenerated from their indices without allocating a projection matrix.
-pub(super) fn project(values: &[f32], dim: usize) -> Vec<f32> {
-    project_with(values, dim, None)
+impl Embedding<'_> {
+    pub(super) fn matches(
+        &self,
+        l2: f32,
+        range: f32,
+        same_bytes: impl FnOnce(&[u8]) -> bool,
+    ) -> bool {
+        self.l2.to_bits() == l2.to_bits()
+            && self.range.to_bits() == range.to_bits()
+            && same_bytes(&self.data)
+    }
+}
+
+/// Redis REDUCE uses the leading rows of a scaled Hadamard matrix.
+pub(super) fn hadamard(input: usize) -> impl Fn(usize, usize) -> f32 + Copy {
+    let scale = (1.0 / (input as f64).sqrt()) as f32;
+    move |i, j| {
+        if (i & j).count_ones().is_multiple_of(2) {
+            scale
+        } else {
+            -scale
+        }
+    }
 }
 
 pub(super) fn project_with(values: &[f32], dim: usize, matrix: Option<&[u8]>) -> Vec<f32> {
     // Redis stores the float coefficients and accumulates each row in order.
     // A Walsh transform re-associates those sums and changes VEMB RAW and the
     // results of subsequent inserts after an RDB round trip.
-    let scale = (1.0 / (values.len() as f64).sqrt()) as f32;
+    let weight = hadamard(values.len());
     (0..dim)
         .map(|i| {
             let mut sum = 0.0_f32;
             for (j, &x) in values.iter().enumerate() {
                 let coefficient = matrix.map_or_else(
-                    || {
-                        if (i & j).count_ones().is_multiple_of(2) {
-                            scale
-                        } else {
-                            -scale
-                        }
-                    },
+                    || weight(i, j),
                     |matrix| {
                         let offset = (i * values.len() + j) * 4;
                         f32::from_le_bytes(matrix[offset..offset + 4].try_into().unwrap())

@@ -250,6 +250,12 @@ impl Master {
         }
     }
 
+    // The promotion marker is durable before reconfiguration finishes.
+    // Recovery, lookups and monitor resets must select the same primary.
+    fn primary_address(&self) -> &Address {
+        self.promoted_address.as_ref().unwrap_or(&self.node.address)
+    }
+
     fn candidate(&self) -> Option<&Instance> {
         self.replicas
             .values()
@@ -380,16 +386,11 @@ fn positive(raw: &[u8]) -> Option<u64> {
 fn integer(raw: &[u8]) -> Option<i64> {
     std::str::from_utf8(raw).ok()?.parse().ok()
 }
-fn map(out: &mut Vec<u8>, version: RespVersion, rows: &[(String, String)]) {
-    let r3 = version == RespVersion::Resp3;
-    out.extend_from_slice(resp::numeric_line(
-        &mut [0; 24],
-        if r3 { b'%' } else { b'*' },
-        (rows.len() * if r3 { 1 } else { 2 }) as i64,
-    ));
+fn map<S: AsRef<str>>(out: &mut Vec<u8>, version: RespVersion, rows: &[(S, S)]) {
+    resp::map_header(out, rows.len(), version);
     for (k, v) in rows {
-        resp::bulk(out, Some(k.as_bytes()));
-        resp::bulk(out, Some(v.as_bytes()));
+        resp::bulk(out, Some(k.as_ref().as_bytes()));
+        resp::bulk(out, Some(v.as_ref().as_bytes()));
     }
 }
 use crate::resp::array;
@@ -454,20 +455,11 @@ impl Sentinel {
     }
     fn write_state(&self, state: &State) -> io::Result<()> {
         let path = &CONFIG.get().expect("Sentinel mode").file;
-        let temp = path.with_extension("tmp");
-        let mut file = File::create(&temp)?;
-        serde_json::to_writer(&mut file, state).map_err(io::Error::other)?;
-        file.write_all(b"\n")?;
-        file.sync_all()?;
-        fs::rename(&temp, path)?;
-        #[cfg(unix)]
-        File::open(
-            path.parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or(std::path::Path::new(".")),
-        )?
-        .sync_all()?;
-        Ok(())
+        crate::persistence::AtomicFile::config(path, |file| {
+            serde_json::to_writer(&mut *file, state).map_err(io::Error::other)?;
+            file.write_all(b"\n")
+        })?
+        .publish_config()
     }
     fn save_reply(&self, state: &State, out: &mut Vec<u8>) {
         match self.save(state) {
@@ -541,7 +533,7 @@ impl Sentinel {
         if kind == "master" && m.failover.is_some() {
             flags.push("failover_in_progress");
         }
-        let mut rows = vec![
+        let mut rows: Vec<(String, String)> = vec![
             ("name".into(), name.into()),
             ("ip".into(), n.address.announced(s).into()),
             ("port".into(), n.address.port.to_string()),
@@ -687,14 +679,11 @@ impl Sentinel {
             return true;
         };
         let sub = sub.to_ascii_lowercase();
-        if let Some((_, row)) = crate::commands::acl_metadata(a) {
-            let arity = row.arity;
-            if (arity > 0 && a.len() != arity as usize)
-                || (arity < 0 && a.len() < arity.unsigned_abs() as usize)
-            {
-                arity_error(out, &sub);
-                return true;
-            }
+        if let Some((_, row)) = crate::commands::acl_metadata(a)
+            && !row.accepts_arity(a.len())
+        {
+            arity_error(out, &sub);
+            return true;
         }
         let mut s = self.state.lock().unwrap();
         match sub.as_slice() {
@@ -738,20 +727,12 @@ impl Sentinel {
             }
             b"get-master-addr-by-name" if a.len() == 3 => {
                 if let Some(m) = s.masters.get(&text(a.at(2))) {
-                    let addr = m
-                        .failover
-                        .as_ref()
-                        .filter(|f| f.promoted)
-                        .map_or(&m.node.address, |f| &f.target);
+                    let addr = m.primary_address();
                     array(out, 2);
                     resp::bulk(out, Some(addr.announced(&s).as_bytes()));
                     resp::bulk(out, Some(addr.port.to_string().as_bytes()));
                 } else {
-                    out.extend_from_slice(if version == RespVersion::Resp3 {
-                        b"_\r\n"
-                    } else {
-                        b"*-1\r\n"
-                    });
+                    out.extend_from_slice(resp::nil_array(version));
                 }
             }
             b"monitor" if a.len() == 6 => {
@@ -812,10 +793,22 @@ impl Sentinel {
                 }
             }
             b"reset" if a.len() == 3 => {
+                // Ownership is checked by name and incarnation. One new
+                // generation invalidates every matching monitor's old round.
+                let incarnation = match s.next_incarnation() {
+                    Ok(incarnation) => incarnation,
+                    Err(error) => {
+                        resp::error(out, &format!("-ERR {error}"));
+                        return true;
+                    }
+                };
                 let mut count = 0;
+                let matches = crate::commands::scan::config_pattern(a.at(2));
                 for (n, m) in &mut s.masters {
-                    if crate::commands::scan::config_pattern_matches(a.at(2), n.as_bytes()) {
-                        m.node = Instance::new(m.node.address.clone());
+                    if matches(n.as_bytes()) {
+                        m.incarnation = incarnation;
+                        m.node = Instance::new(m.primary_address().clone());
+                        m.promoted_address = None;
                         m.replicas.clear();
                         m.sentinels.clear();
                         m.failover = None;
@@ -1147,19 +1140,8 @@ impl Sentinel {
     }
     fn config(&self, s: &mut State, a: Args<'_>, version: RespVersion, out: &mut Vec<u8>) {
         if a.at(2).eq_ignore_ascii_case(b"GET") {
-            let rows = s
-                .config
-                .iter()
-                .filter(|(k, _)| {
-                    a.tail(3).any(|p| {
-                        crate::commands::scan::config_pattern_matches(
-                            &p.to_ascii_lowercase(),
-                            k.as_bytes(),
-                        )
-                    })
-                })
-                .map(|(k, v)| (k.clone(), v.clone()))
-                .collect::<Vec<_>>();
+            let mut rows = s.config.iter().collect::<Vec<_>>();
+            crate::commands::scan::filter_config(&mut rows, a.tail(3));
             map(out, version, &rows);
         } else if a.at(2).eq_ignore_ascii_case(b"SET") && a.len() >= 5 {
             if a.len().is_multiple_of(2) {

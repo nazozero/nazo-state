@@ -7,7 +7,7 @@ the transport once at startup.
 
 ```sh
 cargo build --release --locked -p nazo-state-server --features tls
-target/release/nazo-state-server 127.0.0.1:6380 128 \
+target/release/nazo-state-server 127.0.0.1:6380 \
   --tls-cert-file node.pem --tls-key-file node.key --tls-ca-cert-file nodes-ca.pem
 redis-cli -h 127.0.0.1 -p 6380 --tls --cacert nodes-ca.pem \
   --cert client.pem --key client.key PING

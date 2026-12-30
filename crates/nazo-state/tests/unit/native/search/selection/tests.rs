@@ -2,8 +2,8 @@ use super::*;
 use crate::{
     ByteStore,
     native::{
-        Native, NativeBackend,
-        search::{DocumentKind, Field, FieldOptions, Schema, order},
+        Native,
+        search::{DocumentKind, Field, FieldOptions, Schema},
     },
 };
 
@@ -59,21 +59,7 @@ fn index_with_settings(
 
 fn populated_index(schema: Schema, rows: &[Vec<(&[u8], &[u8])>]) -> SearchIndex {
     let store = ByteStore::new(1);
-    let image = serde_json::to_vec(&(
-        vec![(b"lexer".to_vec(), &schema)],
-        Vec::<(Vec<u8>, Vec<u8>)>::new(),
-        Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-        1u64,
-    ))
-    .unwrap();
-    store
-        .native_search_scope(|read| {
-            Ok((
-                order::catalog_changes(read, Some(&image), Default::default())?,
-                (),
-            ))
-        })
-        .unwrap();
+    crate::native::search::test_support::install(&store, &schema);
     let native = Native::new(&store);
     for (i, fields) in rows.iter().enumerate() {
         for (name, value) in fields {
@@ -237,6 +223,47 @@ fn query_lexer_diagnostics_use_the_same_exact_tokens_and_error_offsets() {
             assert_eq!(
                 explain(b"@t:\"hello\rworld\""),
                 "@t:EXACT {\n  @t:hello\rworld\n}\n"
+            );
+        }
+    }
+}
+
+#[test]
+fn parser_preserves_raw_limits_and_scoped_attribute_errors() {
+    let index = index(&[b"hello"]);
+    let mut oversized = b"hello\0".to_vec();
+    oversized.resize(64 * 1024 + 1, b'x');
+    for dialect in 1..=4 {
+        let options = QueryOptions {
+            dialect,
+            ..Default::default()
+        };
+        for (query, expected) in [
+            (oversized.as_slice(), "ERR search expression exceeds limit"),
+            (
+                b"hello|  ",
+                "SEARCH_SYNTAX Syntax error at offset 5 near hello",
+            ),
+            (
+                b"(@t:hello)=>{$phonetic:false}",
+                "SEARCH_QUERY_BAD field does not support phonetics",
+            ),
+            (
+                b"@t:(hello=>{$phonetic:true})",
+                "SEARCH_QUERY_BAD field does not support phonetics",
+            ),
+        ] {
+            assert_eq!(
+                index.explain(query, options).unwrap_err().to_string(),
+                expected
+            );
+            assert_eq!(
+                index
+                    .query_with_options(query, None, options)
+                    .err()
+                    .unwrap()
+                    .to_string(),
+                expected
             );
         }
     }
@@ -497,6 +524,7 @@ fn parameter_binding_keeps_typed_filters_and_syntax_error_precedence() {
             (b"p", b"hello|world"),
             (b"lo", b"2"),
             (b"hi", b"5"),
+            (b"nul", b"5\0ignored"),
             (b"lon", b"0"),
             (b"lat", b"0"),
             (b"radius", b"10"),
@@ -517,6 +545,10 @@ fn parameter_binding_keeps_typed_filters_and_syntax_error_precedence() {
         assert_eq!(
             explain(b"@n:[$lo$hi]").unwrap(),
             "NUMERIC {2.000000 <= @n <= 5.000000}\n"
+        );
+        assert_eq!(
+            explain(b"@n:[$lo $nul]").unwrap(),
+            explain(b"@n:[$lo $hi]").unwrap()
         );
         assert_eq!(
             explain(b"@n:[- $lo($hi]").unwrap(),

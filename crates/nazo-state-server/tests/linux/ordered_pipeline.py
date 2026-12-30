@@ -24,8 +24,9 @@ def start(directory, shim, mode, fault, ack='yes'):
     env = dict(os.environ, LD_PRELOAD=str(shim))
     if fault:
         env[fault] = '1'
+    options = [] if mode is None else ['--appendfsync', mode, '--ack-after-write', ack]
     process = subprocess.Popen(
-        [SERVER, f'127.0.0.1:{port}', '4', '.', '--appendfsync', mode, '--ack-after-write', ack], cwd=directory,
+        [SERVER, f'127.0.0.1:{port}', '4', '.', *options], cwd=directory,
         env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(100):
@@ -232,7 +233,7 @@ def policy_gate(shim, mode, ack):
                 assert replies.readline() == b'+OK\r\n'
                 if mode == 'everysec' and ack == 'yes':
                     assert (directory/'events').read_text().count('s') >= 2
-                print('policy gate passed', mode, ack, flush=True)
+                print('policy gate passed', mode or 'default-everysec', ack, flush=True)
         finally:
             proc.kill()
             proc.wait()
@@ -329,6 +330,7 @@ with tempfile.TemporaryDirectory() as build:
     stalled_prefix_failure(shim)
     early_read(shim)
     backpressure(shim)
+    policy_gate(shim, None, 'no')  # Directory alone must queue replies and sync while idle.
     for policy in ('no', 'everysec', 'always'):
         for ack in ('yes', 'no'):
             policy_gate(shim, policy, ack)

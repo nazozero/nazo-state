@@ -17,14 +17,14 @@ import json
 import os
 from pathlib import Path
 import signal
-import subprocess
+from search_cluster_catalog import primaries
 from tempfile import TemporaryDirectory
 import time
 
 from persistence import plain, redis_server
 from replication_offsets import info
 from streams import server
-from topology import free_port, wait_for
+from topology import wait_for
 from wire import Connection
 
 
@@ -32,22 +32,7 @@ def exercise(args, output):
     checks = differences = 0
     with TemporaryDirectory(prefix='search-catalog-timeout-') as temporary, ExitStack() as stack:
         root = Path(temporary)
-        ports, clients = [], []
-        for node in range(3):
-            directory = root / str(node)
-            directory.mkdir()
-            extra = ['--cluster-enabled', 'yes', '--cluster-bus-port-protected-mode', 'no',
-                     '--cluster-port', str(free_port()), '--cluster-node-timeout', '1000',
-                     '--cluster-config-file', str(directory / 'nodes.conf')]
-            process = (server(args.nazo_server, directory, None if args.mode == 'memory' else args.mode, extra_args=extra)
-                       if args.nazo_server else redis_server(args, directory, extra_args=extra))
-            ports.append(stack.enter_context(process))
-            clients.append(stack.enter_context(closing(Connection(ports[-1], args.protocol))))
-        created = subprocess.run([str(args.redis_server.parent / 'redis-cli'), '--cluster', 'create',
-                                  *[f'127.0.0.1:{port}' for port in ports], '--cluster-replicas', '0', '--cluster-yes'],
-                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=35)
-        assert created.returncode == 0, created.stdout.decode()
-        wait_for(lambda: all('cluster_state:ok' in plain(c.request('CLUSTER', 'INFO')) for c in clients))
+        ports, clients = primaries(stack, args, root, ('nazo' if args.nazo_server else 'redis'), None if args.mode == 'memory' else args.mode, args.protocol)
         directory = root / 'replica'
         directory.mkdir()
         replica_port = stack.enter_context(redis_server(args, directory))

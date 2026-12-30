@@ -46,7 +46,7 @@ memory = core_src / "byte_memory"
 server = Path(workspace["nazo-state-server"]["manifest_path"]).parent / "src"
 forbidden = re.compile(
     r"\b(?:nazo_shard_journal|nazo_shard_persistence|rtrb|crc32fast|PersistentStore|"
-    r"DurableStore|CommitPort|Committer|OrderedBatch|AppendFsync|PublishFirstStore|"
+    r"DurableStore|CommitPort|Committer|OrderedBatch|AppendFsync|"
     r"DurablePreparedRead|WritePreparedRead|WriteStore|WrittenPrefix|Journal|Durability)\b|"
     r"::\s*(?:durable|commit|journal|persistence|sharded_bytes)\b|"
     r"\b(?:durable|commit|journal|persistence|sharded_bytes)\s*::|"

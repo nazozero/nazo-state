@@ -11,7 +11,7 @@ use crate::{
         dispatch::{Command, Reply},
     },
 };
-use nazo_state::{ByteStore, DurableStore, WriteStore, pubsub::PubSub};
+use nazo_state::{ByteStore, DurableStore, WriteStore};
 use std::io;
 
 enum Storage<'a> {
@@ -26,7 +26,6 @@ enum Storage<'a> {
 pub struct EmbeddedCommands<'a> {
     store: Storage<'a>,
     waiters: Waiters,
-    broker: PubSub,
 }
 impl<'a> EmbeddedCommands<'a> {
     pub fn memory(store: &'a ByteStore) -> Self {
@@ -40,17 +39,11 @@ impl<'a> EmbeddedCommands<'a> {
     }
     fn new(store: Storage<'a>) -> Self {
         crate::client::pause::init_membarrier();
-        let broker = PubSub::default();
         let waiters = Waiters {
             databases: DatabaseLimit::Sparse,
-            channels: broker.clone(),
             ..Default::default()
         };
-        Self {
-            store,
-            waiters,
-            broker,
-        }
+        Self { store, waiters }
     }
     pub fn connect(&self, version: RespVersion) -> EmbeddedConnection<'_, 'a> {
         let mut session = Session::default();
@@ -62,7 +55,7 @@ impl<'a> EmbeddedCommands<'a> {
             store: &self.store,
             observation: crate::diagnostics::Binding::registered(&self.waiters, &session.record),
             client: Client {
-                delivery: Delivery::new(&self.broker, &self.waiters),
+                delivery: Delivery::new(&self.waiters),
                 session,
                 slot,
                 closed: false,
@@ -124,8 +117,20 @@ impl EmbeddedConnection<'_, '_> {
 
     /// Execute exactly one borrowed RESP request without copying bulk arguments.
     pub fn request(&mut self, frame: &[u8]) -> io::Result<Vec<u8>> {
+        let mut spans = [(0, 0); crate::resp::INLINE_SPANS];
+        let Some((argc, end)) = Decoder::parse_fast_at(frame, 0, &mut spans) else {
+            return self.request_slow(frame);
+        };
+        if end != frame.len() {
+            return Err(incomplete_request());
+        }
+        self.execute(Args::from_spans(frame, &spans[..argc]))
+    }
+
+    #[inline(never)]
+    fn request_slow(&mut self, frame: &[u8]) -> io::Result<Vec<u8>> {
         let mut decoder = Decoder::default();
-        let parsed = match decoder.parse(frame) {
+        let parsed = match decoder.parse_slow(frame) {
             Ok(parsed) => parsed,
             Err(_) if self.client.session.version == RespVersion::Resp3 => {
                 let Some((wire, len)) = crate::resp_codec::Decoder::default()
@@ -134,10 +139,12 @@ impl EmbeddedConnection<'_, '_> {
                 else {
                     return Err(io::ErrorKind::UnexpectedEof.into());
                 };
+                let mut normalized = Decoder::default();
                 if len == frame.len()
-                    && matches!(Decoder::default().parse(&wire), Ok(Some(Frame::Command(_))))
+                    && let Ok(Some(Frame::Command(end))) = normalized.parse(&wire)
+                    && end == wire.len()
                 {
-                    return self.request(&wire);
+                    return self.execute(normalized.command(&wire));
                 }
                 return Err(io::ErrorKind::InvalidInput.into());
             }
@@ -148,10 +155,7 @@ impl EmbeddedConnection<'_, '_> {
             Some(Frame::Inline(end)) if end == frame.len() => {
                 self.execute(decoder.inline_command())
             }
-            _ => Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "expected one complete command",
-            )),
+            _ => Err(incomplete_request()),
         }
     }
     /// Drain already-available messages without waiting for a publisher.
@@ -229,6 +233,11 @@ impl EmbeddedConnection<'_, '_> {
 }
 
 #[cold]
+fn incomplete_request() -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, "expected one complete command")
+}
+
+#[cold]
 fn validate_command_size(argv: &[&[u8]]) -> io::Result<()> {
     let mut bytes = 0_usize;
     for arg in argv {
@@ -287,7 +296,7 @@ impl Client<'_> {
             match session.admit(waiters, record, args) {
                 crate::client::pause::Admission::Blocked(pause) => {
                     session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
-                    session.register_wait(args, delivery, 0)?;
+                    session.register_wait(delivery, 0)?;
                     while !session.poll_wait(db, waiters, &mut out)? {
                         delivery.wait_in_process(session.wait_deadline())?;
                         if record.closed.load(std::sync::atomic::Ordering::Acquire) {
@@ -302,29 +311,7 @@ impl Client<'_> {
         };
         let now = std::time::Instant::now();
         cpu.cpu_at(&waiters.clients, now);
-        {
-            let elapsed = delivery.waiters.clients.tick(now);
-            // The embedded adapter owns no background thread. One connection performs
-            // a bounded maintenance cycle on behalf of this runtime each second.
-            let next = delivery
-                .waiters
-                .embedded_sweep
-                .load(std::sync::atomic::Ordering::Relaxed);
-            if elapsed >= next
-                && delivery
-                    .waiters
-                    .embedded_sweep
-                    .compare_exchange(
-                        next,
-                        elapsed.saturating_add(1000),
-                        std::sync::atomic::Ordering::Relaxed,
-                        std::sync::atomic::Ordering::Relaxed,
-                    )
-                    .is_ok()
-            {
-                crate::runtime::sweep(db, waiters)?;
-            }
-        }
+        crate::session::unified::sweep_if_due(db, waiters, waiters.clients.tick(now))?;
         let _clock = crate::command_clock::CommandClock::enter();
         #[cfg(feature = "replication")]
         if !session.replica_permits(db, waiters, args, &mut out)? {
@@ -355,15 +342,10 @@ impl Client<'_> {
         *closed |= quit;
         if session.wait.is_some() {
             drop(admission);
-            session.register_wait(args, delivery, 0)?;
-            let registered = session.wait_deadline();
             while !session.poll_wait(db, waiters, &mut out)? {
                 delivery.wait_in_process(session.wait_deadline())?;
             }
             session.wait = None;
-            if let Some(deadline) = registered {
-                delivery.deadlines.remove(&(deadline, 0));
-            }
         }
         Ok(out)
     }
@@ -378,6 +360,10 @@ mod native_persistence_tests;
 #[cfg(test)]
 #[path = "../tests/unit/embedded/memory_tests.rs"]
 mod memory_tests;
+
+#[cfg(test)]
+#[path = "../tests/support/embedded.rs"]
+mod test_support;
 
 #[cfg(test)]
 #[path = "../tests/unit/embedded/session_tests.rs"]

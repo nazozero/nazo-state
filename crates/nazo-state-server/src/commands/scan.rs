@@ -13,18 +13,46 @@ pub(crate) fn has_glob_meta(input: &[u8]) -> bool {
     input.iter().any(|b| b"*?[\\".contains(b))
 }
 
-pub(crate) fn config_pattern_matches(input: &[u8], key: &[u8]) -> bool {
-    if input.eq_ignore_ascii_case(key) {
-        return true;
+pub(crate) fn config_pattern(input: &[u8]) -> impl Fn(&[u8]) -> bool + '_ {
+    let glob = has_glob_meta(input).then(|| ByteGlob::new(&input.to_ascii_lowercase()));
+    move |key| {
+        input.eq_ignore_ascii_case(key)
+            || glob.as_ref().is_some_and(|pattern| {
+                let mut budget = usize::MAX;
+                pattern
+                    .matches_with_budget(key, &mut budget)
+                    .unwrap_or(false)
+            })
     }
-    if !has_glob_meta(input) {
-        return false;
+}
+
+// Keep only one compiled glob live. The number of settings bounds the
+// scratch space even when CONFIG GET supplies many overlapping patterns.
+pub(crate) fn filter_config<'a, K: AsRef<[u8]>, V>(
+    rows: &mut Vec<(K, V)>,
+    mut patterns: impl ExactSizeIterator<Item = &'a [u8]>,
+) {
+    if patterns.len() == 1 {
+        let matches = config_pattern(patterns.next().unwrap());
+        rows.retain(|(key, _)| matches(key.as_ref()));
+        return;
     }
-    let lower = input.to_ascii_lowercase();
-    let mut budget = usize::MAX;
-    ByteGlob::new(&lower)
-        .matches_with_budget(key, &mut budget)
-        .unwrap_or(false)
+    let mut selected = vec![false; rows.len()];
+    let mut remaining = rows.len();
+    for raw in patterns {
+        if remaining == 0 {
+            break;
+        }
+        let matches = config_pattern(raw);
+        for (hit, (key, _)) in selected.iter_mut().zip(rows.iter()) {
+            if !*hit && matches(key.as_ref()) {
+                *hit = true;
+                remaining -= 1;
+            }
+        }
+    }
+    let mut selected = selected.into_iter();
+    rows.retain(|_| selected.next().unwrap());
 }
 
 fn matches(pattern: &ByteGlob, key: &[u8], budget: &mut usize) -> io::Result<bool> {
@@ -121,7 +149,7 @@ pub(crate) fn run(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Resul
     };
     out.extend_from_slice(b"*2\r\n");
     bulk(out, Some(next.to_string().as_bytes()));
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', found as i64));
+    resp::array(out, found);
     out.extend_from_slice(&keys);
     Ok(())
 }

@@ -7,12 +7,7 @@ pub(super) fn run(
     a: Args<'_>,
     out: &mut Vec<u8>,
 ) -> io::Result<bool> {
-    let minimum = match name {
-        b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" => 6,
-        b"STTL" | b"SPTTL" | b"SEXPIRETIME" | b"SPEXPIRETIME" | b"SPERSIST" | b"SADDEX" => 5,
-        _ => return Ok(false),
-    };
-    if a.len() < minimum {
+    if !super::metadata::accepts_arity(name, a.len()) {
         resp::wrong_arity(out, name);
         return Ok(true);
     }

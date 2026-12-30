@@ -233,15 +233,21 @@ impl Graph {
 
     #[cfg(test)]
     pub fn nearest(&self, query: &[f64], limit: usize, window: usize) -> Vec<(Vec<u8>, f64)> {
-        self.nearest_with_deadline(query, limit, window, None, super::QueryOptions::default())
-            .unwrap()
-            .into_iter()
-            .map(|(name, score)| (name.to_vec(), score))
-            .collect()
+        self.nearest_with_deadline(
+            &Point::from_slice(self.field, query),
+            limit,
+            window,
+            None,
+            super::QueryOptions::default(),
+        )
+        .unwrap()
+        .into_iter()
+        .map(|(name, score)| (name.to_vec(), score))
+        .collect()
     }
     pub fn nearest_with_deadline(
         &self,
-        query: &[f64],
+        q: &Point,
         limit: usize,
         window: usize,
         selected: Option<&Names<'_>>,
@@ -253,7 +259,6 @@ impl Graph {
         if size == 0 || limit == 0 {
             return Ok(Vec::new());
         }
-        let q = Point::new(self.field, Arc::from(query));
         let width = window.max(limit).min(size);
         let metric = self.field.metric;
         let distance = |id: usize| {
@@ -281,7 +286,7 @@ impl Graph {
                     selected,
                     options,
                     |id, raw| {
-                        if let (Point::Float(q), Some(raw)) = (&q, raw) {
+                        if let (Point::Float(q), Some(raw)) = (q, raw) {
                             metric.score_f32(
                                 q.iter().copied().zip(
                                     raw.as_chunks::<4>()
@@ -299,10 +304,10 @@ impl Graph {
             }
             Some(Links::Scalar(index, scales)) => {
                 let model = self.calibration.as_ref().unwrap();
-                let Point::Float(values) = &q else {
+                let Point::Float(values) = q else {
                     unreachable!()
                 };
-                let bytes = model.probe(metric, &q);
+                let bytes = model.probe(metric, q);
                 self.candidates(
                     index,
                     &bytes,
@@ -412,31 +417,39 @@ impl Graph {
 
     pub(super) fn flat_nearest(
         &self,
-        query: &[f64],
+        q: &Point,
         limit: usize,
         selected: Option<&Names<'_>>,
         radius: Option<f64>,
         options: super::QueryOptions,
     ) -> io::Result<Vec<(&[u8], f64)>> {
         options.check_deadline()?;
-        let q = Point::new(self.field, Arc::from(query));
         let metric = self.field.metric;
+        // Range queries keep every matching document. There is no top-k
+        // cutoff to maintain before the final document ordering.
+        let all = limit >= self.documents;
+        let mut matches = Vec::new();
         let mut best = BinaryHeap::new();
         let mut visit = |id: usize, distance: f64| {
             if radius.is_none_or(|r| distance <= r) {
                 let node = self.node(id);
-                offer(
-                    &mut best,
-                    limit,
-                    Candidate {
-                        id: node.name.as_ref(),
-                        distance,
-                        sequence: node.sequence,
-                    },
-                );
+                let name = node.name.as_ref();
+                if all {
+                    matches.push((name, distance));
+                } else {
+                    offer(
+                        &mut best,
+                        limit,
+                        Candidate {
+                            id: name,
+                            distance,
+                            sequence: node.sequence,
+                        },
+                    );
+                }
             }
         };
-        if let Point::Float(values) = &q
+        if let Point::Float(values) = q
             && self.len() == self.documents
             && selected.is_none_or(|keys| keys.len() >= self.tiles.len().div_ceil(16))
         {
@@ -501,7 +514,7 @@ impl Graph {
                 selected,
                 options,
                 |id| {
-                    Ok(match &q {
+                    Ok(match q {
                         Point::Float(values) => metric.score_f32(
                             values
                                 .iter()
@@ -520,6 +533,9 @@ impl Graph {
             )?;
         }
         options.check_deadline()?;
+        if all {
+            return Ok(matches);
+        }
         Ok(best.into_iter().map(|c| (c.id, c.distance)).collect())
     }
 
@@ -622,21 +638,23 @@ impl Graph {
     ) -> io::Result<()> {
         let dim = self.field.dim;
         let hash = self.hash.hash_one(name.as_ref());
-        let mut add = |row| -> io::Result<()> {
-            let id = self.add_point(name.clone(), row, sequence, pending.as_deref_mut())?;
+        let register = |graph: &mut Self, id: usize| -> io::Result<()> {
             let slot = u32::try_from(id).map_err(|_| io::Error::other("too many vector points"))?;
-            self.slots.insert_unique(hash, slot, |&id| {
-                self.hash
-                    .hash_one(self.nodes[id as usize].as_ref().unwrap().name.as_ref())
+            graph.slots.insert_unique(hash, slot, |&id| {
+                graph
+                    .hash
+                    .hash_one(graph.nodes[id as usize].as_ref().unwrap().name.as_ref())
             });
             Ok(())
         };
         if coordinates.len() == dim {
-            add(coordinates)?;
+            let id = self.add_point(name.clone(), coordinates, sequence, pending)?;
+            register(self, id)?;
         } else {
             debug_assert!(!coordinates.is_empty() && coordinates.len().is_multiple_of(dim));
             for row in coordinates.chunks_exact(dim) {
-                add(Arc::from(row))?;
+                let id = self.add_point(name.clone(), row, sequence, pending.as_deref_mut())?;
+                register(self, id)?;
             }
         }
         self.documents += 1;
@@ -645,12 +663,19 @@ impl Graph {
     fn add_point(
         &mut self,
         name: Arc<[u8]>,
-        coordinates: Arc<[f64]>,
+        coordinates: impl AsRef<[f64]> + Into<Arc<[f64]>>,
         sequence: u64,
         pending: Option<&mut Vec<u32>>,
     ) -> io::Result<usize> {
         self.insertions = self.insertions.saturating_add(1);
-        let mut point = Point::new(self.field, coordinates);
+        // Only unnormalized FLOAT64 needs to own the input. A single row can
+        // transfer its Arc, while converted rows borrow their document slice.
+        let mut point =
+            if self.field.precision == Precision::Float64 && self.field.metric != Metric::Cosine {
+                Point::Raw(coordinates.into())
+            } else {
+                Point::from_slice(self.field, coordinates.as_ref())
+            };
         if let Some(c) = &self.calibration {
             point = point.compressed(c);
         }

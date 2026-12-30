@@ -1,4 +1,4 @@
-use super::{Bytes, Operation, PersistentStore, operation};
+use super::{Operation, PersistentStore, operation};
 use crate::{ByteEdit, Change, EntryRef};
 use smallvec::SmallVec;
 use std::io;
@@ -87,10 +87,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                             }
                             return Ok(());
                         }
-                        // A relative wall-clock mapping cannot prove that an
-                        // expired predecessor survives at every restart time.
-                        // Preserve the existing full-image contract in that mode.
-                        if entry.expires_at.is_some() && !self.fixed_deadline_mapping() {
+                        if !super::wire::use_patch_redo(
+                            entry,
+                            patch,
+                            self.fixed_deadline_mapping(),
+                            key.len(),
+                        ) {
                             let mut value = entry.value.to_vec();
                             patch.apply_validated(&mut value);
                             return self.append_change_with_metadata(
@@ -113,18 +115,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         };
                         let operations: SmallVec<[_; 3]> = patch
                             .segments()
-                            .map(|(offset, bytes)| match expires_at {
-                                Some(expires_at) => Operation::TimedField {
-                                    key: Bytes(key),
-                                    offset,
-                                    expires_at,
-                                    bytes: Bytes(bytes),
-                                },
-                                None => Operation::Field {
-                                    key: Bytes(key),
-                                    offset,
-                                    bytes: Bytes(bytes),
-                                },
+                            .map(|(offset, bytes)| {
+                                super::wire::field(key, expires_at, offset, bytes)
                             })
                             .collect();
                         self.append(&operations)

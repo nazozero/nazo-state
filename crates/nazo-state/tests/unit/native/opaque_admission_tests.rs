@@ -2,9 +2,7 @@
 //! The parent and candidate run these exact oracles. Only the scheduling hooks
 //! inspect a private boundary; the mutation, restore and observations are real.
 use super::{Native, NativeBackend, admission_test_hook as hook, catalog::SEARCH};
-use crate::{
-    ByteStore, Change, PersistentStore, PublishFirstStore, SnapshotEntry, TransactionEdit,
-};
+use crate::{ByteStore, Change, PersistentStore, SnapshotEntry, TransactionEdit};
 use std::{
     io,
     path::PathBuf,
@@ -259,17 +257,12 @@ fn opaque_admission_wal_snapshot_transition_survives_reopen_and_checkpoint() -> 
 }
 
 #[test]
-fn opaque_admission_publish_first_restore_transition_rejects_before_any_batch_edit()
--> io::Result<()> {
+fn opaque_admission_transaction_import_rejects_before_any_batch_edit() -> io::Result<()> {
     fn run<const SYNC: bool>() -> io::Result<()> {
         for shards in [1, 8] {
-            let directory = Directory::new(if SYNC {
-                "published-sync"
-            } else {
-                "published-write"
-            });
+            let directory = Directory::new(if SYNC { "import-sync" } else { "import-write" });
             {
-                let store = PublishFirstStore::<SYNC>::open_with_shards(&directory.0, shards)?;
+                let store = PersistentStore::<SYNC>::open_with_shards(&directory.0, shards)?;
                 transitions(&store, |entries| {
                     // This public physical import holds every affected source
                     // guard. Each row keeps its explicit deadline/protection.
@@ -290,7 +283,7 @@ fn opaque_admission_publish_first_restore_transition_rejects_before_any_batch_ed
                     })
                 })?;
             }
-            let store = PublishFirstStore::<SYNC>::open_with_shards(&directory.0, shards)?;
+            let store = PersistentStore::<SYNC>::open_with_shards(&directory.0, shards)?;
             recovered(&store)?;
         }
         Ok(())
@@ -391,14 +384,7 @@ fn opaque_admission_native_encoded_puts_retain_active_subexpiry_on_catalog_trans
             "subexpiry-write"
         });
         let store = PersistentStore::<SYNC>::open_with_shards(&directory.0, 4)?;
-        check(&store)?;
-        let published_directory = Directory::new(if SYNC {
-            "subexpiry-published-sync"
-        } else {
-            "subexpiry-published-write"
-        });
-        let published = PublishFirstStore::<SYNC>::open_with_shards(&published_directory.0, 4)?;
-        check(&published)
+        check(&store)
     }
     persistent::<false>()?;
     persistent::<true>()
@@ -530,13 +516,6 @@ fn opaque_admission_wal_encoded_without_catalog_cleanup_survives_reopen_and_chec
                     let store = PersistentStore::<SYNC>::open_with_shards(&directory.0, 4)?;
                     kind.verify_after(&store, &after)?;
                 }
-                let directory = Directory::new("no-catalog-published-encoded");
-                let after = {
-                    let store = PublishFirstStore::<SYNC>::open_with_shards(&directory.0, 4)?;
-                    no_catalog_import(&store, kind, multiple)?
-                };
-                let store = PublishFirstStore::<SYNC>::open_with_shards(&directory.0, 4)?;
-                kind.verify_after(&store, &after)?;
             }
         }
         Ok(())
@@ -547,12 +526,7 @@ fn opaque_admission_wal_encoded_without_catalog_cleanup_survives_reopen_and_chec
 
 #[test]
 fn opaque_admission_native_mset_distinct_limit_and_last_value_maintenance() -> io::Result<()> {
-    enum BeyondOrderedLimit {
-        Accepted,
-        InvalidInput,
-    }
-
-    fn check(backend: &impl NativeBackend, beyond_limit: BeyondOrderedLimit) -> io::Result<()> {
+    fn check(backend: &impl NativeBackend) -> io::Result<()> {
         let encoded = expired_set()?;
         let keys: Vec<_> = (0..=crate::MAX_WRITE_KEYS)
             .map(|i| format!("bound:{i:02}").into_bytes())
@@ -626,39 +600,21 @@ fn opaque_admission_native_mset_distinct_limit_and_last_value_maintenance() -> i
             .iter()
             .map(|key| (key.as_slice(), encoded.as_slice()))
             .collect();
-        let result = backend.native_put_many(&oversized);
-        match beyond_limit {
-            BeyondOrderedLimit::Accepted => {
-                result?;
-                for (index, row) in read_rows()?.into_iter().enumerate() {
-                    assert_eq!(row, Some((encoded.clone(), None, index % 2 == 0)));
-                }
-                // The scheduler honors this budget directly and expires each
-                // key through a single-key update, so one pass must visit 65.
-                assert_eq!(backend.native_sweep_subexpiry(keys.len())?, keys.len());
-                assert_eq!(read_rows()?, vec![None; keys.len()]);
-            }
-            BeyondOrderedLimit::InvalidInput => {
-                assert_eq!(result.unwrap_err().kind(), io::ErrorKind::InvalidInput);
-                assert_eq!(read_rows()?, before);
-            }
+        backend.native_put_many(&oversized)?;
+        for (index, row) in read_rows()?.into_iter().enumerate() {
+            assert_eq!(row, Some((encoded.clone(), None, index % 2 == 0)));
         }
+        // The scheduler expires each key through a single-key update.
+        assert_eq!(backend.native_sweep_subexpiry(keys.len())?, keys.len());
+        assert_eq!(read_rows()?, vec![None; keys.len()]);
         assert_eq!(backend.native_sweep_subexpiry(keys.len())?, 0);
         Ok(())
     }
 
-    check(&ByteStore::new(4), BeyondOrderedLimit::Accepted)?;
+    check(&ByteStore::new(4))?;
     fn persistent<const SYNC: bool>() -> io::Result<()> {
         let directory = Directory::new("bounded-native-mset");
-        check(
-            &PersistentStore::<SYNC>::open_with_shards(&directory.0, 4)?,
-            BeyondOrderedLimit::Accepted,
-        )?;
-        let directory = Directory::new("bounded-published-mset");
-        check(
-            &PublishFirstStore::<SYNC>::open_with_shards(&directory.0, 4)?,
-            BeyondOrderedLimit::InvalidInput,
-        )
+        check(&PersistentStore::<SYNC>::open_with_shards(&directory.0, 4)?)
     }
     persistent::<false>()?;
     persistent::<true>()
@@ -720,12 +676,7 @@ fn opaque_admission_rejected_native_mset_never_registers_encoded_values() -> io:
     check(&ByteStore::new(4))?;
     fn persistent<const SYNC: bool>() -> io::Result<()> {
         let directory = Directory::new("rejected-encoded-mset");
-        check(&PersistentStore::<SYNC>::open_with_shards(&directory.0, 4)?)?;
-        let directory = Directory::new("rejected-published-encoded-mset");
-        check(&PublishFirstStore::<SYNC>::open_with_shards(
-            &directory.0,
-            4,
-        )?)
+        check(&PersistentStore::<SYNC>::open_with_shards(&directory.0, 4)?)
     }
     persistent::<false>()?;
     persistent::<true>()

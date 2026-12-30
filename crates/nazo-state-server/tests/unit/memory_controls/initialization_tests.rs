@@ -5,7 +5,6 @@
 //! access policy, Manager publication, row data, or the native settings.
 use super::*;
 use crate::engine::Memory;
-use nazo_state::{Change, EntryRef};
 use std::{
     sync::{
         TryLockError,
@@ -91,52 +90,14 @@ impl Engine for AccessEngine {
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         Engine::get(&self.inner, key, read)
     }
-    fn update<R>(
-        &self,
-        key: &[u8],
-        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
-    ) -> io::Result<R> {
-        Engine::update(&self.inner, key, edit)
-    }
-    fn put(&self, key: &[u8], value: &[u8], expires_at: Option<Instant>) -> io::Result<()> {
-        Engine::put(&self.inner, key, value, expires_at)
-    }
-    fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        Engine::delete(&self.inner, key)
-    }
-    fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
-        Engine::replace_many(&self.inner, entries)
-    }
-    fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        Engine::remove_many(&self.inner, keys)
-    }
-    fn expire(&self, key: &[u8], expires_at: Option<Instant>) -> io::Result<bool> {
-        Engine::expire(&self.inner, key, expires_at)
-    }
-    fn expire_if(
-        &self,
-        key: &[u8],
-        expires_at: Option<Instant>,
-        accept: impl FnOnce(Option<Instant>) -> bool,
-    ) -> io::Result<bool> {
-        Engine::expire_if(&self.inner, key, expires_at, accept)
-    }
-    fn sweep(&self) -> io::Result<()> {
-        Engine::sweep(&self.inner)
-    }
-    fn read_many_dyn<R>(
-        &self,
-        keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&[u8]>]) -> R,
-    ) -> io::Result<R> {
-        Engine::read_many_dyn(&self.inner, keys, read)
-    }
+    crate::test_engine::forward_mutations_and_reads!(inner);
 }
 
 fn manager() -> Manager {
     let options = Options::default();
     Manager {
         options: Mutex::new(options),
+        limit_changes: Mutex::new(()),
         initialized: OnceLock::new(),
         limit: AtomicUsize::new(0),
         modes: OnceLock::new(),

@@ -122,6 +122,27 @@ impl<'a> Recovery<'a> {
         fn log_len(file: &mut impl Seek) -> io::Result<u64> {
             file.seek(SeekFrom::End(0))
         }
+        fn rescan(
+            #[cfg(not(target_family = "wasm"))] file: &mut File,
+            #[cfg(target_family = "wasm")] file: &mut (impl io::Read + Seek),
+            length: u64,
+            end: u64,
+            window: &mut Vec<u8>,
+            mut visit: impl FnMut(Op<'_>, u64) -> io::Result<()>,
+        ) -> io::Result<()> {
+            file.rewind()?;
+            let mut seq = 0;
+            let again = crate::journal::scan(file, end, &mut |reader, n, crc, _| {
+                byte_recovery::visit_input(reader, n, crc, window, |op| {
+                    seq += 1;
+                    visit(op, seq)
+                })
+            })?;
+            if again.is_some() || log_len(file)? != length {
+                return Err(invalid("ordinary WAL prefix changed during recovery"));
+            }
+            Ok(())
+        }
         let length = log_len(file)?;
         #[cfg(target_family = "wasm")]
         file.rewind()?;
@@ -155,23 +176,15 @@ impl<'a> Recovery<'a> {
             })
             .max()
         {
-            file.seek(SeekFrom::Start(0))?;
             // The first pass validated the entire locked file. Every update of
             // an unresolved row marked its complete frame; later frames cannot
             // contribute to the bodies or final deadlines we are reconstructing.
-            let mut seq = 0;
-            let again = crate::journal::scan(file, rebuild_end, &mut |reader, n, crc, _| {
-                byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
-                    seq += 1;
-                    if let Some(row) = waiting.get_mut(op.key()) {
-                        rebuild(op, row, self.table, (self.wall, self.mono), dir, seq, false)?;
-                    }
-                    Ok(())
-                })
+            rescan(file, length, rebuild_end, &mut self.window, |op, seq| {
+                if let Some(row) = waiting.get_mut(op.key()) {
+                    rebuild(op, row, self.table, (self.wall, self.mono), dir, seq, false)?;
+                }
+                Ok(())
             })?;
-            if again.is_some() || log_len(file)? != length {
-                return Err(invalid("ordinary WAL prefix changed during recovery"));
-            }
             // Length-changing redos can reach the required final size from
             // a skipped base. Replay just those keys from their last full
             // image. Ordinary fixed-width renewal recovery stays two-pass.
@@ -181,22 +194,14 @@ impl<'a> Recovery<'a> {
                 .map(|(key, row)| (key.as_slice(), row))
                 .collect();
             if !missing.is_empty() {
-                file.seek(SeekFrom::Start(0))?;
-                let mut seq = 0;
-                let again = crate::journal::scan(file, rebuild_end, &mut |reader, n, crc, _| {
-                    byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
-                        seq += 1;
-                        if let Some(row) = missing.get_mut(op.key())
-                            && seq >= row.last_put
-                        {
-                            rebuild(op, row, self.table, (self.wall, self.mono), dir, seq, true)?;
-                        }
-                        Ok(())
-                    })
+                rescan(file, length, rebuild_end, &mut self.window, |op, seq| {
+                    if let Some(row) = missing.get_mut(op.key())
+                        && seq >= row.last_put
+                    {
+                        rebuild(op, row, self.table, (self.wall, self.mono), dir, seq, true)?;
+                    }
+                    Ok(())
                 })?;
-                if again.is_some() || log_len(file)? != length {
-                    return Err(invalid("ordinary WAL prefix changed during recovery"));
-                }
             }
             for (key, row) in waiting {
                 match row.history {
@@ -622,21 +627,29 @@ fn check_field(len: usize, offset: usize, width: usize) -> io::Result<()> {
 impl Pending {
     // A full container delta starts a new history. Incremental deltas
     // must match the physical predecessor even when it is not materialized.
-    fn begin_delta(
+    fn rebuild_delta(
         &mut self,
         prior: Option<usize>,
+        len: usize,
         stamp: Stamp,
         seq: u64,
         mismatch: &'static str,
+        apply: impl FnOnce() -> io::Result<()>,
     ) -> io::Result<()> {
-        if let Some(before) = prior {
-            if self.history != History::Present(before, stamp) {
-                return Err(invalid(mismatch));
-            }
-        } else {
+        if let Some(before) = prior
+            && self.history != History::Present(before, stamp)
+        {
+            return Err(invalid(mismatch));
+        }
+        let full = prior.is_none();
+        if full || self.materialized {
+            apply()?;
+        }
+        if full {
             self.last_put = seq;
             self.materialized = true;
         }
+        self.history = History::Present(len, stamp);
         Ok(())
     }
 }
@@ -731,13 +744,14 @@ fn rebuild(
             edits,
             expires_at,
             no_evict,
-        } => {
-            row.begin_delta(prior, expires_at, seq, "set delta predecessor mismatch")?;
-            if row.materialized {
-                super::set_redo::apply_delta(table, key, prior, len, &edits, None, no_evict)?;
-            }
-            row.history = History::Present(len, expires_at);
-        }
+        } => row.rebuild_delta(
+            prior,
+            len,
+            expires_at,
+            seq,
+            "set delta predecessor mismatch",
+            || super::set_redo::apply_delta(table, key, prior, len, &edits, None, no_evict),
+        )?,
         Operation::HashDelta {
             key,
             prior,
@@ -745,13 +759,14 @@ fn rebuild(
             edits,
             expires_at,
             no_evict,
-        } => {
-            row.begin_delta(prior, expires_at, seq, "hash delta predecessor mismatch")?;
-            if row.materialized {
-                super::hash_redo::apply_delta(table, key, prior, len, &edits, None, no_evict)?;
-            }
-            row.history = History::Present(len, expires_at);
-        }
+        } => row.rebuild_delta(
+            prior,
+            len,
+            expires_at,
+            seq,
+            "hash delta predecessor mismatch",
+            || super::hash_redo::apply_delta(table, key, prior, len, &edits, None, no_evict),
+        )?,
         Operation::SequenceDelta {
             key,
             before,
@@ -775,13 +790,14 @@ fn rebuild(
             edits,
             expires_at,
             no_evict,
-        } => {
-            row.begin_delta(prior, expires_at, seq, "score delta predecessor mismatch")?;
-            if row.materialized {
-                super::zset_redo::apply_delta(table, key, prior, len, &edits, None, no_evict)?;
-            }
-            row.history = History::Present(len, expires_at);
-        }
+        } => row.rebuild_delta(
+            prior,
+            len,
+            expires_at,
+            seq,
+            "score delta predecessor mismatch",
+            || super::zset_redo::apply_delta(table, key, prior, len, &edits, None, no_evict),
+        )?,
         Operation::VectorDelta { .. }
         | Operation::VectorBegin { .. }
         | Operation::VectorChunk { .. } => {
@@ -869,3 +885,7 @@ fn rebuild_field(
 }
 
 pub(super) const RENEW_BASE_BYTES: usize = size_of::<(Vec<u8>, Pending)>();
+
+#[cfg(test)]
+#[path = "../../tests/unit/durable/recovery.rs"]
+mod tests;

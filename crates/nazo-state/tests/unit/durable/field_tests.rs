@@ -1,6 +1,99 @@
 use super::*;
 
 #[test]
+fn compact_deltas_can_only_reuse_the_same_stable_deadline() {
+    let at = Instant::now();
+    let other = at + Duration::from_secs(1);
+    for fixed in [false, true] {
+        assert!(wire::can_reuse_preimage(None, None, fixed));
+        assert!(!wire::can_reuse_preimage(Some(at), None, fixed));
+        assert!(!wire::can_reuse_preimage(None, Some(at), fixed));
+        assert!(!wire::can_reuse_preimage(Some(at), Some(other), fixed));
+        assert_eq!(wire::can_reuse_preimage(Some(at), Some(at), fixed), fixed);
+    }
+}
+
+#[test]
+fn frame_clock_is_lazy_and_shared_by_put_and_container_effects() -> io::Result<()> {
+    let wall = SystemTime::UNIX_EPOCH;
+    let mono = Instant::now();
+    let at = Some(mono + Duration::from_secs(60));
+    let calls = std::cell::Cell::new(0u64);
+    let read = || {
+        calls.set(calls.get() + 1);
+        Ok((wall + Duration::from_secs(calls.get()), mono))
+    };
+    let mut times = wire::frame_times(read);
+    put_operation(b"permanent", b"value", None, &mut times)?;
+    assert_eq!(calls.get(), 0);
+    let mut fields = crate::native::FieldEdits::new();
+    fields.push((b"f".to_vec(), crate::native::FieldState::Value(vec![1], 0)));
+    let scores = [(b"m".to_vec(), Some(1.0))];
+    let ops = [
+        put_operation(b"timed", b"value", at, &mut times)?,
+        WriteStore::hash_operation(b"hash", &fields, 1, 2, at, false, &mut times)?,
+        WriteStore::score_operation(b"zset", &scores, 1, 2, at, false, &mut times)?,
+    ];
+    assert_eq!(calls.get(), 1);
+    let bytes = postcard::to_stdvec(&ops[..]).unwrap();
+    let decoded: Vec<Operation<&[u8], &[u8]>> = postcard::from_bytes(&bytes).unwrap();
+    let expected = absolute_deadline(at, wall + Duration::from_secs(1), mono)?;
+    assert_eq!(decoded.len(), ops.len());
+    assert!(decoded.iter().all(|op| op.expires_at() == expected));
+    put_operation(b"next", b"value", at, wire::frame_times(read))?;
+    assert_eq!(calls.get(), 2);
+    Ok(())
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn expired_vector_consumes_its_chunks_before_the_next_snapshot_row() -> io::Result<()> {
+    let wall = SystemTime::UNIX_EPOCH;
+    let mono = Instant::now();
+    let ttl = Duration::from_secs(1);
+    let mut table = ByteStore::new(1);
+    table.restore(b"v", Some(b"old"), None);
+    let mut reader = recovery::SnapshotReader {
+        _dir: None,
+        pending: None,
+    };
+    let mut apply =
+        |op: Operation<&[u8], &[u8]>| op.replay(&mut table, wall + ttl, mono, Some(&mut reader));
+    apply(Operation::VectorBegin {
+        key: b"v",
+        dim: 1,
+        input_dim: 1,
+        m: 16,
+        ef: 64,
+        enc: 0,
+        start_vec: &1.0f32.to_le_bytes(),
+        projection: b"",
+        expires_at: absolute_deadline(Some(mono + ttl), wall, mono)?,
+        no_evict: false,
+    })?;
+    for kind in [1, 3] {
+        apply(Operation::VectorChunk {
+            key: b"v",
+            kind,
+            data: b"",
+        })?;
+    }
+    apply(Operation::Put {
+        key: b"next",
+        value: b"live",
+        expires_at: None,
+        no_evict: false,
+    })?;
+    assert!(reader.pending.is_none());
+    assert!(table.get_owned(b"v").is_none());
+    assert_eq!(
+        table.get_owned(b"next").as_deref(),
+        Some(b"live".as_slice())
+    );
+    Ok(())
+}
+
+#[test]
 fn compact_field_replays_permanent_images_and_checkpoint_suffixes() -> io::Result<()> {
     fn check<const SYNC: bool>() -> io::Result<()> {
         let dir =
@@ -101,7 +194,7 @@ fn fixed_clock_field_reopens_at_its_exact_absolute_deadline() -> io::Result<()> 
     // The future monotonic anchor keeps execution time outside the boundary check.
     for (wall, live) in [(stamp - tick, true), (stamp, false), (stamp + tick, false)] {
         let mono = Instant::now() + Duration::from_secs(3600);
-        let db = WriteStore::open_at(&dir, 2, wall, mono, false, None)?;
+        let db = WriteStore::open_at(&dir, 2, wall, mono, None)?;
         db.read(b"k", |row| {
             assert_eq!(row, live.then_some(expected.as_slice()))
         })?;
@@ -227,6 +320,51 @@ fn set_redo_failure_does_not_publish() {
     assert_eq!(Native::new(&store.inner).scard(b"s").unwrap(), 256);
     drop(store);
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn hash_replay_switches_format_when_the_last_field_deadline_is_removed() -> io::Result<()> {
+    use hash_redo::ResultField;
+    let stamp = 4_000_000_000_000;
+    let keys: Vec<_> = (0..64u8).map(|i| [i]).collect();
+    for count in [1, 63, 64] {
+        let keys = &keys[..count];
+        let image = |timed| {
+            let rows = keys.iter().rev().map(|k| {
+                let expiry = (timed && k[0] == 0).then_some(stamp);
+                (k.as_slice(), b"v".as_slice(), expiry)
+            });
+            let Change::Put { value, .. } = crate::native::encode_hash_expirations(rows).unwrap()
+            else {
+                panic!("nonempty hash");
+            };
+            value
+        };
+        let (timed, plain) = (image(true), image(false));
+        assert_eq!(timed[1], if count < 64 { b'e' } else { b'E' });
+        assert_eq!(plain[1], if count < 64 { b'h' } else { b'H' });
+        let mut table = ByteStore::new(1);
+        let edits: Vec<_> = keys
+            .iter()
+            .map(|k| {
+                let expiry = if k[0] == 0 { stamp } else { 0 };
+                (k.as_slice(), ResultField::Set(b"v".as_slice(), expiry))
+            })
+            .collect();
+        hash_redo::apply_delta(&mut table, b"k", None, timed.len(), &edits, None, false)?;
+        assert_eq!(table.get_owned(b"k").as_deref(), Some(timed.as_slice()));
+        hash_redo::apply_delta(
+            &mut table,
+            b"k",
+            Some(timed.len()),
+            plain.len(),
+            &[(keys[0].as_slice(), ResultField::ExpireAt(0))],
+            None,
+            false,
+        )?;
+        assert_eq!(table.get_owned(b"k").as_deref(), Some(plain.as_slice()));
+    }
+    Ok(())
 }
 
 #[test]

@@ -70,7 +70,7 @@ pub(crate) fn encode(
         records.push(FUNCTION2);
         string_out(&mut records, source);
     }
-    Ok(dump(&records))
+    Ok(dump(records))
 }
 
 pub(crate) fn decode(raw: &[u8], count_limit: usize, mut bytes: usize) -> io::Result<Vec<Vec<u8>>> {

@@ -2,8 +2,8 @@ use super::*;
 use crate::{
     ByteStore,
     native::{
-        Native, NativeBackend,
-        search::{self, DocumentKind, Field, Schema},
+        Native,
+        search::{DocumentKind, Field, Schema},
     },
 };
 
@@ -27,21 +27,7 @@ fn invalid_revisions_are_counted_once_and_reclaimed_with_their_sources() {
             kind: FieldKind::Numeric,
         }],
     };
-    let image = serde_json::to_vec(&(
-        vec![(b"statistics".to_vec(), &schema)],
-        Vec::<(Vec<u8>, Vec<u8>)>::new(),
-        Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-        1u64,
-    ))
-    .unwrap();
-    store
-        .native_search_scope(|read| {
-            Ok((
-                search::order::catalog_changes(read, Some(&image), Default::default())?,
-                (),
-            ))
-        })
-        .unwrap();
+    crate::native::search::test_support::install(&store, &schema);
     let native = Native::new(&store);
     let mut index = SearchIndex::new(schema).unwrap();
     let refresh = |index: &mut SearchIndex| {

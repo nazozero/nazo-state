@@ -65,6 +65,18 @@ impl Catalog {
                 "ERR wrong number of arguments for 'FT.SEARCH' command",
             ));
         }
+        self.with_query_index(db, args, |_, index, _| {
+            let settings = *self.settings.lock().unwrap_or_else(|p| p.into_inner());
+            query::cluster_plan(Cursor { a: args, i: 2 }, version, &settings, index.schema())
+        })
+    }
+    #[cfg(feature = "cluster")]
+    fn with_query_index<T>(
+        &self,
+        db: &impl Engine,
+        args: Args<'_>,
+        plan: impl FnOnce(&[u8], &SearchIndex, (u64, u64)) -> io::Result<T>,
+    ) -> io::Result<T> {
         let mut state = self.state.write().unwrap_or_else(|p| p.into_inner());
         state.reload(db)?;
         if !permitted(&state, args) {
@@ -72,12 +84,9 @@ impl Catalog {
                 "NOPERM User does not have the required permissions to query the index",
             ));
         }
-        let index = state
-            .indices
-            .get(state.resolve(args.at(1)))
-            .ok_or_else(|| missing(args.at(1)))?;
-        let settings = *self.settings.lock().unwrap_or_else(|p| p.into_inner());
-        query::cluster_plan(Cursor { a: args, i: 2 }, version, &settings, index.schema())
+        let name = state.resolve(args.at(1));
+        let index = state.indices.get(name).ok_or_else(|| missing(args.at(1)))?;
+        plan(name, index, state.index_instance(index))
     }
     /// Read-only admission for a distributed command, before any shard is
     /// contacted. Remote internal execution trusts this originating check.
@@ -318,18 +327,20 @@ fn missing(name: &[u8]) -> io::Error {
         String::from_utf8_lossy(name)
     ))
 }
+fn query_command(verb: &[u8]) -> bool {
+    [
+        b"FT.SEARCH".as_slice(),
+        b"FT.AGGREGATE",
+        b"FT.PROFILE",
+        b"FT.HYBRID",
+    ]
+    .iter()
+    .any(|name| verb.eq_ignore_ascii_case(name))
+}
 fn permitted(state: &catalog::State, args: Args<'_>) -> bool {
     let verb = legacy::canonical(args.at(0));
     if verb.eq_ignore_ascii_case(b"FT.CREATE")
-        || !(crate::search_cluster::catalog_command(verb)
-            || [
-                b"FT.SEARCH".as_slice(),
-                b"FT.AGGREGATE",
-                b"FT.PROFILE",
-                b"FT.HYBRID",
-            ]
-            .iter()
-            .any(|name| verb.eq_ignore_ascii_case(name)))
+        || !(crate::search_cluster::catalog_command(verb) || query_command(verb))
     {
         return true;
     }
@@ -440,12 +451,11 @@ fn execute<E: Engine>(
             }
             let index =
                 SearchIndex::with_content_loader(definition::parse(name, Cursor { a, i: 2 })?)?;
-            let aliases = state.aliases.clone();
             state.save(
                 db,
                 Some((name, index.schema())),
                 None,
-                &aliases,
+                None,
                 catalog::SaveOptions {
                     scan: if index.schema().options.skip_initial_scan {
                         catalog::Scan::Skip
@@ -495,7 +505,7 @@ fn execute<E: Engine>(
                 db,
                 None,
                 Some(&canonical),
-                &aliases,
+                Some(&aliases),
                 catalog::SaveOptions {
                     delete_documents: delete_documents.then_some(id),
                     ..Default::default()
@@ -565,20 +575,13 @@ fn execute<E: Engine>(
                 }
                 aliases.insert(name.to_vec(), target.to_vec());
             }
-            state.save(db, None, None, &aliases, Default::default())?;
+            state.save(db, None, None, Some(&aliases), Default::default())?;
             state.aliases = aliases;
             out.extend_from_slice(resp::OK);
         } else {
             let canonical = state.resolve(name).to_vec();
             state.touch(&canonical);
-            if ![
-                b"FT.SEARCH".as_slice(),
-                b"FT.AGGREGATE",
-                b"FT.PROFILE",
-                b"FT.HYBRID",
-            ]
-            .iter()
-            .any(|query| verb.eq_ignore_ascii_case(query))
+            if !query_command(verb)
                 && let Some(index) = state.indices.get(&canonical)
             {
                 index.observe_admin();
@@ -634,26 +637,16 @@ fn execute<E: Engine>(
                         terms.push(term);
                     }
                 }
-                let replacement = SearchIndex::with_content_loader(schema)?;
-                let aliases = state.aliases.clone();
-                state.save(
+                state.replace_schema(
                     db,
-                    Some((&canonical, replacement.schema())),
-                    Some(&canonical),
-                    &aliases,
-                    catalog::SaveOptions {
-                        scan: if skip_scan {
-                            catalog::Scan::Skip
-                        } else {
-                            catalog::Scan::Force
-                        },
-                        ..Default::default()
+                    canonical,
+                    schema,
+                    if skip_scan {
+                        catalog::Scan::Skip
+                    } else {
+                        catalog::Scan::Force
                     },
                 )?;
-                let previous = state.indices.remove(&canonical).unwrap();
-                let mut replacement = replacement;
-                replacement.retain_documents(previous);
-                state.indices.insert(canonical, replacement);
                 out.extend_from_slice(resp::OK);
                 return Ok(());
             }
@@ -693,26 +686,16 @@ fn execute<E: Engine>(
                 }
                 let mut schema = index.schema().clone();
                 definition::fields(&canonical, &mut c, &mut schema)?;
-                let replacement = SearchIndex::with_content_loader(schema)?;
-                let aliases = state.aliases.clone();
-                state.save(
+                state.replace_schema(
                     db,
-                    Some((&canonical, replacement.schema())),
-                    Some(&canonical),
-                    &aliases,
-                    catalog::SaveOptions {
-                        scan: if skip_scan {
-                            catalog::Scan::Skip
-                        } else {
-                            catalog::Scan::Auto
-                        },
-                        ..Default::default()
+                    canonical,
+                    schema,
+                    if skip_scan {
+                        catalog::Scan::Skip
+                    } else {
+                        catalog::Scan::Auto
                     },
                 )?;
-                let previous = state.indices.remove(&canonical).unwrap();
-                let mut replacement = replacement;
-                replacement.retain_documents(previous);
-                state.indices.insert(canonical, replacement);
                 out.extend_from_slice(resp::OK);
                 return Ok(());
             }
@@ -720,22 +703,19 @@ fn execute<E: Engine>(
             let garbage = index.take_stale_sources();
             if !garbage.is_empty() {
                 db.index_projection_scope(|read| {
-                    let now = crate::engine::clock()
-                        .sample_at(read.command_time())
-                        .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-                        .map_or(0, |d| d.as_millis() as u64);
+                    let now =
+                        crate::engine::epoch_millis(read.command_time()).map_or(0, |ms| ms as u64);
                     Ok((
                         nazo_state::native::search::order::collect_garbage(read, &garbage, now)?,
                         (),
                     ))
                 })?;
             }
-            if index.calibration_dirty() {
-                let aliases = state.aliases.clone();
-                if let Err(e) = state.save(db, None, None, &aliases, Default::default()) {
-                    *state = Default::default();
-                    return Err(e);
-                }
+            if index.calibration_dirty()
+                && let Err(e) = state.save(db, None, None, None, Default::default())
+            {
+                *state = Default::default();
+                return Err(e);
             }
             if verb.eq_ignore_ascii_case(b"FT.SPELLCHECK") {
                 return language::spell(
@@ -843,16 +823,65 @@ fn execute<E: Engine>(
     }
     Ok(())
 }
-pub(super) fn is_command(verb: &[u8]) -> bool {
-    crate::session::route::classify(verb) == crate::session::route::Route::Search
+pub(super) enum Kind {
+    Document,
+    Config,
+    Debug,
 }
 
-pub(super) fn valid_queue_arity(a: Args<'_>) -> bool {
+// Session dispatch and the transaction planner both supply an uppercase word.
+pub(super) fn classify_word(word: &[u8]) -> Option<Kind> {
+    match word {
+        b"FT.CONFIG" | b"_FT.CONFIG" => Some(Kind::Config),
+        b"_FT.DEBUG" => Some(Kind::Debug),
+        [b'F', b'T', b'.', ..] => {
+            let document = query_command(word)
+                || matches!(
+                    legacy::canonical(word),
+                    b"FT.CREATE"
+                        | b"FT.DROP"
+                        | b"FT.DROPINDEX"
+                        | b"FT._LIST"
+                        | b"FT.EXPLAIN"
+                        | b"FT.EXPLAINCLI"
+                        | b"FT.CURSOR"
+                        | b"FT.DICTADD"
+                        | b"FT.DICTDEL"
+                        | b"FT.DICTDUMP"
+                        | b"FT.SYNUPDATE"
+                        | b"FT.SYNADD"
+                        | b"FT.GET"
+                        | b"FT.ADD"
+                        | b"FT.SAFEADD"
+                        | b"FT.MGET"
+                        | b"FT.DEL"
+                        | b"FT.SYNDUMP"
+                        | b"FT.SPELLCHECK"
+                        | b"FT.ALIASADD"
+                        | b"FT.ALIASDEL"
+                        | b"FT.ALIASUPDATE"
+                        | b"FT.ALIASLIST"
+                        | b"FT.TAGVALS"
+                        | b"FT.INFO"
+                        | b"FT.ALTER"
+                );
+            document.then_some(Kind::Document)
+        }
+        _ => None,
+    }
+}
+
+pub(super) fn is_command(verb: &[u8]) -> bool {
+    crate::engine::command_word(verb, &mut [0; 32])
+        .and_then(classify_word)
+        .is_some()
+}
+
+fn valid_queue_arity(a: Args<'_>) -> bool {
     let Some((_, row)) = crate::commands::acl_metadata(a) else {
         return false;
     };
-    let arity = row.arity;
-    a.len() >= arity.unsigned_abs() as usize && (arity < 0 || a.len() == arity as usize)
+    row.accepts_arity(a.len())
 }
 
 pub(super) fn wrong_arity(a: Args<'_>, out: &mut Vec<u8>) {
@@ -1065,7 +1094,4 @@ pub(super) fn script_without_catalog(db: &impl Engine, args: Args<'_>, out: &mut
             })),
         );
     }
-}
-pub(super) fn canonical_command(name: &[u8]) -> &[u8] {
-    legacy::canonical(name)
 }

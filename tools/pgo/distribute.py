@@ -23,7 +23,7 @@ from wire import Connection
 @contextmanager
 def connect(command, root, *args, tls=None):
     # The listener binds before recovery. The server prints its address once workers are ready.
-    proc = subprocess.Popen([*command, f"{HOST}:0", "128", *args], cwd=root, stdout=subprocess.PIPE)
+    proc = subprocess.Popen([*command, f"{HOST}:0", *args], cwd=root, stdout=subprocess.PIPE)
     timeout = Timer(30, proc.kill)
     try:
         timeout.start()

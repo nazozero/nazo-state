@@ -2,20 +2,24 @@
 #[cfg(all(test, feature = "cluster"))]
 #[path = "../tests/support/timeseries_cluster/fence_tests.rs"]
 pub(crate) mod fence_tests;
+#[cfg(test)]
+#[path = "../tests/unit/timeseries_cluster.rs"]
+mod tests;
 use crate::Transport as TcpStream;
+use crate::topology::transport::{exchange, remaining};
 pub(crate) use crate::topology::{Shard, Topology};
 use crate::{
     acl::Auth,
     client::Record,
     engine::EngineSource,
     resp::{self, Args},
-    resp_codec::{self, Frame, RespVersion},
+    resp_codec::{Frame, RespVersion},
     session::Waiters,
 };
 use nazo_state::native::timeseries::Sample;
 use std::{
     collections::BTreeMap,
-    io::{self, Read, Write},
+    io,
     net::ToSocketAddrs,
     sync::{Arc, Mutex, OnceLock, Weak, atomic::AtomicUsize},
     time::{Duration, Instant},
@@ -90,6 +94,11 @@ struct Task {
     deadline: Instant,
     args: crate::query_queue::QueuedArgs,
 }
+pub(crate) enum Dispatch {
+    Local,
+    Embedded(Instant),
+    Pending(Pending),
+}
 pub(crate) struct Pending {
     reply: Arc<Mutex<Option<Vec<u8>>>>,
     deadline: Instant,
@@ -111,31 +120,48 @@ impl Pending {
         }
     }
 }
-pub(crate) struct Row {
+#[derive(Default)]
+pub(crate) struct Hit {
     pub(crate) key: Vec<u8>,
     pub(crate) labels: Vec<(Vec<u8>, Vec<u8>)>,
     pub(crate) samples: Vec<Sample>,
     pub(crate) columns: Option<Vec<Vec<Sample>>>,
-    pub(crate) encoded: Option<Vec<u8>>,
-    pub(crate) source: Option<Vec<u8>>,
 }
-impl Row {
-    fn owned_bytes(&self) -> usize {
-        let mut bytes = std::mem::size_of::<Self>() * 2 + self.key.capacity();
-        bytes = bytes
+impl Hit {
+    pub(crate) fn owned_bytes(&self) -> usize {
+        (2 * std::mem::size_of::<Self>()).saturating_add(self.payload_bytes())
+    }
+    fn payload_bytes(&self) -> usize {
+        let mut bytes = self
+            .key
+            .capacity()
             .saturating_add(self.labels.capacity() * std::mem::size_of::<(Vec<u8>, Vec<u8>)>());
         for (key, value) in &self.labels {
             bytes = bytes
                 .saturating_add(key.capacity())
                 .saturating_add(value.capacity());
         }
-        bytes = bytes.saturating_add(self.samples.capacity() * std::mem::size_of::<Sample>());
+        bytes.saturating_add(self.sample_bytes())
+    }
+    pub(crate) fn sample_bytes(&self) -> usize {
+        let mut bytes = self.samples.capacity() * std::mem::size_of::<Sample>();
         if let Some(columns) = &self.columns {
             bytes = bytes.saturating_add(columns.capacity() * std::mem::size_of::<Vec<Sample>>());
             for column in columns {
                 bytes = bytes.saturating_add(column.capacity() * std::mem::size_of::<Sample>());
             }
         }
+        bytes
+    }
+}
+pub(crate) struct Row {
+    pub(crate) hit: Hit,
+    pub(crate) encoded: Option<Vec<u8>>,
+    pub(crate) source: Option<Vec<u8>>,
+}
+impl Row {
+    fn owned_bytes(&self) -> usize {
+        let mut bytes = (2 * std::mem::size_of::<Self>()).saturating_add(self.hit.payload_bytes());
         for raw in [&self.encoded, &self.source].into_iter().flatten() {
             bytes = bytes.saturating_add(raw.capacity());
         }
@@ -173,6 +199,11 @@ pub(crate) fn permission(distributed: bool) -> io::Error {
         PERMISSION
     })
 }
+fn query_deadline() -> Instant {
+    DEADLINE
+        .get()
+        .unwrap_or_else(|| Instant::now() + Duration::from_secs(5))
+}
 pub(crate) fn check_deadline() -> io::Result<()> {
     if DEADLINE
         .get()
@@ -184,15 +215,7 @@ pub(crate) fn check_deadline() -> io::Result<()> {
     }
 }
 pub(crate) fn query(name: &[u8]) -> bool {
-    [
-        b"TS.QUERYINDEX".as_slice(),
-        b"TS.QUERYLABELS",
-        b"TS.MGET",
-        b"TS.MRANGE",
-        b"TS.MREVRANGE",
-    ]
-    .iter()
-    .any(|word| name.eq_ignore_ascii_case(word))
+    crate::session::route::classify(name) == crate::session::route::Route::TimeseriesQuery
 }
 pub(crate) fn denied_context() -> io::Error {
     error(CONTEXT)
@@ -265,9 +288,6 @@ impl Coordinator {
             false
         }
     }
-    pub(crate) fn distributed(&self) -> bool {
-        self.topology().is_ok_and(|topology| topology.distributed())
-    }
     pub(crate) fn command(&self, args: Args<'_>, out: &mut Vec<u8>, blocked: Option<&str>) -> bool {
         if args
             .at(0)
@@ -315,15 +335,15 @@ impl Coordinator {
         args: Args<'_>,
         auth: Auth,
         client: &Arc<Record>,
-    ) -> io::Result<Option<Pending>> {
+    ) -> io::Result<Dispatch> {
         if !query(args.at(0)) || !self.topology()?.distributed() {
-            return Ok(None);
+            return Ok(Dispatch::Local);
         }
+        let deadline = query_deadline();
         let Some(execute) = self.execute.get() else {
-            return Ok(None);
+            return Ok(Dispatch::Embedded(deadline));
         };
         let reply = Arc::new(Mutex::new(None));
-        let deadline = Instant::now() + Duration::from_secs(5);
         let queued =
             crate::query_queue::QueuedArgs::capture(args, self.bytes.get_or_init(Arc::default))
                 .ok_or_else(|| error("ERR Time-series query queue is full"))?;
@@ -356,7 +376,7 @@ impl Coordinator {
             },
             || error("ERR Time-series query queue is full"),
         )?;
-        Ok(Some(Pending { reply, deadline }))
+        Ok(Dispatch::Pending(Pending { reply, deadline }))
     }
     pub(crate) fn collect(
         &self,
@@ -372,9 +392,7 @@ impl Coordinator {
             .iter()
             .filter(|s| s.id != topology.own)
             .collect::<Vec<_>>();
-        let deadline = DEADLINE
-            .get()
-            .unwrap_or_else(|| Instant::now() + Duration::from_secs(5));
+        let deadline = query_deadline();
         let user = USER.with(|current| current.borrow().clone());
         let mut rows = Vec::new();
         // A request has at most four simultaneous connections, independently
@@ -577,62 +595,15 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     Ok(())
 }
 
-fn remaining(deadline: Instant) -> io::Result<Duration> {
-    let value = deadline.saturating_duration_since(Instant::now());
-    if value.is_zero() {
-        Err(error(TIMEOUT))
-    } else {
-        Ok(value)
+const LIMIT_ERROR: &str = "ERR Multi-keys reply exceeds protocol limit";
+
+fn accepted(frame: Frame<'_>) -> io::Result<()> {
+    match frame {
+        Frame::Error(message) => Err(remote_error(message)),
+        _ => Ok(()),
     }
 }
-fn request(
-    socket: &mut TcpStream,
-    commands: &[&[&[u8]]],
-    deadline: Instant,
-) -> io::Result<Vec<u8>> {
-    socket.set_write_timeout(Some(remaining(deadline)?))?;
-    let mut wire = Vec::new();
-    for args in commands {
-        crate::resp::command(&mut wire, args);
-    }
-    socket.write_all(&wire)?;
-    let mut input = Vec::new();
-    let mut decoder = resp_codec::Decoder::default();
-    let mut pending = commands.len();
-    let limits = resp_codec::Limits {
-        max_frame: resp::MAX_FRAME,
-        max_bulk: resp::MAX_BULK,
-        max_items: resp::MAX_FRAME / std::mem::size_of::<Frame<'_>>(),
-    };
-    loop {
-        if let Some((frame, n)) = decoder
-            .decode(&input, RespVersion::Resp2, limits)
-            .map_err(io::Error::other)?
-        {
-            if let Frame::Error(message) = frame {
-                return Err(remote_error(message));
-            }
-            pending -= 1;
-            if pending == 0 {
-                input.truncate(n);
-                return Ok(input);
-            }
-            input.drain(..n);
-            decoder = resp_codec::Decoder::default();
-            continue;
-        }
-        socket.set_read_timeout(Some(remaining(deadline)?))?;
-        let mut buf = [0; 16384];
-        let n = socket.read(&mut buf)?;
-        if n == 0 {
-            return Err(io::ErrorKind::UnexpectedEof.into());
-        }
-        input.extend_from_slice(&buf[..n]);
-        if input.len() > resp::MAX_FRAME {
-            return Err(error("ERR Multi-keys reply exceeds protocol limit"));
-        }
-    }
-}
+
 fn remote_error(message: &[u8]) -> io::Error {
     if let Some(message) = message.strip_prefix(b"NOPERM ") {
         error(format!(
@@ -651,7 +622,15 @@ fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io:
         let mut socket = TcpStream::connect_timeout(&peer.address, remaining(deadline)?)?;
         socket.set_nodelay(true)?;
         if !peer.password.is_empty() {
-            request(&mut socket, &[&[b"AUTH", &peer.password]], deadline)?;
+            exchange(
+                &mut socket,
+                &[&[b"AUTH", &peer.password]],
+                deadline,
+                None,
+                || error(LIMIT_ERROR),
+                accepted,
+                |frame, _| accepted(frame),
+            )?;
         }
         let mut owned = vec![
             query.mode.to_string().into_bytes(),
@@ -673,56 +652,56 @@ fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io:
         // Module callbacks validate the named caller's shard-local key grants.
         // Read those grants and the matching data at one remote transaction
         // boundary; the transport credential itself never grants data access.
-        let raw = if check_access {
-            request(
-                &mut socket,
-                &[&[b"MULTI"], &[b"ACL", b"GETUSER", user], &words, &[b"EXEC"]],
-                deadline,
-            )?
+        let commands: &[&[&[u8]]] = if check_access {
+            &[&[b"MULTI"], &[b"ACL", b"GETUSER", user], &words, &[b"EXEC"]]
         } else {
-            request(&mut socket, &[&words], deadline)?
+            &[&words]
         };
-        let limits = resp_codec::Limits {
-            max_frame: resp::MAX_FRAME,
-            max_bulk: resp::MAX_BULK,
-            max_items: resp::MAX_FRAME / std::mem::size_of::<Frame<'_>>(),
-        };
-        let (frame, _) = resp_codec::Decoder::default()
-            .decode(&raw, RespVersion::Resp2, limits)
-            .map_err(io::Error::other)?
-            .ok_or_else(|| error("ERR Truncated shard reply"))?;
-        let (patterns, frame) = if check_access {
-            let mut items = array(frame)?.into_iter();
-            let permissions = items
-                .next()
-                .ok_or_else(|| error("ERR Missing shard permissions"))?;
-            let data = items
-                .next()
-                .ok_or_else(|| error("ERR Missing shard data"))?;
-            if items.next().is_some() {
-                return Err(error("ERR Invalid shard transaction"));
-            }
-            (Some(read_patterns(permissions)?), data)
-        } else {
-            (None, frame)
-        };
-        if let Frame::Error(message) = frame {
-            return Err(remote_error(message));
-        }
-        let mut rows = parse_rows(frame, query)?;
-        if let Some(patterns) = patterns {
-            let allowed = |row: &Row| {
-                patterns
-                    .iter()
-                    .any(|pattern| crate::commands::scan::member_matches(pattern, &row.key))
-            };
-            if query.skip_denied {
-                rows.retain(allowed);
-            } else if rows.iter().any(|row| !allowed(row)) {
-                return Err(error(REMOTE_PERMISSION));
-            }
-        }
-        Ok(rows)
+        exchange(
+            &mut socket,
+            commands,
+            deadline,
+            None,
+            || error(LIMIT_ERROR),
+            accepted,
+            |frame, _| {
+                if let Frame::Error(message) = frame {
+                    return Err(remote_error(message));
+                }
+                let (patterns, frame) = if check_access {
+                    let mut items = array(frame)?.into_iter();
+                    let permissions = items
+                        .next()
+                        .ok_or_else(|| error("ERR Missing shard permissions"))?;
+                    let data = items
+                        .next()
+                        .ok_or_else(|| error("ERR Missing shard data"))?;
+                    if items.next().is_some() {
+                        return Err(error("ERR Invalid shard transaction"));
+                    }
+                    (Some(read_patterns(permissions)?), data)
+                } else {
+                    (None, frame)
+                };
+                if let Frame::Error(message) = frame {
+                    return Err(remote_error(message));
+                }
+                let mut rows = parse_rows(frame, query)?;
+                if let Some(patterns) = patterns {
+                    let allowed = |row: &Row| {
+                        patterns.iter().any(|pattern| {
+                            crate::commands::scan::member_matches(pattern, &row.hit.key)
+                        })
+                    };
+                    if query.skip_denied {
+                        rows.retain(allowed);
+                    } else if rows.iter().any(|row| !allowed(row)) {
+                        return Err(error(REMOTE_PERMISSION));
+                    }
+                }
+                Ok(rows)
+            },
+        )
     };
     run().map_err(|e| {
         if matches!(
@@ -869,10 +848,11 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
                 return Err(error("ERR Invalid shard row"));
             }
             rows.push(Row {
-                key,
-                labels,
-                samples: Vec::new(),
-                columns: None,
+                hit: Hit {
+                    key,
+                    labels,
+                    ..Default::default()
+                },
                 encoded,
                 source,
             });
@@ -922,10 +902,12 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
             }
         }
         rows.push(Row {
-            key,
-            labels,
-            samples,
-            columns,
+            hit: Hit {
+                key,
+                labels,
+                samples,
+                columns,
+            },
             encoded: None,
             source: None,
         });

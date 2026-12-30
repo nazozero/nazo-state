@@ -190,7 +190,7 @@ fn quantizer_calibration_survives_source_deletion_and_sync_reopen() {
 
 #[test]
 fn search_budget_follows_config_and_releases_failed_and_dropped_indexes() {
-    use super::{RespVersion, vector_capability::request};
+    use super::{RespVersion, request};
     let server = Server::start(None);
     let mut socket = server.connect();
     let mut send = |args: &[&[u8]]| request(&mut socket, RespVersion::Resp2, args);
@@ -265,7 +265,7 @@ fn search_budget_follows_config_and_releases_failed_and_dropped_indexes() {
 
 #[test]
 fn hnsw_search_window_defaults_and_explicit_override() {
-    use super::{RespVersion, vector_capability::request};
+    use super::{RespVersion, request};
     let server = Server::start(None);
     let mut s = server.connect();
     for (name, expected) in [("implicit", 256), ("explicit", 10)] {
@@ -302,7 +302,7 @@ fn hnsw_search_window_defaults_and_explicit_override() {
 
 #[test]
 fn graph_field_keeps_filters_and_replacements_across_reload() {
-    use super::{RespVersion, vector_capability::request};
+    use super::{RespVersion, request};
     let dir = Directory::new();
     let query = 0f32.to_le_bytes();
     let nearest = &[
@@ -443,7 +443,7 @@ fn shared_queries_observe_committed_changes_aliases_and_drop() {
 
 #[test]
 fn hash_vector_posting_tracks_staged_changes_moves_and_reopen() {
-    use super::{RespVersion, vector_capability::request};
+    use super::{RespVersion, request};
     let dir = Directory::new();
     let zero = [0; 64];
     let far = [1f32.to_le_bytes(); 16].concat();
@@ -529,7 +529,7 @@ fn hash_vector_posting_tracks_staged_changes_moves_and_reopen() {
 
 #[test]
 fn tag_pages_keep_rank_counts_and_document_order() {
-    use super::{RespVersion, vector_capability::request};
+    use super::{RespVersion, request};
     let server = Server::start(None);
     let mut socket = server.connect();
     let mut send = |args: &[&[u8]]| request(&mut socket, RespVersion::Resp2, args);

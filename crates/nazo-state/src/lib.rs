@@ -66,8 +66,8 @@ mod durable;
 mod journal;
 #[cfg(feature = "persistence")]
 pub use durable::{
-    DurablePreparedRead, DurableStore, OrderedBatch, PersistentStore, PublishFirstStore,
-    WritePreparedRead, WriteStore, WrittenPrefix,
+    DurablePreparedRead, DurableStore, OrderedBatch, PersistentStore, WritePreparedRead,
+    WriteStore, WrittenPrefix,
 };
 
 #[cfg(feature = "fixed-clock")]

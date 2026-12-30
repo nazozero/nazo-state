@@ -130,6 +130,29 @@ def run(binary, root, stack):
     for _ in range(16):
         assert slow.read() == ["$", value.hex()]
     assert slow.read() == OK
+    # Fill the send queue before a locally committed SET, GET and QUIT.
+    # On Linux loopback, 43 preceding replies can put the final TLS record
+    # across the send limit. Other socket sizes must also deliver a clean close.
+    buffered = start(root / "buffered", "--appendfsync", "everysec", "--ack-after-write", "yes")
+    tail = b"x" * 60000
+    writer = peer(buffered)
+    assert writer.request("SET", "tail", tail) == OK
+    closing_peer = peer(buffered)
+    closing_peer.sock.suppress_ragged_eofs = False
+    closing_peer.sock.sendall(b"GET tail\r\n" * 43 + b"SET k 1\r\nGET tail\r\nQUIT\r\n")
+    time.sleep(.05)
+    for _ in range(43):
+        assert closing_peer.read() == ["$", tail.hex()]
+    assert closing_peer.read() == OK
+    assert closing_peer.read() == ["$", tail.hex()]
+    assert closing_peer.read() == OK
+    assert closing_peer.reader.read(1) == b""
+    # close_notify can arrive in the same TCP read as the short last record.
+    # No TCP FIN or application reply will wake the reactor a second time.
+    silent = peer(buffered)
+    silent.sock.sendall(b"CLIENT REPLY OFF\r\nSET marker " + b"x" * 32768 + b"\r\n")
+    silent.sock.unwrap().close()
+    assert writer.request("STRLEN", "marker") == [":", "32768"]
     assert primary.request("HELLO", 3)[0] == "%"
     primary.sock.sendall(b"*1\r\n$4\r\nPING\r\n" * 2048)
     for _ in range(2048):

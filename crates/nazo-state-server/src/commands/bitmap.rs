@@ -225,30 +225,7 @@ pub(super) fn run<E: Engine>(
             return Ok(true);
         }
         let op = a.at(1).to_ascii_uppercase();
-        if ![
-            b"AND".as_slice(),
-            b"OR",
-            b"XOR",
-            b"NOT",
-            b"DIFF",
-            b"DIFF1",
-            b"ANDOR",
-            b"ONE",
-        ]
-        .contains(&op.as_slice())
-        {
-            return Err(invalid("ERR syntax error"));
-        }
-        if op == b"NOT" && n != 4 {
-            return Err(invalid(
-                "ERR BITOP NOT must be called with a single source key.",
-            ));
-        }
-        if matches!(op.as_slice(), b"DIFF" | b"DIFF1" | b"ANDOR") && n < 5 {
-            return Err(invalid(
-                "ERR BITOP operation requires at least two source keys.",
-            ));
-        }
+        nazo_state::native::validate_bitmap_operation(&op, n - 3)?;
         let source: Vec<_> = a.tail(3).collect();
         let mut keys = source.clone();
         keys.push(a.at(2));

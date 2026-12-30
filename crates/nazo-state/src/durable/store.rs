@@ -1,4 +1,4 @@
-//! Embedded storage handles and written prefixes. The TCP publication policy lives in `publish_first`.
+//! Embedded storage handles and written prefixes.
 
 use super::Journal;
 #[cfg(feature = "fixed-clock")]
@@ -63,10 +63,10 @@ pub struct PersistentPreparedRead<'a, const SYNC: bool> {
 }
 impl<const SYNC: bool> PersistentPreparedRead<'_, SYNC> {
     pub fn read<R>(&self, f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-        healthy(self.journal)?;
+        self.journal.healthy()?;
         let mut pending = Some(f);
         self.prepared.read(|value| {
-            healthy(self.journal)?;
+            self.journal.healthy()?;
             Ok(pending.take().unwrap()(value))
         })
     }
@@ -132,13 +132,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         Self::open_with_shards(path, crate::default_shard_count())
     }
     pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
-        Self::open_default(path.as_ref(), shards, true)
-    }
-    pub(super) fn open_default(
-        path: &Path,
-        shards: usize,
-        allow_overlap: bool,
-    ) -> io::Result<Self> {
         #[cfg(feature = "fixed-clock")]
         let clock = crate::FixedClock::shared();
         #[cfg(feature = "fixed-clock")]
@@ -146,11 +139,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(not(feature = "fixed-clock"))]
         let (wall, mono) = (SystemTime::now(), Instant::now());
         Self::open_at(
-            path,
+            path.as_ref(),
             shards,
             wall,
             mono,
-            allow_overlap,
             #[cfg(feature = "fixed-clock")]
             Some(clock),
         )
@@ -162,14 +154,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         clock: crate::FixedClock,
     ) -> io::Result<Self> {
         let (wall, mono) = clock.sample().ok_or_else(|| invalid("clock range"))?;
-        Self::open_at(path.as_ref(), shards, wall, mono, true, Some(clock))
+        Self::open_at(path.as_ref(), shards, wall, mono, Some(clock))
     }
     pub(super) fn open_at(
         path: &Path,
         shards: usize,
         wall: SystemTime,
         mono: Instant,
-        allow_overlap: bool,
         #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
     ) -> io::Result<Self> {
         let mut inner = ByteStore::new(shards);
@@ -178,9 +169,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let (path, lock) = crate::journal::lock_directory(path)?;
         let raw = Journal::open_locked(path, lock, |file| replay.ordinary(file))?;
         #[cfg(target_os = "linux")]
-        let overlap = allow_overlap && SYNC && !raw.memory_filesystem();
-        #[cfg(not(target_os = "linux"))]
-        let _ = allow_overlap;
+        let overlap = SYNC && !raw.memory_filesystem();
         let journal = Committer::new(raw);
         inner.mark_native_expiry_rebuild();
         #[cfg(feature = "search")]
@@ -202,7 +191,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.inner.last_vector_restore_used_graph()
     }
     pub(super) fn healthy(&self) -> io::Result<()> {
-        healthy(&self.journal)
+        self.journal.healthy()
     }
     pub(crate) fn native_expiry_note(&self, key: &[u8]) {
         self.inner.note_subexpiry(key);
@@ -309,7 +298,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         key: &[u8],
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
-        self.read_entry_at(key, Instant::now(), read)
+        self.healthy()?;
+        self.inner.read_entry(key, |entry| {
+            self.healthy()?;
+            Ok(read(entry))
+        })
     }
     pub fn read_entry_at<R>(
         &self,
@@ -341,11 +334,28 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()?;
         Ok(deadline)
     }
+    /// Inspect a deadline at the command's observation time without touching LRU/LFU.
+    pub fn peek_expiration_at(
+        &self,
+        key: &[u8],
+        now: Instant,
+    ) -> io::Result<Option<Option<Instant>>> {
+        self.healthy()?;
+        let deadline = self.inner.peek_expiration_at(key, now);
+        self.healthy()?;
+        Ok(deadline)
+    }
     pub fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.healthy()?;
         let ttl = self.inner.ttl(key);
         self.healthy()?;
         Ok(ttl)
+    }
+    pub(crate) fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
+        self.healthy()?;
+        let present = self.inner.contains_key(key);
+        self.healthy()?;
+        Ok(present)
     }
     /// Count live keys under the same guards as a multi-key read.
     pub fn count_existing(&self, keys: &[&[u8]]) -> io::Result<usize> {
@@ -444,14 +454,5 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     pub fn resident_len(&self) -> io::Result<usize> {
         self.healthy()?;
         Ok(self.inner.resident_len())
-    }
-}
-fn healthy<const SYNC: bool>(j: &Committer<SYNC>) -> io::Result<()> {
-    if j.is_failed() {
-        Err(io::Error::other(
-            "persistence I/O failed; close and reopen the store",
-        ))
-    } else {
-        Ok(())
     }
 }

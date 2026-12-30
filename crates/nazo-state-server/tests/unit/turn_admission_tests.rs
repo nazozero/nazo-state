@@ -118,7 +118,7 @@ impl<'a> Peer<'a> {
         Self {
             connection,
             reader,
-            delivery: session::Delivery::new(&waiters.channels, waiters),
+            delivery: session::Delivery::new(waiters),
         }
     }
     fn queue(&mut self, bytes: &[u8]) {

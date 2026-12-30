@@ -1,8 +1,5 @@
 use super::*;
-use crate::{
-    ByteStore,
-    native::{Native, NativeBackend},
-};
+use crate::{ByteStore, native::Native};
 
 fn index() -> SearchIndex {
     let store = ByteStore::new(1);
@@ -42,21 +39,7 @@ fn index() -> SearchIndex {
         })
         .collect(),
     };
-    let image = serde_json::to_vec(&(
-        vec![(b"vector-score".to_vec(), &schema)],
-        Vec::<(Vec<u8>, Vec<u8>)>::new(),
-        Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-        1u64,
-    ))
-    .unwrap();
-    store
-        .native_search_scope(|read| {
-            Ok((
-                order::catalog_changes(read, Some(&image), Default::default())?,
-                (),
-            ))
-        })
-        .unwrap();
+    crate::native::search::test_support::install(&store, &schema);
     let native = Native::new(&store);
     for (i, text) in [b"apple".as_slice(), b"apple banana", b"apple banana banana"]
         .into_iter()

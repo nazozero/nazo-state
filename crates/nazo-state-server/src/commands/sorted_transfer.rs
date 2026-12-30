@@ -1,45 +1,47 @@
 use super::{
-    Adapter, Args, Change, Engine, Native, RespVersion, bulk, count, float, int, integer, invalid,
-    io, resp, score, sorted,
+    Adapter, Args, Change, Engine, Native, RespVersion, bulk, count, float, int, invalid, io, resp,
+    sorted,
 };
+use crate::blocking_list::{pop_options, positive, sorted_side, take};
 use nazo_state::native::{ZMoveCondition, ZMoveSelection, encode_sorted_set};
 
-fn positive(raw: &[u8], message: &'static str) -> io::Result<usize> {
-    integer::<i64>(raw)
-        .ok()
-        .filter(|value| *value > 0)
-        .map(super::count_limit)
-        .ok_or_else(|| invalid(message))
+fn parse_error(message: &'static str) -> io::Error {
+    invalid(message.trim_start_matches('-'))
 }
 
-fn reverse(raw: &[u8]) -> io::Result<bool> {
-    if raw.eq_ignore_ascii_case(b"MIN") {
-        Ok(false)
-    } else if raw.eq_ignore_ascii_case(b"MAX") {
-        Ok(true)
-    } else {
-        Err(invalid("ERR syntax error"))
-    }
+pub(super) fn replace(
+    engine: &impl Engine,
+    source: &[u8],
+    target: &[u8],
+    out: &mut Vec<u8>,
+    select: impl for<'a> FnOnce(
+        Option<&'a [u8]>,
+    ) -> io::Result<std::collections::BTreeMap<&'a [u8], f64>>,
+) -> io::Result<()> {
+    let mut keys = [source, target];
+    keys.sort_unstable();
+    let keys = &keys[..if source == target { 1 } else { 2 }];
+    let source_index = usize::from(source > target);
+    let target_index = usize::from(target > source);
+    let size = engine.indexed_commit(keys, |entries| {
+        let rows = select(entries[source_index].map(|entry| entry.value))?;
+        let size = rows.len();
+        let mut edits: Vec<nazo_state::TransactionEdit> =
+            keys.iter().map(|_| Change::Keep.into()).collect();
+        if size != 0 || entries[target_index].is_some() {
+            edits[target_index] = encode_sorted_set(rows)?.into();
+        }
+        Ok((edits, size))
+    })?;
+    stored(engine, target, size, out);
+    Ok(())
 }
 
-fn take(a: Args<'_>, start: usize, default: usize) -> io::Result<usize> {
-    if a.len() == start {
-        return Ok(default);
+pub(super) fn stored(engine: &impl Engine, target: &[u8], size: usize, out: &mut Vec<u8>) {
+    if size != 0 {
+        engine.list_pushed(target);
     }
-    if a.len() != start + 2 || !a.at(start).eq_ignore_ascii_case(b"COUNT") {
-        return Err(invalid("ERR syntax error"));
-    }
-    positive(a.at(start + 1), "ERR count should be greater than 0")
-}
-
-fn bound(raw: &[u8]) -> io::Result<(f64, bool)> {
-    let (raw, exclusive) = raw
-        .strip_prefix(b"(")
-        .map_or((raw, false), |raw| (raw, true));
-    Ok((
-        score(raw).map_err(|_| invalid("ERR min or max is not a float"))?,
-        exclusive,
-    ))
+    int(out, size as i64);
 }
 
 fn pairs(out: &mut Vec<u8>, members: &[(Vec<u8>, f64)], ver: RespVersion) {
@@ -58,56 +60,25 @@ pub(super) fn run(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
-    let minimum = match name {
-        b"ZRANGESTORE" => 5,
-        b"ZMOVE" | b"ZMPOP" => 4,
-        b"ZMOVEMEMBER" => 6,
-        _ => return Ok(false),
-    };
-    if a.len() < minimum {
+    if !super::metadata::accepts_arity(name, a.len()) {
         resp::wrong_arity(out, name);
         return Ok(true);
     }
     let db = Native::new(Adapter(engine));
     if name == b"ZRANGESTORE" {
         let selection = sorted::RangeSelection::parse(name, a, 3, true)?;
-        let mut keys = vec![a.at(1), a.at(2)];
-        keys.sort_unstable();
-        keys.dedup();
-        let source = keys.binary_search(&a.at(2)).unwrap();
-        let target = keys.binary_search(&a.at(1)).unwrap();
-        let size = engine.indexed_commit(&keys, |entries| {
-            let rows = selection.rows(entries[source].map(|entry| entry.value))?;
-            let size = rows.len();
-            let mut edits: Vec<nazo_state::TransactionEdit> =
-                keys.iter().map(|_| Change::Keep.into()).collect();
-            if size != 0 || entries[target].is_some() {
-                edits[target] = encode_sorted_set(rows.into_iter().collect())?.into();
-            }
-            Ok((edits, size))
+        replace(engine, a.at(2), a.at(1), out, |value| {
+            Ok(selection.rows(value)?.into_iter().collect())
         })?;
-        if size != 0 {
-            engine.list_pushed(a.at(1));
-        }
-        int(out, size as i64);
         return Ok(true);
     }
     if name == b"ZMPOP" {
-        let number = positive(a.at(1), "ERR numkeys should be greater than 0")?;
-        if number >= a.len() - 2 {
-            return Err(invalid("ERR syntax error"));
-        }
-        let max = reverse(a.at(number + 2))?;
-        let count = take(a, number + 3, 1)?;
+        let (number, max, count) = pop_options(a, 1, true).map_err(parse_error)?;
         let source: Vec<_> = a.tail(2).take(number).collect();
         if let Some((key, members)) = db.zmpop(&source, count, max)? {
             count_reply(out, &key, &members, ver);
         } else {
-            out.extend_from_slice(if ver == RespVersion::Resp2 {
-                b"*-1\r\n"
-            } else {
-                resp::nil(ver)
-            });
+            out.extend_from_slice(resp::nil_array(ver));
         }
         return Ok(true);
     }
@@ -120,14 +91,14 @@ pub(super) fn run(
                 return Ok(true);
             }
             ZMoveSelection::Score {
-                lower: bound(a.at(4))?,
-                upper: bound(a.at(5))?,
-                count: take(a, 6, usize::MAX)?,
+                lower: sorted::score_bound(a.at(4))?,
+                upper: sorted::score_bound(a.at(5))?,
+                count: take(a, 6, usize::MAX).map_err(parse_error)?,
             }
         } else {
             ZMoveSelection::Rank {
-                reverse: reverse(a.at(3))?,
-                count: take(a, 4, 1)?,
+                reverse: sorted_side(a.at(3)).map_err(parse_error)?,
+                count: take(a, 4, 1).map_err(parse_error)?,
             }
         }
     } else {
@@ -141,7 +112,8 @@ pub(super) fn run(
             } else if token.eq_ignore_ascii_case(b"XX") && !xx {
                 xx = true;
             } else if token.eq_ignore_ascii_case(b"MEMBERS") && !seen && i < a.len() {
-                let number = positive(a.at(i), "ERR Number of members must be a positive integer")?;
+                let number = positive(a.at(i), "ERR Number of members must be a positive integer")
+                    .map_err(invalid)?;
                 i += 1;
                 if number > a.len() - i {
                     return Err(invalid(
@@ -174,11 +146,7 @@ pub(super) fn run(
     };
     let moved = db.zmove(a.at(1), a.at(2), selection, condition)?;
     if moved.is_empty() {
-        out.extend_from_slice(if ver == RespVersion::Resp2 {
-            b"*-1\r\n"
-        } else {
-            resp::nil(ver)
-        });
+        out.extend_from_slice(resp::nil_array(ver));
     } else {
         pairs(out, &moved, ver);
         engine.list_pushed(a.at(2));

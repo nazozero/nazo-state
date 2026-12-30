@@ -18,6 +18,27 @@ enum SlowOutcome {
     },
 }
 
+impl TurnState<'_> {
+    #[inline]
+    fn context<'a>(
+        &'a self,
+        waiters: &'a session::Waiters,
+        last_cmd_id: &'a mut u16,
+    ) -> session::unified::UnifiedCtx<'a> {
+        session::unified::UnifiedCtx {
+            waiters,
+            cpu: None,
+            last_cmd_id,
+            shard: self.shard,
+            turn_cpu: self.cpu,
+            tsc_ready: self.tsc_ready,
+            ticks_2us: self.ticks_2us,
+            membarrier: self.membarrier,
+            embedded_tick: None,
+        }
+    }
+}
+
 impl<S: Channel> Connection<S>
 where
     for<'a> &'a S: Write,
@@ -58,7 +79,7 @@ where
             if self.closing && self.tx.is_empty() {
                 return Ok(false);
             }
-            if tls.buffered() {
+            if tls.read_ready() {
                 events | native_io::READ
             } else {
                 events
@@ -130,9 +151,7 @@ where
                 .as_deref()
                 .is_some_and(session::Blocked::postponed);
             if !completed_deferred && !self.session.poll_wait(db, delivery.waiters, &mut self.tx)? {
-                if let Some(at) = self.session.wait_deadline() {
-                    delivery.deadlines.insert((at, slot));
-                }
+                self.register_wait_deadline(delivery, slot);
                 return Ok(true);
             }
             if !paused && !completed_deferred {
@@ -293,17 +312,7 @@ where
                             .iter()
                             .map(|&((ks, ke), (vs, ve), _)| (&self.rx[ks..ke], &self.rx[vs..ve]))
                             .collect();
-                        let mut ctx = session::unified::UnifiedCtx {
-                            waiters: delivery.waiters,
-                            cpu: None,
-                            last_cmd_id: &mut self.last_cmd_id,
-                            shard: turn.shard,
-                            turn_cpu: turn.cpu,
-                            tsc_ready: turn.tsc_ready,
-                            ticks_2us: turn.ticks_2us,
-                            membarrier: turn.membarrier,
-                            embedded_tick: None,
-                        };
+                        let mut ctx = turn.context(delivery.waiters, &mut self.last_cmd_id);
                         let res =
                             self.session
                                 .try_execute_set_batch(db, &pairs, &mut self.tx, &mut ctx);
@@ -349,17 +358,7 @@ where
                 let mut quit = false;
                 let direct_allowed = !E::MAY_BLOCK && trailing;
                 let executed = {
-                    let mut ctx = session::unified::UnifiedCtx {
-                        waiters: delivery.waiters,
-                        cpu: None,
-                        last_cmd_id: &mut self.last_cmd_id,
-                        shard: turn.shard,
-                        turn_cpu: turn.cpu,
-                        tsc_ready: turn.tsc_ready,
-                        ticks_2us: turn.ticks_2us,
-                        membarrier: turn.membarrier,
-                        embedded_tick: None,
-                    };
+                    let mut ctx = turn.context(delivery.waiters, &mut self.last_cmd_id);
                     let res = self.session.try_execute_unified::<true, _>(
                         db,
                         args,
@@ -424,7 +423,7 @@ where
                     }
                     #[cfg(feature = "lua")]
                     let deferred = if self.session.wait.is_some() {
-                        self.session.register_wait(args, delivery, slot)?;
+                        self.session.register_wait(delivery, slot)?;
                         self.buffered = false;
                         Some(SlowOutcome::Break)
                     } else if script_requested || contended {
@@ -480,6 +479,9 @@ where
                             poller,
                         )?,
                     };
+                    // Only TCP waiters use the reactor timer queue. In-process
+                    // callers sleep directly until the session's deadline.
+                    self.register_wait_deadline(delivery, slot);
                     match outcome {
                         SlowOutcome::Continue => {
                             self.decoder.consumed(end);
@@ -666,11 +668,8 @@ where
             {
                 session.restore_asking(asking);
             }
-            if let Some(at) = pause.deadline() {
-                delivery.deadlines.insert((at, slot));
-            }
             session.wait = Some(Box::new(session::Blocked::ClientPause(pause)));
-            session.register_wait(args, delivery, slot)?;
+            session.register_wait(delivery, slot)?;
             *buffered = false;
             return Ok(SlowOutcome::Break);
         }
@@ -863,7 +862,7 @@ where
         // Avoid taking native/history locks while a deferred turn is preparing.
         if let Some(barrier) = waiters.deferred.active_barrier(waiters) {
             session.wait = Some(Box::new(session::Blocked::DeferredBarrier(barrier)));
-            session.register_wait(args, delivery, slot)?;
+            session.register_wait(delivery, slot)?;
             *buffered = false;
             return Ok(SlowOutcome::Break);
         }
@@ -900,10 +899,9 @@ where
         && session.may_write(args)
     {
         let pause = cluster.wait();
-        delivery.deadlines.insert((pause.deadline(), slot));
         session.wait = Some(Box::new(session::Blocked::Pause(pause)));
         session.restore_asking(asking);
-        session.register_wait(args, delivery, slot)?;
+        session.register_wait(delivery, slot)?;
         *buffered = false;
         return Ok(SlowOutcome::Break);
     }
@@ -944,9 +942,7 @@ where
         borrowed_reply,
         ..
     } = wire;
-    if session.wait.is_some() {
-        session.register_wait(args, delivery, slot)?;
-    } else {
+    if session.wait.is_none() {
         session.finish_command(tx, response_start);
     }
     Ok(SlowOutcome::Executed {
@@ -969,8 +965,7 @@ pub(crate) fn execute_deferred(
     notify: std::sync::Arc<session::Wake>,
     slot: usize,
 ) -> io::Result<(Vec<u8>, bool)> {
-    let mut delivery =
-        session::Delivery::new(&waiters.channels, waiters).with_subscription_target(notify, slot);
+    let mut delivery = session::Delivery::new(waiters).with_subscription_target(notify, slot);
     let mut out = Vec::new();
     let mut release_tx = false;
     let mut buffered = false;

@@ -7,6 +7,21 @@ pub struct CountMin<'a> {
     cells: Cow<'a, [u8]>,
 }
 impl<'a> CountMin<'a> {
+    fn bytes(width: u32, depth: u32, cell_size: u32) -> io::Result<usize> {
+        if width == 0 || depth == 0 {
+            return Err(invalid("CMS: invalid width/depth"));
+        }
+        if ![1, 2, 4, 8].contains(&cell_size) {
+            return Err(invalid("CMS: CELL_SIZE must be 1, 2, 4 or 8"));
+        }
+        (width as usize)
+            .checked_mul(depth as usize)
+            .and_then(|n| n.checked_mul(cell_size as usize))
+            .ok_or_else(|| invalid("CMS: allocation failed"))
+    }
+    fn cell_max(&self) -> u64 {
+        u64::MAX >> (64 - 8 * self.cell_size)
+    }
     /// Reconstruct the sketch's counters without rehashing observations or
     /// allocating a second, initially empty counter matrix.
     pub fn from_parts(
@@ -16,13 +31,7 @@ impl<'a> CountMin<'a> {
         count: u64,
         cells: Cow<'a, [u8]>,
     ) -> io::Result<Self> {
-        let size = (width as usize)
-            .checked_mul(depth as usize)
-            .and_then(|n| n.checked_mul(cell_size as usize));
-        if width == 0
-            || depth == 0
-            || ![1, 2, 4, 8].contains(&cell_size)
-            || size != Some(cells.len())
+        if Self::bytes(width, depth, cell_size).ok() != Some(cells.len())
             || count > i64::MAX as u64
             || cell_size == 8
                 && cells
@@ -45,16 +54,7 @@ impl<'a> CountMin<'a> {
         &self.cells
     }
     pub fn new(width: u32, depth: u32, cell_size: u32) -> io::Result<Self> {
-        if width == 0 || depth == 0 {
-            return Err(invalid("CMS: invalid width/depth"));
-        }
-        if ![1, 2, 4, 8].contains(&cell_size) {
-            return Err(invalid("CMS: CELL_SIZE must be 1, 2, 4 or 8"));
-        }
-        let n = (width as usize)
-            .checked_mul(depth as usize)
-            .and_then(|n| n.checked_mul(cell_size as usize))
-            .ok_or_else(|| invalid("CMS: allocation failed"))?;
+        let n = Self::bytes(width, depth, cell_size)?;
         Ok(Self {
             width,
             depth,
@@ -82,27 +82,8 @@ impl<'a> CountMin<'a> {
         self.indexes(item).map(|i| self.cell(i)).min().unwrap_or(0)
     }
     pub fn increment(&mut self, item: &[u8], delta: i64) -> io::Result<u64> {
-        let target = self
-            .count
-            .checked_add_signed(delta)
-            .filter(|n| *n <= i64::MAX as u64)
-            .ok_or_else(|| {
-                invalid(if delta >= 0 {
-                    "CMS: INCRBY overflow"
-                } else {
-                    "CMS: INCRBY underflow"
-                })
-            })?;
-        let max = if self.cell_size == 8 {
-            u64::MAX
-        } else {
-            (1u64 << (8 * self.cell_size)) - 1
-        };
-
-        let mut minimum = u64::MAX;
-        for i in self.indexes(item) {
-            let v = self
-                .cell(i)
+        let checked = |value: u64, max| {
+            value
                 .checked_add_signed(delta)
                 .filter(|n| *n <= max)
                 .ok_or_else(|| {
@@ -111,8 +92,13 @@ impl<'a> CountMin<'a> {
                     } else {
                         "CMS: INCRBY underflow"
                     })
-                })?;
-            minimum = minimum.min(v);
+                })
+        };
+        let target = checked(self.count, i64::MAX as u64)?;
+        let max = self.cell_max();
+        let mut minimum = u64::MAX;
+        for i in self.indexes(item) {
+            minimum = minimum.min(checked(self.cell(i), max)?);
         }
         for i in self.indexes(item) {
             self.set(i, self.cell(i).wrapping_add_signed(delta));
@@ -121,6 +107,10 @@ impl<'a> CountMin<'a> {
         Ok(minimum)
     }
     pub fn merge(&mut self, sources: &[(&Self, i64)]) -> io::Result<()> {
+        *self = self.merged(sources)?;
+        Ok(())
+    }
+    pub(super) fn merged(&self, sources: &[(&Self, i64)]) -> io::Result<Self> {
         if sources
             .iter()
             .any(|(s, _)| s.width != self.width || s.depth != self.depth)
@@ -137,22 +127,21 @@ impl<'a> CountMin<'a> {
             u64::try_from(sum).map_err(|_| invalid("CMS: underflow"))
         };
         let count = weighted(None)?;
-        let max = if self.cell_size == 8 {
-            u64::MAX
-        } else {
-            (1u64 << (8 * self.cell_size)) - 1
-        };
-        let cells = (0..self.width as usize * self.depth as usize)
-            .map(|i| weighted(Some(i)))
-            .collect::<io::Result<Vec<_>>>()?;
-        if count > i64::MAX as u64 || cells.iter().any(|v| *v > max) {
+        let max = self.cell_max();
+        let mut result = Self::new(self.width, self.depth, self.cell_size)?;
+        let size = self.cell_size as usize;
+        let mut overflow = count > i64::MAX as u64;
+        for (i, cell) in result.cells.to_mut().chunks_exact_mut(size).enumerate() {
+            let value = weighted(Some(i))?;
+            // Arithmetic errors in later cells take precedence over width overflow.
+            overflow |= value > max;
+            cell.copy_from_slice(&value.to_le_bytes()[..size]);
+        }
+        if overflow {
             return Err(invalid("CMS: overflow"));
         }
-        self.count = count;
-        for (i, value) in cells.into_iter().enumerate() {
-            self.set(i, value);
-        }
-        Ok(())
+        result.count = count;
+        Ok(result)
     }
     pub(super) fn encode(&self, out: &mut Vec<u8>) -> io::Result<()> {
         for n in [self.width, self.depth, self.cell_size] {
@@ -167,14 +156,7 @@ impl<'a> CountMin<'a> {
         let cell_size = rd.u32()?;
         let count = rd.u64()?;
         let cells = Cow::Borrowed(rd.bytes()?);
-        if width == 0
-            || depth == 0
-            || ![1, 2, 4, 8].contains(&cell_size)
-            || (width as usize)
-                .checked_mul(depth as usize)
-                .and_then(|n| n.checked_mul(cell_size as usize))
-                != Some(cells.len())
-        {
+        if Self::bytes(width, depth, cell_size).ok() != Some(cells.len()) {
             return Err(corrupt());
         }
         Ok(Self {

@@ -3,7 +3,6 @@ use js_sys::Uint8Array;
 use nazo_state::{BrowserWal, native::Native};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use wasm_bindgen::prelude::*;
-use web_time::{Duration, Instant};
 
 #[wasm_bindgen]
 extern "C" {
@@ -76,11 +75,7 @@ impl WalStore {
     }
     #[wasm_bindgen(js_name = set)]
     pub fn put(&self, key: &[u8], value: &[u8], ttl_ms: Option<u32>) -> Result<(), JsError> {
-        self.0.put(
-            key,
-            value,
-            ttl_ms.map(|ms| Instant::now() + Duration::from_millis(ms.into())),
-        )?;
+        self.0.put(key, value, super::deadline(ttl_ms))?;
         Ok(())
     }
     pub fn get(&self, key: &[u8]) -> Result<Option<Uint8Array>, JsError> {

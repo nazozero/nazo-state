@@ -63,10 +63,20 @@ pub(super) fn remove(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Re
     Ok(())
 }
 pub(super) fn set(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
-    let (names, index) = unique(a.tail(1).step_by(2));
-    let mut pairs: Vec<_> = names.into_iter().map(|name| (name, &[][..])).collect();
+    let mut slots = HashMap::new();
+    let mut pairs = Vec::new();
     for i in (1..a.len()).step_by(2) {
-        pairs[index[a.at(i)]].1 = a.at(i + 1);
+        let pair = (a.at(i), a.at(i + 1));
+        match slots.entry(pair.0) {
+            std::collections::hash_map::Entry::Vacant(slot) => {
+                slot.insert(pairs.len());
+                pairs.push(pair);
+            }
+            std::collections::hash_map::Entry::Occupied(slot) => pairs[*slot.get()] = pair,
+        }
+    }
+    if pairs.len() > nazo_state::MAX_WRITE_KEYS {
+        pairs.sort_unstable_by_key(|pair| pair.0);
     }
     Native::new(crate::commands::Adapter(db)).mset(&pairs)?;
     out.extend_from_slice(OK);

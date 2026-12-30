@@ -1,11 +1,15 @@
 use super::{
     Id, Native, NativeBackend, Pack, StreamFieldsRef, StreamMeta, StreamProducerInfo,
     StreamRecords, display, first_id,
-    groups::{
-        Group, Pending, decode_count, estimate_entries_with_first, missing, open_directory, split,
-    },
+    groups::{Group, Pending, decode_count, estimate_entries_with_first, missing, open_directory},
     idempotency, invalid, io, nodes, open,
 };
+
+fn stats(data: &[u8]) -> io::Result<((usize, usize), StreamProducerInfo)> {
+    let (base, registry) = nodes::split(data)?;
+    let nodes = nodes::stats(nodes::split(base)?.1)?;
+    Ok((nodes, idempotency::Registry::decode(registry)?.info()))
+}
 
 pub struct StreamInfo<'a> {
     pub nodes: (usize, usize),
@@ -42,7 +46,12 @@ impl<B: NativeBackend> Native<B> {
         render: impl FnOnce(StreamInfo<'_>) -> io::Result<T>,
     ) -> io::Result<T> {
         self.0.native_read(key, |v| {
-            let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
+            let super::Opened {
+                meta,
+                records,
+                groups: mut dir,
+                ..
+            } = open(Some(v.ok_or_else(no_key)?))?;
             let first = StreamRecords::seek(
                 records,
                 ((0, 0), false),
@@ -52,15 +61,12 @@ impl<B: NativeBackend> Native<B> {
             .next()
             .transpose()?;
             let last = StreamRecords::last(records)?.next().transpose()?;
-            let mut dir = split(v)?.1;
             let groups = if dir.is_empty() {
                 0
             } else {
                 decode_count(&mut dir)?
             };
-            let (base, registry) = nodes::split(records.data)?;
-            let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer = idempotency::Registry::decode(registry)?.info();
+            let (node_info, producer) = stats(records.data)?;
             render(StreamInfo {
                 nodes: node_info,
                 producer,
@@ -81,8 +87,13 @@ impl<B: NativeBackend> Native<B> {
         mut render: impl FnMut(StreamGroupInfo<'_>) -> io::Result<()>,
     ) -> io::Result<usize> {
         self.0.native_read(key, |v| {
-            let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
-            let groups = open_directory(split(v)?.1)?;
+            let super::Opened {
+                meta,
+                records,
+                groups,
+                ..
+            } = open(Some(v.ok_or_else(no_key)?))?;
+            let groups = open_directory(groups)?;
             for (name, state) in &groups {
                 let lag = lag(meta, records, state.last, state.entries_read)?;
                 render(StreamGroupInfo {
@@ -105,8 +116,8 @@ impl<B: NativeBackend> Native<B> {
         mut render: impl FnMut(StreamConsumerInfo<'_>) -> io::Result<()>,
     ) -> io::Result<usize> {
         self.0.native_read(key, |v| {
-            open(Some(v.ok_or_else(no_key)?))?;
-            let groups = open_directory(split(v)?.1)?;
+            let image = open(Some(v.ok_or_else(no_key)?))?;
+            let groups = open_directory(image.groups)?;
             let state = groups
                 .get(group)
                 .ok_or_else(|| missing(key, group, "XGROUP"))?;
@@ -292,18 +303,21 @@ impl<B: NativeBackend> Native<B> {
         render: impl FnOnce(StreamFullInfo<'_, '_>) -> io::Result<T>,
     ) -> io::Result<T> {
         self.0.native_read(key, |v| {
-            let (meta, records) = open(Some(v.ok_or_else(no_key)?))?;
+            let super::Opened {
+                meta,
+                records,
+                groups,
+                ..
+            } = open(Some(v.ok_or_else(no_key)?))?;
             let first = first_id(records)?;
-            let directory = open_directory(split(v)?.1)?;
+            let directory = open_directory(groups)?;
             let view = StreamRecords::seek(
                 records,
                 ((0, 0), false),
                 ((u64::MAX, u64::MAX), false),
                 Some(count),
             )?;
-            let (base, registry) = nodes::split(records.data)?;
-            let node_info = nodes::stats(nodes::split(base)?.1)?;
-            let producer = idempotency::Registry::decode(registry)?.info();
+            let (node_info, producer) = stats(records.data)?;
             render(StreamFullInfo {
                 nodes: node_info,
                 producer,

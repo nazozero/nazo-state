@@ -44,3 +44,7 @@ pub(super) fn raw_socket(s: &impl std::os::fd::AsRawFd) -> RawSocket {
 pub(super) fn raw_socket(s: &impl std::os::windows::io::AsRawSocket) -> RawSocket {
     s.as_raw_socket()
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/native_io/portable.rs"]
+mod tests;

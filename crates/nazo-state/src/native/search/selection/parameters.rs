@@ -2,15 +2,16 @@
 //! Keep source validation separate from binding so a later syntax error can
 //! precede a missing parameter, as it does for an entirely parsed query.
 use super::{Term, TermKind, TermSource, invalid, lexer};
-use crate::native::search::QueryParameters;
+use crate::native::{c_string, search::QueryParameters};
 use std::io;
 
-pub(super) fn get<'a>(
+pub(super) fn text<'a>(
     parameters: Option<&QueryParameters<'a>>,
     name: &[u8],
 ) -> io::Result<&'a [u8]> {
     parameters
         .and_then(|parameters| parameters.get(name).copied())
+        .map(c_string)
         .ok_or_else(|| {
             invalid(format!(
                 "SEARCH_PARAM_NOT_FOUND Parameter not found `{}`",
@@ -19,17 +20,13 @@ pub(super) fn get<'a>(
         })
 }
 
-pub(super) fn string(raw: &[u8]) -> &[u8] {
-    &raw[..raw.iter().position(|byte| *byte == 0).unwrap_or(raw.len())]
-}
-
 pub(super) fn term<'a>(
     mut term: Term<'a>,
     parameters: Option<&QueryParameters<'a>>,
     tag: bool,
 ) -> io::Result<Term<'a>> {
     if matches!(term.source, TermSource::Parameter) {
-        term.raw = string(get(parameters, term.raw)?);
+        term.raw = text(parameters, term.raw)?;
         term.source = if term.kind == TermKind::Glob {
             TermSource::Wildcard
         } else if !tag && term.kind == TermKind::Word && number(term.raw).is_some() {
@@ -78,7 +75,7 @@ impl<'a> Number<'a> {
         match self {
             Self::Literal(value) => Ok(value),
             Self::Parameter { name, negative } => {
-                let raw = string(get(parameters, name)?);
+                let raw = text(parameters, name)?;
                 let value = number(raw).ok_or_else(|| {
                     invalid(format!(
                         "SEARCH_NUMERIC_VALUE_INVALID Invalid numeric value ({}) for parameter `{}`",
@@ -99,7 +96,7 @@ impl<'a> Number<'a> {
         match self {
             Self::Literal(value) => Ok(value),
             Self::Parameter { name, negative } => {
-                let raw = string(get(parameters, name)?);
+                let raw = text(parameters, name)?;
                 // Range binding uses the range reader, whose accepted input
                 // differs from a general numeric parameter. An exclusive
                 // marker in its value is consumed, but exclusivity belongs to
@@ -139,7 +136,7 @@ impl<'a> Number<'a> {
 }
 
 fn number(raw: &[u8]) -> Option<f64> {
-    std::str::from_utf8(string(raw).trim_ascii_start())
+    std::str::from_utf8(raw.trim_ascii_start())
         .ok()
         .and_then(|raw| raw.parse::<f64>().ok())
 }

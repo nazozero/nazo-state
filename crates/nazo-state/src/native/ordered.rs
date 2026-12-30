@@ -164,9 +164,8 @@ impl<'a> RawSetCursor<'a> {
 
     #[inline(always)]
     fn read_one(&mut self) -> io::Result<&'a [u8]> {
-        let (hdr, after_hdr) = self.rest.split_first_chunk::<4>().ok_or_else(corrupt)?;
-        let len = u32::from_le_bytes(*hdr) as usize;
-        let (val, next) = after_hdr.split_at_checked(len).ok_or_else(corrupt)?;
+        let mut next = self.rest;
+        let val = packed::take(&mut next)?;
         self.rest = next;
         Ok(val)
     }
@@ -179,10 +178,8 @@ impl<'a> RawSetCursor<'a> {
                 .try_into()
                 .unwrap(),
         )?;
-        let slice = self.base.get(offset..).ok_or_else(corrupt)?;
-        let (hdr, after_hdr) = slice.split_first_chunk::<4>().ok_or_else(corrupt)?;
-        let len = u32::from_le_bytes(*hdr) as usize;
-        let (val, next) = after_hdr.split_at_checked(len).ok_or_else(corrupt)?;
+        let mut next = self.base.get(offset..).ok_or_else(corrupt)?;
+        let val = packed::take(&mut next)?;
         Ok((val, next))
     }
 }
@@ -207,11 +204,13 @@ impl<'a> IntersectionCursor<'a> for RawSetCursor<'a> {
 
     #[inline(always)]
     fn next_item(&mut self) -> io::Result<Option<&'a [u8]>> {
-        self.pos += 1;
-        if self.pos >= self.total {
+        let next = self.pos + 1;
+        if next >= self.total {
+            self.pos = self.total;
             return Ok(None);
         }
         let val = self.read_one()?;
+        self.pos = next;
         self.current = val;
         Ok(Some(val))
     }
@@ -329,16 +328,42 @@ pub(crate) fn intersect<'a>(
     Ok(count)
 }
 
+// An equal-length write can borrow the caller's bytes under the original
+// memory guard. Staged edits must own their redo before the guard is released.
+pub(crate) enum FieldWrite<'a> {
+    Overwrite {
+        value_len: usize,
+        offset: usize,
+        bytes: &'a [u8],
+    },
+    Value(Change<Vec<u8>>),
+}
+
+impl FieldWrite<'_> {
+    pub(super) fn into_edit(self) -> io::Result<crate::ByteEdit> {
+        match self {
+            Self::Overwrite {
+                value_len,
+                offset,
+                bytes,
+            } => Ok(crate::ByteEdit::Patch(crate::BytePatch::single(
+                value_len, offset, bytes,
+            )?)),
+            Self::Value(change) => Ok(change.into()),
+        }
+    }
+}
+
 impl<'a> Ordered<'a> {
     /// A field replacement cannot change ranks. Only offsets after the
     /// replaced value move, and only when the payload size changes.
     #[inline]
-    pub fn replace_value(
+    pub fn replace_value<'v>(
         self,
         raw: &[u8],
         previous: &[u8],
-        value: &[u8],
-    ) -> io::Result<crate::ByteEdit> {
+        value: &'v [u8],
+    ) -> io::Result<FieldWrite<'v>> {
         let start = previous.as_ptr().addr() - raw.as_ptr().addr();
         if value.len() == previous.len() {
             // Publish even an empty field replacement for watchers.
@@ -347,13 +372,14 @@ impl<'a> Ordered<'a> {
             } else {
                 (start, value)
             };
-            return Ok(crate::ByteEdit::Patch(crate::BytePatch::single(
-                raw.len(),
+            return Ok(FieldWrite::Overwrite {
+                value_len: raw.len(),
                 offset,
                 bytes,
-            )?));
+            });
         }
         self.resize_value(raw, start, previous.len(), value)
+            .map(FieldWrite::Value)
     }
     #[inline(never)]
     fn resize_value(
@@ -362,7 +388,7 @@ impl<'a> Ordered<'a> {
         start: usize,
         old: usize,
         value: &[u8],
-    ) -> io::Result<crate::ByteEdit> {
+    ) -> io::Result<Change<Vec<u8>>> {
         let capacity = old
             + if self.slots {
                 raw[start - 5] as usize
@@ -395,7 +421,7 @@ impl<'a> Ordered<'a> {
             }
             slot.copy_from_slice(&((offset - capacity + value.len()) as u64).to_le_bytes());
         }
-        Ok(Change::set(out).into())
+        Ok(Change::set(out))
     }
 
     // Insert or remove a field without decoding and rewriting surviving rows.

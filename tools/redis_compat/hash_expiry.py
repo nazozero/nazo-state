@@ -225,6 +225,19 @@ def cases(version):
     yield ('EXEC',)
 
 
+@contextmanager
+def live_field_setup(key):
+    # A synchronous commit can outlast a short field TTL. WATCH and PEXPIRE
+    # must see the live hash, even when active expiration is running.
+    ttl_ms = 250
+    started = time.monotonic()
+    yield ttl_ms
+    elapsed = time.monotonic() - started
+    if elapsed >= ttl_ms / 1000:
+        raise AssertionError(('setup exceeded field TTL', key, elapsed))
+    time.sleep(ttl_ms / 1000 + .05)
+
+
 def timed(port, version):
     rows = []
     key = f'hfe{version}/timed'
@@ -237,23 +250,15 @@ def timed(port, version):
             watched_key = key + '/watch/' + str(partial)
             q('HSET', watched_key, 'short', 'soon')
             if partial: q('HSET', watched_key, 'long', 'permanent')
-            # Sync and scheduling may outlast a short TTL. A WATCH registered
-            # after deletion must succeed at EXEC, so verify this test actually
-            # watches the live field. Keep active expiration enabled throughout.
-            ttl_ms = 250
-            started = time.monotonic()
-            q('HPEXPIRE', watched_key, ttl_ms, 'FIELDS', 1, 'short')
-            rows.append(watcher.request('WATCH', watched_key))
-            elapsed = time.monotonic() - started
-            if elapsed >= ttl_ms / 1000:
-                raise AssertionError(('WATCH registration exceeded TTL', watched_key, elapsed))
-            time.sleep(ttl_ms / 1000 + .05)
+            with live_field_setup(watched_key) as ttl_ms:
+                q('HPEXPIRE', watched_key, ttl_ms, 'FIELDS', 1, 'short')
+                rows.append(watcher.request('WATCH', watched_key))
             q('HGET', watched_key, 'short')
             rows += [watcher.request('MULTI'), watcher.request('PING'), watcher.request('EXEC')]
         q('HSET', key, 'expired', 1, 'permanent', 2)
-        q('HPEXPIRE', key, 40, 'FIELDS', 1, 'expired')
-        rows.append(watcher.request('WATCH', key))
-        time.sleep(.09)
+        with live_field_setup(key) as ttl_ms:
+            q('HPEXPIRE', key, ttl_ms, 'FIELDS', 1, 'expired')
+            rows.append(watcher.request('WATCH', key))
         q('HMGET', key, 'expired', 'permanent')
         q('HLEN', key)
         q('HEXISTS', key, 'expired')
@@ -262,10 +267,10 @@ def timed(port, version):
         q('HSETNX', key, 'expired', 3)
         q('HGET', key, 'expired')
         rows += [watcher.request('MULTI'), watcher.request('PING'), watcher.request('EXEC')]
-        q('HPEXPIRE', key, 40, 'FIELDS', 2, 'expired', 'permanent')
-        q('PEXPIRE', key, 60000)
-        rows.append(watcher.request('WATCH', key))
-        time.sleep(.09)
+        with live_field_setup(key) as ttl_ms:
+            q('HPEXPIRE', key, ttl_ms, 'FIELDS', 2, 'expired', 'permanent')
+            q('PEXPIRE', key, 60000)
+            rows.append(watcher.request('WATCH', key))
         q('HMGET', key, 'expired', 'permanent')
         for cmd in [('GET', key), ('TYPE', key), ('EXISTS', key), ('HGET', key, 'permanent'),
                     ('HPTTL', key, 'FIELDS', 1, 'permanent'), ('PTTL', key), ('PERSIST', key),
@@ -273,9 +278,9 @@ def timed(port, version):
             q(*cmd)
         rows += [watcher.request('MULTI'), watcher.request('PING'), watcher.request('EXEC')]
         q('DEL', key)
-        q('HSETEX', key, 'PX', 40, 'FIELDS', 1, 'a', 'old')
-        q('PEXPIRE', key, 60000)
-        time.sleep(.09)
+        with live_field_setup(key) as ttl_ms:
+            q('HSETEX', key, 'PX', ttl_ms, 'FIELDS', 1, 'a', 'old')
+            q('PEXPIRE', key, 60000)
         q('HGET', key, 'a')
         q('HSET', key, 'a', 'new')
         q('PTTL', key)

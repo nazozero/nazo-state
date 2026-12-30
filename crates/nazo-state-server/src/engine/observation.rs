@@ -1,5 +1,5 @@
 //! One tracking and replication boundary for wire and native result sinks.
-use super::{Args, Engine, NIL, RespVersion, io};
+use super::{Args, Engine, RespVersion, io};
 
 #[inline]
 pub(crate) fn observe<const CAPTURE: bool, E: Engine>(
@@ -29,9 +29,6 @@ pub(crate) fn observe<const CAPTURE: bool, E: Engine>(
             effects.finish(db, id, args, out.get(start..).unwrap_or_default());
         }
     }
-    if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
-        out.truncate(start);
-        out.extend_from_slice(b"_\r\n");
-    }
+    crate::resp::normalize_nil(out, start, version);
     result
 }

@@ -37,19 +37,8 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     #[cold]
     #[inline(never)]
     pub(in crate::durable) fn online_checkpoint(&self, serialize_publish: bool) -> io::Result<()> {
-        self.online_checkpoint_with_cut(serialize_publish, || Ok(()))
-    }
-
-    #[cold]
-    #[inline(never)]
-    pub(in crate::durable) fn online_checkpoint_with_cut(
-        &self,
-        serialize_publish: bool,
-        cut: impl FnOnce() -> io::Result<()>,
-    ) -> io::Result<()> {
         let mut completed = self.checkpoint.lock();
         self.healthy()?;
-        cut()?;
         let wal = &self.journal;
         let (_, mono) = self.times()?;
         let prefix = wal.written_prefix()?;
@@ -59,6 +48,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return Ok(());
         }
         *completed = None;
+        let mut publish_gate = None;
         let result = (|| -> io::Result<()> {
             let (mut plan, input, mut output) = wal.fixed_plan()?;
             let plan_dir = plan.dir().join(".nazo-fixed");
@@ -77,21 +67,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             // during publish fences them before returning. Background TCP
             // checkpoints (everysec/NZSYNC) and SYNC stores skip this gate so
             // snapshot fsync never stalls periodic sync or foreground ACKs.
-            let retired = {
-                let _publish_gate = serialize_publish.then(|| wal.lock_sync_gate());
-                match plan.publish(end, output) {
-                    Ok(retired) => retired,
-                    Err(error) => {
-                        if !matches!(
-                            error.kind(),
-                            io::ErrorKind::WouldBlock | io::ErrorKind::InvalidData
-                        ) {
-                            wal.fence();
-                        }
-                        return Err(error);
-                    }
-                }
-            };
+            publish_gate = serialize_publish.then(|| wal.lock_sync_gate());
+            let retired = plan.publish(end, output)?;
+            drop(publish_gate.take());
             retired.retire();
             if first_expiry.is_none() || self.fixed_deadline_mapping() {
                 *completed = Some(super::CheckpointCut {
@@ -157,7 +135,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let mut positions = [0; STRIPES];
             for (stripe, pos) in positions.iter_mut().enumerate() {
                 self.inner.snapshot_shard(shard, |table| {
-                    *pos = wal.snapshot_position().wrapping_sub(origin);
+                    *pos = wal.issued() - origin;
                     table.visit_payloads(|key, value, at, flag| {
                         if self.inner.write_route(key).0 as usize & (STRIPES - 1) != stripe {
                             return Ok(());
@@ -178,18 +156,19 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                             deferred_vectors.push((key.to_vec(), nv.clone(), at, flag));
                             return Ok(());
                         }
-                        let value_len = match &value {
-                            crate::byte_memory::SnapshotValue::Bytes(v) => v.len(),
-                            _ => 0,
-                        };
-                        // Variant, two lengths, optional deadline and protection flag.
-                        let need = key.len() + value_len + 48;
-                        if count != 0 && out.buffer.len() + need > BLOCK {
-                            let next = spare.take().unwrap_or_else(|| Vec::with_capacity(BLOCK));
-                            ready.push((count, std::mem::replace(&mut out.buffer, next)));
-                            count = 0;
-                        }
-                        out.row(key, value, at, flag, wall, mono)?;
+                        out.row(key, value, at, flag, (wall, mono), |buffer, size| {
+                            // Variant, two lengths, optional deadline and protection flag.
+                            let need = key.len() + size + 48;
+                            if count != 0 && need > BLOCK.saturating_sub(buffer.len()) {
+                                let next =
+                                    spare.take().unwrap_or_else(|| Vec::with_capacity(BLOCK));
+                                ready.push((count, std::mem::replace(buffer, next)));
+                                count = 0;
+                            }
+                            if need > BLOCK {
+                                buffer.reserve_exact(need);
+                            }
+                        })?;
                         count += 1;
                         Ok(())
                     })
@@ -266,7 +245,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
         drop((out, spare, ready));
         let (end, through, sealed_ticket) = seal()?;
-        let through = through.wrapping_sub(origin);
+        let through = through - origin;
         let torn = journal::scan_frames(&mut reader, begin, end, &mut |r, n, crc, _| {
             frame += 1;
             body.clear();

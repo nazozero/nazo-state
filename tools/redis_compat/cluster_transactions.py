@@ -5,20 +5,18 @@ from compat_support import record_check, run_checks
 from contextlib import ExitStack, closing
 import json
 from pathlib import Path
-import subprocess
 from tempfile import TemporaryDirectory
 import time
 
-from persistence import plain, redis_server
-from streams import server
-from topology import free_port, wait_for
+from cluster_support import create_cluster, primary_ports, wait_for_cluster
+from persistence import plain
 from wire import Connection
 
 
 def check_cluster_protocol(ports, mode, protocol, summary, output):
     with ExitStack() as clients_stack:
         clients = [clients_stack.enter_context(closing(Connection(port, protocol))) for port in ports]
-        wait_for(lambda: all('cluster_state:ok' in plain(c.request('CLUSTER', 'INFO')) for c in clients))
+        wait_for_cluster(clients)
         source, destination = clients[:2]
         own = plain(source.request('CLUSTER', 'MYID'))
 
@@ -39,11 +37,11 @@ def check_cluster_protocol(ports, mode, protocol, summary, output):
             output.flush()
             return reply
 
-        check = partial(record_check, summary, output, mode, protocol)
+        check = partial(record_check, summary, output, mode=mode, protocol=protocol)
 
         def query(label, expected, *command, client=source):
             reply = observe(label, command, client)
-            check(label, reply, expected)
+            check(label, actual=reply, expected=expected)
             return reply
 
         def transaction(label, commands):
@@ -51,27 +49,27 @@ def check_cluster_protocol(ports, mode, protocol, summary, output):
             for command in commands:
                 query(label + '/queue ' + command[0], ['+', 'QUEUED'], *command)
             reply = observe(label + '/EXEC', ('EXEC',))
-            check(label + '/aggregate shape', [reply[0], len(reply[1])], ['*', len(commands)])
+            check(label + '/aggregate shape', actual=[reply[0], len(reply[1])], expected=['*', len(commands)])
             assert reply[0] == '*' and len(reply[1]) == len(commands), reply
             return reply[1]
 
         def metadata(label, frame, cluster=False):
-            check(label + '/text reply type', frame[0], '$' if protocol == 2 else '=')
+            check(label + '/text reply type', actual=frame[0], expected='$' if protocol == 2 else '=')
             fields = dict(line.split(':', 1) for line in plain(frame).splitlines()
                           if ':' in line and not line.startswith('#'))
-            check(label + '/state', fields.get('cluster_state' if cluster else 'role'),
-                  'ok' if cluster else 'master')
+            check(label + '/state', actual=fields.get('cluster_state' if cluster else 'role'),
+                  expected='ok' if cluster else 'master')
             if cluster:
-                check(label + '/full coverage', fields.get('cluster_slots_assigned'), '16384')
+                check(label + '/full coverage', actual=fields.get('cluster_slots_assigned'), expected='16384')
             return fields
 
         # This transaction creates no Cluster Pending object. Its metadata
         # reads must remain available inside an ordinary command scope.
         rows = transaction('read-only metadata', [('CLUSTER', 'MYID'), ('CLUSTER', 'INFO'),
                                                  ('ROLE',), ('INFO', 'replication')])
-        check('read-only metadata/identity', rows[0], ['$', own.encode().hex()])
+        check('read-only metadata/identity', actual=rows[0], expected=['$', own.encode().hex()])
         metadata('read-only metadata/cluster', rows[1], True)
-        check('read-only metadata/primary role', plain(rows[2])[0], 'master')
+        check('read-only metadata/primary role', actual=plain(rows[2])[0], expected='master')
         metadata('read-only metadata/replication', rows[3])
 
         for index in range(100000):
@@ -97,13 +95,13 @@ def check_cluster_protocol(ports, mode, protocol, summary, output):
             ('PUBLISH', channel, payload), ('CONFIG', 'SET', 'shutdown-timeout', 2),
             ('INCR', key), ('GET', key), ('CLUSTER', 'MYID'),
         ])
-        check('write and control/before metadata', rows[:3], [[':', '1'], ['+', 'OK'], ['+', 'OK']])
+        check('write and control/before metadata', actual=rows[:3], expected=[[':', '1'], ['+', 'OK'], ['+', 'OK']])
         metadata('write and control/cluster', rows[3], True)
-        check('write and control/ordered results', rows[4:],
-              [[':', '0'], ['+', 'OK'], [':', '2'], ['$', b'2'.hex()], ['$', own.encode().hex()]])
+        check('write and control/ordered results', actual=rows[4:],
+              expected=[[':', '0'], ['+', 'OK'], [':', '2'], ['$', b'2'.hex()], ['$', own.encode().hex()]])
         message = subscriber.read()
-        check('write and control/remote bus delivery', message,
-              [push, [['$', b'message'.hex()], ['$', channel.encode().hex()], ['$', payload.encode().hex()]]])
+        check('write and control/remote bus delivery', actual=message,
+              expected=[push, [['$', b'message'.hex()], ['$', channel.encode().hex()], ['$', payload.encode().hex()]]])
         query('counter after EXEC', ['$', b'2'.hex()], 'GET', key)
 
         # Ordinary CONFIG batches share ordered execution with slot edits
@@ -113,8 +111,8 @@ def check_cluster_protocol(ports, mode, protocol, summary, output):
             ('CLUSTER', 'SETSLOT', slot, 'STABLE'), ('CONFIG', 'SET', 'shutdown-timeout', 4),
             ('INCR', key), ('CLUSTER', 'MYID'), ('GET', key),
         ])
-        check('configuration with slot control/results', rows,
-              [['+', 'OK'], [':', '3'], ['+', 'OK'], ['+', 'OK'], [':', '4'],
+        check('configuration with slot control/results', actual=rows,
+              expected=[['+', 'OK'], [':', '3'], ['+', 'OK'], ['+', 'OK'], [':', '4'],
                ['$', own.encode().hex()], ['$', b'4'.hex()]])
 
         # WATCH must abort before any staged Cluster/configuration control is applied.
@@ -130,13 +128,13 @@ def check_cluster_protocol(ports, mode, protocol, summary, output):
         fields = metadata('watched routing remains healthy', observe('post-abort INFO', ('CLUSTER', 'INFO')), True)
         assert fields['cluster_slots_assigned'] == '16384'
         nodes_reply = observe('post-abort NODES', ('CLUSTER', 'NODES'))
-        check('watched NODES text reply type', nodes_reply[0], '$' if protocol == 2 else '=')
+        check('watched NODES text reply type', actual=nodes_reply[0], expected='$' if protocol == 2 else '=')
         nodes = plain(nodes_reply)
-        check('watched slot transition absent', f'[{slot}->-' in nodes, False)
+        check('watched slot transition absent', actual=f'[{slot}->-' in nodes, expected=False)
         configuration = plain(observe('post-abort configuration', ('CONFIG', 'GET', 'shutdown-timeout')))
         if isinstance(configuration, list):
             configuration = dict(zip(configuration[::2], configuration[1::2], strict=True))
-        check('watched configuration preserved', configuration, {'shutdown-timeout': '4'})
+        check('watched configuration preserved', actual=configuration, expected={'shutdown-timeout': '4'})
 
 
 def run(args, output):
@@ -146,22 +144,8 @@ def run(args, output):
         modes += [('nazo-memory', None), ('nazo-write', 'write'), ('nazo-sync', 'sync')]
     for mode, durability in modes:
         with TemporaryDirectory() as temporary, ExitStack() as stack:
-            root = Path(temporary)
-            ports = []
-            for node in range(3):
-                directory = root / str(node)
-                directory.mkdir()
-                extra = ['--cluster-enabled', 'yes', '--cluster-bus-port-protected-mode', 'no',
-                         '--cluster-port', str(free_port()), '--cluster-node-timeout', '1000',
-                         '--cluster-config-file', str(directory / 'nodes.conf')]
-                instance = (redis_server(args, directory, extra_args=extra) if mode == 'redis'
-                            else server(args.nazo_server, directory, durability, extra_args=extra))
-                ports.append(stack.enter_context(instance))
-            created = subprocess.run([str(args.redis_server.parent / 'redis-cli'), '--cluster', 'create',
-                                      *[f'127.0.0.1:{port}' for port in ports],
-                                      '--cluster-replicas', '0', '--cluster-yes'],
-                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=35)
-            assert created.returncode == 0, created.stdout.decode()
+            ports = list(primary_ports(stack, args, Path(temporary), mode, durability))
+            create_cluster(args, ports)
             for protocol in (2, 3):
                 check_cluster_protocol(ports, mode, protocol, summary, output)
     return summary

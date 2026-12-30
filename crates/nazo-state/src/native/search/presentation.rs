@@ -263,12 +263,7 @@ impl SearchIndex {
         work_limit: usize,
     ) -> io::Result<Vec<TextSpan>> {
         super::check_deadline(query.deadline)?;
-        let Some(field) = self
-            .schema
-            .fields
-            .iter()
-            .find(|field| field.name == field_name)
-        else {
+        let Some((_, field)) = self.schema.field(field_name) else {
             return Ok(Vec::new());
         };
         if !matches!(field.kind, FieldKind::Text) || field.options.noindex {
@@ -292,15 +287,10 @@ impl SearchIndex {
             return Ok(Vec::new());
         };
         let (indexing, columns) = projection::decode(projection)?;
-        let language = columns
-            .iter()
-            .find(|column| column.index == projection::METADATA)
-            .map(|column| projection::metadata(column.value))
-            .transpose()?
-            .and_then(|metadata| metadata.language)
-            .map(text::stemmer)
-            .transpose()?
-            .unwrap_or(self.stemmer);
+        let language = projection::language(
+            projection::document_metadata(&columns)?.as_ref(),
+            self.stemmer,
+        )?;
         let terms: Vec<_> = terms.into_iter().collect();
         let find = |word: &[u8]| terms.iter().position(|(target, _)| *target == word);
         let mut spans = Vec::new();
@@ -309,20 +299,19 @@ impl SearchIndex {
             if visited.is_multiple_of(256) {
                 super::check_deadline(query.deadline)?;
             }
-            let word = text::lowercase(&raw_word);
-            if language != Language::Chinese && self.stopwords.contains(&word) {
+            let Some(word) = self.word(language, &raw_word) else {
                 continue;
-            }
+            };
             let matching = find(&word)
                 .or_else(|| {
-                    (!field.options.nostem && word.len() >= indexing.min_stem as usize)
-                        .then(|| text::stem(&language, &word).and_then(|stem| find(&stem)))
-                        .flatten()
+                    indexing
+                        .stem(&field.options, &language, &word)
+                        .and_then(|stem| find(&stem))
                 })
                 .or_else(|| {
-                    (field.options.phonetic && word.len() >= indexing.min_phonetic as usize)
-                        .then(|| text::phonetic(&word).and_then(|term| find(&term)))
-                        .flatten()
+                    indexing
+                        .phonetic(&field.options, &word)
+                        .and_then(|term| find(&term))
                 })
                 .or_else(|| {
                     self.synonym_groups.get(&word).and_then(|groups| {

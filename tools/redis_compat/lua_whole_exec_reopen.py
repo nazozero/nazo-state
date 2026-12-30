@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from compat_support import WAL_OPTIONS
 from lua_boundary import server
 from lua_whole_exec import WRITE_PREFIX
 from matrix import running
@@ -15,8 +16,7 @@ def reopen(binary, mode, version):
     with TemporaryDirectory() as tmp:
         directory = Path(tmp)
         argv = [binary, "127.0.0.1:0", "32", str(directory / "db")]
-        if mode == "write":
-            argv += ["--appendfsync", "no", "--ack-after-write", "yes"]
+        argv.extend(WAL_OPTIONS[mode])
         with running(argv, directory, crash=True) as port, closing(Connection(port, version)) as client:
             assert client.request("MULTI") == ["+", "OK"]
             assert client.request("SET", "whole:in", "prefix") == ["+", "QUEUED"]

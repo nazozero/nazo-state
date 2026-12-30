@@ -1,3 +1,4 @@
+import { methods } from "./wire.js";
 import { open, PubSub, utf8 } from "./index.js";
 
 function assert(ok, label) {
@@ -33,6 +34,13 @@ function checkTransfers(db) {
 
 export async function check() {
     const [store, nested] = await Promise.all([open({ encoding: "bytes" }), open({ encoding: "bytes" })]);
+    const commands = new Set();
+    for (let proto = store; proto; proto = Object.getPrototypeOf(proto)) {
+        for (const name of Object.getOwnPropertyNames(proto))
+            if (name.startsWith("x") && typeof store[name] === "function") commands.add(name);
+    }
+    assert(commands.size > 0 && [...commands].sort().join() === methods.filter(m => m.startsWith("x")).sort().join(),
+        "shared and local stream methods");
     checkTransfers(store);
     // A nested call during conversion must not overwrite the outer key.
     const value = { valueOf() { nested.set([8], [9]); return 10; } };

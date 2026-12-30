@@ -1,6 +1,6 @@
 //! Terminal scores are stored by bit pattern. Neither ZINCRBY arithmetic
 //! nor selection of a rank for ZPOP is repeated during recovery.
-use super::wire::{Deadline, write_deadline};
+use super::wire::{Deadline, can_reuse_preimage, delta_deadline};
 use super::{ByteStore, Bytes, Change, Instant, Operation, PersistentStore, WalOp, invalid, io};
 use crate::native::sorted_set::compact_scores;
 use crate::native::{encode_sorted_set, sorted_set_members};
@@ -16,21 +16,18 @@ fn canonical(raw: &[u8]) -> Option<std::collections::BTreeMap<&[u8], f64>> {
 }
 impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(super) fn score_operation<'a>(
-        &self,
         key: &'a [u8],
         effects: &'a [(Vec<u8>, Option<f64>)],
         before: usize,
         after: usize,
         at: Option<Instant>,
         protect: bool,
+        times: impl FnOnce() -> io::Result<(super::SystemTime, Instant)>,
     ) -> io::Result<WalOp<'a>> {
         let key = Bytes(key);
-        let Deadline::Live(expires_at) = write_deadline(at, || self.times())? else {
+        let Deadline::Live(expires_at) = delta_deadline(after, at, times)? else {
             return Ok(Operation::Delete { key });
         };
-        if after == 0 {
-            return Ok(Operation::Delete { key });
-        }
 
         let edits = effects
             .iter()
@@ -48,18 +45,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(super) fn score_delta<'a>(
         &self,
         old: Option<crate::EntryRef<'a, [u8]>>,
-        op: &WalOp<'a>,
+        key: Bytes<'a>,
+        value: Bytes<'a>,
+        expires_at: Option<super::WireStamp>,
+        no_evict: bool,
         at: Option<Instant>,
     ) -> Option<WalOp<'a>> {
-        let Operation::Put {
-            key,
-            value,
-            expires_at,
-            no_evict,
-        } = *op
-        else {
-            return None;
-        };
         if old.is_none()
             && let Some(index) = crate::native::sorted_set::index::validated(value.0)
         {
@@ -81,7 +72,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             |raw| compact_scores(raw).or_else(|| Some(canonical(raw)?.into_iter().collect()));
         let after = rows(value.0)?;
         let (prior, base) = old
-            .filter(|v| v.expires_at == at && (at.is_none() || self.fixed_deadline_mapping()))
+            .filter(|v| can_reuse_preimage(v.expires_at, at, self.fixed_deadline_mapping()))
             .and_then(|v| Some((Some(v.value.len()), rows(v.value)?)))
             .unwrap_or_default();
         let mut edits = Vec::new();

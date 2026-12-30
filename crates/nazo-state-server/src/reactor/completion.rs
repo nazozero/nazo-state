@@ -2,8 +2,6 @@
 //! send accumulates input but cannot execute or send another reply.
 use super::*;
 
-type Peer<S> = Option<(Connection<S>, Option<admission::Permit>)>;
-
 pub(super) fn collect<S: Channel>(
     poller: &mut Poller,
     peers: &mut [Peer<S>],

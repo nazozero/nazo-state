@@ -355,7 +355,8 @@ fn command_index(args: Args<'_>) -> Option<usize> {
     let (index, metadata) = crate::commands::metadata::resolve(args)?;
     // A bare parent is observable, including its arity rejection. An unknown
     // subcommand is not a separately registered command identity.
-    (!metadata.family || metadata.lookup.contains('|') || args.len() == 1).then_some(index)
+    (!metadata.family || metadata.lookup.contains('|') || args.len() == 1)
+        .then_some(usize::from(index))
 }
 // Keep accumulated time and the first latency buckets adjacent. Count
 // every command exactly once in either histogram[0] or other_calls, so a
@@ -375,14 +376,13 @@ pub(crate) struct InfoSections {
     pub(crate) stats: bool,
 }
 
-fn write_command_stat(
-    text: &mut String,
-    name: &str,
-    calls: u64,
-    nanos: u64,
-    rejected: u64,
-    failures: u64,
-) {
+fn write_command_stat(text: &mut String, name: &str, summary: &Summary) {
+    let Summary {
+        calls,
+        nanos,
+        rejected,
+        failures,
+    } = *summary;
     use std::fmt::Write;
     let _ = write!(
         text,
@@ -400,12 +400,48 @@ fn write_command_stat(
 }
 
 #[derive(Default)]
-struct Totals {
+struct Summary {
     calls: u64,
     nanos: u64,
     failures: u64,
     rejected: u64,
+}
+
+impl Summary {
+    fn add(&mut self, other: Self) {
+        self.calls = self.calls.saturating_add(other.calls);
+        self.nanos = self.nanos.saturating_add(other.nanos);
+        self.failures = self.failures.saturating_add(other.failures);
+        self.rejected = self.rejected.saturating_add(other.rejected);
+    }
+}
+
+#[derive(Default)]
+struct Totals {
+    summary: Summary,
     histogram: [u64; BUCKETS],
+}
+
+fn add_histogram(dst: &mut [u64; BUCKETS], first: u64, tail: &[AtomicU64]) {
+    dst[0] = dst[0].saturating_add(first);
+    for (to, from) in dst[1..].iter_mut().zip(tail) {
+        *to = to.saturating_add(from.load(Relaxed));
+    }
+}
+
+impl Counter {
+    fn accumulate_into(&self, dst: &mut Summary, histogram: Option<&mut [u64; BUCKETS]>) {
+        let first = self.histogram[0].load(Relaxed);
+        dst.add(Summary {
+            calls: first.saturating_add(self.other_calls.load(Relaxed)),
+            nanos: self.nanos.load(Relaxed),
+            failures: self.failures.load(Relaxed),
+            rejected: self.rejected.load(Relaxed),
+        });
+        if let Some(histogram) = histogram {
+            add_histogram(histogram, first, &self.histogram[1..]);
+        }
+    }
 }
 
 #[derive(Default)]
@@ -440,46 +476,41 @@ impl LocalCounter {
         }
     }
 
-    fn accumulate_into(&self, dst: &mut Totals, histogram: bool) {
-        let first = self.hist0.load(Relaxed);
-        dst.calls = dst
-            .calls
-            .saturating_add(first)
-            .saturating_add(self.other_calls.load(Relaxed));
-        let nanos = self
-            .nanos
+    fn elapsed_nanos(&self) -> u64 {
+        self.nanos
             .load(Relaxed)
-            .saturating_add(clock::ticks_to_nanos(self.ticks.load(Relaxed)));
-        dst.nanos = dst.nanos.saturating_add(nanos);
-        dst.failures = dst.failures.saturating_add(self.failures.load(Relaxed));
-        dst.rejected = dst.rejected.saturating_add(self.rejected.load(Relaxed));
-        if histogram {
-            dst.histogram[0] = dst.histogram[0].saturating_add(first);
-            if let Some(tail) = self.tail.get() {
-                for (to, from) in dst.histogram[1..].iter_mut().zip(tail.iter()) {
-                    *to = to.saturating_add(from.load(Relaxed));
-                }
-            }
+            .saturating_add(clock::ticks_to_nanos(self.ticks.load(Relaxed)))
+    }
+
+    fn add_histogram(&self, dst: &mut [u64; BUCKETS], first: u64) {
+        let tail = self
+            .tail
+            .get()
+            .map_or(&[][..], |buckets| buckets.as_slice());
+        add_histogram(dst, first, tail);
+    }
+
+    fn accumulate_into(&self, dst: &mut Summary, histogram: Option<&mut [u64; BUCKETS]>) {
+        let first = self.hist0.load(Relaxed);
+        dst.add(Summary {
+            calls: first.saturating_add(self.other_calls.load(Relaxed)),
+            nanos: self.elapsed_nanos(),
+            failures: self.failures.load(Relaxed),
+            rejected: self.rejected.load(Relaxed),
+        });
+        if let Some(histogram) = histogram {
+            self.add_histogram(histogram, first);
         }
     }
 
     fn fold_into_retired(&self, dst: &mut RetiredCounter) {
-        let first = self.hist0.load(Relaxed);
         dst.other_calls = dst
             .other_calls
             .saturating_add(self.other_calls.load(Relaxed));
-        dst.nanos = dst
-            .nanos
-            .saturating_add(self.nanos.load(Relaxed))
-            .saturating_add(clock::ticks_to_nanos(self.ticks.load(Relaxed)));
+        dst.nanos = dst.nanos.saturating_add(self.elapsed_nanos());
         dst.failures = dst.failures.saturating_add(self.failures.load(Relaxed));
         dst.rejected = dst.rejected.saturating_add(self.rejected.load(Relaxed));
-        dst.histogram[0] = dst.histogram[0].saturating_add(first);
-        if let Some(tail) = self.tail.get() {
-            for (to, from) in dst.histogram[1..].iter_mut().zip(tail.iter()) {
-                *to = to.saturating_add(from.load(Relaxed));
-            }
-        }
+        self.add_histogram(&mut dst.histogram, self.hist0.load(Relaxed));
     }
 }
 
@@ -493,17 +524,15 @@ struct RetiredCounter {
 }
 
 impl RetiredCounter {
-    fn accumulate_into(&self, dst: &mut Totals, histogram: bool) {
-        let first = self.histogram[0];
-        dst.calls = dst
-            .calls
-            .saturating_add(first)
-            .saturating_add(self.other_calls);
-        dst.nanos = dst.nanos.saturating_add(self.nanos);
-        dst.failures = dst.failures.saturating_add(self.failures);
-        dst.rejected = dst.rejected.saturating_add(self.rejected);
-        if histogram {
-            for (to, from) in dst.histogram.iter_mut().zip(&self.histogram) {
+    fn accumulate_into(&self, dst: &mut Summary, histogram: Option<&mut [u64; BUCKETS]>) {
+        dst.add(Summary {
+            calls: self.histogram[0].saturating_add(self.other_calls),
+            nanos: self.nanos,
+            failures: self.failures,
+            rejected: self.rejected,
+        });
+        if let Some(histogram) = histogram {
+            for (to, from) in histogram.iter_mut().zip(&self.histogram) {
                 *to = to.saturating_add(*from);
             }
         }
@@ -539,6 +568,32 @@ pub(crate) struct ThreadShard {
 }
 
 impl ThreadShard {
+    fn visit(&self, mut visit: impl FnMut(usize, &LocalCounter)) {
+        let mut mask = self.touched_fast.load(Acquire);
+        while mask != 0 {
+            let i = mask.trailing_zeros() as usize;
+            mask &= mask - 1;
+            let cmd_id = crate::engine::FAST_CMD_IDS[i];
+            visit(usize::from(cmd_id), &self.fast[i]);
+        }
+        if let Some(extra) = self.extra.get() {
+            let mut extra_mask = self.touched_extra.load(Acquire);
+            while extra_mask != 0 {
+                let b = extra_mask.trailing_zeros() as usize;
+                extra_mask &= extra_mask - 1;
+                if let Some(block) = extra[b].get() {
+                    let mut smask = block.touched.load(Acquire);
+                    while smask != 0 {
+                        let s = smask.trailing_zeros() as usize;
+                        smask &= smask - 1;
+                        let cmd_id = (b << EXTRA_SHIFT) | s;
+                        visit(cmd_id, &block.counters[s]);
+                    }
+                }
+            }
+        }
+    }
+
     fn new(generation: u64, reg_index: usize) -> Self {
         Self {
             generation: AtomicU64::new(generation),
@@ -636,14 +691,6 @@ impl Drop for ThreadShardStore {
             }
         }
     }
-}
-
-#[derive(Default)]
-struct Summary {
-    calls: u64,
-    nanos: u64,
-    failures: u64,
-    rejected: u64,
 }
 
 #[derive(Default)]
@@ -799,12 +846,10 @@ pub(crate) struct Stats {
     slow_us: AtomicI64,
     slow_len: AtomicUsize,
     latency_ms: AtomicU64,
-    tracking: AtomicBool,
     slow: Mutex<VecDeque<Slow>>,
     next_id: AtomicU64,
     events: Mutex<BTreeMap<String, Event>>,
     hot: Mutex<Option<hotkeys::Session>>,
-    hot_active: AtomicBool,
     cpu_tracking: AtomicBool,
     errors: Mutex<BTreeMap<String, u64>>,
     errors_enabled: AtomicBool,
@@ -818,7 +863,7 @@ impl Default for Stats {
     fn default() -> Self {
         let o = INITIAL.get().cloned().unwrap_or_default();
         let off_cpu = o.off_cpu;
-        let obs_flags = Self::compute_obs_flags(&o, false);
+        let obs_flags = Self::config_flags(&o);
         Self {
             id: NEXT_STATS_ID.fetch_add(1, Relaxed),
             monitors: Default::default(),
@@ -829,13 +874,11 @@ impl Default for Stats {
             slow_us: AtomicI64::new(o.slow_us),
             slow_len: AtomicUsize::new(o.slow_len),
             latency_ms: AtomicU64::new(o.latency_ms),
-            tracking: AtomicBool::new(o.tracking),
             options: Mutex::new(o),
             slow: Mutex::default(),
             next_id: AtomicU64::new(0),
             events: Mutex::default(),
             hot: Mutex::default(),
-            hot_active: AtomicBool::new(false),
             cpu_tracking: AtomicBool::new(off_cpu),
             errors: Mutex::default(),
             errors_enabled: AtomicBool::new(true),
@@ -848,16 +891,13 @@ impl Default for Stats {
     }
 }
 impl Stats {
-    fn compute_obs_flags(options: &Options, hot_active: bool) -> u8 {
+    fn config_flags(options: &Options) -> u8 {
         let mut flags = 0_u8;
         if options.tracking {
             flags |= OBS_TRACKING;
         }
         if (0..2).contains(&options.slow_us) && options.slow_len != 0 {
             flags |= OBS_SLOW_LT_2;
-        }
-        if hot_active {
-            flags |= OBS_HOT_ACTIVE;
         }
         if options.off_cpu && options.slow_us >= 0 && options.slow_len != 0 {
             flags |= OBS_CPU_TRACKING;
@@ -866,7 +906,6 @@ impl Stats {
     }
 
     pub(super) fn set_hot_active(&self, active: bool) {
-        self.hot_active.store(active, Relaxed);
         if active {
             self.obs_flags.fetch_or(OBS_HOT_ACTIVE, Release);
         } else {
@@ -927,31 +966,7 @@ impl Stats {
             }
         }
         if shard.generation.load(Acquire) == self.reset_gen.load(Acquire) {
-            let mut mask = shard.touched_fast.load(Acquire);
-            while mask != 0 {
-                let i = mask.trailing_zeros() as usize;
-                mask &= mask - 1;
-                let cmd_id = crate::engine::FAST_CMD_IDS[i];
-                let entry = entry(&mut locals.retired, usize::from(cmd_id));
-                shard.fast[i].fold_into_retired(entry);
-            }
-            if let Some(extra) = shard.extra.get() {
-                let mut extra_mask = shard.touched_extra.load(Acquire);
-                while extra_mask != 0 {
-                    let b = extra_mask.trailing_zeros() as usize;
-                    extra_mask &= extra_mask - 1;
-                    if let Some(block) = extra[b].get() {
-                        let mut smask = block.touched.load(Acquire);
-                        while smask != 0 {
-                            let s = smask.trailing_zeros() as usize;
-                            smask &= smask - 1;
-                            let cmd_id = (b << EXTRA_SHIFT) | s;
-                            let entry = entry(&mut locals.retired, cmd_id);
-                            block.counters[s].fold_into_retired(entry);
-                        }
-                    }
-                }
-            }
+            shard.visit(|index, c| c.fold_into_retired(entry(&mut locals.retired, index)));
         }
     }
 
@@ -995,45 +1010,16 @@ impl Stats {
         cpu_start: Option<cpu::Sample>,
         cached_shard: Option<&ThreadShard>,
     ) -> Option<cpu::Sample> {
-        let Some(shard) = self.recording_shard(cached_shard) else {
-            return self.record_fallback_ticks(
-                client,
-                args,
-                delta_ticks,
-                reply,
-                extra_reply_bytes,
-                cpu_start,
-            );
-        };
-        let c = shard.fast_counter(cmd.slot());
-        if reply.first() == Some(&b'-') {
-            return self.record_fast_failed(
-                c,
-                cmd.id(),
-                delta_ticks,
-                true,
-                args,
-                reply,
-                client,
-                cpu_start,
-            );
-        }
-        LocalCounter::add_relaxed(&c.ticks, delta_ticks);
-        if (flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0 && delta_ticks < ticks_2us {
-            if (flags & OBS_TRACKING) != 0 {
-                LocalCounter::add_relaxed(&c.hist0, 1);
-            } else {
-                LocalCounter::add_relaxed(&c.other_calls, 1);
-            }
-            return None;
-        }
-        self.record_fast_slow(
-            c,
+        self.record_ticks(
             cmd.id(),
-            clock::ticks_to_nanos(delta_ticks),
+            self.recording_shard(cached_shard)
+                .map(|shard| shard.fast_counter(cmd.slot())),
+            delta_ticks,
             flags,
+            ticks_2us,
             args,
-            reply.len().saturating_add(extra_reply_bytes),
+            reply,
+            extra_reply_bytes,
             client,
             cpu_start,
         )
@@ -1230,10 +1216,87 @@ impl Stats {
         cpu_start: Option<cpu::Sample>,
         cached_shard: Option<&ThreadShard>,
     ) -> Option<cpu::Sample> {
-        let Some(c) = self
-            .recording_shard(cached_shard)
-            .and_then(|shard| shard.extra_counter(cmd_id))
-        else {
+        self.record_ticks(
+            cmd_id,
+            self.recording_shard(cached_shard)
+                .and_then(|shard| shard.extra_counter(cmd_id)),
+            delta_ticks,
+            flags,
+            ticks_2us,
+            args,
+            reply,
+            extra_reply_bytes,
+            client,
+            cpu_start,
+        )
+    }
+
+    #[inline]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn record_extra_nanos(
+        self: &Arc<Self>,
+        cmd_id: u16,
+        nanos: u64,
+        args: Args<'_>,
+        reply: &[u8],
+        extra_reply_bytes: usize,
+        client: &Record,
+        cpu_start: Option<cpu::Sample>,
+    ) -> Option<cpu::Sample> {
+        self.record_nanos(
+            cmd_id,
+            self.recording_shard(None)
+                .and_then(|shard| shard.extra_counter(cmd_id)),
+            nanos,
+            args,
+            reply,
+            extra_reply_bytes,
+            client,
+            cpu_start,
+        )
+    }
+
+    #[inline]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn record_fast_nanos(
+        self: &Arc<Self>,
+        cmd: crate::engine::FastCmd,
+        nanos: u64,
+        args: Args<'_>,
+        reply: &[u8],
+        extra_reply_bytes: usize,
+        client: &Record,
+        cpu_start: Option<cpu::Sample>,
+    ) -> Option<cpu::Sample> {
+        self.record_nanos(
+            cmd.id(),
+            self.recording_shard(None)
+                .map(|shard| shard.fast_counter(cmd.slot())),
+            nanos,
+            args,
+            reply,
+            extra_reply_bytes,
+            client,
+            cpu_start,
+        )
+    }
+
+    #[inline(always)]
+    #[allow(clippy::too_many_arguments)]
+    fn record_ticks(
+        self: &Arc<Self>,
+        cmd_id: u16,
+        counter: Option<&LocalCounter>,
+        delta_ticks: u64,
+        flags: u8,
+        ticks_2us: u64,
+        args: Args<'_>,
+        reply: &[u8],
+        extra_reply_bytes: usize,
+        client: &Record,
+        cpu_start: Option<cpu::Sample>,
+    ) -> Option<cpu::Sample> {
+        let Some(c) = counter else {
             return self.record_fallback_ticks(
                 client,
                 args,
@@ -1276,11 +1339,12 @@ impl Stats {
         )
     }
 
-    #[inline]
+    #[inline(always)]
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn record_extra_nanos(
+    fn record_nanos(
         self: &Arc<Self>,
         cmd_id: u16,
+        counter: Option<&LocalCounter>,
         nanos: u64,
         args: Args<'_>,
         reply: &[u8],
@@ -1288,10 +1352,7 @@ impl Stats {
         client: &Record,
         cpu_start: Option<cpu::Sample>,
     ) -> Option<cpu::Sample> {
-        let Some(c) = self
-            .recording_shard(None)
-            .and_then(|shard| shard.extra_counter(cmd_id))
-        else {
+        let Some(c) = counter else {
             self.record_fallback(
                 client,
                 args,
@@ -1319,64 +1380,6 @@ impl Stats {
         self.record_fast_slow(
             c,
             cmd_id,
-            nanos,
-            flags,
-            args,
-            reply.len().saturating_add(extra_reply_bytes),
-            client,
-            cpu_start,
-        )
-    }
-
-    #[inline]
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn record_fast_nanos(
-        self: &Arc<Self>,
-        cmd: crate::engine::FastCmd,
-        nanos: u64,
-        args: Args<'_>,
-        reply: &[u8],
-        extra_reply_bytes: usize,
-        client: &Record,
-        cpu_start: Option<cpu::Sample>,
-    ) -> Option<cpu::Sample> {
-        let Some(shard) = self.recording_shard(None) else {
-            self.record_fallback(
-                client,
-                args,
-                Duration::from_nanos(nanos),
-                reply,
-                extra_reply_bytes,
-                cpu_start,
-            );
-            return CPU.get();
-        };
-        let c = shard.fast_counter(cmd.slot());
-        if reply.first() == Some(&b'-') {
-            return self.record_fast_failed(
-                c,
-                cmd.id(),
-                nanos,
-                false,
-                args,
-                reply,
-                client,
-                cpu_start,
-            );
-        }
-        let flags = self.obs_flags.load(Relaxed);
-        LocalCounter::add_relaxed(&c.nanos, nanos);
-        if (flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0 && nanos < 2_000 {
-            if (flags & OBS_TRACKING) != 0 {
-                LocalCounter::add_relaxed(&c.hist0, 1);
-            } else {
-                LocalCounter::add_relaxed(&c.other_calls, 1);
-            }
-            return None;
-        }
-        self.record_fast_slow(
-            c,
-            cmd.id(),
             nanos,
             flags,
             args,
@@ -1527,7 +1530,6 @@ impl Stats {
     pub(crate) fn configure(&self, options: Options) {
         self.slow_us.store(options.slow_us, Relaxed);
         self.latency_ms.store(options.latency_ms, Relaxed);
-        self.tracking.store(options.tracking, Relaxed);
         self.cpu_tracking.store(options.off_cpu, Relaxed);
         {
             let mut slow = self.slow.lock().unwrap();
@@ -1535,10 +1537,24 @@ impl Stats {
             slow.truncate(options.slow_len);
         }
         let mut guard = self.options.lock().unwrap();
-        let flags = Self::compute_obs_flags(&options, self.hot_active.load(Relaxed));
-        self.obs_flags.store(flags, Release);
+        // HOTKEYS starts and stops independently of CONFIG. Preserve its bit
+        // at publication, even when the session changed during validation.
+        let flags = Self::config_flags(&options);
+        self.obs_flags.update(Release, Relaxed, |current| {
+            (current & OBS_HOT_ACTIVE) | flags
+        });
         *guard = options;
     }
+    #[inline]
+    fn counter(&self, index: usize) -> &Counter {
+        let counters = self
+            .counters
+            .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
+        let stripes =
+            counters[index].get_or_init(|| Box::new(std::array::from_fn(|_| Counter::default())));
+        &stripes[STRIPE.with(|stripe| *stripe)]
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn record(
         &self,
@@ -1560,12 +1576,7 @@ impl Stats {
         else {
             return;
         };
-        let counters = self
-            .counters
-            .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
-        let stripes =
-            counters[index].get_or_init(|| Box::new(std::array::from_fn(|_| Counter::default())));
-        let c = &stripes[STRIPE.with(|stripe| *stripe)];
+        let c = self.counter(index);
         let nanos = if duration.as_secs() == 0 {
             u64::from(duration.subsec_nanos())
         } else {
@@ -1577,9 +1588,10 @@ impl Stats {
         }
         // The first bucket covers both 0 and 1 µs. No millisecond event
         // can fire here. Don't compute a bucket or load the event threshold.
-        let tracking = self.tracking.load(Relaxed);
+        let flags = self.obs_flags();
+        let tracking = flags & OBS_TRACKING != 0;
         let threshold = self.slow_us.load(Relaxed);
-        let hot = hot && self.hot_active.load(Relaxed);
+        let hot = hot && flags & OBS_HOT_ACTIVE != 0;
         if tracking && nanos < 2_000 {
             c.histogram[0].fetch_add(1, Relaxed);
         } else {
@@ -1610,11 +1622,8 @@ impl Stats {
     /// Arity errors count as rejected, other errors as failed executions.
     #[cold]
     fn record_error(&self, args: Args<'_>, reply: &[u8]) -> bool {
-        let rejected = crate::commands::metadata::resolve(args).is_some_and(|(_, metadata)| {
-            let arity = metadata.arity;
-            arity > 0 && args.len() != arity as usize
-                || arity < 0 && args.len() < arity.unsigned_abs() as usize
-        });
+        let rejected = crate::commands::metadata::resolve(args)
+            .is_some_and(|(_, metadata)| !metadata.accepts_execution_arity(args.len()));
         if rejected {
             self.reject(args, reply);
         } else {
@@ -1712,14 +1721,7 @@ impl Stats {
         let Some(index) = command_index(args) else {
             return;
         };
-        let counters = self
-            .counters
-            .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
-        let stripes =
-            counters[index].get_or_init(|| Box::new(std::array::from_fn(|_| Counter::default())));
-        STRIPE.with(|stripe| {
-            stripes[*stripe].rejected.fetch_add(1, Relaxed);
-        });
+        self.counter(index).rejected.fetch_add(1, Relaxed);
     }
     #[cold]
     fn error(&self, reply: &[u8]) {
@@ -1791,33 +1793,11 @@ impl Stats {
                 if shard.generation.load(Acquire) != target_gen {
                     continue;
                 }
-                let mut mask = shard.touched_fast.load(Acquire);
-                while mask != 0 {
-                    let i = mask.trailing_zeros() as usize;
-                    mask &= mask - 1;
-                    let c = &shard.fast[i];
+                shard.visit(|_, c| {
                     calls = calls
                         .saturating_add(c.hist0.load(Relaxed))
                         .saturating_add(c.other_calls.load(Relaxed));
-                }
-                if let Some(extra) = shard.extra.get() {
-                    let mut extra_mask = shard.touched_extra.load(Acquire);
-                    while extra_mask != 0 {
-                        let b = extra_mask.trailing_zeros() as usize;
-                        extra_mask &= extra_mask - 1;
-                        if let Some(block) = extra[b].get() {
-                            let mut smask = block.touched.load(Acquire);
-                            while smask != 0 {
-                                let s = smask.trailing_zeros() as usize;
-                                smask &= smask - 1;
-                                let c = &block.counters[s];
-                                calls = calls
-                                    .saturating_add(c.hist0.load(Relaxed))
-                                    .saturating_add(c.other_calls.load(Relaxed));
-                            }
-                        }
-                    }
-                }
+                });
             }
         }
         if let Some(all) = self.counters.get() {
@@ -1840,87 +1820,24 @@ impl Stats {
             let locals = self.locals.lock().unwrap();
             let target_gen = self.reset_gen.load(Acquire);
             for &(index, ref retired) in &locals.retired {
-                let t = entry(&mut rows, index);
-                t.calls = t
-                    .calls
-                    .saturating_add(retired.histogram[0])
-                    .saturating_add(retired.other_calls);
-                t.nanos = t.nanos.saturating_add(retired.nanos);
-                t.failures = t.failures.saturating_add(retired.failures);
-                t.rejected = t.rejected.saturating_add(retired.rejected);
+                retired.accumulate_into(entry(&mut rows, index), None);
             }
             for shard in &locals.shards {
                 if shard.generation.load(Acquire) != target_gen {
                     continue;
                 }
-                let mut mask = shard.touched_fast.load(Acquire);
-                while mask != 0 {
-                    let i = mask.trailing_zeros() as usize;
-                    mask &= mask - 1;
-                    let cmd_id = crate::engine::FAST_CMD_IDS[i];
-                    let c = &shard.fast[i];
-                    let t = entry(&mut rows, usize::from(cmd_id));
-                    t.calls = t
-                        .calls
-                        .saturating_add(c.hist0.load(Relaxed))
-                        .saturating_add(c.other_calls.load(Relaxed));
-                    t.nanos = t
-                        .nanos
-                        .saturating_add(c.nanos.load(Relaxed))
-                        .saturating_add(clock::ticks_to_nanos(c.ticks.load(Relaxed)));
-                    t.failures = t.failures.saturating_add(c.failures.load(Relaxed));
-                    t.rejected = t.rejected.saturating_add(c.rejected.load(Relaxed));
-                }
-                if let Some(extra) = shard.extra.get() {
-                    let mut extra_mask = shard.touched_extra.load(Acquire);
-                    while extra_mask != 0 {
-                        let b = extra_mask.trailing_zeros() as usize;
-                        extra_mask &= extra_mask - 1;
-                        if let Some(block) = extra[b].get() {
-                            let mut smask = block.touched.load(Acquire);
-                            while smask != 0 {
-                                let s = smask.trailing_zeros() as usize;
-                                smask &= smask - 1;
-                                let cmd_id = (b << EXTRA_SHIFT) | s;
-                                let c = &block.counters[s];
-                                let t = entry(&mut rows, cmd_id);
-                                t.calls = t
-                                    .calls
-                                    .saturating_add(c.hist0.load(Relaxed))
-                                    .saturating_add(c.other_calls.load(Relaxed));
-                                t.nanos = t
-                                    .nanos
-                                    .saturating_add(c.nanos.load(Relaxed))
-                                    .saturating_add(clock::ticks_to_nanos(c.ticks.load(Relaxed)));
-                                t.failures = t.failures.saturating_add(c.failures.load(Relaxed));
-                                t.rejected = t.rejected.saturating_add(c.rejected.load(Relaxed));
-                            }
-                        }
-                    }
-                }
+                shard.visit(|index, c| c.accumulate_into(entry(&mut rows, index), None));
             }
         }
         if let Some(all) = self.counters.get() {
             for (index, slot) in all.iter().enumerate() {
                 let Some(stripes) = slot.get() else { continue };
-                let mut calls = 0_u64;
-                let mut nanos = 0_u64;
-                let mut failures = 0_u64;
-                let mut rejected = 0_u64;
+                let mut summary = Summary::default();
                 for c in stripes.iter() {
-                    calls = calls
-                        .saturating_add(c.histogram[0].load(Relaxed))
-                        .saturating_add(c.other_calls.load(Relaxed));
-                    nanos = nanos.saturating_add(c.nanos.load(Relaxed));
-                    failures = failures.saturating_add(c.failures.load(Relaxed));
-                    rejected = rejected.saturating_add(c.rejected.load(Relaxed));
+                    c.accumulate_into(&mut summary, None);
                 }
-                if calls != 0 || rejected != 0 {
-                    let t = entry(&mut rows, index);
-                    t.calls = t.calls.saturating_add(calls);
-                    t.nanos = t.nanos.saturating_add(nanos);
-                    t.failures = t.failures.saturating_add(failures);
-                    t.rejected = t.rejected.saturating_add(rejected);
+                if summary.calls != 0 || summary.rejected != 0 {
+                    entry(&mut rows, index).add(summary);
                 }
             }
         }
@@ -1947,44 +1864,19 @@ impl Stats {
                 if !include(name) {
                     continue;
                 }
-                retired.accumulate_into(entry(&mut combined, index), histogram);
+                let t = entry(&mut combined, index);
+                retired.accumulate_into(&mut t.summary, histogram.then_some(&mut t.histogram));
             }
             for shard in &locals.shards {
                 if shard.generation.load(Acquire) != target_gen {
                     continue;
                 }
-                let mut mask = shard.touched_fast.load(Acquire);
-                while mask != 0 {
-                    let i = mask.trailing_zeros() as usize;
-                    mask &= mask - 1;
-                    let index = usize::from(crate::engine::FAST_CMD_IDS[i]);
-                    let name = catalog[index].display;
-                    if !include(name) {
-                        continue;
+                shard.visit(|index, c| {
+                    if include(catalog[index].display) {
+                        let t = entry(&mut combined, index);
+                        c.accumulate_into(&mut t.summary, histogram.then_some(&mut t.histogram));
                     }
-                    shard.fast[i].accumulate_into(entry(&mut combined, index), histogram);
-                }
-                if let Some(extra) = shard.extra.get() {
-                    let mut extra_mask = shard.touched_extra.load(Acquire);
-                    while extra_mask != 0 {
-                        let b = extra_mask.trailing_zeros() as usize;
-                        extra_mask &= extra_mask - 1;
-                        if let Some(block) = extra[b].get() {
-                            let mut smask = block.touched.load(Acquire);
-                            while smask != 0 {
-                                let s = smask.trailing_zeros() as usize;
-                                smask &= smask - 1;
-                                let index = (b << EXTRA_SHIFT) | s;
-                                let name = catalog[index].display;
-                                if !include(name) {
-                                    continue;
-                                }
-                                block.counters[s]
-                                    .accumulate_into(entry(&mut combined, index), histogram);
-                            }
-                        }
-                    }
-                }
+                });
             }
         }
         if let Some(all) = self.counters.get() {
@@ -1996,20 +1888,7 @@ impl Stats {
                 }
                 let t = entry(&mut combined, index);
                 for c in stripes.iter() {
-                    let first = c.histogram[0].load(Relaxed);
-                    t.calls = t
-                        .calls
-                        .saturating_add(first)
-                        .saturating_add(c.other_calls.load(Relaxed));
-                    t.nanos = t.nanos.saturating_add(c.nanos.load(Relaxed));
-                    t.failures = t.failures.saturating_add(c.failures.load(Relaxed));
-                    t.rejected = t.rejected.saturating_add(c.rejected.load(Relaxed));
-                    if histogram {
-                        t.histogram[0] = t.histogram[0].saturating_add(first);
-                        for (to, from) in t.histogram[1..].iter_mut().zip(&c.histogram[1..]) {
-                            *to = to.saturating_add(from.load(Relaxed));
-                        }
-                    }
+                    c.accumulate_into(&mut t.summary, histogram.then_some(&mut t.histogram));
                 }
             }
         }
@@ -2017,7 +1896,8 @@ impl Stats {
         combined
             .into_iter()
             .filter_map(|(index, t)| {
-                (t.calls != 0 || t.rejected != 0).then_some((catalog[index].display, t))
+                (t.summary.calls != 0 || t.summary.rejected != 0)
+                    .then_some((catalog[index].display, t))
             })
             .collect()
     }
@@ -2079,15 +1959,11 @@ impl Stats {
         };
         let rows = summaries
             .iter()
-            .map(|(name, t)| (*name, t.calls, t.nanos, t.rejected, t.failures))
-            .chain(
-                totals
-                    .iter()
-                    .map(|(name, t)| (*name, t.calls, t.nanos, t.rejected, t.failures)),
-            );
+            .map(|(name, summary)| (*name, summary))
+            .chain(totals.iter().map(|(name, t)| (*name, &t.summary)));
         if stats {
             let calls = if commands || latency {
-                rows.clone().map(|row| row.1).sum()
+                rows.clone().map(|(_, summary)| summary.calls).sum()
             } else {
                 self.total_calls_only()
             };
@@ -2107,11 +1983,11 @@ impl Stats {
         }
         if commands {
             text.push_str("# Commandstats\r\n");
-            for (name, calls, nanos, rejected, failures) in rows {
-                write_command_stat(text, name, calls, nanos, rejected, failures);
+            for (name, summary) in rows {
+                write_command_stat(text, name, summary);
             }
         }
-        if latency && self.tracking.load(Relaxed) {
+        if latency && self.obs_flags() & OBS_TRACKING != 0 {
             text.push_str("# Latencystats\r\n");
             let options = self.options();
             for (name, t) in &totals {
@@ -2241,14 +2117,14 @@ impl Stats {
                     })
             });
             rows.retain(|(_, t)| t.histogram.iter().any(|n| *n != 0));
-            map(out, v, rows.len());
+            resp::map_header(out, rows.len(), v);
             for (name, t) in rows {
                 resp::bulk(out, Some(name.as_bytes()));
-                map(out, v, 2);
+                resp::map_header(out, 2, v);
                 label(out, "calls");
                 number(out, t.histogram.iter().sum());
                 label(out, "histogram_usec");
-                map(out, v, t.histogram.iter().filter(|n| **n != 0).count());
+                resp::map_header(out, t.histogram.iter().filter(|n| **n != 0).count(), v);
                 let mut count = 0;
                 for (i, value) in t.histogram.iter().enumerate() {
                     if *value == 0 {
@@ -2371,13 +2247,6 @@ fn number(out: &mut Vec<u8>, value: u64) {
     resp::int(out, value.min(i64::MAX as u64) as i64);
 }
 use crate::resp::array;
-fn map(out: &mut Vec<u8>, v: RespVersion, n: usize) {
-    out.extend_from_slice(resp::numeric_line(
-        &mut [0; 24],
-        if v == RespVersion::Resp3 { b'%' } else { b'*' },
-        (if v == RespVersion::Resp3 { n } else { n * 2 }) as i64,
-    ));
-}
 fn label(out: &mut Vec<u8>, text: &str) {
     resp::bulk(out, Some(text.as_bytes()));
 }
@@ -2404,11 +2273,22 @@ fn syntax(a: Args<'_>, out: &mut Vec<u8>) {
     );
 }
 pub(crate) fn admit(a: Args<'_>, out: &mut Vec<u8>) -> bool {
+    admit_known(
+        a,
+        out,
+        crate::commands::metadata::resolve(a).map(|(_, row)| row),
+    )
+}
+pub(crate) fn admit_known(
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    row: Option<&crate::commands::metadata::Metadata>,
+) -> bool {
     if a.len() < 2 {
         resp::wrong_arity(out, a.at(0));
         return false;
     }
-    let Some((_, metadata)) = crate::commands::metadata::resolve(a) else {
+    let Some(metadata) = row else {
         return true;
     };
     let name = metadata.lookup;
@@ -2423,10 +2303,7 @@ pub(crate) fn admit(a: Args<'_>, out: &mut Vec<u8>) -> bool {
         );
         return false;
     }
-    let arity = metadata.arity;
-    if (arity > 0 && a.len() != arity as usize)
-        || (arity < 0 && a.len() < arity.unsigned_abs() as usize)
-    {
+    if !metadata.accepts_arity(a.len()) {
         resp::wrong_arity(out, name.as_bytes());
         return false;
     }

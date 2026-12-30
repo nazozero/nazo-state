@@ -471,6 +471,18 @@ impl<'a> Prepared<'a> {
         self.guard.exchange_equal(i, value);
         store.finish_patch(&mut self.guard, key, super::table::Bucket::Heap(i));
     }
+    pub(super) fn overwrite_span(
+        mut self,
+        store: &super::ByteStore,
+        key: &[u8],
+        bucket: super::table::Bucket,
+        offset: usize,
+        bytes: &[u8],
+    ) {
+        debug_assert!(!self.guard.is_container(bucket));
+        self.guard.value_mut(bucket)[offset..offset + bytes.len()].copy_from_slice(bytes);
+        store.finish_patch(&mut self.guard, key, bucket);
+    }
     pub(super) fn patch(
         mut self,
         store: &super::ByteStore,

@@ -1,6 +1,6 @@
 //! Immutable logical rows in member order. Graph edges belong to DiskANN.
-use super::{Embedding, Encoding, VECTOR, corrupt};
-use crate::native::packed::{Pack, append, header, take_array};
+use super::{Embedding, Encoding, VECTOR, VectorInfo, corrupt};
+use crate::native::packed::{Pack, append, header, take, take_array};
 use std::{borrow::Cow, io};
 fn num(data: &mut &[u8]) -> io::Result<usize> {
     Ok(u32::from_le_bytes(take_array(data)?) as usize)
@@ -58,14 +58,13 @@ impl<'a> View<'a> {
         let attrs = num(&mut d)?;
         let ef = num(&mut d)?;
         if !(1..=super::MAX_VECTOR_DIMENSIONS).contains(&dim)
-            || !(4..=4096).contains(&m)
+            || !super::VectorAdd::M_RANGE.contains(&m)
             || attrs > count
         {
             return Err(corrupt());
         }
         let (projection, node_ids) = {
-            let size = num(&mut d)?;
-            let projection = part(&mut d, size)?;
+            let projection = take(&mut d)?;
             validate_projection(dim, input_dim, projection)?;
             (
                 (!projection.is_empty()).then_some(projection),
@@ -92,6 +91,21 @@ impl<'a> View<'a> {
         })
     }
 
+    pub fn info(&self) -> VectorInfo {
+        let c = self.config;
+        VectorInfo {
+            encoding: c.enc,
+            m: c.m,
+            dim: c.dim,
+            input: c.input_dim.max(c.dim),
+            count: self.count,
+            level: 1,
+            attrs: c.attrs,
+            uid: c.uid,
+            serial: c.serial,
+        }
+    }
+
     pub fn node_id(&self, id: usize) -> io::Result<u64> {
         if id >= self.count {
             return Err(corrupt());
@@ -99,10 +113,6 @@ impl<'a> View<'a> {
         Ok(u64::from_le_bytes(
             self.node_ids[id * 8..id * 8 + 8].try_into().unwrap(),
         ))
-    }
-
-    pub fn project(&self, values: &[f32]) -> Vec<f32> {
-        super::encoding::project_with(values, self.config.dim, self.projection)
     }
 
     fn offset(&self, id: usize) -> io::Result<usize> {
@@ -125,8 +135,7 @@ impl<'a> View<'a> {
 
     pub fn row(&self, id: usize) -> io::Result<Row<'a>> {
         let mut d = self.raw_row(id)?;
-        let size = num(&mut d)?;
-        let member = part(&mut d, size)?;
+        let member = take(&mut d)?;
         let attr_size = num(&mut d)?;
         let attr = if attr_size == u32::MAX as usize {
             None
@@ -150,12 +159,13 @@ impl<'a> View<'a> {
         })
     }
 
-    pub fn find(&self, member: &[u8]) -> io::Result<Option<usize>> {
+    pub fn find(&self, member: &[u8]) -> io::Result<Option<(usize, Row<'a>)>> {
         let (mut a, mut b) = (0, self.count);
         while a < b {
             let mid = a + (b - a) / 2;
-            match self.row(mid)?.member.cmp(member) {
-                std::cmp::Ordering::Equal => return Ok(Some(mid)),
+            let row = self.row(mid)?;
+            match row.member.cmp(member) {
+                std::cmp::Ordering::Equal => return Ok(Some((mid, row))),
                 std::cmp::Ordering::Greater => b = mid,
                 std::cmp::Ordering::Less => a = mid + 1,
             }
@@ -166,26 +176,23 @@ impl<'a> View<'a> {
     pub(super) fn edit_logical(
         &self,
         member: &[u8],
-        previous: Option<usize>,
+        previous: Option<&(usize, Row<'_>)>,
         embedding: Option<&Embedding<'_>>,
         attr: Option<&[u8]>,
     ) -> io::Result<Vec<u8>> {
-        let old = previous.map(|i| self.row(i)).transpose()?;
-        let attr = attr.filter(|a| !a.is_empty());
-        let count = self.count - usize::from(old.is_some()) + usize::from(embedding.is_some());
+        let count = self.count - usize::from(previous.is_some()) + usize::from(embedding.is_some());
         let mut c = self.config;
-        c.attrs = c.attrs - usize::from(old.as_ref().is_some_and(|r| r.attr.is_some()))
+        c.attrs = c.attrs - usize::from(previous.is_some_and(|(_, row)| row.attr.is_some()))
             + usize::from(attr.is_some());
         c.serial = c.serial.checked_add(1).ok_or_else(corrupt)?;
         let mut image = LogicalImage::new(c, count, self.ef, self.projection)?;
         image.out.reserve(self.body.len());
         let mut pending = if let Some(value) = embedding {
-            let uid = if let (Some(i), Some(row)) = (previous, old)
-                && row.embedding.l2.to_bits() == value.l2.to_bits()
-                && row.embedding.range.to_bits() == value.range.to_bits()
-                && row.embedding.data == value.data
-            {
-                self.node_id(i)?
+            let uid = if let Some((i, row)) = previous
+                && value.matches(row.embedding.l2, row.embedding.range, |bytes| {
+                    bytes == row.embedding.data.as_ref()
+                }) {
+                self.node_id(*i)?
             } else {
                 self.node_ids
                     .as_chunks::<8>()
@@ -203,15 +210,16 @@ impl<'a> View<'a> {
             None
         };
         for id in 0..self.count {
+            if previous.is_some_and(|(i, _)| *i == id) {
+                continue;
+            }
             let row = self.row(id)?;
             if member <= row.member
                 && let Some((uid, value)) = pending.take()
             {
                 image.push(uid, member, attr, value)?;
             }
-            if Some(id) != previous {
-                image.push(self.node_id(id)?, row.member, row.attr, &row.embedding)?;
-            }
+            image.push(self.node_id(id)?, row.member, row.attr, &row.embedding)?;
         }
         if let Some((uid, value)) = pending {
             image.push(uid, member, attr, value)?;
@@ -220,11 +228,13 @@ impl<'a> View<'a> {
     }
 }
 
+pub(super) fn projection_bytes(dim: usize, input: usize) -> Option<usize> {
+    input.checked_mul(dim)?.checked_mul(size_of::<f32>())
+}
+
 pub(super) fn validate_projection(dim: usize, input: usize, matrix: &[u8]) -> io::Result<()> {
     if (input != 0 && !(dim..=super::MAX_VECTOR_DIMENSIONS).contains(&input))
-        || (!matrix.is_empty()
-            && (input == 0
-                || input.checked_mul(dim).and_then(|n| n.checked_mul(4)) != Some(matrix.len())))
+        || (!matrix.is_empty() && projection_bytes(dim, input) != Some(matrix.len()))
     {
         return Err(corrupt());
     }

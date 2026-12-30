@@ -291,13 +291,7 @@ impl ByteStore {
         order.sort_unstable_by_key(|&i| routes[i].1);
         let mut locks = Vec::new();
         let mut positions = vec![0; keys.len()];
-        for group in order.chunk_by(|&a, &b| routes[a].1 == routes[b].1) {
-            let position = locks.len();
-            locks.push(self.shards[routes[group[0]].1].table.write());
-            for &i in group {
-                positions[i] = position;
-            }
-        }
+        self.lock_write_routes(&routes, &order, &mut positions, |guard| locks.push(guard));
         let now = Instant::now();
         keys.iter()
             .enumerate()

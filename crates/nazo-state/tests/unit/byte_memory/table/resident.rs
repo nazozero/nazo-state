@@ -209,6 +209,9 @@ fn staged_changes_publish_together_without_bytes() {
                     };
                     let ops = d.members();
                     assert_eq!(ops.len(), 2);
+                    assert_eq!(ops[0].member, b"b");
+                    assert_eq!(ops[1].member, xs[0]);
+                    #[cfg(feature = "persistence")]
                     assert_eq!(ops[0].after, ops[1].before);
                     if fail {
                         Err(io::Error::other("rejected"))
@@ -231,6 +234,123 @@ fn staged_changes_publish_together_without_bytes() {
         );
     }
 }
+#[test]
+fn only_scoped_hash_and_score_edits_copy_and_validate_predecessors() -> io::Result<()> {
+    use crate::TransactionEdit;
+    use crate::native::{FieldState, RowUse, SetPlan};
+
+    fn edit(rows: &dyn SetBackend) -> io::Result<()> {
+        rows.edit_hash(b"h", &mut |_, _| {
+            Ok(smallvec::smallvec![(
+                b"field".to_vec(),
+                FieldState::Value(b"new".to_vec(), 0)
+            )])
+        })
+        .unwrap()?;
+        rows.edit_scores(b"z", &mut |_, _| {
+            Ok(smallvec::smallvec![(b"member".to_vec(), Some(2.0))])
+        })
+        .unwrap()
+    }
+
+    let db = ByteStore::new(4);
+    let api = Native::new(&db);
+    let fields: Vec<_> = (0u32..512).map(u32::to_be_bytes).collect();
+    let pairs: Vec<_> = fields
+        .iter()
+        .map(|k| (k.as_slice(), b"x".as_slice()))
+        .collect();
+    let scores: Vec<_> = fields.iter().map(|k| (0.0, k.as_slice())).collect();
+    let large = vec![7; 128 * 1024];
+    api.hset_multiple(b"h", &pairs)?;
+    api.hset(b"h", b"field", &large)?;
+    api.zadd_multiple(b"z", &scores)?;
+    api.zadd(b"z", b"member", 1.0)?;
+
+    let keys = [b"h".as_slice(), b"z"];
+    let fixed = db.stage_members(
+        SetPlan {
+            physical: &keys,
+            logical: &keys,
+            member_keys: &[RowUse::Fields, RowUse::Scores],
+            bound: 1,
+            changed: |_| {},
+            published: || panic!("rejected batch published"),
+            millis: &|| 0,
+            resident_only: false,
+        },
+        true,
+        || panic!("rejected batch applied"),
+        &mut |rows, _| {
+            edit(rows)?;
+            Ok(keys.map(|_| crate::Change::Keep.into()).into())
+        },
+        |_, edits| {
+            let [
+                TransactionEdit::ContainerDelta(h),
+                TransactionEdit::ContainerDelta(z),
+            ] = edits
+            else {
+                panic!("missing resident edits")
+            };
+            assert!(matches!(&h.effects, Effects::Fields { previous, .. } if previous.is_empty()));
+            assert!(matches!(&z.effects, Effects::Scores { previous, .. } if previous.is_empty()));
+            Err(io::Error::other("reject"))
+        },
+    );
+    assert_eq!(fixed.unwrap().unwrap_err().to_string(), "reject");
+    assert_eq!(api.hget(b"h", b"field")?.unwrap(), large);
+    assert_eq!(api.zscore(b"z", b"member")?, Some(1.0));
+
+    for invalid in [Some(0), Some(1), None] {
+        let result = db.transaction_scope_after(
+            |read| {
+                let mut sets = ScopedSets::new(|_| {});
+                for key in keys {
+                    assert!(sets.bind(key, read.scope_entry(key), 0, 1));
+                }
+                edit(sets.backend().unwrap())?;
+                let mut edits = Vec::new();
+                sets.finish(|row, mut edit| {
+                    let TransactionEdit::ContainerDelta(delta) = &mut edit else {
+                        panic!("missing scoped delta")
+                    };
+                    match &mut delta.effects {
+                        Effects::Fields { previous, .. } => {
+                            assert_eq!(previous[0].as_ref().unwrap().0, large);
+                            if invalid == Some(row) {
+                                previous.clear();
+                            }
+                        }
+                        Effects::Scores { previous, .. } => {
+                            assert_eq!(previous.as_slice(), &[Some(1.0)]);
+                            if invalid == Some(row) {
+                                previous[0] = Some(3.0);
+                            }
+                        }
+                        _ => panic!("unexpected scoped delta"),
+                    }
+                    edits.push((keys[row].to_vec(), edit));
+                })?;
+                Ok((edits, ()))
+            },
+            |_, _| {
+                assert!(invalid.is_none());
+                Ok(())
+            },
+            || assert!(invalid.is_none()),
+        );
+        if invalid.is_some() {
+            assert_eq!(result.unwrap_err().kind(), io::ErrorKind::InvalidInput);
+        } else {
+            result?;
+        }
+    }
+    assert_eq!(api.hget(b"h", b"field")?.unwrap(), b"new");
+    assert_eq!(api.zscore(b"z", b"member")?, Some(2.0));
+    Ok(())
+}
+
 #[test]
 fn staged_expiry_removes_only_due_predecessors_and_respects_commit_failure() {
     let db = ByteStore::new(4);
@@ -703,4 +823,59 @@ fn resident_edits_preserve_charges_and_protection_across_bucket_boundaries() -> 
         }
     }
     Ok(())
+}
+
+#[test]
+fn staged_set_demotion_preserves_key_and_protection() -> io::Result<()> {
+    let names: Vec<_> = (0u32..128).map(u32::to_be_bytes).collect();
+    let items: Vec<_> = names.iter().map(|item| item.as_slice()).collect();
+    for len in [16, 17] {
+        let key = &b"12345678901234567"[..len];
+        let db = ByteStore::new(1);
+        let api = Native::new(&db);
+        api.sadd(key, &items)?;
+        api.sadd(key, &[b"keep"])?;
+        api.set_no_evict(key, true)?;
+        let _image = db.get_owned(key).unwrap();
+        assert_eq!(
+            db.read_set_index(key, |s| s.image.get().is_some()),
+            Some(true)
+        );
+        db.stage_members(
+            crate::native::SetPlan {
+                physical: &[key],
+                logical: &[key],
+                member_keys: &[crate::native::RowUse::Members],
+                bound: items.len(),
+                changed: |_| {},
+                published: || {},
+                millis: &|| 0,
+                resident_only: false,
+            },
+            false,
+            || panic!("unexpected apply error"),
+            &mut |staged, _| {
+                assert_eq!(
+                    staged.change_set_index(key, &items, false).unwrap()?,
+                    items.len()
+                );
+                Ok(vec![crate::Change::Keep.into()])
+            },
+            |_, _| Ok(()),
+        )
+        .unwrap()?;
+        assert_eq!(db.read_set_index(key, |_| ()), None);
+        assert_eq!(api.smembers(key)?, [b"keep".to_vec()]);
+        assert_eq!(api.no_evict(key)?, Some(true));
+        assert_charges(&db, key);
+    }
+    Ok(())
+}
+
+#[test]
+fn staging_rejects_counts_beyond_the_native_width_or_host_width() {
+    let max = u32::MAX as usize;
+    assert!(count_fits(max - 1, 1));
+    assert!(!count_fits(max, 1));
+    assert!(!count_fits(1, usize::MAX));
 }

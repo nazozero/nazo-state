@@ -1,6 +1,7 @@
 //! Real native bus packets through accept, followed by the same durable-state
 //! decoder as ordinary startup. These tests do not hand-implement acceptance.
 use super::{HEADER, accept, packet};
+use crate::cluster::support::{self, bitmap, id, node_with_bus as node, view};
 use crate::{
     client::pause::Admission,
     cluster::{Cluster, Node, Route, State},
@@ -11,14 +12,12 @@ use crate::{
     transaction::test_support,
 };
 use std::{
-    collections::{BTreeMap, BTreeSet},
     net::{SocketAddr, TcpListener},
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicU64, Ordering},
     },
-    time::{Duration, Instant},
 };
 
 const LAST: u16 = 5460;
@@ -27,33 +26,6 @@ const REPORTER: u8 = 3;
 const UNCHANGED: &str = "CLUSTER_UPDATE_UNCHANGED_REPORTER_ROLE";
 const CHANGED: &str = "CLUSTER_UPDATE_CHANGED_REPORTER_ROLE";
 const WITNESS: &str = "CLUSTER_UPDATE_FINAL_WITNESS_ROLE";
-
-fn id(number: u8) -> String {
-    format!("{number:040x}")
-}
-
-fn bitmap(slots: impl IntoIterator<Item = u16>) -> Vec<u8> {
-    let mut result = vec![0; 2048];
-    for slot in slots {
-        result[usize::from(slot) / 8] |= 1 << (slot % 8);
-    }
-    result
-}
-
-fn node(number: u8, slots: impl IntoIterator<Item = u16>) -> Node {
-    Node {
-        id: id(number),
-        shard_id: id(number),
-        address: ([127, 0, 0, 1], 6379 + u16::from(number)).into(),
-        bus: 16379 + u16::from(number),
-        epoch: 1,
-        offset: 0,
-        slots: bitmap(slots),
-        last: Instant::now(),
-        master: None,
-        failed: false,
-    }
-}
 
 struct Runtime {
     _db: Arc<Memory>,
@@ -64,12 +36,8 @@ impl Runtime {
     fn new() -> Self {
         // Normal runtime binding installs the real native role callback and
         // follower transport. With CONFIG unset it starts no cluster bus.
-        let (db, shared) = crate::runtime::bind(
-            Memory::new(4),
-            ([127, 0, 0, 1], 0).into(),
-            Default::default(),
-        )
-        .unwrap();
+        let (db, shared) =
+            crate::runtime::bind(Memory::new(4), ([127, 0, 0, 1], 0).into()).unwrap();
         assert!(shared.cluster.is_none());
         Self { _db: db, shared }
     }
@@ -118,31 +86,10 @@ impl Fixture {
         let target_address = target.address;
         let changed_reporter_address = endpoints[2].local_addr().unwrap();
         let state = State {
-            own,
             internal_secret: [b'0'; 40],
-            nodes: [second, reporter, target]
-                .into_iter()
-                .map(|node| (node.id.clone(), node))
-                .collect(),
-            seeds: BTreeSet::new(),
-            released_task: None,
-            forgotten: BTreeMap::new(),
-            importing: BTreeMap::new(),
-            migrating: BTreeMap::new(),
-            owners: vec![None; 16384],
-            unclaimed: BTreeSet::new(),
-            epoch: 1,
-            voted_epoch: 0,
-            election: None,
-            manual: None,
-            paused_until: None,
-            paused_offset: None,
-            reports: BTreeMap::new(),
-            sent: 0,
-            received: 0,
-            fenced: false,
+            ..support::state(own, [second, reporter, target], 1)
         };
-        let cluster = Arc::new(Self::view(&directory, "local", state, &runtime.shared));
+        let cluster = Arc::new(view(&directory, "local", state, &runtime.shared));
         cluster.save(&mut cluster.state.lock().unwrap()).unwrap();
         assert!(cluster.state.lock().unwrap().healthy(cluster.timeout));
         Self {
@@ -152,21 +99,6 @@ impl Fixture {
             target_address,
             changed_reporter_address,
             _endpoints: endpoints,
-        }
-    }
-
-    fn view(directory: &Path, name: &str, state: State, shared: &Waiters) -> Cluster {
-        Cluster {
-            links: Default::default(),
-            migration: Default::default(),
-            state: Mutex::new(state),
-            file: directory.join(format!("{name}.conf")),
-            timeout: Duration::from_secs(3600),
-            broker: shared.channels.clone(),
-            shards: shared.shards.clone(),
-            _lock: std::fs::File::create(directory.join(format!("{name}.lock"))).unwrap(),
-            primary: shared.primary.clone(),
-            follower: shared.follower.clone(),
         }
     }
 
@@ -188,7 +120,7 @@ impl Fixture {
         state.epoch = state.epoch.max(current_epoch);
         let previous = std::mem::replace(&mut state.own, sender);
         state.nodes.insert(previous.id.clone(), previous);
-        let peer = Self::view(
+        let peer = view(
             &self.directory,
             "packet-source",
             state,
@@ -295,7 +227,7 @@ fn observations(cluster: &Cluster, directory: &Path) -> (Role, Role) {
     let mut restored = State::restore(&cluster.file, own_address, own_bus).unwrap();
     restored.refresh();
     let reopened_runtime = Runtime::new();
-    let reopened = Fixture::view(directory, "reopened", restored, &reopened_runtime.shared);
+    let reopened = view(directory, "reopened", restored, &reopened_runtime.shared);
     reopened.resume().unwrap();
     let durable = Role::read(
         &reopened.state.lock().unwrap(),
@@ -583,4 +515,27 @@ fn seed_reply_consumes_the_dialled_alias_before_forget() {
     let state = cluster.state.lock().unwrap();
     assert!(state.seeds.is_empty());
     assert!(state.nodes.is_empty());
+}
+
+#[test]
+fn node_ids_have_the_same_bounds_on_the_bus_and_in_saved_configuration() {
+    let fixture = Fixture::new();
+    let file = &fixture.cluster.file;
+    let original: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+    for (id, valid) in [
+        ("aF".repeat(20), true),
+        ("0".repeat(39), false),
+        ("f".repeat(41), false),
+        ("12g4".repeat(10), false),
+    ] {
+        assert_eq!(super::nodeid(id.as_bytes()).is_some(), valid);
+        for field in ["id", "shard_id"] {
+            let mut image = original.clone();
+            image["nodes"][1][field] = id.clone().into();
+            std::fs::write(file, serde_json::to_vec(&image).unwrap()).unwrap();
+            let restored = State::restore(file, ([127, 0, 0, 1], 6380).into(), 16380);
+            assert_eq!(restored.is_ok(), valid, "{field} {id}");
+        }
+    }
 }

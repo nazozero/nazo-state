@@ -2,8 +2,8 @@ use super::*;
 use crate::{
     ByteStore,
     native::{
-        Native, NativeBackend,
-        search::{self, DocumentKind, Field, FieldKind, QueryOptions, Schema, SearchIndex},
+        Native,
+        search::{DocumentKind, Field, FieldKind, QueryOptions, Schema, SearchIndex},
     },
 };
 use std::collections::BTreeMap;
@@ -28,21 +28,7 @@ fn malformed_geometry_keeps_document_and_replaces_old_spatial_revision() {
             kind: FieldKind::GeoShape(Coordinates::Flat),
         }],
     };
-    let image = serde_json::to_vec(&(
-        vec![(b"geometry".to_vec(), &schema)],
-        Vec::<(Vec<u8>, Vec<u8>)>::new(),
-        Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-        1u64,
-    ))
-    .unwrap();
-    store
-        .native_search_scope(|read| {
-            Ok((
-                search::order::catalog_changes(read, Some(&image), Default::default())?,
-                (),
-            ))
-        })
-        .unwrap();
+    crate::native::search::test_support::install(&store, &schema);
     let native = Native::new(&store);
     let mut index = SearchIndex::new(schema).unwrap();
     let refresh = |index: &mut SearchIndex| {

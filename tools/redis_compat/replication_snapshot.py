@@ -1,34 +1,25 @@
 """Observe requested replication snapshots, filters, checksums and connection closure."""
-import argparse
 from contextlib import closing
-import json
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from client_replies import frame
+from compat_support import module_parser, record_check, run_differences
 from matrix import settle_reference_index
-from persistence import redis_server, plain
+from persistence import snapshot_instance
 from replication_offsets import eventually, info
-from streams import server
 from wire import Connection
 
 
 def run(args, output):
-    observations = differences = 0
-    def check(label, expected, actual):
-        nonlocal observations, differences
-        observations += 1
-        equal = expected == actual
-        differences += not equal
-        output.write(json.dumps(dict(case=label, expected=expected, actual=actual, equal=equal))+'\n')
-        output.flush()
-    def instance(kind, directory):
-        directory.mkdir(exist_ok=True)
-        return redis_server(args, directory) if kind == 'redis' else server(args.nazo_server, directory)
+    summary = dict(checks=0, failures=0)
+    check = partial(record_check, summary, output)
+
     def scenario(kind, root, version):
         rows = []
         def add(label, actual): rows.append((label, actual))
-        with instance(kind, root/'source') as port, closing(Connection(port, version)) as c:
+        with snapshot_instance(args, kind, root/'source') as port, closing(Connection(port, version)) as c:
             for command in [('SET', 'plain', 'value'), ('SELECT', 2), ('SET', 'other-db', 'data'), ('SELECT', 0),
                             ('FT.CREATE', 'index', 'PREFIX', 1, 'doc:', 'SCHEMA', 't', 'TEXT'),
                             ('HSET', 'doc:one', 't', 'searchable')]:
@@ -74,7 +65,7 @@ def run(args, output):
                 for target in (['redis'] if args.nazo_server is None else ['redis', 'nazo']):
                     destination = root/f'{name}-{target}'; destination.mkdir()
                     (destination/'dump.rdb').write_bytes(raw)
-                    with instance(target, destination) as restored, closing(Connection(restored, version)) as reader:
+                    with snapshot_instance(args, target, destination) as restored, closing(Connection(restored, version)) as reader:
                         for command in [('DBSIZE',), ('GET', 'plain'), ('FT._LIST',),
                                         ('SELECT', 2), ('GET', 'other-db')]:
                             add(name+'/'+target+'/'+str(command), reader.request(*command))
@@ -88,21 +79,11 @@ def run(args, output):
                 candidate = root/'candidate'; candidate.mkdir()
                 actual = scenario('nazo', candidate, version)
                 for e, a in zip(expected, actual, strict=True):
-                    check(f'RESP{version}/{e[0]}', e, a)
+                    check(f'RESP{version}/{e[0]}', expected=e, actual=a)
             else:
-                for row in expected: check(f'RESP{version}/{row[0]}', row, row)
-    return dict(observations=observations, differences=differences)
+                for row in expected: check(f'RESP{version}/{row[0]}', expected=row, actual=row)
+    return dict(observations=summary["checks"], differences=summary["failures"])
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--redis-server', required=True, type=Path)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--nazo-server', type=Path)
-    parser.add_argument('--output', required=True, type=Path)
-    args = parser.parse_args()
-    with args.output.open('w') as output:
-        result = run(args, output)
-    print(json.dumps(result, sort_keys=True))
-    if result['differences']:
-        raise SystemExit(1)
+    run_differences(module_parser(), run)

@@ -65,11 +65,13 @@ pub struct PublicationBatch<'a> {
     checkpoint: usize,
     committed: bool,
 }
+type Names = Vec<Arc<[u8]>>;
+
 pub struct Subscription {
     broker: PubSub,
     inbox: Arc<Inbox>,
-    channels: Vec<Arc<[u8]>>,
-    patterns: Vec<Arc<[u8]>>,
+    channels: Names,
+    patterns: Names,
 }
 /// Emit the accepted message prefix before these acknowledgements, then later
 /// publications through the memberships that remain. Both are captured under
@@ -320,6 +322,31 @@ impl Drop for PublicationBatch<'_> {
         }
     }
 }
+fn select_members<'a>(
+    channels: &'a mut Names,
+    patterns: &'a mut Names,
+    pattern: bool,
+) -> (&'a mut Names, usize) {
+    if pattern {
+        (patterns, channels.len())
+    } else {
+        (channels, patterns.len())
+    }
+}
+
+// Only a new membership needs to register a route. Single-name callers
+// can leave the routing table unlocked when the name is already present.
+fn add_member(names: &mut Names, name: &[u8], register: impl FnOnce() -> Arc<[u8]>) {
+    if !names.iter().any(|s| &**s == name) {
+        names.push(register());
+    }
+}
+
+fn take_member(names: &mut Names, name: &[u8]) -> Option<Arc<[u8]>> {
+    let index = names.iter().position(|s| &**s == name)?;
+    Some(names.swap_remove(index))
+}
+
 impl Subscription {
     pub fn len(&self) -> usize {
         self.channels.len() + self.patterns.len()
@@ -335,38 +362,26 @@ impl Subscription {
     }
     fn add(&mut self, name: &[u8], pattern: bool) -> usize {
         let _gate = self.broker.0.gate.lock();
-        let members = if pattern {
-            &mut self.patterns
-        } else {
-            &mut self.channels
-        };
-        if !members.iter().any(|s| &**s == name) {
-            members.push(
-                self.broker
-                    .0
-                    .routes
-                    .lock()
-                    .unwrap()
-                    .add(name, &self.inbox, pattern),
-            );
-        }
-        self.len()
+        let (names, other) = select_members(&mut self.channels, &mut self.patterns, pattern);
+        add_member(names, name, || {
+            self.broker
+                .0
+                .routes
+                .lock()
+                .unwrap()
+                .add(name, &self.inbox, pattern)
+        });
+        names.len() + other
     }
     /// One publication observes the complete old or new membership set.
     pub fn subscribe_many(&mut self, names: &[&[u8]], pattern: bool) -> Vec<usize> {
         let _gate = self.broker.0.gate.lock();
         let mut routes = self.broker.0.routes.lock().unwrap();
-        let (members, other) = if pattern {
-            (&mut self.patterns, self.channels.len())
-        } else {
-            (&mut self.channels, self.patterns.len())
-        };
+        let (members, other) = select_members(&mut self.channels, &mut self.patterns, pattern);
         names
             .iter()
             .map(|name| {
-                if !members.iter().any(|s| &**s == *name) {
-                    members.push(routes.add(name, &self.inbox, pattern));
-                }
+                add_member(members, name, || routes.add(name, &self.inbox, pattern));
                 members.len() + other
             })
             .collect()
@@ -379,13 +394,8 @@ impl Subscription {
     }
     fn remove(&mut self, name: &[u8], pattern: bool) -> usize {
         let _gate = self.broker.0.gate.lock();
-        let members = if pattern {
-            &mut self.patterns
-        } else {
-            &mut self.channels
-        };
-        if let Some(i) = members.iter().position(|s| &**s == name) {
-            let name = members.swap_remove(i);
+        let (names, other) = select_members(&mut self.channels, &mut self.patterns, pattern);
+        if let Some(name) = take_member(names, name) {
             self.broker
                 .0
                 .routes
@@ -393,18 +403,14 @@ impl Subscription {
                 .unwrap()
                 .remove(&name, &self.inbox, pattern);
         }
-        self.len()
+        names.len() + other
     }
     /// Empty names detach every membership of the chosen kind. Memberships of
     /// the other kind remain and contribute to all acknowledgement counts.
     pub fn unsubscribe_many(&mut self, names: &[&[u8]], pattern: bool) -> Unsubscription {
         let _gate = self.broker.0.gate.lock();
         let mut routes = self.broker.0.routes.lock().unwrap();
-        let (members, other) = if pattern {
-            (&mut self.patterns, self.channels.len())
-        } else {
-            (&mut self.channels, self.patterns.len())
-        };
+        let (members, other) = select_members(&mut self.channels, &mut self.patterns, pattern);
         let mut acknowledgements = Vec::with_capacity(if names.is_empty() {
             members.len().max(1)
         } else {
@@ -420,8 +426,7 @@ impl Subscription {
             }
         } else {
             for name in names {
-                let name = if let Some(i) = members.iter().position(|s| &**s == *name) {
-                    let name = members.swap_remove(i);
+                let name = if let Some(name) = take_member(members, name) {
                     routes.remove(&name, &self.inbox, pattern);
                     name
                 } else {
@@ -444,11 +449,8 @@ impl Subscription {
     }
     fn remove_all(&mut self, pattern: bool) -> Vec<Arc<[u8]>> {
         let _gate = self.broker.0.gate.lock();
-        let names = std::mem::take(if pattern {
-            &mut self.patterns
-        } else {
-            &mut self.channels
-        });
+        let (names, _) = select_members(&mut self.channels, &mut self.patterns, pattern);
+        let names = std::mem::take(names);
         if !names.is_empty() {
             let mut routes = self.broker.0.routes.lock().unwrap();
             for name in &names {

@@ -49,6 +49,12 @@ pub mod resp_codec;
 mod runtime;
 #[cfg(feature = "lua")]
 mod scripting;
+#[cfg(test)]
+#[path = "../tests/support/directory.rs"]
+mod test_directory;
+#[cfg(test)]
+#[path = "../tests/support/engine.rs"]
+mod test_engine;
 pub use embedded::{EmbeddedCommands, EmbeddedConnection};
 
 #[cfg(feature = "search")]

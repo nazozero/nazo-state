@@ -1,18 +1,16 @@
 //! Transaction-local control state. Keyspace commit precedes configuration
 //! publication; the shared control guard prevents gossip from observing drafts.
 use super::{Cluster, State, bus};
+use crate::persistence::AtomicFile;
 use crate::replication::follower::RoleView;
 use std::{
     cell::{Cell, RefCell},
-    io::{self, Write},
+    io,
     net::SocketAddr,
     ops::Deref,
-    path::{Path, PathBuf},
+    path::Path,
     rc::Rc,
-    sync::{
-        Mutex, MutexGuard,
-        atomic::{AtomicU64, Ordering},
-    },
+    sync::{Mutex, MutexGuard},
 };
 
 thread_local! {
@@ -74,7 +72,7 @@ pub(crate) struct Pending<'a> {
     scope: Rc<Context>,
     previous: Option<Rc<Context>>,
     installed: bool,
-    prepared: Option<PreparedConfig>,
+    prepared: Option<AtomicFile>,
 }
 
 impl<'a> Pending<'a> {
@@ -105,7 +103,7 @@ impl<'a> Pending<'a> {
     /// The live configuration path still contains the previous committed state.
     pub(crate) fn prepare(&mut self) -> io::Result<()> {
         if self.scope.dirty.get() {
-            self.prepared = Some(PreparedConfig::new(
+            self.prepared = Some(prepare_config(
                 &self.cluster.file,
                 &self.scope.state.lock().unwrap(),
             )?);
@@ -128,7 +126,7 @@ impl<'a> Pending<'a> {
         self.detach();
         // A durable RESET must not expose the new primary identity while
         // the old replica's keys could still return after WAL recovery.
-        let result = self.prepared.as_mut().map_or(Ok(()), |prepared| {
+        let result = self.prepared.take().map_or(Ok(()), |prepared| {
             if self
                 .scope
                 .effects
@@ -138,7 +136,7 @@ impl<'a> Pending<'a> {
             {
                 db.barrier()?;
             }
-            prepared.publish()
+            prepared.publish_config()
         });
         if let Err(error) = result {
             // Keyspace edits have committed. Any failure to publish the
@@ -283,77 +281,33 @@ impl Cluster {
     }
 }
 
-pub(super) struct PreparedConfig {
-    temporary: PathBuf,
-    target: PathBuf,
-    pub(super) renamed: bool,
-}
-impl PreparedConfig {
-    pub(super) fn new(target: &Path, state: &State) -> io::Result<Self> {
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let mut temporary = target.to_owned();
-        temporary.set_extension(format!(
-            "pending-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
-        let pending = Self {
-            temporary,
-            target: target.to_owned(),
-            renamed: false,
-        };
-        let nodes = state
-            .nodes()
-            .map(|node| {
-                let slots = (0..16384)
-                    .filter(|slot| super::owns(node, *slot))
-                    .collect::<Vec<_>>();
-                serde_json::json!({
-                    "id": node.id,
-                    "shard_id": node.shard_id,
-                    "address": node.address.to_string(),
-                    "bus": node.bus,
-                    "epoch": node.epoch,
-                    "master": node.master,
-                    "slots": slots
-                })
+pub(super) fn prepare_config(target: &Path, state: &State) -> io::Result<AtomicFile> {
+    let nodes = state
+        .nodes()
+        .map(|node| {
+            let slots = (0..super::SLOT_COUNT as u16)
+                .filter(|slot| super::owns(node, *slot))
+                .collect::<Vec<_>>();
+            serde_json::json!({
+                "id": node.id,
+                "shard_id": node.shard_id,
+                "address": node.address.to_string(),
+                "bus": node.bus,
+                "epoch": node.epoch,
+                "master": node.master,
+                "slots": slots
             })
-            .collect::<Vec<_>>();
-        let value = serde_json::json!({
-            "self": state.own.id,
-            "epoch": state.epoch,
-            "voted_epoch": state.voted_epoch,
-            "forgotten": state.forgotten,
-            "released_task": state.released_task,
-            "nodes": nodes
-        });
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&pending.temporary)?;
-        serde_json::to_writer(&mut file, &value).map_err(io::Error::other)?;
-        file.flush()?;
-        file.sync_all()?;
-        Ok(pending)
-    }
-    pub(super) fn publish(&mut self) -> io::Result<()> {
-        std::fs::rename(&self.temporary, &self.target)?;
-        self.renamed = true;
-        #[cfg(unix)]
-        std::fs::File::open(
-            self.target
-                .parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or(Path::new(".")),
-        )?
-        .sync_all()?;
-        Ok(())
-    }
-}
-impl Drop for PreparedConfig {
-    fn drop(&mut self) {
-        if !self.renamed {
-            let _ = std::fs::remove_file(&self.temporary);
-        }
-    }
+        })
+        .collect::<Vec<_>>();
+    let value = serde_json::json!({
+        "self": state.own.id,
+        "epoch": state.epoch,
+        "voted_epoch": state.voted_epoch,
+        "forgotten": state.forgotten,
+        "released_task": state.released_task,
+        "nodes": nodes
+    });
+    AtomicFile::config(target, |file| {
+        serde_json::to_writer(file, &value).map_err(io::Error::other)
+    })
 }

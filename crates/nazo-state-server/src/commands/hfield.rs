@@ -40,13 +40,43 @@ fn field_count(token: &[u8], limit: usize, message: &'static str) -> io::Result<
         .ok_or_else(|| invalid(message))
 }
 
-pub(super) fn fixed_fields<const MEMBERS: bool>(a: Args<'_>) -> io::Result<Vec<&[u8]>> {
-    let keyword = if MEMBERS {
-        b"MEMBERS".as_slice()
+fn keyword<const MEMBERS: bool>() -> &'static [u8] {
+    if MEMBERS { b"MEMBERS" } else { b"FIELDS" }
+}
+
+fn starts_fields<const MEMBERS: bool>(token: &[u8], present: bool) -> io::Result<bool> {
+    if !token.eq_ignore_ascii_case(keyword::<MEMBERS>()) {
+        return Ok(false);
+    }
+    if present {
+        return Err(invalid(if MEMBERS {
+            "ERR MEMBERS keyword specified multiple times"
+        } else {
+            "ERR FIELDS keyword specified multiple times"
+        }));
+    }
+    Ok(true)
+}
+
+fn field_range(pos: &mut usize, len: usize, count: usize) -> io::Result<Range<usize>> {
+    let first = *pos + 2;
+    if count > len - first {
+        return Err(invalid("ERR wrong number of arguments"));
+    }
+    *pos = first + count;
+    Ok(first..*pos)
+}
+
+fn missing_fields<const MEMBERS: bool>() -> io::Error {
+    invalid(if MEMBERS {
+        "ERR missing MEMBERS argument"
     } else {
-        b"FIELDS"
-    };
-    if !a.at(2).eq_ignore_ascii_case(keyword) {
+        "ERR missing FIELDS argument"
+    })
+}
+
+pub(super) fn fixed_fields<const MEMBERS: bool>(a: Args<'_>) -> io::Result<Vec<&[u8]>> {
+    if !a.at(2).eq_ignore_ascii_case(keyword::<MEMBERS>()) {
         return Err(invalid(if MEMBERS {
             "ERR Mandatory argument MEMBERS is missing or not at the right position"
         } else {
@@ -92,21 +122,9 @@ pub(super) fn expire_args<const MEMBERS: bool>(
     let mut fields = None;
     let mut conditions = 0u8;
     let mut pos = 3;
-    let keyword = if MEMBERS {
-        b"MEMBERS".as_slice()
-    } else {
-        b"FIELDS"
-    };
     while pos < a.len() {
         let token = a.at(pos);
-        if token.eq_ignore_ascii_case(keyword) {
-            if fields.is_some() {
-                return Err(invalid(if MEMBERS {
-                    "ERR MEMBERS keyword specified multiple times"
-                } else {
-                    "ERR FIELDS keyword specified multiple times"
-                }));
-            }
+        if starts_fields::<MEMBERS>(token, fields.is_some())? {
             if pos + 2 >= a.len() {
                 return Err(invalid(if MEMBERS {
                     "ERR MEMBERS requires at least nummembers and one member argument"
@@ -123,12 +141,7 @@ pub(super) fn expire_args<const MEMBERS: bool>(
                     "ERR Parameter `numFields` should be greater than 0"
                 },
             )?;
-            let first = pos + 2;
-            if count > a.len() - first {
-                return Err(invalid("ERR wrong number of arguments"));
-            }
-            fields = Some(first..first + count);
-            pos = first + count;
+            fields = Some(field_range(&mut pos, a.len(), count)?);
             continue;
         }
         conditions |= if token.eq_ignore_ascii_case(b"NX") {
@@ -144,13 +157,7 @@ pub(super) fn expire_args<const MEMBERS: bool>(
         };
         pos += 1;
     }
-    let fields = fields.ok_or_else(|| {
-        invalid(if MEMBERS {
-            "ERR missing MEMBERS argument"
-        } else {
-            "ERR missing FIELDS argument"
-        })
-    })?;
+    let fields = fields.ok_or_else(missing_fields::<MEMBERS>)?;
     let condition = match conditions {
         0 => HashExpireCondition::Always,
         1 => HashExpireCondition::Nx,
@@ -182,23 +189,11 @@ pub(super) fn edit_args<const MEMBERS: bool>(
     let mut deadline = None;
     let mut condition = None;
     let mut pos = 2;
-    let keyword = if MEMBERS {
-        b"MEMBERS".as_slice()
-    } else {
-        b"FIELDS"
-    };
     let all = if MEMBERS { b"MXX".as_slice() } else { b"FXX" };
     let none = if MEMBERS { b"MNX".as_slice() } else { b"FNX" };
     while pos < a.len() {
         let token = a.at(pos);
-        if token.eq_ignore_ascii_case(keyword) {
-            if fields.is_some() {
-                return Err(invalid(if MEMBERS {
-                    "ERR MEMBERS keyword specified multiple times"
-                } else {
-                    "ERR FIELDS keyword specified multiple times"
-                }));
-            }
+        if starts_fields::<MEMBERS>(token, fields.is_some())? {
             let Some(number) = a.get(pos + 1) else {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
@@ -217,13 +212,8 @@ pub(super) fn edit_args<const MEMBERS: bool>(
                     "ERR invalid number of fields"
                 },
             )?;
-            let first = pos + 2;
             let count = count * if set && !MEMBERS { 2 } else { 1 };
-            if count > a.len() - first {
-                return Err(invalid("ERR wrong number of arguments"));
-            }
-            fields = Some(first..first + count);
-            pos = first + count;
+            fields = Some(field_range(&mut pos, a.len(), count)?);
             continue;
         }
         if set && (token.eq_ignore_ascii_case(all) || token.eq_ignore_ascii_case(none)) {
@@ -277,13 +267,7 @@ pub(super) fn edit_args<const MEMBERS: bool>(
         pos += 1;
     }
     Ok(EditArgs {
-        fields: fields.ok_or_else(|| {
-            invalid(if MEMBERS {
-                "ERR missing MEMBERS argument"
-            } else {
-                "ERR missing FIELDS argument"
-            })
-        })?,
+        fields: fields.ok_or_else(missing_fields::<MEMBERS>)?,
         deadline: deadline.unwrap_or(if set {
             HashDeadline::Persist
         } else {
@@ -338,14 +322,7 @@ pub(super) fn canonical_edit<const MEMBERS: bool>(
         _ => {}
     }
     let count = (args.fields.len() / if set && !MEMBERS { 2 } else { 1 }).to_string();
-    words.extend([
-        if MEMBERS {
-            b"MEMBERS".as_slice()
-        } else {
-            b"FIELDS"
-        },
-        count.as_bytes(),
-    ]);
+    words.extend([keyword::<MEMBERS>(), count.as_bytes()]);
     words.extend(args.fields.clone().map(|pos| a.at(pos)));
     crate::replication::effects::canonical(&words);
 }
@@ -357,13 +334,7 @@ pub(super) fn run(
     out: &mut Vec<u8>,
     version: RespVersion,
 ) -> io::Result<bool> {
-    let minimum = match name {
-        b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" => 6,
-        b"HTTL" | b"HPTTL" | b"HEXPIRETIME" | b"HPEXPIRETIME" | b"HPERSIST" | b"HGETEX"
-        | b"HGETDEL" => 5,
-        _ => return Ok(false),
-    };
-    if a.len() < minimum {
+    if !super::metadata::accepts_arity(name, a.len()) {
         resp::wrong_arity(out, name);
         return Ok(true);
     }

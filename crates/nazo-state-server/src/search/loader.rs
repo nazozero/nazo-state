@@ -10,12 +10,7 @@ use std::io;
 pub(super) type Fields = nazo_state::native::search::DocumentFields;
 
 fn at(db: &impl Engine) -> u64 {
-    crate::engine::clock()
-        .sample_at(db.command_time())
-        .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-        .map_or(0, |elapsed| {
-            elapsed.as_millis().min(u64::MAX as u128) as u64
-        })
+    crate::engine::epoch_millis(db.command_time()).map_or(0, |ms| ms.min(u64::MAX as u128) as u64)
 }
 
 pub(super) fn read(
@@ -63,23 +58,32 @@ pub(super) fn project(
     field: &[u8],
     dialect: u8,
 ) -> io::Result<Option<super::expression::Value<'static>>> {
+    let now = at(db);
     id.with_key(hit.name, |physical| {
-        project_owner(db, schema, physical, field, dialect)
-    })
+        db.index_projection_get(physical, |raw| {
+            raw.map_or(Ok(None), |raw| {
+                document_field(schema, raw, now, field, dialect)
+            })
+        })
+    })?
 }
 
-pub(super) fn project_owner(
+pub(super) fn project_schema(
     db: &impl Engine,
     schema: &nazo_state::native::search::Schema,
     physical: &[u8],
-    field: &[u8],
     dialect: u8,
-) -> io::Result<Option<super::expression::Value<'static>>> {
+    mut emit: impl FnMut(&[u8], super::expression::Value<'static>) -> io::Result<()>,
+) -> io::Result<()> {
     let now = at(db);
     db.index_projection_get(physical, |raw| {
-        raw.map_or(Ok(None), |raw| {
-            document_field(schema, raw, now, field, dialect)
-        })
+        let Some(raw) = raw else { return Ok(()) };
+        for field in &schema.fields {
+            if let Some(value) = document_field(schema, raw, now, &field.name, dialect)? {
+                emit(&field.name, value)?;
+            }
+        }
+        Ok(())
     })?
 }
 

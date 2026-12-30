@@ -234,10 +234,7 @@ enum WaitKind {
 }
 
 fn millis(at: Instant) -> u64 {
-    crate::engine::clock()
-        .sample_at(at)
-        .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
-        .map_or(0, |elapsed| elapsed.as_millis() as u64)
+    crate::engine::epoch_millis(at).map_or(0, |ms| ms as u64)
 }
 
 impl Pause {
@@ -278,6 +275,18 @@ impl Pause {
         #[cfg(feature = "replication")]
         let shutdown = shutdown || self.failover.load(Ordering::SeqCst) != 0;
         shutdown
+    }
+    fn expiry_deadline(&self, pending: Option<u64>) -> u64 {
+        if self.lifecycle_pending() {
+            DEADLINE
+        } else {
+            pending.unwrap_or_else(|| self.state.load(Ordering::Acquire)) & DEADLINE
+        }
+    }
+    fn clear_transition(&self) {
+        self.transition.store(false, Ordering::SeqCst);
+        self.set_mode(crate::modes::PAUSE_TRANSITION, false, Ordering::Release);
+        *self.controller.lock().unwrap() = None;
     }
     fn blocked(&self, writes: bool) -> bool {
         if self.transition.load(Ordering::SeqCst) {
@@ -423,20 +432,9 @@ impl Drop for Activity<'_> {
 }
 impl Drop for Exclusive<'_> {
     fn drop(&mut self) {
-        self.registry
-            .pause
-            .transition
-            .store(false, Ordering::SeqCst);
-        self.registry
-            .pause
-            .set_mode(crate::modes::PAUSE_TRANSITION, false, Ordering::Release);
-        *self.registry.pause.controller.lock().unwrap() = None;
+        self.registry.pause.clear_transition();
         drop(self.control.take());
-        for client in self.registry.live() {
-            if client.waiting.load(Ordering::Acquire) {
-                client.wake();
-            }
-        }
+        self.registry.wake_waiting();
     }
 }
 
@@ -456,13 +454,7 @@ impl Registry {
             registry: self,
             control: Some(control),
         };
-        *self.pause.controller.lock().unwrap() = Some(std::thread::current());
-        self.pause
-            .set_mode(crate::modes::PAUSE_TRANSITION, true, Ordering::SeqCst);
-        self.pause.transition.store(true, Ordering::SeqCst);
-        membarrier_expedited();
-        self.await_activities();
-        membarrier_expedited();
+        self.begin_transition(|| {});
         // Exclusive's existing Drop reopens the transient gate and wakes
         // waiters; CLIENT PAUSE and failover/shutdown generations stay intact.
         Ok(exclusive)
@@ -495,19 +487,7 @@ impl Registry {
         {
             return;
         }
-        *self.pause.controller.lock().unwrap() = Some(std::thread::current());
-        self.pause
-            .set_mode(crate::modes::PAUSE_TRANSITION, true, Ordering::SeqCst);
-        self.pause.transition.store(true, Ordering::SeqCst);
-        membarrier_expedited();
-        self.await_activities();
-        membarrier_expedited();
-        db.set_expiry_pause(DEADLINE);
-        self.pause.transition.store(false, Ordering::SeqCst);
-        self.pause
-            .set_mode(crate::modes::PAUSE_TRANSITION, false, Ordering::Release);
-        *self.pause.controller.lock().unwrap() = None;
-        self.wake_waiting();
+        self.quiesce(db, false);
     }
     #[cfg(feature = "replication")]
     pub(crate) fn failover_resume(&self, db: &impl Engine, generation: u64) {
@@ -520,11 +500,7 @@ impl Registry {
         {
             self.pause
                 .set_mode(crate::modes::FAILOVER, false, Ordering::Release);
-            db.set_expiry_pause(if self.pause.lifecycle_pending() {
-                DEADLINE
-            } else {
-                self.pause.state.load(Ordering::Acquire) & DEADLINE
-            });
+            db.set_expiry_pause(self.pause.expiry_deadline(None));
             self.wake_waiting();
         }
     }
@@ -538,19 +514,15 @@ impl Registry {
         if self.pause.shutdown.load(Ordering::SeqCst) != generation {
             return;
         }
-        *self.pause.controller.lock().unwrap() = Some(std::thread::current());
-        self.pause
-            .set_mode(crate::modes::PAUSE_TRANSITION, true, Ordering::SeqCst);
-        self.pause.transition.store(true, Ordering::SeqCst);
-        membarrier_expedited();
-        self.await_activities();
-        membarrier_expedited();
+        self.quiesce(db, finishing);
+    }
+
+    // The generation check and the transition share the caller's control lock.
+    fn quiesce(&self, db: &impl Engine, finishing: bool) {
+        self.begin_transition(|| {});
         db.set_expiry_pause(DEADLINE);
         if !finishing {
-            self.pause.transition.store(false, Ordering::SeqCst);
-            self.pause
-                .set_mode(crate::modes::PAUSE_TRANSITION, false, Ordering::Release);
-            *self.pause.controller.lock().unwrap() = None;
+            self.pause.clear_transition();
         }
         self.wake_waiting();
     }
@@ -564,16 +536,9 @@ impl Registry {
         {
             self.pause
                 .set_mode(crate::modes::SHUTDOWN, false, Ordering::Release);
-            db.set_expiry_pause(if self.pause.lifecycle_pending() {
-                DEADLINE
-            } else {
-                self.pause.state.load(Ordering::Acquire) & DEADLINE
-            });
+            db.set_expiry_pause(self.pause.expiry_deadline(None));
 
-            self.pause.transition.store(false, Ordering::SeqCst);
-            self.pause
-                .set_mode(crate::modes::PAUSE_TRANSITION, false, Ordering::Release);
-            *self.pause.controller.lock().unwrap() = None;
+            self.pause.clear_transition();
             self.wake_waiting();
         }
     }
@@ -655,6 +620,20 @@ impl Registry {
         Admission::Active {
             _activity: activity,
         }
+    }
+
+    // Callers hold control through publication and the drain. SeqCst orders this
+    // transition with each connection's activity announcement, so an overlapping
+    // command either waits or is awaited.
+    fn begin_transition(&self, after_publish: impl FnOnce()) {
+        *self.pause.controller.lock().unwrap() = Some(std::thread::current());
+        self.pause
+            .set_mode(crate::modes::PAUSE_TRANSITION, true, Ordering::SeqCst);
+        self.pause.transition.store(true, Ordering::SeqCst);
+        membarrier_expedited();
+        after_publish();
+        self.await_activities();
+        membarrier_expedited();
     }
 
     fn await_activities(&self) {
@@ -846,19 +825,10 @@ impl Registry {
                 barrier.wait_kind(),
             ));
         }
-        // SeqCst supplies the store/load ordering between this transition and
-        // each connection's activity announcement. They cannot both miss one
-        // another; an overlapping command either waits or is awaited.
-        *self.pause.controller.lock().unwrap() = Some(std::thread::current());
-
-        self.pause
-            .set_mode(crate::modes::PAUSE_TRANSITION, true, Ordering::SeqCst);
-        self.pause.transition.store(true, Ordering::SeqCst);
-        membarrier_expedited();
-        #[cfg(test)]
-        crate::turn_admission_tests::transition_published();
-        self.await_activities();
-        membarrier_expedited();
+        self.begin_transition(|| {
+            #[cfg(test)]
+            crate::turn_admission_tests::transition_published();
+        });
         Admission::Exclusive {
             _exclusive: Exclusive {
                 registry: self,
@@ -894,11 +864,7 @@ impl Registry {
     pub(crate) fn publish_pause(&self, db: &impl Engine, pending: Pending) {
         if pending.changed {
             debug_assert!(self.pause.transition.load(Ordering::Acquire));
-            db.set_expiry_pause(if self.pause.lifecycle_pending() {
-                DEADLINE
-            } else {
-                pending.state & DEADLINE
-            });
+            db.set_expiry_pause(self.pause.expiry_deadline(Some(pending.state)));
             self.pause.set_mode(
                 crate::modes::PAUSE_STATE,
                 pending.state != 0,

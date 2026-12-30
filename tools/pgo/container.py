@@ -1,5 +1,6 @@
 """Check each loaded image through Docker's bridge with mutual TLS."""
 from contextlib import closing
+import json
 from pathlib import Path
 import ssl
 import subprocess
@@ -21,15 +22,23 @@ def verify(image, platforms):
         mounts = [arg for path in (cert, key, root / "ca.crt")
                   for arg in ("-v", f"{path}:/{path.name}:ro")]
         for platform in platforms.split(","):
+            # The bridge run overrides CMD, so check the no-argument entry separately.
+            config = json.loads(subprocess.check_output([
+                "docker", "image", "inspect", "--platform", platform, "--format", "{{json .Config}}", image,
+            ]))
+            assert config["Entrypoint"] == ["/nazo-state-server"] and not config.get("Cmd"), config
             port = free_port()
             container = subprocess.check_output([
                 "docker", "run", "-d", "--pull=never", "--platform", platform,
-                "-p", f"{HOST}:{port}:6379", *mounts, image, "0.0.0.0:6379", "128", "/data",
+                "-p", f"{HOST}:{port}:6379", *mounts, image, "0.0.0.0:6379", "/data",
                 "--tls-cert-file", "/server.crt", "--tls-key-file", "/server.key",
                 "--tls-ca-cert-file", "/ca.crt",
             ], text=True).strip()
             try:
                 with closing(wait_for(lambda: Peer(port, ctx))) as c:
+                    assert c.request("CONFIG", "GET", "maxclients") == [
+                        "*", [["$", b"maxclients".hex()], ["$", b"10000".hex()]]
+                    ]
                     assert c.request("SET", "platform", platform) == OK
                     assert c.request("NZSYNC") == OK
                 print(f"{platform} passed bridge, mTLS and WAL checks")

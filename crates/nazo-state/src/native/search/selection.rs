@@ -227,6 +227,23 @@ struct Attributes {
     in_order: Option<bool>,
     phonetic: Option<bool>,
 }
+
+impl Attributes {
+    fn apply(self, options: &mut QueryOptions, child: &Node<'_>) {
+        if let Some(slop) = self.slop {
+            options.slop = slop.map(|n| usize::try_from(n).unwrap_or(usize::MAX));
+        }
+        if let Some(in_order) = self.in_order {
+            options.in_order = in_order;
+        }
+        if let Some(phonetic) = self.phonetic
+            && child.is_term()
+        {
+            options.phonetic = Some(phonetic);
+        }
+    }
+}
+
 enum Node<'q> {
     Ignore,
     Empty,
@@ -444,11 +461,7 @@ impl SearchIndex {
         ) -> io::Result<()> {
             match node {
                 Node::Scope(fields, child) => {
-                    let fields: Vec<_> = fields
-                        .iter()
-                        .copied()
-                        .filter(|&field| allows(scope, field))
-                        .collect();
+                    let fields = scope_fields(fields, scope);
                     return visit(index, child, Some(&fields), global, local);
                 }
                 Node::Attributes(attributes, child) => {
@@ -526,12 +539,7 @@ impl SearchIndex {
                 QueryFilter::Numeric { field, .. } => (*field, false),
                 QueryFilter::Geo { field, .. } => (*field, true),
             };
-            let field = self
-                .schema
-                .fields
-                .iter()
-                .position(|field| field.name == name);
-            let Some(field) = field else {
+            let Some((field, definition)) = self.schema.field(name) else {
                 if options.dialect == 1 {
                     children.push(Node::Empty);
                     continue;
@@ -544,7 +552,7 @@ impl SearchIndex {
                 }));
             };
             let compatible = matches!(
-                (geo, &self.schema.fields[field].kind),
+                (geo, &definition.kind),
                 (true, FieldKind::Geo) | (false, FieldKind::Numeric)
             );
             if !compatible {
@@ -662,6 +670,17 @@ struct Evaluation<'i> {
     positional_work: usize,
     postings_read: usize,
 }
+fn scope_fields<'a>(fields: &'a [usize], scope: Option<&[usize]>) -> std::borrow::Cow<'a, [usize]> {
+    if scope.is_none() {
+        return fields.into();
+    }
+    fields
+        .iter()
+        .copied()
+        .filter(|&field| allows(scope, field))
+        .collect()
+}
+
 fn allows(scope: Option<&[usize]>, field: usize) -> bool {
     scope.is_none_or(|fields| fields.contains(&field))
 }
@@ -797,12 +816,7 @@ impl<'i> Evaluation<'i> {
                 unit,
             } => {
                 let meters = radius
-                    * match *unit {
-                        "km" => 1000.,
-                        "ft" => 0.3048,
-                        "mi" => 1609.34,
-                        _ => 1.,
-                    };
+                    * crate::native::GeoPoint::meters_per_unit(unit.as_bytes()).unwrap_or(1.);
                 let mut candidates = Keys::new();
                 if !meters.is_finite() || center.latitude.abs() > 85.05112878 {
                     candidates = self.index.numeric_range(
@@ -925,17 +939,7 @@ impl<'i> Evaluation<'i> {
             }
             Node::Attributes(attributes, child) => {
                 let saved = self.options;
-                if let Some(slop) = attributes.slop {
-                    self.options.slop = slop.map(|n| usize::try_from(n).unwrap_or(usize::MAX));
-                }
-                if let Some(in_order) = attributes.in_order {
-                    self.options.in_order = in_order;
-                }
-                if let Some(phonetic) = attributes.phonetic
-                    && child.is_term()
-                {
-                    self.options.phonetic = Some(phonetic);
-                }
+                attributes.apply(&mut self.options, child);
                 let first = self.scoring.len();
                 let result = self.node(child, scope, gated);
                 self.options = saved;

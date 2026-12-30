@@ -99,7 +99,7 @@ pub(super) fn put_bytes(out: &mut Vec<u8>, value: &[u8]) {
     super::string_out(out, value);
 }
 
-#[cfg(feature = "search")]
+#[cfg(any(feature = "search", feature = "probabilistic"))]
 pub(super) fn put_terminated(out: &mut Vec<u8>, value: &[u8]) -> std::io::Result<()> {
     let size = value
         .len()
@@ -112,3 +112,24 @@ pub(super) fn put_terminated(out: &mut Vec<u8>, value: &[u8]) -> std::io::Result
     out.push(0);
     Ok(())
 }
+
+#[cfg(feature = "probabilistic")]
+pub(super) fn reserve_items<T>(
+    count: usize,
+    budget: &mut usize,
+    label: &'static str,
+) -> Result<Vec<T>, String> {
+    let overhead = count
+        .checked_mul(std::mem::size_of::<T>())
+        .ok_or_else(|| format!("{label} size overflow"))?;
+    *budget = budget
+        .checked_sub(overhead)
+        .ok_or_else(|| format!("{label} exceeds decode budget"))?;
+    let mut items = Vec::new();
+    items.try_reserve_exact(count).map_err(|e| e.to_string())?;
+    Ok(items)
+}
+
+#[cfg(all(test, feature = "probabilistic"))]
+#[path = "../../tests/support/rdb_sketch.rs"]
+pub(super) mod sketch;

@@ -2,6 +2,28 @@ use super::*;
 use crate::ByteStore;
 use std::collections::VecDeque;
 
+#[cfg(feature = "key-watch")]
+#[test]
+fn full_range_trim_invalidates_watches_for_compact_and_paged_lists() -> io::Result<()> {
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    for (key, count) in [(b"compact".as_slice(), 3), (b"paged", 256)] {
+        db.rpush(key, &vec![b"item".as_slice(); count])?;
+        let before = store.get_owned(key).unwrap();
+        for (first, last) in [(0, -1), (-500, 500)] {
+            let watches = store.watch_keys(&[key, b"missing"])?;
+            db.ltrim(b"missing", first, last)?;
+            assert_eq!(db.lrem(key, 0, b"absent")?, 0);
+            assert!(watches[0].unchanged_at(std::time::Instant::now()));
+            db.ltrim(key, first, last)?;
+            assert!(!watches[0].unchanged_at(std::time::Instant::now()));
+            assert!(watches[1].unchanged_at(std::time::Instant::now()));
+            assert_eq!(store.get_owned(key).as_ref(), Some(&before));
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn ring_cursor_rejects_truncated_remaining_records_before_publication() -> io::Result<()> {
     let store = ByteStore::new(1);
@@ -344,6 +366,9 @@ fn paged_list_replays_bulk_edits_and_empty_deletion() -> io::Result<()> {
         api.lpush(k, &refs)?;
         assert_eq!(api.lrem(k, 0, &[0])?, 4096);
         assert_eq!(api.linsert(k, &1u32.to_le_bytes(), b"", false)?, 4097);
+        let prefix = store.written_prefix()?.sequence();
+        api.ltrim(k, 0, -1)?;
+        assert_eq!(store.written_prefix()?.sequence(), prefix);
         let expected = api.lrange(k, 0, -1)?;
         assert_eq!(expected[0], 4095u32.to_le_bytes());
         assert_eq!(expected[2048], b"");

@@ -1,6 +1,4 @@
-use super::{
-    Args, Instant, RespVersion, Stats, array, help, label, map, number, resp, unix_millis,
-};
+use super::{Args, Instant, RespVersion, Stats, array, help, label, number, resp, unix_millis};
 use std::collections::HashMap;
 
 /// Weighted space-saving summaries retain at most four times the requested K.
@@ -88,13 +86,13 @@ impl Session {
         let selected = self.slots.is_some();
         let sampling = self.sample > 1;
         array(out, 1);
-        map(
+        resp::map_header(
             out,
-            version,
             7 + usize::from(selected) * 2
                 + usize::from(selected && sampling) * 2
                 + usize::from(self.cpu) * 3
                 + usize::from(self.net) * 2,
+            version,
         );
         label(out, "tracking-active");
         number(out, u64::from(self.active));

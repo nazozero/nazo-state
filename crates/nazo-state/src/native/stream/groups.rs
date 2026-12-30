@@ -96,10 +96,7 @@ pub(super) fn decode_count(data: &mut &[u8]) -> io::Result<usize> {
     Ok(u32::from_le_bytes(take_array(data)?) as usize)
 }
 fn name(data: &mut &[u8]) -> io::Result<Vec<u8>> {
-    let len = decode_count(data)?;
-    let (head, tail) = data.split_at_checked(len).ok_or_else(corrupt)?;
-    *data = tail;
-    Ok(head.to_vec())
+    Ok(crate::native::packed::take(data)?.to_vec())
 }
 fn decode_optional(data: &mut &[u8]) -> io::Result<Option<u64>> {
     let n = u64::from_le_bytes(take_array(data)?);
@@ -295,6 +292,25 @@ pub enum StreamDeletePolicy {
     Acked,
 }
 
+impl StreamDeletePolicy {
+    pub(super) fn allows(self, groups: &Groups, id: Id) -> bool {
+        !matches!(self, Self::Acked)
+            || groups
+                .values()
+                .all(|g| g.last >= id && !g.pending.contains_key(&id))
+    }
+
+    pub(super) fn remove_references(self, groups: &mut Groups, id: Id) -> bool {
+        let mut removed = false;
+        if matches!(self, Self::DeleteReferences) {
+            for group in groups.values_mut() {
+                removed |= group.pending.remove(&id).is_some();
+            }
+        }
+        removed
+    }
+}
+
 #[derive(Clone, Copy)]
 pub enum StreamNackMode {
     Silent,
@@ -419,10 +435,7 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<R> {
         self.0.native_set_read(key, |row| {
             let dir = match row {
-                super::super::SetView::Bytes(raw) => {
-                    open(raw)?;
-                    split(raw)?.1
-                }
+                super::super::SetView::Bytes(raw) => open(raw)?.groups,
                 super::super::SetView::Stream(s) => s.groups(),
                 _ => return Err(super::super::wrong_type()),
             };
@@ -472,8 +485,13 @@ impl<B: NativeBackend> Native<B> {
             let initial = (v.is_none() && create == Some(true))
                 .then(|| empty_stream(self.0.native_stream_config()))
                 .transpose()?;
-            let (meta, records) = open(v.or(initial.as_deref()))?;
-            let mut all = open_directory(split(v)?.1)?;
+            let super::Opened {
+                meta,
+                records,
+                groups,
+                ..
+            } = open(v.or(initial.as_deref()))?;
+            let mut all = open_directory(groups)?;
             let (changed, r) = run.ok_or_else(corrupt)?(meta, Records::Compact(records), &mut all)?;
             Ok((
                 if changed {
@@ -694,8 +712,13 @@ impl<B: NativeBackend> Native<B> {
             return Err(invalid("ERR numids must be a positive integer"));
         }
         self.edit(key, |v| {
-            let (meta, records) = open(v)?;
-            let mut groups = open_directory(split(v)?.1)?;
+            let super::Opened {
+                meta,
+                records,
+                groups,
+                ..
+            } = open(v)?;
+            let mut groups = open_directory(groups)?;
             let mut result = vec![-1; ids.len()];
             if v.is_none() || group.is_some_and(|g| !groups.contains_key(g)) {
                 return Ok((Change::Keep, result));
@@ -720,22 +743,11 @@ impl<B: NativeBackend> Native<B> {
                     }
                     changed = true;
                 }
-                match policy {
-                    StreamDeletePolicy::Acked
-                        if groups
-                            .values()
-                            .any(|g| g.last < id || g.pending.contains_key(&id)) =>
-                    {
-                        result[position] = 2;
-                        continue;
-                    }
-                    StreamDeletePolicy::DeleteReferences => {
-                        for g in groups.values_mut() {
-                            changed |= g.pending.remove(&id).is_some();
-                        }
-                    }
-                    _ => {}
+                if !policy.allows(&groups, id) {
+                    result[position] = 2;
+                    continue;
                 }
+                changed |= policy.remove_references(&mut groups, id);
                 // ACKDEL succeeds on a PEL record even when its body was
                 // already removed. DELEX succeeds only on an existing body,
                 // and only its first occurrence in the request can delete it.

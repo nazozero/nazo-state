@@ -1,7 +1,6 @@
 #![cfg(feature = "lua")]
 
-#[test]
-fn large_stream_metadata_agrees_in_eval_fcall_and_exec() {
+fn stream_with_producers(producers: impl Iterator<Item = u8>) -> nazo_state::ByteStore {
     use nazo_state::{
         ByteStore, Change,
         native::{
@@ -9,7 +8,6 @@ fn large_stream_metadata_agrees_in_eval_fcall_and_exec() {
             stream_snapshot::{Producer, read, write},
         },
     };
-    use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
     use std::borrow::Cow;
     let store = ByteStore::new(2);
     let id = (4_102_444_800_000, 0);
@@ -21,7 +19,7 @@ fn large_stream_metadata_agrees_in_eval_fcall_and_exec() {
             let mut image = read(row.unwrap().value, 0).unwrap();
             image.max_size = 10_000;
             image.iids_added = 16_384;
-            image.producers = (0u8..2)
+            image.producers = producers
                 .map(|n| Producer {
                     name: Cow::Owned(vec![n]),
                     entries: (0u32..8192)
@@ -34,6 +32,13 @@ fn large_stream_metadata_agrees_in_eval_fcall_and_exec() {
             (Change::set(raw), ())
         })
         .unwrap();
+    store
+}
+
+#[test]
+fn large_stream_metadata_agrees_in_eval_fcall_and_exec() {
+    use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
+    let store = stream_with_producers(0..2);
     let app = EmbeddedCommands::memory(&store);
     let mut conn = app.connect(RespVersion::Resp2);
     let script = b"return redis.call('XINFO','STREAM',KEYS[1])";
@@ -160,38 +165,9 @@ fn keepref_trim_admission_uses_native_length_and_keeps_noop_semantics() {
 
 #[test]
 fn producer_mutations_on_large_registries_preserve_idempotence() {
-    use nazo_state::{
-        ByteStore, Change,
-        native::{
-            Native, NativeBackend,
-            stream_snapshot::{Producer, read, write},
-        },
-    };
+    use nazo_state::native::Native;
     use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
-    use std::borrow::Cow;
-    let store = ByteStore::new(2);
-    let id = (4_102_444_800_000, 0);
-    Native::new(&store)
-        .xadd(b"s", b"4102444800000-0", &[(b"f", b"v")])
-        .unwrap();
-    store
-        .native_update(b"s", |row| {
-            let mut image = read(row.unwrap().value, 0).unwrap();
-            image.max_size = 10_000;
-            image.iids_added = 16_384;
-            image.producers = (1u8..=2)
-                .map(|n| Producer {
-                    name: Cow::Owned(vec![n]),
-                    entries: (0u32..8192)
-                        .map(|i| (Cow::Owned(i.to_le_bytes().to_vec()), id))
-                        .collect(),
-                })
-                .collect();
-            let raw = write(&image, 0).unwrap();
-            assert!(raw.len() < 1024 * 1024);
-            (Change::set(raw), ())
-        })
-        .unwrap();
+    let store = stream_with_producers(1..=2);
     let app = EmbeddedCommands::memory(&store);
     let mut conn = app.connect(RespVersion::Resp2);
     let script = b"return redis.call('XIDMPRECORD',KEYS[1],'p','t',ARGV[1])";

@@ -44,7 +44,7 @@ fn limits_apply_to_input_positions_and_duplicate_keys_use_last_value() -> io::Re
 
 #[test]
 fn one_and_many_shard_snapshots_observe_one_epoch_or_all_deleted() {
-    for shards in [1, 256] {
+    for shards in [1, 256, 512] {
         let db = ByteStore::new(shards);
         let keys = [
             b"a".as_slice(),

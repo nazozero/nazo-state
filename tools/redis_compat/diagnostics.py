@@ -53,11 +53,6 @@ def protocol(port, version):
         return [(a, c.request(*a)) for a in cases]
 
 
-def decode_map(reply):
-    raw = value(reply)
-    return raw if isinstance(raw, dict) else dict(zip(raw[::2], raw[1::2]))
-
-
 def observations(port, version):
     with closing(Connection(port, version)) as c:
         assert c.request('CONFIG', 'SET', 'latency-tracking', 'yes',
@@ -71,7 +66,7 @@ def observations(port, version):
         c.sock.sendall(b'*2\r\n$3\r\nGET\r\n$6\r\nmetric\r\n' * 16)
         for _ in range(16):
             assert c.read() == ['$', b'value'.hex()]
-        histogram = decode_map(c.request('LATENCY', 'HISTOGRAM', 'get', 'set'))
+        histogram = fields(c.request('LATENCY', 'HISTOGRAM', 'get', 'set'))
         get = histogram['get']
         get = get if isinstance(get, dict) else dict(zip(get[::2], get[1::2]))
         assert get['calls'] == 23, get
@@ -194,7 +189,7 @@ def main():
             for (command,left),(other,right) in zip(expected,actual,strict=True):
                 assert command==other
                 if command[:2]==('CONFIG','GET'):
-                    equal=decode_map(left)==decode_map(right)
+                    equal=fields(left)==fields(right)
                 else:
                     equal=help_shape(command, left) == help_shape(command, right)
                 out.write(json.dumps({'resp':version, 'command':command, 'reference':left,'candidate':right,'equal':equal})+'\n')

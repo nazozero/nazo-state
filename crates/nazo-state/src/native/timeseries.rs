@@ -15,6 +15,18 @@ pub mod aggregate;
 mod rules;
 pub use rules::Rule;
 pub const TAG: u8 = b't';
+// The flags follow the two-byte tag, retention and chunk size.
+const FLAGS_OFFSET: usize = 2 + size_of::<u64>() + size_of::<u32>();
+const COMPRESSED: u8 = 1;
+const DUPLICATE_EXPLICIT: u8 = 1 << 5;
+const HAS_SOURCE: u8 = 1 << 6;
+const HAS_RULES: u8 = 1 << 7;
+const KNOWN_FLAGS: u8 = COMPRESSED | DUPLICATE_EXPLICIT | HAS_SOURCE | HAS_RULES;
+
+fn has_flags(value: &[u8], mask: u8) -> bool {
+    value.starts_with(&[super::ESC, TAG]) && value.get(FLAGS_OFFSET).is_some_and(|b| b & mask != 0)
+}
+
 const NO_KEY: &str = "ERR TSDB: the key does not exist";
 const NOT_SERIES: &str = "ERR TSDB: the key is not a TSDB key";
 const BLOCKED: &str = "ERR TSDB: Error at upsert, update is not supported when DUPLICATE_POLICY is set to BLOCK mode, or either current or new value is NaN and DUPLICATE_POLICY is MAX/MIN/SUM";
@@ -23,14 +35,23 @@ const BLOCKED: &str = "ERR TSDB: Error at upsert, update is not supported when D
 #[repr(u8)]
 pub enum Duplicate {
     #[default]
-    Block,
-    First,
-    Last,
-    Min,
-    Max,
-    Sum,
+    Block = 0,
+    First = 1,
+    Last = 2,
+    Min = 3,
+    Max = 4,
+    Sum = 5,
 }
 impl Duplicate {
+    const ALL: [Self; 6] = [
+        Self::Block,
+        Self::First,
+        Self::Last,
+        Self::Min,
+        Self::Max,
+        Self::Sum,
+    ];
+
     // None keeps the previous sample, including its original NaN representation.
     fn resolve(self, previous: f64, incoming: f64) -> io::Result<Option<f64>> {
         if incoming.is_nan() && !previous.is_nan() && matches!(self, Self::First | Self::Last) {
@@ -59,17 +80,10 @@ impl Duplicate {
         }
     }
     pub fn parse(raw: &[u8]) -> io::Result<Self> {
-        [
-            Self::Block,
-            Self::First,
-            Self::Last,
-            Self::Min,
-            Self::Max,
-            Self::Sum,
-        ]
-        .into_iter()
-        .find(|p| raw.eq_ignore_ascii_case(p.name().as_bytes()))
-        .ok_or_else(|| invalid("ERR TSDB: unknown DUPLICATE_POLICY"))
+        Self::ALL
+            .into_iter()
+            .find(|p| raw.eq_ignore_ascii_case(p.name().as_bytes()))
+            .ok_or_else(|| invalid("ERR TSDB: unknown DUPLICATE_POLICY"))
     }
 }
 #[derive(Default, Clone)]
@@ -157,30 +171,26 @@ pub struct TimeSeries<'a> {
     pub physical_bytes: usize,
     pub chunks: Vec<Chunk<'a>>,
 }
-fn bytes<'a>(p: &mut &'a [u8]) -> io::Result<&'a [u8]> {
-    let n = u32::from_le_bytes(take_array(p)?) as usize;
-    let (a, b) = p.split_at_checked(n).ok_or_else(corrupt)?;
-    *p = b;
-    Ok(a)
-}
+use super::packed::take as bytes;
 fn read64(p: &mut &[u8]) -> io::Result<u64> {
     Ok(u64::from_le_bytes(take_array(p)?))
 }
 impl<'a> TimeSeries<'a> {
-    fn empty() -> Self {
-        Self {
-            meta: SeriesMeta::default(),
+    fn empty(options: &'a SeriesOptions) -> io::Result<Self> {
+        let mut meta = SeriesMeta::default();
+        meta.apply(options)?;
+        let first = Chunk::new(u64::from(meta.chunk_size), meta.compressed);
+        Ok(Self {
+            meta,
             len: 0,
             last: None,
             physical_bytes: 0,
-            chunks: vec![Chunk::new(4096, true)],
-        }
+            chunks: vec![first],
+        })
     }
     /// Decode dependency names only for sources that actually have rules.
     pub fn destinations(value: &'a [u8]) -> io::Result<impl Iterator<Item = &'a [u8]>> {
-        let rules = if value.starts_with(&[super::ESC, TAG])
-            && value.get(14).is_some_and(|b| b & 128 != 0)
-        {
+        let rules = if has_flags(value, HAS_RULES) {
             Self::open(value)?.meta.rules
         } else {
             Vec::new()
@@ -188,9 +198,7 @@ impl<'a> TimeSeries<'a> {
         Ok(rules.into_iter().map(|rule| rule.dest))
     }
     pub fn related(value: &'a [u8]) -> io::Result<impl Iterator<Item = &'a [u8]>> {
-        let (rules, source) = if value.starts_with(&[super::ESC, TAG])
-            && value.get(14).is_some_and(|b| b & 192 != 0)
-        {
+        let (rules, source) = if has_flags(value, HAS_RULES | HAS_SOURCE) {
             let view = Self::open(value)?;
             (view.meta.rules, view.meta.source)
         } else {
@@ -208,15 +216,9 @@ impl<'a> TimeSeries<'a> {
         let retention = read64(&mut p)?;
         let chunk_size = u32::from_le_bytes(take_array(&mut p)?);
         let [encoded, policy] = take_array(&mut p)?;
-        let duplicate = match policy {
-            0 => Duplicate::Block,
-            1 => Duplicate::First,
-            2 => Duplicate::Last,
-            3 => Duplicate::Min,
-            4 => Duplicate::Max,
-            5 => Duplicate::Sum,
-            _ => return Err(corrupt()),
-        };
+        let duplicate = *Duplicate::ALL
+            .get(usize::from(policy))
+            .ok_or_else(corrupt)?;
         let ignore = (read64(&mut p)?, f64::from_bits(read64(&mut p)?));
         let n = u32::from_le_bytes(take_array(&mut p)?) as usize;
         if n > p.len() / 8 {
@@ -227,7 +229,7 @@ impl<'a> TimeSeries<'a> {
             labels.push((bytes(&mut p)?, bytes(&mut p)?));
         }
         let mut rules = Vec::new();
-        if encoded & 128 != 0 {
+        if encoded & HAS_RULES != 0 {
             let n = u32::from_le_bytes(take_array(&mut p)?);
             if n as usize > p.len() / 32 {
                 return Err(corrupt());
@@ -253,7 +255,7 @@ impl<'a> TimeSeries<'a> {
                 });
             }
         }
-        let (source, latest) = if encoded & 64 != 0 {
+        let (source, latest) = if encoded & HAS_SOURCE != 0 {
             let source = bytes(&mut p)?;
             let ts = read64(&mut p)?;
             (
@@ -273,17 +275,17 @@ impl<'a> TimeSeries<'a> {
         } else {
             Some((read64(&mut p)?, f64::from_bits(read64(&mut p)?)))
         };
-        if encoded & 0x1e != 0 || chunk_size == 0 || !chunk_size.is_multiple_of(8) {
+        if encoded & !KNOWN_FLAGS != 0 || chunk_size == 0 || !chunk_size.is_multiple_of(8) {
             return Err(corrupt());
         }
         let count = u32::from_le_bytes(take_array(&mut p)?) as usize;
-        if count == 0 || count > p.len() / 28 {
+        if count == 0 || count > p.len() / Chunk::framing_bytes(encoded & COMPRESSED != 0) {
             return Err(corrupt());
         }
         let mut chunks = Vec::with_capacity(count);
         let mut total = 0usize;
         for _ in 0..count {
-            let chunk = Chunk::decode(encoded & 1 != 0, &mut p)?;
+            let chunk = Chunk::decode(encoded & COMPRESSED != 0, &mut p)?;
             total = total
                 .checked_add(chunk.count() as usize)
                 .ok_or_else(corrupt)?;
@@ -296,9 +298,9 @@ impl<'a> TimeSeries<'a> {
             meta: SeriesMeta {
                 retention,
                 chunk_size,
-                compressed: encoded & 1 != 0,
+                compressed: encoded & COMPRESSED != 0,
                 duplicate,
-                duplicate_explicit: encoded & 32 != 0,
+                duplicate_explicit: encoded & DUPLICATE_EXPLICIT != 0,
                 ignore,
                 labels,
                 rules,
@@ -312,7 +314,7 @@ impl<'a> TimeSeries<'a> {
         })
     }
     pub fn encode(&self) -> io::Result<Vec<u8>> {
-        let mut out = self.header(self.len, self.last, self.payload_bytes())?;
+        let mut out = self.header()?;
         out.extend(
             u32::try_from(self.chunks.len())
                 .map_err(io::Error::other)?
@@ -322,9 +324,6 @@ impl<'a> TimeSeries<'a> {
             chunk.encode(&mut out)?;
         }
         Ok(out)
-    }
-    fn with_payload(&self) -> io::Result<Vec<u8>> {
-        self.encode()
     }
     pub fn from_parts(
         meta: SeriesMeta<'a>,
@@ -448,17 +447,19 @@ impl<'a> TimeSeries<'a> {
     pub fn samples(&self) -> impl Iterator<Item = io::Result<Sample>> + '_ {
         self.chunks.iter().flat_map(Chunk::samples)
     }
-    fn header(&self, len: usize, last: Option<Sample>, payload_size: usize) -> io::Result<Vec<u8>> {
+    fn header(&self) -> io::Result<Vec<u8>> {
         let meta = &self.meta;
-        let mut out = Vec::with_capacity(64 + payload_size);
+        let framing = self.chunks.len() * Chunk::framing_bytes(meta.compressed);
+        let mut out = Vec::with_capacity(64 + framing + self.payload_bytes());
         out.extend([super::ESC, TAG]);
         out.extend(meta.retention.to_le_bytes());
         out.extend(meta.chunk_size.to_le_bytes());
+        let flag = |enabled, mask| if enabled { mask } else { 0 };
         out.extend([
-            u8::from(meta.compressed)
-                | (u8::from(!meta.rules.is_empty()) << 7)
-                | (u8::from(meta.source.is_some()) << 6)
-                | (u8::from(meta.duplicate_explicit) << 5),
+            flag(meta.compressed, COMPRESSED)
+                | flag(!meta.rules.is_empty(), HAS_RULES)
+                | flag(meta.source.is_some(), HAS_SOURCE)
+                | flag(meta.duplicate_explicit, DUPLICATE_EXPLICIT),
             meta.duplicate as u8,
         ]);
         out.extend(meta.ignore.0.to_le_bytes());
@@ -496,8 +497,12 @@ impl<'a> TimeSeries<'a> {
                 out.extend(n.to_bits().to_le_bytes());
             }
         }
-        out.extend(u32::try_from(len).map_err(io::Error::other)?.to_le_bytes());
-        if let Some((t, v)) = last {
+        out.extend(
+            u32::try_from(self.len)
+                .map_err(io::Error::other)?
+                .to_le_bytes(),
+        );
+        if let Some((t, v)) = self.last {
             out.extend(t.to_le_bytes());
             out.extend(v.to_bits().to_le_bytes());
         }
@@ -545,24 +550,15 @@ impl<B: NativeBackend> Native<B> {
             if create && v.is_some() {
                 return Err(invalid("ERR TSDB: key already exists"));
             }
-            let mut view = if let Some(data) = v {
-                TimeSeries::open(data)?
-            } else if create {
-                TimeSeries::empty()
+            let view = if create {
+                TimeSeries::empty(options)?
             } else {
-                return Err(invalid(NO_KEY));
-            };
-            let compressed = view.meta.compressed;
-            view.meta.apply(options)?;
-            if !create {
+                let mut view = TimeSeries::open(v.ok_or_else(|| invalid(NO_KEY))?)?;
+                let compressed = view.meta.compressed;
+                view.meta.apply(options)?;
                 view.meta.compressed = compressed;
-            }
-            if create {
-                view.chunks = vec![Chunk::new(
-                    u64::from(view.meta.chunk_size),
-                    view.meta.compressed,
-                )];
-            }
+                view
+            };
             Ok((Change::set(view.encode()?), ()))
         })
     }
@@ -575,22 +571,8 @@ impl<B: NativeBackend> Native<B> {
         write: SeriesWrite,
     ) -> io::Result<u64> {
         let ts = sample.0;
-        self.ts_edit(key, rules::SampleEdit::Add(ts), |raw| {
-            let mut view = match raw {
-                Some(data) => TimeSeries::open(data).map_err(|err| match err.kind() {
-                    io::ErrorKind::InvalidInput => invalid(NOT_SERIES),
-                    _ => err,
-                })?,
-                None if matches!(write, SeriesWrite::Existing) => return Err(invalid(NOT_SERIES)),
-                None => {
-                    let mut series = TimeSeries::empty();
-                    series.meta.apply(options)?;
-                    series.chunks = vec![Chunk::new(
-                        u64::from(series.meta.chunk_size), series.meta.compressed,
-                    )];
-                    series
-                }
-            };
+        let create = (!matches!(write, SeriesWrite::Existing)).then_some(options);
+        self.ts_edit(key, rules::SampleEdit::Add(ts), create, |view, _| {
             let increment = matches!(write, SeriesWrite::Increment);
             if increment && view.last.is_some_and(|(last, _)| last > ts) {
                 return Err(invalid(
@@ -615,7 +597,7 @@ impl<B: NativeBackend> Native<B> {
                 && ts >= last && ts - last <= view.meta.ignore.0
                 && (value - previous).abs() <= view.meta.ignore.1
             {
-                return Ok((Change::Keep, last));
+                return Ok((false, last));
             }
 
             if view.last.is_none_or(|(last, _)| ts > last) {
@@ -632,35 +614,30 @@ impl<B: NativeBackend> Native<B> {
                 }
                 if let Some(previous) = previous {
                     let Some(resolved) = policy.resolve(previous, value)? else {
-                        return Ok((Change::Keep, ts));
+                        return Ok((false, ts));
                     };
                     value = resolved;
                 }
                 view.upsert((ts, value))?;
             }
-            Ok((Change::set(view.encode()?), ts))
+            Ok((true, ts))
         })
     }
     pub fn ts_del(&self, key: &[u8], from: u64, to: u64) -> io::Result<usize> {
-        self.ts_edit(key, rules::SampleEdit::Delete(from, to), |v| {
-            let mut view = TimeSeries::open(v.ok_or_else(|| invalid(NO_KEY))?)?;
+        self.ts_edit(key, rules::SampleEdit::Delete(from, to), None, |view, destinations| {
             let floor = view.cutoff();
-            let rules = &view.meta.rules;
-            if !rules.is_empty()
-                && (from < floor || rules.iter().any(|rule| rule.bucket(from) < floor))
-            {
-                return Err(invalid(concat!(
-                    "ERR TSDB: When a series has compactions, deleting samples or compaction ",
-                    "buckets beyond the series retention period is not possible",
-                )));
+            for (rule, &entry) in view.meta.rules.iter().zip(destinations) {
+                if (from < floor || rule.bucket(from) < floor)
+                    && rules::destination(key, entry)?.is_some()
+                {
+                    return Err(invalid(concat!(
+                        "ERR TSDB: When a series has compactions, deleting samples or compaction ",
+                        "buckets beyond the series retention period is not possible",
+                    )));
+                }
             }
             let removed = view.delete(from, to)?;
-            let change = if removed == 0 {
-                Change::Keep
-            } else {
-                Change::set(view.encode()?)
-            };
-            Ok((change, removed))
+            Ok((removed != 0, removed))
         })
     }
 }

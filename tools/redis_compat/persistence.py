@@ -29,6 +29,11 @@ def redis_server(args, directory, appendonly=False, extra_args=(), *, port=None)
         yield port
 
 
+def snapshot_instance(args, kind, directory):
+    directory.mkdir(exist_ok=True)
+    return redis_server(args, directory) if kind == 'redis' else server(args.nazo_server, directory)
+
+
 def plain(frame):
     tag, value = frame
     if tag in ('$', '='):

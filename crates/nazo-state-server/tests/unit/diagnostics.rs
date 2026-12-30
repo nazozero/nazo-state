@@ -129,8 +129,11 @@ fn calls_include_untracked_intervals_without_reconstructing_latency() {
     for with_histogram in [false, true] {
         let rows = stats.totals(with_histogram, |name| name == "get");
         let t = &rows[0].1;
-        assert_eq!((t.calls, t.failures, t.rejected), (10, 1, 1));
-        assert_eq!(t.nanos, (1_u64 << 32) * 1000 + 18_024);
+        assert_eq!(
+            (t.summary.calls, t.summary.failures, t.summary.rejected),
+            (10, 1, 1)
+        );
+        assert_eq!(t.summary.nanos, (1_u64 << 32) * 1000 + 18_024);
         if with_histogram {
             assert_eq!(t.histogram[..3], [4, 2, 1]);
             assert_eq!(t.histogram[BUCKETS - 1], 1);
@@ -139,6 +142,119 @@ fn calls_include_untracked_intervals_without_reconstructing_latency() {
     }
     stats.reset();
     assert!(stats.totals(true, |_| true).is_empty());
+}
+
+#[test]
+fn rejected_and_retired_counters_agree_across_info_and_histograms() {
+    let stats = Arc::new(Stats::default());
+    let get = Args::Borrowed(&[b"GET", b"k"]);
+    let set = Args::Borrowed(&[b"SET", b"k", b"v"]);
+    let client = Record::new(1);
+    let start = std::sync::Barrier::new(4);
+    std::thread::scope(|threads| {
+        for _ in 0..4 {
+            threads.spawn(|| {
+                start.wait();
+                stats.reject(set, b"-ERR rejected\r\n");
+                stats.record(
+                    &client,
+                    get,
+                    Duration::from_nanos(1999),
+                    b"+OK\r\n",
+                    0,
+                    false,
+                    None,
+                );
+                stats.record_fast_nanos(
+                    crate::engine::FastCmd::Get,
+                    2000,
+                    get,
+                    b"-ERR failure\r\n",
+                    0,
+                    &client,
+                    None,
+                );
+            });
+        }
+    });
+    // Keep one live shard alongside the four that just retired.
+    stats.record_fast_nanos(
+        crate::engine::FastCmd::Get,
+        999,
+        get,
+        b"+OK\r\n",
+        0,
+        &client,
+        None,
+    );
+    stats.reject(get, b"-ERR rejected\r\n");
+    assert_eq!(stats.total_calls_only(), 9);
+    let info = |latency| {
+        stats.info(InfoSections {
+            commands: true,
+            latency,
+            stats: true,
+        })
+    };
+    for text in [info(false), info(true)] {
+        assert!(text.contains("total_commands_processed:9\r\n"), "{text}");
+        assert!(
+            text.contains(
+                "cmdstat_get:calls=9,usec=16,usec_per_call=1.89,rejected_calls=1,failed_calls=4\r\n"
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains(
+                "cmdstat_set:calls=0,usec=0,usec_per_call=0.00,rejected_calls=4,failed_calls=0\r\n"
+            ),
+            "{text}"
+        );
+    }
+    let histogram = || {
+        let mut out = Vec::new();
+        stats.latency_command(
+            Args::Borrowed(&[b"LATENCY", b"HISTOGRAM", b"get", b"set"]),
+            RespVersion::Resp2,
+            &mut out,
+        );
+        out
+    };
+    assert_eq!(histogram(), b"*2\r\n$3\r\nget\r\n*4\r\n$5\r\ncalls\r\n:9\r\n$14\r\nhistogram_usec\r\n*4\r\n:1\r\n:5\r\n:3\r\n:9\r\n");
+    stats.reset();
+    assert_eq!(stats.total_calls_only(), 0);
+    assert!(stats.summaries().is_empty());
+    assert_eq!(histogram(), b"*0\r\n");
+}
+
+#[test]
+fn config_and_hotkeys_publish_independent_observation_flags() {
+    let stats = Stats::default();
+    let phase = std::sync::Barrier::new(2);
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            for round in 0..64 {
+                phase.wait();
+                stats.set_hot_active(round % 2 == 0);
+                phase.wait();
+            }
+        });
+        let mut observed = Vec::new();
+        for round in 0..64 {
+            phase.wait();
+            stats.configure(Options {
+                tracking: round % 4 < 2,
+                slow_us: -1,
+                ..Options::default()
+            });
+            phase.wait();
+            observed.push(stats.obs_flags());
+        }
+        for (round, flags) in observed.into_iter().enumerate() {
+            assert_eq!(flags & OBS_TRACKING != 0, round % 4 < 2);
+            assert_eq!(flags & OBS_HOT_ACTIVE != 0, round % 2 == 0);
+        }
+    });
 }
 
 #[test]
@@ -262,6 +378,42 @@ fn embedded_observer_lends_one_owner_and_restores_it_on_unwind() {
 }
 
 #[test]
+fn inline_timers_keep_fast_and_native_counters_separate_across_reset() {
+    let stats = Arc::new(Stats::default());
+    stats.configure(Options {
+        tracking: true,
+        slow_us: -1,
+        ..Options::default()
+    });
+    let client = Record::new(1);
+    let fast = Args::Borrowed(&[b"GET", b"k"]);
+    let native = Args::Borrowed(&[b"HGET", b"k", b"f"]);
+    let id = crate::commands::metadata::resolve(native).unwrap().0;
+    let shard = stats.current_thread_shard();
+    for _ in 0..2 {
+        let get = crate::engine::FastCmd::Get;
+        let flags = stats.obs_flags();
+        let error = b"-ERR test\r\n";
+        stats.record_fast_ticks(get, 1, flags, 2, fast, &[], 7, &client, None, shard);
+        stats.record_extra_ticks(id, 1, flags, 2, native, &[], 7, &client, None, shard);
+        stats.record_fast_nanos(get, 1_000, fast, error, 0, &client, None);
+        stats.record_extra_nanos(id, 1_000, native, error, 0, &client, None);
+        for command in ["get", "hget"] {
+            let rows = stats.totals(true, |name| name == command);
+            let count = &rows[0].1;
+            assert_eq!(
+                (count.summary.calls, count.summary.failures),
+                (2, 1),
+                "{command}"
+            );
+            assert_eq!(count.histogram[0], 2);
+        }
+        stats.reset();
+        assert!(stats.totals(true, |_| true).is_empty());
+    }
+}
+
+#[test]
 fn slow_command_refreshes_turn_cpu_sample_for_subsequent_commands() {
     let stats = Arc::new(Stats::default());
     let client = Record::new(1);
@@ -299,7 +451,10 @@ fn slow_command_refreshes_turn_cpu_sample_for_subsequent_commands() {
 #[test]
 fn info_section_combinations_append_in_protocol_order() {
     let diagnostics = Stats::default();
-    diagnostics.tracking.store(true, Relaxed);
+    diagnostics.configure(Options {
+        tracking: true,
+        ..Options::default()
+    });
     for mask in 0..8 {
         let stats = mask & 1 != 0;
         let commands = mask & 2 != 0;
@@ -378,8 +533,8 @@ fn batch_fast_observations_update_histogram_slowlog_and_latency_events() {
 
     let rows = stats.totals(true, |name| name == "set");
     let t = &rows[0].1;
-    assert_eq!(t.calls, 11);
-    assert_eq!(t.nanos, 3_636_000);
+    assert_eq!(t.summary.calls, 11);
+    assert_eq!(t.summary.nanos, 3_636_000);
     assert_eq!(t.histogram[0], 4);
     assert_eq!(t.histogram[3], 4);
     assert_eq!(t.histogram[10], 3);
@@ -403,7 +558,7 @@ fn batch_fast_observations_update_histogram_slowlog_and_latency_events() {
     );
     let rows = stats.totals(true, |name| name == "set");
     let t = &rows[0].1;
-    assert_eq!(t.calls, 13);
+    assert_eq!(t.summary.calls, 13);
     assert_eq!(t.histogram.iter().sum::<u64>(), 11);
 
     // Sub-2us SLOWLOG threshold disables fast batching so exact per-command SLOWLOG runs.

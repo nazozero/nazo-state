@@ -21,41 +21,66 @@ pub enum JsonFloatHint {
     Fp64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u8)]
-pub(super) enum Kind {
-    I8 = 1,
-    U8,
-    I16,
-    U16,
-    F16,
-    BF16,
-    I32,
-    U32,
-    F32,
-    I64,
-    U64,
-    F64,
+// Each row fixes the native type ID, the RedisJSON CBOR tag and the
+// little-endian element representation. Neither ID depends on declaration order.
+macro_rules! array_kinds {
+    ($($kind:ident = $id:literal, $tag:literal, $repr:ty;)+) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        #[repr(u8)]
+        pub(super) enum Kind {
+            $($kind = $id,)+
+        }
+
+        impl Kind {
+            fn decode(id: u8) -> io::Result<Self> {
+                match id {
+                    $($id => Ok(Self::$kind),)+
+                    _ => Err(invalid("invalid JSON array type")),
+                }
+            }
+            fn cbor_tag(self) -> u64 {
+                match self {
+                    $(Self::$kind => $tag,)+
+                }
+            }
+            fn from_cbor(tag: u64) -> io::Result<Self> {
+                match tag {
+                    $($tag => Ok(Self::$kind),)+
+                    _ => Err(invalid("unknown JSON typed array CBOR tag")),
+                }
+            }
+            fn width(self) -> usize {
+                match self {
+                    $(Self::$kind => size_of::<$repr>(),)+
+                }
+            }
+        }
+    };
+}
+
+array_kinds! {
+    I8   =  1,    72, i8;
+    U8   =  2,    64, u8;
+    I16  =  3,    77, i16;
+    U16  =  4,    69, u16;
+    F16  =  5,    84, f16;
+    BF16 =  6, 65536, bf16;
+    I32  =  7,    78, i32;
+    U32  =  8,    70, u32;
+    F32  =  9,    85, f32;
+    I64  = 10,    79, i64;
+    U64  = 11,    71, u64;
+    F64  = 12,    86, f64;
+}
+
+fn integer(number: &serde_json::Number) -> Option<i128> {
+    number
+        .as_i64()
+        .map(i128::from)
+        .or_else(|| number.as_u64().map(i128::from))
 }
 
 impl Kind {
-    fn decode(id: u8) -> io::Result<Self> {
-        Ok(match id {
-            1 => Self::I8,
-            2 => Self::U8,
-            3 => Self::I16,
-            4 => Self::U16,
-            5 => Self::F16,
-            6 => Self::BF16,
-            7 => Self::I32,
-            8 => Self::U32,
-            9 => Self::F32,
-            10 => Self::I64,
-            11 => Self::U64,
-            12 => Self::F64,
-            _ => return Err(invalid("invalid JSON array type")),
-        })
-    }
     fn hint(hint: JsonFloatHint) -> Self {
         match hint {
             JsonFloatHint::Fp16 => Self::F16,
@@ -75,61 +100,33 @@ impl Kind {
             _ => value,
         }
     }
-    fn signed_bits(self) -> Option<u32> {
-        match self {
-            Self::I8 => Some(8),
-            Self::I16 => Some(16),
-            Self::I32 => Some(32),
-            Self::I64 => Some(64),
-            _ => None,
-        }
+    fn signed(self) -> bool {
+        matches!(self, Self::I8 | Self::I16 | Self::I32 | Self::I64)
     }
-    fn unsigned_bits(self) -> Option<u32> {
-        match self {
-            Self::U8 => Some(8),
-            Self::U16 => Some(16),
-            Self::U32 => Some(32),
-            Self::U64 => Some(64),
-            _ => None,
-        }
-    }
-    fn signed(bits: u32) -> Self {
-        match bits {
-            8 => Self::I8,
-            16 => Self::I16,
-            32 => Self::I32,
-            _ => Self::I64,
-        }
-    }
-    fn unsigned(bits: u32) -> Self {
-        match bits {
-            8 => Self::U8,
-            16 => Self::U16,
-            32 => Self::U32,
-            _ => Self::U64,
+    fn fits_integer(self, n: i128) -> bool {
+        let bits = self.width() * 8;
+        if self.signed() {
+            let limit = 1i128 << (bits - 1);
+            (-limit..limit).contains(&n)
+        } else {
+            (0..(1i128 << bits)).contains(&n)
         }
     }
     pub(super) fn of(value: &Value) -> Option<Self> {
         let number = value.as_number()?;
         if let Some(n) = number.as_i64() {
-            for (kind, bits, signed) in [
-                (Self::I8, 8, true),
-                (Self::U8, 8, false),
-                (Self::I16, 16, true),
-                (Self::U16, 16, false),
-                (Self::I32, 32, true),
-                (Self::U32, 32, false),
-                (Self::I64, 64, true),
-            ] {
-                let n = i128::from(n);
-                if if signed {
-                    n >= -(1i128 << (bits - 1)) && n < (1i128 << (bits - 1))
-                } else {
-                    n >= 0 && n < (1i128 << bits)
-                } {
-                    return Some(kind);
-                }
-            }
+            // Prefer signed storage at each width, then use its unsigned range.
+            return [
+                Self::I8,
+                Self::U8,
+                Self::I16,
+                Self::U16,
+                Self::I32,
+                Self::U32,
+                Self::I64,
+            ]
+            .into_iter()
+            .find(|kind| kind.fits_integer(i128::from(n)));
         } else if number.is_u64() {
             return Some(Self::U64);
         }
@@ -145,16 +142,7 @@ impl Kind {
         if self.float() {
             return number.is_f64() && number.as_f64().is_some_and(|n| self.narrow(n) == n);
         }
-        if let Some(bits) = self.signed_bits() {
-            return number.as_i64().is_some_and(|n| {
-                let n = i128::from(n);
-                n >= -(1i128 << (bits - 1)) && n < (1i128 << (bits - 1))
-            });
-        }
-        let bits = self.unsigned_bits().unwrap();
-        number
-            .as_u64()
-            .is_some_and(|n| u128::from(n) < (1u128 << bits))
+        integer(number).is_some_and(|n| self.fits_integer(n))
     }
     fn promote(self, other: Self) -> Option<Self> {
         if self == other {
@@ -170,18 +158,23 @@ impl Kind {
         if self.float() || other.float() {
             return None;
         }
-        if let (Some(a), Some(b)) = (self.signed_bits(), other.signed_bits()) {
-            return Some(Self::signed(a.max(b)));
+        if self.signed() == other.signed() {
+            return Some(if self.width() > other.width() {
+                self
+            } else {
+                other
+            });
         }
-        if let (Some(a), Some(b)) = (self.unsigned_bits(), other.unsigned_bits()) {
-            return Some(Self::unsigned(a.max(b)));
-        }
-        let signed = self.signed_bits().or(other.signed_bits()).unwrap();
-        let unsigned = self.unsigned_bits().or(other.unsigned_bits()).unwrap();
-        if unsigned == 64 {
-            return None;
-        }
-        Some(Self::signed(signed.max(unsigned * 2)))
+        // A mixed pair needs all the unsigned bits plus a sign bit. No
+        // signed representation can cover the entire U64 range.
+        let (signed, unsigned) = if self.signed() {
+            (self, other)
+        } else {
+            (other, self)
+        };
+        [Self::I16, Self::I32, Self::I64]
+            .into_iter()
+            .find(|kind| kind.width() >= signed.width() && kind.width() > unsigned.width())
     }
     pub(super) fn appended(current: Option<Self>, len: usize, value: &Value) -> Option<Self> {
         if len == 0 {
@@ -194,45 +187,10 @@ impl Kind {
             kind.promote(Self::of(value)?)
         }
     }
-    fn cbor_tag(self) -> u64 {
+    pub(super) fn metadata_width(self) -> usize {
         match self {
-            Self::U8 => 64,
-            Self::U16 => 69,
-            Self::U32 => 70,
-            Self::U64 => 71,
-            Self::I8 => 72,
-            Self::I16 => 77,
-            Self::I32 => 78,
-            Self::I64 => 79,
-            Self::F16 => 84,
-            Self::F32 => 85,
-            Self::F64 => 86,
-            Self::BF16 => 65536,
-        }
-    }
-    fn from_cbor(tag: u64) -> io::Result<Self> {
-        Ok(match tag {
-            64 => Self::U8,
-            69 => Self::U16,
-            70 => Self::U32,
-            71 => Self::U64,
-            72 => Self::I8,
-            77 => Self::I16,
-            78 => Self::I32,
-            79 => Self::I64,
-            84 => Self::F16,
-            85 => Self::F32,
-            86 => Self::F64,
-            65536 => Self::BF16,
-            _ => return Err(invalid("unknown JSON typed array CBOR tag")),
-        })
-    }
-    fn width(self) -> usize {
-        match self {
-            Self::I8 | Self::U8 => 1,
-            Self::I16 | Self::U16 | Self::F16 | Self::BF16 => 2,
-            Self::I32 | Self::U32 | Self::F32 => 4,
-            _ => 8,
+            Self::F16 | Self::BF16 | Self::F32 => self.width(),
+            _ => 0,
         }
     }
     fn raw_values(self, bytes: &[u8]) -> io::Result<Vec<Value>> {
@@ -270,10 +228,11 @@ impl Kind {
         Ok(values)
     }
     fn write_values(self, values: &[Value], out: &mut Vec<u8>) -> io::Result<()> {
+        let width = self.width();
         out.try_reserve(
             values
                 .len()
-                .checked_mul(self.width())
+                .checked_mul(width)
                 .ok_or_else(|| invalid("JSON array size overflow"))?,
         )
         .map_err(json_error)?;
@@ -291,7 +250,7 @@ impl Kind {
                 Self::F32 => u64::from((value.as_f64().unwrap() as f32).to_bits()),
                 Self::F64 => value.as_f64().unwrap().to_bits(),
             };
-            out.extend_from_slice(&word.to_le_bytes()[..self.width()]);
+            out.extend_from_slice(&word.to_le_bytes()[..width]);
         }
         Ok(())
     }
@@ -551,7 +510,8 @@ impl Document {
                 out.extend_from_slice(&(path.len() as u32).to_le_bytes());
                 out.extend_from_slice(path.as_bytes());
                 out.push(*kind as u8);
-                if matches!(kind, Kind::F16 | Kind::BF16 | Kind::F32) {
+                let width = kind.metadata_width();
+                if width != 0 {
                     let values = self
                         .value
                         .pointer(path)
@@ -559,7 +519,7 @@ impl Document {
                         .ok_or_else(|| invalid("invalid JSON array metadata path"))?;
                     let bytes = values
                         .len()
-                        .checked_mul(kind.width())
+                        .checked_mul(width)
                         .and_then(|n| u32::try_from(n).ok())
                         .ok_or_else(|| invalid("JSON array size overflow"))?;
                     out.extend_from_slice(&bytes.to_le_bytes());
@@ -717,14 +677,11 @@ impl Document {
                 return Err(invalid("ERR bad object type"));
             }
             if let JsonEdit::Add(arg) | JsonEdit::Multiply(arg) | JsonEdit::Power(arg) = edit {
-                let integer = |v: &serde_json::Number| {
-                    v.as_i64()
-                        .map(i128::from)
-                        .or_else(|| v.as_u64().map(i128::from))
-                };
                 let old = node.as_number().unwrap();
-                let value = if !kind.float() && integer(arg).is_some() {
-                    let (a, b) = (integer(old).unwrap(), integer(arg).unwrap());
+                let value = if !kind.float()
+                    && let Some(b) = integer(arg)
+                {
+                    let a = integer(old).unwrap();
                     let result = match edit {
                         JsonEdit::Add(_) => a.checked_add(b),
                         JsonEdit::Multiply(_) => a.checked_mul(b),

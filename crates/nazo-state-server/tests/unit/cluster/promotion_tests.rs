@@ -1,7 +1,8 @@
 //! The same admission and storage-role oracles run on parent and candidate.
 //! An admitted read remains live until progress either completes or closes the
 //! real runtime gate. No elapsed-time improvement is treated as proof.
-use super::{Cluster, Node, Route, State, pending::Pending, slot};
+use super::{Cluster, Route, State, pending::Pending, slot};
+use crate::cluster::support::{self, node, words};
 use crate::{
     client::pause::Admission,
     database::Database,
@@ -12,15 +13,15 @@ use crate::{
     session::Waiters,
     transaction::test_support,
 };
-use nazo_state::{Change, EntryRef, TransactionEdit, TransactionRead};
+use nazo_state::{EntryRef, TransactionEdit, TransactionRead};
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeSet,
     io,
     net::TcpListener,
     panic::{AssertUnwindSafe, catch_unwind},
     path::PathBuf,
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc,
     },
@@ -81,65 +82,7 @@ impl Engine for RoleEngine {
     ) -> io::Result<R> {
         Engine::entry(&self.inner, key, read)
     }
-    fn update<R>(
-        &self,
-        key: &[u8],
-        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
-    ) -> io::Result<R> {
-        Engine::update(&self.inner, key, edit)
-    }
-    fn put(&self, key: &[u8], value: &[u8], deadline: Option<Instant>) -> io::Result<()> {
-        Engine::put(&self.inner, key, value, deadline)
-    }
-    fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        Engine::delete(&self.inner, key)
-    }
-    fn replace_many(&self, rows: &[(&[u8], &[u8])]) -> io::Result<()> {
-        Engine::replace_many(&self.inner, rows)
-    }
-    fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        Engine::remove_many(&self.inner, keys)
-    }
-    fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
-        Engine::expire(&self.inner, key, deadline)
-    }
-    fn expire_if(
-        &self,
-        key: &[u8],
-        deadline: Option<Instant>,
-        condition: impl FnOnce(Option<Instant>) -> bool,
-    ) -> io::Result<bool> {
-        Engine::expire_if(&self.inner, key, deadline, condition)
-    }
-    fn sweep(&self) -> io::Result<()> {
-        Engine::sweep(&self.inner)
-    }
-    fn read_many_dyn<R>(
-        &self,
-        keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&[u8]>]) -> R,
-    ) -> io::Result<R> {
-        Engine::read_many_dyn(&self.inner, keys, read)
-    }
-}
-
-fn node(number: u8, range: std::ops::RangeInclusive<u16>) -> Node {
-    let mut slots = vec![0; 2048];
-    for slot in range {
-        slots[usize::from(slot) / 8] |= 1 << (slot % 8);
-    }
-    Node {
-        id: format!("{number:040x}"),
-        shard_id: format!("{number:040x}"),
-        address: ([127, 0, 0, 1], 6379 + u16::from(number)).into(),
-        bus: 0,
-        epoch: 1,
-        offset: 0,
-        slots,
-        last: Instant::now(),
-        master: None,
-        failed: false,
-    }
+    crate::test_engine::forward_mutations_and_reads!(inner);
 }
 
 struct Fixture {
@@ -172,7 +115,6 @@ impl Fixture {
                 reject_barrier: AtomicBool::new(false),
             },
             ([127, 0, 0, 1], 0).into(),
-            Default::default(),
         )
         .unwrap();
         assert!(shared.cluster.is_none());
@@ -186,42 +128,11 @@ impl Fixture {
         let own_id = own.id.clone();
         let master_id = master.id.clone();
         let voters = [first.id.clone(), second.id.clone()];
-        let cluster = Arc::new(Cluster {
-            links: Default::default(),
-            migration: Default::default(),
-            state: Mutex::new(State {
-                own,
-                internal_secret: [b'0'; 40],
-                nodes: [master, first, second]
-                    .into_iter()
-                    .map(|node| (node.id.clone(), node))
-                    .collect(),
-                seeds: BTreeSet::new(),
-                released_task: None,
-                forgotten: BTreeMap::new(),
-                importing: BTreeMap::new(),
-                migrating: BTreeMap::new(),
-                owners: vec![None; 16384],
-                unclaimed: BTreeSet::new(),
-                epoch: 10,
-                voted_epoch: 0,
-                election: None,
-                manual: None,
-                paused_until: None,
-                paused_offset: None,
-                reports: BTreeMap::new(),
-                sent: 0,
-                received: 0,
-                fenced: false,
-            }),
-            file: directory.join("nodes.conf"),
-            timeout: Duration::from_secs(3600),
-            broker: shared.channels.clone(),
-            shards: shared.shards.clone(),
-            _lock: std::fs::File::create(directory.join("nodes.lock")).unwrap(),
-            primary: shared.primary.clone(),
-            follower: shared.follower.clone(),
-        });
+        let state = State {
+            internal_secret: [b'0'; 40],
+            ..support::state(own, [master, first, second], 10)
+        };
+        let cluster = Arc::new(support::view(&directory, "nodes", state, &shared));
         cluster.save(&mut cluster.state.lock().unwrap()).unwrap();
         Engine::put(&*db, KEY, &nazo_state::native::encode_string(VALUE), None).unwrap();
         shared
@@ -312,17 +223,6 @@ impl Drop for Fixture {
         self.shared.follower.recover_test_role_unwind().unwrap();
         std::fs::remove_dir_all(&self.directory).unwrap();
     }
-}
-
-fn words(arguments: &[&[u8]]) -> (Vec<u8>, Vec<(usize, usize)>) {
-    let mut bytes = Vec::new();
-    let mut spans = Vec::new();
-    for argument in arguments {
-        let start = bytes.len();
-        bytes.extend_from_slice(argument);
-        spans.push((start, bytes.len()));
-    }
-    (bytes, spans)
 }
 
 fn admitted_read(history_active: bool, replace_election: bool, quorum: bool) {

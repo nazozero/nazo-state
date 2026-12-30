@@ -15,7 +15,7 @@ fn fixture(name: &str) -> PathBuf {
 }
 fn data(path: &Path, payload: &[u8]) -> u64 {
     let mut f = Journal::new_generation(path).unwrap();
-    write_frame::<true>(&mut f, payload).unwrap();
+    f.write_all(&wrap_frame(payload)).unwrap();
     f.stream_position().unwrap()
 }
 fn replay(dir: &Path) -> io::Result<Vec<Vec<u8>>> {
@@ -36,6 +36,17 @@ fn missing_or_unknown_root_never_initializes_a_fresh_store() {
     assert!(replay(&d).is_err());
     assert_eq!(fs::read(path).unwrap(), b"OBSOLETE");
     fs::remove_dir_all(d).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn unavailable_generation_directory_cannot_create_a_new_wal() {
+    let dir = fixture("unavailable");
+    fs::rename(dir.join(DIR), dir.join("offline")).unwrap();
+    std::os::unix::fs::symlink("missing", dir.join(DIR)).unwrap();
+    assert_eq!(replay(&dir).unwrap_err().kind(), io::ErrorKind::InvalidData);
+    assert!(!dir.join(WAL_NAME).exists());
+    fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -79,7 +90,7 @@ fn intent_with_empty_successor_and_torn_active_tail() {
         assert_eq!(replay(&d).unwrap(), expected);
         if !tail {
             let mut next = OpenOptions::new().append(true).open(&active).unwrap();
-            write_frame::<true>(&mut next, b"after").unwrap();
+            next.write_all(&wrap_frame(b"after")).unwrap();
             expected.push(b"after".to_vec());
         }
         assert_eq!(replay(&d).unwrap(), expected);
@@ -92,7 +103,7 @@ fn retry_offset_must_be_a_frame_boundary_and_root_is_not_overwritten_on_error() 
     let length = data(&snapshot(&d, 2), b"snapshot");
     let start = data(&wal(&d, 2), b"covered");
     let mut f = OpenOptions::new().append(true).open(wal(&d, 2)).unwrap();
-    write_frame::<true>(&mut f, b"suffix").unwrap();
+    f.write_all(&wrap_frame(b"suffix")).unwrap();
     let root = Root {
         snapshot: 2,
         length,
@@ -184,7 +195,7 @@ fn fixed_publication_crash_matrix() -> io::Result<()> {
         let (end, _, _) = wal.seal(&mut plan)?;
         wal.append(b"later".to_vec())?;
         wal.sync_dirty()?;
-        write_frame::<false>(&mut out, b"prior")?;
+        out.write_all(&wrap_frame(b"prior"))?;
         at("projecting")?;
         let retiring = matches!(
             std::env::var("NAZO_TEST_FIXED_KILL").unwrap().as_str(),
@@ -283,7 +294,7 @@ fn one_background_generation_and_synchronous_overflow() -> io::Result<()> {
         let (mut plan, input, mut out) = wal.fixed_plan()?;
         let (end, _, _) = wal.seal(&mut plan)?;
         drop(input);
-        write_frame::<false>(&mut out, b"image")?;
+        out.write_all(&wrap_frame(b"image"))?;
         let log = self::wal(&d, id);
         let image = snapshot(&d, id);
         if id > 1 {

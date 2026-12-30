@@ -8,77 +8,13 @@ Raw requests, replies, server logs and the actual binary hashes are retained.
 """
 import argparse
 from contextlib import closing
-import hashlib
-import json
 from pathlib import Path
-import subprocess
 import time
 
+from capability_support import (bulk, capability_report, command, failed_memory_import,
+                                info_text, native_images, rejected, require, sha256)
 from matrix import running
-from wire import Connection, recording
-
-
-def sha256(path):
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def require(actual, expected, context):
-    if actual != expected:
-        raise AssertionError((context, "expected", expected, "actual", actual))
-    return actual
-
-
-def rejected(reply, context, text=None):
-    if reply[0] != "-" or text is not None and text not in reply[1]:
-        raise AssertionError((context, "expected an error", text, reply))
-    return reply
-
-
-def bulk(reply):
-    if reply[0] != "$" or reply[1] is None:
-        raise AssertionError(("expected bulk bytes", reply))
-    return bytes.fromhex(reply[1])
-
-
-def info_text(reply):
-    """INFO is bulk text in RESP2, and txt:-tagged verbatim text in RESP3."""
-    if reply[0] == "$":
-        return bulk(reply)
-    if reply[0] == "=" and reply[1] is not None:
-        value = bytes.fromhex(reply[1])
-        if value.startswith(b"txt:"):
-            return value[4:]
-    raise AssertionError(("expected INFO text", reply))
-
-
-def command(binary, native, mode, snapshots):
-    args = [str(binary), "127.0.0.1:0", "8"]
-    if native is not None:
-        args += [str(native), "--appendfsync", {"write":"no", "sync":"always"}[mode]]
-    return args + ["--dir", str(snapshots), "--dbfilename", "vectors.rdb"]
-
-
-def native_images(probe, native, keys, directory, label):
-    args = [str(probe), str(native), *keys]
-    receipt = directory / f"{label}.command.json"
-    receipt.write_text(json.dumps({"command": args, "complete": False}, indent=2) + "\n")
-    run = subprocess.run(args, capture_output=True, timeout=10)
-    (directory / f"{label}.stdout.json").write_bytes(run.stdout)
-    (directory / f"{label}.stderr.log").write_bytes(run.stderr)
-    receipt.write_text(json.dumps({"command": args, "complete": True,
-                                   "exit_code": run.returncode}, indent=2) + "\n")
-    if run.returncode != 0:
-        raise AssertionError(("native image probe failed", args, run.returncode, run.stderr))
-    value = json.loads(run.stdout)
-    rows = value["rows"]
-    require([row["key_hex"] for row in rows], [key.encode().hex() for key in keys],
-            "native probe observed every requested key in order")
-    return {key: {name: field for name, field in row.items() if name != "key_hex"}
-            for key, row in zip(keys, rows)}
+from wire import Connection
 
 
 def observe(connection, key):
@@ -90,28 +26,6 @@ def observe(connection, key):
         "attributes": connection.request("VGETATTR", key, "a"),
         "query": connection.request("VSIM", key, "ELE", "a", "WITHSCORES", "WITHATTRIBS"),
     }
-
-
-def failed_memory_import(binary, snapshots, directory):
-    """A valid full-build RDB must fail before the reduced server publishes readiness."""
-    directory.mkdir()
-    args = command(binary, None, None, snapshots)
-    process = subprocess.Popen(args, cwd=directory, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    try:
-        stdout, stderr = process.communicate(timeout=10)
-    except subprocess.TimeoutExpired:
-        process.kill()
-        stdout, stderr = process.communicate()
-        (directory / "stdout.bin").write_bytes(stdout)
-        (directory / "server.log").write_bytes(stderr)
-        raise AssertionError("no-vector Memory startup did not reject a Vector RDB")
-    (directory / "stdout.bin").write_bytes(stdout)
-    (directory / "server.log").write_bytes(stderr)
-    if process.returncode == 0 or stdout or b"Unsupported Redis module data type" not in stderr:
-        raise AssertionError(("no-vector RDB startup must fail before readiness", process.returncode,
-                              stdout, stderr))
-    return {"command": args, "exit_code": process.returncode,
-            "stdout_hex": stdout.hex(), "stderr_hex": stderr.hex()}
 
 
 def exercise(full, reduced, full_probe, reduced_probe, directory, mode, protocol, result):
@@ -126,7 +40,7 @@ def exercise(full, reduced, full_probe, reduced_probe, directory, mode, protocol
     def stage(label, binary):
         path = directory / label
         path.mkdir()
-        args = command(binary, native, mode, snapshots)
+        args = command(binary, native, mode, rdb)
         result["stages"].append({"name": label, "command": args})
         return running(args, path)
 
@@ -164,7 +78,7 @@ def exercise(full, reduced, full_probe, reduced_probe, directory, mode, protocol
     # Confirm that the saved image is valid independently of native recovery.
     memory = directory / "full-memory-import"
     memory.mkdir()
-    args = command(full, None, None, snapshots)
+    args = command(full, None, None, rdb)
     result["stages"].append({"name": "full-memory-import", "command": args})
     with running(args, memory) as port, closing(Connection(port, protocol)) as conn:
         for key, value in expected.items():
@@ -172,7 +86,8 @@ def exercise(full, reduced, full_probe, reduced_probe, directory, mode, protocol
     require(sha256(rdb), original_rdb_hash, "positive import leaves source RDB intact")
 
     result["failed_memory_import"] = failed_memory_import(
-        reduced, snapshots, directory / "no-vector-memory-import")
+        command(reduced, None, None, rdb), directory / "no-vector-memory-import",
+        b"Unsupported Redis module data type")
     require(sha256(rdb), original_rdb_hash, "rejected import leaves source RDB intact")
     native_reduced_open = native_images(reduced_probe, native, keys, directory, "reduced-open-native")
     require(native_reduced_open, native_before, "no-vector public Native recovery retains exact images")
@@ -254,25 +169,19 @@ def main():
               "without_vector": {"path": str(reduced), "sha256": sha256(reduced)},
               "full_native_probe": {"path": str(full_probe), "sha256": sha256(full_probe)},
               "without_vector_native_probe": {"path": str(reduced_probe), "sha256": sha256(reduced_probe)},
+              "sources": {name: sha256(Path(__file__).with_name(name)) for name in
+                          (Path(__file__).name, "native_observe.rs", "capability_support.py")},
               "probe_source_sha256": sha256(Path(__file__).with_name("native_vector_observe.rs")),
               "cases": []}
-    try:
-        with recording() as requests:
-            report["observations"] = requests
-            for name in selected:
-                mode, protocol = name.split(":")
-                protocol = int(protocol)
-                directory = output / f"{mode}-resp{protocol}"
-                directory.mkdir()
-                case = {"complete": False}
-                report["cases"].append(case)
-                exercise(full, reduced, full_probe, reduced_probe, directory, mode, protocol, case)
-        report["complete"] = True
-    except BaseException as error:
-        report["failure"] = {"type": type(error).__name__, "message": str(error)}
-        raise
-    finally:
-        (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+    with capability_report(output, report):
+        for name in selected:
+            mode, protocol = name.split(":")
+            protocol = int(protocol)
+            directory = output / f"{mode}-resp{protocol}"
+            directory.mkdir()
+            case = {"complete": False}
+            report["cases"].append(case)
+            exercise(full, reduced, full_probe, reduced_probe, directory, mode, protocol, case)
 
 
 if __name__ == "__main__":

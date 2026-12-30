@@ -10,8 +10,6 @@ use nazo_state::{
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 use std::{
     io,
-    path::PathBuf,
-    sync::atomic::{AtomicUsize, Ordering},
     time::{Duration, Instant},
 };
 
@@ -378,27 +376,8 @@ fn search_capability_raw_transactions_and_snapshot_rejection_are_atomic() {
     );
 }
 
-static NEXT_DIRECTORY: AtomicUsize = AtomicUsize::new(0);
-
-struct Directory(PathBuf);
-impl Directory {
-    fn new() -> Self {
-        Self(std::env::temp_dir().join(format!(
-            "nazo-search-raw-catalog-{}-{}",
-            std::process::id(),
-            NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed)
-        )))
-    }
-}
-impl Drop for Directory {
-    fn drop(&mut self) {
-        if std::thread::panicking() {
-            eprintln!("retained raw catalog failure fixture: {}", self.0.display());
-        } else {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-}
+#[path = "support/directory.rs"]
+mod directory;
 
 fn persisted<const SYNC: bool>(
     runtime: for<'a> fn(&'a PersistentStore<SYNC>) -> EmbeddedCommands<'a>,
@@ -406,8 +385,10 @@ fn persisted<const SYNC: bool>(
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         for borrowed in [false, true] {
             for removal in 0..3 {
-                let directory = Directory::new();
-                let store = PersistentStore::<SYNC>::open_with_shards(&directory.0, 4).unwrap();
+                let directory =
+                    directory::Directory::new().retain_on_failure("raw catalog failure");
+                let open = || PersistentStore::<SYNC>::open_with_shards(&directory.0, 4).unwrap();
+                let store = open();
                 seed(&store);
                 if borrowed {
                     store.put(FT, VALID, None).unwrap();
@@ -438,7 +419,7 @@ fn persisted<const SYNC: bool>(
                 assert!(!store.set_expiration_if(FT, None, |_| false).unwrap());
                 assert_eq!(row(&store, FT), before);
                 drop(store);
-                let store = PersistentStore::<SYNC>::open_with_shards(&directory.0, 4).unwrap();
+                let store = open();
                 assert_eq!(row(&store, FT).unwrap().0, INVALID);
                 for key in [b"doc".as_slice(), b"json"] {
                     let (_, at, no_evict) = row(&store, &physical(key)).unwrap();
@@ -456,7 +437,7 @@ fn persisted<const SYNC: bool>(
                 }
                 assert!(!store.native_opaque_search_catalog());
                 drop(store);
-                let store = PersistentStore::<SYNC>::open_with_shards(&directory.0, 4).unwrap();
+                let store = open();
                 assert!(row(&store, FT).is_none());
                 unprotected(&store, &runtime(&store), version);
             }

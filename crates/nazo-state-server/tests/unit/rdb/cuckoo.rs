@@ -1,5 +1,5 @@
 use super::*;
-use crate::rdb::unsigned;
+use crate::rdb::module::sketch::round_trip;
 
 #[test]
 fn layered_fingerprints_survive_import_and_compaction() {
@@ -7,13 +7,13 @@ fn layered_fingerprints_survive_import_and_compaction() {
     for i in 0u64..60 {
         before.add(&i.to_le_bytes(), false).unwrap();
     }
+    let budget = before
+        .filters()
+        .iter()
+        .map(|f| std::mem::size_of::<Cow<'_, [u8]>>() + f.len())
+        .sum();
     let native = Sketch::Cuckoo(before).encode().unwrap();
-    let mut encoded = Vec::new();
-    save(&native, &mut encoded).unwrap();
-    let mut input = &encoded[1..];
-    let id = unsigned(&mut input).unwrap();
-    let raw = load(id, &mut input, &mut (1 << 20)).unwrap();
-    assert!(input.is_empty());
+    let raw = round_trip(&native, budget, save);
     assert_eq!(native, raw);
     let Sketch::Cuckoo(mut before) = Sketch::open(&native).unwrap() else {
         panic!()

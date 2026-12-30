@@ -3,7 +3,7 @@
 use super::*;
 use crate::{
     ByteStore,
-    native::{JsonSetMode, Native, NativeBackend},
+    native::{JsonSetMode, Native},
 };
 
 fn fixture(kind: DocumentKind, metric: Metric, precision: Precision) -> (ByteStore, SearchIndex) {
@@ -59,21 +59,7 @@ fn fixture_with_algorithm(
             },
         ],
     };
-    let image = serde_json::to_vec(&(
-        vec![(schema.identity.clone(), &schema)],
-        Vec::<(Vec<u8>, Vec<u8>)>::new(),
-        Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-        1u64,
-    ))
-    .unwrap();
-    store
-        .native_search_scope(|read| {
-            Ok((
-                order::catalog_changes(read, Some(&image), Default::default())?,
-                (),
-            ))
-        })
-        .unwrap();
+    crate::native::search::test_support::install(&store, &schema);
     (store, SearchIndex::new(schema).unwrap())
 }
 
@@ -178,7 +164,7 @@ fn full_sort(store: &ByteStore, index: &SearchIndex, filter: &[u8], knn: &Knn<'_
         }
         // Rust does not specify which operand's NaN payload survives arithmetic.
         // Check classification independently, then sort the actual score bits.
-        let point = |v: &[f64]| quantized::Point::new(vector, Arc::from(v));
+        let point = |v: &[f64]| quantized::Point::from_slice(vector, v);
         let actual = point(&query).distance(&point(row), vector.metric, vector.precision, None);
         assert!(actual.is_nan());
         actual
@@ -474,6 +460,11 @@ fn zero_vector_prefix_keeps_blob_validation_and_deadline_errors() {
     };
     let error = index.query(b"*", Some(invalid_blob)).err().unwrap();
     assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+    assert_eq!(
+        error.to_string(),
+        "SEARCH_QUERY_BAD Error parsing vector similarity query: query vector blob size (1) does not match index's expected size (16)."
+    );
+    assert!(Precision::Float64.decode(&[], usize::MAX).is_none());
     let valid_blob = blob(Precision::Float64, &[0., 0.]);
     let error = index
         .query_with_options(
@@ -521,7 +512,13 @@ fn graph_full_sort(index: &SearchIndex, filter: &[u8], knn: &Knn<'_>) -> (Vec<Hi
         options.check_deadline().unwrap();
         let window = knn.ef.unwrap_or(vector.ef_search);
         candidates = graph
-            .nearest_with_deadline(&query, limit, window, None, options)
+            .nearest_with_deadline(
+                &quantized::Point::from_slice(vector, &query),
+                limit,
+                window,
+                None,
+                options,
+            )
             .unwrap();
         windows += 1;
         let outside = knn.range.is_some_and(|(radius, epsilon)| {

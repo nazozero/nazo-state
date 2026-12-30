@@ -38,6 +38,9 @@ mod bloom;
 mod countmin;
 mod cuckoo;
 mod digest;
+#[cfg(test)]
+#[path = "../../tests/unit/native/probabilistic.rs"]
+mod tests;
 mod topk;
 use super::{
     Change, Native, NativeBackend, corrupt, invalid,
@@ -114,10 +117,7 @@ impl<'a> Reader<'a> {
         Ok(f64::from_bits(self.u64()?))
     }
     fn bytes(&mut self) -> io::Result<&'a [u8]> {
-        let n = self.u32()? as usize;
-        let (raw, rest) = self.0.split_at_checked(n).ok_or_else(corrupt)?;
-        self.0 = rest;
-        Ok(raw)
+        super::packed::take(&mut self.0)
     }
 }
 fn zeros(n: usize) -> io::Result<Vec<u8>> {
@@ -127,6 +127,36 @@ fn zeros(n: usize) -> io::Result<Vec<u8>> {
     data.resize(n, 0);
     Ok(data)
 }
+
+enum ChunkError {
+    Cursor,
+    CrossesLayer,
+    Offset,
+}
+
+// LOADCHUNK's cursor points one byte past the chunk in a 1-based stream.
+fn chunk_range(
+    cursor: i64,
+    len: usize,
+    layers: impl Iterator<Item = usize>,
+) -> Result<(usize, std::ops::Range<usize>), ChunkError> {
+    let mut offset = cursor
+        .checked_sub(len as i64)
+        .and_then(|n| n.checked_sub(1))
+        .and_then(|n| usize::try_from(n).ok())
+        .ok_or(ChunkError::Cursor)?;
+    for (index, size) in layers.enumerate() {
+        if offset < size {
+            if len > size - offset {
+                return Err(ChunkError::CrossesLayer);
+            }
+            return Ok((index, offset..offset + len));
+        }
+        offset -= size;
+    }
+    Err(ChunkError::Offset)
+}
+
 pub use super::hyperloglog::hash64;
 pub fn hash32(data: &[u8], seed: u32) -> u32 {
     const M: u32 = 0x5bd1e995;
@@ -212,13 +242,11 @@ impl<B: NativeBackend> Native<B> {
                 })
                 .collect::<io::Result<Vec<_>>>()?;
             let index = keys.binary_search(&dest).expect("declared destination");
-            let current = &all[index];
-            let mut result = CountMin::new(current.width, current.depth, current.cell_size)?;
             let refs: Vec<_> = sources
                 .iter()
                 .map(|(k, w)| (&all[keys.binary_search(k).expect("declared source")], *w))
                 .collect();
-            result.merge(&refs)?;
+            let result = all[index].merged(&refs)?;
             let mut changes: Vec<crate::TransactionEdit> =
                 (0..keys.len()).map(|_| Change::Keep.into()).collect();
             changes[index] = Change::Put {

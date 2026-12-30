@@ -9,10 +9,7 @@ impl Connection {
         self.step_with_session(
             db,
             events,
-            &mut session::Delivery::new(
-                &nazo_state::pubsub::PubSub::default(),
-                &session::Waiters::default(),
-            ),
+            &mut session::Delivery::new(&session::Waiters::default()),
             0,
             &mut turn,
             #[cfg(all(target_os = "linux", feature = "io-uring", feature = "replication"))]
@@ -102,13 +99,12 @@ fn empty_lines_yield_after_each_command_budget() {
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 #[test]
 fn connection_layout() {
-    let bytes = 504;
     assert_eq!(
         (
             size_of::<super::Connection>(),
             std::mem::align_of::<super::Connection>()
         ),
-        (bytes, 8)
+        (480, 8)
     );
     assert_eq!(
         (
@@ -117,6 +113,25 @@ fn connection_layout() {
         ),
         (40, 8)
     );
+}
+
+#[test]
+fn wal_wait_suppresses_replies_and_disarms_spurious_readiness() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let _peer = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let mut conn = Connection::<TcpStream>::new(listener.accept().unwrap().0).unwrap();
+    conn.tx.extend_from_slice(b"+OK\r\n");
+    conn.buffered = true;
+    conn.wal_wait = WalWait::Pending;
+    assert_eq!(conn.interests(), native_io::READ);
+    assert!(!conn.ready_work());
+    conn.wal_wait = WalWait::Parked;
+    assert_eq!(conn.interests(), 0);
+    assert!(!conn.ready_work());
+    conn.wal_wait = WalWait::Idle;
+    assert_eq!(conn.interests(), native_io::WRITE);
+    conn.tx.clear();
+    assert!(conn.ready_work());
 }
 
 #[test]
@@ -146,10 +161,10 @@ fn idle_buffer_reclamation_respects_activity_partial_frame_and_inflight_send() {
     conn.reclaim_idle_buffers(IDLE_RECLAIM_MS * 2);
     assert!(conn.tx.capacity() > IDLE_RETAIN_BUFFER);
     conn.tx.clear();
-    conn.wal_wait = true;
+    conn.wal_wait = WalWait::Pending;
     conn.reclaim_idle_buffers(IDLE_RECLAIM_MS * 2);
     assert!(conn.rx.capacity() > IDLE_RETAIN_BUFFER);
-    conn.wal_wait = false;
+    conn.wal_wait = WalWait::Idle;
     conn.coalescing = true;
     conn.reclaim_idle_buffers(IDLE_RECLAIM_MS * 2);
     assert!(conn.rx.capacity() > IDLE_RETAIN_BUFFER);

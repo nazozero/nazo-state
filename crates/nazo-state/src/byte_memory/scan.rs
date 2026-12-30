@@ -175,6 +175,9 @@ impl ByteStore {
             .unwrap_or_default()
             .as_millis()
             .min(u64::MAX as u128) as u64;
+        let mut snapshot = ordered.then(|| {
+            crate::native::search::order::Snapshot::new(wall_ms, Some(self.search_cache()))
+        });
         let mut next = Vec::with_capacity(tables.len());
         for (id, table) in tables.iter().enumerate() {
             let epoch = table.watches.index_epoch();
@@ -189,10 +192,14 @@ impl ByteStore {
             visit(id, None)?;
             let mut deadline = None;
             table.visit_rows(|(key, value, until, _)| {
-                let field_deadline = if ordered {
-                    crate::native::hash_field_deadline(value, wall_ms)?
+                let (value, field_deadline) = if let Some(snapshot) = &mut snapshot {
+                    snapshot.value(key, value, |source| {
+                        let h = self.hash.hash_bytes(source);
+                        let _peek = super::AccessNoTouch::enter();
+                        tables[self.shard_id(h)].read_at(h, source, || now)
+                    })?
                 } else {
-                    None
+                    (std::borrow::Cow::Borrowed(value), None)
                 };
                 let expires = until
                     .into_iter()
@@ -202,17 +209,6 @@ impl ByteStore {
                         ))
                     }))
                     .min();
-                let value = if ordered {
-                    crate::native::search::order::snapshot_value(key, value, |source| {
-                        let h = self.hash.hash_bytes(source);
-                        let table = &tables[self.shard_id(h)];
-                        table
-                            .entry(table.find(h, source)?, || now)
-                            .map(|row| row.value)
-                    })?
-                } else {
-                    std::borrow::Cow::Borrowed(value)
-                };
                 if until.is_none_or(|at| at > now)
                     && visit(
                         id,

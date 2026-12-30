@@ -1,4 +1,8 @@
 //! Project the pinned command sources into hot identities and cold details.
+#[path = "build/command_slots.rs"]
+mod command_slots;
+#[path = "build/command_source.rs"]
+mod command_source;
 #[path = "build/documents.rs"]
 mod documents;
 use serde_json::Value;
@@ -36,10 +40,7 @@ fn main() {
         println!("cargo:rerun-if-changed={doc_path}");
         let mut documents: BTreeMap<String, Value> =
             serde_json::from_slice(&fs::read(doc_path).unwrap()).expect("command documentation");
-        assert!(
-            documents.keys().eq(catalog.keys()),
-            "catalog/documentation names"
-        );
+        command_source::validate(&catalog, &documents);
         if constant == "COMMANDS" {
             // Generate catalog, documentation and metadata from the same
             // capability admission. Replication controls predate the optional
@@ -90,6 +91,7 @@ fn main() {
         }
         writeln!(generated, "static {constant}: &[Metadata] = &[").unwrap();
         let names: Vec<_> = catalog.keys().collect();
+        let mut admission = Vec::with_capacity(names.len());
         for (name, row) in &catalog {
             let prefix = format!("{name}|");
             let start = names.partition_point(|key| *key < &prefix);
@@ -124,14 +126,17 @@ fn main() {
             assert!(name.is_ascii() && *name == name.to_ascii_lowercase());
             let flags = row[2].as_array().expect("command flags");
             let has = |flag: &str| flags.iter().any(|value| value == flag);
+            let writes = has("write") || has("may_replicate");
+            let deny_oom = has("denyoom");
+            admission.push((writes, deny_oom));
             writeln!(
                 generated,
                 "Metadata {{ detail: {detail}, lookup: {name:?}, display: {:?}, arity: {}, family: {family}, skip_slowlog: {}, writes: {}, deny_oom: {}, allow_busy: {}, no_auth: {}, #[cfg(test)] no_script: {} }},",
                 row[0].as_str().expect("command name"),
                 row[1].as_i64().expect("command arity"),
                 has("skip_slowlog"),
-                has("write") || has("may_replicate"),
-                has("denyoom"),
+                writes,
+                deny_oom,
                 has("allow_busy"),
                 has("no_auth"),
                 has("noscript"),
@@ -142,12 +147,9 @@ fn main() {
         assert!(catalog.len() < u16::MAX as usize);
         let mut slots = vec![u16::MAX; (catalog.len() * 2).next_power_of_two()];
         for (index, name) in catalog.keys().enumerate() {
-            let hash = name.bytes().fold(0xcbf29ce484222325u64, |hash, byte| {
-                (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3)
-            });
-            let mut at = hash as usize & (slots.len() - 1);
+            let mut at = command_slots::first(name.bytes(), slots.len());
             while slots[at] != u16::MAX {
-                at = (at + 1) & (slots.len() - 1);
+                at = command_slots::next(at, slots.len());
             }
             slots[at] = index as u16;
         }
@@ -159,45 +161,64 @@ fn main() {
         )
         .unwrap();
         if constant == "COMMANDS" {
-            writeln!(generated, "pub(crate) mod id {{").unwrap();
-            for (const_name, lookup) in [
-                ("PING", "ping"),
-                ("GET", "get"),
-                ("SET", "set"),
-                ("EXISTS", "exists"),
-                ("DEL", "del"),
-                ("UNLINK", "unlink"),
-                ("GETDEL", "getdel"),
-                ("INCR", "incr"),
-                ("DECR", "decr"),
-                ("INCRBY", "incrby"),
-                ("DECRBY", "decrby"),
-                ("SETEX", "setex"),
-                ("PSETEX", "psetex"),
-                ("GETEX", "getex"),
-                ("EXPIRE", "expire"),
-                ("PEXPIRE", "pexpire"),
-                ("EXPIREAT", "expireat"),
-                ("PEXPIREAT", "pexpireat"),
-                ("TTL", "ttl"),
-                ("PTTL", "pttl"),
-                ("PERSIST", "persist"),
-                ("MGET", "mget"),
-                ("MSET", "mset"),
-                ("STRLEN", "strlen"),
-                ("ECHO", "echo"),
-            ] {
-                let index = catalog
-                    .keys()
-                    .position(|k| k == lookup)
-                    .unwrap_or_else(|| panic!("missing core command {lookup} in catalog"));
-                writeln!(
-                    generated,
-                    "    pub(crate) const {const_name}: u16 = {index};"
-                )
-                .unwrap();
+            // The order defines the compact counter slots. Recognition stays
+            // byte-specialized while admission bits follow the pinned catalog.
+            let fast = [
+                "Ping",
+                "Get",
+                "Set",
+                "Exists",
+                "Del",
+                "Unlink",
+                "Getdel",
+                "Incr",
+                "Decr",
+                "Incrby",
+                "Decrby",
+                "Setex",
+                "Psetex",
+                "Getex",
+                "Expire",
+                "Pexpire",
+                "Expireat",
+                "Pexpireat",
+                "Ttl",
+                "Pttl",
+                "Persist",
+                "Mget",
+                "Mset",
+                "Strlen",
+                "Echo",
+            ];
+            let ids = fast.map(|variant| {
+                let lookup = variant.to_ascii_lowercase();
+                names
+                    .binary_search_by(|key| key.as_str().cmp(&lookup))
+                    .unwrap() as u16
+            });
+            let mut writes = 0u32;
+            let mut deny_oom = 0u32;
+            for (slot, &id) in ids.iter().enumerate() {
+                let (write, deny) = admission[usize::from(id)];
+                writes |= u32::from(write) << slot;
+                deny_oom |= u32::from(deny) << slot;
             }
-            writeln!(generated, "}}\n").unwrap();
+            fs::write(
+                output.join("fast_commands.rs"),
+                format!(
+                    "#[repr(u8)] #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+                 pub(crate) enum FastCmd {{ {} }}
+                 pub(crate) const FAST_CMD_COUNT: usize = {};
+                 pub(crate) const FAST_CMD_IDS: [u16; FAST_CMD_COUNT] = {ids:?};
+                 const WRITES: u32 = {};
+                 const DENY_OOM: u32 = {};",
+                    fast.join(", "),
+                    fast.len(),
+                    writes,
+                    deny_oom,
+                ),
+            )
+            .unwrap();
         }
     }
     fragments.finish(&output, &mut generated);

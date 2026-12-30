@@ -102,8 +102,8 @@ fn graph_coordinates_keep_scoring_precision_and_avoid_widening() {
             };
             let a = [0.75, 0.125, -0.25];
             let b = [0.25, -0.5, 0.125];
-            let left = Point::new(field, Arc::from(a));
-            let right = Point::new(field, Arc::from(b));
+            let left = Point::from_slice(field, &a);
+            let right = Point::from_slice(field, &b);
             if precision != Precision::Float64 {
                 assert_eq!(left.memory_bytes(), 3 * size_of::<f32>());
             }

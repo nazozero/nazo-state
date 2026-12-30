@@ -142,10 +142,6 @@ impl Action {
     }
 }
 
-pub(super) fn is_command(word: &[u8]) -> bool {
-    crate::session::route::classify(word) == crate::session::route::Route::BlockingList
-}
-
 pub(super) fn is_immediate_move(word: &[u8]) -> bool {
     [b"LMOVE".as_slice(), b"LMOVEM", b"RPOPLPUSH", b"LMPOP"]
         .iter()
@@ -159,10 +155,7 @@ pub(super) fn execute_immediate(
     args: Args<'_>,
     version: RespVersion,
     out: &mut Vec<u8>,
-) -> io::Result<bool> {
-    if !is_command(args.at(0)) {
-        return Ok(false);
-    }
+) -> io::Result<()> {
     if !valid_arity(args) {
         resp::wrong_arity(out, args.at(0));
     } else {
@@ -171,40 +164,12 @@ pub(super) fn execute_immediate(
             Err(error) => resp::error(out, error),
         }
     }
-    Ok(true)
+    Ok(())
 }
 
 pub(super) fn valid_arity(args: Args<'_>) -> bool {
-    let word = args.at(0);
-    let fixed = if word.eq_ignore_ascii_case(b"LMOVE") {
-        Some(5)
-    } else if word.eq_ignore_ascii_case(b"BLMOVE") {
-        Some(6)
-    } else if word.eq_ignore_ascii_case(b"RPOPLPUSH") {
-        Some(3)
-    } else if word.eq_ignore_ascii_case(b"BRPOPLPUSH") {
-        Some(4)
-    } else {
-        None
-    };
-    fixed.map_or_else(
-        || {
-            let minimum = if word.eq_ignore_ascii_case(b"LMPOP") {
-                4
-            } else if [b"BLMPOP".as_slice(), b"BZMPOP", b"LMOVEM", b"BZMOVE"]
-                .iter()
-                .any(|name| word.eq_ignore_ascii_case(name))
-            {
-                5
-            } else if word.eq_ignore_ascii_case(b"BLMOVEM") {
-                6
-            } else {
-                3
-            };
-            args.len() >= minimum
-        },
-        |n| args.len() == n,
-    )
+    crate::commands::metadata::named(args.at(0))
+        .is_some_and(|(_, row)| row.accepts_arity(args.len()))
 }
 
 fn side(word: &[u8]) -> Result<bool, &'static str> {
@@ -217,14 +182,15 @@ fn side(word: &[u8]) -> Result<bool, &'static str> {
     }
 }
 
-fn positive(word: &[u8], message: &'static str) -> Result<usize, &'static str> {
+pub(super) fn positive(word: &[u8], message: &'static str) -> Result<usize, &'static str> {
     nazo_state::DecimalI64::decode(word)
         .ok()
         .filter(|number| *number > 0)
         .map(crate::commands::count_limit)
         .ok_or(message)
 }
-fn sorted_side(word: &[u8]) -> Result<bool, &'static str> {
+
+pub(super) fn sorted_side(word: &[u8]) -> Result<bool, &'static str> {
     if word.eq_ignore_ascii_case(b"MIN") {
         Ok(false)
     } else if word.eq_ignore_ascii_case(b"MAX") {
@@ -233,15 +199,36 @@ fn sorted_side(word: &[u8]) -> Result<bool, &'static str> {
         Err("-ERR syntax error")
     }
 }
-fn take(args: Args<'_>, at: usize) -> Result<usize, &'static str> {
+
+pub(super) fn take(args: Args<'_>, at: usize, default: usize) -> Result<usize, &'static str> {
     if at == args.len() {
-        return Ok(1);
+        return Ok(default);
     }
     if at + 2 != args.len() || !args.at(at).eq_ignore_ascii_case(b"COUNT") {
         return Err("-ERR syntax error");
     }
     positive(args.at(at + 1), "-ERR count should be greater than 0")
 }
+
+/// Shared MPOP grammar after any timeout. Callers validate command arity first.
+pub(super) fn pop_options(
+    args: Args<'_>,
+    number: usize,
+    sorted: bool,
+) -> Result<(usize, bool, usize), &'static str> {
+    let keys = positive(args.at(number), "-ERR numkeys should be greater than 0")?;
+    if keys >= args.len() - number - 1 {
+        return Err("-ERR syntax error");
+    }
+    let position = number + keys + 1;
+    let direction = if sorted {
+        sorted_side(args.at(position))?
+    } else {
+        side(args.at(position))?
+    };
+    Ok((keys, direction, take(args, position + 1, 1)?))
+}
+
 fn timeout(raw: &[u8]) -> Result<Option<Instant>, &'static str> {
     let seconds =
         LongDouble::parse(raw).map_err(|_| "-ERR timeout is not a float or out of range")?;
@@ -313,7 +300,7 @@ impl Operation {
         if word.eq_ignore_ascii_case(b"BZMOVE") {
             let max = sorted_side(args.at(3))?;
             let deadline = timeout(args.at(4))?;
-            let count = take(args, 5)?;
+            let count = take(args, 5, 1)?;
             return Ok(Self {
                 first: 1,
                 count: 1,
@@ -331,18 +318,8 @@ impl Operation {
         {
             let blocking = !word.eq_ignore_ascii_case(b"LMPOP");
             let number = 1 + usize::from(blocking);
-            let keys = positive(args.at(number), "-ERR numkeys should be greater than 0")?;
-            if keys >= n - number - 1 {
-                return Err("-ERR syntax error");
-            }
-            let position = number + keys + 1;
             let sorted = word.eq_ignore_ascii_case(b"BZMPOP");
-            let direction = if sorted {
-                sorted_side(args.at(position))?
-            } else {
-                side(args.at(position))?
-            };
-            let count = take(args, position + 1)?;
+            let (keys, direction, count) = pop_options(args, number, sorted)?;
             let action = if sorted {
                 Action::SortedPop {
                     max: direction,
@@ -435,7 +412,7 @@ impl Operation {
         })
     }
 
-    fn sources<'a>(&self, args: Args<'a>) -> impl Iterator<Item = &'a [u8]> {
+    fn sources<'a>(&self, args: Args<'a>) -> impl Iterator<Item = &'a [u8]> + Clone {
         args.tail(self.first).take(self.count)
     }
 
@@ -454,30 +431,14 @@ impl Operation {
         v: RespVersion,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
-        let mut keys: Vec<_> = self.declare(args).collect();
-        keys.sort_unstable();
-        keys.dedup();
-        let capture = nazo_state::AccessNoTouch::enter();
-        let result = database.with_keys(&keys, |physical| {
-            db.commit_lookup(physical, |original, expired| {
-                drop(capture);
-                let mut rows =
-                    AtomicRows::new(original, Instant::now()).with_observed_expiry(expired);
-                let hit = self.action.apply(
-                    &keys,
-                    original,
-                    &mut rows,
-                    self.sources(args).map(|key| (key, usize::MAX)),
-                    false,
-                    (db.memory_view(), db.lazy_expiry_enabled()),
-                );
-                if hit.is_err() {
-                    rows.retain_expiry();
-                }
-                Ok((rows.changes, hit))
-            })
-        });
-        match result.and_then(|hit| hit) {
+        match self.action.commit(
+            db,
+            Some(database),
+            self.sources(args).map(|key| (key, usize::MAX)),
+            false,
+            nazo_state::AccessNoTouch::enter(),
+            Instant::now,
+        ) {
             Ok(Some((key, values))) => {
                 self.action.reply(key, &values, v, out);
                 if let Some(dst) = self.action.destination().filter(|dst| *dst != key) {
@@ -579,28 +540,14 @@ impl Operation {
         version: RespVersion,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
-        let mut keys = self.declare(args).collect::<Vec<_>>();
-        keys.sort_unstable();
-        keys.dedup();
-        let capture = nazo_state::AccessNoTouch::enter();
-        let result = db.commit_lookup(&keys, |original, expired| {
-            drop(capture);
-            let mut rows =
-                AtomicRows::new(original, db.command_time()).with_observed_expiry(expired);
-            let hit = self.action.apply(
-                &keys,
-                original,
-                &mut rows,
-                self.sources(args).map(|key| (key, usize::MAX)),
-                false,
-                (db.memory_view(), db.lazy_expiry_enabled()),
-            );
-            if hit.is_err() {
-                rows.retain_expiry();
-            }
-            Ok((rows.changes, hit))
-        });
-        match result.and_then(|hit| hit) {
+        match self.action.commit(
+            db,
+            None,
+            self.sources(args).map(|key| (key, usize::MAX)),
+            false,
+            nazo_state::AccessNoTouch::enter(),
+            || db.command_time(),
+        ) {
             Ok(Some((key, values))) => {
                 self.action.reply(key, &values, version, out);
                 if let Some(destination) = self.action.destination().filter(|target| *target != key)
@@ -697,14 +644,6 @@ impl Block {
         Ok(())
     }
 
-    fn timeout_reply(version: RespVersion, out: &mut Vec<u8>) {
-        out.extend_from_slice(if version == RespVersion::Resp2 {
-            b"*-1\r\n"
-        } else {
-            b"_\r\n"
-        });
-    }
-
     pub(super) fn poll(
         &mut self,
         db: &impl Engine,
@@ -715,7 +654,7 @@ impl Block {
         let parked = self.attempted;
         self.attempted = true;
         if parked && self.deadline.is_some_and(|at| at <= now) {
-            Self::timeout_reply(v, out);
+            out.extend_from_slice(resp::nil_array(v));
             return Ok(true);
         }
         // Readiness subscriptions and declared-key capture are bookkeeping,
@@ -747,33 +686,14 @@ impl Block {
         if eligible.is_empty() {
             return Ok(false);
         }
-        // Keep sorted declarations separate from the caller's key order.
-        let mut keys: Vec<_> = eligible.iter().map(|&(key, _)| key).collect();
-        if let Some(dst) = self.action.destination() {
-            keys.push(dst);
-        }
-        keys.sort_unstable();
-        keys.dedup();
-        let result = self.database.with_keys(&keys, |physical| {
-            db.commit_lookup(physical, |original, expired| {
-                drop(capture);
-                let mut rows =
-                    AtomicRows::new(original, Instant::now()).with_observed_expiry(expired);
-                let hit = self.action.apply(
-                    &keys,
-                    original,
-                    &mut rows,
-                    eligible,
-                    parked,
-                    (db.memory_view(), db.lazy_expiry_enabled()),
-                );
-                if hit.is_err() {
-                    rows.retain_expiry();
-                }
-                Ok((rows.changes, hit))
-            })
-        });
-        match result.and_then(|hit| hit) {
+        match self.action.commit(
+            db,
+            Some(self.database),
+            eligible.iter().copied(),
+            parked,
+            capture,
+            Instant::now,
+        ) {
             Ok(Some((key, values))) => {
                 self.action.reply(key, &values, v, out);
                 if let Some(dst) = self.action.destination().filter(|dst| *dst != key) {
@@ -784,7 +704,7 @@ impl Block {
             Ok(None) if self.deadline.is_some_and(|at| at <= Instant::now()) => {
                 // A direct blocking command times out as a null array even
                 // when its first lookup used the entire timeout budget.
-                Self::timeout_reply(v, out);
+                out.extend_from_slice(resp::nil_array(v));
                 Ok(true)
             }
             Ok(None) => Ok(false),
@@ -817,6 +737,46 @@ impl Action {
         match self {
             Self::Move { dst, .. } | Self::SortedMove { dst, .. } => Some(dst),
             _ => None,
+        }
+    }
+
+    fn commit<'a>(
+        &'a self,
+        db: &impl Engine,
+        database: Option<DatabaseId>,
+        eligible: impl Iterator<Item = (&'a [u8], usize)> + Clone,
+        parked: bool,
+        capture: nazo_state::AccessNoTouch,
+        now: impl FnOnce() -> Instant,
+    ) -> io::Result<Option<(&'a [u8], Values)>> {
+        // Lock once in a stable order, but inspect sources in the caller's order.
+        let mut keys: Vec<_> = eligible.clone().map(|(key, _)| key).collect();
+        if let Some(dst) = self.destination() {
+            keys.push(dst);
+        }
+        keys.sort_unstable();
+        keys.dedup();
+        let run = |physical: &[&[u8]]| {
+            db.commit_lookup(physical, |original, expired| {
+                drop(capture);
+                let mut rows = AtomicRows::new(original, now()).with_observed_expiry(expired);
+                let hit = self.apply(
+                    &keys,
+                    original,
+                    &mut rows,
+                    eligible,
+                    parked,
+                    (db.memory_view(), db.lazy_expiry_enabled()),
+                );
+                if hit.is_err() {
+                    rows.retain_expiry();
+                }
+                Ok((rows.changes, hit))
+            })
+        };
+        match database {
+            Some(id) => id.with_keys(&keys, run)?,
+            None => run(&keys)?,
         }
     }
 
@@ -986,10 +946,9 @@ impl Action {
     }
 
     fn immediate_empty(&self, v: RespVersion, out: &mut Vec<u8>) {
-        out.extend_from_slice(match (v, self) {
-            (RespVersion::Resp3, _) => b"_\r\n",
-            (_, Action::Move { batch: None, .. }) => b"$-1\r\n",
-            _ => b"*-1\r\n",
+        out.extend_from_slice(match self {
+            Action::Move { batch: None, .. } => resp::nil(v),
+            _ => resp::nil_array(v),
         });
     }
 
@@ -1005,11 +964,7 @@ impl Action {
                         out.extend_from_slice(b"*2\r\n");
                         resp::bulk(out, Some(key));
                     }
-                    out.extend_from_slice(resp::numeric_line(
-                        &mut [0; 24],
-                        b'*',
-                        values.len() as i64,
-                    ));
+                    resp::array(out, values.len());
                 }
                 for (member, score) in values {
                     if !flat {
@@ -1031,8 +986,7 @@ impl Action {
                     out.extend_from_slice(b"*2\r\n");
                     resp::bulk(out, Some(key));
                 }
-                let mut header = [0; 24];
-                out.extend_from_slice(resp::numeric_line(&mut header, b'*', values.len() as i64));
+                resp::array(out, values.len());
                 for value in values {
                     resp::bulk(out, Some(value));
                 }

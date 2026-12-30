@@ -2,11 +2,13 @@
 //! pagination run once, at the coordinator. A cursor retains projected values,
 //! never a remote document handle or a shard-local sequence number.
 use super::{
-    BTreeSet, Cow, Cursor, Reducer, SearchIndex, Step, Value, bulk, header, int, io, parse,
-    projected, query,
+    BTreeSet, Cursor, Reducer, SearchIndex, Step, Value, bulk, header, int, io, parse, projected,
+    projected_field, query,
 };
 #[cfg(feature = "cluster")]
-use super::{Evaluation, Input, RespVersion, Row, Source, charge, invalid, pipeline};
+use super::{
+    Evaluation, Input, RespVersion, Row, Source, charge, charge_column, invalid, pipeline,
+};
 use crate::{
     engine::Engine,
     search::{config::Settings, loader},
@@ -16,7 +18,7 @@ use crate::{
 use crate::{
     resp::Args,
     resp_codec::{Decoder, Frame},
-    search::{Catalog, cursor, missing, permitted},
+    search::{Catalog, cursor},
     search_cluster::query::decode_value,
 };
 use nazo_state::DatabaseId;
@@ -83,8 +85,7 @@ pub(in crate::search) fn shard(
         let mut values = Vec::new();
         if all && let Some(fields) = &fields {
             for (key, raw) in fields.iter()? {
-                let value = projected(current.as_ref().unwrap(), schema, key, dialect, false)?
-                    .unwrap_or(Value::Bytes(Cow::Borrowed(raw)));
+                let value = projected_field(current.as_ref().unwrap(), schema, key, raw, dialect)?;
                 values.push((key.to_vec(), value));
             }
         }
@@ -148,16 +149,8 @@ impl Plan {
                 "ERR wrong number of arguments for 'FT.AGGREGATE' command",
             ));
         }
-        let mut state = catalog.state.write().unwrap_or_else(|p| p.into_inner());
-        state.reload(db)?;
-        if !permitted(&state, args) {
-            return Err(invalid(
-                "NOPERM User does not have the required permissions to query the index",
-            ));
-        }
-        let name = state.resolve(args.at(1)).to_vec();
-        let instance = state.instance(&name).ok_or_else(|| missing(args.at(1)))?;
-        drop(state);
+        let (name, instance) = catalog
+            .with_query_index(db, args, |name, _, instance| Ok((name.to_vec(), instance)))?;
         let settings = *catalog.settings.lock().unwrap_or_else(|p| p.into_inner());
         let ((_, params, _, dialect), _) = parse(&mut Cursor { a: args, i: 3 }, &settings)?;
         let (_, knn, label) = query::parse(args.at(2), dialect, &params)?;
@@ -217,7 +210,7 @@ impl Plan {
             }
             charge(&mut self.charged, 128 + key.len())?;
             for (name, value) in &values {
-                charge(&mut self.charged, name.len() * 2 + value.size() + 96)?;
+                charge_column(&mut self.charged, name, value)?;
             }
             let visible = values
                 .iter()

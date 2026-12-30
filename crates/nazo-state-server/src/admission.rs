@@ -271,8 +271,7 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
         poll.add(raw_socket(&stopped), 1, native_io::READ)?;
         poll
     };
-    let broker = nazo_state::pubsub::PubSub::default();
-    let (db, waiters) = crate::runtime::bind(db, listener.local_addr()?, broker.clone())?;
+    let (db, waiters) = crate::runtime::bind(db, listener.local_addr()?)?;
     thread::scope(|scope| {
         let mut workers = Vec::with_capacity(count);
         let mut joins = Vec::with_capacity(count);
@@ -288,7 +287,6 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
             let source = Source::Assigned(reader, rx);
             let (initialized, ready) = mpsc::sync_channel(0);
             let db = &*db;
-            let broker = &broker;
             let waiters = &waiters;
             #[cfg(feature = "vector")]
             let linkers = linkers.clone();
@@ -310,7 +308,7 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
                             });
                         }
                         db.with_engine(|db| {
-                            reactor::run(source, db, broker, waiters, capacity, id == 0, || {
+                            reactor::run(source, db, waiters, capacity, id == 0, || {
                                 #[cfg(target_os = "linux")]
                                 let placement = (bound, unsafe { libc::gettid() });
                                 #[cfg(not(target_os = "linux"))]
@@ -388,7 +386,7 @@ fn colocated(workers: &[Worker]) -> bool {
 
 fn select_worker(
     workers: &[Worker],
-    sync_each_write: bool,
+    needs_sync: bool,
     is_remote: impl Fn(&Worker) -> bool,
 ) -> Option<usize> {
     (0..workers.len()).min_by_key(|&i| {
@@ -397,7 +395,7 @@ fn select_worker(
         let remote = is_remote(w);
         // A Sync worker can be in fdatasync. Prefer a less loaded
         // worker before considering receive-CPU locality.
-        let load = active + usize::from(!sync_each_write && remote);
+        let load = active + usize::from(!needs_sync && remote);
         // A short-lived connection can move a round-robin cursor past an
         // idle owner. Break ties by when each worker last received a socket.
         (load, remote, active, w.last_assigned)
@@ -430,12 +428,10 @@ fn dispatch<E: Engine>(
             Some(0)
         } else {
             let incoming = incoming_cpu(&stream);
-            select_worker(workers, E::SYNC_EACH_WRITE, |w| {
-                !w.nearby.contains(&incoming)
-            })
+            select_worker(workers, E::NEEDS_SYNC, |w| !w.nearby.contains(&incoming))
         };
         #[cfg(not(target_os = "linux"))]
-        let selected = select_worker(workers, false, |_| false);
+        let selected = select_worker(workers, E::NEEDS_SYNC, |_| false);
         if let Some(i) = selected {
             let w = &mut workers[i];
             ordinal = ordinal.wrapping_add(1);

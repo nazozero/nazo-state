@@ -39,10 +39,10 @@ impl Point {
             Self::Codes { bytes, .. } => bytes.len(),
         }
     }
-    pub fn new(field: VectorField, coordinates: Arc<[f64]>) -> Self {
+    pub(super) fn from_slice(field: VectorField, coordinates: &[f64]) -> Self {
         if field.precision == Precision::Float64 {
             if field.metric != Metric::Cosine {
-                return Self::Raw(coordinates);
+                return Self::Raw(coordinates.into());
             }
             let norm = coordinates.iter().map(|&x| x * x).sum::<f64>().sqrt();
             return Self::Raw(coordinates.iter().map(|x| x / norm).collect());

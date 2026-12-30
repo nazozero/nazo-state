@@ -121,8 +121,8 @@ fn replica_policy_delegates_through_native_references_arc_and_keyspace() -> io::
 
 #[test]
 #[cfg(feature = "persistence")]
-fn durable_and_publish_first_delegates_preserve_native_policy_and_reopen() -> io::Result<()> {
-    use nazo_state::{PersistentStore, PublishFirstStore};
+fn durable_delegates_preserve_native_policy_and_reopen() -> io::Result<()> {
+    use nazo_state::PersistentStore;
     use std::path::{Path, PathBuf};
 
     struct Directory(PathBuf);
@@ -133,34 +133,26 @@ fn durable_and_publish_first_delegates_preserve_native_policy_and_reopen() -> io
     }
 
     fn check<const SYNC: bool>(directory: &Path) -> io::Result<()> {
-        for published in [false, true] {
-            let path = directory.join(format!("sync-{SYNC}-publish-first-{published}"));
-            if published {
-                let store = PublishFirstStore::<SYNC>::open_with_shards(&path, 4)?;
-                store.set_bitmap_default_roaring(true);
-                ordinary_policy(&store)?;
-                #[cfg(feature = "replication")]
-                replica_policy(&store)?;
-            } else {
-                let store = PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
-                store.set_bitmap_default_roaring(true);
-                ordinary_policy(&store)?;
-                #[cfg(feature = "replication")]
-                replica_policy(&store)?;
-            }
-            let reopened = PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
-            let db = Native::new(&reopened);
-            assert_eq!(db.key_type(b"ordinary-bitmap")?, "bitmap");
-            assert!(db.getbit(b"ordinary-bitmap", 17)?);
-            assert_eq!(db.key_type(b"ordinary-paused")?, "none");
+        let path = directory.join(format!("sync-{SYNC}"));
+        {
+            let store = PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
+            store.set_bitmap_default_roaring(true);
+            ordinary_policy(&store)?;
             #[cfg(feature = "replication")]
-            {
-                assert_eq!(db.key_type(b"replica-member")?, "none");
-                assert_eq!(db.key_type(b"replica-bitmap")?, "bitmap");
-                assert!(db.getbit(b"replica-bitmap", 17)?);
-                assert!(db.getbit(b"replica-bitmap", 33)?);
-                assert_eq!(db.key_type(b"promoted-bitmap")?, "bitmap");
-            }
+            replica_policy(&store)?;
+        }
+        let reopened = PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
+        let db = Native::new(&reopened);
+        assert_eq!(db.key_type(b"ordinary-bitmap")?, "bitmap");
+        assert!(db.getbit(b"ordinary-bitmap", 17)?);
+        assert_eq!(db.key_type(b"ordinary-paused")?, "none");
+        #[cfg(feature = "replication")]
+        {
+            assert_eq!(db.key_type(b"replica-member")?, "none");
+            assert_eq!(db.key_type(b"replica-bitmap")?, "bitmap");
+            assert!(db.getbit(b"replica-bitmap", 17)?);
+            assert!(db.getbit(b"replica-bitmap", 33)?);
+            assert_eq!(db.key_type(b"promoted-bitmap")?, "bitmap");
         }
         Ok(())
     }

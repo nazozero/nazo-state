@@ -10,13 +10,13 @@ import binascii
 from contextlib import ExitStack, closing
 import json
 from pathlib import Path
-import subprocess
 from tempfile import TemporaryDirectory
 
+from cluster_support import create_cluster, primary_ports, wait_for_cluster
 from persistence import plain, redis_server
 from replication_offsets import info
 from streams import server
-from topology import free_ports, wait_for
+from topology import wait_for
 from wire import Connection
 
 
@@ -28,15 +28,14 @@ def trace_request(rows, clients, label, node, protocol, *command, client=None, v
     return response
 
 
-def cluster_node(args, implementation, directory, mode):
-    # Reserve both endpoints together so the client listener cannot get the bus port.
-    port, bus = free_ports(2)
-    extra = ['--cluster-enabled', 'yes', '--cluster-bus-port-protected-mode', 'no',
-             '--cluster-port', str(bus), '--cluster-node-timeout', '1000',
-             '--cluster-config-file', str(directory / 'nodes.conf')]
-    if implementation == 'redis':
-        return redis_server(args, directory, extra_args=extra, port=port)
-    return server(args.nazo_server, directory, mode, extra_args=extra, port=port)
+def primaries(stack, args, root, implementation, mode, protocol):
+    ports, clients = [], []
+    for port in primary_ports(stack, args, root, implementation, mode, paired_ports=True):
+        ports.append(port)
+        clients.append(stack.enter_context(closing(Connection(port, protocol))))
+    create_cluster(args, ports)
+    wait_for_cluster(clients)
+    return ports, clients
 
 
 def exercise(args, implementation, mode, protocol):
@@ -45,16 +44,7 @@ def exercise(args, implementation, mode, protocol):
         root = Path(temporary)
         directories = [root / str(node) for node in range(3)]
         with ExitStack() as stack:
-            ports, clients = [], []
-            for directory in directories:
-                directory.mkdir()
-                ports.append(stack.enter_context(cluster_node(args, implementation, directory, mode)))
-                clients.append(stack.enter_context(closing(Connection(ports[-1], protocol))))
-            created = subprocess.run([str(args.redis_server.parent / 'redis-cli'), '--cluster', 'create',
-                                      *[f'127.0.0.1:{port}' for port in ports], '--cluster-replicas', '0', '--cluster-yes'],
-                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=35)
-            assert created.returncode == 0, created.stdout.decode()
-            wait_for(lambda: all('cluster_state:ok' in plain(c.request('CLUSTER', 'INFO')) for c in clients))
+            ports, clients = primaries(stack, args, root, implementation, mode, protocol)
 
             def q(label, node, *command, client=None, view=None):
                 return trace_request(rows, clients, label, node, protocol, *command, client=client, view=view)
@@ -163,17 +153,7 @@ def replication_exercise(args, implementation, mode, protocol):
     rows = []
     with TemporaryDirectory(prefix='nazo-search-catalog-repl-') as temporary, ExitStack() as stack:
         root = Path(temporary)
-        ports, clients = [], []
-        for node in range(3):
-            directory = root / str(node)
-            directory.mkdir()
-            ports.append(stack.enter_context(cluster_node(args, implementation, directory, mode)))
-            clients.append(stack.enter_context(closing(Connection(ports[-1], protocol))))
-        created = subprocess.run([str(args.redis_server.parent / 'redis-cli'), '--cluster', 'create',
-                                  *[f'127.0.0.1:{port}' for port in ports], '--cluster-replicas', '0', '--cluster-yes'],
-                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=35)
-        assert created.returncode == 0, created.stdout.decode()
-        wait_for(lambda: all('cluster_state:ok' in plain(c.request('CLUSTER', 'INFO')) for c in clients))
+        ports, clients = primaries(stack, args, root, implementation, mode, protocol)
         directory = root / 'replica'
         directory.mkdir()
         replica_port = stack.enter_context(redis_server(args, directory))

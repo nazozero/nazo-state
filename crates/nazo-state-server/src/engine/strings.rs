@@ -6,14 +6,29 @@ use super::{
 pub(crate) const WRONGTYPE: &str =
     "-WRONGTYPE Operation against a key holding the wrong kind of value";
 
+pub(crate) fn string_value(raw: &[u8]) -> Result<&[u8], &'static str> {
+    nazo_state::native::string_bytes(raw).ok_or(WRONGTYPE)
+}
+
 pub(crate) fn string_bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
-    match value.map(decode_string).transpose() {
+    match value.map(string_value).transpose() {
         Ok(value) => bulk(out, value),
-        Err(_) => {
-            error(out, WRONGTYPE);
+        Err(message) => {
+            error(out, message);
             false
         }
     }
+}
+
+/// Reply before changing the deadline. An error reply, missing key or
+/// PERSIST on a permanent value must not produce a write.
+pub(crate) fn getex_change(
+    out: &mut Vec<u8>,
+    entry: Option<super::EntryRef<'_, [u8]>>,
+    at: Option<Instant>,
+) -> bool {
+    string_bulk(out, entry.map(|row| row.value))
+        && entry.is_some_and(|row| at.is_some() || row.expires_at.is_some())
 }
 
 pub(super) const SYNTAX: &str = "-ERR syntax error";
@@ -81,12 +96,86 @@ pub(super) struct SetOptions<'a> {
     pub(super) due: bool,
 }
 
-impl SetOptions<'_> {
+impl<'a> SetOptions<'a> {
+    pub(super) fn parse_tail<const SINGLE: bool>(
+        &mut self,
+        db: &impl Engine,
+        mut tail: impl Iterator<Item = &'a [u8]>,
+    ) -> Syntax<()> {
+        let mut time: Option<(&[u8], &[u8])> = None;
+        while let Some(arg) = tail.next() {
+            if is(arg, b"NX") && !self.xx && self.condition.is_none() {
+                self.nx = true
+            } else if is(arg, b"XX") && !self.nx && self.condition.is_none() {
+                self.xx = true
+            } else if SINGLE && is(arg, b"GET") {
+                self.get = true
+            } else if is(arg, b"KEEPTTL") && time.is_none() {
+                self.keep = true
+            } else if matches_time(arg) && !self.keep && time.is_none_or(|(unit, _)| is(unit, arg))
+            {
+                time = Some((arg, tail.next().ok_or(SYNTAX)?));
+            } else if SINGLE
+                && let Some(cmp) = conditional::Comparison::parse(arg)
+                && !self.nx
+                && !self.xx
+                && self.condition.is_none_or(|(old, _)| old == cmp)
+            {
+                self.condition = Some((cmp, tail.next().ok_or(SYNTAX)?));
+            } else {
+                return Err(SYNTAX);
+            }
+        }
+        if let Some((unit, value)) = time {
+            self.set_deadline(db.command_time(), unit, value)?
+        }
+        Ok(())
+    }
+
     pub(super) fn set_deadline(&mut self, now: Instant, unit: &[u8], value: &[u8]) -> Syntax<()> {
         let (until, due) = deadline(now, unit, value, true)?;
         self.until = Some(until);
         self.due = due;
         Ok(())
+    }
+
+    // A staged collection can exist without a string image. Its caller checks
+    // the type before a GET or comparison could consume the old bytes.
+    fn change<'v>(
+        &self,
+        out: &mut Vec<u8>,
+        value: &'v [u8],
+        exists: bool,
+        old: Option<&[u8]>,
+        deadline: Option<Instant>,
+    ) -> Change<&'v [u8]> {
+        let mut accepted = !(self.nx && exists || self.xx && !exists);
+        if let Some((cmp, wanted)) = self.condition {
+            match cmp.accepts(old, wanted) {
+                Ok(pass) => accepted &= pass,
+                Err(reason) => {
+                    error(out, reason);
+                    return Change::Keep;
+                }
+            }
+        }
+        if self.get {
+            if !string_bulk(out, old) {
+                return Change::Keep;
+            }
+        } else {
+            out.extend_from_slice(if accepted { OK } else { NIL });
+        }
+        if !accepted {
+            Change::Keep
+        } else if self.due {
+            Change::Delete
+        } else {
+            Change::Put {
+                value,
+                expires_at: if self.keep { deadline } else { self.until },
+            }
+        }
     }
 }
 
@@ -112,32 +201,7 @@ pub(super) fn set_options<'a>(db: &impl Engine, args: Args<'a>) -> Syntax<SetOpt
         }
         return Err(SYNTAX);
     }
-    let mut time: Option<(&[u8], &[u8])> = None;
-    let mut tail = args.tail(3);
-    while let Some(arg) = tail.next() {
-        if is(arg, b"NX") && !opt.xx && opt.condition.is_none() {
-            opt.nx = true
-        } else if is(arg, b"XX") && !opt.nx && opt.condition.is_none() {
-            opt.xx = true
-        } else if is(arg, b"GET") {
-            opt.get = true
-        } else if is(arg, b"KEEPTTL") && time.is_none() {
-            opt.keep = true
-        } else if matches_time(arg) && !opt.keep && time.is_none_or(|(unit, _)| is(unit, arg)) {
-            time = Some((arg, tail.next().ok_or(SYNTAX)?));
-        } else if let Some(cmp) = conditional::Comparison::parse(arg)
-            && !opt.nx
-            && !opt.xx
-            && opt.condition.is_none_or(|(old, _)| old == cmp)
-        {
-            opt.condition = Some((cmp, tail.next().ok_or(SYNTAX)?));
-        } else {
-            return Err(SYNTAX);
-        }
-    }
-    if let Some((unit, value)) = time {
-        opt.set_deadline(db.command_time(), unit, value)?
-    }
+    opt.parse_tail::<true>(db, args.tail(3))?;
     Ok(opt)
 }
 
@@ -173,21 +237,12 @@ pub(super) fn store(
             error(out, WRONGTYPE);
             return Ok(());
         }
-        let accepted = !(opt.nx && exists || opt.xx && !exists)
-            && opt
-                .condition
-                .is_none_or(|(cmp, wanted)| cmp.accepts(None, wanted) == Ok(true));
-        if opt.get {
-            string_bulk(out, None);
-        } else {
-            out.extend_from_slice(if accepted { OK } else { NIL });
-        }
-        if accepted {
-            if opt.due {
+        match opt.change(out, value, exists, None, deadline) {
+            Change::Keep => {}
+            Change::Delete => {
                 db.delete(key)?;
-            } else {
-                db.put(key, value, if opt.keep { deadline } else { opt.until })?;
             }
+            Change::Put { value, expires_at } => db.put(key, value, expires_at)?,
         }
         return Ok(());
     }
@@ -197,34 +252,13 @@ pub(super) fn store(
         return Ok(());
     }
     db.update_borrowed(key, |old| {
-        let mut accepted = !(opt.nx && old.is_some() || opt.xx && old.is_none());
-        if opt.get && !string_bulk(out, old.map(|old| old.value)) {
-            return (Change::Keep, ());
-        }
-        if let Some((cmp, wanted)) = opt.condition {
-            match cmp.accepts(old.map(|e| e.value), wanted) {
-                Ok(pass) => accepted &= pass,
-                Err(reason) => {
-                    error(out, reason);
-                    return (Change::Keep, ());
-                }
-            }
-        }
-        if !opt.get {
-            out.extend_from_slice(if accepted { OK } else { NIL });
-        }
-        let change = if !accepted {
-            Change::Keep
-        } else if opt.due {
-            Change::Delete
-        } else {
-            let expires_at = if opt.keep {
-                old.and_then(|entry| entry.expires_at)
-            } else {
-                opt.until
-            };
-            Change::Put { value, expires_at }
-        };
+        let change = opt.change(
+            out,
+            value,
+            old.is_some(),
+            old.map(|entry| entry.value),
+            old.and_then(|entry| entry.expires_at),
+        );
         (change, ())
     })
 }
@@ -248,7 +282,7 @@ pub(super) fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
 // Wide reads have already been routed separately. Keep the wire-only scratch
 // array out of the shared dispatcher and use borrowed arguments as-is.
 #[inline(always)]
-pub(super) fn with_read_keys<R>(args: Args<'_>, read: impl FnOnce(&[&[u8]]) -> R) -> R {
+pub(crate) fn with_read_keys<R>(args: Args<'_>, read: impl FnOnce(&[&[u8]]) -> R) -> R {
     if let Args::Borrowed(argv) = args {
         return read(&argv[1..]);
     }

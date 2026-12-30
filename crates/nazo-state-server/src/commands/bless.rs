@@ -3,29 +3,14 @@ use super::{Adapter, Engine, Native, count, integer, resp};
 use crate::resp::Args;
 use std::io;
 
-pub(crate) fn valid_arity(a: Args<'_>) -> bool {
-    match a.get(1).map(|sub| sub.to_ascii_uppercase()).as_deref() {
-        Some(b"GET") => a.len() == 3,
-        Some(b"SET" | b"CLEAR") => a.len() == 4,
-        Some(b"SCAN") => a.len() >= 4,
-        _ => a.len() >= 2,
-    }
-}
-
 pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
-    if a.len() < 2 {
-        resp::wrong_arity(out, b"bless");
-        return Ok(());
-    }
-    let sub = a.at(1);
-    if !valid_arity(a) {
-        let mut name = b"bless|".to_vec();
-        name.extend_from_slice(sub);
-        resp::wrong_arity(out, &name);
+    let (_, row) = super::metadata::resolve(a).expect("BLESS command metadata");
+    if !row.accepts_arity(a.len()) {
+        resp::wrong_arity(out, row.lookup.as_bytes());
         return Ok(());
     }
     let native = Native::new(Adapter(engine));
-    if sub.eq_ignore_ascii_case(b"GET") {
+    if row.lookup == "bless|get" {
         match native.no_evict(a.at(2))? {
             Some(enabled) => {
                 count(out, b'*', usize::from(enabled));
@@ -35,16 +20,16 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
             }
             None => resp::error(out, "-ERR no such key"),
         }
-    } else if sub.eq_ignore_ascii_case(b"SET") || sub.eq_ignore_ascii_case(b"CLEAR") {
+    } else if row.lookup == "bless|set" || row.lookup == "bless|clear" {
         if !a.at(3).eq_ignore_ascii_case(b"NO-EVICT") {
             resp::error(out, "-ERR syntax error");
             return Ok(());
         }
-        match native.set_no_evict(a.at(2), sub.eq_ignore_ascii_case(b"SET"))? {
+        match native.set_no_evict(a.at(2), row.lookup == "bless|set")? {
             Some(changed) => resp::int(out, i64::from(changed)),
             None => resp::error(out, "-ERR no such key"),
         }
-    } else if sub.eq_ignore_ascii_case(b"SCAN") {
+    } else if row.lookup == "bless|scan" {
         let cursor = a.at(2);
         let cursor = (!cursor.is_empty() && cursor.iter().all(u8::is_ascii_digit))
             .then(|| std::str::from_utf8(cursor).ok()?.parse::<u64>().ok())

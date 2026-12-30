@@ -34,7 +34,8 @@ use crate::{
 pub(crate) use cache::{Cache, Control, ExecCache};
 pub(crate) use eval::queued_eval;
 pub(super) use function_commands::{
-    Functions, ReadControl as FunctionRead, WriteControl as FunctionWrite, queued as queued_fcall,
+    FunctionControl, Functions, ReadControl as FunctionRead, WriteControl as FunctionWrite,
+    queued as queued_fcall,
 };
 pub(crate) use function_vm::validate_catalog;
 pub(super) use function_vm::{CatalogExec, Invocation, Worker};
@@ -47,6 +48,14 @@ use vm::invalid;
 // one VM Value per node, including empty strings and nested arrays.
 const MAX_REPLY_NODES: usize = vm::VM_MEMORY / std::mem::size_of::<omnilua::Value>();
 
+fn resolve_control<T>(
+    args: Args<'_>,
+    classify: impl FnOnce(&str) -> Option<T>,
+) -> Option<(T, &'static crate::commands::metadata::Metadata)> {
+    let (_, row) = crate::commands::metadata::resolve(args)?;
+    Some((classify(row.lookup)?, row))
+}
+
 pub(super) fn dispatch(
     db: &impl Engine,
     database: u64,
@@ -58,8 +67,7 @@ pub(super) fn dispatch(
 ) -> io::Result<()> {
     let verb = a.at(0);
     if verb.eq_ignore_ascii_case(b"SCRIPT") {
-        let _admission = waiters.scripts.admit()?;
-        return waiters.scripts.command(a, out, cache::reclaim);
+        return waiters.scripts.dispatch(a, out);
     }
 
     if is_fcall(verb) || verb.eq_ignore_ascii_case(b"FUNCTION") {
@@ -232,8 +240,7 @@ pub(super) fn unavailable_for_function(
 ) -> Option<&'static str> {
     #[cfg(feature = "replication")]
     if crate::replay::upstream() {
-        return FunctionWrite::parse(args)
-            .is_none()
+        return (!FunctionControl::writes(args))
             .then_some("-ERR only function catalog writes may replicate");
     }
     if waiters.cluster_mode() && !routed {
@@ -241,8 +248,8 @@ pub(super) fn unavailable_for_function(
     }
     #[cfg(feature = "replication")]
     {
-        let read_only =
-            FunctionRead::parse(args).is_some() || args.at(0).eq_ignore_ascii_case(b"FCALL_RO");
+        let read_only = matches!(FunctionControl::parse(args), Some(FunctionControl::Read(_)))
+            || args.at(0).eq_ignore_ascii_case(b"FCALL_RO");
         if !is_fcall(args.at(0))
             && waiters.follower.active()
             && (!read_only || waiters.follower.stale())

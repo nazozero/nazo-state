@@ -50,13 +50,63 @@ pub(super) struct Script {
     lua: Lua,
     interrupt: HookSlot,
     function: Function,
-    json_budget: super::cjson::JsonBudget,
-    msgpack_budget: super::msgpack::Budget,
-    string_budget: super::strings::Budget,
+    budgets: Budgets,
     sandbox: omnilua::Sandbox,
     owner: Option<Weak<()>>,
     source: Vec<u8>,
     reusable: Cell<bool>,
+}
+
+pub(super) struct Budgets {
+    pub(super) json: super::cjson::JsonBudget,
+    msgpack: super::msgpack::Budget,
+    pub(super) strings: super::strings::Budget,
+}
+
+impl Budgets {
+    pub(super) fn install(lua: &Lua, strings: super::strings::Budget) -> omnilua::Result<Self> {
+        Ok(Self {
+            json: super::cjson::install(lua)?,
+            msgpack: super::msgpack::install(lua)?,
+            strings,
+        })
+    }
+
+    pub(super) fn reset(&self) {
+        self.json.reset();
+        self.msgpack.reset();
+        self.strings.reset();
+    }
+}
+
+pub(super) fn install_table_and_string_libraries(
+    lua: &Lua,
+    budget: &super::strings::Budget,
+) -> omnilua::Result<()> {
+    super::tables::install(lua, budget)?;
+    super::utf8::install(lua, budget)?;
+    super::packing::install(lua, budget)?;
+    super::patterns::install(lua, budget)
+}
+
+pub(super) fn install_runtime_libraries(
+    lua: &Lua,
+    budget: &super::strings::Budget,
+    private: Option<omnilua::Table>,
+) -> omnilua::Result<()> {
+    super::loaders::install(lua, budget, private)?;
+    super::coroutines::install(lua)?;
+    super::os_clock::install(lua)
+}
+
+pub(super) fn call_with_traceback(
+    lua: &Lua,
+    call: impl FnOnce() -> omnilua::Result<Value>,
+) -> omnilua::Result<Value> {
+    lua.set_capture_tracebacks(true);
+    let result = call();
+    lua.set_capture_tracebacks(false);
+    result
 }
 
 thread_local! {
@@ -331,20 +381,14 @@ impl Script {
         let string_budget = super::strings::install(&lua)?;
         super::logging::prepare(&lua, &string_budget)?;
         if !direct_call {
-            super::tables::install(&lua, &string_budget)?;
-            super::utf8::install(&lua, &string_budget)?;
-            super::packing::install(&lua, &string_budget)?;
-            super::patterns::install(&lua, &string_budget)?;
+            install_table_and_string_libraries(&lua, &string_budget)?;
         }
         super::lua_struct::install(&lua, &string_budget)?;
         if !direct_call {
             super::bit::install(&lua)?;
-            super::loaders::install(&lua, &string_budget, None)?;
-            super::coroutines::install(&lua)?;
-            super::os_clock::install(&lua)?;
+            install_runtime_libraries(&lua, &string_budget, None)?;
         }
-        let json_budget = super::cjson::install(&lua)?;
-        let msgpack_budget = super::msgpack::install(&lua)?;
+        let budgets = Budgets::install(&lua, string_budget)?;
         set_arguments(&lua, keys, args)?;
         let function = lua.load(source).set_name("@user_script").into_function()?;
         Ok(Self {
@@ -352,9 +396,7 @@ impl Script {
             lua,
             interrupt,
             function,
-            json_budget,
-            msgpack_budget,
-            string_budget,
+            budgets,
             sandbox,
             owner: cache_owner,
             source: if direct_call {
@@ -396,10 +438,8 @@ impl Script {
         mut call: impl FnMut(&Lua, &[Vec<u8>], RespVersion) -> omnilua::Result<Value>,
         finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
     ) -> omnilua::Result<T> {
-        self.json_budget.bind_config(json_config);
-        self.json_budget.reset();
-        self.msgpack_budget.reset();
-        self.string_budget.reset();
+        self.budgets.json.bind_config(json_config);
+        self.budgets.reset();
         let redis = self.lua.create_table()?;
         version_fields(&redis)?;
         super::logging::expose(&self.lua, &redis)?;
@@ -425,10 +465,7 @@ impl Script {
                 }) {
                     return Err(invalid("Lua debugging aborted"));
                 }
-                self.lua.set_capture_tracebacks(true);
-                let result = self.function.call(());
-                self.lua.set_capture_tracebacks(false);
-                result
+                call_with_traceback(lua, || self.function.call(()))
             },
             finish,
         );

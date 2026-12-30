@@ -162,10 +162,7 @@ impl Job {
     }
 
     fn status(&self, version: RespVersion, out: &mut Vec<u8>) {
-        match version {
-            RespVersion::Resp2 => resp::array(out, 8),
-            RespVersion::Resp3 => resp::aggregate_header(out, b'%', 4),
-        }
+        resp::map_header(out, 4, version);
         for value in ["state", self.state(), "error", self.error, "start_time"] {
             resp::bulk(out, Some(value.as_bytes()));
         }

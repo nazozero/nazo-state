@@ -1,13 +1,12 @@
 """Numeric arrays, JSON type validation, indexed sorting and current document LOAD."""
 import argparse
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from matrix import reference, settle_reference_index
-from streams import server
-from wire import Connection
+from matrix import settle_reference_index
+from search_diff import candidate_connection, reference_connection
 
 
 def cases():
@@ -62,8 +61,8 @@ def main(cases_factory=cases):
         for protocol in [2, 3]:
             for mode in ([None, 'sync'] if args.candidate else [None]):
                 with TemporaryDirectory() as directory, ExitStack() as stack:
-                    oracle = stack.enter_context(closing(Connection(stack.enter_context(reference(args, 'distribution')), protocol)))
-                    candidate = stack.enter_context(closing(Connection(stack.enter_context(server(args.candidate, Path(directory), mode)), protocol))) if args.candidate else None
+                    oracle = reference_connection(stack, args, protocol)
+                    candidate = candidate_connection(stack, args, directory, mode, protocol)
                     for command in cases_factory():
                         expected = oracle.request(*command)
                         settle_reference_index(oracle, command, expected)

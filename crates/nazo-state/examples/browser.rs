@@ -18,6 +18,10 @@ use nazo_state::ByteStore;
 use wasm_bindgen::prelude::*;
 use web_time::{Duration, Instant};
 
+fn deadline(ttl_ms: Option<u32>) -> Option<Instant> {
+    ttl_ms.map(|ms| Instant::now() + Duration::from_millis(ms.into()))
+}
+
 #[wasm_bindgen]
 pub struct Store(ByteStore);
 
@@ -30,8 +34,7 @@ impl Store {
 
     #[wasm_bindgen(js_name = set)]
     pub fn put(&self, key: &[u8], value: &[u8], ttl_ms: Option<u32>) -> Result<(), JsError> {
-        let deadline = ttl_ms.map(|ms| Instant::now() + Duration::from_millis(ms.into()));
-        Ok(self.0.put(key, value, deadline)?)
+        Ok(self.0.put(key, value, deadline(ttl_ms))?)
     }
 
     pub fn get(&self, key: &[u8]) -> Option<Uint8Array> {

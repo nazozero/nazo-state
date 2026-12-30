@@ -86,8 +86,7 @@ opener rescans the same locked file through the last frame needed by the keys th
 remain unresolved at the end of the first pass. A later full replacement or delete
 can eliminate a key from that set. The first pass still validates the complete log.
 It reconstructs the required bodies and field edits before repairing a torn
-tail or admitting a caller. This can add a sequential scan at startup. A
-Linux extent journal retains full images for those renewals and cancellations.
+tail or admitting a caller. This can add a sequential scan at startup.
 
 A fixed-width edit smaller than its enclosing value can record its offset and
 new bytes. A finite row uses this representation when the handle's fixed
@@ -98,9 +97,10 @@ with the existing deletion semantics.
 
 ## Checkpoint, dependency domains and resource limits
 
-For ordinary TCP journals, `NZCHECKPOINT` runs on a worker created on
-first use. Each shard is split into two stripes using the low bit of the
-physical key hash. The worker scans the table under a separate read guard
+Embedded stores and the TCP service use the same online checkpoint algorithm.
+The embedded caller runs it directly. TCP runs `NZCHECKPOINT` on a worker
+created on first use. Each shard is split into two stripes using the low bit of the
+physical key hash. The encoder scans the table under a separate read guard
 for each stripe and encodes matching rows directly. This visits the bucket
 array twice but encodes each row once without building a key list or looking
 up values again. Resizes and moves between storage classes do not affect
@@ -114,21 +114,19 @@ during encoding. Peak temporary memory still scales with the largest
 encoded stripe and the largest intervening WAL frame.
 
 Each stripe has a WAL frame position sampled under its guard. After the
-last stripe, the worker captures a complete WAL boundary and scans the
+last stripe, the coordinator captures a complete WAL boundary and scans the
 interval once. It retains operations newer than the affected stripe's cut,
 copying their encoded bytes directly when the frame fits the input window.
 Cross-key transactions are projected by physical key. Each operation records
-the result for its own key. The worker closes the scan at one complete WAL
-boundary and projects the finite interval once. Writes after that boundary
-continue on the successor. Embedded callers already have a consistent image
-under their writer guards and use the same publication protocol.
+the result for its own key. Writes after a successful
+file switch continue on the successor while the snapshot is published.
 
 ### Fixed-seal checkpoints
 
 **Disk format change on Linux, Windows and macOS. Start with a new data
 directory. There is no in-place upgrade or downgrade.** Never copy just
 `state.wal`. Stop the server before copying the entire directory, including
-`.nazo-fixed`. The Linux extent backend retains its separate storage format.
+`.nazo-fixed`.
 
 Before the first checkpoint, `state.wal` contains the initial `NZSTLOG1`
 generation. The first cut hard-links that generation into the private
@@ -164,25 +162,15 @@ store. Never remove the marker manually.
 
 ### Embedded checkpoint
 
-The embedded API locks shards in order, samples the clock once and encodes
-live values with absolute deadlines. For the ordinary WAL it holds the
-append cursor and the sync gate through publication. Shard guards can be
-released after encoding, but later writes cannot pass the cut until the
-new root is durable. Large unlinked files close in a bounded background
-task. Small files and overlapping retirements close on the caller.
+An embedded `WriteStore` serializes snapshot publication with explicit sync
+barriers so a publication failure can fence waiting callers. `DurableStore` and
+background TCP checkpoints skip this extra gate. Large unlinked files close
+in a bounded background task. Small files and overlapping retirements close
+on the caller.
 
-The Linux extent backend retains shard exclusion through publication.
-It syncs each new lane and the directory before replacing the root, then
-removes the old files and syncs their directory. A cleanup failure fences
-that backend.
-
-A caller that arrives before an overlapping checkpoint finishes encoding
-can share its publication when the image has no live finite deadlines. On a
-fixed-clock handle, it can also share the cut if the earliest live deadline
-still lies in the future when the waiting caller acquires the checkpoint lock. A later call may reuse that durable image after excluding writers,
-draining any published work and checking the journal prefix. Intervening writes
-or an elapsed deadline require a fresh image. A resampled wall clock with live
-finite deadlines also requires a fresh image.
+Checkpoint callers share a lock. A later caller may reuse the last successful
+cut if the completed prefix is unchanged and the image has no finite deadlines.
+A fixed-clock handle can also reuse the cut until its earliest live deadline.
 After the checkpoint returns successfully, earlier captured
 prefix receipts remain meaningful because their effects are present or superseded
 in that synchronized image. Logical tickets continue across checkpoints.
@@ -200,16 +188,10 @@ commit together in admission order. At most 64 callers per store participate
 in this coordination, including callers performing I/O. Other callers
 continue through their native shard lock. Owned inserts retain the usual
 exchange path. On tmpfs and ramfs the ordinary WAL uses its existing
-synchronization path. Extent WALs coordinate owned inserts of exactly the
-same key and return each live predecessor. Each extent lane admits up to 64
-preparing and queued requests in addition to its committing group. Applications
-must bound caller counts and value sizes. WAL history and unsynced exposure grow until
-the host requests barriers/checkpoints. Checkpoint needs disk space for the old and
-new files. The encoder stages small rows until it reaches the 64 KiB flush window.
-It writes a key or value of at least 64 KiB from the guarded row, gathering the
-pending framing and the borrowed field in a vectored write. Short writes finish
-before checksum and length accounting advance. Staging can exceed the window
-by the small fields and framing of one row. Readers can still wait for conflicting operations.
+synchronization path.
+
+Applications must bound caller counts and value sizes. A checkpoint needs
+space for both the old and new files. Readers may wait for conflicting writes.
 No automatic cadence, disk quota, total-RSS bound or hard RPO is implied.
 
 One instance/directory is one reliability and transaction domain. A transaction
@@ -225,13 +207,13 @@ per-key modes or an unprotected mixed-domain transaction API.
 
 The GHCR image uses the release's static musl binaries on Linux AMD64, ARM64,
 ARMv7 and 386. Pin a version without the leading `v`, or use `latest` for stable
-releases and `next` for prereleases. The default is in-memory on 127.0.0.1:6379.
+releases and `next` for prereleases. The image uses the server defaults, in memory on 127.0.0.1:6379 with up to 10,000 connections.
 Use host networking on Linux for local plaintext access. For persistence, mount
 a volume writable by UID 65532 and pass the data directory explicitly.
 
 ```sh
 docker run --rm --network host -v nazo-data:/data \
-  ghcr.io/nazozero/nazo-state:latest 127.0.0.1:6379 128 /data
+  ghcr.io/nazozero/nazo-state:latest /data
 ```
 
 For a Docker bridge, bind to a non-loopback address inside the container.
@@ -242,30 +224,36 @@ the address or hostname clients use.
 
 ```sh
 docker run --rm -p 127.0.0.1:6379:6379 -v "$PWD/server-tls:/tls:ro" \
-  ghcr.io/nazozero/nazo-state:latest 0.0.0.0:6379 128 \
+  ghcr.io/nazozero/nazo-state:latest 0.0.0.0:6379 \
   --tls-cert-file /tls/server.crt --tls-key-file /tls/server.key --tls-ca-cert-file /tls/ca.crt
 ```
 
 ## Loopback service
 
 ```
-nazo-state-server 127.0.0.1:6379 64
-nazo-state-server 127.0.0.1:6379 64 ./db
-nazo-state-server 127.0.0.1:6379 64 ./db --appendfsync no --ack-after-write yes
-nazo-state-server 127.0.0.1:6379 64 ./db --appendfsync everysec --ack-after-write no
+nazo-state-server
+nazo-state-server ./db
+nazo-state-server ./db --ack-after-write yes
+nazo-state-server ./db --appendfsync always
 ```
 
 A directory enables the native binary WAL. Without one the server runs in memory.
 Optional `--appendonly yes|no` must agree with the directory. The server rejects
-the former positional `write` mode. Positional `sync` still selects the default
-`always`. Inspect effective startup settings with `CONFIG GET`. They cannot be
-changed on a running WAL. The embedded store API is unchanged.
+the former positional `write` mode. Positional `sync` still selects `always`.
+Inspect effective startup settings with `CONFIG GET`. They cannot be changed
+on a running WAL. These options apply only to the TCP service.
 
-| appendfsync | ack-after-write yes (default) | ack-after-write no |
+**Upgrading an existing deployment.** The directory default is now
+`--appendfsync everysec --ack-after-write no`, including when reopening an
+existing WAL. Set `--appendfsync always` before restarting to retain the previous
+directory guarantee. If you previously selected `everysec` and relied on the
+OS write completing before the reply, add `--ack-after-write yes`.
+
+| appendfsync | ack-after-write yes | ack-after-write no |
 | --- | --- | --- |
-| always (default) | Wait for the synchronized contiguous prefix | Same guarantee, effective setting is yes |
-| everysec | Wait for the OS write | Reply after ordered queue admission and publication |
-| no | Wait for the OS write | Reply after ordered queue admission and publication |
+| everysec (default) | Wait for the OS write | Reply after ordered queue admission and publication (default) |
+| always | Wait for the synchronized contiguous prefix | Same guarantee, effective setting is yes |
+| no | Wait for the OS write (default for this policy) | Reply after ordered queue admission and publication |
 
 Early replies are optional even when enabled. Once queued frame capacity plus
 accounting overhead reaches 1 MiB, the current connection waits for its
@@ -276,25 +264,33 @@ transaction can occupy a batch alone. Overflow fails admission before
 publication rather than blocking under shard locks.
 
 With early replies a process crash or a later I/O error can lose acknowledged
-changes. A failed journal blocks subsequent mutations with MISCONF. OS writes
+changes. This matters for ordinary `MIGRATE`, which can delete the source
+key once the destination acknowledges `RESTORE`. Select `always` on the
+destination if that acknowledgement must confirm durable storage.
+`WAIT` confirms replication progress and does not guarantee a disk sync.
+
+A failed journal blocks subsequent mutations with MISCONF. OS writes
 alone do not protect against host failure. A dedicated timer synchronizes dirty
 written prefixes about once a second in `everysec`, including after traffic stops.
 Appending can continue during this sync. Only the written prefix captured
 before it started is certified. Slow I/O can extend that interval. With `no`, use `NZSYNC` for an explicit
 durability boundary. A barrier covers prior admitted writes across connections,
-including those acknowledged before the OS write.
+including those acknowledged before the OS write. After quiescing commands,
+normal TCP shutdown also completes and synchronizes this admitted prefix,
+even if a reactor has not submitted its last group yet. `SHUTDOWN FORCE`
+can still stop the server after a persistence error.
 
 On the ordinary WAL the server reserves frame order under the affected shard
 guards and publishes in memory. I/O can be shared across connections. A
 reader can see an unacknowledged change, even one that will be lost on failure.
 Reads and failed conditions that make no change take no ticket and do not
 confirm the observed write. A later ticket cannot bypass a gap in the confirmed prefix.
-Existing extent directories retain their synchronous storage path.
 
 A pipeline runs in connection order. Each transaction retains its own atomic
 frame. A batch of commands is not an atomic transaction. A terminal I/O failure
 fences the store until reopen. Pending replies may be lost when the connection
-closes. Complete unacknowledged frames can survive recovery, so check the
+closes. Closing a connection or suppressing replies does not cancel admitted
+WAL writes. Complete unacknowledged frames can survive recovery, so check the
 recovered state before retrying non-idempotent operations.
 
 NZSYNC confirms the captured prefix on stable storage. NZCHECKPOINT
@@ -304,16 +300,21 @@ not admit a pipelined suffix on that connection.
 
 ### Embedded batch APIs
 
-Native callers use `PersistentStore::ordered_batch` with distinct keys in caller-defined positions. The callback can inspect the latest value at a position, set a change, alter an expiration and finish each logical command. A callback error discards the staged group before journal admission. Store callbacks must not re-enter the store. Native `PublishFirstStore::<false>` and `PublishFirstStore::<true>` expose a separate publication contract over an ordinary WAL. They open existing ordinary files or create new ones and reject extent roots. They enqueue ordered frames while holding the affected guards, publish, then wait for the selected I/O before returning. Concurrent I/O leadership can write a frame while another caller is completing publication. A read can observe a tentative result. A dependent conditional write, even one with no change, waits for its predecessor. A barrier covers its captured prefix and a checkpoint drains admitted work at the protected snapshot cut. A terminal error fences the handle. Recovery accepts complete checksummed frames and truncates an incomplete tail.
+Native callers use `PersistentStore::ordered_batch` with distinct keys in caller-defined positions. The callback can inspect the latest value at a position, set a change, alter an expiration and finish each logical command. A callback error discards the staged group before journal admission. Store callbacks must not re-enter the store.
 
-For example, this embedded group writes a document and its version in one recoverable frame. The second frame marks the job ready. A recovery prefix can include only the first frame. The call returns success after both frames meet the selected Sync policy.
+An embedded batch keeps the affected keys locked until the WAL write completes
+for `WriteStore` or synchronization completes for `DurableStore`. Only then do
+the staged changes become visible together. Each mutating command has its own
+frame, so recovery after an interrupted batch may retain a prefix of commands.
+
+For example, this embedded group writes a document and its version in one recoverable frame. The second frame marks the job ready. The call returns success after both frames are synchronized.
 
 ```rust
-use nazo_state::{Change, PublishFirstStore};
+use nazo_state::{Change, DurableStore};
 use std::{io, path::Path};
 
 fn publish_job(dir: &Path, document: Vec<u8>) -> io::Result<()> {
-    let db = PublishFirstStore::<true>::open(dir)?;
+    let db = DurableStore::open(dir)?;
     db.ordered_batch(&[b"document", b"version", b"status"], |batch| {
         batch.set(0, Change::set(document))?;
         batch.set(1, Change::set(b"1".to_vec()))?;

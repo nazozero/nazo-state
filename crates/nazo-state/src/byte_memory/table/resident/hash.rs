@@ -2,12 +2,13 @@
 //! single key; sparse deadlines and the borrowed image have the Set lifetime.
 #[cfg(feature = "search")]
 use super::ScopeEntry;
+use super::transaction::{DeltaSource, PendingRow};
 use super::{
-    Arc, Batch, Bucket, ByteStore, Container, ContainerDelta, Directory, Effects, HashBytes,
-    INITIAL_ITEMS, Instant, MAX_ITEMS, MemberTimes, Payload, ResidentEdit, SHORT_KEY, Storage,
-    Table, Totals, compare_name, io, locate_name, prefix, search_leaf,
+    Arc, Bucket, ByteStore, Container, ContainerDelta, Directory, Effects, HashBytes,
+    INITIAL_ITEMS, Instant, MAX_ITEMS, MemberTimes, ResidentEdit, Table, Totals, compare_name, io,
+    locate_name, prefix, search_leaf,
 };
-use crate::native::ordered::{STRIDE, index_size};
+use crate::native::ordered::{FieldWrite, index_size};
 pub type NativeHash = Directory<HashLeaf>;
 type FieldPosition = (usize, Result<usize, usize>);
 
@@ -443,10 +444,30 @@ impl NativeHash {
     #[inline]
     pub(crate) fn visit_plain(
         &self,
+        page: std::ops::Range<usize>,
         emit: &mut impl FnMut(&[u8], &[u8]) -> io::Result<()>,
     ) -> Option<io::Result<usize>> {
         if self.terms.is_some() {
             return None;
+        }
+        // Without field deadlines, physical and visible ranks coincide.
+        // Skip whole leaves before the page and keep full scans on the stride path.
+        if page.start != 0 || page.end < self.count {
+            let mut first = 0;
+            for leaf in &self.leaves {
+                if first >= page.end || page.start >= self.count {
+                    break;
+                }
+                let end = first + leaf.offsets.len();
+                for rank in first.max(page.start)..end.min(page.end) {
+                    let (k, v) = leaf.pair(rank - first);
+                    if let Err(error) = emit(k, v) {
+                        return Some(Err(error));
+                    }
+                }
+                first = end;
+            }
+            return Some(Ok(self.count));
         }
         for leaf in &self.leaves {
             let result = match &leaf.offsets {
@@ -490,34 +511,14 @@ impl NativeHash {
         self.canonical_len() + self.suffix.len()
     }
     pub(crate) fn write_fields(&self, mut w: impl io::Write) -> io::Result<()> {
-        let indexed = index_size(self.count) != 0;
         let timed = self.terms.is_some();
-        let tag: u8 = if timed { b'e' } else { b'h' };
-        w.write_all(&[
-            crate::native::ESC,
-            if indexed {
-                tag.to_ascii_uppercase()
-            } else {
-                tag
-            },
-        ])?;
-        w.write_all(&(self.count as u32).to_le_bytes())?;
-        if indexed {
-            let mut base = 0;
-            let mut start = 0;
-            let mut next = STRIDE;
-            for leaf in &self.leaves {
-                while next < start + leaf.offsets.len() {
-                    let offset = base
-                        + leaf.offsets.at(next - start)
-                        + next * Self::overhead(self.count, timed);
-                    w.write_all(&(offset as u64).to_le_bytes())?;
-                    next += STRIDE;
-                }
-                base += leaf.data.len();
-                start += leaf.offsets.len();
-            }
-        }
+        let indexed = self.write_header(
+            &mut w,
+            if timed { b'e' } else { b'h' },
+            Self::overhead(self.count, timed),
+            |leaf| (leaf.offsets.len(), leaf.data.len()),
+            |leaf, i| leaf.offsets.at(i),
+        )?;
         for (k, v, at) in self.fields() {
             w.write_all(&(k.len() as u32).to_le_bytes())?;
             w.write_all(k)?;
@@ -544,11 +545,7 @@ impl NativeHash {
         self.invalidate().unwrap_or_else(|| self.encode())
     }
     pub(super) fn image(&self) -> &[u8] {
-        self.image.get_or_init(|| {
-            let v = self.encode();
-            self.totals.resident_delta(v.len());
-            v
-        })
+        super::directory::cached_image(&self.image, &self.totals, || self.encode())
     }
     pub(in crate::byte_memory) fn borrow_fields(&self) -> &[u8] {
         &self.image()[..self.canonical_len()]
@@ -568,44 +565,21 @@ impl io::Write for Verify<'_> {
     }
 }
 impl Table {
-    pub(in crate::byte_memory) fn is_container(&self, b: Bucket) -> bool {
-        match b {
-            Bucket::Short(_) => false,
-            Bucket::Heap(i) => self
-                .heap
-                .rows
-                .get_bucket(i)
-                .is_some_and(|r| matches!(r.body.data, Payload::Native(_))),
-            Bucket::Long(i) => self
-                .long
-                .rows
-                .get_bucket(i)
-                .is_some_and(|r| matches!(r.body.bytes, Payload::Native(_))),
-        }
-    }
     pub(in crate::byte_memory) fn resident_hash(&self, b: Bucket) -> Option<&NativeHash> {
-        match b {
-            Bucket::Short(_) => None,
-            Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Hash(h) => Some(h),
-                    _ => None,
-                },
-                _ => None,
-            },
-            Bucket::Long(i) => match &self.long.rows.get_bucket(i)?.body.bytes {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Hash(h) => Some(h),
-                    _ => None,
-                },
-                _ => None,
-            },
+        match self.container(b)? {
+            Container::Hash(base) => Some(base),
+            _ => None,
         }
     }
 }
 
 use crate::byte_memory::table::RetiredPayload;
 use crate::native::{FieldEdits, FieldState, HashEdit, HashView};
+
+fn sets_deadline(ops: &FieldEdits) -> bool {
+    ops.iter()
+        .any(|(_, op)| matches!(op, FieldState::Value(_, 1..) | FieldState::Expiration(1..)))
+}
 // Promotion is the first edit of an already populated byte row. The lower
 // threshold is deliberately separate to avoid oscillating at a page edge.
 const HASH_PROMOTE: usize = 256;
@@ -643,8 +617,7 @@ impl NativeHash {
         } else {
             0
         };
-        self.count.saturating_sub(reserved) > bound
-            && self.count.saturating_add(bound) <= u32::MAX as usize
+        self.count.saturating_sub(reserved) > bound && super::count_fits(self.count, bound)
     }
     pub(super) fn projected(&self, edits: &FieldEdits) -> io::Result<usize> {
         self.plan(edits).map(|(len, _)| len)
@@ -782,30 +755,16 @@ impl ByteStore {
         use crate::native::HashSource;
         let h = self.hash.hash_bytes(key);
         let t = self.shards[self.shard_id(h)].table.read();
-        if key.len() <= SHORT_KEY
-            && !t.short.is_empty()
-            && let Some(v) = t.short.lookup(h, key, Instant::now)
-        {
-            return Some(f(HashSource::Bytes(v)));
-        }
-        let b = if key.len() > SHORT_KEY {
-            Bucket::Long(t.long.find(h, key)?)
-        } else {
-            Bucket::Heap(t.heap.find(h, key)?)
-        };
-        if t.set_deadline_at(b).is_some_and(|at| at <= Instant::now()) {
-            return None;
-        }
-        t.observe_set(b);
-        if let Some(s) = t.resident_hash(b) {
-            return Some(f(HashSource::Resident(s)));
-        }
-        let raw = match b {
-            Bucket::Heap(i) => t.heap.rows.get_bucket(i)?.body.value(),
-            Bucket::Long(i) => t.long.rows.get_bucket(i)?.body.value(),
-            _ => unreachable!(),
-        };
-        Some(f(HashSource::Bytes(raw)))
+        t.read_container(
+            h,
+            key,
+            |c| match c {
+                Container::Hash(base) => Some(HashSource::Resident(base)),
+                _ => None,
+            },
+            HashSource::Bytes,
+        )
+        .map(f)
     }
     // A Memory write has no failure point after validation. Reuse the
     // position under the same guard, without constructing an owned WAL edit.
@@ -848,8 +807,11 @@ impl ByteStore {
                     Err(e) => return Some(Err(e)),
                 };
                 let retired = match change {
-                    crate::ByteEdit::Patch(p) => guard.patch(self, key, b, &p),
-                    crate::ByteEdit::Value(mut change) => {
+                    FieldWrite::Overwrite { offset, bytes, .. } => {
+                        guard.overwrite_span(self, key, b, offset, bytes);
+                        None
+                    }
+                    FieldWrite::Value(mut change) => {
                         if let crate::Change::Put { expires_at, .. } = &mut change {
                             *expires_at = at
                         }
@@ -931,7 +893,15 @@ impl ByteStore {
                     return Ok((Vec::new(), false));
                 }
                 let now = now();
-                let mut pending = Pending::new(0, key, base, expires_at, no_evict, access, |_| {});
+                let row = PendingRow {
+                    index: 0,
+                    key,
+                    deadline: expires_at,
+                    protected: no_evict,
+                    access,
+                    notify: |_| {},
+                };
+                let mut pending = Pending::new(row, base);
                 pending.projection = Some(Box::new(Projection {
                     plan,
                     now,
@@ -966,7 +936,7 @@ impl ByteStore {
                         }
                     }
                 }
-                if let Some(e) = pending.effect()? {
+                if let Some(e) = pending.effect(DeltaSource::Scoped)? {
                     changes.push((key.to_vec(), e));
                 }
                 Ok((changes, true))
@@ -1056,12 +1026,7 @@ impl ByteStore {
                 } else {
                     t.publish_hash(b, &ops, len)
                 };
-                if ops.iter().any(|(_, state)| {
-                    matches!(
-                        state,
-                        FieldState::Value(_, 1..) | FieldState::Expiration(1..)
-                    )
-                }) {
+                if sets_deadline(&ops) {
                     self.note_subexpiry(key)
                 }
                 t.modified(b);
@@ -1090,10 +1055,7 @@ impl ByteStore {
         let (hash, id) = self.write_route(key);
         let mut t = self.shards[id].table.get_mut();
         let invalid = || io::Error::new(io::ErrorKind::InvalidData, "hash predecessor mismatch");
-        let b = t.find(hash, key).ok_or_else(invalid)?;
-        if t.set_deadline_at(b) != at {
-            return Err(invalid());
-        }
+        let b = t.delta_predecessor(hash, key, at).ok_or_else(invalid)?;
         if t.resident_hash(b).is_none() {
             let Some(h) = t.prepare_hash_min(b, key, &self.totals, HASH_REDO) else {
                 return Ok(false);
@@ -1110,27 +1072,13 @@ impl ByteStore {
     }
 }
 
-#[cfg(feature = "persistence")]
-pub(crate) struct HashGroup<'a> {
-    pub ops: &'a FieldEdits,
-    pub before: usize,
-    pub after: usize,
-    pub deadline: Option<Instant>,
-    pub protected: bool,
-}
-
 type Changes = std::collections::BTreeMap<Vec<u8>, FieldState>;
 
 /// Only terminal effects live here. An expiry edit borrows the unchanged
 /// value from the predecessor, even after several renewals in one EXEC.
 pub(super) struct Pending<'a> {
-    pub row: usize,
-    key: &'a [u8],
+    pub(super) row: PendingRow<'a>,
     base: &'a NativeHash,
-    deadline: Option<Instant>,
-    protected: bool,
-    access: Option<crate::AccessState>,
-    notify: fn(&[u8]),
     edits: std::cell::RefCell<Changes>,
     count: std::cell::Cell<usize>,
     changed: std::cell::Cell<bool>,
@@ -1203,31 +1151,11 @@ impl HashView for View<'_> {
         next
     }
 }
-impl<'a> Batch<'a> {
-    pub(super) fn hash_row(&self, k: &[u8]) -> Option<&Pending<'a>> {
-        let (start, end) = self.hash_range.get();
-        let range = &self.hashes[start..end];
-        Some(&range[range.binary_search_by_key(&k, |v| v.key).ok()?])
-    }
-}
 impl<'a> Pending<'a> {
-    pub(super) fn new(
-        row: usize,
-        key: &'a [u8],
-        base: &'a NativeHash,
-        deadline: Option<Instant>,
-        protected: bool,
-        access: Option<crate::AccessState>,
-        notify: fn(&[u8]),
-    ) -> Self {
+    pub(super) fn new(row: PendingRow<'a>, base: &'a NativeHash) -> Self {
         Self {
             row,
-            key,
             base,
-            deadline,
-            protected,
-            access,
-            notify,
             edits: Default::default(),
             count: base.count.into(),
             changed: Default::default(),
@@ -1243,21 +1171,16 @@ impl<'a> Pending<'a> {
         })
     }
     pub(super) fn metadata(&self) -> (usize, Option<Instant>) {
-        if let Some(a) = &self.access {
-            a.reference().observe();
-        }
-        (self.count.get(), self.deadline)
+        self.row.metadata(self.count.get())
     }
     pub(super) fn read(&self, read: &mut dyn FnMut(&dyn HashView)) {
         self.metadata();
         self.with(read)
     }
     pub(super) fn edit(&self, edit: &mut HashEdit<'_>) -> io::Result<()> {
-        let ops = self.with(|h| edit(h, self.deadline))?;
+        let ops = self.with(|h| edit(h, self.row.deadline))?;
         if ops.is_empty() {
-            if let Some(a) = &self.access {
-                a.reference().observe();
-            }
+            self.metadata();
             return Ok(());
         }
         #[cfg(feature = "search")]
@@ -1287,61 +1210,49 @@ impl<'a> Pending<'a> {
                 }
             }
         }
-        if let Some(a) = &self.access {
-            a.reference().modified()
-        }
         self.changed.set(true);
-        (self.notify)(self.key);
+        self.row.modified();
         Ok(())
     }
-    pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
+    pub(super) fn effect(&self, source: DeltaSource) -> io::Result<Option<crate::TransactionEdit>> {
         let changed = self.changed.get();
-        let access = self.access.as_ref().map(|a| a.word());
-        if !changed && access.is_none() {
-            return Ok(None);
-        }
-        if self.count.get() == 0 {
-            return Ok(Some(crate::Change::Delete.into()));
-        }
-        let ops: FieldEdits = self.edits.take().into_iter().collect();
-        #[cfg(feature = "search")]
-        let projected = if let Some(p) = &self.projection {
-            if !p.fields.borrow().is_empty() {
-                return Err(io::Error::other("unstaged document projection"));
-            }
-            true
-        } else {
-            false
-        };
-        #[cfg(not(feature = "search"))]
-        let projected = false;
-        let after = self.base.projected(&ops)?;
-        let timed = ops
-            .iter()
-            .any(|(_, op)| matches!(op, FieldState::Value(_, 1..) | FieldState::Expiration(1..)));
-        let previous = ops
-            .iter()
-            .map(|(k, _)| self.base.field(k).map(|(v, t)| (v.to_vec(), t)))
-            .collect();
-        Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
-            ContainerDelta {
+        self.row.member_effect(changed, self.count.get(), |access| {
+            let ops: FieldEdits = self.edits.take().into_iter().collect();
+            #[cfg(feature = "search")]
+            let projected = if let Some(p) = &self.projection {
+                if !p.fields.borrow().is_empty() {
+                    return Err(io::Error::other("unstaged document projection"));
+                }
+                true
+            } else {
+                false
+            };
+            #[cfg(not(feature = "search"))]
+            let projected = false;
+            let after = self.base.projected(&ops)?;
+            let timed = sets_deadline(&ops);
+            let previous = source.previous(
+                ops.iter()
+                    .map(|(k, _)| self.base.field(k).map(|(v, t)| (v.to_vec(), t))),
+            );
+            Ok(ContainerDelta {
                 effects: Effects::Fields {
                     ops,
                     after,
                     previous,
                     projected,
                 },
-                previous: self.deadline,
-                deadline: self.deadline,
-                protected: self.protected,
+                previous: self.row.deadline,
+                deadline: self.row.deadline,
+                protected: self.row.protected,
                 timed,
                 len: self.base.canonical_len(),
                 count: self.base.count,
                 terms: 0,
                 changed,
                 access,
-            },
-        ))))
+            })
+        })
     }
 }
 

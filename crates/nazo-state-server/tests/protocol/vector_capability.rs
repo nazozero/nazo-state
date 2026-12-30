@@ -1,28 +1,7 @@
 #[cfg(any(feature = "search", not(feature = "vector")))]
 use super::expect;
-use super::{Frame, Limits, RespVersion, Server, decode, frame, hello, message};
-use std::{collections::BTreeSet, io::Write, net::TcpStream};
-
-pub(super) fn request(socket: &mut TcpStream, version: RespVersion, args: &[&[u8]]) -> Vec<u8> {
-    socket.write_all(&frame(args)).unwrap();
-    message(socket, version)
-}
-
-pub(super) fn contains_pair(value: &Frame<'_>, name: &[u8], expected: &[u8]) -> bool {
-    match value {
-        Frame::Map(rows) => rows
-            .iter()
-            .any(|(key, value)| key == &Frame::Bulk(name) && value == &Frame::Bulk(expected)),
-        Frame::Array(rows) => {
-            let (pairs, remainder) = rows.as_chunks::<2>();
-            assert!(remainder.is_empty(), "protocol map has an unmatched key");
-            pairs
-                .iter()
-                .any(|pair| pair == &[Frame::Bulk(name), Frame::Bulk(expected)])
-        }
-        other => panic!("expected protocol map: {other:?}"),
-    }
-}
+use super::{Limits, RespVersion, Server, contains_pair, decode, hello, request};
+use std::collections::BTreeSet;
 
 #[test]
 fn vector_capability_discovery_matches_compiled_commands_and_configuration() {
@@ -48,90 +27,24 @@ fn vector_capability_discovery_matches_compiled_commands_and_configuration() {
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let mut socket = server.connect();
         hello(&mut socket, version);
-        let reply = request(
+        super::assert_inventory(&mut socket, version, b"vectorset", &registered, |_| {
+            cfg!(feature = "vector")
+        });
+        super::assert_modules(
             &mut socket,
             version,
-            &[b"COMMAND", b"LIST", b"FILTERBY", b"MODULE", b"vectorset"],
+            &[
+                (b"vectorset", cfg!(feature = "vector")),
+                #[cfg(feature = "json")]
+                (b"ReJSON", true),
+                #[cfg(feature = "search")]
+                (b"search", true),
+                #[cfg(feature = "probabilistic")]
+                (b"bf", true),
+                #[cfg(feature = "timeseries")]
+                (b"timeseries", true),
+            ],
         );
-        let response = decode(&reply, version, Limits::default())
-            .unwrap()
-            .unwrap()
-            .0;
-        let Frame::Array(names) = response else {
-            panic!("COMMAND LIST must be an array: {response:?}");
-        };
-        let names: BTreeSet<Vec<u8>> = names
-            .into_iter()
-            .map(|name| match name {
-                Frame::Bulk(name) => name.to_vec(),
-                other => panic!("unexpected command name: {other:?}"),
-            })
-            .collect();
-        if cfg!(feature = "vector") {
-            assert_eq!(names, registered);
-        } else {
-            assert!(names.is_empty());
-        }
-        for name in &registered {
-            let reply = request(&mut socket, version, &[b"COMMAND", b"INFO", name]);
-            let response = decode(&reply, version, Limits::default())
-                .unwrap()
-                .unwrap()
-                .0;
-            let Frame::Array(rows) = response else {
-                panic!("COMMAND INFO must be an array: {response:?}");
-            };
-            assert_eq!(rows.len(), 1);
-            assert_eq!(
-                matches!(&rows[0], Frame::Array(_)),
-                cfg!(feature = "vector")
-            );
-            if !cfg!(feature = "vector") {
-                assert!(matches!(
-                    rows[0],
-                    Frame::Null | Frame::NullBulk | Frame::NullArray
-                ));
-            }
-        }
-        let reply = request(&mut socket, version, &[b"COMMAND", b"DOCS", b"VADD"]);
-        let response = decode(&reply, version, Limits::default())
-            .unwrap()
-            .unwrap()
-            .0;
-        let count = match response {
-            Frame::Array(rows) => rows.len() / 2,
-            Frame::Map(rows) => rows.len(),
-            other => panic!("unexpected COMMAND DOCS: {other:?}"),
-        };
-        assert_eq!(count, usize::from(cfg!(feature = "vector")));
-
-        let reply = request(&mut socket, version, &[b"MODULE", b"LIST"]);
-        let response = decode(&reply, version, Limits::default())
-            .unwrap()
-            .unwrap()
-            .0;
-        let Frame::Array(modules) = response else {
-            panic!("MODULE LIST must be an array: {response:?}");
-        };
-        assert_eq!(
-            modules
-                .iter()
-                .any(|row| contains_pair(row, b"name", b"vectorset")),
-            cfg!(feature = "vector")
-        );
-        let other_modules: &[&[u8]] = &[
-            #[cfg(feature = "json")]
-            b"ReJSON".as_slice(),
-            #[cfg(feature = "search")]
-            b"search",
-            #[cfg(feature = "probabilistic")]
-            b"bf",
-            #[cfg(feature = "timeseries")]
-            b"timeseries",
-        ];
-        for &name in other_modules {
-            assert!(modules.iter().any(|row| contains_pair(row, b"name", name)));
-        }
         let reply = request(
             &mut socket,
             version,

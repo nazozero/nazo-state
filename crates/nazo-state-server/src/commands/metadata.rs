@@ -2,6 +2,9 @@
 //! a command does not decode key specifications or copy arbitrary key bytes.
 use crate::resp::Args;
 
+#[path = "../../build/command_slots.rs"]
+mod command_slots;
+
 struct Spec(&'static str, std::sync::OnceLock<serde_json::Value>);
 
 // No pointers per row. Dormant capability metadata stays file-backed rather
@@ -13,7 +16,7 @@ pub(crate) struct Details {
     module: u16,
     specs: u16,
     children: std::ops::Range<u16>,
-    pub(super) positions: [i8; 3],
+    pub(crate) positions: [i8; 3],
     document: std::ops::Range<u32>,
 }
 
@@ -27,7 +30,7 @@ impl Details {
     pub(super) fn tips(&self) -> &'static [&'static str] {
         LISTS[self.tips as usize]
     }
-    pub(super) fn module(&self) -> Option<&'static str> {
+    pub(crate) fn module(&self) -> Option<&'static str> {
         MODULES[self.module as usize]
     }
     pub(super) fn children(&self) -> std::ops::Range<usize> {
@@ -65,7 +68,24 @@ impl Metadata {
         self.writes || matches!(self.lookup, "pfcount" | "publish" | "spublish")
     }
 
-    #[cfg(feature = "lua")]
+    // Only the evaluator and its diagnostics need these extra constraints.
+    // Applying them when queuing MULTI would abort unrelated writes.
+    pub(crate) fn accepts_execution_arity(&self, argc: usize) -> bool {
+        self.accepts_arity(argc)
+            && match self.lookup {
+                "json.arrappend" => argc >= 4,
+                "json.arrindex" => argc <= 6,
+                "json.objkeys" | "json.resp" | "json.clear" | "json.del" | "json.forget"
+                | "json.type" | "json.arrlen" | "json.strlen" | "json.objlen" | "ts.get" => {
+                    argc <= 3
+                }
+                "json.mset" | "ts.madd" => (argc - 1).is_multiple_of(3),
+                "ts.createrule" => argc <= 7,
+                _ => true,
+            }
+    }
+
+    #[inline]
     pub(crate) fn accepts_arity(&self, argc: usize) -> bool {
         let argc = argc as i64;
         if self.arity >= 0 {
@@ -104,7 +124,7 @@ pub(crate) fn names() -> &'static [Metadata] {
 // Open-addressed slots are built from the immutable registered names. Both
 // hits and misses compare the full bytes, so a hash collision cannot change
 // authorization or command identity. The maximum length bounds unknown input.
-fn find(raw: impl Iterator<Item = u8> + Clone, len: usize) -> Option<(usize, &'static Metadata)> {
+fn find(raw: impl Iterator<Item = u8> + Clone, len: usize) -> Option<(u16, &'static Metadata)> {
     #[cfg(feature = "sentinel")]
     let (all, slots, maximum) = if crate::sentinel::enabled() {
         (
@@ -126,14 +146,11 @@ fn find_in(
     maximum: usize,
     raw: impl Iterator<Item = u8> + Clone,
     len: usize,
-) -> Option<(usize, &'static Metadata)> {
+) -> Option<(u16, &'static Metadata)> {
     if len > maximum {
         return None;
     }
-    let hash = raw.clone().fold(0xcbf29ce484222325u64, |hash, byte| {
-        (hash ^ u64::from(byte.to_ascii_lowercase())).wrapping_mul(0x100000001b3)
-    });
-    let mut at = hash as usize & (slots.len() - 1);
+    let mut at = command_slots::first(raw.clone(), slots.len());
     loop {
         let index = slots[at];
         if index == u16::MAX {
@@ -146,19 +163,24 @@ fn find_in(
                 .bytes()
                 .eq(raw.clone().map(|byte| byte.to_ascii_lowercase()))
         {
-            return Some((usize::from(index), metadata));
+            return Some((index, metadata));
         }
-        at = (at + 1) & (slots.len() - 1);
+        at = command_slots::next(at, slots.len());
     }
 }
 
 #[inline]
-pub(crate) fn named(raw: &[u8]) -> Option<(usize, &'static Metadata)> {
+pub(crate) fn named(raw: &[u8]) -> Option<(u16, &'static Metadata)> {
     find(raw.iter().copied(), raw.len())
 }
 
+/// For exact command routes without subcommands or execution-only arity rules.
+pub(super) fn accepts_arity(name: &[u8], argc: usize) -> bool {
+    named(name).is_some_and(|(_, row)| row.accepts_arity(argc))
+}
+
 #[inline]
-pub(crate) fn child(name: &Metadata, sub: &[u8]) -> Option<(usize, &'static Metadata)> {
+pub(crate) fn child(name: &Metadata, sub: &[u8]) -> Option<(u16, &'static Metadata)> {
     if !name.family {
         return None;
     }
@@ -169,7 +191,7 @@ pub(crate) fn child(name: &Metadata, sub: &[u8]) -> Option<(usize, &'static Meta
 }
 
 #[inline]
-pub(crate) fn resolve(args: Args<'_>) -> Option<(usize, &'static Metadata)> {
+pub(crate) fn resolve(args: Args<'_>) -> Option<(u16, &'static Metadata)> {
     let entry = named(args.at(0))?;
     if entry.1.family
         && let Some(sub) = args.get(1)

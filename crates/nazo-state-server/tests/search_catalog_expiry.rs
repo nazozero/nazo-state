@@ -10,8 +10,6 @@ use nazo_state::{
 use nazo_state_server::{EmbeddedCommands, EmbeddedConnection, resp_codec::RespVersion};
 use std::{
     io,
-    path::PathBuf,
-    sync::atomic::{AtomicUsize, Ordering},
     time::{Duration, Instant},
 };
 
@@ -499,35 +497,17 @@ fn search_capability_expired_catalog_fix_preserves_ordinary_delete_semantics() {
     }
 }
 
-static NEXT_DIRECTORY: AtomicUsize = AtomicUsize::new(0);
-
-struct Directory(PathBuf);
-impl Directory {
-    fn new() -> Self {
-        Self(std::env::temp_dir().join(format!(
-            "nazo-search-expired-scope-{}-{}",
-            std::process::id(),
-            NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed)
-        )))
-    }
-}
-impl Drop for Directory {
-    fn drop(&mut self) {
-        if std::thread::panicking() {
-            eprintln!("retained expired catalog fixture: {}", self.0.display());
-        } else {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-}
+#[path = "support/directory.rs"]
+mod directory;
 
 fn persisted<const SYNC: bool>(
     runtime: for<'a> fn(&'a PersistentStore<SYNC>) -> EmbeddedCommands<'a>,
 ) {
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         for &flush in Route::ALL {
-            let directory = Directory::new();
-            let store = PersistentStore::<SYNC>::open_with_shards(&directory.0, 4).unwrap();
+            let directory = directory::Directory::new().retain_on_failure("expired catalog");
+            let open = || PersistentStore::<SYNC>::open_with_shards(&directory.0, 4).unwrap();
+            let store = open();
             seed(&store, Catalog::Expired);
             for &route in Route::ALL {
                 service_contract(&store, &runtime(&store), version, route, true);
@@ -536,7 +516,7 @@ fn persisted<const SYNC: bool>(
             flush_contract(&store, &runtime(&store), version, flush);
             store.durability_barrier().unwrap();
             drop(store);
-            let store = PersistentStore::<SYNC>::open_with_shards(&directory.0, 4).unwrap();
+            let store = open();
             assert!(row(&store, FT).is_none());
             assert!(row(&store, FD).is_none());
             assert!(!store.native_opaque_search_catalog());

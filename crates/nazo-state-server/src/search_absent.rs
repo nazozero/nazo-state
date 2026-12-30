@@ -35,14 +35,6 @@ impl Scope<'_> {
 pub(super) fn is_command(_verb: &[u8]) -> bool {
     false
 }
-#[inline]
-pub(super) fn canonical_command(name: &[u8]) -> &[u8] {
-    name
-}
-#[inline]
-pub(super) fn valid_queue_arity(_args: Args<'_>) -> bool {
-    false
-}
 pub(super) fn wrong_arity(_args: Args<'_>, out: &mut Vec<u8>) {
     crate::resp::error(out, "-ERR unknown command");
 }

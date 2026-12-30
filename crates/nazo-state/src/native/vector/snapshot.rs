@@ -1,11 +1,11 @@
 //! Logical vector interchange without re-quantizing members.
 use super::{
-    MAX_VECTOR_DIMENSIONS, Quantization, VectorInfo, corrupt,
-    encoding::Embedding,
-    image::{Config, LogicalImage, View, validate_projection},
+    MAX_VECTOR_DIMENSIONS, Quantization, VectorAdd, VectorInfo, corrupt,
+    encoding::{Embedding, hadamard},
+    image::{Config, LogicalImage, View, projection_bytes, validate_projection},
     random,
 };
-use std::{borrow::Cow, collections::BTreeSet, io};
+use std::{borrow::Cow, io};
 
 #[derive(Clone, Copy)]
 pub struct VectorSnapshotConfig<'a> {
@@ -16,6 +16,27 @@ pub struct VectorSnapshotConfig<'a> {
     /// Row-major little-endian float coefficients. None uses the deterministic
     /// Hadamard projection when input_dimensions is nonzero.
     pub projection: Option<&'a [u8]>,
+}
+
+impl VectorSnapshotConfig<'_> {
+    /// Size of one quantized row, excluding the norm and range.
+    pub fn row_bytes(&self) -> Option<usize> {
+        (1..=MAX_VECTOR_DIMENSIONS)
+            .contains(&self.dimensions)
+            .then(|| self.encoding.bytes(self.dimensions))
+    }
+
+    /// Byte length of the expanded projection, or zero for an unprojected set.
+    pub fn projection_bytes(&self) -> Option<usize> {
+        projection_bytes(self.dimensions, self.input_dimensions)
+    }
+
+    /// Stream the default REDUCE matrix in row-major, little-endian order.
+    pub fn implicit_projection(&self) -> impl Iterator<Item = [u8; 4]> {
+        let input = self.input_dimensions;
+        let weight = hadamard(input);
+        (0..self.dimensions).flat_map(move |i| (0..input).map(move |j| weight(i, j).to_le_bytes()))
+    }
 }
 
 pub struct VectorSnapshotNode<'a> {
@@ -45,19 +66,10 @@ impl<'a> VectorSnapshot<'a> {
         }
     }
 
+    /// VINFO reports the effective input dimension and a single logical level.
+    /// Use [Self::config] to retain the zero sentinel for an unprojected set.
     pub fn info(&self) -> VectorInfo {
-        let c = self.0.config;
-        VectorInfo {
-            encoding: c.enc,
-            m: c.m,
-            dim: c.dim,
-            input: c.input_dim,
-            count: self.0.count,
-            level: 0,
-            attrs: c.attrs,
-            uid: c.uid,
-            serial: c.serial,
-        }
+        self.0.info()
     }
 
     pub fn node(&self, id: usize) -> io::Result<VectorSnapshotNode<'a>> {
@@ -81,8 +93,8 @@ pub fn encode_vector_snapshot(
     config: VectorSnapshotConfig<'_>,
     nodes: &[VectorSnapshotNode<'_>],
 ) -> io::Result<Vec<u8>> {
-    if !(1..=MAX_VECTOR_DIMENSIONS).contains(&config.dimensions) || !(4..=4096).contains(&config.m)
-    {
+    let width = config.row_bytes().ok_or_else(corrupt)?;
+    if !VectorAdd::M_RANGE.contains(&config.m) || nodes.is_empty() {
         return Err(corrupt());
     }
     let mut projection = config.projection;
@@ -95,38 +107,40 @@ pub fn encode_vector_snapshot(
         if matrix.is_empty() {
             return Err(corrupt());
         }
-        let scale = (1.0 / (config.input_dimensions as f64).sqrt()) as f32;
-        let deterministic = matrix
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .enumerate()
-            .all(|(index, raw)| {
-                let row = index / config.input_dimensions;
-                let column = index % config.input_dimensions;
-                let expected = if (row & column).count_ones().is_multiple_of(2) {
-                    scale
-                } else {
-                    -scale
-                };
-                *raw == expected.to_le_bytes()
-            });
-        if deterministic && config.input_dimensions != config.dimensions {
+        if config.input_dimensions != config.dimensions
+            && config
+                .implicit_projection()
+                .eq(matrix.as_chunks::<4>().0.iter().copied())
+        {
             projection = None;
         }
     }
-    let mut sorted: Vec<_> = nodes.iter().collect();
-    sorted.sort_unstable_by_key(|node| node.member);
-    if sorted.is_empty() || sorted.windows(2).any(|w| w[0].member == w[1].member) {
-        return Err(corrupt());
+    // Native exports already have a strictly ordered member directory.
+    let mut sorted: Vec<&VectorSnapshotNode<'_>> = Vec::new();
+    if !nodes.is_sorted_by(|a, b| a.member < b.member) {
+        sorted.extend(nodes);
+        sorted.sort_unstable_by_key(|node| node.member);
+        if sorted.windows(2).any(|w| w[0].member == w[1].member) {
+            return Err(corrupt());
+        }
     }
-    let mut ids = BTreeSet::new();
-    for node in &sorted {
-        if node.id == 0
-            || node.id == u64::MAX
-            || !ids.insert(node.id)
-            || node.vector.len() != config.encoding.bytes(config.dimensions)
-        {
+    let mut increasing_ids = true;
+    let mut serial = 0;
+    let mut attrs = 0;
+    for node in nodes {
+        if node.id == 0 || node.id == u64::MAX || node.vector.len() != width {
+            return Err(corrupt());
+        }
+        increasing_ids &= node.id > serial;
+        serial = serial.max(node.id);
+        attrs += usize::from(node.attributes.is_some());
+    }
+    // Member order and ID order are independent. Only unordered IDs need
+    // a second pass to prove uniqueness, before allocating the image.
+    if !increasing_ids {
+        let mut ids: Vec<_> = nodes.iter().map(|node| node.id).collect();
+        ids.sort_unstable();
+        if ids.windows(2).any(|w| w[0] == w[1]) {
             return Err(corrupt());
         }
     }
@@ -136,11 +150,12 @@ pub fn encode_vector_snapshot(
         enc: config.encoding,
         m: config.m,
         uid: random() >> 1,
-        serial: nodes.iter().map(|n| n.id).max().unwrap_or(0),
-        attrs: nodes.iter().filter(|n| n.attributes.is_some()).count(),
+        serial,
+        attrs,
     };
-    let mut image = LogicalImage::new(c, nodes.len(), super::VectorAdd::default().ef, projection)?;
-    for row in sorted {
+    let mut image = LogicalImage::new(c, nodes.len(), VectorAdd::default().ef, projection)?;
+    for (i, node) in nodes.iter().enumerate() {
+        let row = if sorted.is_empty() { node } else { sorted[i] };
         let e = Embedding {
             data: Cow::Borrowed(row.vector),
             l2: row.norm,

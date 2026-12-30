@@ -6,6 +6,174 @@ fn path(text: &str) -> DocumentPath {
 }
 
 #[test]
+fn expressions_and_predicates_share_depth_checks_but_keep_error_offsets() {
+    let source = format!("{}1{}", "(".repeat(129), ")".repeat(129));
+    let deep = projection::parse(&source).err().unwrap().to_string();
+    assert!(deep.contains("nesting too deep (max depth 128)"));
+    assert_eq!(
+        projection::parse_predicate(&source, 9)
+            .err()
+            .unwrap()
+            .to_string(),
+        deep
+    );
+    let expression = projection::parse("1 ?").err().unwrap().to_string();
+    assert!(expression.contains("position 2,"));
+    assert!(expression.ends_with("EOI, add, sub, mul, div, rem"));
+    let predicate = projection::parse_predicate("1 ?", 9)
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(predicate.contains("position 11,"));
+    assert!(predicate.ends_with("EOI, filter_relation"));
+}
+
+#[test]
+fn multiple_paths_check_the_key_and_type_before_parsing() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    db.set(b"plain", b"value")?;
+    db.json_set(b"doc", &path("$"), br#"{"a":1,"b":2}"#, JsonSetMode::Set)?;
+    let bad = [b"$.a".as_slice(), b"\xff"];
+    assert!(db.json_get_paths_raw(b"absent", &bad)?.is_none());
+    assert!(db.json_selections(b"absent", &bad, |v| Ok(v.is_none()))?);
+    for (key, expected) in [
+        (b"plain".as_slice(), "Existing key has wrong Redis type"),
+        (b"doc", "ERR invalid JSON path"),
+    ] {
+        assert_eq!(
+            db.json_get_paths_raw(key, &bad).unwrap_err().to_string(),
+            expected
+        );
+        assert_eq!(
+            db.json_selections(key, &bad, |_| Ok(()))
+                .unwrap_err()
+                .to_string(),
+            expected
+        );
+    }
+    let valid = [b"$.a".as_slice(), b".b"];
+    assert_eq!(
+        db.json_get_paths_raw(b"doc", &valid)?,
+        db.json_get_paths(b"doc", &[path("$.a"), path(".b")])?
+    );
+    db.json_selections(b"doc", &valid, |v| {
+        let (paths, selected) = v.unwrap();
+        assert!(paths[0].modern() && !paths[1].modern());
+        assert_eq!(selected[0][0].as_i64(), Some(1));
+        assert_eq!(selected[1][0].as_i64(), Some(2));
+        Ok(())
+    })
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn filtered_projection_reuses_array_types_for_rendering() -> io::Result<()> {
+    let doc = typed::Document::parse(
+        br#"{"rows":[{"a":[0.3]},{"a":[0.1]}]}"#,
+        Some(JsonFloatHint::Fp16),
+    )?;
+    let raw = doc.encode()?;
+    let filter = path("$.rows[?@.a.first() > 0.3]");
+    let selected = filter.types_for(&doc);
+    let first = std::ptr::from_ref(selected.values().next().unwrap());
+    let reused = render_types(&doc, selected);
+    assert_eq!(first, std::ptr::from_ref(reused.values().next().unwrap()));
+    let Some(ProjectedField::Bytes(value)) = project_field(&raw, &filter)? else {
+        panic!("expected an object");
+    };
+    assert_eq!(value, br#"{"a":[0.3]}"#);
+    let arrays = path("$.rows[?@.a.first() > 0.3].a");
+    assert_eq!(project_fields(&raw, &arrays)?.unwrap(), b"[[0.3]]");
+    let scalar = path("$.rows[0].a[0]");
+    assert!(scalar.types_for(&doc).is_empty());
+    let Some(ProjectedField::Number(number)) = project_field(&raw, &scalar)? else {
+        panic!("expected a scalar");
+    };
+    assert_eq!(number.as_f64(), Some(0.300048828125));
+    Ok(())
+}
+
+#[test]
+fn typed_arrays_keep_their_native_ids_and_cbor_tags() -> io::Result<()> {
+    for (id, tag, width) in [
+        (1u8, 72u32, 1usize),
+        (2, 64, 1),
+        (3, 77, 2),
+        (4, 69, 2),
+        (5, 84, 2),
+        (6, 65536, 2),
+        (7, 78, 4),
+        (8, 70, 4),
+        (9, 85, 4),
+        (10, 79, 8),
+        (11, 71, 8),
+        (12, 86, 8),
+    ] {
+        let mut cbor = if tag == 65536 {
+            vec![0xda, 0, 1, 0, 0]
+        } else {
+            vec![0xd8, tag as u8]
+        };
+        cbor.push(0x40 + width as u8);
+        cbor.extend_from_slice(&[0; 8][..width]);
+        let mut raw = json_from_cbor(&cbor)?;
+        let text_len = u32::from_le_bytes(raw[4..8].try_into().unwrap()) as usize;
+        // The root array has one metadata row and an empty path.
+        let id_at = 8 + text_len + 4 + 4;
+        assert_eq!(raw[id_at], id);
+        let extra = if matches!(id, 5 | 6 | 9) { width } else { 0 };
+        assert_eq!(raw.len(), id_at + 5 + extra);
+        assert_eq!(json_to_cbor(&raw)?, cbor);
+        assert_eq!(json_from_cbor(&json_to_cbor(&raw)?)?, raw);
+        raw[id_at] = 13;
+        assert_eq!(
+            json_to_cbor(&raw).unwrap_err().to_string(),
+            "invalid JSON array type"
+        );
+    }
+    assert_eq!(
+        json_from_cbor(&[0xd8, 65, 0x41, 0])
+            .unwrap_err()
+            .to_string(),
+        "unknown JSON typed array CBOR tag"
+    );
+    Ok(())
+}
+
+#[test]
+fn integer_array_inference_and_append_keep_width_boundaries() {
+    use typed::Kind::{self, *};
+    for (bits, signed, unsigned, wider) in [
+        (8, I8, U8, Some(I16)),
+        (16, I16, U16, Some(I32)),
+        (32, I32, U32, Some(I64)),
+        (64, I64, U64, None),
+    ] {
+        let top: u64 = u64::MAX >> (64 - bits);
+        let max = (top >> 1) as i64;
+        let min = -max - 1;
+        assert_eq!(Kind::of(&Value::from(min)), Some(signed));
+        assert_eq!(Kind::of(&Value::from(max)), Some(signed));
+        assert_eq!(Kind::of(&Value::from(max as u64 + 1)), Some(unsigned));
+        assert_eq!(Kind::of(&Value::from(top)), Some(unsigned));
+        if let Some(lower) = min.checked_sub(1) {
+            assert_eq!(Kind::of(&Value::from(lower)), wider);
+            assert_eq!(Kind::of(&Value::from(top + 1)), wider);
+        }
+        assert_eq!(
+            Kind::appended(Some(unsigned), 1, &Value::from(1)),
+            Some(unsigned)
+        );
+        assert_eq!(Kind::appended(Some(unsigned), 1, &Value::from(-1)), wider);
+        assert_eq!(Kind::appended(Some(signed), 1, &Value::from(top)), wider);
+    }
+    assert_eq!(Kind::appended(Some(I8), 1, &Value::from(65535)), Some(I32));
+    assert_eq!(Kind::appended(Some(U8), 1, &Value::from(-32769)), Some(I32));
+    assert_eq!(Kind::appended(Some(I8), 1, &Value::from(0.5)), None);
+}
+
+#[test]
 fn diagnostic_size_counts_the_stored_encoding_including_typed_metadata() -> io::Result<()> {
     let store = ByteStore::new(4);
     let db = Native::new(&store);

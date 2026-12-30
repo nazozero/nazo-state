@@ -1,10 +1,10 @@
 use super::{
     Change, Duration, Engine, EngineSource, EntryRef, Instant, NativeBackend, PersistentStore,
-    clock, io, string_bulk,
+    clock, io,
 };
 
 pub(crate) struct Persisted<const SYNC: bool> {
-    port: Option<nazo_state::CommitPort>,
+    port: nazo_state::CommitPort,
     store: std::sync::Arc<PersistentStore<SYNC>>,
 }
 impl<const SYNC: bool> Persisted<SYNC> {
@@ -16,12 +16,14 @@ impl<const SYNC: bool> Persisted<SYNC> {
             clock(),
         )?;
         let store = std::sync::Arc::new(store);
-        let options = crate::persistence::INITIAL.get();
-        let port = nazo_state::CommitPort::buffered(
-            store.clone(),
-            options.and_then(|o| o.appendfsync) == Some(crate::persistence::Fsync::Everysec),
-            options.and_then(|o| o.ack_after_write).unwrap_or(true),
-        )?;
+        let port = match crate::persistence::INITIAL.get() {
+            Some(options) => nazo_state::CommitPort::buffered(
+                store.clone(),
+                options.appendfsync == Some(crate::persistence::Fsync::Everysec),
+                options.ack_after_write(),
+            ),
+            None => nazo_state::CommitPort::new(store.clone()),
+        }?;
         Ok(Self { port, store })
     }
 }
@@ -34,7 +36,7 @@ impl<const SYNC: bool> EngineSource for Persisted<SYNC> {
 
     fn with_engine<'a, R>(&'a self, run: impl FnOnce(&Self::View<'a>) -> R) -> R {
         run(&PersistedView {
-            port: self.port.as_ref(),
+            port: Some(&self.port),
             store: &self.store,
         })
     }
@@ -176,63 +178,17 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         self.store.scan_keys(cursor, count, visit)
     }
 
-    const ATOMIC_COMMANDS: bool = true;
-    fn command_scope<R>(
-        &self,
-        run: impl FnOnce(
-            &dyn nazo_state::TransactionRead,
-        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
-    ) -> io::Result<R> {
-        let apply = |read: &dyn nazo_state::TransactionRead| {
-            Ok(crate::engine::scoped_edits(self.store, run(read)?))
-        };
-        if crate::replay::replaying() {
-            self.store
-                .transaction_replay_scope_with_publish(apply, crate::client::tracking::published)
-        } else {
-            self.store
-                .transaction_scope_with_publish(apply, crate::client::tracking::published)
-        }
-    }
+    crate::engine::store_transactions!(self => self.store);
+
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         self.store.watch_keys(keys)
     }
 
-    fn commit_observed<R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(
-            &[Option<EntryRef<'_, [u8]>>],
-            u64,
-        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        let store = self.store;
-        store.transaction_observed_with_publish(
-            keys,
-            |entries, expired| {
-                Ok(crate::engine::observed_edits(
-                    self.store,
-                    keys,
-                    run(entries, expired)?,
-                ))
-            },
-            crate::client::tracking::published,
-        )
-    }
-
-    fn commit_commands<R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(
-            &[Option<EntryRef<'_, [u8]>>],
-        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        self.store
-            .native_transaction_with_publish(keys, run, crate::client::tracking::published)
-    }
-
     fn barrier(&self) -> io::Result<bool> {
-        self.store.durability_barrier()?;
+        match self.port {
+            Some(port) => port.barrier(self.store)?,
+            None => self.store.durability_barrier()?,
+        }
         Ok(true)
     }
     fn native_durable(&self) -> bool {
@@ -277,8 +233,6 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
     }
     const MAY_BLOCK: bool = true;
     const NEEDS_SYNC: bool = SYNC;
-    #[cfg(target_os = "linux")]
-    const SYNC_EACH_WRITE: bool = SYNC;
     fn finish_buffered(&self, reply: impl FnOnce() -> io::Result<bool>) -> io::Result<bool> {
         self.port
             .map_or(Ok(false), |port| port.finish_buffered(self.store, reply))
@@ -290,10 +244,6 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         Ok(())
     }
     fn try_commit_group(&self, ticket: u64) -> io::Result<bool> {
-        // Only the WAL worker may wait for sync_data on grouped writes.
-        if SYNC {
-            return Ok(false);
-        }
         self.port
             .map_or(Ok(true), |port| port.try_commit_group(self.store, ticket))
     }
@@ -402,7 +352,7 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         })
     }
     fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
-        self.store.expiration(key)
+        self.store.peek_expiration_at(key, self.command_time())
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.store.ttl(key)
@@ -421,10 +371,8 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         })
     }
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
-        self.store.native_expire_if(key, at, |entry| {
-            Ok(string_bulk(out, entry.map(|row| row.value))
-                && entry.is_some_and(|row| at.is_some() || row.expires_at.is_some()))
-        })?;
+        self.store
+            .native_expire_if(key, at, |entry| Ok(super::getex_change(out, entry, at)))?;
         Ok(())
     }
     fn sweep(&self) -> io::Result<()> {
