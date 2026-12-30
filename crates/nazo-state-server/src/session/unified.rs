@@ -672,40 +672,31 @@ fn execute_scoped<const IS_TCP: bool, E: Engine>(
     let _clock = cmd
         .needs_command_clock(args.len())
         .then(crate::command_clock::CommandClock::enter);
-    // The cold tracking path shares this closure. Keep the fast path inlined.
-    with_access::<IS_TCP, E, _>(
-        waiters,
-        record,
-        args,
-        tracking,
-        embedded_sec,
-        #[inline(always)]
-        || engine::execute_core_reply(named, cmd, args, out, version, emit),
-    )
+    let _access = enter_access::<IS_TCP>(record, embedded_sec);
+    // Only capture the command arguments when tracking needs them.
+    if matches!(tracking, InlineTracking::Off) {
+        return engine::execute_core_reply(named, cmd, args, out, version, emit);
+    }
+    with_tracking::<E, _>(waiters, record, args, tracking, || {
+        engine::execute_core_reply(named, cmd, args, out, version, emit)
+    })
 }
 
 #[inline(always)]
-fn with_access<const IS_TCP: bool, E: Engine, T>(
-    waiters: &Waiters,
-    record: &std::sync::Arc<crate::client::Record>,
-    args: Args<'_>,
-    tracking: InlineTracking,
+fn enter_access<const IS_TCP: bool>(
+    record: &crate::client::Record,
     embedded_sec: Option<u32>,
-    execute: impl FnOnce() -> io::Result<T>,
-) -> io::Result<T> {
-    let _access_clock = if !IS_TCP {
+) -> (Option<impl Drop>, Option<impl Drop>) {
+    let clock = if !IS_TCP {
         embedded_sec.map(nazo_state::AccessConfig::enter_clock)
     } else {
         None
     };
     let no_touch = record.no_touch.load(Ordering::Relaxed);
-    let _access = (no_touch || (!IS_TCP && nazo_state::AccessNoTouch::is_active()))
+    let access = (no_touch || (!IS_TCP && nazo_state::AccessNoTouch::is_active()))
         .then(|| nazo_state::AccessNoTouch::client(no_touch));
-    if matches!(tracking, InlineTracking::Off) {
-        execute()
-    } else {
-        with_tracking::<E, _>(waiters, record, args, tracking, execute)
-    }
+    // Tuple fields drop in order, restoring the clock last.
+    (access, clock)
 }
 
 #[cold]
@@ -741,7 +732,11 @@ fn execute_native_scoped<const IS_TCP: bool, E: Engine>(
     emit: &mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     let _clock = crate::command_clock::CommandClock::enter();
-    with_access::<IS_TCP, E, _>(waiters, record, args, tracking, embedded_sec, || {
+    let _access = enter_access::<IS_TCP>(record, embedded_sec);
+    if matches!(tracking, InlineTracking::Off) {
+        return engine::execute_native_unified(named, name, args, out, version, emit);
+    }
+    with_tracking::<E, _>(waiters, record, args, tracking, || {
         engine::execute_native_unified(named, name, args, out, version, emit)
     })
 }
