@@ -1648,6 +1648,14 @@ fn single_vector_posting_borrows_only_the_committed_hash_field() {
         panic!()
     };
     assert!(records(Some(&value)).unwrap()[0].display.is_empty());
+    store
+        .configure_access(crate::AccessConfig {
+            mode: crate::AccessMode::Lfu,
+            lfu_log_factor: 0,
+            ..Default::default()
+        })
+        .unwrap();
+    let frequency = store.key_memory(key).unwrap().frequency;
     let mut embedded = loaded_index(&store);
     let mut hosted = SearchIndex::with_content_loader(embedded.schema().clone()).unwrap();
     let refresh = |index: &mut SearchIndex| {
@@ -1657,6 +1665,9 @@ fn single_vector_posting_borrows_only_the_committed_hash_field() {
     };
     refresh(&mut embedded);
     refresh(&mut hosted);
+    assert_eq!(store.key_memory(key).unwrap().frequency, frequency);
+    assert!(store.get_owned(key).is_some());
+    assert!(store.key_memory(key).unwrap().frequency > frequency);
     assert_eq!(embedded.query(b"*", None).unwrap()[0].fields[0].1, vector);
     assert!(hosted.query(b"*", None).unwrap()[0].fields.is_empty());
     assert!(hosted.statistics().document_bytes < embedded.statistics().document_bytes);

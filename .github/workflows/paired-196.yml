@@ -30,8 +30,9 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
-          ref: 379f7a8a62bd93c7a8b51c62276c7ad5456eb9a9
+          ref: 02a0612b75eede540ab0f257321cc6db68e51da2
           path: pr
+          fetch-depth: 2
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -54,9 +55,25 @@ jobs:
       - name: Run alternating pairs and identical baseline controls
         shell: bash
         run: python3 -Bu harness/tools/check196.py measure | tee results/summary.txt
+      - name: Record the same LFU test on the parent revision
+        if: matrix.replica == 1
+        shell: bash
+        run: |
+          mkdir earlier
+          git -C pr rev-parse HEAD^ > results/control.sha
+          git -C pr archive HEAD^ | tar -C earlier -xf -
+          path=crates/nazo-state/tests/unit/native/search/order/tests.rs
+          cp "pr/$path" "earlier/$path"
+          cd earlier
+          if cargo test --locked -p nazo-state --all-features --lib single_vector_posting_borrows_only_the_committed_hash_field > ../results/lfu-control.log 2>&1; then
+            echo "Parent passed"
+          else
+            tail -25 ../results/lfu-control.log
+            grep -q 'single_vector_posting_borrows_only_the_committed_hash_field .* FAILED' ../results/lfu-control.log
+          fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: paired-196-379f7a8a-${{ matrix.replica }}
+          name: paired-196-02a0612b-${{ matrix.replica }}
           path: results/
           retention-days: 30
