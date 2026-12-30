@@ -10,6 +10,10 @@ permissions:
 jobs:
   paired:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        replica: [1, 2]
     timeout-minutes: 110
     env:
       CARGO_BUILD_JOBS: '3'
@@ -26,7 +30,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
-          ref: b283ed9905c8acb72fdcd650fd53954879c8069e
+          ref: 51e14a223d661be41951f5bce0aa9e3aead0e58f
           path: pr
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
@@ -52,6 +56,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: paired-196-b283ed99
+          name: paired-196-51e14a22-${{ matrix.replica }}
           path: results/
           retention-days: 30

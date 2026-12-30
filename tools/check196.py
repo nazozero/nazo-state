@@ -157,6 +157,17 @@ def measure():
     half=max(1,len(cpus)//2)
     pools=[','.join(map(str,v)) for v in (cpus[:half],cpus[half:])]
     assert all(pools)
+    # Keep one-connection runs on separate physical cores. Retain the two
+    # worker pools for multi-connection requests.
+    topo=sp.check_output(['lscpu','-p=CPU,CORE'],text=True).splitlines()
+    physical={}
+    for line in topo:
+        if line and not line.startswith('#'):
+            cpu,core=map(int,line.split(','))
+            if cpu in cpus:
+                physical.setdefault(core,str(cpu))
+    singles=list(physical.values())[:2] if len(physical)>1 else pools
+    print('Client/server CPUs',singles,'pools',pools,flush=True)
     raw=open('results/pairs.jsonl','w',buffering=1)
     orders=list(itertools.permutations(('base','same','pr')))
     def record(name,rounds):
@@ -202,7 +213,8 @@ def measure():
         rows=[]
         for rotation in range(2):
             with ExitStack() as stack:
-                runs={s:stack.enter_context(client(s,mode,w,p,c,pools[::1 if rotation==0 else -1])) for s in orders[rotation*5]}
+                pins=singles if c==1 else pools
+                runs={s:stack.enter_context(client(s,mode,w,p,c,pins[::1 if rotation==0 else -1])) for s in orders[rotation*5]}
                 for run in runs.values():
                     run(min(500,n//4))
                 for order in orders:

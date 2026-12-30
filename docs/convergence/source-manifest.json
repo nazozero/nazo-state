@@ -14,8 +14,8 @@
       "sha256": "db70b07e93852ef908a39452115b00b92c34648c29accec222750b58c1777ac4"
     },
     ".github/workflows/paired-196.yml": {
-      "bytes": 1653,
-      "sha256": "ac7dd8b2853f4577a6bacfb27a597ffd16bc44f43204dca7867c4308b193f6c4"
+      "bytes": 1750,
+      "sha256": "3da0a8d005a389cd488e678d60a3c192a9a84001b6ce000b9d27010cca3ad11e"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 23709,
@@ -274,8 +274,8 @@
       "sha256": "3ca555e5190fd01089ec2f687a40afc1cbc53a6983f1df5b90795383f9a87c62"
     },
     "crates/nazo-state-server/src/commands/iterate.rs": {
-      "bytes": 11789,
-      "sha256": "ef9d8b63fe42e940484e285b0d218fe80a7e7168ce205e759567fb9f3711b480"
+      "bytes": 11840,
+      "sha256": "deaba854ebc673a8e52b5eb6c6331a3eb0baf379b55c522480bedb58a1608f7f"
     },
     "crates/nazo-state-server/src/commands/json.rs": {
       "bytes": 16873,
@@ -414,8 +414,8 @@
       "sha256": "c6e481b8824666ee71b2369c56bea82f5ec33a6d2df2308ff16897b1f33f35a9"
     },
     "crates/nazo-state-server/src/embedded.rs": {
-      "bytes": 13288,
-      "sha256": "077fa8c7fc4b780282d1d561620d28b1606b3301a42ab138a78bf723f19aeb7e"
+      "bytes": 13770,
+      "sha256": "8357fd41fe290911f8a40f0ce57b37bcbe1fe27253c9ab947f5e88ff40e9ff83"
     },
     "crates/nazo-state-server/src/engine/conditional.rs": {
       "bytes": 2845,
@@ -670,8 +670,8 @@
       "sha256": "8f16bd29f55c468aeb40841f1e287c09933ab6cb4e90fe1fb02bffab65f20b25"
     },
     "crates/nazo-state-server/src/resp.rs": {
-      "bytes": 24182,
-      "sha256": "8dc3eeeccc5495c05d70e4d9b17952e0591afcaba624809f6cb0794704b23c52"
+      "bytes": 24204,
+      "sha256": "8ea09a50b6d6d312eeee5a390ada107b9ff01ce7e02eee71843157e032eb5e62"
     },
     "crates/nazo-state-server/src/resp/inline.rs": {
       "bytes": 1948,
@@ -1042,8 +1042,8 @@
       "sha256": "a9d801bbdad01754bc478de4f21da77e23f9da53c4423697783df566f8995a61"
     },
     "crates/nazo-state-server/tests/embedded_commands.rs": {
-      "bytes": 26156,
-      "sha256": "7e05fa597743da89201105aab6feef27afdd7a621023c1505b07d731d4d7eefa"
+      "bytes": 27016,
+      "sha256": "02ddb52670c1988a8913483ef189bdbcf4b638d4129f1494e0946b14dd672a3a"
     },
     "crates/nazo-state-server/tests/engine_routes.rs": {
       "bytes": 5729,
@@ -3274,8 +3274,8 @@
       "sha256": "310bc4c133211c533313481f18bca85e4ef4ccb05aae23008f574611680c018c"
     },
     "tools/check196.py": {
-      "bytes": 8834,
-      "sha256": "cbcce3b2dfe6e643d412d3dd41b6d983ee60a4be3a1f4b94e91b8ea840ff9160"
+      "bytes": 9422,
+      "sha256": "267b91e2fdc5549ed0d6042e29d99688526dc5f632bde70e916c2652300ec154"
     },
     "tools/check_rust_dependencies.py": {
       "bytes": 9642,
@@ -3342,8 +3342,8 @@
       "sha256": "b9bf8ba110eb68262116cc99a7344fcb964ca01233fcb6060a015c97a6bfea5e"
     },
     "tools/probe196.rs": {
-      "bytes": 9195,
-      "sha256": "d8ac2d418d72078a50f362d6f4060ca880aa2cdd8dbfddbf94804a487f126c41"
+      "bytes": 9196,
+      "sha256": "9563db3c8dee995a5ca64ed4480d4431224e12644fbd50326b73a936ddb47029"
     },
     "tools/redis_compat/README.md": {
       "bytes": 6596,

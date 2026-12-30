@@ -52,7 +52,7 @@ fn embedded() {
     assert_eq!(c.request(frame).unwrap(),value);
     assert_eq!(c.command(&[b"GET",b"missing"]).unwrap(),b"$-1\r\n");
     let key = |i:usize| &keys[(i*397)%2048];
-    let n=20000;
+    let n=100000;
     sample("GET",n, |i|c.command(&[b"GET",key(i)]).unwrap());
     sample("GET-miss",n, |_|c.command(&[b"GET",b"missing"]).unwrap());
     sample("GET-wire",n, |_|c.request(frame).unwrap());
