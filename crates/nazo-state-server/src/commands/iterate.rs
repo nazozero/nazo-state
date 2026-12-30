@@ -25,13 +25,13 @@ const PACKED_BYTES: usize = 1024 * 1024;
 const PACKED_KEY: usize = 256;
 
 enum SampleKey {
-    Packed(u32, std::ops::Range<u16>),
+    Packed(usize, std::ops::Range<u16>),
     Owned(Box<[u8]>),
 }
 impl SampleKey {
     fn bytes<'a>(&'a self, blocks: &'a [Vec<u8>]) -> &'a [u8] {
         match self {
-            Self::Packed(i, r) => &blocks[*i as usize][r.start as usize..r.end as usize],
+            Self::Packed(i, r) => &blocks[*i][r.start as usize..r.end as usize],
             Self::Owned(key) => key,
         }
     }
@@ -74,12 +74,11 @@ impl<T> Sample<T> {
                 {
                     self.blocks.push(Vec::new());
                 }
-                // The frame limit bounds the number of rows below u32::MAX.
                 let i = self.blocks.len() - 1;
                 let block = &mut self.blocks[i];
                 let start = block.len();
                 block.extend_from_slice(key);
-                SampleKey::Packed(i as u32, start as u16..block.len() as u16)
+                SampleKey::Packed(i, start as u16..block.len() as u16)
             } else {
                 SampleKey::Owned(key.into())
             };
@@ -90,7 +89,7 @@ impl<T> Sample<T> {
                 let slot = &mut self.rows[i];
                 let bytes = match &mut slot.0 {
                     SampleKey::Packed(i, r) => {
-                        &mut self.blocks[*i as usize][r.start as usize..r.end as usize]
+                        &mut self.blocks[*i][r.start as usize..r.end as usize]
                     }
                     SampleKey::Owned(key) => key.as_mut(),
                 };

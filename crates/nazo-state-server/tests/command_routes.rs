@@ -447,3 +447,35 @@ fn random_draws_with_replacement_keep_field_value_pairs() -> std::io::Result<()>
     }
     Ok(())
 }
+
+#[test]
+fn full_hash_sample_keeps_pairs_across_key_blocks() -> std::io::Result<()> {
+    use nazo_state_server::resp_codec::{Frame, Limits, decode};
+    use std::collections::BTreeMap;
+
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let mut expected = BTreeMap::new();
+    for id in 0..34u8 {
+        let field = vec![id; if id == 33 { 257 } else { 256 }];
+        client.command(&[b"HSET", b"h", &field, &[id]])?;
+        expected.insert(field, [id]);
+    }
+    let reply = client.command(&[b"HRANDFIELD", b"h", b"34", b"WITHVALUES"])?;
+    let (frame, size) = decode(&reply, RespVersion::Resp2, Limits::default())
+        .unwrap()
+        .unwrap();
+    assert_eq!(size, reply.len());
+    let Frame::Array(items) = frame else {
+        panic!("expected field/value pairs")
+    };
+    assert_eq!(items.len(), 2 * expected.len());
+    for pair in items.chunks_exact(2) {
+        let [Frame::Bulk(key), Frame::Bulk(value)] = pair else {
+            panic!("expected bulk strings")
+        };
+        assert_eq!(expected.remove(*key).unwrap(), *value);
+    }
+    Ok(())
+}
